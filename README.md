@@ -12,6 +12,7 @@
   <a href="https://biblical-atlas.geiser.cloud/"><img src="https://img.shields.io/website?url=https%3A%2F%2Fbiblical-atlas.geiser.cloud%2F&style=flat-square&label=sitio&labelColor=1f3b30&up_color=4e6d57&up_message=en%20l%C3%ADnea&down_message=ca%C3%ADdo" alt="Sitio"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/GeiserX/biblical-atlas?style=flat-square&label=licencia&labelColor=1f3b30&color=4e6d57" alt="Licencia"></a>
   <a href="https://github.com/GeiserX/biblical-atlas/commits/main"><img src="https://img.shields.io/github/last-commit/GeiserX/biblical-atlas?style=flat-square&label=%C3%BAltimo%20cambio&labelColor=1f3b30&color=4e6d57" alt="Último cambio"></a>
+  <a href="https://owndata.club/projects/biblical-atlas/"><img src="https://owndata.club/assets/badge/member.svg" alt="Member of OwnDataClub"></a>
 </p>
 
 <p align="center">
