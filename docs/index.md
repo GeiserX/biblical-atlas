@@ -93,7 +93,7 @@ Una fecha lo mueve todo: arrastra el cursor o pulsa reproducir y el mapa enseña
 
 ## Privacidad
 
-- Sin anuncios, sin cuentas y sin analítica. Lo que recuerda (la última vista, los capítulos leídos, la letra grande) se guarda solo en tu navegador.
+- Sin anuncios ni cuentas. Umami, alojado en un servidor propio, cuenta las visitas sin cookies. Lo que recuerda (la última vista, los capítulos leídos, la letra grande) se guarda solo en tu navegador.
 - La página pide fuera de su dominio dos cosas: la biblioteca del mapa (MapLibre GL, desde unpkg.com, con huella SRI) y las teselas del mapa actual (OpenFreeMap). A jw.org solo se va cuando pulsas un enlace.
 
 ## Ayuda
