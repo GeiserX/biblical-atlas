@@ -1,6 +1,6 @@
 # Apoya este proyecto
 
-**Publicidad.** Los enlaces de abajo son enlaces de afiliado. Si te registras o compras a través de ellos, el responsable del proyecto puede recibir una comisión sin coste adicional para ti.
+**Publicidad.** Las ofertas de alojamiento usan enlaces de afiliado. Si te registras o compras a través de ellos, el responsable del proyecto puede recibir una comisión sin coste adicional para ti.
 
 - [20 % de descuento en tu primer plan de Hostinger VPS](https://www.hostinger.com/vps-hosting?REFERRALCODE=ZETQINFOOMAB) con el código `ZETQINFOOMAB`.
 - [20 $ de crédito inicial en Railway](https://railway.com?referralCode=QfZlHJ).
