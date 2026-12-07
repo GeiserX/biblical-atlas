@@ -106,9 +106,9 @@ Una fecha lo mueve todo: arrastra el cursor o pulsa reproducir y el mapa enseña
 
 [Lugares](investigacion/registro/lugares.md) · [Personas](investigacion/registro/personas.md) · [Viajes y paradas](investigacion/registro/viajes.md) · [Cartas](investigacion/registro/cartas.md) · [Eventos](investigacion/registro/eventos.md) · [Periodos](investigacion/registro/periodos.md) · [Hallazgos](investigacion/registro/hallazgos.md) · [Recorridos](investigacion/registro/recorridos.md) · [Libros y calendario](investigacion/registro/libros.md) · [Cobertura de la Biblia](investigacion/registro/cobertura.md) · [Fuentes](investigacion/registro/fuentes.md)
 
-## Apoya este proyecto
+## Herramientas y descuentos útiles
 
-[Apoya este proyecto](support.md). Consulta los descuentos y las formas de contribuir al atlas.
+Alojamiento con descuento para publicar tu propia copia del atlas y otras herramientas del mismo autor: consulta [Herramientas y descuentos](tools.md).
 
 ## Licencia
 
