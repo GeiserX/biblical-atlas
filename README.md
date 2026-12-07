@@ -12,6 +12,7 @@
   <a href="https://biblical-atlas.geiser.cloud/"><img src="https://img.shields.io/website?url=https%3A%2F%2Fbiblical-atlas.geiser.cloud%2F&style=flat-square&label=sitio&labelColor=1f3b30&up_color=4e6d57&up_message=en%20l%C3%ADnea&down_message=ca%C3%ADdo" alt="Sitio"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/GeiserX/biblical-atlas?style=flat-square&label=licencia&labelColor=1f3b30&color=4e6d57" alt="Licencia"></a>
   <a href="https://github.com/GeiserX/biblical-atlas/commits/main"><img src="https://img.shields.io/github/last-commit/GeiserX/biblical-atlas?style=flat-square&label=%C3%BAltimo%20cambio&labelColor=1f3b30&color=4e6d57" alt="Último cambio"></a>
+  <a href="https://owndata.club/projects/biblical-atlas/"><img src="https://owndata.club/assets/badge/member.svg" alt="Member of OwnDataClub"></a>
 </p>
 
 <p align="center">
@@ -73,6 +74,19 @@ Para quien contribuye, en el repositorio: [`site/README.md`](site/README.md) (lo
 ## Fuentes
 
 Cada dato enlaza a su fuente. Los mapas son propios, hechos con datos abiertos (Natural Earth, OpenBible). Los créditos completos, con la licencia de cada fuente, están en la página [Acerca de](site/acerca.html) ([en el sitio](https://biblical-atlas.geiser.cloud/acerca.html#gracias)).
+
+## Apoya este proyecto
+
+**Publicidad.** Las ofertas de alojamiento usan enlaces de afiliado. Si te registras o compras a través de ellos, el responsable del proyecto puede recibir una comisión sin coste adicional para ti.
+
+- [20 % de descuento en tu primer plan de Hostinger VPS](https://www.hostinger.com/vps-hosting?REFERRALCODE=ZETQINFOOMAB) con el código `ZETQINFOOMAB`.
+- [20 $ de crédito inicial en Railway](https://railway.com?referralCode=QfZlHJ).
+
+[CashPilot](https://github.com/GeiserX/CashPilot) es un panel autoalojado para aplicaciones que generan ingresos pasivos. Los ingresos dependen del país, del proveedor de internet y del equipo. Sus enlaces de referido también apoyan el proyecto.
+
+Consulta el [directorio de enlaces de afiliado](https://geiserx.github.io/referrals/).
+
+¿Quieres contribuir directamente? Puedes dar una estrella al repositorio o apoyar el proyecto en [GitHub Sponsors](https://github.com/sponsors/geiserx), [Patreon](https://www.patreon.com/geiser) o [Buy Me a Coffee](https://www.buymeacoffee.com/geiser).
 
 ## Licencia
 

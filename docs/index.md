@@ -93,8 +93,8 @@ Una fecha lo mueve todo: arrastra el cursor o pulsa reproducir y el mapa enseña
 
 ## Privacidad
 
-- Sin anuncios ni cuentas. Umami, alojado en un servidor propio, cuenta las visitas sin cookies. Lo que recuerda (la última vista, los capítulos leídos, la letra grande) se guarda solo en tu navegador.
-- La página carga MapLibre GL desde unpkg.com con huella SRI y las teselas del mapa actual desde OpenFreeMap. El contador de visitas carga el script de Umami desde `umami.geiser.cloud`. A jw.org solo se va cuando pulsas un enlace.
+- Sin cuentas. Umami, alojado en un servidor propio, cuenta las visitas sin cookies. Lo que recuerda (la última vista, los capítulos leídos, la letra grande) se guarda solo en tu navegador.
+- La página carga MapLibre GL desde unpkg.com con huella SRI y las teselas del mapa actual desde OpenFreeMap. En biblical-atlas.geiser.cloud, el contador de visitas carga el script de Umami desde `umami.geiser.cloud`. A jw.org solo se va cuando pulsas un enlace.
 
 ## Ayuda
 
@@ -105,6 +105,10 @@ Una fecha lo mueve todo: arrastra el cursor o pulsa reproducir y el mapa enseña
 ## Registro, por tipo
 
 [Lugares](investigacion/registro/lugares.md) · [Personas](investigacion/registro/personas.md) · [Viajes y paradas](investigacion/registro/viajes.md) · [Cartas](investigacion/registro/cartas.md) · [Eventos](investigacion/registro/eventos.md) · [Periodos](investigacion/registro/periodos.md) · [Hallazgos](investigacion/registro/hallazgos.md) · [Recorridos](investigacion/registro/recorridos.md) · [Libros y calendario](investigacion/registro/libros.md) · [Cobertura de la Biblia](investigacion/registro/cobertura.md) · [Fuentes](investigacion/registro/fuentes.md)
+
+## Apoya este proyecto
+
+[Apoya este proyecto](support.md). Consulta los descuentos y las formas de contribuir al atlas.
 
 ## Licencia
 
