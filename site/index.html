@@ -93,7 +93,8 @@
 <script defer src="js/tipos/recorrido.js"></script>
 <script defer src="js/passage-link.js"></script>
 <script defer src="js/offline.js"></script>
-<script defer src="https://umami.geiser.cloud/script.js" data-website-id="6bd73384-068e-46b3-9c1b-3f3aa887edbe" data-domains="biblical-atlas.geiser.cloud" data-exclude-search="true" data-exclude-hash="true"></script>
+<!-- El contador de visitas (Umami) solo se carga en el dominio publicado: en local, desde file:// y en las pruebas no pide nada fuera. -->
+<script>if (location.hostname === 'biblical-atlas.geiser.cloud') { const s = document.createElement('script'); s.src = 'https://umami.geiser.cloud/script.js'; Object.assign(s.dataset, { websiteId: '6bd73384-068e-46b3-9c1b-3f3aa887edbe', domains: 'biblical-atlas.geiser.cloud', excludeSearch: 'true', excludeHash: 'true' }); document.head.appendChild(s); }</script>
 </head>
 <body>
 <div class="be-app app" id="app">
