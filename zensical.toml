@@ -53,6 +53,7 @@ nav = [
       { "Hoja de ruta" = "hoja-de-ruta.md" },
       { Desarrollo = "development.md" },
     ] },
+  { "Apoya este proyecto" = "support.md" },
 ]
 
 [project.validation]

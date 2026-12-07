@@ -75,6 +75,19 @@ Para quien contribuye, en el repositorio: [`site/README.md`](site/README.md) (lo
 
 Cada dato enlaza a su fuente. Los mapas son propios, hechos con datos abiertos (Natural Earth, OpenBible). Los créditos completos, con la licencia de cada fuente, están en la página [Acerca de](site/acerca.html) ([en el sitio](https://biblical-atlas.geiser.cloud/acerca.html#gracias)).
 
+## Apoya este proyecto
+
+**Publicidad.** Los enlaces de abajo son enlaces de afiliado. Si te registras o compras a través de ellos, el responsable del proyecto puede recibir una comisión sin coste adicional para ti.
+
+- [20 % de descuento en tu primer plan de Hostinger VPS](https://www.hostinger.com/vps-hosting?REFERRALCODE=ZETQINFOOMAB) con el código `ZETQINFOOMAB`.
+- [20 $ de crédito inicial en Railway](https://railway.com?referralCode=QfZlHJ).
+
+[CashPilot](https://github.com/GeiserX/CashPilot) es un panel autoalojado para aplicaciones que generan ingresos pasivos. Los ingresos dependen del país, del proveedor de internet y del equipo. Sus enlaces de referido también apoyan el proyecto.
+
+Consulta el [directorio de enlaces de afiliado](https://geiserx.github.io/referrals/).
+
+¿Quieres contribuir directamente? Puedes dar una estrella al repositorio o apoyar el proyecto en [GitHub Sponsors](https://github.com/sponsors/geiserx), [Patreon](https://www.patreon.com/geiser) o [Buy Me a Coffee](https://www.buymeacoffee.com/geiser).
+
 ## Licencia
 
 [GPL-3.0-or-later](LICENSE). Los mapas y los datos de terceros conservan cada uno su licencia, listada en [Acerca de](https://biblical-atlas.geiser.cloud/acerca.html#gracias).
