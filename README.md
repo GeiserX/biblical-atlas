@@ -75,18 +75,16 @@ Para quien contribuye, en el repositorio: [`site/README.md`](site/README.md) (lo
 
 Cada dato enlaza a su fuente. Los mapas son propios, hechos con datos abiertos (Natural Earth, OpenBible). Los créditos completos, con la licencia de cada fuente, están en la página [Acerca de](site/acerca.html) ([en el sitio](https://biblical-atlas.geiser.cloud/acerca.html#gracias)).
 
-## Apoya este proyecto
+## Herramientas y descuentos útiles
 
-**Publicidad.** Las ofertas de alojamiento usan enlaces de afiliado. Si te registras o compras a través de ellos, el responsable del proyecto puede recibir una comisión sin coste adicional para ti.
+Si quieres alojar tu propia copia del atlas o servir sus datos:
 
-- [20 % de descuento en tu primer plan de Hostinger VPS](https://www.hostinger.com/vps-hosting?REFERRALCODE=ZETQINFOOMAB) con el código `ZETQINFOOMAB`.
-- [20 $ de crédito inicial en Railway](https://railway.com?referralCode=QfZlHJ).
+- **[Hostinger VPS](https://www.hostinger.com/vps-hosting?REFERRALCODE=ZETQINFOOMAB)** — un servidor Linux donde publicar el sitio y la base de datos SQLite del atlas; **hasta un 20 % de descuento** en tu primer plan de 12 meses o más para nuevos clientes (código `ZETQINFOOMAB`).
+- **[Railway](https://railway.com?referralCode=QfZlHJ)** — para desplegar el sitio o una API sobre sus datos sin mantener un servidor; **20 $ de crédito** al pasar a un plan de pago.
+- **[CashPilot](https://github.com/GeiserX/CashPilot)** — otro proyecto del mismo autor: un panel autoalojado que pone a trabajar el hardware que tienes parado en casa.
+- Más herramientas y descuentos de los proyectos de GeiserX: **[geiserx.github.io/referrals](https://geiserx.github.io/referrals/)**.
 
-[CashPilot](https://github.com/GeiserX/CashPilot) es un panel autoalojado para aplicaciones que generan ingresos pasivos. Los ingresos dependen del país, del proveedor de internet y del equipo. Sus enlaces de referido también apoyan el proyecto.
-
-Consulta el [directorio de enlaces de afiliado](https://geiserx.github.io/referrals/).
-
-¿Quieres contribuir directamente? Puedes dar una estrella al repositorio o apoyar el proyecto en [GitHub Sponsors](https://github.com/sponsors/geiserx), [Patreon](https://www.patreon.com/geiser) o [Buy Me a Coffee](https://www.buymeacoffee.com/geiser).
+<sub>Algunos enlaces anteriores pueden ser enlaces de afiliado: si los usas, el autor puede recibir una pequeña comisión sin coste extra para ti, lo que ayuda a mantener este proyecto. Apoyo directo: [GitHub Sponsors](https://github.com/sponsors/geiserx) · [Buy Me a Coffee](https://www.buymeacoffee.com/geiser).</sub>
 
 ## Licencia
 

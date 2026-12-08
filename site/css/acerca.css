@@ -51,6 +51,7 @@ a { color: var(--link); }
 .gracias p { margin: 0 0 6px; color: var(--ink-2); font-size: var(--fs-md); }
 .licencia { display: inline-block; margin-top: 2px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--paper-2); color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; }
 .atribucion { margin: 6px 0 0; padding-left: 18px !important; font-size: var(--fs-sm); color: var(--ink-2); }
+.acerca-nota { font-size: var(--fs-sm); color: var(--ink-2); }
 .atribucion li { margin-bottom: 2px; }
 
 .acerca-pie { max-width: 760px; margin: 0 auto; padding: 18px 24px 36px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: var(--fs-sm); color: var(--ink-3); }
