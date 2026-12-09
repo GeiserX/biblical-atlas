@@ -64,19 +64,36 @@ async function open(hash) {
   return p;
 }
 
-/** Records every frame (time, cursor, playing) and every bottom message, then presses play and lets it run `ms`. */
-async function run(p, ms) {
+/** Records every frame (time, cursor, playing), every bottom message and every play/stop switch of the play button,
+    then presses play and lets it run `ms`. With `untilStops`, it runs instead until that many stops have ended (playback
+    stopped, then went on by itself), however long a slow machine takes: a fixed window sees none when frames are slow,
+    because each frame advances playback by at most 0.1 s. */
+async function run(p, ms, { untilStops = 0 } = {}) {
   await p.evaluate(() => {
-    const BE = window.BE, log = (window.__frames = []), msgs = (window.__msgs = []);
+    const BE = window.BE, log = (window.__frames = []), msgs = (window.__msgs = []), sw = (window.__switches = []);
     const avisar = BE.avisar;
     BE.avisar = (texto, d) => { msgs.push({ now: performance.now(), texto, play: BE.E.play }); return avisar(texto, d); };
     const f = () => { log.push({ now: performance.now(), t: BE.E.t, play: BE.E.play, v: BE.velocidad() }); if (!window.__stop) requestAnimationFrame(f); };
     requestAnimationFrame(f);
+    // The button's class flips in the same call that starts or stops playback, so these times are exact, not sampled.
+    const btn = document.querySelector('#reproducir');
+    let on = btn.classList.contains('en-marcha');
+    window.__obs = new MutationObserver(() => {
+      const now = btn.classList.contains('en-marcha');
+      if (now !== on) { on = now; sw.push({ now: performance.now(), play: now }); }
+    });
+    window.__obs.observe(btn, { attributes: true, attributeFilter: ['class'] });
   });
   await p.click('#reproducir');
-  await p.waitForTimeout(ms);
+  if (untilStops) {
+    await p.waitForFunction((n) => window.__switches.slice(1).filter((x) => x.play).length >= n, untilStops, { timeout: ms })
+      .catch(() => { /* too few stops: the assertions report how many */ });
+  } else {
+    await p.waitForTimeout(ms);
+  }
   return p.evaluate(async () => {
     window.__stop = true;
+    window.__obs.disconnect();
     if (window.BE.E.play) document.querySelector('#reproducir').click();
     // Only the marks near the visible rows are in the page: walk the lanes top to bottom to see every highlighted one.
     const cuerpo = document.querySelector('#linea-cuerpo'), dePaso = new Set();
@@ -86,7 +103,7 @@ async function run(p, ms) {
       for (const e of document.querySelectorAll('#linea-filas .m.de-paso .m-nombre .t')) dePaso.add(e.textContent);
       if (y + cuerpo.clientHeight >= cuerpo.scrollHeight) break;
     }
-    return { frames: window.__frames, msgs: window.__msgs, dePaso: [...dePaso] };
+    return { frames: window.__frames, msgs: window.__msgs, switches: window.__switches, dePaso: [...dePaso] };
   });
 }
 
@@ -100,6 +117,16 @@ function stops({ frames }) {
     if (a.play && b.play) played += (b.t - a.t) / b.v;
     if (a.play && !b.play) { since = { at: b.now, t: b.t, played }; played = 0; }
     if (!a.play && b.play && since) { out.push({ ...since, lasted: (b.now - since.at) / 1000 }); since = null; }
+  }
+  return out;
+}
+
+/** The stops of a run, read from the play button's switches: how long each stop lasted, from the moment playback
+    stopped to the moment it went on by itself. */
+function switchStops({ switches }) {
+  const out = [];
+  for (let i = 1; i < switches.length; i++) {
+    if (!switches[i - 1].play && switches[i].play) out.push({ lasted: (switches[i].now - switches[i - 1].now) / 1000 });
   }
   return out;
 }
@@ -139,11 +166,13 @@ test('«Décadas»: a stop comes only after 3 s of playback and lasts about 2.5 
 
 test('«Años»: every event stops playback for about 1.5 s, and nothing is highlighted', async () => {
   const p = await open('t=30.6&v=8&sel=persona:jesus');
-  const r = await run(p, 9000);
+  // Wait for a whole stop rather than a fixed time: on a slow runner playback crawls and reaches the event late.
+  const r = await run(p, 120000, { untilStops: 1 });
   await p.context().close();
-  const s = stops(r);
-  console.log(`Años: ${s.length} stops (${s.map((x) => `${x.played.toFixed(2)} s played, ${x.lasted.toFixed(2)} s stopped`).join('; ')}), messages ${r.msgs.length}`);
-  assert.ok(s.length >= 1, 'playback never stopped at an event');
+  const s = switchStops(r);
+  const secs = (r.frames.at(-1).now - r.frames[0].now) / 1000;
+  console.log(`Años: ${s.length} stops (${s.map((x) => `${x.lasted.toFixed(2)} s stopped`).join('; ')}), messages ${r.msgs.length}, ${(r.frames.length / secs).toFixed(1)} fps over ${secs.toFixed(1)} s`);
+  assert.ok(s.length >= 1, 'playback never stopped at an event and went on by itself');
   for (const x of s) assert.ok(x.lasted >= 1.3 && x.lasted <= 2.2, `a stop lasted ${x.lasted.toFixed(2)} s, not about 1.5`);
   assert.deepEqual(r.msgs.filter((m) => m.play).map((m) => m.texto), [], 'an event was named without stopping playback');
   assert.deepEqual(r.dePaso, [], 'marks were highlighted at «Años»');
