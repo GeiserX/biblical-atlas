@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>404 — Atlas Bíblico</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; min-height: 100vh; display: grid; place-items: center; background: #121218; color: #ececf2; }
+    main { max-width: 32rem; padding: 2rem; text-align: center; }
+    a { color: #9ec5fe; }
+  </style>
+  <!-- El contador de visitas (Umami) solo se carga en el dominio publicado, como en las páginas del atlas: en local y desde file:// no pide nada fuera. -->
+  <script>if (location.hostname === 'biblical-atlas.geiser.cloud') { const s = document.createElement('script'); s.src = 'https://umami.geiser.cloud/script.js'; Object.assign(s.dataset, { websiteId: '6bd73384-068e-46b3-9c1b-3f3aa887edbe', domains: 'biblical-atlas.geiser.cloud', excludeSearch: 'true', excludeHash: 'true' }); document.head.appendChild(s); }</script>
+</head>
+<body>
+  <main>
+    <h1>404</h1>
+    <p>No se encontró la página solicitada.</p>
+    <p><a href="/">Volver al Atlas Bíblico</a> · <a href="/docs/">Documentación</a></p>
+  </main>
+</body>
+</html>
