@@ -434,8 +434,7 @@ function iniciar() {
   const cuerpo = document.getElementById('panel-cuerpo');
   cuerpo.addEventListener('touchstart', (e) => { x0 = R.id ? e.touches[0].clientX : null; }, { passive: true });
   cuerpo.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 70) irA(R.paso + (dx < 0 ? 1 : -1)); x0 = null; });
-  const map = BE.mapa.gl;
-  if (map) map.once('load', () => { if (R.id) marcas(); });
+  BE.mapa.conMapa(() => { if (R.id) marcas(); });   // un enlace a un recorrido llega antes que el mapa
 }
 /** «Salir y explorar»: deja la fecha y el mapa como están y quita la selección. Al volver se retoma la parada. */
 function salir() {

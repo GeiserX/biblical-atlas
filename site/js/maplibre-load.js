@@ -1,7 +1,16 @@
-/* biblical-atlas · picks the copy of MapLibre for this address. Browsers refuse ES module files from file://, so there
-   it is a classic script with its worker inside (scripts/bundle-maplibre.mjs). Runs in <head> without defer: both tags
-   are written here, before base.js, so window.maplibregl is ready when the deferred scripts run. */
+/* biblical-atlas · brings MapLibre GL JS (vendor/maplibre-gl/) when a map is about to show, once: window.loadMapLibre()
+   gives a promise that settles when window.maplibregl is ready or could not be loaded. The landing page never asks for
+   it. Browsers refuse ES module files from file://, so there it is a classic script with its worker inside
+   (scripts/bundle-maplibre.mjs). */
 'use strict';
-document.write(location.protocol === 'file:'
-  ? '<script defer src="vendor/maplibre-gl/maplibre-gl-file.js"></script>'
-  : '<script type="module" src="js/maplibre-init.js"></script>');
+{
+  let asked = null;
+  const classic = () => new Promise((done) => {
+    const s = document.createElement('script');
+    s.src = 'vendor/maplibre-gl/maplibre-gl-file.js';
+    s.onload = s.onerror = done;
+    document.head.appendChild(s);
+  });
+  window.loadMapLibre = () => (asked ??= location.protocol === 'file:' ? classic()
+    : import(new URL('js/maplibre-init.js', document.baseURI)).catch((e) => { console.warn('MapLibre:', e.message); }));
+}
