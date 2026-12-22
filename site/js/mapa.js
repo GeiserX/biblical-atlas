@@ -792,11 +792,9 @@ function estadoCarta(c, t) {
   return v && t >= v[0] ? 'escrita' : 'pendiente';
 }
 const nombrePersona = (id) => BE.PERS[id]?.nombre || id;
-function geoCartas(t) {
+function geoCartas(letters) {
   const arcos = [], halos = [], oes = [], grupos = new Map();
-  for (const c of BE.cartasOrdenadas()) {
-    if (!cartaEnMapa(c, t)) continue;
-    const estado = estadoCarta(c, t);
+  for (const { c, estado } of letters) {
     const color = colorEscritor(c.escritor);
     const os = BE.origenesCarta(c).filter((id) => conPunto(BE.L[id])), ds = BE.destinosCarta(c).filter((id) => conPunto(BE.L[id]));
     // Varios lugares de escritura posibles (M-11): un arco fino y punteado los une.
@@ -1102,7 +1100,20 @@ function nombreEn(l, t) {
   const n = fechados.find((x) => x.nombre !== l.nombre && enEpoca(x, t));
   return n ? n.nombre : l.nombre;
 }
-const lugaresConEpoca = () => Object.values(BE.L).filter((l) => (l.nombres || []).some((n) => n.desde != null || n.hasta != null));
+let periodNames;
+function lugaresConEpoca() {
+  if (periodNames?.source !== BE.L) {
+    const places = Object.values(BE.L).filter(l => l.nombres?.some(n => n.desde != null || n.hasta != null));
+    periodNames = { source: BE.L, places };
+  }
+  return periodNames.places;
+}
+
+// setLngLat schedules a MapLibre marker update even at a stationary stop.
+function moveMarker(marker, position) {
+  const current = marker.getLngLat();
+  if (!current || current.lng !== position[0] || current.lat !== position[1]) marker.setLngLat(position);
+}
 
 /** Escribe una fuente del mapa solo si cambió: cada escritura la vuelve a trocear entera, y al mover el cursor o reproducir
     casi todos los fotogramas dejan las rutas igual. */
@@ -1113,7 +1124,7 @@ function ponerDatos(fuente, features) {
   datosPuestos.set(fuente, texto);
   map.getSource(fuente).setData({ type: 'FeatureCollection', features });
 }
-let clavePablo = '', claveEpocas = '', claveTiempo = '';
+let clavePablo = '', claveEpocas = '', claveTiempo = '', timeWindow;
 function pintarMapa() {
   if (!mapaListo || !marcaPablo) return;
   const t = E.t;
@@ -1129,12 +1140,12 @@ function pintarMapa() {
   ponerDatos('be-hecho', g.hecho);
   ponerDatos('be-falta', g.falta);
   ponerDatos('be-rastro', g.rastro);
-  const { arcos, halos, oes, grupos } = geoCartas(t);
-  // El color de las cartas de Pablo sale de --gold, que cambia con el modo reunión: la clase de la raíz entra en la clave.
-  const clase = document.documentElement.className;
-  const claveCartas = [...grupos.keys()].join(',') + arcos.map((a) => a.properties.estado).join('') + E.sel?.id + clase;
+  // Arc coordinates and labels are fixed until a letter, its state or the palette changes.
+  const letters = BE.cartasOrdenadas().filter(c => cartaEnMapa(c, t)).map(c => ({ c, estado: estadoCarta(c, t) }));
+  const claveCartas = letters.map(({ c, estado }) => `${c.id}:${estado}`).join('|') + document.documentElement.className;
   if (claveCartas !== pintarMapa.claveCartas) {
     pintarMapa.claveCartas = claveCartas;
+    const { arcos, halos, oes, grupos } = geoCartas(letters);
     map.getSource('be-cartas').setData({ type: 'FeatureCollection', features: arcos });
     map.getSource('be-cartas-o').setData({ type: 'FeatureCollection', features: oes });
     map.getSource('be-halo').setData({ type: 'FeatureCollection', features: halos });
@@ -1148,7 +1159,7 @@ function pintarMapa() {
   pintarFundidos(g.dibujados);
   // Pablo
   if (w?.pos && verViajes && (!soloViaje || soloViaje === V?.id)) {
-    marcaPablo.setLngLat(w.pos);
+    moveMarker(marcaPablo, w.pos);
     if (!marcaPablo.puesta) { marcaPablo.addTo(map); marcaPablo.puesta = true; }
     marcaPablo.getElement().classList.toggle('estimada', !!(w.estimada || w.incierto));
     const sig = w.parada ? BE.P[w.en.g + 1] : w.sig;
@@ -1176,8 +1187,11 @@ function pintarMapa() {
   if (ep !== claveEpocas) { claveEpocas = ep; sucio.etiquetas = true; }
   // Los lugares que se ven dependen de la fecha y del tramo de la línea de tiempo.
   const ventana = ventanaRelevante();
-  const kt = [...marcasLugar.keys()].filter((id) => enTiempo(id, ventana)).join(',');
-  if (kt !== claveTiempo) { claveTiempo = kt; sucio.etiquetas = true; }
+  if (!timeWindow || timeWindow[0] !== ventana[0] || timeWindow[1] !== ventana[1]) {
+    timeWindow = ventana;
+    const kt = [...marcasLugar.keys()].filter((id) => enTiempo(id, ventana)).join(',');
+    if (kt !== claveTiempo) { claveTiempo = kt; sucio.etiquetas = true; }
+  }
   pintarLeyenda(V, w, g);
   pintarMientras(t);
   // Reproduciendo, el mapa sigue a la persona elegida si es de las que viajan (sigueAElegida), y si no, a Pablo.
@@ -1244,7 +1258,7 @@ function pintarViajeros(ver, wPablo) {
       m = { el, marker: new maplibregl.Marker({ element: el, anchor: 'center' }), puesta: false };
       marcasViajero.set(p, m);
     }
-    m.marker.setLngLat(w.pos);
+    moveMarker(m.marker, w.pos);
     // Fecha estimada o lugar incierto (un candidato o el punto de una región): el mismo aspecto de posición estimada.
     m.el.classList.toggle('estimada', !!(w.estimada || w.incierto));
     m.el.classList.toggle('viajero--elegido', esElegida);
@@ -1788,7 +1802,7 @@ function pintarBurbujas(lista) {
       marcasGrupo.push(g);
     }
     const ms = b.ids.map((id) => BE.L[id]);
-    g.marker.setLngLat(b.pos);
+    moveMarker(g.marker, b.pos);
     g.el.textContent = String(ms.length);
     g.el.dataset.ids = JSON.stringify(b.ids);
     g.el.setAttribute('aria-label', `${ms.length} lugares juntos: ${ms.map((l) => l.nombre).join(', ')}. Pulsa para acercarte.`);

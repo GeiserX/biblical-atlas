@@ -115,7 +115,7 @@ function interpolar(a, b, f) {
 // arrancar: léelos siempre como BE.D, nunca los copies en una variable al cargar el fichero.
 const E = {
   t: T_INICIAL, vista: [...VISTA_INICIAL], sel: null, resaltado: null, mapa: 'antiguo',
-  play: false, cortinaX: 0.5, hojaPlegada: false,
+  play: false, scrubbing: false, cortinaX: 0.5, hojaPlegada: false,
   // Lo seleccionado no tiene fecha propia (un capítulo que no cuenta ningún suceso, un lugar sin hechos fechados): la
   // fecha de la barra es la que había, no la suya. Vale hasta que alguien mueve la fecha. mapa.js la lee para no enseñar
   // al lado un suceso ajeno.
@@ -440,8 +440,15 @@ function pintar() {
   if (sucio.cursor) { sucio.cursor = false; BE.pintarCursor(); }
   if (sucio.mapa) { sucio.mapa = false; BE.pintarMapa(); }
   if (sucio.panel) { sucio.panel = false; pintarPanel(false); }
-  if (sucio.etiquetas && !E.play) { sucio.etiquetas = false; BE.pintarEtiquetas(); }
-  else if (sucio.etiquetas && E.play) { pintarEtiquetasDiferido(); }
+  if (sucio.etiquetas) {
+    if (E.play || E.scrubbing) pintarEtiquetasDiferido();
+    else {
+      clearTimeout(etiquetasTimer);
+      etiquetasTimer = 0;
+      sucio.etiquetas = false;
+      BE.pintarEtiquetas();
+    }
+  }
   for (const f of pintores) f(cambios);
 }
 let etiquetasTimer = 0;

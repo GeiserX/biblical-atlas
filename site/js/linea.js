@@ -2222,9 +2222,17 @@ function iniciarLinea() {
   });
   pista.addEventListener('pointermove', (e) => {
     if (regla?.el === pista) moverRegla(e);
-    else if (enRegla === e.pointerId) setT(tDe(e.clientX - pista.getBoundingClientRect().left));
+    else if (enRegla === e.pointerId) {
+      E.scrubbing = true;
+      setT(tDe(e.clientX - pista.getBoundingClientRect().left));
+    }
   });
-  const soltarRegla = () => { enRegla = null; if (regla?.el === pista) acabarRegla(); };
+  const soltarRegla = () => {
+    enRegla = null;
+    if (E.scrubbing) { E.scrubbing = false; programar(); }
+    if (regla?.el === pista) acabarRegla();
+  };
+  pista.addEventListener('lostpointercapture', soltarRegla);
   pista.addEventListener('pointerup', soltarRegla);
   pista.addEventListener('pointercancel', soltarRegla);
   pista.addEventListener('click', (e) => {
