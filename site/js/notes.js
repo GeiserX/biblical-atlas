@@ -14,7 +14,11 @@ const BE = window.BE;
 const { esc } = BE;
 
 const STORAGE_KEY = 'biblical-atlas:notes';
+const EXPORTED_KEY = 'biblical-atlas:notes:exported';
 const UNREADABLE_PREFIX = 'biblical-atlas:notes:unreadable';
+const REMIND_MS = 30 * 24 * 60 * 60 * 1000;
+const t = (key, es, vars) => (BE.t ? BE.t(key, es, vars) : es);
+let persistAsked = false;
 const FORMAT = 'biblical-atlas-notes';
 const FORMATS = [FORMAT, 'biblical-earth-notes'];   // nombre-fijo: files and stores written before keep importing
 const VERSION = 1;
@@ -158,7 +162,12 @@ function put(key, text, label) {
   if (blocked || !String(text).trim()) return null;
   const now = new Date().toISOString();
   notes[key] = { text: String(text), label: label || notes[key]?.label || '', created: notes[key]?.created || now, updated: now };
-  return write(notes) ? notes[key] : null;
+  if (!write(notes)) return null;
+  if (!persistAsked) {
+    persistAsked = true;
+    try { navigator.storage?.persist?.().catch?.(() => {}); } catch { /* not supported */ }
+  }
+  return notes[key];
 }
 /** Deletes the note of key. Only «Sí, borrar la nota» calls it. */
 function remove(key) {
@@ -264,7 +273,7 @@ function dialog(id, cls, html) {
 function editor() {
   const d = dialog('note-editor', 'note-dialog note-editor', `<form method="dialog" class="note-form">
       <h2 class="note-title" id="note-editor-title"></h2>
-      <p class="note-privacy">Solo se guarda en este navegador. No va en el enlace compartido ni sale de aquí.</p>
+      <p class="note-privacy">Solo se guarda en este navegador. No va en el enlace compartido ni sale de aquí. ${esc(t('notes.storageNotice', 'Algunos navegadores, como Safari, borran los datos locales tras una semana sin entrar: exporta tus notas de vez en cuando.'))}</p>
       <label class="sr-only" for="note-text">Texto de la nota</label>
       <textarea id="note-text" class="note-text" rows="7" maxlength="${MAX_TEXT}" autocomplete="off"></textarea>
       <p class="note-status" id="note-status" role="status"></p>
@@ -432,7 +441,8 @@ function list() {
       <h2 class="note-title" id="notes-list-title">Mis notas</h2>
       <button type="button" class="be-btn be-btn--sm be-btn--ghost" data-notes-close>Cerrar <span aria-hidden="true">×</span></button>
     </header>
-    <p class="note-privacy">Se guardan solo en este navegador y no van en ningún enlace. Para llevarlas a otro, expórtalas a un fichero e impórtalo allí.</p>
+    <p class="note-privacy">Se guardan solo en este navegador y no van en ningún enlace. Para llevarlas a otro, expórtalas a un fichero e impórtalo allí. ${esc(t('notes.storageNotice', 'Algunos navegadores, como Safari, borran los datos locales tras una semana sin entrar: exporta tus notas de vez en cuando.'))}</p>
+    <div class="notes-reminder"></div>
     <div class="notes-tools">
       <button type="button" class="be-btn be-btn--sm" data-notes-export>Exportar a un fichero</button>
       <button type="button" class="be-btn be-btn--sm" data-notes-import>Importar un fichero</button>
@@ -536,12 +546,31 @@ function unreadableHtml() {
     <div class="notes-tools">${copies.map((c) => `<button type="button" class="be-btn be-btn--sm" data-notes-raw="${esc(c.key)}">Descargar la copia${fmtWhen(c.when) ? ` del ${esc(fmtWhen(c.when))}` : ''}</button>`).join('')}</div>
   </div>`;
 }
+function lastExported() {
+  try {
+    const raw = localStorage.getItem(EXPORTED_KEY);
+    const ms = raw ? Date.parse(raw) : NaN;
+    return Number.isNaN(ms) ? null : ms;
+  } catch { return null; }
+}
+function exportReminderHtml(notes) {
+  const vals = Object.values(notes);
+  if (!vals.length) return '';
+  const exp = lastExported();
+  if (!exp) return `<p class="be-muted note-reminder">${esc(t('notes.exportReminderNever', 'Aún no has exportado tus notas: guárdalas en un fichero para no perderlas.'))}</p>`;
+  const latest = Math.max(...vals.map((n) => Date.parse(n.updated) || 0));
+  if (latest > exp && (Date.now() - exp) >= REMIND_MS) {
+    return `<p class="be-muted note-reminder">${esc(t('notes.exportReminderStale', 'Has cambiado notas desde tu última copia de hace más de 30 días: conviene exportarlas.'))}</p>`;
+  }
+  return '';
+}
 function paintList() {
   const d = list();
   const notes = all();
   const keys = Object.keys(notes).sort((a, b) => String(notes[b].updated).localeCompare(String(notes[a].updated)));
   d.querySelector('[data-notes-export]').disabled = !keys.length && !blockedRaw;
   d.querySelector('[data-notes-import]').disabled = !!blocked;
+  d.querySelector('.notes-reminder').innerHTML = IMP.pending ? '' : exportReminderHtml(notes);
   d.querySelector('.notes-message').textContent = IMP.message || blocked;
   d.querySelector('.notes-body').innerHTML = IMP.pending ? clashesHtml(IMP.pending)
     : unreadableHtml() + (keys.length ? `<ul class="notes-items" aria-label="${keys.length} ${keys.length === 1 ? 'nota' : 'notas'}">${keys.map((k) => itemHtml(k, notes[k])).join('')}</ul>`
@@ -576,6 +605,7 @@ function exportNotes() {
   }
   if (!Object.keys(notes).length) return;
   download(name, JSON.stringify({ format: FORMAT, version: VERSION, exported: new Date().toISOString(), notes: { ...kept, ...notes } }, null, 2) + '\n');
+  try { localStorage.setItem(EXPORTED_KEY, new Date().toISOString()); } catch { /* ignore */ }
   IMP.message = `${Object.keys(notes).length === 1 ? 'Exportada 1 nota' : `Exportadas ${Object.keys(notes).length} notas`} al fichero ${name}.`;
   paintList();
 }

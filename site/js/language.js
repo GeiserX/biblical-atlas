@@ -56,9 +56,13 @@ if ((LAUNCHED || current !== BASE) && fromQuery() !== current) {
 // Interface strings
 // ---------------------------------------------------------------------------
 let strings = {};
-/** The interface string `es` in the reader's language, with «{name}» filled from vars. Without a translation, Spanish. */
-function t(es, vars) {
-  const s = (current !== BASE && Object.prototype.hasOwnProperty.call(strings, es)) ? strings[es] : es;
+/** Interface string in the reader's language, with «{name}» filled from vars.
+    Supports both old calls `t(es, vars)` and new stable-key calls `t(key, es, vars)`. Without a translation, Spanish. */
+function t(key, esOrVars, maybeVars) {
+  const hasDefault = typeof esOrVars === 'string';
+  const fallback = hasDefault ? esOrVars : key;
+  const vars = hasDefault ? maybeVars : esOrVars;
+  const s = (current !== BASE && Object.prototype.hasOwnProperty.call(strings, key)) ? strings[key] : fallback;
   return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
 }
 

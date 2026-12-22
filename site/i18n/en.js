@@ -63,4 +63,13 @@ window.BE_I18N.en = {
   'Relacionar con…': 'Relate to…',
   'Relaciones': 'Relations',
   'Lugares de su vida': 'Places in their life',
+  // Shell: offline notice and Estudio menu share (js/shell.js)
+  'shell.offlineNotice': 'Offline: the current map and jw.org links are not available.',
+  'shell.shareView': 'Share this view',
+  'shell.linkCopied': 'Link copied: opens this exact view.',
+  'shell.copyAddressFallback': 'Copy the address from the browser bar: it saves the date, selection and map.',
+  // Notes persistence and export reminder (js/notes.js)
+  'notes.storageNotice': 'Some browsers, such as Safari, clear local data after a week without a visit: export your notes from time to time.',
+  'notes.exportReminderNever': 'You have not exported your notes yet: save them to a file so you do not lose them.',
+  'notes.exportReminderStale': 'You have changed notes since your last backup more than 30 days ago: consider exporting them.',
 };
