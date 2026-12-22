@@ -288,6 +288,14 @@ test('without WebGL the page says that the map could not be loaded, and the time
       return [[b.left + 3, b.top + 3], [b.right - 3, b.top + 3], [b.left + 3, b.bottom - 3], [b.right - 3, b.bottom - 3]].every(([x, y]) => document.elementFromPoint(x, y) === el);
     }), at('something covers the message'));
 
+    // «Leyenda» has nothing to open, and the box of the legend is not drawn empty.
+    const legend = await page.evaluate(() => {
+      const b = document.querySelector('#leyenda-boton'), box = document.querySelector('#leyenda');
+      b.click();
+      return { off: b.disabled, expanded: b.getAttribute('aria-expanded'), drawn: box.checkVisibility({ opacityProperty: true }) };
+    });
+    assert.deepEqual(legend, { off: true, expanded: 'false', drawn: false }, at('the legend without a map'));
+
     await page.locator('#q').fill('Corinto');
     await page.waitForFunction(() => { const r = document.querySelector('#resultados'); return !r.hidden && r.innerText.includes('Corinto'); });
     await page.keyboard.press('Enter');
