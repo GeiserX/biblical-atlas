@@ -752,8 +752,11 @@ const historia = (() => {
   }
   /** mapa.js, cuando el mapa se para: la entrada de ahora guarda su encuadre, sin crear otra ni tocar la dirección.
       Una vista que cambió sin su entrada todavía la recibe antes, como en sello(): el encuadre es de la vista nueva. */
-  function encuadre(marco) {
+  function encuadre(marco, entero = false) {
     if (!BE.D || !actual) return;
+    // El mapa puede pararse a mitad de una elección: la lectura le hace sitio en cuanto se abre, y el libro se elige
+    // después. La entrada espera a que la elección acabe; si no, la vista a medias tenía la suya y Atrás pasaba por ella.
+    if (!entero && clave !== null && !quieto && claveActual() !== clave) { queueMicrotask(() => encuadre(marco, true)); return; }
     if (revisar(false)) BE.escribirHash();
     // Un cambio de tamaño también acaba aquí, con el mismo centro y el mismo zoom: no se escribe nada. Safari no deja
     // más de 100 escrituras en el historial cada 10 s, y una ventana arrastrada por su borde las gastaba.

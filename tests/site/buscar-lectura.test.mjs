@@ -11,7 +11,7 @@
 // Needs playwright-core with a Chromium (importable, or PLAYWRIGHT_CORE=<path to playwright-core>). It uses
 // site/data.json when it exists, BE_DATA_FILE=<data.json> when given, or builds the data into a temporary directory
 // with python3 scripts/build.py. BE_SITE_DIR=<dir> tests another copy of the site. Hosts other than the local server
-// are blocked, so MapLibre does not load: what is measured is the map's box, not its drawing.
+// are blocked. MapLibre comes from the site itself, so the map is there and moves when the reading takes its side.
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
