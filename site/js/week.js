@@ -175,7 +175,7 @@ function sheetHtml(x, ps) {
   const ids = [...new Set(ps.flatMap((p) => p.personas))], names = ids.map((id) => BE.PERS[id].nombre);
   const people = [...new Set(ids.map((id, i) => {
     const which = names.indexOf(names[i]) !== names.lastIndexOf(names[i]) && BE.distinguishingLine({ tipo: 'persona', id });
-    return which ? `${names[i]} (${which})` : names[i];
+    return which ? `${names[i]} (${which.replace(/^(?:El|La|Hij[oa]|Padre|Madre|Espos[oa]|Herman[oa])\b/, (word) => word.toLowerCase())})` : names[i];
   }))];
   const questions = questionsOf(x), lib = x.libro;
   const urls = Array.from({ length: x.fin - x.cap + 1 }, (_, i) => BE.urlCapitulo(lib, x.cap + i));
