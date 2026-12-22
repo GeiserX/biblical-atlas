@@ -27,7 +27,7 @@ function potenciasEn(ps, t) {
 const nombreCorto = (p) => p.nombre.split(',')[0];
 /** «Egipto o Asiria (cambio sin fechar)» cuando hay más de una. */
 const textoPotencias = (r) => (r.potencias.length > 1 ? `${r.potencias.map(nombreCorto).join(' o ')} (cambio sin fechar)` : r.potencia?.nombre || '');
-function resumen(t) {
+function cursorContext(t) {
   const ps = BE.D.periodos || [];
   const ultimo = (xs) => xs.sort((a, b) => tramo(b.fecha)[0] - tramo(a.fecha)[0])[0] || null;
   const era = ultimo(ps.filter((p) => p.tipo === 'era' && cubre(p.fecha, t)));
@@ -36,32 +36,36 @@ function resumen(t) {
   const gobierno = ps.filter((p) => GOBIERNO.includes(p.tipo) && cubre(p.fecha, t))
     .sort((a, b) => GOBIERNO.indexOf(a.tipo) - GOBIERNO.indexOf(b.tipo) || tramo(a.fecha)[0] - tramo(b.fecha)[0]);
   const porLugar = new Map();
-  const camino = [];
-  for (const id of BE.personasConEstancias()) {
-    const w = BE.donde(id, t);
-    if (w && !w.parada) camino.push({ persona: id, w });
-  }
   for (const x of BE.presentes(t)) {
     const id = x.w.en.lugar.id;
     if (!porLugar.has(id)) porLugar.set(id, []);
     porLugar.get(id).push(x);
   }
   const lugares = [...porLugar.entries()].map(([id, xs]) => ({ lugar: BE.L[id], xs })).sort((a, b) => b.xs.length - a.xs.length || a.lugar.nombre.localeCompare(b.lugar.nombre, 'es'));
+  return { t, era, potencia, potencias, gobierno, lugares };
+}
+function resumen(t) {
+  const context = cursorContext(t);
+  const camino = [];
+  for (const id of BE.personasConEstancias()) {
+    const w = BE.donde(id, t);
+    if (w && !w.parada) camino.push({ persona: id, w });
+  }
   const evs = (BE.D.eventos || []).map((e) => ({ e, v: BE.ventanaEvento(e) })).filter((x) => x.v);
   const ahora = evs.filter((x) => t >= x.v[0] && t < x.v[1]).map((x) => x.e);
   const antes = evs.filter((x) => x.v[1] <= t).sort((a, b) => b.v[1] - a.v[1])[0] || null;
   const despues = evs.filter((x) => x.v[0] > t).sort((a, b) => a.v[0] - b.v[0])[0] || null;
-  const presentes = new Set([...porLugar.values()].flat().concat(camino).map((x) => x.persona));
+  const presentes = new Set(context.lugares.flatMap(g => g.xs).concat(camino).map((x) => x.persona));
   // Personas activas en esta fecha a las que los datos no ponen en ningún lugar: se dicen, no se sitúan.
   const sinLugar = Object.values(BE.PERS).filter((p) => p.fecha && !presentes.has(p.id) && cubre(p.fecha, t)).slice(0, 6);
-  return { t, era, potencia, potencias, gobierno, lugares, camino, ahora, antes, despues, sinLugar };
+  return { ...context, camino, ahora, antes, despues, sinLugar };
 }
 /** ¿Tiene sentido decir que no sabemos dónde estaba Pablo? Solo entre su primera parada y unos años después de la
     última (murió hacia 65). Antes de su conversión, en la vida de Jesús o en otra época, no se nombra. */
 const conPablo = (t) => BE.P.length > 0 && t >= BE.P[0].a && t < BE.P.at(-1).b + 5;
 /** Frase de contexto del cursor (T-23): «Roma · Claudio · Pablo en Corinto · Galión». */
 function fraseAhora(t) {
-  const r = resumen(t);
+  const r = cursorContext(t);
   const partes = [];
   if (r.potencia) partes.push(textoPotencias(r));
   else if (r.era) partes.push(r.era.nombre);
