@@ -150,7 +150,7 @@ const yOf = (lat) => (-BE.mercY(lat) * 180) / Math.PI;   // degrees, as a longit
 function printMap(places) {
   const pts = places.map((p) => ({ n: p.n, x: p.lon, y: yOf(p.lat) }));
   if (!pts.length) return '';
-  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), RATIO = 2;
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), RATIO = 2.8;   // as .week-map in css/week.css
   const w = Math.max(6, (Math.max(...xs) - Math.min(...xs)) * 1.3, (Math.max(...ys) - Math.min(...ys)) * 1.4 * RATIO), h = w / RATIO;
   const box = (r) => ({ x0: r.west, x1: r.east, y0: yOf(r.north), y1: yOf(r.south) });
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;

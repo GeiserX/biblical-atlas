@@ -22,7 +22,7 @@
 @media (pointer: coarse) { .estudio-menu a { min-height: 44px; } }
 
 /* The page to print. The page itself never scrolls (css/base.css): on paper it must run on to a second sheet. */
-.week-map { position: relative; overflow: hidden; width: 100%; aspect-ratio: 2; }
+.week-map { position: relative; overflow: hidden; width: 100%; aspect-ratio: 2.8; }
 .week-map img { position: absolute; max-width: none; }
 .week-map span { position: absolute; transform: translate(-50%, -50%); padding: 1pt 4pt; border: 1pt solid #000; border-radius: 9pt; background: #fff; font: 700 9pt/1.2 var(--font-sans); }
 @media print {
@@ -33,7 +33,7 @@
   .week-sheet ol { margin: 0; padding-inline-start: 16pt; }
   .week-sheet h2 { margin: 9pt 0 3pt; break-after: avoid; }
   .week-sheet a { color: inherit; overflow-wrap: anywhere; }
-  .week-map { width: 130mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .week-map { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .week-places { margin-block-start: 4pt; columns: 3; column-gap: 8mm; }
   .week-places li, .week-events li { break-inside: avoid; }
   .week-places li { margin-inline-end: 4mm; }
