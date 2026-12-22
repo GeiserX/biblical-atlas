@@ -317,6 +317,25 @@ test('date picker fits viewport and lets the user type a year with a.e.c./e.c.',
   assert.equal(t, -606, 'typing 607 with a.e.c. should move cursor to 607 a.e.c. (astronomical -606)');
 });
 
+test('a year typed in the date picker goes with a click or a tap on «Ir», and its months follow while typing', async () => {
+  for (const touch of [false, true]) {
+    const page = await openApp(touch ? { width: 390, height: 844 } : { width: 1280, height: 800 }, 't=50.3000&v=40', { touch });
+    await page.locator('#fecha').click();
+    const input = page.locator('#date-picker [data-dp-year-input]'), go = page.locator('#date-picker [data-dp="go"]');
+    await input.fill('65');
+    assert.match(await page.locator('#date-picker-choice').textContent(), /65 e\.c\./);
+    assert.equal(await input.evaluate((x) => x === document.activeElement), true, 'typing took the focus out of the field');
+    // One press, like a person's: locator.click() would try again after a button that is replaced under it.
+    await go.scrollIntoViewIfNeeded();
+    const box = await go.boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+    if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+    await page.waitForTimeout(200);
+    const after = await page.evaluate(() => ({ open: document.getElementById('date-picker').open, year: Math.floor(BE.E.t) }));
+    assert.deepEqual(after, { open: false, year: 65 }, `${touch ? 'a tap' : 'a click'} on «Ir» did nothing`);
+    await page.context().close();
+  }
+});
+
 test('kings of Judah and Israel are visible together and timeline shows a cue when rows continue below', async () => {
   const page = await openApp({ width: 1440, height: 900 }, 'sel=persona:isaias&t=-740.5', { touch: false });
   const info = await page.evaluate(() => {
