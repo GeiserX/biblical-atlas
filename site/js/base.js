@@ -748,7 +748,10 @@ const inicios = [];
 let yaArranco;
 BE.arrancado = new Promise((ok) => { yaArranco = ok; });
 async function iniciar() {
+  const box = window.atlasTyped?.(), typed = () => box?.dispatchEvent(new Event('input', { bubbles: true }));
+  typed();
   try { await arrancar(); } finally { yaArranco(); window.atlasFonts?.add(); }
+  if (box?.id === 'q') typed();   // la caja de arriba contesta desde que hay datos
 }
 async function arrancar() {
   iniciarMarcos();
