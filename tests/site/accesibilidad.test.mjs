@@ -546,8 +546,9 @@ const overlapSpot = (page) => page.evaluate(() => {
         const pila = document.elementsFromPoint(x, y);
         if (pila[0]?.closest('.marca-lugar') !== a.el || pila.some((n) => n.matches(drawn))) continue;
         if (!pila.some((n) => n === b.el)) continue;
-        // A traveller's zone there too (Epafras at the map's opening zoom) is a third point: the spot is not between two.
-        if (pila.some((n) => n.closest('.viajero'))) continue;
+        // A third zone there too (Epafras at the map's opening zoom, or a third place): the spot is not between two, and
+        // a finger over three zooms in instead of choosing (map-labels.test.mjs).
+        if (new Set(pila.map((n) => n.closest('.marca-lugar, .marca-hallazgo, .viajero, .cand')).filter(Boolean)).size !== 2) continue;
         return { top: a.id, near: b.id, x, y, d: Math.round(d * 10) / 10, k };
       }
     }
