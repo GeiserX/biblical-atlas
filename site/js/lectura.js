@@ -333,9 +333,8 @@ function iniciar() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && abierta() && v.contains(document.activeElement)) { e.stopImmediatePropagation(); cerrar(); }
   }, true);
-  // El mapa puede cargar después que la lectura: se ponen las marcas cuando esté.
-  const map = BE.mapa.gl;
-  if (map) map.once('load', () => { if (abierta()) marcasMapa(L.ps || []); });
+  // El mapa llega después que la lectura abierta desde la portada o desde un enlace: se ponen las marcas cuando esté.
+  BE.mapa.conMapa(() => { if (abierta()) marcasMapa(L.ps || []); });
 }
 BE.inicios.push(iniciar);
 BE.estudio = BE.estudio || { vistas: {} };

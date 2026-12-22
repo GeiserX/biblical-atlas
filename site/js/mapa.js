@@ -2494,6 +2494,7 @@ function encuadreDeInicio() {
   // resize(), que también acaba en moveend y lo reescribiría.
   const marco = BE.historia?.marco();
   map.resize();
+  BE.estudio?.relleno?.();   // una lectura, un grafo o una conexión ya abiertos tapan parte del mapa: antes de encuadrar
   if (marco) { marcoDeInicio = true; ponerMarco(marco); }
   else if (encuadrePendiente?.sel && encuadrePendiente.sel === BE.selTexto(E.sel)) encuadrarLugares(encuadrePendiente.ids);
   else if (E.sel) encuadrarLugares([...E.resaltado.lugares]);

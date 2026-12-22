@@ -275,6 +275,26 @@ test('the video lists come with one visit: a card opened offline has its videos'
   assert.deepEqual([...page.errors, ...back.errors], []);
 });
 
+test('one visit to the home page is enough to open the reading of the week offline, with its places, and print it', async () => {
+  const context = await newContext();
+  const page = await newPage(context);
+  await page.goto(`${base}index.html`);
+  await started(page);
+  await controlled(page);
+  await waitFilled(page);
+  await offline(context);
+  const back = await newPage(context);
+  await back.addInitScript(() => { window.print = () => { window.printed = true; }; });
+  await back.clock.setFixedTime(new Date('2026-12-22T10:00:00Z'));
+  await back.goto(`${base}index.html`);
+  await back.locator('#portada-semana-texto a.week-go').click();
+  await back.locator('#mapa-gl .marca-num').first().waitFor({ state: 'attached' });
+  await back.locator('[data-week-print]').click();
+  await back.waitForFunction(() => window.printed);
+  assert.ok(await back.locator('.week-map img').evaluate((i) => i.naturalWidth > 0), 'the printed map has no relief');
+  assert.deepEqual([...page.errors, ...back.errors], []);
+});
+
 test('the detail works offline once it was fetched online, and not before', async () => {
   const context = await newContext();
   const page = await newPage(context);

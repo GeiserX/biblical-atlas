@@ -62,11 +62,18 @@ const title = (page) => page.locator('#vista-lectura .lectura-titulo');
 test('the home page names this week’s chapters and one press opens them as one reading; Back returns home', { timeout: 120000 }, async () => {
   const page = await openPage();
   assert.equal(await text(home(page)), 'Lectura de esta semana: Ezequiel 7, 8');
+  // Someone who looks at the page for a while: the texts are here, so nothing paints the reading again after the map comes.
+  await page.waitForFunction(() => window.BE.chunks.loaded.length);
+  assert.equal(await page.evaluate(() => !!window.BE.mapa.gl), false, 'the map was here before: this test proves nothing');
   await home(page).locator('a').click();
   await title(page).waitFor();
   assert.equal(await text(title(page)), 'Ezequiel 7-8');
   assert.equal(await page.evaluate(() => new URLSearchParams(location.hash.slice(1)).get('leer')), 'eze-7-8');
-  assert.ok(await page.locator('.marca-num').count() > 0, 'the map does not number the places of the reading');
+  await page.locator('#mapa-gl .marca-num').first().waitFor({ state: 'attached' });   // the map numbers the places of the reading
+  await page.waitForFunction(() => { const m = window.__be.map; return m.loaded() && !m.isMoving(); });
+  const [panel, mark] = await page.evaluate(() => [document.querySelector('#vista-lectura').getBoundingClientRect().right, document.querySelector('#mapa-gl .marca-num').getBoundingClientRect().left]);
+  assert.ok(mark > panel, `the place is at ${mark} px, under the reading, which ends at ${panel}`);
+  assert.equal(await page.evaluate(() => window.__be.map.getPadding().left), Math.round(panel), 'the map does not leave the reading its room');
   await page.goBack();
   await page.waitForFunction(() => window.BE.portada.abierta);
   assert.deepEqual(page.pageErrors, []);
