@@ -1,0 +1,81 @@
+// The date of every stop of every guided tour (data/tours): site/js/trayectorias.js and recorridos.js in node:vm with
+// the built data, without a browser.
+//
+//  - A stop that is an event or a letter has its time inside the stretch the timeline gives that event or letter: the
+//    date bar, the card and the map then tell the same moment. The data has to be right by itself.
+//  - Stops never go back in time.
+//  - BE.recorridos.ajustarFechas puts a stop that falls outside inside the nearest edge, and leaves the rest alone: a
+//    later change of the calendar cannot separate a stop from its event again.
+//
+//   BE_DATA_FILE=site/data.json node --test tests/site/tour-dates.test.mjs
+//
+// Without BE_DATA_FILE it uses site/data.json, or builds the data into a temporary directory with python3
+// scripts/build.py (needs requirements.txt).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+let BE, D, tmp;
+before(() => {
+  let file = process.env.BE_DATA_FILE || path.join(ROOT, 'site/data.json');
+  if (!fs.existsSync(file)) {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-tours-'));
+    execFileSync('python3', [path.join(ROOT, 'scripts/build.py'), '--out', tmp], { cwd: ROOT, stdio: 'pipe' });
+    file = path.join(tmp, 'data.json');
+  }
+  // Only what the two modules touch while loading exists.
+  const none = () => null;
+  const el = new Proxy({}, { get: (t, k) => (k === 'classList' ? { add: none, remove: none, toggle: none, contains: () => false } : k === 'style' ? {} : none) });
+  const document = { querySelector: none, querySelectorAll: () => [], addEventListener: none, documentElement: el, head: el, body: el, createElement: () => el };
+  const window = { addEventListener: none, location: { protocol: 'http:', hash: '' }, document };
+  const ctx = { window, document, location: window.location, matchMedia: () => ({ matches: false, addEventListener: none }),
+    ResizeObserver: class { observe() {} }, MutationObserver: class { observe() {} },
+    sessionStorage: { getItem: none, setItem: none }, localStorage: { getItem: none, setItem: none }, setTimeout, clearTimeout, console };
+  vm.createContext(ctx);
+  for (const f of ['base.js', 'trayectorias.js', 'recorridos.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'site/js', f), 'utf8'), ctx, { filename: f });
+  BE = window.BE;
+  D = JSON.parse(fs.readFileSync(file, 'utf8'));
+  Object.assign(BE, { D, L: D.lugares, PERS: D.personas, avisar: none });
+  BE.P = BE.prepararParadas();
+  // base.js asks each type module whether a selection exists, and buscar.js for its record: here, the lists do both.
+  const lists = { evento: D.eventos, carta: D.cartas };
+  BE.parseSel = (s) => { const i = s.indexOf(':'); return { tipo: s.slice(0, i), id: s.slice(i + 1) }; };
+  BE.objetoSel = (s) => lists[s.tipo]?.find((x) => x.id === s.id) || null;
+});
+after(() => { if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
+
+function stretch(sel) {
+  const s = BE.parseSel(sel), o = BE.objetoSel(s);
+  if (s.tipo !== 'evento' && s.tipo !== 'carta') return null;
+  assert.ok(o, `${sel} exists`);
+  return s.tipo === 'evento' ? BE.ventanaEvento(o) : BE.ventanaCarta(o);
+}
+const outside = () => D.recorridos.flatMap((rc) => rc.paradas.map((p, i) => {
+  const w = stretch(p.sel);
+  return !w || (p.t >= w[0] && p.t < w[1]) ? null : `${rc.id}, stop ${i + 1}: ${p.sel} at ${p.t}, outside ${w.map((x) => x.toFixed(5)).join('..')}`;
+})).filter(Boolean);
+const backwards = () => D.recorridos.flatMap((rc) => rc.paradas.map((p, i, all) => (i && p.t < all[i - 1].t ? `${rc.id}, stop ${i + 1} at ${p.t} after ${all[i - 1].t}` : null))).filter(Boolean);
+
+test('every stop of every tour has its time inside its own event or letter, in order', () => {
+  assert.ok(D.recorridos.length >= 4 && D.recorridos.every((r) => r.paradas.length > 1), 'the tours are in the data');
+  assert.deepEqual(outside(), []);
+  assert.deepEqual(backwards(), []);
+});
+
+test('a stop that falls outside its event is moved inside it, and the others stay', () => {
+  const rc = D.recorridos.find((r) => r.id === 'la-ultima-semana');
+  const before = rc.paradas.map((p) => p.t);
+  const death = rc.paradas.findIndex((p) => p.sel === 'evento:muerte-de-jesus');
+  rc.paradas[0].t -= 2 * BE.DIA;        // two days early
+  rc.paradas[death].t += 3 * BE.DIA;    // three days late
+  assert.equal(outside().length, 2, 'the two changed stops are outside');
+  BE.recorridos.ajustarFechas(D);
+  assert.deepEqual(outside(), []);
+  rc.paradas.forEach((p, i) => { if (i !== 0 && i !== death) assert.equal(p.t, before[i], `stop ${i + 1} moved`); });
+});
