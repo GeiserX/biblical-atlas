@@ -31,7 +31,9 @@ sw.addEventListener('controllerchange', () => {
   setTimeout(() => late.disconnect(), 60000);
 });
 
-function notice(worker) {
+/** El aviso sirve para cualquier versión que llegue después: al pulsar «Recargar» se activa la que espera en ese momento.
+    Con dos versiones seguidas, la primera que esperaba ya no existe y un mensaje a ella no llegaba a nadie. */
+function notice(reg) {
   if (document.getElementById('nueva-version')) return;
   const box = document.createElement('div');
   box.id = 'nueva-version';
@@ -46,7 +48,8 @@ function notice(worker) {
     if (!b) return;
     if (b.dataset.nueva === 'luego') { box.remove(); return; }
     b.disabled = true;
-    worker.postMessage({ type: 'skip-waiting' });   // controllerchange recarga la página
+    if (reg.waiting) reg.waiting.postMessage({ type: 'skip-waiting' });   // controllerchange recarga la página
+    else location.reload();   // ya la activó otra pestaña
   });
   document.body.appendChild(box);
 }
@@ -54,8 +57,8 @@ function notice(worker) {
 addEventListener('load', async () => {
   let reg;
   try { reg = await sw.register('sw.js', { updateViaCache: 'none' }); } catch (err) { console.warn('Sin conexión no disponible:', err.message); return; }
-  const watch = (w) => w?.addEventListener('statechange', () => { if (w.state === 'installed' && sw.controller) notice(w); });
-  if (reg.waiting && sw.controller) notice(reg.waiting);
+  const watch = (w) => w?.addEventListener('statechange', () => { if (w.state === 'installed' && sw.controller) notice(reg); });
+  if (reg.waiting && sw.controller) notice(reg);
   watch(reg.installing);
   reg.addEventListener('updatefound', () => watch(reg.installing));
   let last = Date.now();
