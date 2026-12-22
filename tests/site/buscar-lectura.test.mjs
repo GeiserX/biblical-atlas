@@ -92,7 +92,7 @@ async function choose(page, text, kind) {
   await page.locator('#q').fill(text);
   const row = page.locator('#resultados [data-i]', { hasText: kind }).first();
   await row.waitFor();
-  await row.dispatchEvent('pointerdown');
+  await row.click();
   await frames(page);
 }
 const param = (page, k) => page.evaluate((k) => new URLSearchParams(location.hash.slice(1)).get(k), k);

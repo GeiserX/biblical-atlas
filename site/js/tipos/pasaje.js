@@ -141,9 +141,56 @@ function videosPasajeHtml(lib, cap) {
     ${vs.length > max ? `<p class="be-muted">Y ${vs.length - max} más en jw.org.</p>` : ''}</div></section>`;
 }
 
+// ---------------------------------------------------------------------------
+// Búsqueda: un pasaje como lo escribe la gente, o un enlace de jw.org o de wol.jw.org
+// ---------------------------------------------------------------------------
+/** Un enlace a la Biblia de jw.org o de wol.jw.org → la referencia que abre («Ezequiel 8:1»), o null. Tres formas:
+    wol.jw.org/…/nwtsty/26/8 (con #…v=26:8:1 en un versículo), …?bible=26008001 (o 26008001-26008005), y
+    …/libros/ezequiel/8/#v26008001. BBCCCVVV es el libro, el capítulo y el versículo. */
+function refDeEnlace(q) {
+  let u;
+  try { u = new URL(/^https?:/i.test(q) ? q : `https://${q}`); } catch { return null; }
+  if (!/(^|\.)jw\.org$/i.test(u.hostname)) return null;
+  const ref = (num, c1, v1, c2 = c1, v2 = v1) => {
+    const l = (BE.LIBROS || []).find((x) => x.num === num);
+    if (!l) return null;
+    if (l.capitulos === 1) return `${l.nombre} ${v1 ? (v2 !== v1 ? `${v1}-${v2}` : v1) : `1-${l.versiculos?.[0] || 1}`}`;
+    return `${l.nombre} ${c1}${v1 ? `:${v1}` : ''}${c2 !== c1 ? `-${c2}${v2 ? `:${v2}` : ''}` : v2 !== v1 ? `-${v2}` : ''}`;
+  };
+  const num8 = (s) => { const m = String(s || '').match(/(\d{1,2})(\d{3})(\d{3})(?:-v?(\d{1,2})(\d{3})(\d{3}))?$/); return m && (!m[4] || +m[4] === +m[1]) ? ref(+m[1], +m[2], +m[3], +(m[5] || m[2]), +(m[6] || m[3])) : null; };
+  const finder = num8(u.searchParams.get('bible'));
+  if (finder) return finder;
+  const wol = u.pathname.match(/\/wol\/b\/r\d+\/lp-[a-z-]+\/[a-z0-9]+\/(\d{1,2})\/(\d{1,3})\/?$/i);
+  if (wol) {
+    const v = u.hash.match(/[#&:]v=(\d+):(\d+):(\d+)(?:-(?:\d+:(\d+):)?(\d+))?/);
+    return v && +v[1] === +wol[1] ? ref(+v[1], +v[2], +v[3], +(v[4] || v[2]), +(v[5] || v[3])) : ref(+wol[1], +wol[2], 0);
+  }
+  const libros = u.pathname.match(/\/([^/]+)\/(\d{1,3})\/?$/);
+  if (!libros) return null;
+  const verso = u.hash.match(/^#v(\d.*)$/);
+  if (verso) return num8(verso[1]);
+  let slug = '';
+  try { slug = norm(decodeURIComponent(libros[1])); } catch { return null; }
+  const l = (BE.LIBROS || []).find((x) => x.slug === slug || norm(x.nombre).replace(/\s+/g, '-') === slug);
+  return l ? ref(l.num, +libros[2], 0) : null;
+}
+/** Los tramos que nombra lo escrito. Sin dos puntos, los números son capítulos: «Eze 7, 8», «Eze 7 y 8», «Mat 26-28».
+    «Hch 16.12» es 16:12. */
+function tramosDe(q) {
+  const s = q.trim();
+  const ref = /jw\.org\//i.test(s) ? refDeEnlace(s)
+    : s.replace(/(\d)\s*\.\s*(?=\d)/g, '$1:').replace(/(\d)\s+(?:y|e)\s+(?=\d)/gi, '$1, ').replace(/(\d)\s+(?:a|al|hasta)\s+(?=\d)/gi, '$1-');
+  return ref ? BE.pasajeEnlace?.parseRefs(ref) || [] : [];
+}
+
+/** El capítulo que se lee ahora en el modo lectura no se repite en la ficha: queda lo que la lectura no dice. */
+const enLectura = (lib, cap) => !!BE.lectura?.abarca?.(lib, cap);
+
 /** ¿Abrió este capítulo un enlace a un pasaje que nada cita? Entonces passage-link.js pone en la ficha su propia línea,
-    que ya dice que nada del atlas lo cita, y la de «Todavía no hay datos» sobra. */
+    que ya dice que nada del atlas lo cita, y la de que no cuenta ningún suceso sobra. */
 const lineaDeEnlace = (id) => { const a = BE.pasajeEnlace?.active; return !!a?.stretch && !a.found.length && a.opens[0] === `pasaje:${id}`; };
+const SIN_SUCESOS = 'Este capítulo no cuenta ningún suceso con lugar o fecha.';
+const cartasHtml = (cartas) => (cartas.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Carta</h3><div class="be-list">${cartas.map((c) => BE.botonSel(`carta:${c.id}`, c.libro, esc(fechaCorta(c.fecha)))).join('')}</div></div></section>` : '');
 function fichaPasaje(id) {
   cargarVideosPasajes();
   const { libro: lib, cap } = pasajeDeId(id);
@@ -152,17 +199,27 @@ function fichaPasaje(id) {
   const cartas = BE.D.cartas.filter((c) => r.claves.has(`carta:${c.id}`));
   const eventos = (BE.D.eventos || []).filter((e) => r.claves.has(`evento:${e.id}`));
   const ya = new Set([...cartas.map((c) => `carta:${c.id}`), ...eventos.map((e) => `evento:${e.id}`)]);
+  const sinDatos = !paradas.length && !cartas.length && !eventos.length;
+  if (enLectura(lib, cap)) {
+    return `${BE.migas('Pasajes', `${lib.nombre} ${cap}`)}${BE.cerrarHtml()}
+    <section class="be-card"><div class="be-card__pad">
+      <div class="be-card__eyebrow">${esc(BE.t('Abierto en el modo lectura'))}</div>
+      <p class="be-card__body">${esc(BE.t('Aquí queda lo demás del atlas que cita este capítulo.'))} <button type="button" class="enlace-texto" data-sel="libro:${esc(lib.slug)}">${esc(BE.t('Ficha de {libro}', { libro: lib.nombre }))}</button></p>
+    </div></section>
+    ${cartasHtml(cartas)}
+    ${apareceEnHtml(lib, cap, ya)}`;
+  }
   return `${BE.migas('Pasajes', `${lib.nombre} ${cap}`)}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow">Pasaje · <button type="button" class="enlace-texto" data-sel="libro:${esc(lib.slug)}">${esc(lib.nombre)}</button></div>
       <h2 class="be-card__title">${esc(lib.nombre)} ${cap}</h2>
-      <p class="be-card__body">El texto se lee en jw.org, con las notas de estudio al lado. En el mapa y en la línea de tiempo queda resaltado lo que cuenta este capítulo.</p>
+      <p class="be-card__body">${esc(BE.t('El texto se lee en jw.org, con las notas de estudio al lado.'))}${sinDatos ? '' : ` ${esc(BE.t('En el mapa y en la línea de tiempo queda resaltado lo que cuenta este capítulo.'))}`}</p>
+      ${sinDatos && !lineaDeEnlace(id) ? `<p class="be-card__body pasaje-sin-fecha">${esc(BE.t(SIN_SUCESOS))}</p>` : ''}
     </div><div class="be-card__foot"><button type="button" class="be-btn be-btn--sm" data-leer="${esc(idPasaje(lib, cap))}">Modo lectura</button><span class="be-spacer"></span><a class="be-wol" href="${BE.urlCapitulo(lib, cap)}" ${EXTERNO}>Leer ${esc(lib.nombre)} ${cap} y sus notas de estudio</a></div></section>
     ${paradas.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Paradas de Pablo <b class="cuenta">${paradas.length}</b></h3>
       <div class="be-list">${paradas.map((s) => BE.botonSel(`parada:${s.key}`, s.lugar.nombre, `${esc(s.p.referencia)} · ${esc(s.viaje.nombre)}`)).join('')}</div></div></section>` : ''}
-    ${cartas.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Carta</h3><div class="be-list">${cartas.map((c) => BE.botonSel(`carta:${c.id}`, c.libro, esc(fechaCorta(c.fecha)))).join('')}</div></div></section>` : ''}
+    ${cartasHtml(cartas)}
     ${eventos.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Sucesos <b class="cuenta">${eventos.length}</b></h3><div class="be-list">${eventos.map((e) => BE.botonSel(`evento:${e.id}`, e.titulo, esc([(e.pasajes || []).join('; '), e.fecha?.texto || ''].filter(Boolean).join(' · ')))).join('')}</div></div></section>` : ''}
-    ${!paradas.length && !cartas.length && !eventos.length && !lineaDeEnlace(id) ? '<p class="be-muted">Todavía no hay datos de este capítulo en el mapa ni en la línea de tiempo.</p>' : ''}
     ${apareceEnHtml(lib, cap, ya)}
     ${videosPasajeHtml(lib, cap)}`;
 }
@@ -193,19 +250,17 @@ BE.tipo('pasaje', {
   },
   momento: momentoPasaje,
   ficha: fichaPasaje,
-  // «Hch 16», «Hechos 16:12», «1Co 5», «1 Corintios 13»
+  // «Hch 16», «Hechos 16:12», «1 Corintios 13», «Eze 7, 8», «Mat 26-28» o un enlace de jw.org. Un resultado por tramo;
+  // `tramo` dice a la lectura qué abrir.
   buscar(q) {
-    const m = q.trim().match(/^([123]?\s?[A-Za-zÁÉÍÓÚáéíóúÑñ]+(?:\s+[A-Za-zÁÉÍÓÚáéíóúÑñ]+){0,3}?)\.?\s*(\d+)(?:\s*[:.,]\s*(\d+)(?:\s*[-–]\s*(\d+))?)?$/);
-    if (!m) return [];
-    const lib = libro(m[1]);
-    if (!lib) return [];
-    const cap = +m[2];
-    if (lib.capitulos && cap > lib.capitulos) return [];
-    const id = idPasaje(lib, cap);
-    const n = implicados({ tipo: 'pasaje', id }).claves.size;
-    return [{ grupo: 'Pasajes', sel: { tipo: 'pasaje', id }, titulo: `${lib.nombre} ${cap}${m[3] ? `:${m[3]}${m[4] ? `-${m[4]}` : ''}` : ''}`, meta: n ? `${n} ${n === 1 ? 'dato' : 'datos'} en el mapa` : 'sin datos en el mapa todavía', puntos: 1000 }];
+    return tramosDe(q).map((r) => {
+      const id = idPasaje(r.book, r.c1), n = new Set();
+      for (let c = r.c1; c <= r.c2; c++) for (const k of implicados({ tipo: 'pasaje', id: idPasaje(r.book, c) }).claves) n.add(k);
+      return { grupo: 'Pasajes', sel: { tipo: 'pasaje', id }, tramo: r, titulo: BE.pasajeEnlace.readable(r),
+        meta: n.size ? `${n.size} ${n.size === 1 ? 'dato' : 'datos'} en el mapa` : BE.t('no cuenta ningún suceso con lugar o fecha'), puntos: 1000 };
+    });
   },
 });
 
-Object.assign(BE, { pasajeDeId, idPasaje, citaCubre, citasEnTexto, capituloDeFuente, indiceReferencias, videosDe, videosPasajeHtml, cargarVideosPasajes });
+Object.assign(BE, { pasajeDeId, idPasaje, citaCubre, citasEnTexto, capituloDeFuente, indiceReferencias, videosDe, videosPasajeHtml, cargarVideosPasajes, refDeEnlace, SIN_SUCESOS });
 })();
