@@ -189,7 +189,7 @@ let candFoco = null;                 // { lugar, i }
 // Creación del mapa
 // ---------------------------------------------------------------------------
 function crearMapa() {
-  map = new maplibregl.Map({
+  const opciones = {
     container: 'mapa-gl',
     style: ESTILO_ACTUAL,
     bounds: ENCUADRE_INICIAL,
@@ -204,7 +204,10 @@ function crearMapa() {
       'NavigationControl.ZoomIn': 'Acercar', 'NavigationControl.ZoomOut': 'Alejar',
       'AttributionControl.ToggleAttribution': 'Créditos del mapa', 'Marker.Title': 'Marcador', 'Popup.Close': 'Cerrar',
     },
-  });
+  };
+  // Sin WebGL (desactivado, o sin gráfica que lo dé) MapLibre lanza un error aquí. map se queda en null, como si la
+  // biblioteca no hubiera cargado, y el resto de la página arranca.
+  try { map = new maplibregl.Map(opciones); } catch (e) { console.warn('Mapa:', e.message); return; }
   map.touchZoomRotate.disableRotation();
   map.once('load', () => {
     map.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
@@ -372,7 +375,7 @@ function ponerMapa(modo, guardar = true) {
     b.classList.toggle('be-seg__opt--on', on); b.setAttribute('aria-checked', String(on));
   });
   $('#app').dataset.mapa = modo;
-  $('#cortina').hidden = modo !== 'cortina';
+  $('#cortina').hidden = modo !== 'cortina' || !map;   // sin mapa no hay nada que repartir
   if (mapaListo) aplicarModoMapa();
   sucio.etiquetas = true; programar();
   pintarNombresEncuadre();
@@ -2410,14 +2413,13 @@ function resaltar(ids, vecinos = null) {
   sucio.etiquetas = sucio.mapa = true; programar();
 }
 function volverAlInicio() { map?.fitBounds(ENCUADRE_INICIAL, { duration: 600 }); }
-/** Arranque del mapa: MapLibre, marcas al cargar, cortina y modo inicial. Sin MapLibre, la línea y las fichas siguen. */
+/** Arranque del mapa: MapLibre, marcas al cargar, cortina y modo inicial. Sin MapLibre o sin WebGL, la línea y las fichas siguen. */
 function iniciar() {
   calcularColores();
-  if (!window.maplibregl) {
-    $('#mapa').insertAdjacentHTML('beforeend', '<p class="sin-mapa">No se pudo cargar MapLibre desde unpkg.com. La línea de tiempo y las fichas funcionan sin mapa.</p>');
+  if (window.maplibregl) { crearPanelesMapa(); crearMapa(); }
+  if (!map) {
+    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa">${BE.t('No se pudo cargar el mapa. La línea de tiempo y las fichas funcionan sin él.')}</p>`);
   } else {
-    crearPanelesMapa();
-    crearMapa();
     // Con el encuadre de la entrada ya puesto (una recarga), Pablo no lo cambia.
     map.once('load', () => { crearMarcas(); encuadrarAlCargar(); sucio.mapa = sucio.etiquetas = true; programar(); pintarSituacion(); requestAnimationFrame(() => requestAnimationFrame(() => { if (!marcoDeInicio) mostrarPablo(); })); });
   }
