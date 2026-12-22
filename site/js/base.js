@@ -177,6 +177,13 @@ function momentoDe(sel) {
   const validos = ts.filter((x) => x != null);
   return validos.length ? Math.min(...validos) : null;
 }
+/** ¿Tiene fechas lo elegido? `momentoDe` da null si no las tiene, y también si el cursor ya está dentro de ellas y no hay
+    adónde saltar (un lugar, un periodo): se pregunta otra vez con el cursor antes de todo. */
+function tieneFecha(sel) {
+  const t = E.t;
+  E.t = -Infinity;
+  try { return momentoDe(sel) != null; } finally { E.t = t; }
+}
 function nombreSel(sel) {
   const def = TIPOS.get(sel.tipo);
   return def ? def.nombre(sel.id) : sel.id;
@@ -198,7 +205,7 @@ function seleccionar(sel, { mover = true, encuadrar = true } = {}) {
   // aquí con `mover`: linea.js pone el cursor donde se pulsó.
   const t = sel ? momentoDe(sel) : null;
   if (mover && t != null) { setT(t); asegurarVisible(t, false); }
-  E.sinFecha = !!sel && t == null;
+  E.sinFecha = !!sel && t == null && !tieneFecha(sel);
   pintarPanel(true);
   if (sel && encuadrar) BE.mapa.encuadrar([...E.resaltado.lugares]);   // después de la ficha: en móvil su alto cuenta
   BE.pintarLineaFija();
