@@ -116,10 +116,9 @@ BE.tipo('evento', {
   },
 });
 
-// Las tarjetas de fecha llevan el cursor: la TNM directamente; la secular, con un aviso de que es solo una nota.
+// Las tarjetas de fecha llevan el cursor. La TNM es un [data-ir-t], que atiende tipos/lugar.js para todas las fichas; la
+// secular, aquí, con un aviso de que es solo una nota.
 document.addEventListener('click', (ev) => {
-  const tnm = ev.target.closest('[data-ir-t]');
-  if (tnm) { const t = +tnm.dataset.irT; BE.setT(t); BE.asegurarVisible(t, true); return; }
   const sec = ev.target.closest('[data-ir-secular]');
   if (sec) {
     const t = +sec.dataset.irSecular;
