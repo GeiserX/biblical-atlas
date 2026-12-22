@@ -996,7 +996,7 @@ function paintDimming(m) {
 }
 /** La barra superior cede sitio a la búsqueda en el orden de data-cede (base.css) hasta que todo cabe. Se mide solo cuando
     cambia algo de lo que ocupa. Mientras se reproduce solo cede más: si no, «9 de nisán» y «10 de nisán» harían
-    aparecer y desaparecer los nombres. */
+    aparecer y desaparecer los nombres. En el teléfono la barra es otra y no cede nada. */
 let claveBarraAlta = '';
 function ajustarBarraAlta() {
   const barra = $('.be-topbar'), chip = $('#filtro'), caja = $('#buscador');
@@ -1009,7 +1009,7 @@ function ajustarBarraAlta() {
     if (caja.checkVisibility() && caja.offsetWidth < (n < 3 ? 215 : 140)) return false;
     return n < 3 || !chip.checkVisibility() || chip.offsetWidth >= 100;
   };
-  let n = E.play ? +barra.dataset.cede || 0 : 0;
+  let n = E.play && !estrecha() ? +barra.dataset.cede || 0 : 0;
   for (barra.dataset.cede = n; !estrecha() && n < 4 && !cabe(n);) barra.dataset.cede = ++n;
 }
 /** «← nombre» y «nombre →» van en la regla, en su lado. Si ahí tapan la bandera del cursor (en el teléfono casi no queda

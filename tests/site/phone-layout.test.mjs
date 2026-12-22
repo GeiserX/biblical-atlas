@@ -571,6 +571,19 @@ test('the top bar with a long date and a selection: nothing leaves it at any wid
   await Promise.all([[false, false], [false, true], [true, false], [true, true]].map(check));
 });
 
+test('a window that turns into a phone while it plays gives the date buttons back', async () => {
+  const page = await openApp({ width: 901, height: 800 }, 'sel=recorrido:la-ultima-semana&paso=12', { extraClass: ['be-letra-grande'] });
+  const cede = () => page.evaluate(() => +document.querySelector('.be-topbar').dataset.cede);
+  await page.evaluate(() => window.BE.reproducir(true));
+  await page.waitForFunction(() => window.BE.E.play);
+  assert.ok(await cede() >= 3, `at 901 px the bar gave way only to ${await cede()}`);
+  await page.setViewportSize({ width: 430, height: 800 });
+  await page.waitForTimeout(400);
+  assert.equal(await page.evaluate(() => window.BE.E.play), true, 'it stopped playing');
+  assert.equal(await cede(), 0, 'the phone keeps what the desktop bar gave up');
+  await page.context().close();
+});
+
 test('in a guided tour «12 paradas» reads whole', async () => {
   for (const [width, height] of [[1440, 900], [1280, 800]]) {
     const page = await openApp({ width, height }, 'sel=recorrido:la-ultima-semana&paso=3');
