@@ -1,7 +1,7 @@
-# Generado por scripts/videos/index.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org que nombran a esta persona; ver docs/investigacion/videos-jw.md.
 person: moises
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 videos:
   - docid: "pub-jwb-081_9_VIDEO"
     title: "Trent Lippold: Marquen su Meribá"
@@ -31,6 +31,13 @@ videos:
     hits: 26
     terms:
       "Moisés": 26
+  - docid: "pub-jwbvod26_51_VIDEO"
+    title: "Jacob Rumph: Jehová seguirá apoyándote (Heb. 13:5)"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwbvod26_51_VIDEO&appLanguage=S"
+    published: "2026-11-28"
+    hits: 25
+    terms:
+      "Moisés": 25
   - docid: "pub-jwb_202104_9_VIDEO"
     title: "William Turner: “Jehová levanta a los mansos” (Sal. 147:6)"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb_202104_9_VIDEO&appLanguage=S"
@@ -59,6 +66,13 @@ videos:
     hits: 18
     terms:
       "Moisés": 18
+  - docid: "pub-jwb-144_5_VIDEO"
+    title: "Tracy Figlinski: Jehová es mi poste, mi señal (graduación de la clase 160 de la Escuela de Galaad)"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-144_5_VIDEO&appLanguage=S"
+    published: "2026-12-21"
+    hits: 17
+    terms:
+      "Moisés": 17
   - docid: "pub-co-r20_12_VIDEO"
     title: "Domingo tarde (parte 2) | Asamblea regional del 2020 “¡Alégrense siempre!”"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-co-r20_12_VIDEO&appLanguage=S"
@@ -73,17 +87,3 @@ videos:
     hits: 16
     terms:
       "Moisés": 16
-  - docid: "pub-itf_4_VIDEO"
-    title: "Ejemplos de fe: Míriam"
-    url: "https://www.jw.org/es/biblioteca/videos/Ejemplos-de-fe/miriam/"
-    published: "2024-09-16"
-    hits: 15
-    terms:
-      "Moisés": 15
-  - docid: "pub-jwb-118_1_VIDEO"
-    title: "JW Broadcasting: Septiembre de 2024"
-    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-118_1_VIDEO&appLanguage=S"
-    published: "2024-09-02"
-    hits: 15
-    terms:
-      "Moisés": 15
