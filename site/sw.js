@@ -3,10 +3,13 @@
 
    - La versión y la huella SHA-256 de cada fichero publicado vienen de sw-manifest.js, que escribe scripts/build.py.
      Un fichero cambiado cambia la versión, y la versión da el nombre de la caché.
-   - Al instalarse guarda SHELL, lo justo para abrir el mapa: index.html con su CSS y su JS (la lista `app` del
-     manifiesto) y el núcleo de los datos. Después, sin prisa y cuando la página lo pide (mensaje «fill»), REST: el
-     detalle, MapLibre, los relieves antiguos, las otras dos páginas y las listas de vídeos. Lo que ya estaba en la
-     caché anterior con la misma huella se copia, no se descarga. Si la visita acaba antes, sigue en la siguiente.
+   - La primera vez, al instalarse guarda SHELL, lo justo para abrir el mapa: index.html con su CSS y su JS (la lista
+     `app` del manifiesto) y el núcleo de los datos. Después, cuando la página ya tiene lo suyo y lo pide (mensaje
+     «fill»), REST: el detalle, MapLibre, los relieves antiguos, las otras dos páginas y las listas de vídeos. Si la
+     visita acaba antes, sigue en la siguiente. Lo que la página ya bajó sale de la caché HTTP, no de la red.
+   - Una actualización solo se instala entera: SHELL, REST y lo demás que la versión anterior guardaba. Lo que no cambió
+     se copia. Si algo no llega, falla, borra lo suyo y se intenta en la siguiente búsqueda: la versión anterior,
+     completa, sigue sirviendo el sitio sin conexión.
    - Lo demás (el inglés, los otros mapas de fondo) se guarda la primera vez que el sitio lo pide. Ninguna página pide
      data.json: lo leen el servidor MCP y quien lo baje de fuera. Las teselas de OpenFreeMap también se guardan, en otra
      caché con tope: se sirven de la red y, sin red, de lo ya visto. Nunca se descarga nada más.
@@ -26,6 +29,10 @@ const IS_TILE = /\/\d+\/\d+\/\d+\.pbf$/;  // z/x/y.pbf: solo esto cuenta para el
 const TILE_HOST = /(^|\.)openfreemap\.org$/;
 const SHA = 'x-sha256';          // cabecera con la huella de lo que se guarda: copiarlo a la versión siguiente no lo relee
 const BASE = new URL('./', self.location).href;
+// Una caché con esta entrada aún no ha servido el sitio: se está instalando, espera o se quedó a medias.
+const PENDING = `${BASE}.pending`;
+// Lo que se guarda cuando el sitio lo pide (el inglés, los otros mapas): quien lo tenía lo sigue teniendo al actualizar.
+const ON_DEMAND = /^(data\.|i18n\/|maps\/)/;
 
 // Lo que hace falta para abrir index.html: sin esto no hay versión nueva. APP son los estilos y los scripts que nombra
 // index.html, sueltos en site/ y unidos en lo publicado; los apunta build.py.
@@ -60,18 +67,26 @@ function relPath(url) {
 }
 const stale = () => new Response('', { status: 503, statusText: 'Hay otra version del sitio' });
 
-/** Un fichero nuestro de la red, guardado en `cache` solo si su huella es la de esta versión. Devuelve lo guardado,
-    o null si la huella no casa. */
-async function fetchOwn(cache, rel, mode = 'no-cache') {
-  const res = await fetch(BASE + rel, { cache: mode });
-  if (!res.ok) throw new Error(`${rel} respondió ${res.status}`);
-  const buf = await res.arrayBuffer();
-  const sha = hex(await crypto.subtle.digest('SHA-256', buf));
-  if (sha !== FILES[rel]) return null;
-  // Dos respuestas del mismo búfer, no un clone(): una rama sin leer de un clone puede frenar a la otra.
-  const make = () => new Response(buf, { headers: { 'content-type': res.headers.get('content-type') || '', [SHA]: sha } });
-  await cache.put(BASE + rel, make());
-  return make();
+/** Un fichero nuestro, guardado en `cache` solo si su huella es la de esta versión: el que el navegador ya bajó, si casa,
+    o el de la red. Devuelve lo guardado, o null si la huella no casa. Pedido dos veces a la vez, se baja una. */
+const coming = new Map();
+async function fetchOwn(cache, rel) {
+  if (!coming.has(rel)) coming.set(rel, download(cache, rel).finally(() => coming.delete(rel)));
+  return (await coming.get(rel))?.();
+}
+async function download(cache, rel) {
+  for (const mode of ['force-cache', 'no-cache']) {
+    const res = await fetch(BASE + rel, { cache: mode });
+    if (!res.ok) { if (mode === 'force-cache') continue; throw new Error(`${rel} respondió ${res.status}`); }
+    const buf = await res.arrayBuffer();
+    const sha = hex(await crypto.subtle.digest('SHA-256', buf));
+    if (sha !== FILES[rel]) continue;
+    // Una respuesta por lector sobre el mismo búfer, no un clone(): una rama sin leer de un clone puede frenar a la otra.
+    const make = () => new Response(buf, { headers: { 'content-type': res.headers.get('content-type') || '', [SHA]: sha } });
+    await cache.put(BASE + rel, make());
+    return make;
+  }
+  return null;
 }
 
 /** `work` sobre cada elemento, con `n` a la vez como mucho. */
@@ -83,20 +98,31 @@ async function each(list, n, work) {
 async function install() {
   const missing = [...SHELL, ...REST].filter((rel) => !FILES[rel]);
   if (missing.length) throw new Error(`SHELL o REST nombran ficheros que no se publican: ${missing.join(', ')}`);
+  // Si se publica otra vez la versión activa, su caché es esta misma y está sirviendo: ni se marca ni se borra.
+  const serving = await caches.has(CACHE) && !(await (await caches.open(CACHE)).match(PENDING));
   const cache = await caches.open(CACHE);
+  if (!serving) await cache.put(PENDING, new Response(''));
+  try { await collect(cache); } catch (err) { if (!serving) await caches.delete(CACHE); throw err; }
+  // Ya hay versión nueva: las que esperaban o se quedaron a medias no van a servir a nadie. La activa no lleva PENDING.
+  for (const name of await others()) if (await (await caches.open(name)).match(PENDING)) await caches.delete(name);
+}
+const others = async () => (await caches.keys()).filter((k) => k.startsWith(PREFIX) && k !== CACHE);
+async function collect(cache) {
   // Lo de las versiones anteriores que sigue igual pasa a esta: los mapas ya vistos, el detalle si no cambió, MapLibre.
-  for (const name of (await caches.keys()).filter((k) => k.startsWith(PREFIX) && k !== CACHE)) {
+  const need = new Set(SHELL);
+  for (const name of await others()) {
     const old = await caches.open(name);
     await each(await old.keys(), 8, async (req) => {
       const rel = relPath(req.url), res = await old.match(req);
       if (rel && res?.headers.get(SHA) === FILES[rel]) await cache.put(req, res);
+      else if (FILES[rel] && ON_DEMAND.test(rel)) need.add(rel);
     });
   }
-  // Todo a la vez: de uno en uno, en el teléfono, no acababa antes de que se cerrara la página.
-  await Promise.all(SHELL.map(async (rel) => {
+  if (self.registration.active) REST.forEach((rel) => need.add(rel));
+  await each([...need], 6, async (rel) => {
     if (await cache.match(BASE + rel)) return;
     if (!(await fetchOwn(cache, rel))) throw new Error(`${rel} no es el de la versión ${VERSION}`);
-  }));
+  });
 }
 
 /** Guarda lo que falte de REST, dos a la vez para dejar sitio a lo que pida quien lee. Lo que falle se intenta en la
@@ -105,8 +131,7 @@ let filling = null;
 function fill() {
   return (filling ??= (async () => {
     const cache = await caches.open(CACHE);
-    const have = new Set((await cache.keys()).map((r) => relPath(r.url)));
-    await each(REST.filter((rel) => !have.has(rel)), 2, async (rel) => {
+    await each(REST, 2, async (rel) => {
       try { if (!(await cache.match(BASE + rel))) await fetchOwn(cache, rel); } catch { /* sin red: la próxima vez */ }
     });
   })().finally(() => { filling = null; }));
@@ -114,7 +139,8 @@ function fill() {
 
 self.addEventListener('install', (e) => e.waitUntil(install()));
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== CACHE) await caches.delete(k);
+  for (const k of await others()) await caches.delete(k);
+  await (await caches.open(CACHE)).delete(PENDING);
   await self.clients.claim();
 })()));
 
@@ -130,7 +156,7 @@ async function remember(urls) {
   await each(urls, 4, async (url) => {
     try {
       const rel = relPath(url);
-      if (rel && FILES[rel] && !(await cache.match(BASE + rel))) await fetchOwn(cache, rel, 'force-cache');
+      if (rel && FILES[rel] && !(await cache.match(BASE + rel))) await fetchOwn(cache, rel);
       else if (!rel && TILE_HOST.test(new URL(url).hostname) && !(await tiles.match(url))) {
         const res = await fetch(url, { mode: 'cors', cache: 'force-cache' });
         if (res.ok) await keepTile(tiles, url, res);

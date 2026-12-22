@@ -33,7 +33,7 @@ test('with two updates pending, «Recargar» activates the one that waits', asyn
   const second = p.arrive();
   assert.equal(p.boxes.length, 1, 'one notice, not two');
   p.press();
-  assert.deepEqual(second.got, ['fill', 'skip-waiting']);   // «fill»: it completes itself while it waits (sw.js)
+  assert.deepEqual(second.got, ['skip-waiting']);
   assert.deepEqual(first.got, ['fill'], 'the message went to a version that no longer exists');
 });
 

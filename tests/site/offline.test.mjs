@@ -20,6 +20,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SITE_DIR = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
@@ -40,12 +41,14 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 
 // What the server answers differently: `down` cuts every connection, `overrides` replaces a file («/sw-manifest.js»
-// for a new deploy, «/data.detail.json» for a detail from another version).
-const server = { down: false, overrides: new Map() };
+// for a new deploy, «/data.detail.json» for a detail from another version), `refused` answers 500.
+const server = { down: false, overrides: new Map(), refused: new Set(), asked: [] };
 function serve(dir) {
   const s = http.createServer((req, res) => {
     if (server.down) { req.socket.destroy(); return; }
     const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    server.asked.push(rel);
+    if (server.refused.has(rel)) { res.writeHead(500); res.end(); return; }
     if (server.overrides.has(rel)) {
       res.writeHead(200, { 'content-type': TYPES[path.extname(rel)] || 'application/octet-stream' });
       res.end(server.overrides.get(rel));
@@ -84,7 +87,7 @@ before(async () => {
 });
 afterEach(async () => {
   server.down = false;
-  server.overrides.clear();
+  server.overrides.clear(); server.refused.clear(); server.asked = [];
   for (const c of browser?.contexts() || []) await c.close().catch(() => {});
 });
 after(async () => { await browser?.close(); http_?.close(); });
@@ -383,6 +386,56 @@ test('a new deploy shows the notice and waits for the click to reload', async ()
   assert.ok(after[0].endsWith('-2') && !before.includes(after[0]), after.join());
   assert.equal(await page.locator('#nueva-version').count(), 0);
   assert.deepEqual(page.errors, []);
+});
+
+/** A deploy that changes `rel`: the new file, and a manifest with its fingerprint and another version. */
+function deploy(rel, body) {
+  const box = { self: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, 'sw-manifest.js'), 'utf8'), box);
+  const m = box.self.SW_MANIFEST;
+  m.files[rel] = createHash('sha256').update(body).digest('hex');
+  m.version += '-3';
+  server.overrides.set(`/${rel}`, body);
+  server.overrides.set('/sw-manifest.js', `self.SW_MANIFEST = ${JSON.stringify(m)};`);
+}
+test('an update with a file that does not come keeps the old version whole, and is offered only when it is whole too', async () => {
+  const context = await newContext();
+  const page = await newPage(context);
+  await page.goto(`${base}index.html#${CARD}`);
+  await seesTheSite(page);
+  await controlled(page);
+  await waitFilled(page);
+  const versions = () => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('biblical-atlas-v-')));
+  const old = await versions();
+  const detail = JSON.parse(fs.readFileSync(path.join(SITE_DIR, 'data.detail.json'), 'utf8'));
+  detail.personas.pablo.razon = 'La razón de la versión nueva.';
+  deploy('data.detail.json', JSON.stringify(detail));
+  server.refused.add('/data.detail.json');
+  server.asked = [];
+  // The page of the version before may ask for nothing: the worker alone decides (the live site never sent «fill»).
+  const outcome = await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    await reg.update().catch(() => {});
+    const w = reg.installing || reg.waiting;
+    if (w) await new Promise((ok) => { if (['redundant', 'installed'].includes(w.state)) ok(); w.addEventListener('statechange', ok); });
+    return w?.state;
+  });
+  assert.ok(server.asked.includes('/data.detail.json'), 'the update never asked for it: this test proves nothing');
+  assert.equal(outcome, 'redundant');
+  assert.equal(await page.locator('#nueva-version').count(), 0, 'an update that is not whole was offered');
+  assert.deepEqual(await versions(), old, 'the failed install left its cache, or took the old one');
+  await offline(context);
+  await page.reload();
+  await seesTheSite(page);
+  // The file comes: the update is offered, and it opens offline with its texts.
+  server.refused.clear();
+  await offline(context, false);
+  const notice = page.locator('#nueva-version');
+  await notice.waitFor();
+  await offline(context);
+  await Promise.all([page.waitForEvent('load'), notice.getByRole('button', { name: 'Recargar' }).click()]);
+  await page.locator('#panel-cuerpo .razon', { hasText: 'La razón de la versión nueva.' }).first().waitFor();
+  assert.equal((await versions()).length, 1);
 });
 
 test('from file:// the site opens as before, with no worker', async () => {
