@@ -173,21 +173,20 @@ test('a link to a guided tour shows its numbered stops and frames them all, thou
   const D = JSON.parse(fs.readFileSync(path.join(SITE_DIR, 'data.json'), 'utf8'));
   const page = await open(`sel=recorrido:${Object.values(D.recorridos)[0].id}`);
   await page.locator('#mapa-gl .marca-num').first().waitFor({ state: 'attached' });
-  // Framed as the tour asks: asking again, with the map there, moves nothing.
-  await page.waitForFunction(() => window.BE.mapa.gl.loaded() && !window.BE.mapa.gl.isMoving());
-  const frames = await page.evaluate(() => {
-    const map = window.BE.mapa.gl, frame = () => [map.getCenter().lng, map.getCenter().lat, map.getZoom()].map((x) => +x.toFixed(1));
-    const first = frame();
-    // Every place of every stop, as encuadreParada (js/recorridos.js): a number marks only the first of each.
-    const BE = window.BE, tour = Object.values(BE.D.recorridos).find((r) => r.id === BE.E.sel.id);
-    BE.mapa.encuadrar([...new Set(tour.paradas.flatMap((p) => [...BE.implicados(BE.parseSel(p.sel)).lugares]))]
-      .filter((id) => BE.L[id] && !BE.candidatosDe(BE.L[id])), { duracion: 0 });
-    const again = frame();
-    map.jumpTo({ center: [35, 31], zoom: 7 });
-    return { first, again, other: frame() };
+  // Every place of every stop, as encuadreParada (js/recorridos.js), is on the map and above the sheet of the card.
+  await page.waitForFunction(() => window.BE.mapa.gl.loaded() && !window.BE.mapa.gl.isMoving() && !document.querySelector('#panel-cuerpo [aria-busy="true"]'));
+  const hidden = await page.evaluate(() => {
+    const BE = window.BE, map = BE.mapa.gl, box = map.getContainer().getBoundingClientRect();
+    const bottom = document.querySelector('#panel').getBoundingClientRect().top - box.top;
+    const tour = Object.values(BE.D.recorridos).find((r) => r.id === BE.E.sel.id);
+    const ids = [...new Set(tour.paradas.flatMap((p) => [...BE.implicados(BE.parseSel(p.sel)).lugares]))]
+      .filter((id) => BE.L[id] && !BE.candidatosDe(BE.L[id]) && BE.L[id].lat != null);
+    const out = ids.filter((id) => { const q = map.project([BE.L[id].lon, BE.L[id].lat]); return q.x < 0 || q.x > box.width || q.y < 0 || q.y > bottom; });
+    return { count: ids.length, out, zoom: map.getZoom() };
   });
-  assert.deepEqual(frames.first, frames.again);
-  assert.notDeepEqual(frames.first, frames.other);
+  assert.ok(hidden.count > 5, 'the tour has too few places: this test proves nothing');
+  assert.deepEqual(hidden.out, []);
+  assert.ok(hidden.zoom > 2.3, `the whole world instead of the tour: zoom ${hidden.zoom}`);
   const places = new Set(Object.values(D.recorridos)[0].paradas.map((p) => p.lugar || p.lugares?.[0]).filter((x) => D.lugares[x]?.lat != null));
   assert.ok(await page.locator('#mapa-gl .marca-num').count() >= places.size, 'a stop has no number on the map');
   assert.deepEqual(page.errors, []);
@@ -381,8 +380,14 @@ test('a card opened from the landing, and the next one from it, do not wait for 
   const release = keep('data.detail.json');
   const page = await open();
   await started(page);
+  // The sheet of the card has its height from the start: it does not jump when the texts come.
+  const come = keep('cards/persona-pedro.json');
   await page.locator('[data-p="ej-pedro"]').click();
+  await page.locator('#panel-cuerpo [aria-busy="true"]').waitFor();
+  const loading = await page.locator('#panel').boundingBox();
+  come();
   await page.locator('#panel-cuerpo .razon').first().waitFor({ state: 'attached' });
+  assert.equal((await page.locator('#panel').boundingBox()).height, loading.height, 'the sheet jumped');
   await page.evaluate(() => window.BE.seleccionar({ tipo: 'lugar', id: 'corinto' }));
   await page.locator('#panel-cuerpo', { hasText: 'Corinto' }).locator('.razon').first().waitFor({ state: 'attached' });
   assert.deepEqual(await page.evaluate(() => window.BE.chunks.loaded), []);
