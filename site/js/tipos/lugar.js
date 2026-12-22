@@ -265,7 +265,7 @@ function candidatosHtml(l) {
         <span class="candidato-texto"><b>${esc(c.nombre)}</b><span class="be-row__meta">${esc(geo(c))}${c.razon ? ` · ${esc(c.razon)}` : ''}</span>
         ${c.nota ? `<span class="be-row__meta">${calculado ? '<span class="insignia-calculado">calculado</span> ' : ''}${esc(c.nota)}</span>` : ''}
         ${c.shape ? `<span class="be-row__meta">Forma: ${esc(c.shape.reason || '')} <span class="insignia-calculado">calculado</span> ${esc(c.shape.note || '')}</span>` : ''}</span>
-        <span class="estado-cand estado-cand--${c.estado}" style="--cand:${s.color}">${esc(s.corto)}</span></button>${BE.insigniaHtml([...new Set([...(c.fuentes || []), ...(c.shape?.sources || [])])])}</li>`;
+        <span class="estado-cand estado-cand--${esc(c.estado)}" style="--cand:${s.color}">${esc(s.corto)}</span></button>${BE.insigniaHtml([...new Set([...(c.fuentes || []), ...(c.shape?.sources || [])])])}</li>`;
     }).join('')}</ul>
     ${ocultos ? `<p class="be-muted oculto-n2">${ocultos} ${ocultos === 1 ? 'candidato de otra fuente oculto' : 'candidatos de otras fuentes ocultos'} por el filtro «Solo fuentes principales».</p>` : ''}
     <p class="be-note be-note--uncertain"><span><b>${BE.t('¿Por qué no hay un punto?')}</b> ${region ? BE.t('Es una región: el mapa pone su nombre en la zona que dice la fuente, sin un sitio exacto.')

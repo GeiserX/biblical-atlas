@@ -52,7 +52,7 @@ function fichaArea(s) {
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="icono-lugar icono-lugar--area" aria-hidden="true"></span>${llega ? 'Origen del viaje' : 'Destino del viaje'}</div>
       <h2 class="be-card__title">${esc(s.lugar.nombre)}</h2>
-      <p class="be-card__body"><b>La fuente no dice dónde.</b> ${a.rumbo ? `Solo da el rumbo: el ${RUMBOS[a.rumbo] || a.rumbo}. ` : ''}${esc(lineaArea(a, llega))}</p>
+      <p class="be-card__body"><b>La fuente no dice dónde.</b> ${a.rumbo ? `Solo da el rumbo: el ${esc(RUMBOS[a.rumbo] || a.rumbo)}. ` : ''}${esc(lineaArea(a, llega))}</p>
       ${s.p.nota ? `<p class="be-card__body">${esc(s.p.nota)}</p>` : ''}
       <div class="fila-chips">${BE.chipsCitas(s.p.referencia)}<span class="be-chrono be-chrono--tnm">${esc(fechaCorta(f))}</span><span class="be-chrono be-chrono--approx">orden seguro, fecha aproximada</span></div>
       ${k ? `<div class="be-list">${BE.botonSel(`parada:${k.key}`, `${llega ? 'Siguiente' : 'Anterior'}: ${k.lugar.nombre}`, esc(k.p.referencia))}</div>` : ''}
