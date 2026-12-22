@@ -42,6 +42,7 @@ const TEXT = /\.(html|js|mjs|css|json|svg|webmanifest)$/;
 let sent = [];
 const hold = new Map();   // rel → a promise the answer waits for
 const swap = new Map();   // rel → another body
+const broken = new Set(); // rel → 503
 const packed = new Map();
 function body(rel) {
   if (swap.has(rel)) return Buffer.from(swap.get(rel));
@@ -54,6 +55,7 @@ async function answer(req, res) {
   const entry = { rel, kb: 0, at: performance.now(), end: Infinity };
   sent.push(entry);
   await hold.get(rel);
+  if (broken.has(rel)) { res.writeHead(503).end(); return; }
   let b = body(rel);
   if (!b) { res.writeHead(404).end(); return; }
   // As GitHub Pages: the worker of the map takes from the cache a module the page already has.
@@ -82,14 +84,15 @@ before(async () => {
 });
 afterEach(async () => {
   for (const c of browser?.contexts() || []) await c.close().catch(() => {});
-  hold.clear(); swap.clear(); sent = [];
+  hold.clear(); swap.clear(); broken.clear(); sent = [];
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function open(hash = '', { worker = false, query = '' } = {}) {
+async function open(hash = '', { worker = false, query = '', init = null } = {}) {
   const context = await browser.newContext(PHONE);
   context.setDefaultTimeout(20000);
   if (worker) await context.addInitScript(() => { try { localStorage.setItem('biblical-atlas:sin-conexion', '1'); } catch { /* none */ } });
+  if (init) await context.addInitScript(init);
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
@@ -187,8 +190,13 @@ test('a link to a guided tour shows its numbered stops and frames them all, thou
   assert.ok(hidden.count > 5, 'the tour has too few places: this test proves nothing');
   assert.deepEqual(hidden.out, []);
   assert.ok(hidden.zoom > 2.3, `the whole world instead of the tour: zoom ${hidden.zoom}`);
-  const places = new Set(Object.values(D.recorridos)[0].paradas.map((p) => p.lugar || p.lugares?.[0]).filter((x) => D.lugares[x]?.lat != null));
-  assert.ok(await page.locator('#mapa-gl .marca-num').count() >= places.size, 'a stop has no number on the map');
+  // One number for the first place on the map of each stop, whichever stops share it.
+  const places = await page.evaluate(() => {
+    const BE = window.BE, tour = Object.values(BE.D.recorridos).find((r) => r.id === BE.E.sel.id);
+    return [...new Set(tour.paradas.map((p) => [...BE.implicados(BE.parseSel(p.sel)).lugares].find((id) => BE.L[id]?.lat != null)).filter(Boolean))].sort();
+  });
+  assert.ok(places.length > 2, 'the tour has too few places: this test proves nothing');
+  assert.deepEqual((await page.locator('#mapa-gl .marca-num').evaluateAll((els) => els.map((el) => el.dataset.lugar))).sort(), places);
   assert.deepEqual(page.errors, []);
 });
 
@@ -202,6 +210,7 @@ const card = async (page) => {
 async function paint(page, sel) {
   await page.goto('about:blank');
   await page.goto(`${base}#sel=${sel}`);
+  await page.locator('#panel-cuerpo .acciones-estudio').waitFor({ state: 'attached' });   // «Citar» comes with the next frame
   return card(page);
 }
 test('a card painted from its own file is the one the whole detail paints', { timeout: 240000 }, async () => {
@@ -215,6 +224,8 @@ test('a card painted from its own file is the one the whole detail paints', { ti
   // alone: the detail never comes. whole: no small files, as before them.
   await alone.route('**/data.detail.json', (r) => r.abort());
   await whole.route('**/cards/**', (r) => r.abort());
+  // Without the map, which takes most of the time of each load and paints nothing in the card.
+  for (const page of [alone, whole]) await page.route('**/vendor/maplibre-gl/**', (r) => r.abort());
   for (const sel of sels) {
     const [a, b] = await Promise.all([paint(alone, sel), paint(whole, sel)]);
     assert.ok(a.length > 300, `${sel}: the card is empty`);
@@ -257,6 +268,7 @@ test('a tap before the application is heard at once, only the last one counts, a
   await page.locator(PEDRO).tap();
   assert.equal(await page.locator('#vista-portada [aria-busy="true"]').getAttribute('data-p'), 'ej-pedro');
   assert.equal(await page.evaluate(() => !!window.BE), false, 'the application came: this test proves nothing');
+  assert.equal(new URL(page.url()).hash, '#sel=persona:pedro', 'the address is already where the link leads');
   release();
   await selected(page, 'persona:pedro');
   assert.equal(await page.evaluate(() => history.length), before + 1, 'two taps, one entry');
@@ -297,12 +309,86 @@ for (const [when, rel] of [['the application', () => APP], ['the data', () => 'd
   });
 }
 
+test('Back before the application returns to the landing, and so does Back after it', async () => {
+  const release = keep(APP);
+  const page = await open();
+  const note = page.locator('#portada-aviso');
+  await page.locator(HECHOS).tap();
+  await note.filter({ hasText: 'Abriendo el mapa' }).waitFor({ timeout: 2000 });
+  await page.goBack({ waitUntil: 'commit' });   // the held file keeps «load» waiting
+  assert.equal(page.url(), `${base}#portada=1`, 'Back left the atlas');
+  assert.deepEqual([await note.textContent(), await page.locator('#vista-portada [aria-busy]').count()], ['', 0]);
+  await page.locator(PEDRO).tap();
+  release();
+  await selected(page, 'persona:pedro');
+  await page.goBack();
+  await page.waitForFunction(() => window.BE.portada.abierta);
+  assert.deepEqual(page.errors, []);
+});
+
+test('a year sent before the data, Back, and then a tap: Back from there still has the landing behind it', async () => {
+  const release = keep('data.core.json');
+  const page = await open();
+  await page.waitForFunction(() => window.BE?.portada);
+  await page.locator('#portada-q').fill('607');
+  await page.locator('#portada-q').press('Enter');
+  await page.goBack();
+  assert.equal(page.url(), `${base}#portada=1`);
+  await page.locator(PEDRO).tap();
+  release();
+  await selected(page, 'persona:pedro');
+  await page.goBack();
+  await page.waitForFunction(() => window.BE.portada.abierta);
+  assert.equal(page.url().startsWith(base), true);
+  // And the year alone.
+  await page.locator('#portada-q').fill('607');
+  await page.goto('about:blank');
+  const again = keep('data.core.json');
+  await page.goto(base, { waitUntil: 'commit' });
+  await page.waitForFunction(() => window.BE?.portada);
+  await page.locator('#portada-q').fill('607');
+  await page.locator('#portada-q').press('Enter');
+  again();
+  await page.waitForFunction(() => window.__be && !window.BE.portada.abierta && Math.floor(window.BE.E.t) === -606);
+  assert.deepEqual(page.errors, []);
+});
+
+test('before the application: Escape takes back a search, «Aa» acts at once and stays, and the whole timeline opens whole', async () => {
+  const release = keep(APP);
+  const page = await open();
+  await page.locator('#portada-q').fill('Timoteo');
+  await page.locator('#portada-q').press('Enter');
+  await page.locator('#portada-aviso', { hasText: 'Abriendo el mapa' }).waitFor({ timeout: 2000 });
+  await page.locator('#portada-q').press('Escape');
+  await page.waitForFunction(() => /portada=1/.test(location.hash));
+  await page.locator('[data-p="letra"]').tap();
+  assert.equal(await page.evaluate(() => document.documentElement.classList.contains('be-letra-grande')), true);
+  await page.locator('[data-p="linea-completa"]').tap();
+  release();
+  await started(page);
+  await page.waitForFunction(() => !window.BE.portada.abierta);
+  assert.deepEqual(await page.evaluate(() => [document.documentElement.classList.contains('be-letra-grande'), Math.round(window.BE.span()), window.BE.E.sel]), [true, 4125, null]);
+  assert.deepEqual(page.errors, []);
+});
+
+test('a search with no answer sent before the data stays on the landing and says so', async () => {
+  const release = keep('data.core.json');
+  const page = await open();
+  await page.locator('#portada-q').fill('zzzz');
+  await page.locator('#portada-q').press('Enter');
+  release();
+  await page.locator('#portada-lista', { hasText: 'No encontramos «zzzz»' }).waitFor();
+  assert.deepEqual(await page.evaluate(() => [window.BE.portada.abierta, document.querySelector('#portada-aviso').textContent, /portada=1/.test(location.hash)]), [true, '', true]);
+});
+
 test('in English, a tap while its texts are on their way waits for them', async () => {
   const release = keep('data.en.json');
   const page = await open('', { query: '?lang=en' });
   await page.waitForFunction(() => window.BE?.portada && performance.getEntriesByName(new URL('data.core.json', location.href).href).some((e) => e.responseEnd));
   await page.waitForTimeout(300);
+  await arrives('data.en.json');
   await page.locator(PEDRO).tap();
+  assert.equal(sent[index('data.en.json')].end, Infinity, 'its texts came: this test proves nothing');
   release();
   await selected(page, 'persona:pedro');
   assert.deepEqual(page.errors, []);
@@ -340,12 +426,13 @@ test('a place looked up before the detail shows the sources of its people once i
   await started(page);
   const card = () => page.evaluate(() => window.BE.tipo('lugar').ficha('monte-hor'));
   await page.evaluate(() => { window.BE.E.t = -1472.5; });
-  await card();   // as the map does: the places are indexed with the core
+  const first = await card();   // as the map does: the places are indexed with the core
   release();
   await page.waitForFunction(() => window.BE.chunks.loaded.length);
   const late = await card();
   const fresh = await page.evaluate(() => { const D = window.BE.D; window.BE.D = { ...D }; const html = window.BE.tipo('lugar').ficha('monte-hor'); window.BE.D = D; return html; });
   assert.ok(late.includes('murió aquí'));
+  assert.notEqual(first, late, 'the detail added nothing: this test proves nothing');
   assert.equal(late, fresh);
 });
 
@@ -355,25 +442,47 @@ test('a link to a stop of another traveller shows the videos of its place, and a
   await page.locator('#panel-cuerpo a[href*="jw.org"][href*="video"], #panel-cuerpo .videos a').first().waitFor({ state: 'attached' });
   // The first download fails; the card opened some seconds later asks again.
   const again = await open('t=50.3000');
-  await again.route('**/videos.json', (r) => r.abort());
+  let refused = 0;
+  await again.route('**/videos.json', (r) => { refused++; r.abort(); });
   await started(again);
   await again.evaluate(() => { window.location.hash = 'sel=parada:abrahan-de-ur-a-haran/1'; });
   await again.waitForTimeout(6500);
+  assert.equal(refused, 1, 'the first download did not fail once: this test proves nothing');
   await again.unroute('**/videos.json');
   await again.evaluate(() => { window.location.hash = 'sel=lugar:ur'; });
   await again.waitForFunction(() => Object.keys(window.BE.VIDEOS || {}).length > 0);
 });
 
 // ---- Slow or missing files ----
-test('a card file that does not come leaves the map, a notice and then the whole detail', async () => {
+test('a card file that never comes leaves the map and a notice; if the detail fails too, choosing it again brings it', async () => {
   hold.set('cards/persona-pedro.json', new Promise(() => {}));
-  const release = keep('data.detail.json');
+  broken.add('data.detail.json');
   const page = await open('sel=persona:pedro&t=33.3000');
-  await page.locator('#panel-cuerpo [aria-busy="true"]').waitFor({ state: 'attached' });
+  await page.locator('#panel-cuerpo', { hasText: 'Cargando' }).waitFor({ state: 'attached' });
   await page.waitForFunction(() => document.querySelectorAll('#mapa-gl .maplibregl-marker').length > 0);
-  assert.ok(await page.locator('#panel-cuerpo', { hasText: 'Cargando' }).count(), 'an empty card');
+  // The card is given up and the detail answers 503: the panel says so.
+  await page.locator('#panel-cuerpo', { hasText: 'No se pudo cargar la ficha' }).waitFor({ state: 'attached' });
+  broken.clear();
+  await page.waitForTimeout(9000);   // past the limit of the card and the wait after a failure
+  await page.evaluate(() => { window.BE.seleccionar(null); window.BE.seleccionar({ tipo: 'persona', id: 'pedro' }); });
+  await page.locator('#panel-cuerpo .razon').first().waitFor({ state: 'attached', timeout: 5000 });
+  assert.equal(sent.filter((x) => x.rel === 'cards/persona-pedro.json').length, 1);
+});
+
+test('a person whose places come with the card has them lit and framed as soon as it comes', async () => {
+  const release = keep('data.detail.json');
+  const page = await open('t=50.3000');
+  await started(page);
+  await page.waitForFunction(() => window.BE.mapa.gl?.loaded());
+  const lit = await page.evaluate(() => {
+    window.BE.seleccionar({ tipo: 'persona', id: 'ahiya-hijo-de-ahitub' });
+    return [...window.BE.E.resaltado.lugares];
+  });
+  assert.deepEqual(lit, [], 'the core already has them: this test proves nothing');
+  await page.waitForFunction(() => window.BE.E.resaltado.lugares.has('silo'));
+  await page.waitForFunction(() => { const g = window.BE.mapa.gl, l = window.BE.L.silo; return !g.isMoving() && g.getZoom() > 5 && g.getBounds().contains([l.lon, l.lat]); });
+  assert.deepEqual(await page.evaluate(() => window.BE.chunks.loaded), []);
   release();
-  await page.locator('#panel-cuerpo .razon').first().waitFor({ state: 'attached' });
 });
 
 test('a card opened from the landing, and the next one from it, do not wait for the texts of all of them', async () => {
@@ -385,6 +494,9 @@ test('a card opened from the landing, and the next one from it, do not wait for 
   await page.locator('[data-p="ej-pedro"]').click();
   await page.locator('#panel-cuerpo [aria-busy="true"]').waitFor();
   const loading = await page.locator('#panel').boundingBox();
+  await page.locator('#hoja-asa').click();
+  assert.ok((await page.locator('#panel').boundingBox()).height < 120, 'folded, it still takes its whole height');
+  await page.locator('#hoja-asa').click();
   come();
   await page.locator('#panel-cuerpo .razon').first().waitFor({ state: 'attached' });
   assert.equal((await page.locator('#panel').boundingBox()).height, loading.height, 'the sheet jumped');
@@ -396,17 +508,36 @@ test('a card opened from the landing, and the next one from it, do not wait for 
   assert.deepEqual(page.errors, []);
 });
 
-test('without its library the map says so, the detail comes anyway, and the button brings the map', async () => {
-  swap.set('vendor/maplibre-gl/maplibre-gl.mjs', 'throw new Error("cut")');
-  const page = await open('t=50.3000');
-  const button = page.locator('.sin-mapa [data-atlas-reload]');
-  await button.waitFor();
+test('a list of videos that comes last does not take the buttons off the card', async () => {
+  const release = keep('videos-personas.json');
+  broken.add('vendor/maplibre-gl/maplibre-gl.mjs');   // the frames of the map would put them back
+  const page = await open('sel=persona:pedro&t=33.3000');
+  const cite = page.locator('#panel-cuerpo [data-citar]');
+  await cite.waitFor({ state: 'attached' });
   await page.waitForFunction(() => window.BE.chunks.loaded.length);
-  swap.clear();
-  await page.evaluate(() => caches.keys());
-  await Promise.all([page.waitForEvent('load'), button.click()]);
-  await page.waitForFunction(() => document.querySelectorAll('#mapa-gl .maplibregl-marker').length > 0);
+  await page.waitForTimeout(500);
+  await page.evaluate(() => { document.querySelector('#panel-cuerpo').firstElementChild.dataset.before = '1'; });
+  release();
+  await page.waitForFunction(() => !document.querySelector('#panel-cuerpo [data-before]'));
+  await cite.waitFor({ state: 'attached', timeout: 3000 });
 });
+
+for (const how of ['fails', 'never comes']) {
+  test(`when its library ${how} the map says so, the detail comes anyway, and the button brings the map`, async () => {
+    const LIB = 'vendor/maplibre-gl/maplibre-gl.mjs';
+    let go = () => {};
+    if (how === 'fails') broken.add(LIB);
+    else go = keep(LIB);
+    // The half minute the library has, in half a second.
+    const page = await open('t=50.3000', { init: () => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 30000 ? 500 : ms, ...a); } });
+    const button = page.locator('.sin-mapa [data-atlas-reload]');
+    await button.waitFor();
+    await page.waitForFunction(() => window.BE.chunks.loaded.length);
+    broken.clear(); go();
+    await Promise.all([page.waitForEvent('load'), button.click()]);
+    await page.waitForFunction(() => document.querySelectorAll('#mapa-gl .maplibregl-marker').length > 0);
+  });
+}
 
 // ---- Two versions in one visit: site/js/fresh.js ----
 test('a detail of another version is never merged: the page loads again once, and then says it', async () => {
@@ -427,24 +558,75 @@ test('a detail of another version is never merged: the page loads again once, an
   await page.locator('#panel-cuerpo .razon').first().waitFor({ state: 'attached' });
 });
 
-test('a page kept from before a deploy, whose files are gone, loads again once and then offers to retry', async () => {
-  const page0 = fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8');
-  swap.set('index.html', page0.replace(APP, 'js/app.000000000000.js'));
+/** The page a browser kept from before a deploy, which names a file that is gone. */
+const oldPage = (name) => fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8').replace(name, name.replace(/[0-9a-f]{12}/, '000000000000'));
+
+test('without the application, after one reload, the button stays whatever is done, and trying again opens what was tapped', async () => {
+  swap.set('index.html', oldPage(APP));
   const page = await open();
-  await page.locator('#portada-aviso [data-atlas-reload]').waitFor();
+  const button = page.locator('#portada-aviso [data-atlas-reload]');
+  await button.waitFor();
   assert.equal(sent.filter((x) => x.rel === 'index.html').length, 2, 'one reload, never a loop');
+  await page.locator('#portada-q').fill('Timoteo');
+  await page.locator(PEDRO).tap();
+  assert.equal(await button.isVisible(), true, 'the only way out went away');
+  assert.deepEqual([await page.locator('#vista-portada [aria-busy]').count(), await page.locator('#portada-aviso', { hasText: 'Abriendo' }).count()], [0, 0]);
   swap.clear();
-  await page.locator('#portada-aviso [data-atlas-reload]').click();
+  await button.click();
+  await selected(page, 'persona:pedro');
+  assert.equal(await page.locator('#portada-aviso [data-atlas-reload]').count(), 0);
+});
+
+test('what was being typed survives the reload for another version', async () => {
+  const other = JSON.parse(fs.readFileSync(path.join(SITE_DIR, 'data.detail.json'), 'utf8'));
+  swap.set('data.detail.json', JSON.stringify({ ...other, version: 'otra' }));
+  const release = keep('data.detail.json');
+  const page = await open();
   await started(page);
+  await page.locator('#portada-q').fill('Timoteo');
+  await page.evaluate(() => { window.before = true; });
+  release();
+  await page.waitForFunction(() => window.before === undefined && window.__be);
+  await page.locator('#portada-lista [role="option"]', { hasText: 'Timoteo' }).first().waitFor();
+  assert.deepEqual(await page.evaluate(() => { const q = document.querySelector('#portada-q'); return [q.value, document.activeElement === q]; }), ['Timoteo', true]);
+});
+
+test('without its styles, after one reload, the page says so on top of everything, and trying again brings them', async () => {
+  const css = `css/${fs.readdirSync(path.join(SITE_DIR, 'css')).find((f) => /^app\.[0-9a-f]+\.css$/.test(f))}`;
+  swap.set('index.html', oldPage(css));
+  const page = await open('sel=persona:pedro');
+  const button = page.locator('[data-atlas-reload]').first();
+  await button.waitFor();
+  assert.equal(sent.filter((x) => x.rel === 'index.html').length, 2, 'one reload, never a loop');
+  assert.ok((await button.boundingBox()).y < 100, 'the button is not in sight');
+  swap.clear();
+  await button.click();
+  await selected(page, 'persona:pedro');
+  assert.equal(await page.locator('[data-atlas-reload]').count(), 0);
+});
+
+test('the scripts that run before painting come inside the page, and no other inline script may run', async () => {
+  const page = await open();
+  assert.equal(sent.some((x) => /head/.test(x.rel)), false);
+  assert.deepEqual(await page.evaluate(() => {
+    const s = document.createElement('script');
+    s.textContent = 'window.intruder = true';
+    document.head.append(s);
+    return [typeof window.atlasRefresh, typeof window.loadMapLibre, window.intruder];
+  }), ['function', 'function', undefined]);
 });
 
 test('a first visit with the worker brings each file from the network once', async () => {
   const page = await open('sel=persona:pablo&t=50.3000', { worker: true });
   await started(page);
   const rest = ['data.detail.json', 'videos-pasajes.json', 'maps/jerusalen-antiguo.webp'];
-  await page.waitForFunction(async (names) => {
-    for (const n of names) if (!(await caches.match(new URL(n, location.href).href))) return false;
-    return true;
-  }, rest, { timeout: 45000, polling: 500 });
+  // Asked by hand: waitForFunction takes the promise of an async function for a yes.
+  const missing = () => page.evaluate(async (names) => {
+    const out = [];
+    for (const n of names) if (!(await caches.match(new URL(n, location.href).href))) out.push(n);
+    return out;
+  }, rest);
+  for (const until = Date.now() + 60000; (await missing()).length && Date.now() < until;) await new Promise((ok) => { setTimeout(ok, 500); });
+  assert.deepEqual(await missing(), []);
   assert.deepEqual(twice(sent), []);
 });
