@@ -1,10 +1,10 @@
 /* biblical-atlas · estilos base: marco de la página, barra superior, ficha como contenedor y avisos.
    Parte de kit/tokens.css y kit/components.css (copiados de las maquetas). Congelado durante el reparto. */
 
-:root { --panel-w: 400px; --timeline-h: 250px; --topbar-h: 60px; }
+:root { --panel-w: 400px; --timeline-h: 250px; --topbar-h: 60px; --fs-axis: 10.5px; --map-label-scale: 1; }
 /* La página no se desplaza nunca: todo cabe en la ventana y cada marco desplaza lo suyo. Sin esto, un solo píxel de más
    (un aviso para lectores de pantalla colgado del body) sacaba la barra vertical, y con ella la horizontal. */
-html, body { height: 100%; overflow: hidden; }
+html, body { height: 100%; overflow: hidden; overscroll-behavior-y: none; }
 .app { position: relative; height: 100vh; height: 100dvh; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Saltos del teclado (index.html): fuera de la vista hasta que reciben el foco; entonces, encima de la barra. */
@@ -38,8 +38,8 @@ a { color: var(--link); }
 @container (max-width: 96px) { .buscador input::placeholder { color: transparent; } }
 /* Los modos del mapa se quedan en tres iconos cuando falta sitio; el nombre sigue en el texto emergente y para los
    lectores de pantalla (font-size 0 no lo quita del árbol de accesibilidad). */
-@media (max-width: 1599px) {
-  .modos .be-seg__opt { font-size: 0; gap: 0; padding: 0 10px; }
+@media (max-width: 1279px) {
+  .modos .be-seg__opt { font-size: 0; gap: 0; padding-block: 0; padding-inline: 10px; }
   .modos .be-seg__opt .be-i { width: 16px; height: 16px; }
 }
 @media (max-width: 1099px) {
@@ -91,12 +91,13 @@ a { color: var(--link); }
 
 /* ---------- Hoja inferior y avisos ---------- */
 .sobre-hoja { display: none; }
-.aviso { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 6; padding: 8px 14px; border-radius: var(--r-md); background: var(--ink); color: var(--on-ink); font-size: var(--fs-sm); box-shadow: var(--shadow-3); max-width: 90%; }
+.aviso { position: absolute; inset-inline-start: 50%; inset-block-end: 40px; transform: translateX(-50%); z-index: 6; padding-block: 8px; padding-inline: 14px; border-radius: var(--r-md); background: var(--ink); color: var(--on-ink); font-size: var(--fs-sm); box-shadow: var(--shadow-3); max-width: 90%; }
+.be-reunion .aviso { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line-2); }
 
 /* ---------- Ficha: contenedor ---------- */
 .panel::after { display: none; }
 .hoja-asa { display: none; }
-.panel-cuerpo { flex: 1; overflow: auto; padding: 14px 16px 28px; display: flex; flex-direction: column; gap: 12px; background: var(--surface-2); outline: none; }
+.panel-cuerpo { flex: 1; overflow: auto; overscroll-behavior-y: contain; padding-block: 14px 28px; padding-inline: 16px; display: flex; flex-direction: column; gap: 12px; background: var(--surface-2); outline: none; }
 /* El foco que llevan a la ficha los saltos, la búsqueda y Escape se ve: hacia dentro, porque la ficha se desplaza. */
 .panel-cuerpo:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .panel-cuerpo > * { flex-shrink: 0; }
@@ -112,40 +113,48 @@ a { color: var(--link); }
 
 /* ---------- Pantallas estrechas: hoja inferior ---------- */
 @media (max-width: 760px) {
-  :root { --topbar-h: 56px; --timeline-h: 250px; }
+  :root { --topbar-h: 56px; --timeline-h: 184px; }
   .be-app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "map" "time"; }   /* una ficha ancha no ensancha la página */
   /* Alto máximo de la hoja. Sin %: un % deja que la ficha estire la fila del mapa. Sin alto elegido a mano, la hoja deja
-     al menos 210 px de mapa para sus botones (con la línea ampliada, el mapa quedaba en 80 px). */
-  .be-app { --hoja-max: max(96px, min(var(--hoja-h, min(34vh, calc(100dvh - var(--topbar-h) - var(--timeline-h) - 210px))), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 16px))); }
-  .be-topbar { gap: 8px; padding: 0 10px; }
+     al menos 200 px de mapa para sus botones y espacio suficiente para el resumen de la ficha. */
+  .be-app { --hoja-max: max(96px, min(var(--hoja-h, min(36vh, calc(100dvh - var(--topbar-h) - var(--timeline-h) - 200px))), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 16px))); }
+  .be-topbar { gap: 8px; padding-block: 0; padding-inline: 10px; }
   .logo-text, .be-date__hint, #compartir, .acerca-texto { display: none !important; }
   .acerca-enlace { width: 30px; padding: 0; justify-content: center; }
   #fecha { gap: 5px; }
-  .fecha-ir { border: 0; background: none; padding: 0; margin-left: 0; }   /* solo el icono: la búsqueda necesita el sitio */
+  .fecha-ir { border: 0; background: none; padding: 0; margin-inline-start: 0; }   /* solo el icono: la búsqueda necesita el sitio */
   .buscador { min-width: 44px; }   /* y la búsqueda se queda en su lupa, entera */
   .be-topbar > .be-spacer { display: none; }
-  .be-date { padding: 4px 10px; }
+  .be-date { padding-block: 4px; padding-inline: 10px; }
   .be-date__value { font-size: 17px; }
   .separador--panel { display: none; }
-  .be-app > .be-panel { grid-area: map; align-self: end; z-index: 5; max-height: var(--hoja-max); border-left: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 30px rgba(40, 28, 10, .18); overflow: visible; }
+  .be-app > .be-panel { grid-area: map; align-self: end; z-index: 5; max-height: var(--hoja-max); border-inline-start: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 30px rgba(40, 28, 10, .18); overflow: visible; }
   /* Arriba de la hoja, bajo el asa: el suceso de esta fecha en una línea y el botón de la leyenda. Iban flotando encima
      de la hoja y tapaban el mapa y lo que flota en él (el recorrido, «Ahora mismo», el grafo). Dentro de la hoja se ven
-     también con la hoja plegada. */
-  .sobre-hoja { display: flex; align-items: center; gap: 8px; order: 0; flex: none; padding: 0 10px 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
+     también con la hoja plegada; toda la fila sirve también para arrastrar la hoja. */
+  .sobre-hoja { display: flex; align-items: center; gap: 8px; order: 0; flex: none; padding-block: 0 8px; padding-inline: 10px; background: var(--surface); border-bottom: 1px solid var(--line); touch-action: none; overscroll-behavior: contain; cursor: ns-resize; user-select: none; }
   .sobre-hoja:not(:has(> :not([hidden]))) { display: none; }
   /* Una sola pareja a la vista: la de la hoja, que se ve también plegada y queda al alcance del pulgar. */
   .be-topbar > .atras-adelante { display: none; }
   .atras-adelante--hoja .be-btn--icon, .atras-adelante--lectura .be-btn--icon { width: 32px; height: 32px; }
   /* En la lectura, junto a «Cerrar»: la lectura tapa la fila de la hoja y su pareja. */
-  .atras-adelante--lectura { display: flex; margin-left: auto; }
-  .atras-adelante--lectura + .vista-cerrar { margin-left: 0; }
+  .atras-adelante--lectura { display: flex; margin-inline-start: auto; }
+  .atras-adelante--lectura + .vista-cerrar { margin-inline-start: 0; }
   .hoja-asa { order: -1; }
   .panel.plegada .panel-cuerpo { display: none; }
-  .hoja-asa { display: block; width: 100%; border: 0; border-radius: 18px 18px 0 0; background: var(--surface); padding: 8px 0 2px; cursor: pointer; touch-action: none; }
+  .hoja-asa { display: block; width: 100%; border: 0; border-radius: 18px 18px 0 0; background: var(--surface); padding-block: 8px 2px; padding-inline: 0; cursor: pointer; touch-action: none; overscroll-behavior: contain; }
   /* flex: none: la ficha es una columna flexible y encogía el asa a medio píxel. El asa es un span: sin display: block
      no se veía la raya. */
   .hoja-asa { flex: none; }
-  .hoja-asa .be-sheet__grip { display: block; margin: 0 auto; }
-  .panel-cuerpo { padding: 6px 12px 18px; }
+  .hoja-asa .be-sheet__grip { display: block; margin-inline: auto; }
+  .panel-cuerpo { padding-block: 6px 18px; padding-inline: 12px; }
   .panel-cuerpo .be-card__title { font-size: var(--fs-2xl); }
+}
+
+/* ---------- Pantallas bajas (teléfono en horizontal, zoom al 200 %): la línea cede sitio al mapa y la ficha ---------- */
+@media (max-height: 500px) {
+  :root { --timeline-h: 132px; --topbar-h: 48px; }
+}
+@media (max-height: 500px) and (max-width: 760px) {
+  .be-app { --hoja-max: max(96px, min(var(--hoja-h, 46dvh), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 16px))); }
 }

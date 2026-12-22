@@ -90,16 +90,27 @@
 
 /* Lo que cambia la disposición (no solo la diana) sigue al puntero principal: con ratón y pantalla táctil queda la raya. */
 @media (pointer: coarse) {
+  /* En pantallas táctiles la letra por defecto parte de lo que antes era «Letra grande». */
+  :root {
+    --fs-2xs: 12.5px; --fs-xs: 13.5px; --fs-sm: 15px; --fs-md: 16.5px;
+    --fs-lg: 18.5px; --fs-xl: 22px; --fs-2xl: 27px; --fs-3xl: 33px;
+    --fs-axis: 12.5px;
+    --map-label-scale: 1.15;
+  }
   /* La raya de 10 px entre el mapa y la línea no es una diana para el dedo: la sustituye el asa de la barra (base.js). */
   #sep-linea { display: none; }
   .linea-alto { display: inline-flex; flex: none; width: 44px; height: 44px; touch-action: none; cursor: row-resize; }
   .linea-alto.arrastrando { background: var(--paper-2); color: var(--ink); }
 
   /* ---------- Hoja del móvil ---------- */
-  .panel-cuerpo { padding-top: 10px; }   /* la zona de toque de «Cerrar ficha» no queda cortada por arriba */
+  .panel-cuerpo { padding-block-start: 10px; }   /* la zona de toque de «Cerrar ficha» no queda cortada por arriba */
   .hoja-asa { height: 24px; padding: 0 !important; position: relative; }
-  .hoja-asa .be-sheet__grip { margin: 0 auto; }
-  .hoja-asa::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 20px; }
+  .hoja-asa .be-sheet__grip { margin-inline: auto; }
+  .hoja-asa::before { content: ""; position: absolute; inset-inline: 0; inset-block-end: 100%; height: 20px; }
+
+  /* Presentación en pantallas táctiles: sin pista de teclado; el botón «Salir» sigue visible y pulsable. */
+  .be-presentando .presentar-teclado { display: none !important; }
+  .be-presentando .presentar-salir { display: inline-flex; }
 }
 
 /* ---------- Tabletas en vertical y móviles con el dedo ---------- */
@@ -127,6 +138,15 @@
   .vista-recorrido { right: 118px; }
   .recorrido-linea { min-height: 44px; }
   .recorrido-flecha { width: 44px; }
+  /* En la barra de la línea a 360 px: los botones secundarios ceden unos píxeles de dibujo pero mantienen su diana
+     de 44 px con ::after para que el menú de escala no recorte «Años» ni «Milenios». */
+  .linea-barra { gap: 2px; padding-inline: 4px; }
+  .linea-barra .be-play { gap: 1px; }
+  .be-play__btn { width: 34px; height: 44px; position: relative; }
+  .be-play__btn::after { content: ""; position: absolute; inset-block: 0; inset-inline: -5px; }
+  .linea-alto, .linea-botones .be-btn--icon, #ahora-boton, #linea-menu-boton { width: 36px; height: 44px; position: relative; }
+  :is(.linea-alto, .linea-botones .be-btn--icon, #ahora-boton, #linea-menu-boton)::after { content: ""; position: absolute; inset-block: 0; inset-inline: -4px; }
+  .zoom-select { flex: 0 0 auto; min-width: max-content; padding-inline: 10px 24px; }
   /* «Ahora mismo» no tapa los botones del mapa ni se mete bajo la hoja. */
   .vista-ahora { right: 118px; max-height: calc(100% - 72px - var(--hoja-max)); }
 }
