@@ -57,7 +57,7 @@ test('a week outside the table is unknown, never the nearest one', () => {
 });
 
 // ---------------------------------------------------------------------------
-const span = (f) => [f.desde, f.hasta + 1];
+const span = (f) => (f.desde == null ? null : [f.desde, f.hasta + 1]);   // as BE.tramo: a date without years has none
 const date = (desde, hasta = desde, x = {}) => ({ desde, hasta, tipo: 'anclada', aprox: false, ...x });
 const event = (id, fecha, book, x = {}) => ({ id, titulo: id, fecha, estado: 'verificado', pasajes: [`${book} 1`], ...x });
 const king = (persona, fecha, x = {}) => ({ id: persona, persona, nombre: persona, fecha, estado: 'verificado', ...x });
@@ -77,6 +77,13 @@ test('it never uses a date that is not sure, on either side', () => {
   }
   assert.deepEqual(found(here, [event('a', date(-611), 24, { estado: 'pendiente' })]), [], 'not checked yet');
   assert.deepEqual(found([], [event('a', date(-611), 24)]), [], 'a reading without passages');
+});
+
+test('a passage whose date has no years is left out, and a person with two reigns at once is one row', () => {
+  const noYears = { fecha: { tipo: 'anclada', aprox: false }, estado: 'verificado', personas: [] };
+  assert.deepEqual(found([noYears], [event('a', date(-611), 24)]), []);
+  assert.deepEqual(found([noYears, ...here], [event('a', date(-611), 24)]), ['evento:a']);
+  assert.deepEqual(found(here, [], [king('a', date(-616, -606), { id: 'a-1' }), king('a', date(-612, -606), { id: 'a-2' }), king('b', date(-620, -600))]), ['persona:a', 'persona:b']);
 });
 
 test('it stops at five, two of them people at most, with the tightest dates first', () => {

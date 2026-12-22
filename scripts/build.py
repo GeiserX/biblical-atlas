@@ -1633,7 +1633,7 @@ def registros(salida, legado, datos):
              for e in salida["calendario"].get("explicacion") or []]
     _seccion(out, "El calendario", filas)
     filas = [_fila(f"**Lectura de cada semana**, del {x['weeks'][0]['monday']} al {x['weeks'][-1]['monday']}",
-                   "data/weekly-reading.yaml", x["sources"], F, x["checked_on"], x["reason"], x["status"])
+                   "data/weekly-reading.yaml", x["sources"], F, x["checked_on"], x["reason"], ESTADOS_LEGADO[x["status"]])
              for x in salida["weekly_reading"]]
     _seccion(out, "La lectura de la semana", filas)
     docs["libros"] = out

@@ -30,12 +30,13 @@ const sure = (o) => o.fecha?.tipo === 'anclada' && !o.fecha.aprox && o.estado ==
     ruled or served then and are not in the reading, then events. Only sure dates, on both sides.
     `passages`: [{ fecha, estado, personas }]; `span(fecha)` gives [from, to); `cites(evento)`, the numbers of its books. */
 function sameYears(passages, { eventos, periodos }, bookNum, { span, cites, max = 5 }) {
-  const own = passages.filter(sure).map((p) => span(p.fecha));
+  const own = passages.filter(sure).map((p) => span(p.fecha)).filter(Boolean);
   const people = new Set(passages.flatMap((p) => p.personas));
   const near = (o) => { const s = sure(o) && span(o.fecha); return !!s && own.some((w) => s[0] < w[1] && w[0] < s[1]); };
   const width = (o) => { const s = span(o.fecha); return s[1] - s[0]; };
   const byWidth = (a, b) => width(a) - width(b);
-  const rulers = periodos.filter((p) => p.persona && !people.has(p.persona) && near(p)).sort(byWidth).slice(0, 2);
+  const rulers = periodos.filter((p) => p.persona && !people.has(p.persona) && near(p)).sort(byWidth)
+    .filter((p, i, all) => all.findIndex((q) => q.persona === p.persona) === i).slice(0, 2);   // two reigns of one person are one row
   const events = eventos.filter((e) => { const books = cites(e); return books.length && !books.includes(bookNum) && near(e); }).sort(byWidth);
   return [...rulers.map((p) => ({ sel: `persona:${p.persona}`, title: p.nombre, fecha: p.fecha })),
     ...events.map((e) => ({ sel: `evento:${e.id}`, title: e.titulo, fecha: e.fecha, ref: (e.pasajes || []).join('; ') }))].slice(0, max);
@@ -76,6 +77,7 @@ let offset = 0;   // weeks from this one
 function paintHome() {
   const box = $('#portada-semana-texto');
   if (!box || !BE.D) return;
+  $('#portada-semana').setAttribute('aria-label', t('week.title', 'La lectura de la semana'));
   for (const b of document.querySelectorAll('#portada-semana [data-week-step]')) { b.title = stepName(+b.dataset.weekStep); b.setAttribute('aria-label', b.title); }
   const monday = addWeeks(today(), offset), w = weekAt(table(), monday), text = esc(sentence(monday));
   box.innerHTML = w?.book ? `<a class="week-go" href="#${hashOf(w)}" data-p="semana">${text}</a>`
@@ -191,16 +193,16 @@ function sheetHtml(x, ps) {
     <section class="week-notes">${h('week.notes', 'Lo que hemos aprendido')}${'<div></div>'.repeat(7)}</section>
     ${questions.length ? `<p class="hoja-meta">${esc(t('week.answers', 'Respuestas: {answers}', { answers: questions.map((q, i) => `${i + 1}. ${q.respuesta}`).join(' · ') }))}</p>` : ''}
     <p class="hoja-meta">${esc(t('week.readAt', 'La Biblia se lee en jw.org:'))} ${urls.map((u) => `<a href="${u}">${esc(u)}</a>`).join(' · ')}</p>
-    ${map ? `<p class="hoja-meta">${esc(t('week.mapCredit', 'Mapa: Natural Earth, USGS, NOAA, Copernicus, Mapzen. Puntos: OpenBible.info (CC BY 4.0).'))}</p>` : ''}</div>`;
+    ${map ? `<p class="hoja-meta week-credit">${esc(t('week.mapCredit', 'Mapa: Natural Earth, USGS, NOAA, Copernicus, Mapzen. Puntos: OpenBible.info (CC BY 4.0).'))}</p>` : ''}</div>`;
 }
 let reading = null;   // the last reading painted: { x, ps }
 async function printReading() {
   let sheet = $('#hoja-recorrido');
   if (!sheet) { sheet = document.createElement('div'); sheet.id = 'hoja-recorrido'; sheet.className = 'hoja-impresion'; document.body.appendChild(sheet); }
   sheet.innerHTML = sheetHtml(reading.x, reading.ps);
-  // Without its relief the map is only loose numbers: it goes, and the list of places stays.
+  // Without its relief the map is only loose numbers: it goes with its credit, and the list of places stays.
   const img = sheet.querySelector('.week-map img');
-  if (img) await Promise.race([img.decode(), new Promise((_, no) => setTimeout(no, 5000))]).catch(() => img.parentNode.remove());
+  if (img) await Promise.race([img.decode(), new Promise((_, no) => setTimeout(no, 5000))]).catch(() => { for (const e of sheet.querySelectorAll('.week-map, .week-credit')) e.remove(); });
   window.print();
 }
 

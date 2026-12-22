@@ -40,7 +40,7 @@ afterEach(async () => { for (const c of browser?.contexts() || []) await c.close
 after(async () => { await browser?.close(); server?.close(); if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
 
 /** The site at `hash`, for a reader in Madrid at `now` (local time, with its offset). */
-async function openPage(hash = '', { now = '2026-12-22T10:00:00+01:00', screen = DESKTOP, core = null, ticking = false } = {}) {
+async function openPage(hash = '', { now = '2026-12-22T10:00:00+01:00', screen = DESKTOP, core = null, ticking = false, query = '' } = {}) {
   const context = await browser.newContext({ deviceScaleFactor: 1, timezoneId: 'Europe/Madrid', locale: 'es-ES', ...screen });
   context.setDefaultTimeout(20000);   // a busy machine takes more than 8 s to load the page
   context.setDefaultNavigationTimeout(40000);
@@ -51,7 +51,7 @@ async function openPage(hash = '', { now = '2026-12-22T10:00:00+01:00', screen =
   await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
   if (core) await page.route('**/data.core.json', async (r) => { const d = JSON.parse(fs.readFileSync(path.join(tmp, 'data.core.json'), 'utf8')); core(d); await r.fulfill({ json: d }); });
   if (ticking) await page.clock.install({ time: new Date(now) }); else await page.clock.setFixedTime(new Date(now));
-  await page.goto(`${base}index.html${hash ? `#${hash}` : ''}`);
+  await page.goto(`${base}index.html${query}${hash ? `#${hash}` : ''}`);
   await page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 30000 });
   return page;
 }
@@ -192,6 +192,7 @@ test('the sheet has the questions of the tours for those chapters; without the r
   assert.ok(all.includes('¿Qué pregunta la prueba? (Una · Dos)') && all.includes('Respuestas:'), all);
   assert.ok(!all.includes('¿De otro libro?'));
   assert.equal(await sheet.locator('.week-map').count(), 0);
+  assert.ok(!all.includes('Mapa:'), 'the credit of a map that is not there');
   assert.ok(await sheet.locator('.week-places li').count() > 0);
 });
 
@@ -207,9 +208,14 @@ test('every week of the table opens as a reading, with its name, and prints on o
       document.querySelector('[data-week-print]').click();
       for (let i = 0; i < 200 && window.printed === n; i++) await new Promise((go) => setTimeout(go, 25));
       const sheet = document.querySelector('#hoja-recorrido');
-      return { ok, book: BE.libroPorSlug(w.book).nombre, title: sheet.querySelector('h1').textContent, events: sheet.querySelectorAll('.week-events li').length };
+      return { ok, book: BE.libroPorSlug(w.book).nombre, single: BE.libroPorSlug(w.book).capitulos === 1, chapters: [...new Set([w.first, w.last])],
+        title: sheet.querySelector('h1').textContent, reading: document.querySelector('#vista-lectura .lectura-titulo').textContent, events: sheet.querySelectorAll('.week-events li').length };
     }, monday);
     assert.ok(r.ok && r.title.startsWith(r.book), `${monday}: ${JSON.stringify(r)}`);
+    // The page to print names a book of one chapter alone («Abdías»); the reading always says the chapter («Abdías 1»).
+    for (const [name, chapters] of [[r.title, r.single ? [] : r.chapters], [r.reading, r.chapters]]) {
+      assert.deepEqual((name.slice(r.book.length).match(/\d+/g) || []).map(Number), chapters, `${monday}: «${name}»`);
+    }
     if (r.events > worst.events) worst = { ...r, monday };
   }
   // The fullest one is the one that could run on to a third page.
@@ -246,6 +252,27 @@ test('on the phone the credits of the relief leave a gap above the first line of
   }
 });
 
+test('on a phone the row of the week keeps its height when the data arrive', { timeout: 120000 }, async () => {
+  const page = await openPage('', { screen: PHONE });
+  for (const [width, large] of [[430, false], [390, false], [360, false], [430, true], [390, true]]) {
+    await page.setViewportSize({ width, height: 844 });
+    const [empty, full] = await page.evaluate((on) => {
+      document.documentElement.classList.toggle('be-letra-grande', on);
+      const row = document.querySelector('#portada-semana'), box = row.querySelector('#portada-semana-texto'), html = box.innerHTML;
+      box.innerHTML = '';   // as index.html brings it, before the data
+      const before = row.getBoundingClientRect().height;
+      box.innerHTML = html;
+      return [before, row.getBoundingClientRect().height];
+    }, large);
+    assert.equal(full, empty, `${width} px, ${large ? 'large' : 'normal'} text`);
+  }
+});
+
+test('in English the row of the week has its name in English', { timeout: 120000 }, async () => {
+  const page = await openPage('', { query: '?lang=en' });
+  assert.equal(await page.locator('#portada-semana').getAttribute('aria-label'), 'The reading of the week');
+});
+
 test('on a phone every target is 44 px and nothing scrolls sideways', { timeout: 120000 }, async () => {
   const page = await openPage('', { screen: PHONE });
   const small = (sel) => page.locator(sel).evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length);
@@ -255,4 +282,13 @@ test('on a phone every target is 44 px and nothing scrolls sideways', { timeout:
   await title(page).waitFor();
   assert.equal(await small('.week-bar button'), 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.querySelector('.lectura-cuerpo').scrollWidth > document.querySelector('.lectura-cuerpo').clientWidth), false);
+  for (const now of ['2027-03-24T10:00:00+01:00', '2028-01-03T10:00:00+01:00']) {   // without reading, and past the table
+    const other = await openPage('', { screen: PHONE, now });
+    const tiny = (sel) => other.locator(sel).evaluateAll((els) => [els.length, els.map((e) => e.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length]);
+    assert.deepEqual(await tiny('#portada-semana button, #portada-semana a'), [3, 0], now);
+    await other.evaluate(() => { location.hash = 't=50.3000'; });
+    await other.locator('#estudio-boton').click();
+    const [rows, bad] = await tiny('#estudio-menu [role="menuitem"]');
+    assert.ok(rows > 3 && !bad, `${now}: ${bad} of the ${rows} rows of the menu`);
+  }
 });
