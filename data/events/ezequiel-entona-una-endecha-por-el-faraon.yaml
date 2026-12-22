@@ -7,13 +7,14 @@ date:
   to: -604
   precision: day
   approx: false
-  type: derived
+  type: anchored
   chronology: tnm
   text: 1 de adar de 605 a.e.c.
   detail:
     month: adar
     day: 1
-  note: 'Eze 32:1: año 12, mes 12, día 1. «Tu palabra es la verdad» (2026) pone el año 12 en 605. Si Eze 33:21 se lee «año 11», como en algunos manuscritos (su nota b), las fechas ya no chocan.'
+  note: Eze 32:1 da el año 12, el mes 12 y el día 1. Si Eze 33:21 se lee «año 11», como en algunos manuscritos (su nota b),
+    las fechas ya no chocan.
 places:
 - tel-abib
 - caldea
@@ -28,9 +29,8 @@ passages:
 - Eze 32:1-16
 summary: 'Pasada la caída de Jerusalén, Jehová manda a Ezequiel cantar una endecha por el faraón: Egipto caerá ante la espada
   del rey de Babilonia y su tierra quedará desolada.'
-reason: 'Eze 32:1-16; «Toda Escritura», libro 26, párr. 23, nombra a Nabucodonosor. Sin narrative_order: llega después de
-  la noticia de la caída de Jerusalén, del mes décimo (párr. 24), contada en un capítulo posterior. Lugar deducido de Perspicacia
-  «Ezequiel».'
+reason: 'Eze 32:1-16; «Tu palabra es la verdad» (2026) pone el año 12 en 605. «Toda Escritura», libro 26, párr. 23, nombra
+  a Nabucodonosor. Llega tras saberse la caída de Jerusalén (párr. 24): sin narrative_order. Lugar deducido.'
 sources:
 - ezequiel-32
 - si-ezequiel
@@ -48,5 +48,9 @@ history:
 - date: '2026-10-29'
   change: 'Pasa de 1 de adar de 606 a 1 de adar de 605. «Toda Escritura» (1990) daba 606 contando desde el año 9 en 609; «Tu palabra es la verdad» (2026) pone el año 12 en 605.'
   source: gwt-ezequiel
-checked_on: '2026-10-29'
-status: pending
+- date: '2026-12-22'
+  change: 'Deja de ser un cálculo pendiente: el día y el mes son de Eze 32:1, y «Tu palabra es la verdad» (2026) da el año
+    605 para este mensaje.'
+  source: gwt-ezequiel
+checked_on: '2026-12-22'
+status: verified
