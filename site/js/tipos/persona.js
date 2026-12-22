@@ -410,7 +410,7 @@ const LAZOS = new Map();         // persona → { D, detalle, out }: los cargos 
     el suceso nombre de paso otro lugar, ni el sitio desde el que otro le escribe.
     [{ lugar, texto, fecha, ref, fuentes, sel, fuerte }]; fuerte: por sí solo hace del lugar uno de los principales. */
 function lazosLugar(id) {
-  const memo = LAZOS.get(id), detalle = !!BE.chunks?.ready?.();
+  const memo = LAZOS.get(id), detalle = !!BE.chunks?.loaded.length;
   if (memo?.D === BE.D && memo.detalle === detalle) return memo.out;
   const out = [];
   const poner = (lugar, x) => { if (BE.L[lugar]) out.push({ lugar, ...x }); };

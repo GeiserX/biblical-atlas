@@ -25,6 +25,8 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SITE_DIR = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 430, height: 900 }, isMobile: true, hasTouch: true };
+// The published site asks first for the small file of the card.
+const PUBLISHED = fs.existsSync(path.join(SITE_DIR, 'cards'));
 // A folder with only data.json, as one compiled before the chunks: served at _local/entero/.
 const WHOLE = '_local/entero/data.json';
 
@@ -65,7 +67,8 @@ afterEach(async () => { for (const c of browser?.contexts() || []) await c.close
 after(async () => { await browser?.close(); server?.close(); });
 
 /** Opens the site with a request log, page errors and console errors from our own files. `detail` decides what the
-    detail request gets: 'pass', 'abort' or a promise that releases it. */
+    detail request gets: 'pass', 'abort' or a promise that releases it. The small file of one card (cards/, only on the
+    published site) never comes: these tests are about the detail, and first-load.test.mjs has the cards. */
 async function openPage({ screen = DESKTOP, url = 'index.html', hash = '', detail = 'pass', wait = true, routes = null } = {}) {
   const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
   context.setDefaultTimeout(10000);
@@ -79,6 +82,7 @@ async function openPage({ screen = DESKTOP, url = 'index.html', hash = '', detai
   page.on('pageerror', (e) => page.pageErrors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && (m.location().url || '').startsWith(base)) page.consoleErrors.push(m.text()); });
   await page.route((u) => !u.href.startsWith(base) && !u.hostname.endsWith('unpkg.com'), (r) => r.abort());   // MapLibre comes from unpkg
+  await page.route('**/cards/*.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   if (detail !== 'pass') {
     await page.route('**/data.detail.json', async (r) => {
       if (detail === 'abort') return r.abort();
@@ -131,7 +135,11 @@ test('an address that opens a card asks for the detail at the same time as the c
   // The site starts when both have arrived, as it did with data.json: if the map started with the core alone, its
   // downloads would share the line with the detail and the card would come later. So the card never says «Cargando»,
   // even with the detail 1.5 s behind the core.
+  // The core is slow too: the page asks for it from its head (js/data-preload.js), and on this server it could be there
+  // before the application runs.
+  const slowCore = (p) => p.route('**/data.core.json', async (r) => { await new Promise((ok) => setTimeout(ok, 1000)); return r.continue(); });
   const page = await openPage({ hash: 'sel=persona:pablo&t=50.3000', routes: async (p) => {
+    await slowCore(p);
     await p.route('**/data.detail.json', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); return r.continue(); });
     await p.addInitScript(() => {
       window.__busy = 0;
@@ -142,13 +150,13 @@ test('an address that opens a card asks for the detail at the same time as the c
   await page.locator('#panel-cuerpo .razon', { hasText: D.personas.pablo.razon.slice(0, 40) }).first().waitFor();
   assert.equal(await page.evaluate(() => window.__busy), 0, 'the card said «Cargando la ficha…» first');
   const at = (p, e) => p.events.indexOf(e);
-  assert.ok(at(page, 'ask /data.detail.json') >= 0 && at(page, 'ask /data.detail.json') < at(page, 'got /data.core.json'), page.events.join(', '));
+  if (!PUBLISHED) assert.ok(at(page, 'ask /data.detail.json') >= 0 && at(page, 'ask /data.detail.json') < at(page, 'got /data.core.json'), page.events.join(', '));
   // Without a card in the address, the detail waits for the map (or for whoever needs it first): never before the core.
   const map = await openPage({ hash: 't=50.3000' });
   await map.waitForFunction(() => window.BE.chunks.loaded.length, null, { timeout: 30000 });
   assert.ok(at(map, 'ask /data.detail.json') > at(map, 'got /data.core.json'), map.events.join(', '));
   // A passage link (#p=, passage-link.js) opens the first card that cites it: the same rule.
-  const passage = await openPage({ hash: 'p=Hch16:1' });
+  const passage = await openPage({ hash: 'p=Hch16:1', routes: slowCore });
   await passage.waitForFunction(() => window.BE.chunks.loaded.length, null, { timeout: 30000 });
   assert.ok(at(passage, 'ask /data.detail.json') >= 0 && at(passage, 'ask /data.detail.json') < at(passage, 'got /data.core.json'), passage.events.join(', '));
   assert.deepEqual([...page.pageErrors, ...page.consoleErrors, ...map.pageErrors, ...passage.pageErrors, ...passage.consoleErrors], []);
@@ -388,7 +396,8 @@ const snapshot = (page) => page.evaluate(() => {
     sources,
     markers: [...document.querySelectorAll('.maplibregl-marker')].map((m) => `${m.textContent.trim()}|${m.getAttribute('aria-label') || m.querySelector('[aria-label]')?.getAttribute('aria-label') || ''}`).sort(),
     leyenda: text('#leyenda'),
-    mientras: text('#mientras'),
+    // Without the summary, which comes with the detail (the next test has it).
+    mientras: [...document.querySelectorAll('#mientras > :not(p)')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()).join('|'),
     panel: window.BE.E.sel ? '' : text('#panel-cuerpo'),
     landing: `${text('#portada-cifras')}|${text('#portada-epocas')}|${text('#portada-recorridos')}`,
   };
@@ -438,6 +447,32 @@ for (const [name, screen] of [['desktop', DESKTOP], ['phone', PHONE]]) {
     assert.deepEqual([...core.pageErrors, ...whole.pageErrors], []);
   });
 }
+
+test('«Mientras tanto» shows without its summary, and gets it when the detail arrives', async () => {
+  let release;
+  const held = new Promise((ok) => { release = ok; });
+  const page = await openPage({ hash: 't=50.3000', detail: held });
+  await page.waitForFunction(() => document.querySelectorAll('.maplibregl-marker').length > 0);
+  // The first date of an event, going back from Paul's, at which the card shows.
+  const shown = await page.evaluate(async () => {
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    for (const e of window.BE.D.eventos.toReversed()) {
+      const v = window.BE.ventanaEvento(e);
+      if (!v || v[1] - v[0] > 0.1) continue;
+      window.BE.setT((v[0] + v[1]) / 2);
+      await frame();
+      if (document.querySelector('#mientras .mientras-titulo')) return true;
+    }
+    return false;
+  });
+  assert.ok(shown, '«Mientras tanto» never showed: this test proves nothing');
+  assert.equal(await page.locator('#mientras p').count(), 0);
+  const id = (await page.locator('#mientras .mientras-titulo').getAttribute('data-sel')).slice('evento:'.length);
+  release();
+  await page.locator('#mientras p').waitFor();
+  assert.equal(await page.locator('#mientras p').textContent(), D.eventos.find((e) => e.id === id).resumen);
+  assert.deepEqual([...page.pageErrors, ...page.consoleErrors], []);
+});
 
 test('every view opens with the chunks, with no console error', async () => {
   const st = JSON.parse(fs.readFileSync(path.join(SITE_DIR, 'stats.json'), 'utf8'));
