@@ -1398,5 +1398,166 @@ class CargoDePeriodo(unittest.TestCase):
                 self.assertEqual(self.errores(dict(self.REY, **cambio)), [])
 
 
+class ReglasTextoYFechas(unittest.TestCase):
+    """Reglas nuevas de texto y fechas: límite de 40 palabras en campos extra, sin códigos internos,
+    sin año cero ni fechas imposibles, ambos extremos en tramos mixtos, cálculo propio pendiente y
+    sin nombrar a la comunidad salvo títulos oficiales de vídeos."""
+
+    def _fecha(self, **kw):
+        f = {"from": 33, "to": 33, "precision": "year", "approx": False,
+             "type": "anchored", "chronology": "tnm", "text": "33 e.c."}
+        f.update(kw)
+        return f
+
+    def test_limite_40_palabras_campos_nuevos(self):
+        largo = " ".join(["palabra"] * 41)
+        corto = " ".join(["palabra"] * 40)
+        for campo in ("coord_note", "context_origin", "context_destination", "title", "question", "answer"):
+            with self.subTest(campo=campo):
+                err_largo, err_corto = [], []
+                validate.textos_largos({campo: largo}, "ficha", err_largo.append)
+                validate.textos_largos({campo: corto}, "ficha", err_corto.append)
+                self.assertEqual(len(err_largo), 1, f"{campo} con 41 palabras debe fallar")
+                self.assertEqual(err_corto, [], f"{campo} con 40 palabras debe pasar")
+
+    def test_rechaza_anio_cero(self):
+        for texto in ("0 e.c.", "0 a.e.c.", "c. 0 e.c."):
+            with self.subTest(texto=texto):
+                err = []
+                validate.validar_fecha({
+                    "from": 0, "to": 0, "precision": "year", "approx": False,
+                    "type": "anchored", "chronology": "tnm", "text": texto,
+                }, "ficha", err.append)
+                self.assertTrue(any("año 0" in e for e in err), err)
+
+    def test_rechaza_fechas_imposibles(self):
+        for malo in ("2026-02-31", "2025-02-29", "2026-13-01", "2026-04-31"):
+            with self.subTest(fecha=malo):
+                err = []
+                validate.validar_comun(
+                    {"sources": ["mateo-1"], "reason": "Mt 1:1.", "status": "verified", "checked_on": malo},
+                    "ficha", err.append, {},
+                )
+                self.assertTrue(any("checked_on" in e for e in err), err)
+        err_ok = []
+        validate.validar_comun(
+            {"sources": ["mateo-1"], "reason": "Mt 1:1.", "status": "verified", "checked_on": "2026-02-28"},
+            "ficha", err_ok.append, {},
+        )
+        self.assertEqual(err_ok, [])
+
+    def test_tramo_mixto_comprueba_ambos_extremos(self):
+        err_mal = []
+        validate.validar_fecha(
+            {"from": -30, "to": 14, "precision": "range", "approx": False,
+             "type": "anchored", "chronology": "tnm", "text": "31 a.e.c.-15 e.c."},
+            "ficha", err_mal.append,
+        )
+        self.assertTrue(any("15" in e for e in err_mal), err_mal)
+        err_ok = []
+        validate.validar_fecha(
+            {"from": -30, "to": 14, "precision": "range", "approx": False,
+             "type": "anchored", "chronology": "tnm", "text": "31 a.e.c.-14 e.c."},
+            "ficha", err_ok.append,
+        )
+        self.assertEqual(err_ok, [])
+
+    def test_fecha_con_cuenta_nuestra_no_puede_ser_verified(self):
+        f = self._fecha(type="narrative", note="Cuenta nuestra: doce meses después.")
+        err_v = []
+        validate.validar_fecha(f, "data/events/otro.yaml", err_v.append, estado="verified")
+        self.assertTrue(any("cálculo nuestro" in e for e in err_v), err_v)
+        err_p = []
+        validate.validar_fecha(f, "data/events/otro.yaml", err_p.append, estado="pending")
+        self.assertEqual(err_p, [])
+
+    def test_acepta_ids_y_codigos_conocidos_y_rechaza_desconocidos(self):
+        ids_conocidos = {"david-se-refugia-con-akis", "monte-moria", "lucas-2"}
+        # Conocidos: deben pasar (build.py los expande al publicar).
+        for texto in (
+            "Suceso ancla: david-se-refugia-con-akis.",
+            "Fecha del suceso david-se-refugia-con-akis (tabla A7-G y estudio 3).",
+            "El libro jy (cap. 40) y la lámina B12-A.",
+            "La puerta va en monte-moria.",
+        ):
+            with self.subTest(conocido=texto):
+                err = []
+                validate.validar_texto_visible({"reason": texto}, "ficha", err.append, ids_conocidos)
+                self.assertEqual(err, [], f"Debía aceptar: {texto}")
+        # Desconocidos: deben fallar.
+        for texto in (
+            "Suceso ancla: suceso-que-no-existe.",
+            "Fecha del suceso otro-suceso-inventado.",
+            "Referencia a la tabla A99.",
+            "Según el estudio 99.",
+            "Ver id-fantasma-inexistente en el relato.",
+            "La puerta va en monte-moira.",
+        ):
+            with self.subTest(desconocido=texto):
+                err = []
+                validate.validar_texto_visible({"reason": texto}, "ficha", err.append, ids_conocidos)
+                self.assertEqual(len(err), 1, f"Debía rechazar: {texto}")
+        # Lo que build.py también expande: el historial y lo que no afirmamos.
+        for ficha in ({"history": [{"change": "Suceso ancla: suceso-que-no-existe."}]}, {"not_claimed": ["Ver la tabla A99."]}):
+            err = []
+            validate.validar_texto_visible(ficha, "ficha", err.append, ids_conocidos)
+            self.assertEqual(len(err), 1, ficha)
+
+    def test_rechaza_nombres_de_campo_en_la_prosa(self):
+        for texto, fallos in (
+            ("El texto no dice dónde: present vacío.", 1),
+            ("Sin narrative_order: no tiene fecha propia.", 1),
+            ("La relación pasa a inferred: false y va en lived_in.", 2),
+            ("build.py ordena por serie.", 1),
+            ("Ni el sitio ni validate.py leen esa forma.", 1),
+            ("Fecha: cuenta nuestra en date.note.", 1),
+            ("Van en dos fichas con mismo_que pendiente; same_as, born_in, buried_in y checked_on siguen.", 5),
+            ("Present queda vacío.", 1),
+            ("Narrative_order no cambia.", 1),
+            ("El niño no tiene ficha, así que roles va vacío.", 1),
+            ("Quien muere no va en roles.", 1),
+            ("El campo roles está vacío.", 1),
+            ("Sin roles: no actuó en el suceso.", 1),
+            ("En la ficha, roles: ninguno.", 1),
+            ("Cumplió varios roles en el templo.", 0),
+            ("Tuvo a la vez los roles de rey y de juez.", 0),
+            ("Se presentó ante el rey; el reasonable no es español, pero no es un campo.", 0),
+            ("El texto no dice dónde estaba.", 0),
+            ("Ver https://example.org/places/present?after=1.", 0),
+        ):
+            for ficha in ({"reason": texto}, {"history": [{"change": texto}]}):
+                with self.subTest(ficha=ficha):
+                    err = []
+                    validate.validar_texto_visible(ficha, "ficha", err.append, set())
+                    self.assertEqual(len(err), fallos, err)
+        # Las notas de la cobertura no se publican.
+        err = []
+        validate.validar_texto_visible({"note": "Sus ciudades van en mentions."}, "data/coverage/x.yaml", err.append, set())
+        self.assertEqual(err, [])
+
+    def test_rechaza_nombre_comunidad_salvo_videos_oficiales(self):
+        for texto in (
+            "Según los testigos de Jehová en su revista.",
+            "Índice de las publicaciones Watch Tower 1986-2026",
+        ):
+            with self.subTest(texto=texto):
+                err = []
+                validate.validar_sin_comunidad({"reason": texto}, "ficha", err.append)
+                self.assertEqual(len(err), 1, f"Debía rechazar: {texto}")
+        # Frase bíblica singular (Is 43:10) pasa.
+        err_bib = []
+        validate.validar_sin_comunidad(
+            {"note": "Israel, su siervo, es testigo de Jehová."},
+            "data/coverage/isaias.yaml", err_bib.append,
+        )
+        self.assertEqual(err_bib, [])
+        # El título oficial de un vídeo pasa en su enlace; en cualquier otro enlace, no.
+        for tipo, fallos in (("video", 0), ("external", 1)):
+            err_v = []
+            validate.validar_sin_comunidad({"links": [{"type": tipo, "title": "Los testigos de Jehová: una historia de fe viva"}]},
+                                           "ficha", err_v.append)
+            self.assertEqual(len(err_v), fallos, tipo)
+
+
 if __name__ == "__main__":
     unittest.main()
