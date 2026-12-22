@@ -87,7 +87,7 @@ async function newContext(opts = DESKTOP) {
   return context;
 }
 /** Waits until the page has finished starting: the data is in, the map has loaded and stands still (or the site said
-    it has no map: with unpkg.com down, mapa.js writes .sin-mapa and the cards work without it), and nothing waits
+    it has no map: without MapLibre, mapa.js writes .sin-mapa and the cards work without it), and nothing waits
     to be painted (BE.sucio). Until then the main thread spends seconds on the map and the first paints on a loaded
     machine (SwiftShader draws on the CPU), and a click or a tap sent in that time waits behind them until its own 5 s
     timeout runs out. The map's load handler paints and may frame Paul a couple of frames later, so the state has to
@@ -198,12 +198,12 @@ test('a note survives a reload (1440 x 900)', { timeout: 180000 }, async () => {
   } finally { await context.close(); }
 });
 
-test('with unpkg.com down the site opens without the map, and a note still survives a reload', { timeout: 180000 }, async () => {
+test('without MapLibre the site opens without the map, and a note still survives a reload', { timeout: 180000 }, async () => {
   const context = await newContext(DESKTOP);
   try {
-    await context.route(/^https:\/\/unpkg\.com\//, (r) => r.abort());
+    await context.route('**/vendor/maplibre-gl/*.mjs', (r) => r.abort());
     const page = await openSite(context, 'sel=persona:pablo');   // ready() would wait its START for a map that never comes
-    assert.equal(await page.locator('#mapa .sin-mapa').count(), 1, 'MapLibre loaded with unpkg.com blocked: this test proves nothing');
+    assert.equal(await page.locator('#mapa .sin-mapa').count(), 1, 'MapLibre loaded with its files blocked: this test proves nothing');
     const text = `Sin mapa ${token()}`;
     await writeNote(page, '#panel-cuerpo .note-pencil', text);
     await reload(page);

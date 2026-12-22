@@ -77,7 +77,7 @@ before(async () => {
   http_ = await serve(SITE_DIR);
   base = `http://127.0.0.1:${http_.address().port}/`;
   const chromium = loadChromium();
-  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'];
+  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
   try { browser = await chromium.launch({ headless: true, args }); }
   catch { browser = await chromium.launch({ headless: true, args, channel: 'chrome' }); }
 });
@@ -99,7 +99,6 @@ async function newContext({ worker = true } = {}) {
   await context.route((u) => !u.href.startsWith(base), (r) => {
     const url = r.request().url();
     if (context.offline) return r.abort('internetdisconnected');
-    if (new URL(url).hostname.endsWith('unpkg.com')) return r.continue();   // MapLibre
     if (url === STYLE) return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FAKE_STYLE) });
     return r.abort();
   });
@@ -371,7 +370,7 @@ test('a new deploy shows the notice and waits for the click to reload', async ()
 test('from file:// the site opens as before, with no worker', async () => {
   const context = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
   await context.addInitScript(() => { try { localStorage.setItem('biblical-atlas:sin-conexion', '1'); } catch { /* none */ } });
-  await context.route(/^https?:/, (r) => (new URL(r.request().url()).hostname.endsWith('unpkg.com') ? r.continue() : r.abort()));
+  await context.route(/^https?:/, (r) => r.abort());
   const page = await newPage(context);
   await page.goto(`${pathToFileURL(path.join(SITE_DIR, 'index.html')).href}#${CARD}`);
   await started(page);
@@ -399,7 +398,7 @@ test('every file the three pages ask for when they open is in the precache list'
     await page.waitForLoadState('networkidle');
   }
   const asked = new Set(context.requests.map((u) => (u.startsWith(base) ? decodeURIComponent(new URL(u).pathname.slice(1)) || 'index.html' : u.split('?')[0])));
-  const missing = [...asked].filter((u) => (u.startsWith('https://unpkg.com/') ? !LIBS.includes(u) : !u.startsWith('http') && !RUNTIME.test(u) && !PRECACHE.includes(u)));
+  const missing = [...asked].filter((u) => !LIBS.includes(u) && (!u.startsWith('http') && !RUNTIME.test(u) && !PRECACHE.includes(u)));
   assert.deepEqual(missing, [], `asked for when a page opens, but not precached: ${missing.join(', ')}`);
   assert.ok(asked.has('data.core.json') && asked.has('js/base.js') && LIBS.every((u) => asked.has(u)), [...asked].join('\n'));
 });

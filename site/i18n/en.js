@@ -63,6 +63,8 @@ window.BE_I18N.en = {
   'Relacionar con…': 'Relate to…',
   'Relaciones': 'Relations',
   'Lugares de su vida': 'Places in their life',
+  // The map without its library (js/mapa.js)
+  'map.engineMissing': 'The map could not be loaded. The timeline and the cards work without it.',
   // Shell: offline notice and Estudio menu share (js/shell.js)
   'shell.offlineNotice': 'Offline: the current map and jw.org links are not available.',
   'shell.shareView': 'Share this view',
