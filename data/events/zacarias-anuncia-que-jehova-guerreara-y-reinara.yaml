@@ -9,7 +9,7 @@ date:
   approx: true
   type: anchored
   chronology: tnm
-  text: c. 518 a.e.c.
+  text: c. 518 a.e.c. (después del 4 de kislev)
 narrative_order:
   series: zacarias
   order: 12001
@@ -25,8 +25,8 @@ passages:
 - Zac 12:1-14:21
 summary: Zacarías anuncia que Jehová hará de Jerusalén una piedra pesada para las naciones, limpiará el país de ídolos y falsos
   profetas, dejará herir al pastor y, tras luchar por la ciudad, reinará sobre toda la tierra.
-reason: 'Sigue a la declaración anterior, hacia 518 según Perspicacia «Hadrac»; el libro acabó en 518 («Toda Escritura», libro
-  38). Dónde habló no se dice; Jerusalén: Esd 5:1, la consulta de Betel y la tabla de los libros.'
+reason: '«Tu palabra es la verdad» (2026): después del 4 de kislev de 518, el año en que se completó el libro. No dice dónde
+  habló; Jerusalén: Esd 5:1, la consulta de Betel y la tabla de los libros.'
 sources:
 - zacarias-13
 - si-zacarias
@@ -43,6 +43,7 @@ sources:
 - rr-rios-de-bendiciones
 - it-hadrac
 - esdras-5
+- gwt-zacarias
 links:
 - title: Zacarías 12 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Zacar%C3%ADas/12/
@@ -56,5 +57,10 @@ links:
 - title: 'Perspicacia: «Zacarías, Libro de»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Zacar%C3%ADas-Libro-de/
   type: perspicacia
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-22'
+  change: 'La fecha precisa que fue después del 4 de kislev, el día de la consulta de Betel: así ordena «Tu palabra es la
+    verdad» (2026) los dos últimos mensajes del libro.'
+  source: gwt-zacarias
+checked_on: '2026-12-22'
 status: verified
