@@ -133,7 +133,7 @@ function switchStops({ switches }) {
 
 before(async () => {
   tmp = fixtureData(ROOT);
-  server = await serve(path.join(ROOT, 'site'), tmp);
+  server = await serve(path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site')), tmp);
   base = `http://127.0.0.1:${server.address().port}/index.html`;
   const chromium = await loadChromium();
   browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined,
@@ -310,6 +310,40 @@ test('stable playback ticks move the ruler and grid without rebuilding their SVG
   assert.ok(result.count > 10);
   assert.ok(Math.abs(result.shift - result.expected) < 0.05, JSON.stringify(result));
   assert.equal(result.rebuilt, 0);
+});
+
+test('while it plays, the events are listed once, the edge of the lanes is measured once and a marker that stays put is not moved', async () => {
+  const p = await open('t=50.3&v=40');
+  await p.waitForFunction(() => window.__be.map?.loaded() && !window.BE.sucio.etiquetas && window.BE.chunks.loaded.length, null, { timeout: 60000 });
+  const r = await p.evaluate(async () => {
+    const b = window.BE, frame = () => new Promise(requestAnimationFrame);
+    await document.fonts.ready;
+    const count = { moments: 0, edges: 0, moves: 0 };
+    const moment = b.momentoEvento, body = document.querySelector('#linea-cuerpo'), edge = document.querySelector('#linea-mas-abajo');
+    b.momentoEvento = (e) => { count.moments++; return moment(e); };
+    // Only the check of «more lanes below» writes this attribute.
+    const hidden = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'hidden');
+    Object.defineProperty(edge, 'hidden', { configurable: true, get() { return hidden.get.call(this); }, set(v) { count.edges++; hidden.set.call(this, v); } });
+    const Marker = window.maplibregl.Marker.prototype, move = Marker.setLngLat;
+    let painted = 0;
+    b.E.play = true;
+    const tick = async (i) => { b.E.vista = [34.25 + i / 128, 74.25 + i / 128]; b.sucio.linea = true; b.setT(50.25 + i / 128); await frame(); painted += !b.sucio.linea; };
+    await tick(0); await tick(1);
+    count.moments = count.edges = 0;
+    for (let i = 2; i <= 7; i++) await tick(i);
+    const played = { ...count };
+    b.reproducir(false);
+    b.pintarMapa();
+    Marker.setLngLat = function (...a) { count.moves++; return move.apply(this, a); };
+    for (let i = 0; i < 3; i++) b.pintarMapa();   // the same date: nobody has moved
+    Marker.setLngLat = move;
+    b.momentoEvento = moment;
+    delete edge.hidden;
+    return { ...played, moves: count.moves, painted, markers: document.querySelectorAll('#mapa-gl .maplibregl-marker').length, lanes: body.scrollHeight > 0 };
+  });
+  await p.context().close();
+  assert.ok(r.markers > 0 && r.lanes && r.painted === 8, `this proves nothing: ${JSON.stringify(r)}`);
+  assert.deepEqual({ moments: r.moments, edges: r.edges, moves: r.moves }, { moments: 0, edges: 0, moves: 0 });
 });
 
 test('dragging the date leaves the summary alone until release and then paints the final stop', async () => {
