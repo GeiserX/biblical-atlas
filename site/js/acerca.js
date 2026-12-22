@@ -19,7 +19,11 @@
     }
   };
   if (location.protocol === 'file:') {
-    if (window.BIBLICAL_ATLAS_DATA?.generado) showDate(window.BIBLICAL_ATLAS_DATA.generado);
+    // The local copy cannot fetch: the date is in data.js, as for the map.
+    const s = document.createElement('script');
+    s.src = 'data.js';
+    s.onload = () => showDate(window.BIBLICAL_ATLAS_DATA?.generado);
+    document.head.append(s);
     return;
   }
   fetch('data.core.json')
