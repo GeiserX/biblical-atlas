@@ -682,6 +682,43 @@ test('a year searched over a reading closes the reading and shows that year, and
   assert.deepEqual(await seen(), before, 'Back did not bring the reading and its date back');
 });
 
+test('with the map on the page too, whatever a search opens or closes is one step: one Back is the view before it', async () => {
+  // Opening or closing the reading changes the map's padding, and MapLibre ends that at once with a moveend, in the
+  // middle of the search: it made an entry of its own there. Without the map (the test above) that never happens.
+  const reading = 'leer=hch-1&t=33.4000', range = 'leer=eze-7-8', plain = 't=50.3000', card = 't=50.3000&sel=persona:pablo';
+  const finder = 'https://www.jw.org/finder?wtlocale=S&bible=44016012';
+  for (const [hash, press] of [[reading, '607 a.e.c.'], [range, '607 a.e.c.'], [reading, 'Pedro'], [reading, 'Pablo en 607 a.e.c.'], [plain, 'Hechos 16:12'],
+    [card, 'Hechos 16:12'], [plain, finder], [plain, 'Eze 7, 8'], [card, 'menu'], [reading, 'menu']]) {
+    const page = await openPage(DESKTOP, { hash, map: true });
+    const what = `${hash}, «${press}»`, before = await snap(page), h0 = await hist(page), framed = await frame(page);
+    if (press === 'menu') {
+      await page.locator('#estudio-boton').click();
+      await page.locator(`#estudio-menu [data-menu="${hash === card ? 'lectura' : 'grafo'}"]`).click();
+    } else {
+      await page.locator('#q').fill(press);
+      await page.locator('#resultados .be-result').first().waitFor();
+      await page.keyboard.press('Enter');
+    }
+    await settle(page);
+    await still(page);
+    await settle(page);
+    const after = await snap(page), h1 = await hist(page);
+    assert.notDeepEqual(after, before, `${what}: nothing happened`);
+    assert.equal(h1.state.step, h0.state.step + 1, `${what}: ${h1.state.step - h0.state.step} entries, not one`);
+    await page.locator(h1.back.off ? 'body' : '#atras').click();
+    await settle(page);
+    await still(page);
+    assert.deepEqual(await snap(page), before, `${what}: one Back is not the view before the search`);
+    sameFrame(await frame(page), framed, `${what}, Back`);
+    await page.goForward();
+    await settle(page);
+    await still(page);
+    assert.deepEqual(await snap(page), after, `${what}: Forward is not the view the search opened`);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
 test('a search typed right after choosing a result keeps its list open', async () => {
   // Choosing a result leaves the box, and the list closes 150 ms later. A search typed in that time (a fast person, or a
   // test on a loaded machine) had its list closed under it.
