@@ -470,7 +470,9 @@ test('every file the three pages ask for when they open is in the lists of the w
     await page.waitForLoadState('networkidle');
   }
   const asked = new Set(context.requests.map((u) => (u.startsWith(base) ? decodeURIComponent(new URL(u).pathname.slice(1)) || 'index.html' : u.split('?')[0])));
-  const missing = [...asked].filter((u) => !u.startsWith('http') && !RUNTIME.test(u) && !lists.includes(u));
+  // The small file of a card is never kept: its texts are in data.detail.json, which is in the lists.
+  assert.ok(lists.includes('data.detail.json'));
+  const missing = [...asked].filter((u) => !u.startsWith('http') && !u.startsWith('cards/') && !RUNTIME.test(u) && !lists.includes(u));
   assert.deepEqual(missing, [], `asked for when a page opens, but in no list of sw.js: ${missing.join(', ')}`);
   assert.ok(asked.has('data.core.json') && asked.has('vendor/maplibre-gl/maplibre-gl.mjs'), [...asked].join('\n'));
   // What index.html names in its head comes with the install, or a new version could open without its code.
