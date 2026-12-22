@@ -89,6 +89,8 @@ async function openCard(id, screen = DESKTOP) {
   await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
   await page.goto(`${base}index.html#t=-600&v=40&sel=persona:${id}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction((id) => window.BE?.D && window.BE.E.sel?.id === id && document.querySelector('#panel-cuerpo h2'), id, { timeout: 30000 });
+  // The published site opens a card from its own file: another card waits for the whole detail.
+  await page.evaluate(() => new Promise((ok) => { if (window.BE.chunks.ready(ok)) ok(); }));
   return page;
 }
 const frames = (page) => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
@@ -418,5 +420,56 @@ test('the first frame keeps the selected heading while details arrive and Back c
   await frames(page);
   assert.equal(await page.locator('#panel-cuerpo h2').first().textContent(), 'Jerusalén');
   assert.equal(await page.locator('#panel-cuerpo [data-grafo="pedro"]').count(), 0);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a card half painted is finished before printing, and never moves the map from the frame Back restores', async () => {
+  const page = await openCard('nabucodonosor-ii');
+  await frames(page);
+  const result = await page.evaluate(async () => {
+    const body = document.querySelector('#panel-cuerpo'), frame = () => new Promise(requestAnimationFrame);
+    const now = () => ({ busy: body.hasAttribute('aria-busy'), details: body.querySelectorAll('#lugar-ahora').length });
+    BE.seleccionar({ tipo: 'lugar', id: 'jerusalen' });
+    await frame();
+    const half = now();
+    dispatchEvent(new Event('beforeprint'));
+    const paper = now();
+    await frame(); await frame();
+    const later = now();
+    BE.seleccionar({ tipo: 'persona', id: 'pedro' });
+    await frame();
+    const pending = now().busy, calls = [], { encuadrar, ponerMarco } = BE.mapa, { marco } = BE.historia;
+    BE.mapa.encuadrar = () => calls.push('selection');
+    BE.mapa.ponerMarco = () => calls.push('saved');
+    BE.historia.marco = () => ({ lon: 35, lat: 32, zoom: 6 });
+    history.replaceState(history.state, '', '#t=40&v=40&sel=persona:pedro');
+    BE.aplicarHash(false);   // what Back does
+    await frame(); await frame(); await frame();
+    Object.assign(BE.mapa, { encuadrar, ponerMarco });
+    BE.historia.marco = marco;
+    return { half, paper, later, pending, calls, busy: now().busy, whole: !!body.querySelector('.acciones-estudio') && body.querySelectorAll(':scope > .be-card').length > 1 };
+  });
+  assert.deepEqual(result, { half: { busy: true, details: 0 }, paper: { busy: false, details: 1 }, later: { busy: false, details: 1 },
+    pending: true, calls: ['saved'], busy: false, whole: true });
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the videos of a chapter that come late fill their place without painting the card again', async () => {
+  const page = await openCard('nabucodonosor-ii', PHONE);
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  await page.route('**/videos-pasajes.json', async (route) => {
+    await gate;
+    await route.fulfill({ json: { hechos: { capitulos: { 16: [{ titulo: 'Un vídeo', url: 'https://example.org/' }] } } } });
+  });
+  await page.goto(`${base}index.html#sel=pasaje:hch-16`);
+  await page.waitForSelector('#panel-cuerpo [data-chapter-videos]', { state: 'attached' });
+  await page.waitForFunction(() => BE.chunks.loaded.length && document.querySelector('#panel-cuerpo .acciones-estudio'));
+  await frames(page);
+  await page.evaluate(() => { window.cardHeading = document.querySelector('#panel-cuerpo h2'); });
+  release();
+  await page.waitForSelector('#panel-cuerpo .videos', { state: 'attached' });
+  await frames(page);
+  assert.equal(await page.evaluate(() => window.cardHeading === document.querySelector('#panel-cuerpo h2')), true);
   assert.deepEqual(page.pageErrors, []);
 });

@@ -403,6 +403,9 @@ function aplicarHash(inicial) {
   if (otraSel) seleccionar(s, { fromHash: true, mover: h.t == null, encuadrar: !inicial && !encuadreGuardado });
   else if (E.t !== tAntes && !encuadreGuardado) BE.seguirPablo();   // al arrancar lo hace mostrarPablo; con otra selección, su encuadre
   if (!otraSel) {
+    // The rest of a card still to be painted also frames the map: with a saved frame, the card is painted whole and the
+    // saved frame stays.
+    if (pendingCard && encuadreGuardado) { pendingCard = null; clavePanel = ''; }
     if (E.t !== tAntes) E.sinFecha = false;
     if (extras() !== extrasAntes) clavePanel = '';   // el fotograma la repinta sin mover su desplazamiento
   }
@@ -455,6 +458,17 @@ function pintarPanel(forzar, preview = false) {
 /** BE.pintores: funciones que el bucle llama en cada fotograma, después de las propias, con una copia de las marcas
     de lo que cambió ({ mapa, etiquetas, panel, linea, cursor }). Cada vista comprueba si le toca repintar. */
 const pintores = [];
+/** The rest of a card whose header is already painted, and the frame of its places on the map. */
+function finishCard() {
+  const card = pendingCard;
+  if (!card) return;
+  pendingCard = null;
+  const body = $('#panel-cuerpo');
+  body.insertAdjacentHTML('beforeend', card.details(card.id));
+  body.removeAttribute('aria-busy');
+  BE.mapa.encuadrar([...E.resaltado.lugares]);
+}
+addEventListener('beforeprint', finishCard);   // the paper does not wait for the next frame
 function pintar() {
   if (pendingCard) {
     // Commit history in the selection frame. Append below the same header after
@@ -465,12 +479,7 @@ function pintar() {
       for (const f of pintores) f({ panel: true });
       return;
     }
-    const card = pendingCard;
-    pendingCard = null;
-    const body = $('#panel-cuerpo');
-    body.insertAdjacentHTML('beforeend', card.details(card.id));
-    body.removeAttribute('aria-busy');
-    BE.mapa.encuadrar([...E.resaltado.lugares]);
+    finishCard();
   }
   const cambios = { ...sucio };
   // Un zoom sin mover el cursor también cambia la dirección: v guarda lo que abarca la línea.
