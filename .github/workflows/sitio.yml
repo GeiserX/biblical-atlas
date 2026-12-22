@@ -42,25 +42,11 @@ jobs:
       - run: node --test .github/scripts/site-ci.test.mjs
       - run: pip install -r requirements.txt
       - run: python3 scripts/build.py
-      - name: Preparar MapLibre
-        shell: bash
-        run: |
-          mkdir -p cdn
-          if grep -q 'unpkg.com/maplibre-gl@' site/index.html; then
-            base=$(grep -oE 'https://unpkg\.com/maplibre-gl@[0-9.]+/dist/' site/sw.js | sort -u)
-            libs=$(grep -E '^const LIBS' site/sw.js | grep -oE "'maplibre-gl[a-z-]*\.(css|mjs)'" | tr -d "'")
-            [[ $(wc -l <<<"$base") == 1 && $(wc -w <<<"$libs") == 4 ]]
-            for f in $libs; do
-              curl -fsSL --retry 5 --retry-all-errors --max-time 120 --create-dirs -o "cdn/${base#https://unpkg.com/}$f" "$base$f"
-            done
-          else
-            test -d site/vendor
-          fi
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
         run: node .github/scripts/site-ci.mjs prepare
-      - run: tar -cf "$RUNNER_TEMP/site.tar" site cdn
+      - run: tar -cf "$RUNNER_TEMP/site.tar" site
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.plan.outputs.name }}
@@ -108,7 +94,6 @@ jobs:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           PLAYWRIGHT_MODULE_DIR: ${{ runner.temp }}/pw/node_modules
           BE_DATA_FILE: ${{ github.workspace }}/site/data.json
-          BE_CDN_DIR: ${{ github.workspace }}/cdn
           BE_TIME_SCALE_PINTADO: '3'
           BE_TIME_SCALE_ARRASTRE: '4'
           PART: ${{ matrix.parte }}
