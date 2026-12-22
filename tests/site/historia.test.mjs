@@ -642,20 +642,44 @@ test('Alt, ⌘ and Ctrl with an arrow are the browser\'s on the panel separator,
   assert.deepEqual(got.filter((x) => x.endsWith(':true')), [], 'a handler took a browser shortcut');
 });
 
-test('entries that would read the same are told apart: a year searched over a reading, then «Ahora mismo»', async () => {
-  const page = await openPage(DESKTOP, { hash: 'leer=hch-1&t=33.4000' });
-  assert.equal(await name(page), 'Lectura de Hechos 1');
+test('entries that would read the same are told apart: a year searched over a card, then «Ahora mismo»', async () => {
+  const page = await openPage(DESKTOP, { hash: 'sel=persona:pedro&t=33.4000' });
+  assert.equal(await name(page), 'Pedro');
   await search(page, '607 a.e.c.');
   let h = await hist(page);
   assert.equal(h.state.step, 1);
-  assert.equal(h.state.name, 'Lectura de Hechos 1 en c. 607 a.e.c.', 'the year searched kept the reading\'s name, or the date before the jump');
-  assert.equal(h.title, 'Lectura de Hechos 1 en c. 607 a.e.c. · biblical-atlas');
-  assert.equal(h.back.label, 'Atrás: Lectura de Hechos 1');
+  assert.equal(h.state.name, 'Pedro en c. 607 a.e.c.', 'the year searched kept the card\'s name, or the date before the jump');
+  assert.equal(h.title, 'Pedro en c. 607 a.e.c. · biblical-atlas');
+  assert.equal(h.back.label, 'Atrás: Pedro');
   await page.locator('#ahora-boton').click();
   await settle(page);
   h = await hist(page);
-  assert.equal(h.state.name, 'Ahora mismo en c. 607 a.e.c.', '«Ahora mismo» over a reading has the reading\'s name');
-  assert.equal(h.back.label, 'Atrás: Lectura de Hechos 1 en c. 607 a.e.c.');
+  assert.equal(h.state.name, 'Ahora mismo en c. 607 a.e.c.', '«Ahora mismo» over a card has the card\'s name');
+  assert.equal(h.back.label, 'Atrás: Pedro en c. 607 a.e.c.');
+});
+
+test('a year searched over a reading closes the reading and shows that year, and Back opens it again', async () => {
+  const page = await openPage(DESKTOP, { hash: 'leer=hch-1&t=33.4000' });
+  const seen = () => page.evaluate(() => ({ open: !document.getElementById('vista-lectura').hidden, title: document.querySelector('#vista-lectura .lectura-titulo')?.textContent ?? null,
+    leer: new URLSearchParams(location.hash.slice(1)).get('leer'), year: Math.floor(window.BE.E.t), date: document.getElementById('fecha').textContent.replace(/\s+/g, ' ').trim() }));
+  const before = await seen();
+  assert.deepEqual([before.open, before.title, before.leer, before.year], [true, 'Hechos 1', 'hch-1', 33]);
+  assert.equal(await name(page), 'Lectura de Hechos 1');
+  await search(page, '607 a.e.c.');
+  const after = await seen();
+  assert.deepEqual([after.open, after.title, after.leer], [false, null, null], 'the reading stayed open over the year');
+  assert.equal(after.year, -606);
+  assert.match(after.date, /607 a\.e\.c\./, 'the top bar does not show the year searched');
+  const h = await hist(page);
+  assert.equal(h.state.step, 1, 'closing the reading and going to the year are one step');
+  assert.match(h.state.name, /607 a\.e\.c\./);
+  assert.doesNotMatch(h.state.name, /Lectura/, 'the year kept the name of the reading it closed');
+  assert.equal(h.title, `${h.state.name} · biblical-atlas`);
+  assert.equal(h.back.label, 'Atrás: Lectura de Hechos 1');
+  await page.locator('#atras').click();
+  await page.waitForFunction(() => !document.getElementById('vista-lectura').hidden);
+  await settle(page);
+  assert.deepEqual(await seen(), before, 'Back did not bring the reading and its date back');
 });
 
 test('a search typed right after choosing a result keeps its list open', async () => {
