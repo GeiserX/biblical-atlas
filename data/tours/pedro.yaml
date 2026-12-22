@@ -2,16 +2,16 @@
 id: pedro
 title: Pedro, de las redes de Galilea a Babilonia
 stops:
-- sel: passage:jn-1
-  t: 29.8
+- sel: event:primeros-discipulos
+  t: 29.912
   text: Otoño de 29. Andrés, discípulo de Juan el Bautista, lleva a su hermano Simón ante Jesús, que le da el nombre de Cefas,
     es decir, Pedro.
   passages:
   - Jn 1:35-42
   unknown: 'El sitio exacto: el estudio 3 habla del valle del alto Jordán y Jn 1:28 nombra una Betania al otro lado del
     Jordán de ubicación incierta.'
-- sel: place:mar-de-galilea
-  t: 30.3
+- sel: event:llamada-de-cuatro-pescadores
+  t: 30.9642
   text: En 30, junto al mar de Galilea, Pedro, Andrés, Santiago y Juan dejan su negocio de pesca para ser pescadores de hombres.
   passages:
   - Mt 4:18-22
@@ -24,13 +24,13 @@ stops:
     - Con Mateo
     answer: Con Andrés y los hijos de Zebedeo
     explanation: Lu 5:10 llama a Santiago y Juan socios de Simón; Perspicacia lo describe como un negocio grande.
-- sel: place:capernaum
-  t: 30.4
+- sel: event:curaciones-en-capernaum
+  t: 30.9697
   text: En Capernaúm, en la casa que Pedro compartía con Andrés, Jesús cura a la suegra de Pedro. Pedro estaba casado.
   passages:
   - Mr 1:29-31
-- sel: passage:mt-16
-  t: 32.4
+- sel: event:llaves-del-reino
+  t: 32.4748
   text: 'En 32, cerca de Cesarea de Filipo, Jesús quiere saber por quién lo tienen los suyos. Pedro responde sin rodeos:
     es el Cristo, Hijo del Dios vivo.'
   passages:
@@ -151,6 +151,10 @@ history:
 - date: '2026-12-22'
   change: Ocho paradas caían fuera de su suceso en la línea de tiempo o a una hora que no era la suya. Cada una queda en su
     sitio.
+  source: it-pedro
+- date: '2026-12-22'
+  change: Las cuatro primeras paradas nombraban un capítulo o un lugar y caían meses o días antes de lo que cuentan. Cada
+    una se ata a su suceso y toma su fecha.
   source: it-pedro
 checked_on: '2026-12-22'
 status: verified
