@@ -6,12 +6,26 @@
 const BE = window.BE;
 const { esc, EXTERNO, fechaCorta, norm, citas, libro, implicados, ES_FILE } = BE;
 
+// The first abbreviation wins, even when an earlier book has the same slug.
+let bookIndex;
+function bookForKey(key) {
+  if (!bookIndex || bookIndex.books !== BE.LIBROS) {
+    const byKey = new Map();
+    for (const book of BE.LIBROS || []) {
+      const abbreviation = norm(book.abr);
+      if (!byKey.has(abbreviation)) byKey.set(abbreviation, book);
+    }
+    for (const book of BE.LIBROS || []) if (!byKey.has(book.slug)) byKey.set(book.slug, book);
+    bookIndex = { books: BE.LIBROS, byKey };
+  }
+  return bookIndex.byKey.get(key);
+}
+
 /** «hch-16» (abreviatura, como en v0) o «hechos-16» (slug, como las fuentes implícitas) → { libro, cap }. */
 function pasajeDeId(id) {
   const m = String(id).match(/^([a-z0-9-]+?)-(\d+)$/);
   if (!m) return null;
-  const clave = m[1];
-  const lib = (BE.LIBROS || []).find((l) => norm(l.abr) === clave) || (BE.LIBROS || []).find((l) => l.slug === clave);
+  const lib = bookForKey(m[1]);
   const cap = +m[2];
   if (!lib || cap < 1 || (lib.capitulos && cap > lib.capitulos)) return null;
   return { libro: lib, cap };
@@ -53,7 +67,7 @@ function citasEnTexto(s) {
 /** Una fuente que es un capítulo (hch-16, mateo-26 o su URL de wol.jw.org o de jw.org) → { libro, cap }.
     En jw.org el libro va por su nombre sin tildes ni mayúsculas y con guiones («G%C3%A9nesis», «el-cantar-de-los-cantares»). */
 function capituloDeFuente(id) {
-  const p = pasajeDeId(id);
+  const p = BE.pasajeDeId(id);
   if (p) return p;
   const url = String(BE.D.fuentes?.[id]?.url || '');
   const m = url.match(/\/wol\/b\/r4\/lp-s\/nwt(?:sty)?\/(\d+)\/(\d+)/);
