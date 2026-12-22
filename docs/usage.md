@@ -41,7 +41,7 @@ También entiende:
 
 - **Varios capítulos.** «Eze 7, 8», «Eze 7 y 8» o «Mat 26-28» los abren juntos en el modo lectura.
 - **Un versículo.** «Hch 16:12» o «Hch 16.12» abre el capítulo en el pasaje que lo cuenta.
-- **Un enlace a jw.org.** Copia en jw.org o en wol.jw.org la dirección de un capítulo o de un versículo, pégala en la caja y se abre aquí. De jw.org en otro idioma vale la de un versículo; la de un capítulo, solo en español. De wol.jw.org valen las dos en cualquier idioma.
+- **Un enlace a jw.org.** Copia en jw.org o en wol.jw.org la dirección de un capítulo o de un versículo, pégala en la caja y se abre aquí. En jw.org, la de un versículo vale en cualquier idioma y la de un capítulo, solo en español; en wol.jw.org valen las dos en cualquier idioma.
 - **«Recorridos».** Salen todos los recorridos guiados.
 
 ## Grafo de personas y conexión entre dos
