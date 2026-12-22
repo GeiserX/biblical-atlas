@@ -21,9 +21,10 @@ function filasParadas(v, ps) {
     const desde = p.branches_from != null ? BE.L[(v.paradas || []).find((x) => x.orden === p.branches_from)?.lugar]?.nombre : null;
     const paralelo = desde ? `en paralelo desde ${esc(desde)} · ` : '';
     if (s?.lugar.area) return BE.botonSel(`parada:${s.key}`, `${s.vecina && s.i < s.vecina.i ? 'Origen' : 'Destino'}: ${s.lugar.nombre}`, `${esc(s.p.referencia)} · la fuente no dice dónde`);
-    if (s) return BE.botonSel(`parada:${s.key}`, `${p.orden}. ${s.lugar.nombre}`, `${paralelo}${esc(s.p.referencia)}${s.narrativa ? ' · fecha aproximada' : ` · ${esc(s.p.fecha?.texto || '')}`}`);
+    const duda = BE.L[p.lugar] ? BE.dudaSitio(BE.L[p.lugar]) : '';
+    if (s) return BE.botonSel(`parada:${s.key}`, `${p.orden}. ${s.lugar.nombre}`, `${paralelo}${esc(s.p.referencia)}${duda ? ` · ${esc(duda)}` : ''}${s.narrativa ? ' · fecha aproximada' : ` · ${esc(s.p.fecha?.texto || '')}`}`);
     const l = BE.L[p.lugar];
-    return l ? BE.botonSel(`lugar:${l.id}`, `${p.orden}. ${l.nombre}`, `${paralelo}${esc(p.referencia || '')} · fuera de la línea de tiempo`) : '';
+    return l ? BE.botonSel(`lugar:${l.id}`, `${p.orden}. ${l.nombre}`, `${paralelo}${esc(p.referencia || '')}${duda ? ` · ${esc(duda)}` : ''} · fuera de la línea de tiempo`) : '';
   });
 }
 /** Dónde va un acompañante que no hace todo el viaje: «de Listra a Berea y en Corinto». Vacío si va en todo. */
