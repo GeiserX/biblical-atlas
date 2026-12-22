@@ -547,20 +547,10 @@ Las fuentes de `data/sources/*.yaml`. Los capítulos de la Biblia que nadie escr
 | genesis-8 | [Génesis 8](https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/8/) | La Biblia. Traducción del Nuevo Mundo (edición de estudio) | 1 | sin dato | implícita |
 | genesis-9 | [Génesis 9](https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/9/) | La Biblia. Traducción del Nuevo Mundo (edición de estudio) | 1 | sin dato | implícita |
 | glosario-herodes | [Glosario: Herodes](https://www.jw.org/es/biblioteca/libros/glosario-biblia/herodes/) | La Biblia. Traducción del Nuevo Mundo (edición de estudio) | 1 | sin dato | 2026-10-19 |
-| gwt-abdias | [Abdías](https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/abdias/) | “Tu palabra es la verdad”. La Biblia libro a libro | 1 | 2026 | 2026-12-22 |
-| gwt-ageo | [Ageo](https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/ageo/) | “Tu palabra es la verdad”. La Biblia libro a libro | 1 | 2026 | 2026-12-22 |
-| gwt-amos | [Amós](https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/amos/) | “Tu palabra es la verdad”. La Biblia libro a libro | 1 | 2026 | 2026-12-22 |
 | gwt-daniel | [Daniel](https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/daniel/) | “Tu palabra es la verdad”. La Biblia libro a libro | 1 | 2026 | 2026-10-28 |
 | gwt-ezequiel | [Ezequiel](https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/ezequiel/) | “Tu palabra es la verdad”. La Biblia libro a libro | 1 | 2026 | 2026-10-28 |
-| gwt-habacuc | [Habacuc](https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/habacuc/) | “Tu palabra es la verdad”. La Biblia libro a libro | 1 | 2026 | 2026-12-22 |
 | gwt-joel | [Joel](https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/joel/) | “Tu palabra es la verdad”. La Biblia libro a libro | 1 | 2026 | 2026-10-28 |
-| gwt-jonas | [Jonás](https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/jonas/) | “Tu palabra es la verdad”. La Biblia libro a libro | 1 | 2026 | 2026-12-22 |
-| gwt-malaquias | [Malaquías](https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/malaquias/) | “Tu palabra es la verdad”. La Biblia libro a libro | 1 | 2026 | 2026-12-22 |
-| gwt-miqueas | [Miqueas](https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/miqueas/) | “Tu palabra es la verdad”. La Biblia libro a libro | 1 | 2026 | 2026-12-22 |
-| gwt-nahum | [Nahúm](https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/nah%C3%BAm/) | “Tu palabra es la verdad”. La Biblia libro a libro | 1 | 2026 | 2026-12-22 |
 | gwt-oseas | [Oseas](https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/oseas/) | “Tu palabra es la verdad”. La Biblia libro a libro | 1 | 2026 | 2026-10-28 |
-| gwt-sofonias | [Sofonías](https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/sofonias/) | “Tu palabra es la verdad”. La Biblia libro a libro | 1 | 2026 | 2026-12-22 |
-| gwt-zacarias | [Zacarías](https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/zacarias/) | “Tu palabra es la verdad”. La Biblia libro a libro | 1 | 2026 | 2026-12-22 |
 | habacuc-1 | [Habacuc 1](https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/habacuc/1/) | La Biblia. Traducción del Nuevo Mundo (edición de estudio) | 1 | sin dato | implícita |
 | habacuc-2 | [Habacuc 2](https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/habacuc/2/) | La Biblia. Traducción del Nuevo Mundo (edición de estudio) | 1 | sin dato | implícita |
 | habacuc-3 | [Habacuc 3](https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/habacuc/3/) | La Biblia. Traducción del Nuevo Mundo (edición de estudio) | 1 | sin dato | implícita |
@@ -4434,8 +4424,6 @@ Las fuentes de `data/sources/*.yaml`. Los capítulos de la Biblia que nadie escr
 | w13-osario-caifas | [Pertenecía a la familia de Caifás](https://www.jw.org/es/biblioteca/revistas/w20130215/familia-de-caif%C3%A1s/) | La Atalaya. Anunciando el Reino de Jehová | 1 | 2013 | 2026-09-28 |
 | w13-siete-pastores | [¿Quiénes son hoy los siete pastores y ocho adalides?](https://www.jw.org/es/biblioteca/revistas/w20131115/siete-pastores-ocho-adalides/) | La Atalaya (15 de noviembre de 2013) | 1 | 2013 | 2026-09-29 |
 | w13-valle-de-jehova | [Busque protección en el valle de Jehová](https://www.jw.org/es/biblioteca/revistas/w20130215/valle-de-protecci%C3%B3n-de-jehov%C3%A1/) | La Atalaya (15 de febrero de 2013) | 1 | 2013 | 2026-09-29 |
-| w16-recuerda-usted-junio | [¿Recuerda usted?](https://www.jw.org/es/biblioteca/revistas/atalaya-estudio-junio-2016/recuerda-usted/) | La Atalaya, edición de estudio (junio de 2016) | 1 | 2016 | 2026-12-22 |
-| w16-tentacion-en-el-templo | [Preguntas de los lectores: ¿llevó el Diablo a Jesús literalmente al templo?](https://www.jw.org/es/biblioteca/revistas/atalaya-estudio-marzo-2016/preguntas-de-lectores/) | La Atalaya, edición de estudio (marzo de 2016) | 1 | 2016 | 2026-12-22 |
 | w17-cuatro-carros-y-una-corona | [Cuatro carros y una corona que nos protegen](https://www.jw.org/es/biblioteca/revistas/atalaya-estudio-octubre-2017/zacarias-vision-carros-corona/) | La Atalaya (edición de estudio, octubre de 2017) | 1 | 2017 | 2026-09-29 |
 | w17-visiones-de-zacarias | [Qué lecciones aprendemos de las visiones de Zacarías](https://www.jw.org/es/biblioteca/revistas/atalaya-estudio-octubre-2017/lecciones-aprendemos-visiones-zacarias/) | La Atalaya (edición de estudio, octubre de 2017) | 1 | 2017 | 2026-09-29 |
 | w18-noe-daniel-job | [Imitemos la fe y la obediencia de Noé, Daniel y Job](https://www.jw.org/es/biblioteca/revistas/atalaya-estudio-febrero-2018/fe-obediencia-noe-daniel-job/) | La Atalaya (edición de estudio, febrero de 2018) | 1 | 2018 | 2026-10-13 |

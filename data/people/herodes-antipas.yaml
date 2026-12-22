@@ -20,8 +20,7 @@ relations:
   sources:
   - it-herodes
   - mateo-14
-  reason: Perspicacia (apartado 2) lo da como hijo de Herodes el Grande y de Maltace, y la nota de Mt 14:1 también lo llama
-    hijo de Herodes el Grande.
+  reason: Perspicacia (apartado 2) nombra a sus padres, Herodes el Grande y Maltace; la nota de Mt 14:1 confirma el padre.
   checked_on: '2026-12-22'
   status: verified
 - type: kin

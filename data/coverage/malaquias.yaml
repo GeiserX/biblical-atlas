@@ -17,7 +17,7 @@ chapters:
     - {v: 5-9, type: prophecy, entities: [event:malaquias-reprende-a-sacerdotes-y-pueblo], mentions: [event:levitas-matan-a-los-idolatras, event:nehemias-vuelve-a-la-corte-443], note: "Ese pacto traía vida y paz a una tribu que temía a Jehová y enseñaba la verdad: el sacerdote es su mensajero. Estos lo arruinaron y hacen tropezar a muchos. Las referencias remiten a Éx 32:26 y Ne 13:29."}
     - {v: 10-12, type: prophecy, entities: [event:malaquias-reprende-a-sacerdotes-y-pueblo, place:israel, place:jerusalen], mentions: [event:nehemias-vuelve-a-la-corte-443], note: "Tienen un solo padre, Jehová (La Atalaya de 2002), y se traicionan. En Israel y Jerusalén, Judá se casa con adoradoras de un dios extranjero (Ne 13:23); Jehová quitará al culpable de las tiendas de Jacob, el pueblo."}
     - {v: 13-16, type: prophecy, entities: [event:malaquias-reprende-a-sacerdotes-y-pueblo], note: "Las lágrimas que cubren el altar son, según La Atalaya de 2007, de esposas judías abandonadas. Jehová fue testigo del pacto con la esposa de la juventud: odia el divorcio y la violencia."}
-    - {v: "17", type: prophecy, entities: [event:malaquias-reprende-a-sacerdotes-y-pueblo], note: "Cansan a Jehová cuando dicen que él favorece a quien obra mal o preguntan dónde está el Dios de la justicia."}
+    - {v: "17", type: prophecy, entities: [event:malaquias-reprende-a-sacerdotes-y-pueblo], note: "Cansan a Jehová con sus quejas: que mira bien a los malos y que su justicia no aparece."}
   3:
     status: complete
     reviewed_on: 2026-09-30

@@ -13,7 +13,7 @@ precision: uncertain
 coord_source: null
 coord_url: null
 candidates:
-- name: Beit Jibrin (Bet Guvrin), a unos 6 km al noreste de Lakís
+- name: Beit Jibrin (Bet Guvrin), cerca de Lakís
   geometry:
     type: point
     lat: 31.592963
