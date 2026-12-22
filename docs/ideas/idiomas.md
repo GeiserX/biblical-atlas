@@ -1,186 +1,173 @@
 # Veinte idiomas sin veinte veces el trabajo
 
-Diseño del 22 de diciembre de 2026. Cambia de [ingles.md](ingles.md) dónde viven las traducciones, qué se traduce y la clave de las cadenas.
+Diseño del 22 de diciembre de 2026, revisado ese día. Cambia de [ingles.md](ingles.md) dónde viven las traducciones, qué se traduce y la clave de las cadenas.
 
-**Propuesta.** Los 20 idiomas reciben interfaz, nombres, fechas, citas y líneas escritas a partir de los datos: unas 9.500 palabras por idioma, más los nombres. Títulos y resúmenes llegan después. Las razones no se traducen: cada idioma enseña sus fuentes con enlace.
+**Propuesta.** Los 20 idiomas reciben interfaz, nombres, fechas, citas y líneas escritas con los datos: unas 9.500 palabras cada uno, más los nombres. Títulos y resúmenes llegan después. Las razones no se traducen: cada idioma enseña sus fuentes con enlace.
 
 ## 1. Los idiomas
 
-Abrimos en cada idioma la lista de libros de la Biblia, un artículo de Perspicacia («Lidia»), el glosario bíblico y la lectura de esta semana. Los hablantes son de Ethnologue 2026 según [Wikipedia](https://en.wikipedia.org/wiki/List_of_languages_by_total_number_of_speakers).
+Abrimos en cada uno la lista de libros de la Biblia, un artículo de Perspicacia («Lidia»), el glosario bíblico y la lectura de esta semana. El número delante es el orden y el de detrás, los millones de hablantes (Ethnologue 2026, según [Wikipedia](https://en.wikipedia.org/wiki/List_of_languages_by_total_number_of_speakers)).
 
-Idioma | Millones | Escritura | Biblia
----|---|---|---
-1. español | 561 | latina | estudio
-2. inglés | 1.493 | latina | estudio
-3. árabe | 335 | árabe | normal
-4. hindi | 611 | devanagari | estudio
-5. chino simplificado | 1.183 | china | estudio
-6. ruso | 210 | cirílica | estudio
-7. portugués | 269 | latina | estudio
-8. francés | 334 | latina | estudio
-9. indonesio | 255 | latina | estudio
-10. alemán | 133 | latina | estudio
-11. japonés | 126 | japonesa | estudio
-12. tagalo | 87 | latina | estudio
-13. tamil | 86 | tamil | estudio
-14. vietnamita | 97 | latina | normal
-15. telugu | 96 | telugu | normal
-16. maratí | 99 | devanagari | normal
-17. suajili | 95 | latina | normal
-18. turco | 94 | latina | normal
-19. urdu | 246 | árabe | normal
-20. bengalí | 274 | bengalí | normal
+En jw.org | Idiomas
+---|---
+Biblia de estudio y Perspicacia | 1 español 561, 2 inglés 1.493, 5 chino simplificado 1.183, 6 ruso 210, 7 portugués 269, 8 francés 334, 9 indonesio 255, 10 alemán 133, 11 japonés 126, 12 tagalo 87
+Biblia normal y Perspicacia | 3 árabe 335
+Biblia de estudio | 4 hindi 611, 13 tamil 86
+Biblia normal | 14 vietnamita 97, 15 telugu 96, 16 maratí 99, 17 suajili 95, 18 turco 94, 19 urdu 246, 20 bengalí 274
 
-- Los 20 tienen la lectura. Perspicacia falta en nueve: hindi, tamil y del vietnamita al bengalí. El glosario no aparece en árabe, urdu ni bengalí bajo el número de documento de los demás. En bengalí faltan Éxodo, Levítico y Números.
-- Con más hablantes que el tamil quedan fuera pidgin nigeriano (sin Biblia en línea), hausa (27 libros), panyabí occidental (jw.org usa otra escritura) y árabe egipcio (cubierto por el estándar).
-- Después va el coreano (82, con todo). Adelanta al bengalí si su Biblia sigue incompleta.
-- Los puestos 2 a 6 prueban cada uno una dificultad: idioma de reserva, dirección, falta de Perspicacia, texto sin espacios, y declinaciones con varios plurales.
+- Los 20 tienen la lectura semanal. El glosario no aparece en árabe, urdu ni bengalí bajo el número de documento de los demás. En bengalí faltan Éxodo, Levítico y Números.
+- Con más hablantes que el tamil quedan fuera pidgin nigeriano (sin Biblia en línea), hausa (27 libros), panyabí occidental (jw.org usa otra escritura) y árabe egipcio (cubierto por el estándar). Después va el coreano (82, con todo), que adelanta al bengalí si su Biblia sigue incompleta.
+- Los puestos 2 a 6 prueban cada uno una dificultad: idioma de reserva, derecha a izquierda, falta de Perspicacia, texto sin espacios, y declinaciones con varios plurales.
 
-**El español sigue siendo el original.** Hay 617.716 palabras cotejadas con páginas en español. Pasar al inglés obligaría a cotejarlas otra vez. Cada idioma se escribe desde el español y se coteja con su propia página, nunca a través del inglés.
+**El español sigue siendo el original.** Sus 617.716 palabras están cotejadas en español. Cada idioma se escribe desde él y se coteja con su propia página, nunca a través del inglés.
 
 ## 2. Qué hay que traducir
 
 Clase | Palabras | Qué se hace
 ---|---|---
 Fechas y términos de búsqueda | 18.017 | Los escribe el código
-Historial de cambios | 30.863 | Queda en español, con enlace a GitHub
+Historial de cambios | 30.863 | Queda en español, en GitHub
 Nombres y títulos de fuentes | 44.317 | Se toman de jw.org
-Frases que salen de los datos | 102.498 | Las sustituye una línea generada
+Candidatas a línea generada | 102.498 | Ver abajo
 Títulos | 16.154 | Se traducen
 Resúmenes | 164.439 | Se traduce la mayoría
 Razones con prosa | 147.494 | No se traducen
-Notas, desambiguaciones, calendario y resto | 93.934 | Solo calendario y vocabulario (2.664)
+Notas, calendario y resto | 93.934 | Solo calendario y vocabulario (2.664)
 
-La clase generada suma:
+**Las candidatas** siguen esta regla. Entran razones y resúmenes de personas si, sin citas, nombres, parentescos, cargos ni palabras vacías, les quedan dos palabras o menos (6.815 y 525). Entran también 1.493 desambiguaciones de personas con una relación que ningún homónimo tiene.
 
-- 65.901 palabras de razones (6.815 de 12.871) que solo citan o repiten la relación.
-- 29.409 palabras de 1.493 desambiguaciones. Un padre, un cargo o un lugar ya distingue a la persona de sus homónimos.
-- 7.188 palabras de 525 resúmenes de personas.
+El mínimo estricto son 45.195 palabras: 3.068 razones que solo citan o repiten su propia relación (19.233) y 1.333 desambiguaciones con relaciones verificadas, sin deducir, y combinación única (25.962). El nivel 2 no depende de esta cifra.
 
-Es una estimación: con plantillas literales salen menos. La línea generada usa etiquetas, sin género ni casos que acertar: «Padre: Nacor · Madre: Reumá · Gé 22:24».
+**La línea generada** usa etiquetas, sin género ni casos que acertar: «Padre: Nacor · Gé 22:24».
+
+- Omite las relaciones pendientes (34 de 5.158) y las que la ficha niega. Los datos no marcan aún estas últimas: `not_claimed` es prosa.
+- Las deducidas (848) y las que llevan `certainty` dicen su grado: «Padre (deducido)».
+- Distingue a un homónimo solo si la combinación visible es única en ese idioma. Si no, añade un versículo. Los dos Binuí tienen el mismo padre.
 
 ### Los nombres
 
-El número de documento de un artículo es el mismo en todos los idiomas. Tienen artículo con su mismo título en español 2.712 de 3.062 personas y 771 de 1.028 lugares. Existe también en inglés (2.709 y 770), francés (2.690 y 769), chino (2.699 y 768) y árabe (2.667 y 756). Citan un versículo 3.010 personas y 1.006 lugares.
+El número de documento de Perspicacia propone la página. Después se comprueban idioma, obra y acepción. Tienen artículo con su título exacto en español 2.712 de 3.062 personas y 771 de 1.028 lugares. De esos artículos, el 98 % o más existe en inglés, francés, chino y árabe.
 
-**Manda el versículo, no el artículo.** De 86 nombres de 11 capítulos, la grafía de Perspicacia estaba en el versículo de la Biblia actual en 84 casos en árabe, 83 en chino y solo 40 en francés («Yiphtah» y «Jephté»). En español pasa igual («Qohat» y «Cohat»).
+**La grafía la decide el versículo.** De 86 nombres, la de Perspicacia estaba en la Biblia actual en 84 casos en árabe, 83 en chino y solo 40 en francés («Yiphtah» y «Jephté»). Sin Perspicacia, comparar consonantes acertó 70 en hindi y 80 en suajili, así que un modelo lee cada propuesta en su versículo.
 
-Sin Perspicacia, comparar consonantes en el versículo acertó 70 de 86 en hindi y 80 en suajili. Los fallos parecían aciertos («Amasías» salió «Moisés»): un modelo debe leer cada propuesta en su versículo.
-
-Los versículos están en 466 capítulos. El ancla del versículo es la misma en árabe, hindi y suajili (`v44016014`). El nombre del libro en la dirección sale de la lista de libros de cada idioma.
+Los versículos están en 466 capítulos. Las anclas se construyen por separado: `v44016014` en jw.org y `v44-16-14-1` en wol.jw.org. La dirección del libro sale de la lista de cada idioma.
 
 ### Los niveles
 
 Nivel | Quien lee recibe | Palabras por idioma
 ---|---|---
 1 | Interfaz, nombres, fechas, citas, relaciones y fuentes | 9.500 y los nombres
-2 | Además, títulos y resúmenes | 158.000
+2 | Además, títulos y resúmenes | 157.000
 3 (sin planificar) | Además, razones y notas | 237.000
 
-- El nivel 2 excluye los resúmenes de 1.547 personas que no salen en sucesos ni viajes. De ellas, 1.188 tienen relaciones para su línea generada. Las demás enseñan nombre y versículo.
-- El nivel 1 en 19 idiomas son 180.000 palabras. Con el nivel 2 en seis son 1,1 millones, frente a 11,7 si se traduce todo.
+El nivel 2 excluye los resúmenes de 1.593 personas que no salen en sucesos ni viajes. De ellas, 1.231 tienen relaciones. Las demás enseñan nombre y versículo. El nivel 1 en 19 idiomas, con el 2 en tres, son 650.000 palabras. Traducirlo todo serían 11,7 millones.
 
-**Cuando falta un texto** sale la línea generada en el idioma de quien lee. Un botón aparte, «Explicación en español», abre el bloque entero, marcado con su idioma. Un suceso sin título enseña personas, lugar, fecha y pasaje. Ninguna frase mezcla idiomas.
+### Cuando falta un texto
+
+- Cada mensaje y cada bloque salen enteros en un solo idioma, con sus datos dentro. Nunca se cambia una palabra suelta ni un panel entero.
+- Un mensaje sin traducir sale en inglés o, si falta, en español. Una ficha sin prosa enseña la línea generada y un botón, «Explicación en español».
+- El bloque lleva `lang`, `dir` y un aviso visible.
+- Con pocos datos no hay línea: «Se empieza la Septuaginta», sin personas, lugares ni pasajes, enseña su nombre y el bloque español.
+- Para leer sin conexión se guardan el idioma elegido y los mensajes de reserva. Un bloque español que no se guardó dice que necesita conexión.
 
 ## 3. Cómo se mantiene barato
 
-**Dónde viven.** En `translations/<idioma>/`: `names.yaml`, `interface.yaml`, `glossary.yaml` y un fichero por tipo para títulos y resúmenes. Con 19 bloques en cada ficha, cada corrección chocaría con ellos. El diseño anterior temía que en ficheros aparte cambiaran las posiciones y no se viera el retraso. Ahora solo se traducen textos del primer nivel, y la huella enseña el retraso:
+Las traducciones viven en `translations/<idioma>/`, fuera de las fichas: `names.yaml`, `interface.yaml`, `glossary.yaml` y un fichero por tipo. Solo se traducen textos del primer nivel, así que ninguna posición de lista puede moverse.
 
 ```yaml
 filipos.summary:
-  of: 3f9a1c07be42      # huella del texto español
-  shape: 81d0e2aa94c1   # la misma, con las cifras en blanco
+  of: 3f9a1c07be42       # huella exacta del español
+  near: 81d0e2aa94c1     # huella tolerante, solo ordena la cola
   text: ...
-  names: {Филиппах: filipos}
-  checked: {page: 1200003467, on: 2027-01-15}
-  status: reviewed      # draft, reviewed o native
+  names: [{form: Филиппах, type: place, id: filipos}]
+  sources: {it-filipos: a91c, hch-16: 07fe}
+  terms: {congregation: 3}
+  status: reviewed       # draft, reviewed o native
 ```
 
-**La huella** se calcula sin tildes, puntuación ni mayúsculas, y con cada nombre propio cambiado por su id. Corregir una errata o la grafía española de un nombre no envejece nada.
+- **La huella exacta decide qué está vigente.** Conserva tildes, puntuación, mayúsculas y cifras. Solo iguala Unicode y espacios: «No resucitó» y «No, resucitó» son textos distintos.
+- **La tolerante solo ordena la cola.** Los retoques pequeños van primero.
+- **Las cifras de la prosa nunca se cambian solas.** Solo se actualizan los campos con estructura.
+- **Cambiar una fuente o un término devuelve a la cola** los textos que los usan, aunque su español siga igual. Una fuente cambia si lo hacen su obra, su dirección o, en el repaso mensual, su página.
+- **Cada nombre lleva tipo e id,** porque 44 ids son a la vez persona y lugar.
+- Un texto no vigente deja de verse, aunque solo cambie una coma, y sale la línea generada hasta el lote siguiente.
 
-**Cuando cambia el español:**
+**Una versión nunca espera a un idioma.** El retraso da aviso, nunca fallo.
 
-1. La compilación compara huellas y marca solo las traducciones de ese texto.
-2. Si coincide `shape`, solo cambiaron cifras: el programa las cambia si cada una aparece una vez, y deja el texto para revisar.
-3. En otro caso la traducción deja de mostrarse y sale la línea generada.
+- En cada PR, sin modelos ni jw.org: huellas, glosario, nombres, marcadores, plurales y tabla de atrasos.
+- Cada mes, desde el repositorio privado: traducir y revisar la cola, y un PR por idioma. El lote dice su commit de partida y se valida otra vez contra `main` antes de fusionar. Lo que ya no está vigente vuelve a la cola, las claves borradas se descartan y una corrección `native` gana siempre al lote. Si cambia su español, el lote parte de ella.
 
-**Una versión nunca espera a un idioma.** Un texto atrasado da aviso, nunca fallo.
+**Lo que cuesta corregir.** Entre el 13 y el 29 de octubre, 70 commits cambiaron fichas. Quitados 24 que añadían libros, quedan 46 correcciones:
 
-- En cada PR, sin modelos ni jw.org: huellas, glosario, cifras, nombres, marcadores, plurales y tabla de atrasos.
-- Cada mes, desde el repositorio privado: traducir lo pendiente, revisarlo, comprobar una doceava parte de los nombres y abrir un PR por idioma, que se aprueba a mano.
-
-**Una cadena nueva** entra en el catálogo español con clave fija, texto y nota de contexto. El encargo mensual, o uno a petición, la lleva a todos los idiomas. Mientras falte una, su panel entero sale en inglés, o en español si tampoco lo hay.
-
-**El coste de una corrección.** En 37 cambios de datos desde el 5 de octubre se tocaron 22 resúmenes y 3 títulos, frente a 89 razones y 304 notas. Corregir una fecha, relación, coordenada, fuente o razón cuesta cero palabras. Reescribir un resumen de suceso (34 de media) cuesta unas 650 en 19 idiomas.
+- 34 cuestan cero palabras. La media es de 11 por idioma con nivel 2 (33 en los tres previstos), y la mayor, 75.
+- 97 fichas cambiaron solo de fuentes: se releen 4.048 palabras, sin traducir.
+- De los 109 textos cambiados en los 70 commits, ninguno cambió solo en tildes, puntuación o cifras. La huella exacta no habría costado nada más.
 
 ## 4. Cómo se evita una enseñanza equivocada
 
-**Glosario por idioma.** Tiene los 66 libros, los nombres, las eras y unos 60 términos doctrinales, con sus alternativas prohibidas. La edición de estudio tiene un artículo por término, casi siempre con el mismo número. «Congregación» es 会众 en chino y मंडली en hindi, y «iglesia» queda prohibida. En las normales se lee el glosario de la Biblia. En árabe, urdu y bengalí cada término sale de versículos y artículos, y lo aprueba un hablante antes de abrir el idioma.
+**Glosario.** Cada idioma tiene los 66 libros, los nombres, las eras y unos 60 términos doctrinales, con formas admitidas según el contexto y formas prohibidas. Salen de los artículos del glosario bíblico: «congregación» es 会众 en chino y मंडली en hindi, nunca «iglesia». En árabe, urdu y bengalí salen de versículos y los aprueba un hablante.
 
-**Comprobaciones automáticas.** Si el español contiene un término, la traducción lleva su forma aprobada y ninguna prohibida. Cada nombre tiene una forma admitida. Cifras y citas coinciden.
+**Segundo modelo.** Es de otro proveedor y lee primero la traducción y la página de jw.org en ese idioma, sin el español. Apunta dónde apoya la página cada afirmación. Después compara con el español quién hace qué, las negaciones, las cantidades y el grado de certeza. Si queda una duda, el texto no se publica y sale la línea generada. No espera a nadie ni frena una versión.
 
-**Segundo modelo.** Es de otro proveedor. Lee primero la traducción y la página de jw.org en ese idioma, sin ver el español. Escribe qué afirma cada frase y dónde lo dice la página. Después compara con el español. Un texto con una afirmación sin apoyo no se publica.
+**Sin Perspicacia,** un resumen solo se traduce si el pasaje apoya cada afirmación. Falta medir cuántos pasan.
 
-**Sin Perspicacia**, un resumen solo se traduce si el pasaje de esa Biblia apoya cada afirmación. Falta medir cuántos pasan.
+**Palabras propias.** Los títulos oficiales se escriben como en jw.org, porque nombran la fuente enlazada. Todo lo demás va con nuestras palabras y pasa la regla de 8 contra las páginas de ese idioma. En chino y japonés serán unos 16 caracteres, por calibrar.
 
-**No copiar.** La regla de 8 palabras se aplica contra las páginas de ese idioma. En chino y japonés proponemos 16 caracteres, por calibrar.
+**Solo se enlazan** el texto bíblico, las notas de estudio, las explicaciones doctrinales y las citas.
 
-**Solo se enlaza, nunca se traduce:** el texto bíblico, las notas de estudio, las explicaciones de profecías o doctrina y cualquier cita.
-
-**Un hablante revisa** el glosario, la interfaz, las eras y 50 fichas al azar. Hasta entonces el pie dice «Traducción automática sin revisar». «Proponer una corrección» abre en GitHub un formulario con ficha, idioma, texto actual, texto propuesto y enlace a jw.org. La corrección aceptada queda como `native` y la máquina no la sustituye mientras no cambie el español.
+**Un hablante revisa** glosario, interfaz, eras y 50 fichas al azar. Hasta entonces el pie dice «Traducción automática sin revisar». «Proponer una corrección» abre en GitHub un formulario con ficha, idioma, texto propuesto y enlace a jw.org.
 
 ## 5. El sitio
 
-- **Elegir.** Un menú con cada idioma en su propio nombre. Mandan la dirección (`?lang=ar`), la elección guardada y el navegador. Si no, inglés. La vista del `#` es la misma en todos.
-- **Derecha a izquierda** (árabe y urdu). `dir` en la página y propiedades CSS lógicas. Hoy hay unas 180 líneas físicas y ninguna lógica. El mapa y la línea de tiempo no se giran. Citas y fechas van en `<bdi>`.
-- **Letras.** El espaciado (54 usos) rompe la escritura árabe y se apaga, igual que las mayúsculas (29). El urdu y las escrituras indias piden más altura de línea.
-- **Plurales y fechas.** `Intl.PluralRules`, con todas las formas (seis en árabe). Las eras salen de jw.org en ese idioma. También las cifras: en árabe y bengalí usa las propias.
-- **Buscar.** `norm` de [base.js](../../site/js/base.js) solo quita tildes latinas. Hay que quitar también las vocales árabes, unir las formas del álif y borrar los caracteres invisibles del hindi. En chino y japonés se busca por trozos. El nombre español sigue valiendo.
-- **Fuentes.** Árabe, devanagari, bengalí, tamil y telugu pesan entre 15 y 50 KB cada una en Noto y se cargan solo en su idioma. Chino y japonés usan la letra del sistema.
-- **Descarga.** Comprimidos, los datos sin textos ocupan unos 700 KB de los 1.800 actuales. Los nombres suman 41 KB, los títulos 52 y los resúmenes 349. Con el español en su propia capa, el nivel 1 baja unos 1.000 KB menos que hoy.
-- **Sin conexión.** Se guarda solo el idioma elegido. Para `file://`, cada capa tiene su copia `.js`.
+- **Elegir.** Mandan la dirección (`?lang=ar`), la elección guardada y el navegador. Si no, inglés. La vista del `#` es la misma en todos.
+- **Derecha a izquierda.** CSS lógico: hoy hay unas 180 líneas físicas. El mapa y la línea de tiempo no se giran. Las citas van en `<bdi>`.
+- **Letras.** En árabe se apaga el espaciado. El urdu y las escrituras indias piden más altura. Sus fuentes pesan 15 a 50 KB y se cargan solo en su idioma. Chino y japonés usan la del sistema. El ruso y el vietnamita piden su parte de las actuales.
+- **Plurales, eras y cifras.** `Intl.PluralRules`, y las eras y cifras que usa jw.org en ese idioma.
+- **Buscar.** Entiende las cifras y abreviaturas locales de las citas, que [base.js](../../site/js/base.js) solo lee en letras latinas. Ignora las vocales árabes y encuentra una sola letra china. Al quitar marcas cambian las posiciones: el subrayado de [buscar.js](../../site/js/buscar.js) necesita la correspondencia con el texto original.
+- **Descarga.** Comprimidos, los datos sin textos ocupan 700 KB de los 1.800 actuales. Con el español en su capa, el nivel 1 baja unos 1.000 KB menos. Para `file://`, cada capa tiene su copia `.js`.
 - **MCP.** Un argumento `lang`. Cada texto dice su idioma y si está revisado.
 
 ## 6. Los términos de jw.org
 
-Los [términos de uso](https://www.jw.org/en/terms-of-use/) permiten descargar para uso personal no comercial y compartir enlaces. Prohíben publicar sus textos, distribuirlos en una aplicación, crear para distribuir herramientas que extraigan datos del sitio y acceder por métodos no previstos.
+Los [términos de uso](https://www.jw.org/en/terms-of-use/) permiten descargar para uso personal no comercial y compartir enlaces. Prohíben publicar sus textos, distribuirlos en una aplicación, crear para distribuir herramientas que extraigan sus datos y acceder por métodos no previstos.
 
-- Todo programa que lea jw.org vive en el repositorio privado, y su caché se borra. Aquí solo entran: un nombre por ficha, su enlace y nuestras palabras. Nunca un índice ni definiciones.
-- Tenerlo en privado resuelve la distribución. Queda sin aclarar si leer cientos de páginas con un programa es un acceso previsto. Vamos a una petición por segundo y paramos si lo piden.
+Todo programa que lea jw.org vive en el repositorio privado, va a una petición por segundo y borra su caché. Aquí solo entran nombres, enlaces y nuestras palabras. Queda sin aclarar si leer cientos de páginas así es un acceso previsto.
 
 ## 7. El plan
 
-Paso | Qué da por sí solo | Tamaño por idioma | Prueba
+Paso | Resultado | Tamaño por idioma | Prueba
 ---|---|---|---
-1. Claves fijas y catálogo español | Textos del sitio revisables en un fichero | 1.200 cadenas, 6.800 palabras, 250 con huecos | Con un idioma inventado, lo que no cambia está sin envolver
-2. Huellas y `translations/` | El inglés actual, sin bloques en las fichas | 3 fichas | Cambiar una palabra envejece una traducción. Una tilde, ninguna
-3. Inglés, nivel 1 | Primer idioma completo | 9.500 palabras, unas 470 peticiones | Ninguna palabra española fuera de su bloque
-4. Árabe e hindi | Derecha a izquierda y nombres sin Perspicacia | Igual | Capturas y búsqueda sin vocales
-5. Chino y ruso | Sin espacios, plurales y casos | Igual | Capturas y plurales
-6. Portugués, el séptimo, y los demás | Un idioma sin tocar código | Igual | El PR solo toca `translations/`, la tabla de idiomas y, si acaso, una fuente
-7. Nivel 2: títulos, sucesos, lugares, viajes y personas | Relato en ese idioma | 158.000 palabras y hasta 3.400 páginas | Glosario, segundo modelo y copia
+1.&nbsp;Mensajes | Textos del sitio en un catálogo español | 1.200 mensajes, 6.800 palabras | Idioma ficticio alargado y otro de derecha a izquierda
+2.&nbsp;Huellas | El inglés actual fuera de las fichas | 3 fichas | Una coma envejece su traducción y ninguna otra
+3.&nbsp;Inglés, nivel 1 | Primer idioma | 9.500 palabras, 470 peticiones | Todo español lleva `lang` y aviso
+4.&nbsp;Árabe e hindi | Dirección, y nombres sin Perspicacia | Igual | Capturas y búsqueda
+5.&nbsp;Chino y ruso | Sin espacios, plurales y casos | Igual | Capturas y plurales
+6.&nbsp;Portugués y los demás | Un idioma sin tocar código | Igual | El PR solo toca `translations/`, la tabla de idiomas y una fuente
+7.&nbsp;Nivel 2 | Títulos y resúmenes | 157.000 palabras, hasta 3.400 páginas | Las del apartado 4
 
-**El séptimo idioma es rutina** si el paso 6 cumple su prueba. El nivel 1 de los 19 son unas 8.900 peticiones, dos horas y media de descarga. El nivel 2 empieza en inglés, tras revisar el español.
+**Contrato del paso 1.** Cada mensaje tiene clave fija, contexto, argumentos con tipo, plurales y marcado permitido. Cubre HTML, JavaScript, etiquetas accesibles, errores, estados vacíos y páginas secundarias. El español no cambia y las tres fichas inglesas siguen funcionando.
 
-**Lo que el código debe dejar de hacer ya:**
+**El séptimo idioma es rutina** si el paso 6 cumple su prueba. El nivel 1 de los 19 son unas 8.900 peticiones, dos horas y media.
 
-- Usar el texto español como clave de `BE.t` ([en.js](../../site/i18n/en.js)). Corregir una coma perdería 19 traducciones.
-- Pegar trozos como `' · fecha estimada'` y escribir eras o `'es'` en el código (`fmtAnio`, `toLocaleString('es')`).
-- Añadir bloques `en` a más fichas, y exigir la ficha entera como hace [languages.py](../../scripts/languages.py).
-- Fundir listas por posición, y añadir CSS con `left` o `right` donde vale `inline-start`.
-- Añadir prosa a las fechas, como «(tiempo narrativo: …)», que ya llevan 1.704.
-- Publicar `translation_size.py --hreflang`, que lee jw.org: pasa al repositorio privado.
+**El código debe dejar ya de:**
+
+- Usar el texto español como clave de `BE.t` y pegar trozos como `' · fecha estimada'`.
+- Escribir eras o `'es'` en el código (`fmtAnio`, `toLocaleString('es')`).
+- Añadir bloques `en` a más fichas, y fundir listas por posición.
+- Añadir CSS con `left` o `right` donde vale `inline-start`.
+- Añadir prosa a las fechas («tiempo narrativo: …»).
+- Publicar `translation_size.py --hreflang`, que lee jw.org.
 
 ## 8. Tres intentos de romperlo
 
-**Se corrige la fecha de un suceso.** Todos los idiomas escriben la fecha nueva. Solo 57 de 1.779 resúmenes y 3 títulos llevan un año, y ahí actúa el cambio de cifras. Falla el español: 483 resúmenes de personas llevan un año sin atar a ningún suceso. La compilación debe listar los textos enlazados que aún digan el año viejo.
+**Se corrige la fecha de un suceso.** Todos los idiomas escriben la fecha nueva. En la prosa, 10 resúmenes y 1 título de sucesos llevan un año, y unos 490 resúmenes de personas (424 con su era). Nada los ata al suceso: la compilación debe listar los textos enlazados que aún digan el año viejo. Quien corrige cambia el español, y su traducción vuelve a la cola.
 
-**Una publicación nueva cambia el nombre de una persona.** Si solo cambia en español, las huellas no se mueven. Si cambia en otro idioma, se corrige `names.yaml` y falta la prosa. Un hueco `{cohat}` no sirve, porque el ruso declina los nombres. Por eso cada traducción anota la forma escrita y su id. Donde el nombre no varía, el programa lo sustituye. En los demás idiomas vuelven a la cola esos textos: 23 para Cohat, 412 para Pablo, 2 de mediana.
+**Una publicación nueva cambia un nombre.** Se corrige `names.yaml` y cambian solos títulos de ficha, relaciones y mapa. La prosa que lo lleva vuelve a la cola: 23 textos para Cohat, 412 para Pablo, 2 de mediana. No hay sustitución automática, porque el ruso declina los nombres.
 
-**Una función nueva trae 40 cadenas.** Son unas 225 palabras, 4.300 en 19 idiomas. Se publica ese día, y hasta el encargo el panel sale entero en inglés. Si salen funciones cada semana, ese encargo pasa a semanal.
+**Una función nueva trae 40 mensajes.** Son unas 225 palabras, 4.300 en 19 idiomas. Se publica ese día. Hasta el lote, esos mensajes salen enteros en inglés con su aviso, y el resto del panel no cambia.
 
-## Lo que decide el dueño
+## 9. Decidido
 
-1. Qué idiomas reciben el nivel 2 tras el inglés. Proponemos portugués y francés.
-2. Si un idioma se abre sin hablante. Proponemos que sí en el nivel 1, con su aviso, salvo árabe, urdu y bengalí.
-3. Si se pregunta a jw.org antes del cuarto idioma.
+1. Tras el inglés, reciben el nivel 2 portugués y francés.
+2. Un idioma puede abrirse en el nivel 1 sin hablante, con aviso visible, salvo árabe, urdu y bengalí.
+3. Sigue abierta la pregunta a jw.org sobre la lectura con programas. Se hace antes del cuarto idioma.
