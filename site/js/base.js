@@ -473,7 +473,7 @@ function finishCard() {
   body.removeAttribute('aria-busy');
   BE.mapa.encuadrar([...E.resaltado.lugares]);
 }
-addEventListener('beforeprint', finishCard);   // the paper does not wait for the next frame
+window.addEventListener('beforeprint', finishCard);   // the paper does not wait for the next frame
 function pintar() {
   if (pendingCard) {
     // Commit history in the selection frame. Append below the same header after
