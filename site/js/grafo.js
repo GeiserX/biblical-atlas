@@ -1383,7 +1383,8 @@ function abrirConexion(a, b, { desdeHash = false } = {}) {
   plegarHoja();
   estudio.relleno();
   if (!desdeHash) BE.guardarHash();
-  if (!C.b) setTimeout(() => $('#conexion-b')?.focus(), 30);
+  // Quien ya escribe en una casilla conserva el foco: en un equipo lento, lo tecleado en la primera caía en la segunda.
+  if (!C.b) setTimeout(() => { if (!document.activeElement?.matches('.casilla')) $('#conexion-b')?.focus(); }, 30);
 }
 /** Lo elegido en la búsqueda de arriba entra en la conexión abierta (be-u66.1): en la casilla que se tocó la última
     vez, o en la vacía; por defecto, en la segunda («con…»). Solo personas, lugares y cartas tienen caminos. */

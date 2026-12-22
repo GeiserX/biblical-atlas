@@ -67,7 +67,7 @@ after(async () => { await browser?.close(); server?.close(); if (tmp) fs.rmSync(
 
 const frames = (page) => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
 /** Runs `body` with a page of its own and checks that no script failed in it. */
-async function on(screen, hash, body, { detail = true } = {}) {
+async function on(screen, hash, body, { detail = true, map = true } = {}) {
   const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
   context.setDefaultTimeout(8000);
   await context.addInitScript(() => {
@@ -77,7 +77,7 @@ async function on(screen, hash, body, { detail = true } = {}) {
   try {
     const page = await context.newPage(), errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
-    await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
+    await page.route((url) => !url.href.startsWith(base) || (!map && url.pathname.startsWith('/vendor/maplibre-gl/')), (r) => r.abort());
     await page.goto(`${base}index.html#${hash}`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction((d) => window.BE?.D && window.__be && window.BE.LIBROS?.some((l) => l.slug === 'marcos') && (!d || window.BE.chunks.ready()), detail, { timeout: 30000 });
     await frames(page);
@@ -133,6 +133,10 @@ describe('navigation', { concurrency: 4 }, () => {
       await frames(page);
       assert.equal(await page.evaluate(() => window.BE.textoHash().match(/conexion=([^&]*)/)[1]), `${sel}~`, `«${name}» was refused or read as another`);
     }
+    // Who is already in the first box keeps the focus: it moved to the second one 30 ms after opening.
+    await page.evaluate(() => { window.BE.conexion.abrir(null, null); document.getElementById('conexion-a').focus(); });
+    await page.waitForTimeout(120);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'conexion-a', 'the focus left the box in use');
   }));
   test('the whole chain between two people is in sight at 1440 px', () => on(DESKTOP, `${START}&conexion=persona:rut~persona:jesus`, async (page) => {
     await page.locator('.cadena-nodo').first().waitFor();
@@ -205,7 +209,8 @@ describe('navigation', { concurrency: 4 }, () => {
   test('a mark that gathers more than three stops or passages counts them', () => on(DESKTOP, START, async (page) => {
     const marks = await page.evaluate(async () => {
       const { BE } = window, made = [];
-      // MapLibre is blocked here: the least that a mark needs of it.
+      // MapLibre is blocked here (map: false): the least that a mark needs of it. With the real map ready, painting it
+      // called what this marker has not got, and no mark was drawn.
       window.maplibregl = { Marker: class { constructor({ element }) { this.el = element; } setLngLat() { return this; } addTo() { made.push(this.el); return this; } remove() {} getElement() { return this.el; } } };
       Object.defineProperty(BE.mapa, 'gl', { value: { resize() {} }, configurable: true });
       const frame = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
@@ -216,7 +221,7 @@ describe('navigation', { concurrency: 4 }, () => {
       assert.ok(marks[kind].some((m) => m.n > 3), `no mark of ${kind} gathers more than three`);
       for (const m of marks[kind]) assert.match(m.text, m.n > 3 ? new RegExp(`^${m.n} ${word}$`) : /^\d+(·\d+)*$/);
     }
-  }));
+  }, { map: false }));
   test('a tour opened from the Estudio menu has the focus, and the arrows go from stop to stop', async () => {
     for (const screen of [DESKTOP, PHONE]) {
       await on(screen, START, async (page) => {

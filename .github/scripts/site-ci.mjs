@@ -46,7 +46,7 @@ export const seconds = {
   'map-modern-names': 1,
   'map-shapes': 83,
   'migrar-claves': 1,
-  'navigation': 30,
+  'navigation': 67,
   'notes': 319,
   'offline': 112,
   'offline-notice': 1,
