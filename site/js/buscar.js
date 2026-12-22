@@ -738,23 +738,29 @@ const historia = (() => {
   function sello() {
     if (!BE.D) return null;
     revisar(false);   // una vista que cambió sin pintarse todavía («Ahora mismo») tiene su entrada antes de escribirse
+    const marco = marcoPendiente;
+    if (marco) { marcoPendiente = null; actual = H.withFrame(actual, marco); }
     const v = vista();
     // Un nombre igual al de la entrada de detrás (un año buscado con la lectura abierta) lleva la fecha.
     const nombre = H.distinctName(H.viewName(v), H.around(actual, leerVisitas()).back.name, v.date);
     // La portada se decide por la vista, no por la dirección: aún es la de la vista de antes.
     ponerTitulo(nombre, !!v.landing);
     const marca = BE.marcaPulsada?.() ?? null, carril = marca ? BE.carrilPulsado?.() ?? null : null;
-    const igual = nombre === actual.name && marca === (actual.mark ?? null) && carril === (actual.lane ?? null)
+    const igual = !marco && nombre === actual.name && marca === (actual.mark ?? null) && carril === (actual.lane ?? null)
       && history.state?.visit === actual.visit && history.state?.step === actual.step;
     if (!igual) { const r = H.rename(actual, leerVisitas(), nombre); actual = H.withMark(r.state, marca, carril); guardarVisitas(r.visits); }
     pintarBotones();
     return igual ? null : actual;
   }
   /** mapa.js, cuando el mapa se para: la entrada de ahora guarda su encuadre, sin crear otra ni tocar la dirección.
-      Una vista que cambió sin su entrada todavía la recibe antes, como en sello(): el encuadre es de la vista nueva. */
+      Si la vista cambió y aún no tiene la suya, el encuadre espera a que la tenga, en el fotograma o al escribir la
+      dirección. No se crea aquí: abrir o cerrar la lectura cambia el margen del mapa, que se para en el acto, en medio
+      de lo que hace una búsqueda (cerrarla y saltar de fecha, abrir el capítulo y luego el pasaje), y un solo gesto
+      dejaba dos entradas. */
   function encuadre(marco) {
     if (!BE.D || !actual) return;
-    if (revisar(false)) BE.escribirHash();
+    if (!quieto && clave !== null && (absorber || claveActual() !== clave)) { marcoPendiente = marco; BE.programar(); return; }
+    marcoPendiente = null;
     // Un cambio de tamaño también acaba aquí, con el mismo centro y el mismo zoom: no se escribe nada. Safari no deja
     // más de 100 escrituras en el historial cada 10 s, y una ventana arrastrada por su borde las gastaba.
     const nuevo = H.withFrame(actual, marco), a = actual.frame, b = nuevo.frame;
@@ -775,9 +781,10 @@ const historia = (() => {
   // hasta que la persona vuelve a pulsar o a teclear después de verlo pintado. Al cargar, lo que se ve es lo que trajo
   // la dirección: la primera pulsación ya despierta (no siempre hay un fotograma antes). absorber: marcar() ya guardó la
   // entrada; el siguiente fotograma solo apunta la clave nueva.
-  let clave = null, quieto = true, pintado = true, absorber = false;
+  // marcoPendiente: el encuadre de una vista que aún no tiene su entrada (encuadre()).
+  let clave = null, quieto = true, pintado = true, absorber = false, marcoPendiente = null;
   const claveActual = () => [BE.selTexto(E.sel), ...BE.parametros.filter((x) => x.historia).map((x) => x.escribir() ?? '')].join('|');
-  function quedarse() { quieto = true; pintado = false; absorber = false; }
+  function quedarse() { quieto = true; pintado = false; absorber = false; marcoPendiente = null; }
   /** Si la vista cambió, guarda la de antes en su entrada. Lo llaman cada fotograma (pintor = true) y sello(), antes
       de escribir la dirección: así ningún cambio llega a la dirección sin su entrada, se pinte o no antes. Solo un
       fotograma pintado cuenta como visto: si no, una pulsación entre la escritura de la dirección y el primer fotograma
@@ -795,7 +802,10 @@ const historia = (() => {
   }
   // La entrada nueva se queda con su dirección en el mismo fotograma, no 250 ms después: una segunda vista en ese
   // tiempo, o Atrás, la dejaban con la dirección de la anterior. La escritura de siempre sigue después.
-  BE.pintores.push(() => { if (revisar(true)) { BE.escribirHash(); BE.guardarHash(); } });
+  BE.pintores.push(() => {
+    if (revisar(true)) { BE.escribirHash(); BE.guardarHash(); }
+    if (marcoPendiente) encuadre(marcoPendiente);   // la vista volvió a ser la de su entrada: el encuadre es suyo
+  });
   const despertar = () => { if (quieto && pintado) quieto = false; };
   window.addEventListener('pointerdown', despertar, true);
   window.addEventListener('keydown', despertar, true);
