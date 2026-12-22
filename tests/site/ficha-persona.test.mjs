@@ -293,6 +293,27 @@ test('a person who ruled a place «lo gobernó»; a high priest had an office th
   assert.deepEqual(page.pageErrors, []);
 });
 
+test('what ties a place to a person goes with the click that opened it, not with the place', async () => {
+  const page = await openCard('caifas');
+  const lazo = page.locator('.lazo-lugar');
+  await page.locator('#panel-cuerpo [data-sel="lugar:jerusalen"]:visible').first().click();
+  await lazo.waitFor();
+  // The date moves and the card is painted again: it still comes from Caiaphas.
+  await page.evaluate(() => window.BE.setT(window.BE.E.t + 1));
+  await frames(page); await frames(page);
+  assert.equal(await lazo.count(), 1);
+  // Nothing chosen, and then Jerusalem on its own, from the search and from another card.
+  await page.locator('#filtro').click();
+  await page.waitForFunction(() => !window.BE.E.sel);
+  await page.locator('#q').fill('Jerusalén');
+  await page.locator('#resultados [data-i]').first().waitFor();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.BE.E.sel?.id === 'jerusalen' && /Jerusalén/.test(document.querySelector('#panel-cuerpo h2')?.textContent || ''));
+  await frames(page); await frames(page);
+  assert.equal(await lazo.count(), 0, await page.locator('#panel-cuerpo').innerText());
+  assert.deepEqual(page.pageErrors, []);
+});
+
 test('the place card names the year of the header, on both sides of the change of era', async () => {
   const page = await openCard('pablo');
   for (const [de, a] of [[0.6, 1.2], [1.2, 0.9], [-585.4, -584.9]]) {
