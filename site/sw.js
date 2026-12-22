@@ -27,30 +27,35 @@ const TILE_HOST = /(^|\.)openfreemap\.org$/;
 const SHA = 'x-sha256';          // cabecera con la huella de lo que se guarda: copiarlo a la versión siguiente no lo relee
 const BASE = new URL('./', self.location).href;
 
-// Lo que hace falta para abrir index.html, acerca.html y calendario.html, y las listas de vídeos. Un fichero nuevo que
-// una de las tres pide al abrir entra aquí (docs/development.md); tests/site/offline.test.mjs falla si falta alguno.
+// Lo que hace falta para abrir index.html, acerca.html y calendario.html, MapLibre, los relieves antiguos y las listas
+// de vídeos. Un fichero nuevo que una de las tres pide al abrir entra aquí (docs/development.md).
 const PRECACHE = [
   'index.html', 'acerca.html', 'calendario.html',
-  'favicon.svg', 'apple-touch-icon.png', 'logo.svg',
+  'manifest.webmanifest', 'favicon.svg', 'apple-touch-icon.png', 'logo.svg',
+  'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
+  'vendor/maplibre-gl/maplibre-gl.css', 'vendor/maplibre-gl/maplibre-gl.mjs',
+  'vendor/maplibre-gl/maplibre-gl-shared.mjs', 'vendor/maplibre-gl/maplibre-gl-worker.mjs',
   'kit/tokens.css', 'kit/fonts.css', 'kit/components.css',
   'kit/fonts/EBGaramond-italic-latin-ext.woff2', 'kit/fonts/EBGaramond-italic-latin.woff2',
   'kit/fonts/EBGaramond-normal-latin-ext.woff2', 'kit/fonts/EBGaramond-normal-latin.woff2',
   'kit/fonts/Inter-italic-latin.woff2', 'kit/fonts/Inter-normal-latin-ext.woff2', 'kit/fonts/Inter-normal-latin.woff2',
   'css/base.css', 'css/mapa.css', 'css/linea.css', 'css/estudio.css', 'css/notes.css', 'css/datepicker.css',
   'css/tactil.css', 'css/language.css', 'css/acerca.css', 'css/calendario.css', 'css/offline.css',
-  'js/fundir-claves.js', 'js/migrar-claves.js', 'js/base.js', 'js/data-chunks.js', 'js/language.js', 'js/ficha.js',
-  'js/mapa.js', 'js/trayectorias.js', 'js/linea-filas.js', 'js/linea.js', 'js/datepicker.js', 'js/ahora.js',
-  'js/visit-history.js', 'js/buscar.js', 'js/grafo.js', 'js/lectura.js', 'js/recorridos.js', 'js/notes.js',
-  'js/portada.js', 'js/tipos/lugar.js', 'js/tipos/carta.js', 'js/tipos/hallazgo.js', 'js/tipos/viaje.js',
-  'js/tipos/parada.js', 'js/tipos/evento.js', 'js/tipos/periodo.js', 'js/tipos/persona.js', 'js/tipos/pasaje.js',
-  'js/tipos/libro.js', 'js/tipos/recorrido.js', 'js/passage-link.js', 'js/volver.js', 'js/offline.js', 'js/tema.js',
+  'js/fundir-claves.js', 'js/migrar-claves.js', 'js/pref-init.js', 'js/maplibre-init.js', 'js/base.js',
+  'js/data-chunks.js', 'js/language.js', 'js/ficha.js', 'js/mapa.js', 'js/trayectorias.js', 'js/linea-filas.js',
+  'js/linea.js', 'js/datepicker.js', 'js/ahora.js', 'js/visit-history.js', 'js/buscar.js', 'js/grafo.js',
+  'js/lectura.js', 'js/recorridos.js', 'js/notes.js', 'js/portada.js', 'js/tipos/lugar.js', 'js/tipos/carta.js',
+  'js/tipos/hallazgo.js', 'js/tipos/viaje.js', 'js/tipos/parada.js', 'js/tipos/evento.js', 'js/tipos/periodo.js',
+  'js/tipos/persona.js', 'js/tipos/pasaje.js', 'js/tipos/libro.js', 'js/tipos/recorrido.js', 'js/passage-link.js',
+  'js/volver.js', 'js/offline.js', 'js/shell.js', 'js/umami.js', 'js/tema.js', 'js/acerca.js', 'js/calendario.js',
   'data.core.json',
+  // Relieves antiguos del Mediterráneo, Israel y Jerusalén: así acercar el mapa antiguo funciona también sin conexión.
+  'maps/mediterraneo-antiguo.webp', 'maps/israel-antiguo.webp', 'maps/jerusalen-antiguo.webp',
   // Las listas de vídeos (1,4 MB): una ficha abierta sin conexión sale con su sección de vídeos aunque con red nunca se
   // hubiera abierto una ficha de persona o de pasaje.
   'videos.json', 'videos-personas.json', 'videos-pasajes.json',
 ];
-const MAPLIBRE = 'https://unpkg.com/maplibre-gl@6.11.2/dist/';
-const LIBS = ['maplibre-gl.css', 'maplibre-gl.mjs', 'maplibre-gl-shared.mjs', 'maplibre-gl-worker.mjs'].map((f) => MAPLIBRE + f);
+const LIBS = [];
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 /** «js/base.js» de una URL nuestra, sin la consulta; «index.html» para la raíz; null si no es de este sitio. */
