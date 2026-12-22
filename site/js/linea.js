@@ -451,6 +451,14 @@ const pasados = new Set();
 let desdeFranja = false, ultimaSel = '', lastClicked = null, carrilPorVer = null;   // la marca pulsada la última vez (FIL.nextSel)
 /** La persona de un carril: el de los viajes de Pablo no lleva `persona`, solo su id. */
 const personaDeCarril = (c) => c.persona || (c.tipo === 'pablo' ? 'pablo' : null);
+// Each SVG layer owns its children. Keep the cursor, ticks and grid alive
+// when only their origin moves, even if the density or an overlay changes.
+function updateLayer(layer, html) {
+  if (layer._html === html) return;
+  layer.innerHTML = html;
+  layer._html = html;
+}
+
 function pintarLineaFija() {
   const svg = $('#linea-svg');
   const pista = $('#pista'), cuerpo = $('#linea-cuerpo');
@@ -468,8 +476,13 @@ function pintarLineaFija() {
   pintarCarriles();
   const V = BE.viajeActual(BE.dondeEsta(E.t));
   rejilla = [];
-  const regla = [defsRegla(), `<g class="eje">${marcasEje(pxAnio)}</g>`, densidad(), selEnRegla(), reglaEnRegla(), bucleEnRegla(), pintarMarcadores(), '<g id="linea-cursor"></g>'];
-  svg.innerHTML = regla.join('');
+  if (!svg.firstElementChild) svg.innerHTML = defsRegla() + '<g class="eje"></g><g class="overlays"></g><g id="linea-cursor"></g>';
+  const ticks = svg.querySelector('.eje');
+  updateLayer(ticks, marcasEje(pxAnio));
+  ticks.setAttribute('transform', axisTransform);
+  const bottom = Math.max(EJE, cabAlto);
+  updateLayer(svg.querySelector('.overlays'), `<line x1="0" x2="${anchoLinea}" y1="${bottom}" y2="${bottom}" class="linea-eje"/>` +
+    densidad() + selEnRegla() + reglaEnRegla() + bucleEnRegla() + pintarMarcadores());
   pintarFilas(V, med);
   // La marca con el foco cuyo carril se quitó o se escondió (una persona soltada con Esc): el foco no cae a la página,
   // pasa a la parada del tabulador de la franja.
@@ -541,7 +554,7 @@ function pintarFilas(V, med) {
       pintarMeses(partes, { y: 0, tiposFila: c.tiposFila });
       x.pista.firstElementChild.setAttribute('width', anchoLinea);
       x.pista.firstElementChild.setAttribute('height', c.alto);
-      x.pista.firstElementChild.innerHTML = partes.join('');
+      updateLayer(x.pista.firstElementChild, partes.join(''));
     } else {
       const lane = marcasDe(c);
       if (lane.medida !== claveLetra) { FIL.measure(lane.items, medida, G); lane.medida = claveLetra; lane.packKey = null; }
@@ -626,15 +639,12 @@ function pintarFondo() {
   f.setAttribute('width', anchoLinea); f.setAttribute('height', h);
   f.setAttribute('viewBox', `0 0 ${anchoLinea} ${h}`);
   f.style.height = `${h}px`;
-  const partes = [defsRegla()];
-  partes.push(noches(h));
-  partes.push(`<g class="rejilla-lineas">${rejilla.map((x) => `<line x1="${x}" x2="${x}" y1="0" y2="${h}" class="rejilla"/>`).join('')}</g>`);
-  partes.push(adornosPersonas());
-  partes.push(pintarJuntos());
-  partes.push(reglaEnFondo(h));
-  partes.push(bucleEnFondo(h));
-  partes.push('<g id="fondo-cursor"></g>');
-  f.innerHTML = partes.join('');
+  if (!f.firstElementChild) f.innerHTML = defsRegla() + '<g class="nights"></g><g class="rejilla-lineas"></g><g class="overlays"></g><g id="fondo-cursor"></g>';
+  updateLayer(f.querySelector('.nights'), noches(h));
+  const grid = f.querySelector('.rejilla-lineas');
+  updateLayer(grid, rejilla.map(x => `<line x1="${x}" x2="${x}" y1="0" y2="${h}" class="rejilla"/>`).join(''));
+  grid.setAttribute('transform', axisTransform);
+  updateLayer(f.querySelector('.overlays'), adornosPersonas() + pintarJuntos() + reglaEnFondo(h) + bucleEnFondo(h));
 }
 
 // ---------------------------------------------------------------------------
@@ -1324,7 +1334,9 @@ function multiplos(paso, a, b) {
   }
   return out.sort((x, y) => x - y);
 }
+let axisTransform;
 function marcasEje(pxAnio) {
+  axisTransform = '';
   const out = [];
   const [a, b] = E.vista;
   const fs = fsAxis();
@@ -1366,13 +1378,17 @@ function marcasEje(pxAnio) {
     const mayor = [...PASOS_ANIO].reverse().find((p) => p * pxAnio >= 70) || 1000;
     const menor = [mayor / 10, mayor / 5, mayor / 2].find((p) => p >= 1 && Number.isInteger(p) && p * pxAnio >= 6);
     const mayores = multiplos(mayor, a - mayor, b + mayor);
+    // Year ticks share one translation until the next tick enters the view.
+    const origin = mayores[0] ?? Math.floor(a);
+    const offset = t => (t - origin) * pxAnio;
+    axisTransform = `translate(${xDe(origin)} 0)`;
     if (menor) {
       const set = new Set(mayores);
-      for (const t of multiplos(menor, a - menor, b + menor)) if (!set.has(t)) menorTick(xDe(t));
+      for (const t of multiplos(menor, a - menor, b + menor)) if (!set.has(t)) menorTick(offset(t));
     }
-    for (const t of mayores) mayorTick(xDe(t), fmtAnio(t));
+    for (const t of mayores) mayorTick(offset(t), fmtAnio(t));
     // El paso de a.e.c. a e.c. se marca con «1 e.c.» si hay sitio.
-    if (mayor >= 10 && a < 1 && b > 1 && mayores.every((t) => Math.abs(xDe(t) - xDe(1)) > 64)) { finRotulo = -Infinity; mayorTick(xDe(1), '1 e.c.'); }
+    if (mayor >= 10 && a < 1 && b > 1 && mayores.every((t) => Math.abs(xDe(t) - xDe(1)) > 64)) { finRotulo = -Infinity; mayorTick(offset(1), '1 e.c.'); }
   } else {
     // Años con meses (v0): de 5 en 5 años hasta mes a mes.
     const pasos = [5, 2, 1, 0.5, 0.25, 1 / 12];
@@ -1391,7 +1407,6 @@ function marcasEje(pxAnio) {
       } else menorTick(x);
     }
   }
-  out.push(`<line x1="0" x2="${anchoLinea}" y1="${ejeH}" y2="${ejeH}" class="linea-eje"/>`);
   return out.join('');
 }
 
@@ -1635,7 +1650,8 @@ function pintarCursor() {
   // La cronología va en el texto emergente de la fecha, no en una pista visible: es jerga para quien lee.
   const ayuda = `${pw?.estimada || BE.relatoEn?.(E.t) ? 'Fecha estimada: sabemos el orden del relato, no el día. ' : ''}${fc.anacronico ? `${CURSIVA_CHIP} ` : ''}Fechas según la cronología de la Traducción del Nuevo Mundo. Pulsa para ir a otra fecha.`;
   if ($('#fecha-valor').title !== ayuda) $('#fecha-valor').title = ayuda;
-  $('#linea-estado').textContent = BE.fraseAhora ? BE.fraseAhora(E.t) : '';
+  const status = $('#linea-estado'), phrase = BE.fraseAhora ? BE.fraseAhora(E.t) : '';
+  if (status.textContent !== phrase) status.textContent = phrase;
   // Edad en la fecha, solo con base (T-18).
   document.querySelectorAll('#linea-filas [data-edad]').forEach((el) => {
     const e = BE.edad(el.dataset.edad, E.t);
@@ -1930,9 +1946,12 @@ function congelarAlReproducir() {
 }
 /** Décadas, siglos y milenios: de la mitad (geométrica) entre «Años» y «Décadas» para arriba. */
 const escalaGruesa = () => span() > Math.sqrt(8 * 40);
+let playbackEvents;
 function momentosFoco() {
-  const out = [];
   const foco = E.resaltado?.claves;
+  if (!foco && span() > 60) return [];
+  if (playbackEvents?.data === BE.D && playbackEvents.focus === foco) return playbackEvents.events;
+  const out = [];
   if (foco) {
     for (const k of foco) {
       const i = k.indexOf(':'), tipo = k.slice(0, i), id = k.slice(i + 1);
@@ -1942,6 +1961,7 @@ function momentosFoco() {
   } else if (span() <= 60) {
     for (const e of BE.D.eventos || []) { const m = BE.momentoEvento(e); if (m != null) out.push({ t: m, sel: `evento:${e.id}`, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }
   }
+  playbackEvents = { data: BE.D, focus: foco, events: out };
   return out;
 }
 function vigilarReproduccion() {
