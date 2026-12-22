@@ -52,11 +52,16 @@ const diaADia = (rc) => !!rc.paradas.length && rc.paradas.every((p) => {
 });
 // La escala «Días» de la línea (linea.js) y el tramo desde el que la barra ya no dice el día.
 const ESCALA_DIAS = 0.12, SIN_DIA = 0.35;
-/** Un recorrido día a día se abre a escala de días; al pasar de él a otro que no lo es, vuelve la escala de antes. */
+/** Un recorrido día a día se abre a escala de días; al pasar de él a otro que no lo es, o al salir, vuelve la escala de antes. */
 function ponerEscala(rc) {
   const s = E.vista[1] - E.vista[0], dias = diaADia(rc);
   if (dias && s >= SIN_DIA) { R.escalaAntes = s; ancho(ESCALA_DIAS); }
-  else if (!dias && R.escalaAntes) { if (s < SIN_DIA) ancho(R.escalaAntes); R.escalaAntes = null; }
+  else if (!dias) volverEscala();
+}
+/** Vuelve a lo que abarcaba la línea antes del recorrido día a día, si nadie la ha ensanchado ya a mano. */
+function volverEscala() {
+  if (R.escalaAntes && E.vista[1] - E.vista[0] < SIN_DIA) { ancho(R.escalaAntes); BE.asegurarVisible(E.t, true); }
+  R.escalaAntes = null;
 }
 function ancho(s) {
   E.vista = [E.vista[0], E.vista[0] + s];   // irA la centra en la parada
@@ -234,7 +239,10 @@ function seguirSeleccion() {
     // Al llegar a una entrada que guarda su encuadre, el mapa se queda como se dejó, no en el de la parada.
     irA(R.paso, { historia: false, encuadrar: !marco, fecha: !conFecha });
     if (marco) BE.mapa.ponerMarco(marco);
-  } else { R.escalaAntes = null; vistaSobreMapa(); marcas(); }
+  } else {
+    if (conEscala) R.escalaAntes = null; else volverEscala();   // una dirección con su escala (Atrás) la conserva
+    vistaSobreMapa(); marcas();
+  }
   enfocar();
 }
 /** Un recorrido abierto desde el menú, que se cierra y suelta el foco, lo pone en «parada siguiente»: sobre el mapa en

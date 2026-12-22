@@ -406,6 +406,10 @@ test('the local copy (file://) shares the public address with the same view, and
   });
   assert.equal(sent.length, 2);
   for (const url of sent) assert.match(url, /^https:\/\/biblical-atlas\.geiser\.cloud\/#(?=.*sel=lugar:filipos)(?=.*t=55\.2500)/);
+  const english = await newPage(ctx);
+  await english.goto(`${pathToFileURL(path.join(SITE, 'index.html')).href}?lang=en#sel=lugar:filipos&t=50.5`);
+  await started(english);
+  assert.match(await english.evaluate(() => window.BE.direccionPublica()), /^https:\/\/biblical-atlas\.geiser\.cloud\/\?lang=en#(?=.*sel=lugar:filipos)/, 'the link lost its language');
   await page.goto(pathToFileURL(path.join(SITE, 'acerca.html')).href);
   await page.waitForFunction(() => /^Datos del \d{4}-\d{2}-\d{2}$/.test(document.getElementById('acerca-version').textContent));
   assert.deepEqual(page.errors, []);

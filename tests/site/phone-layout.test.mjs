@@ -215,6 +215,19 @@ test('sheet can be dragged from its whole top row and blocks accidental pull-to-
   assert.ok(afterH > before.panelH + 60, `dragging .sobre-hoja up should grow sheet height from ${before.panelH}px, got ${afterH}px`);
 });
 
+test('a press on the top row of the sheet released outside it does not start a drag at the next move', async () => {
+  const page = await openApp({ width: 430, height: 800 }, 'sel=persona:pablo&t=50.3000');
+  const height = () => page.evaluate(() => document.getElementById('panel').getBoundingClientRect().height);
+  const row = await page.locator('.sobre-hoja').boundingBox(), before = await height(), x = row.x + row.width / 2;
+  await page.mouse.move(x, row.y + 2);
+  await page.mouse.down();
+  await page.mouse.move(x, row.y - 60);   // in one step: the row never sees the 6 px that would capture the pointer
+  await page.mouse.up();
+  await page.mouse.move(x, row.y + row.height - 4, { steps: 4 });
+  await page.waitForTimeout(150);
+  assert.equal(await height(), before, 'the sheet moved with no button pressed');
+});
+
 test('meeting mode: toast is dark, map is dimmed below 0.55, and map labels have >= 4.5:1 real-pixel contrast', async () => {
   const page = await openApp({ width: 1440, height: 900 }, 'sel=lugar:corinto&t=50.3000', { touch: false, extraClass: ['be-reunion'] });
   await page.waitForFunction(() => window.__be?.map?.loaded(), null, { timeout: 15000 }).catch(() => {});
@@ -569,6 +582,27 @@ test('the top bar with a long date and a selection: nothing leaves it at any wid
     await page.context().close();
   };
   await Promise.all([[false, false], [false, true], [true, false], [true, true]].map(check));
+});
+
+test('the open search list lies over the map buttons: the first results are read and tapped whole', async () => {
+  await Promise.all([[360, 740], [430, 932], [768, 1024], [844, 390]].map(async ([width, height]) => {
+    const page = await openApp({ width, height }, 't=33.2&v=10', { touch: true });
+    await page.locator('#q').click();
+    await page.locator('#q').fill('Pedro');
+    await page.locator('#resultados [data-i]').first().waitFor();
+    const over = await page.evaluate(() => {
+      const list = document.getElementById('resultados'), box = list.getBoundingClientRect(), out = [];
+      for (let y = box.top + 12; y < Math.min(box.bottom, box.top + 160); y += 8) for (let x = box.left + 12; x < box.right - 12; x += 12) {
+        const el = document.elementFromPoint(x, y);
+        if (!list.contains(el)) out.push(el?.closest('[id], [class]')?.outerHTML.slice(0, 80));
+      }
+      return [...new Set(out)];
+    });
+    assert.deepEqual(over, [], `${width} x ${height}: something is drawn over the search list`);
+    await page.locator('#resultados [data-i]').first().click({ position: { x: 40, y: 12 } });
+    await page.waitForFunction(() => window.BE.selTexto(window.BE.E.sel) === 'persona:pedro');
+    await page.context().close();
+  }));
 });
 
 test('a window that turns into a phone while it plays gives the date buttons back', async () => {

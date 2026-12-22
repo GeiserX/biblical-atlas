@@ -49,6 +49,7 @@ window.BE_I18N.en = {
   'Solo tomamos el punto, nunca su identificación': 'We take only the point, never its identification',
   'Coordenada:': 'Coordinate:',
   'Pablo estuvo aquí': 'Paul was here',
+  'Qué pasaba aquí': 'What happened here',
   'Qué pasaba aquí ahora': 'What was happening here now',
   '{lugar} en {fecha}': '{lugar} in {fecha}',
   'Fuentes principales': 'Main sources',
@@ -84,7 +85,10 @@ window.BE_I18N.en = {
   'Ni la Biblia ni las fuentes enlazadas dan un sitio seguro. El mapa lo marca con un «?» solo mientras lo tienes abierto; un punto haría creer que se sabe.': 'Neither the Bible nor the linked sources give a certain site. The map marks it with a “?” only while you have it open; a point would suggest that it is known.',
   'No se conoce el sitio exacto de {lugar}: el punto del mapa es aproximado.': 'The exact site of {lugar} is not known: the point on the map is approximate.',
   'En el mapa, la línea del viaje se desvanece hacia ese lado, sin marcar un sitio.': 'On the map, the line of the journey fades out in that direction, without marking a site.',
+  'En el mapa, la línea del viaje se desvanece hacia la zona de abajo, que es una conjetura, sin marcar un sitio.': 'On the map, the line of the journey fades out towards the area below, which is a conjecture, without marking a site.',
+  'En el mapa, la línea del viaje empieza en la primera parada conocida.': 'On the map, the line of the journey starts at the first known stop.',
   'En el mapa, la línea del viaje termina en la última parada conocida.': 'On the map, the line of the journey ends at the last known stop.',
+  'ubicación incierta': 'location uncertain',
   'sitio desconocido': 'site unknown',
   '{lugar}: sin fecha en los datos': '{lugar}: no date in the data',
   // What ties a person to a place (js/tipos/persona.js, js/tipos/lugar.js)

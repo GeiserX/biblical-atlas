@@ -121,6 +121,19 @@ describe('navigation', { concurrency: 4 }, () => {
     const wide = await page.evaluate(() => { window.BE.seleccionar({ tipo: 'recorrido', id: 'pedro' }); return new Promise((ok) => setTimeout(() => ok(window.BE.E.vista[1] - window.BE.E.vista[0]), 200)); });
     assert.ok(wide > 1, `the next tour kept the day scale (${wide})`);
   }));
+  test('leaving a tour told day by day gives back the scale the reader had, unless they widened it', () => on(DESKTOP, 't=50.3000&v=40', async (page) => {
+    for (const [widened, want] of [[null, 40], [8, 8]]) {
+      await page.evaluate(() => window.BE.seleccionar({ tipo: 'recorrido', id: 'la-ultima-semana' }));
+      await page.waitForFunction(() => window.BE.span() < 0.35);
+      if (widened) await page.locator(`[data-zoom="${widened}"]`).first().evaluate((b) => b.click());
+      await page.evaluate(() => window.BE.recorridos.salir());
+      await page.waitForFunction(() => window.BE.E.sel?.tipo !== 'recorrido');
+      await frames(page);
+      const v = await page.evaluate(() => ({ span: window.BE.span(), inView: window.BE.E.t >= window.BE.E.vista[0] && window.BE.E.t <= window.BE.E.vista[1] }));
+      assert.ok(Math.abs(v.span - want) < 0.01, `the line spans ${v.span} years, not ${want}`);
+      assert.ok(v.inView, 'the date left the view');
+    }
+  }));
   test('a shared link of a tour keeps the scale it was shared with', () => on(DESKTOP, 't=33.2322&v=10&sel=recorrido:la-ultima-semana&paso=1', async (page) => {
     assert.ok(Math.abs((await view(page)).v - 10) < 0.01);
   }));
@@ -394,6 +407,8 @@ describe('navigation', { concurrency: 4 }, () => {
       ['https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/ezequiel/8/#v26008001', 'Ezequiel 8:1', 'eze-8'],
       ['https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/ezequiel/8/#v26008001-v26008004', 'Ezequiel 8:1-4', 'eze-8'],
       ['https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/12/', 'Génesis 12', 'ge-12'],
+      ['https://www.jw.org/en/library/bible/study-bible/books/acts/16/#v44016012', 'Hechos 16:12', 'hch-16'],
+      ['https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/44/16', 'Hechos 16', 'hch-16'],
     ]) {
       await type(page, link);
       assert.equal((await titles(page))[0], title, link);
@@ -401,7 +416,8 @@ describe('navigation', { concurrency: 4 }, () => {
       await frames(page);
       assert.equal((await view(page)).leer, leer, link);
     }
-    for (const no of ['https://example.org/finder?bible=26008001', 'https://www.jw.org/finder?bible=99008001']) { await type(page, no); assert.deepEqual(await titles(page), [], no); }
+    for (const no of ['https://example.org/finder?bible=26008001', 'https://www.jw.org/finder?bible=99008001',
+      'https://wol.jw.org/es/wol/b/r4/lp-s/nwtsty/57/2', 'https://www.jw.org/finder?bible=57002001', 'https://wol.jw.org/es/wol/b/r4/lp-s/nwtsty/26/49']) { await type(page, no); assert.deepEqual(await titles(page), [], no); }
   }));
   test('BE.lectura.abrirTramo opens a range that the address keeps', () => on(DESKTOP, 'leer=eze-7-8', async (page) => {
     assert.equal((await view(page)).reading, 'Ezequiel 7-8', 'the address does not open the range');

@@ -82,7 +82,7 @@ async function open(screen, { reunion = false, data = null } = {}) {
   page.on('pageerror', (e) => page.pageErrors.push(e.message));
   await page.route((u) => !u.href.startsWith(base) && !u.hostname.endsWith('unpkg.com'), (r) => r.abort());
   // The same data with a change of the test's own.
-  if (data) await page.route('**/data*.json', async (r) => { const res = await r.fetch(), D = await res.json(); data(D); await r.fulfill({ response: res, json: D }); });
+  if (data) await page.route('**/data*.json', async (r) => { const res = await r.fetch(); if (!res.ok()) return r.fulfill({ response: res }); const D = await res.json(); data(D); await r.fulfill({ response: res, json: D }); });
   // With an address the landing does not open (portada.js): the map is in view, as after a search.
   await page.goto(`${base}index.html#t=50.3000`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 60000 });
@@ -438,7 +438,7 @@ test('1440: with --map-label-scale the names of places, regions and waters grow,
 
 test('1440: where two names of the same weight touch, the place whose site is sure keeps its name', async () => {
   // A sure and an uncertain town side by side; the uncertain one has more facts, which alone would give it the name.
-  const page = await open({ viewport: { width: 1440, height: 900 } }, { data: (D) => { const L = D.lugares, a = L.penuel || L.find((x) => x.id === 'penuel'), b = L.ziclag || L.find((x) => x.id === 'ziclag'); if (a && b) Object.assign(b, { lat: a.lat + 0.004, lon: a.lon + 0.01 }); } });
+  const page = await open({ viewport: { width: 1440, height: 900 } }, { data: (D) => { const L = D.lugares, a = L.penuel || L.find((x) => x.id === 'penuel'), b = L.ziclag || L.find((x) => x.id === 'ziclag'); if (a?.lat != null && a.lon != null && b) Object.assign(b, { lat: a.lat + 0.004, lon: a.lon + 0.01 }); } });
   await page.evaluate(() => { location.hash = 't=-1000&v=500'; });
   await page.waitForFunction(() => Math.abs(window.BE.E.t + 1000) < 1);
   await still(page);

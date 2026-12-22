@@ -151,6 +151,7 @@ function refDeEnlace(q) {
   const ref = (num, c1, v1, c2 = c1, v2 = v1) => {
     const l = (BE.LIBROS || []).find((x) => x.num === num);
     if (!l) return null;
+    if (Math.max(c1, c2) > l.capitulos) return null;   // «Filemón 2» no existe: no es Filemón 1
     if (l.capitulos === 1) return `${l.nombre} ${v1 ? (v2 !== v1 ? `${v1}-${v2}` : v1) : `1-${l.versiculos?.[0] || 1}`}`;
     return `${l.nombre} ${c1}${v1 ? `:${v1}` : ''}${c2 !== c1 ? `-${c2}${v2 ? `:${v2}` : ''}` : v2 !== v1 ? `-${v2}` : ''}`;
   };

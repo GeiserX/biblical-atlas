@@ -343,8 +343,13 @@ function leerHash() {
   return r;
 }
 /** La dirección que se comparte: la de ahora o, desde la copia local (file://), la pública con el mismo «#…». La local solo
-    sirve en este equipo y enseña sus carpetas. */
-const direccionPublica = () => (location.protocol === 'file:' ? document.querySelector('link[rel="canonical"]').href + location.hash : location.href);
+    sirve en este equipo y enseña sus carpetas. El idioma («?lang=en») va con ella. */
+function direccionPublica() {
+  if (location.protocol !== 'file:') return location.href;
+  const u = new URL(document.querySelector('link[rel="canonical"]').href), lang = new URLSearchParams(location.search).get('lang');
+  if (lang) u.searchParams.set('lang', lang);
+  return u.href + location.hash;
+}
 /** Copia el enlace de la vista de ahora y lo dice. Sin acceso al portapapeles (una página sin https, un permiso negado),
     dice de dónde copiarlo. */
 async function copiarEnlace(copiado) {

@@ -2356,8 +2356,9 @@ function iniciarLinea() {
       arr = null;
       document.documentElement.classList.remove('marco-arrastrando');
     };
-    sobreHoja.addEventListener('pointerup', soltarHoja);
-    sobreHoja.addEventListener('pointercancel', soltarHoja);
+    // En la ventana: antes de los 6 px la fila no tiene el puntero capturado, y soltado fuera de ella no se enteraba.
+    addEventListener('pointerup', soltarHoja);
+    addEventListener('pointercancel', soltarHoja);
     sobreHoja.addEventListener('click', (e) => { if (sobreHoja.dataset.arrastrado) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
   }
 
