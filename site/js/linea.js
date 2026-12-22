@@ -962,16 +962,16 @@ function pintarIrSel(med) {
   if (!lado) return;
   b.hidden = false;
   b.dataset.lado = lado;
-  b.textContent = { izq: `← ${it.name}`, der: `${it.name} →`, arriba: `↑ ${it.name}`, abajo: `↓ ${it.name}` }[lado];
+  // La flecha va aparte del nombre: si no cabe, se corta el nombre y la flecha se queda.
+  const nombre = `<span class="boton-nombre">${esc(it.name)}</span>`;
+  b.innerHTML = { izq: `<span>← </span>${nombre}`, der: `${nombre}<span> →</span>`, arriba: `<span>↑ </span>${nombre}`, abajo: `<span>↓ </span>${nombre}` }[lado];
   b.setAttribute('aria-label', `Llevar la vista a ${it.name}`);
   b.style.left = b.style.right = b.style.top = b.style.bottom = '';
-  const wCar = m.wCar;
-  if (lado === 'izq') { b.style.left = `${wCar + 4}px`; b.style.top = `${cab + 2}px`; }
-  else if (lado === 'der') { b.style.right = '6px'; b.style.top = `${cab + 2}px`; }
+  if (lado === 'izq' || lado === 'der') { b.dataset.cab = cab; b.dataset.car = m.wCar; ponerIrSelDeLado(b); }
   // Arriba y abajo, en la columna de los nombres de carril: ahí no tapa ninguna marca.
   else if (lado === 'arriba') { b.style.left = '4px'; b.style.top = `${cab + cabAlto + 4}px`; }
   else { b.style.left = '4px'; b.style.bottom = `${m.hLinea - cab - m.vh + 6}px`; }
-  b.classList.toggle('en-rotulos', lado === 'arriba' || lado === 'abajo');
+  if (lado === 'arriba' || lado === 'abajo') b.classList.add('en-rotulos');
   b._it = it;
 }
 /** Atenuar solo tiene sentido mientras se ve lo elegido (FIL.dimOthers). Si su marca sale entera de la vista, de lado o
@@ -993,6 +993,19 @@ function paintDimming(m) {
     }
   }
   $('#linea-filas').classList.toggle('sin-foco', othersInView && !FIL.dimOthers(s));
+}
+/** «← nombre» y «nombre →» van en la regla, en su lado. Si ahí tapan la bandera del cursor (en el teléfono casi no queda
+    regla libre), van a la columna de los nombres. Se decide otra vez cuando la bandera se mueve (pintarCursor). */
+function ponerIrSelDeLado(b = $('#linea-ir-sel')) {
+  const lado = b?.dataset.lado;
+  if (!b || b.hidden || (lado !== 'izq' && lado !== 'der')) return;
+  const cab = +b.dataset.cab;
+  b.classList.remove('en-rotulos');
+  b.style.left = lado === 'izq' ? `${+b.dataset.car + 4}px` : ''; b.style.right = lado === 'der' ? '6px' : ''; b.style.top = `${cab + 2}px`;
+  const f = $('#linea-cursor .cursor-bandera')?.getBoundingClientRect(), r = b.getBoundingClientRect();
+  if (!f || r.left >= f.right + 4 || r.right <= f.left - 4) return;
+  b.classList.add('en-rotulos');
+  b.style.left = '4px'; b.style.right = ''; b.style.top = `${cab + cabAlto + 4}px`;
 }
 function irASel(b) {
   const it = b._it;
@@ -1542,7 +1555,8 @@ function pintarCursor() {
   const fino = span() < 4;
   // «Juan, el apóstol en Patmos» se lee mal: la aclaración va entre paréntesis.
   const nombre = (BE.PERS[quien]?.nombre || 'Pablo').replace(/^([^,]+), (.+)$/, '$1 ($2)');
-  const lugar = w ? `${nombre} ${w.parada ? 'en' : 'hacia'} ${(w.parada ? w.en : w.sig).lugar.nombre}` : '';
+  // Con algo sin fecha elegido (E.sinFecha), la bandera dice solo la fecha: el lugar sería de otro suceso.
+  const lugar = w && !E.sinFecha ? `${nombre} ${w.parada ? 'en' : 'hacia'} ${(w.parada ? w.en : w.sig).lugar.nombre}` : '';
   const aprox = w?.estimada || !fino || span() < 4;   // una fecha de mes o de día sale de un calendario aproximado
   const fs = fsAxis();
   const baseBandera = `${aprox ? 'c. ' : ''}${textoCursor(E.t, fino, estrecha())}`;
@@ -1593,6 +1607,7 @@ function pintarCursor() {
     if (el.textContent !== txt) { el.textContent = txt; el.title = e ? `Según su nacimiento: ${e.nacimiento}` : ''; }
   });
   cursorMinimapa();
+  ponerIrSelDeLado();
 }
 
 // ---------------------------------------------------------------------------
@@ -2271,7 +2286,8 @@ function iniciarLinea() {
   $('#linea-ir-sel').addEventListener('click', (e) => irASel(e.currentTarget));
   const masAbajo = document.createElement('button');
   masAbajo.type = 'button'; masAbajo.id = 'linea-mas-abajo'; masAbajo.className = 'linea-mas-abajo'; masAbajo.hidden = true;
-  masAbajo.textContent = `${tr('Más carriles')} ↓`;
+  // En la columna estrecha del teléfono no cabe «Más carriles» y se perdía la flecha: allí dice «Más».
+  masAbajo.innerHTML = `<span class="boton-nombre nombre-largo">${esc(tr('Más carriles'))}</span><span class="boton-nombre nombre-corto">${esc(tr('Más'))}</span><span aria-hidden="true">↓</span>`;
   masAbajo.setAttribute('aria-label', tr('Ver más carriles abajo'));
   $('#linea').appendChild(masAbajo);
   masAbajo.addEventListener('click', () => {

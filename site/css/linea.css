@@ -173,7 +173,8 @@
 .carril-rotulo { background: var(--surface-2); border-right: 1px solid var(--line); min-width: 0; }
 /* El nombre del carril se queda a la vista mientras se baja por un carril alto. */
 .carril-rotulo .be-lane-label { position: sticky; top: 27px; height: auto; min-height: 26px; }
-.carril--meses .carril-rotulo .be-lane-label { position: relative; top: 0; height: 30px; }
+/* Cada fila de meses mide 30 px también con el dedo: con el alto mínimo de los demás rótulos, «Fiestas» caía sobre «Eras». */
+:root .linea .carril--meses .carril-rotulo .be-lane-label { position: relative; top: 0; height: 30px; min-height: 0; }
 /* Con «Letra grande», dos líneas miden 30 px: el rótulo crece hasta ellas. Cabe siempre en su carril, que con esa letra
    mide al menos 32 px (una fila de 27 más el margen). Con el dedo el rótulo ya mide 44. */
 .carril-pista { position: relative; min-width: 0; overflow: hidden; touch-action: pan-y; cursor: grab; }
@@ -183,12 +184,15 @@
 .linea-vacios { margin: 0; padding: 6px 12px 8px calc(var(--carril-w) + 12px); font-size: var(--fs-xs); color: var(--ink-3); }
 .linea-vacios[hidden] { display: none; }
 /* La marca elegida que no se ve: un botón la trae sin cambiar la escala ni el cursor. */
-.linea-ir-sel { position: absolute; z-index: 8; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--ink); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-xs) var(--font-sans); padding-block: 2px; padding-inline: 10px; cursor: pointer; box-shadow: var(--shadow-1); }
+.linea-ir-sel { position: absolute; z-index: 8; display: inline-flex; max-width: 45%; overflow: hidden; border: 1px solid var(--ink); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-xs) var(--font-sans); padding-block: 2px; padding-inline: 10px; cursor: pointer; box-shadow: var(--shadow-1); }
 .linea-ir-sel[hidden] { display: none; }
+/* La flecha se ve siempre: si no cabe todo, se corta el nombre. */
+.linea-ir-sel > span, .linea-mas-abajo > span { flex: none; white-space: pre; }
+.linea-ir-sel > .boton-nombre, .linea-mas-abajo > .boton-nombre { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .linea-ir-sel.en-rotulos { max-width: calc(var(--carril-w) - 8px); }
 /* Aviso de más carriles: siempre dentro de la columna izquierda de nombres, nunca sobre las marcas ni sus textos. */
 .linea[data-mas-abajo="1"]::after { content: ""; position: absolute; left: var(--carril-w); right: 0; bottom: 0; height: 14px; pointer-events: none; z-index: 4; background: linear-gradient(to bottom, transparent, var(--surface)); }
-.linea-mas-abajo { position: absolute; left: 4px; bottom: 4px; max-width: calc(var(--carril-w) - 8px); z-index: 8; display: inline-flex; align-items: center; gap: 3px; padding-block: 2px; padding-inline: 8px; border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-2xs)/1.2 var(--font-sans); box-shadow: var(--shadow-1); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.linea-mas-abajo { position: absolute; left: 4px; bottom: 4px; max-width: calc(var(--carril-w) - 8px); z-index: 8; display: inline-flex; align-items: center; gap: 3px; padding-block: 2px; padding-inline: 8px; border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-2xs)/1.2 var(--font-sans); box-shadow: var(--shadow-1); cursor: pointer; overflow: hidden; }
 .linea-mas-abajo[hidden] { display: none; }
 .linea-mas-abajo:hover { background: var(--paper-2); border-color: var(--ink-3); }
 :root.be-letra-grande .linea-pista { height: 34px; }
@@ -389,6 +393,8 @@
   .carril-ayuda { display: inline-grid; }
   .carril-rotulo .nombre-largo { display: none; }
   .carril-rotulo .nombre-corto { display: inline; }
+  .linea-mas-abajo .nombre-largo { display: none; }
+  .linea-mas-abajo .nombre-corto { display: block; }
   #fecha:has(.fecha-otra:not([hidden])) { flex-direction: column; align-items: flex-start; gap: 0; padding-top: 2px; padding-bottom: 2px; }
   #fecha:has(.fecha-otra:not([hidden])) .be-date__value { font-size: 15px; }
   .fecha-otra { font-size: 10.5px; line-height: 1.1; }
