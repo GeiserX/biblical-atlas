@@ -79,7 +79,7 @@ export const seconds = {
   'tour-dates': 1,
   'tour-focus': 427,
   'visit-history': 1,
-  'week': 60,
+  'week': 85,
   'week-rules': 1,
 };
 
