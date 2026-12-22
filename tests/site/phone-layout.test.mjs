@@ -498,11 +498,13 @@ test('360 px: the button to a mark out of view leaves the date readable, and bot
         const el = document.getElementById(id), arrow = [...el.children].find((x) => /[←→↑↓]/.test(x.textContent));
         return { shown: el.checkVisibility(), text: el.textContent, box: box(el), arrow: arrow && box(arrow) };
       };
-      return { flag: box(document.querySelector('#linea-cursor .cursor-bandera')), jump: button('linea-ir-sel'), more: button('linea-mas-abajo') };
+      const names = [...document.querySelectorAll('#linea-filas .carril:not([hidden]) .be-lane-label > :is(.carril-nombre, span:not(.edad))')].filter((x) => x.checkVisibility()).map((x) => ({ text: x.textContent.trim(), ...box(x) }));
+      return { names, flag: box(document.querySelector('#linea-cursor .cursor-bandera')), jump: button('linea-ir-sel'), more: button('linea-mas-abajo') };
     });
     assert.ok(m.jump.shown, at('the jump button is not there: this test proves nothing'));
     const { box: j } = m.jump, f = m.flag;
     assert.ok(j.right <= f.left || j.left >= f.right || j.bottom <= f.top || j.top >= f.bottom, at(`«${m.jump.text}» covers the date`));
+    for (const n of m.names) assert.ok(j.right <= n.left || j.left >= n.right || j.bottom <= n.top + 1 || j.top >= n.bottom - 1, at(`«${m.jump.text}» covers the lane name «${n.text}»`));
     for (const [name, b] of [['jump', m.jump], ['more lanes', m.more]]) {
       assert.ok(b.shown, at(`the ${name} button is not there: this test proves nothing`));
       assert.ok(b.arrow && b.arrow.left >= b.box.left && b.arrow.right <= b.box.right, at(`«${b.text}» lost its arrow`));
@@ -533,4 +535,52 @@ test('an undated card: the flag of the timeline gives the date and names no plac
   assert.doesNotMatch(undated.text, /Pablo|·/, 'the flag names a place that has nothing to do with the card');
   assert.match(undated.text, /50 e\.c\./);
   assert.match((await select('persona:pablo')).text, / · Pablo (en|hacia) /, 'the flag did not name the place again');
+});
+
+test('the top bar with a long date and a selection: nothing leaves it at any width, the search stays usable, and it gives way in order', async () => {
+  const widths = [1920, 1600, 1440, 1366, 1280, 1024, 901, 844, 768, 760, 430, 360];
+  const check = async ([touch, large]) => {
+    const page = await openApp({ width: widths[0], height: 800 }, 'sel=recorrido:la-ultima-semana&paso=12', { touch, extraClass: large ? ['be-letra-grande'] : [] });
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(ok)))));
+      const at = (what) => `${width} px, ${touch ? 'touch' : 'mouse'}, ${large ? 'large' : 'normal'} text: ${what}`;
+      const m = await page.evaluate(() => {
+        const bar = document.querySelector('.be-topbar'), shown = (q) => bar.querySelector(q).checkVisibility();
+        const flow = [...bar.children].filter((x) => x.checkVisibility() && getComputedStyle(x).position !== 'absolute' && !x.matches('.be-spacer'));
+        return {
+          parts: flow.map((x) => { const r = x.getBoundingClientRect(); return { q: x.id || x.className, left: r.left, right: r.right }; }),
+          search: document.getElementById('buscador').offsetWidth, chip: document.getElementById('filtro').offsetWidth,
+          modes: parseFloat(getComputedStyle(bar.querySelector('.modos .be-seg__opt')).fontSize) > 0, other: shown('.fecha-ir__texto'), months: shown('#fecha-otra'),
+        };
+      });
+      for (let i = 1; i < m.parts.length; i++) assert.ok(m.parts[i].left >= m.parts[i - 1].right - 1, at(`${m.parts[i].q} falls on ${m.parts[i - 1].q}`));
+      assert.ok(m.parts.at(-1).right <= width, at(`the bar leaves the screen by ${Math.round(m.parts.at(-1).right - width)} px`));
+      assert.ok(m.search >= (width > 760 ? 140 : 44), at(`the search box is ${m.search} px wide`));
+      if (width > 760) {
+        assert.ok(m.chip >= 84, at(`the selection is ${m.chip} px wide`));
+        assert.ok((!m.modes || m.other) && (!m.other || m.months), at(`it gave way out of order: ${JSON.stringify(m)}`));
+      } else {
+        await page.locator('#q').focus();
+        assert.ok(await page.evaluate(() => document.getElementById('buscador').offsetWidth) >= width - 24, at('the search does not open over the whole bar'));
+        await page.locator('#q').blur();
+      }
+    }
+    await page.context().close();
+  };
+  await Promise.all([[false, false], [false, true], [true, false], [true, true]].map(check));
+});
+
+test('in a guided tour «12 paradas» reads whole', async () => {
+  for (const [width, height] of [[1440, 900], [1280, 800]]) {
+    const page = await openApp({ width, height }, 'sel=recorrido:la-ultima-semana&paso=3');
+    await page.waitForFunction(() => window.__be?.map?.loaded(), null, { timeout: 30000 });
+    await page.waitForTimeout(800);
+    const mark = await page.evaluate(() => {
+      const el = document.querySelector('.marca-num--activa'), r = el.getBoundingClientRect(), y = r.top + r.height / 2;
+      return { text: el.textContent, over: [8, 24, r.width / 2, r.width - 24, r.width - 8].map((d) => document.elementFromPoint(r.left + d, y)).filter((x) => x !== el).map((x) => x.className) };
+    });
+    assert.match(mark.text, /^\d+ paradas$/);
+    assert.deepEqual(mark.over, [], `${width} x ${height}: something is drawn over «${mark.text}»`);
+  }
 });

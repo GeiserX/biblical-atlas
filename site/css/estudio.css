@@ -2,7 +2,7 @@
    presentación, reunión y letra grande. Parte de kit/tokens.css y kit/components.css. Dueño durante el reparto: app-estudio. */
 
 /* ---------- Búsqueda ---------- */
-.buscador { position: relative; flex: 0 1 470px; min-width: 0; }
+.buscador { position: relative; flex: 0 1 470px; }
 .buscador .be-search { max-width: none; cursor: text; }
 .be-search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font: 500 var(--fs-md)/1 var(--font-sans); color: var(--ink); padding: 0; }
 .be-search input::placeholder { color: var(--ink-3); }
@@ -730,9 +730,9 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 @media (max-width: 760px) {
   #q-kbd, .filtro { display: none !important; }
   .buscador { flex: 1; }
-  .resultados { position: fixed; top: calc(var(--topbar-h) - 6px); left: 12px; right: 12px; width: auto; }
   /* La letra del dedo es mayor y «hijo de…» se cortaba antes de decir de quién: esa línea puede ocupar dos. */
   .res-texto .be-row__meta, .portada-op__meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+  .resultados { position: fixed; top: calc(var(--topbar-h) - 6px); left: 12px; right: 12px; width: auto; }
   .be-search input { font-size: 15px; }
   #estudio-boton { padding: 0 4px; width: 30px; }
   .estudio-texto { display: none; }

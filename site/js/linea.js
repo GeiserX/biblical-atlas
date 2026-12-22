@@ -994,6 +994,24 @@ function paintDimming(m) {
   }
   $('#linea-filas').classList.toggle('sin-foco', othersInView && !FIL.dimOthers(s));
 }
+/** La barra superior cede sitio a la búsqueda en el orden de data-cede (base.css) hasta que todo cabe. Se mide solo cuando
+    cambia algo de lo que ocupa. Mientras se reproduce solo cede más: si no, «9 de nisán» y «10 de nisán» harían
+    aparecer y desaparecer los nombres. */
+let claveBarraAlta = '';
+function ajustarBarraAlta() {
+  const barra = $('.be-topbar'), chip = $('#filtro'), caja = $('#buscador');
+  const clave = [anchoVentana, document.documentElement.className, chip.hidden ? '' : chip.textContent, $('#fecha').textContent.length, E.play].join('|');
+  if (clave === claveBarraAlta) return;
+  claveBarraAlta = clave;
+  const cabe = (n) => {
+    const fin = barra.getBoundingClientRect().right;
+    if ([...barra.children].some((x) => x.getBoundingClientRect().right > fin)) return false;
+    if (caja.checkVisibility() && caja.offsetWidth < (n < 3 ? 215 : 140)) return false;
+    return n < 3 || !chip.checkVisibility() || chip.offsetWidth >= 100;
+  };
+  let n = E.play ? +barra.dataset.cede || 0 : 0;
+  for (barra.dataset.cede = n; !estrecha() && n < 4 && !cabe(n);) barra.dataset.cede = ++n;
+}
 /** «← nombre» y «nombre →» van en la regla, en su lado. Si ahí tapan la bandera del cursor (en el teléfono casi no queda
     regla libre), van a la columna de los nombres. Se decide otra vez cuando la bandera se mueve (pintarCursor). */
 function ponerIrSelDeLado(b = $('#linea-ir-sel')) {
@@ -2355,10 +2373,11 @@ function iniciarLinea() {
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   // Con la letra ya cargada, los anchos cambian: la barra se vuelve a ajustar y los nombres se vuelven a medir.
   document.fonts?.ready.then(() => {
-    claveBarra = ''; ajustarBarra();
+    claveBarra = claveBarraAlta = ''; ajustarBarra();
     if (E.sel?.tipo === 'persona') carrilPorVer = E.sel.id;
     sucio.linea = true; programar();
   });
+  BE.pintores.push(ajustarBarraAlta);
   BE.pintores.push(() => vigilarReproduccion());
 }
 
