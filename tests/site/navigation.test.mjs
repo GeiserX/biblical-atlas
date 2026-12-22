@@ -279,6 +279,26 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.deepEqual(await section('#vista-lectura'), card);
     assert.equal(await section('#panel-cuerpo'), undefined, 'the same list twice on the screen');
   }));
+  test('what has dates keeps them when the cursor is already inside them: only what has none is E.sinFecha', () => on(DESKTOP, START, async (page) => {
+    for (const hash of ['t=33.3897&v=40&sel=lugar:jerusalen', 't=-1075.9900&v=40&sel=periodo:david', 't=51.5000&v=40&sel=lugar:corinto']) {
+      await page.evaluate((h) => { location.hash = h; }, hash);
+      await page.waitForFunction((h) => window.BE.selTexto(window.BE.E.sel) === new URLSearchParams(h).get('sel'), hash);
+      await frames(page);
+      assert.equal((await view(page)).noDate, false, hash);
+    }
+    // Every period with a beginning, chosen from inside it, and one place in ten: only a place without one dated fact has none.
+    const r = await page.evaluate(() => {
+      const { BE } = window, out = { inside: 0, wrong: [], none: 0 };
+      const pick = (tipo, id, t) => { BE.setT(t); BE.seleccionar({ tipo, id }, { mover: false, encuadrar: false }); return BE.E.sinFecha; };
+      for (const p of BE.D.periodos) { const a = BE.inicioPeriodo(p); if (a != null) { out.inside++; if (pick('periodo', p.id, a + 0.02)) out.wrong.push(p.id); } }
+      for (const e of BE.D.eventos.filter((_, i) => i % 10 === 0)) { const w = BE.ventanaEvento(e), l = (e.lugares || []).find((x) => BE.L[x]); if (w && l && pick('lugar', l, BE.momentoEvento(e))) out.wrong.push(`${l} at ${e.id}`); }
+      Object.keys(BE.L).filter((_, i) => i % 10 === 0).forEach((id) => { if (pick('lugar', id, 30)) out.none++; });
+      return out;
+    });
+    assert.ok(r.inside > 50, `${r.inside} periods`);
+    assert.deepEqual(r.wrong, []);
+    assert.ok(r.none > 30, `${r.none} places without a date: a place without one must still say so`);
+  }));
   test('Hebrew dates and years land where they say, and what does not exist is not offered', () => on(DESKTOP, START, async (page) => {
     await type(page, '30 iyar 33');
     const first = (await titles(page))[0];
