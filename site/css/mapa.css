@@ -89,6 +89,15 @@
 .mientras-titulo { display: block; border: 0; background: none; padding: 0; margin: 4px 0; text-align: left; cursor: pointer; font: 600 var(--fs-xl)/1.2 var(--font-serif); color: var(--ink); }
 .mientras p { margin: 0 0 8px; font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .mientras-titulo { font-size: var(--fs-lg) !important; }
+/* La cabecera de la tarjeta: de quién es el suceso y la flecha que la pliega en su título. */
+.mientras-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mientras-cab .be-card__eyebrow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mientras-plegar { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: -6px -8px -6px 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-3); cursor: pointer; }
+.mientras-plegar:hover { background: var(--paper-2); }
+.mientras-plegar .leyenda-chevron { transform: rotate(180deg); }
+.mientras--plegada { width: 230px; padding: 8px 14px; }
+.mientras--plegada .mientras-plegar .leyenda-chevron { transform: none; }
+.mientras--plegada .mientras-titulo { width: 100%; margin: 0; font-size: var(--fs-md) !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Toda la tarjeta elige su suceso, como un clic en la línea, no solo el título; los pasajes siguen siendo enlaces. */
 .mientras-titulo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .mientras .fila-chips { position: relative; z-index: 1; }

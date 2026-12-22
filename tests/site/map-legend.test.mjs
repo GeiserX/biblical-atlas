@@ -147,3 +147,82 @@ test('phone: «Leyenda» opens it unfolded, both arrows close it, each 44 px tal
   assert.deepEqual(page.pageErrors, []);
   await context.close();
 });
+
+/** The «Mientras tanto» card: shown, folded, its button and the text it shows. */
+const card = (page) => page.evaluate(() => {
+  const el = document.querySelector('#mientras'), b = el.querySelector('.mientras-plegar');
+  return { shown: el.checkVisibility(), expanded: b?.getAttribute('aria-expanded') ?? null, height: Math.round(el.getBoundingClientRect().height),
+    title: el.querySelector('.mientras-titulo')?.checkVisibility() ?? false, summary: !!el.querySelector('p')?.checkVisibility(), focus: document.activeElement === b };
+});
+
+/** Moves the cursor to the first date from `desde` on with a card, and gives it back. */
+const cardDate = (page, desde) => page.evaluate(async (desde) => {
+  for (let t = desde; t < 70; t += 0.25) {
+    window.__be.setT(t);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (!document.querySelector('#mientras').hidden) return t;
+  }
+  return null;
+}, desde);
+
+test('1440: «Mientras tanto» folds to its title and the tab remembers; with a tour open it starts folded', async () => {
+  const context = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await open(context, 't=50.3000');
+  const t = await cardDate(page, 29.1);
+  assert.ok(t, 'a date with a card');
+  const a = await card(page);
+  assert.deepEqual([a.shown, a.expanded, a.summary], [true, 'true', true]);
+  // A tour opens: nobody has chosen yet, so the card folds by itself, and unfolds when the tour closes.
+  await page.evaluate((h) => { location.hash = h; }, `t=${t}&sel=recorrido:cartas-y-ciudades`);
+  await page.waitForFunction(() => !document.querySelector('#vista-recorrido').hidden);
+  await page.waitForTimeout(500);
+  const tour = await card(page);
+  if (tour.shown) assert.deepEqual([tour.expanded, tour.summary, tour.title], ['false', false, true]);
+  await page.evaluate((h) => { location.hash = h; }, `t=${t}`);
+  await page.waitForFunction(() => document.querySelector('#vista-recorrido').hidden && document.querySelector('#mientras .mientras-plegar')?.getAttribute('aria-expanded') === 'true');
+  // Folded by hand, with the keyboard.
+  await page.focus('#mientras .mientras-plegar');
+  await page.keyboard.press('Enter');
+  const b = await card(page);
+  assert.deepEqual([b.shown, b.expanded, b.summary, b.title, b.focus], [true, 'false', false, true, true]);
+  assert.ok(b.height <= 64 && b.height < a.height / 2, `folded, ${b.height} px of ${a.height}`);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__be?.map?.loaded?.() && document.querySelector('#mientras .mientras-plegar'), null, { timeout: 60000 });
+  assert.equal((await card(page)).expanded, 'false', 'remembered after a reload');
+  assert.deepEqual(page.pageErrors, []);
+  await context.close();
+});
+
+test('«Mientras tanto» offers no event of over five years, and goes when the selection has no date', async () => {
+  const context = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await open(context, 't=50.3000&v=400');
+  // Every 25 years from Abraham to John, with four centuries in view: the span no longer lets a long event in.
+  const long = await page.evaluate(async () => {
+    const { BE, setT } = window.__be, out = [];
+    let seen = 0;
+    for (let t = -2000.5; t < 100; t += 25) {
+      setT(t);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const el = document.querySelector('#mientras');
+      if (el.hidden) continue;
+      seen++;
+      const id = el.querySelector('.mientras-titulo').dataset.sel.slice('evento:'.length), e = BE.D.eventos.find((x) => x.id === id);
+      for (const v of [BE.ventanaEvento(e), BE.tramo(e.fecha)]) if (v && v[1] - v[0] > 5.001) out.push(`${id}: ${v[1] - v[0]} years at ${t}`);
+    }
+    return { out, seen };
+  });
+  assert.deepEqual(long.out, []);
+  assert.ok(long.seen > 3, `only ${long.seen} dates had a card`);
+  const undated = await page.evaluate(async (t) => {
+    const { BE, setT } = window.__be, paint = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    setT(t); await paint();
+    const before = document.querySelector('#mientras').hidden;
+    BE.E.sinFecha = true; setT(t + 0.001); await paint();
+    const after = [document.querySelector('#mientras').hidden, document.querySelector('#tira-suceso').hidden];
+    BE.E.sinFecha = false;
+    return { before, after };
+  }, await cardDate(page, 29.1));
+  assert.deepEqual(undated, { before: false, after: [true, true] });
+  assert.deepEqual(page.pageErrors, []);
+  await context.close();
+});
