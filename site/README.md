@@ -228,6 +228,7 @@ El carril «Viajes de Pablo» enseña solo los viajes de Pablo: un tramo por via
 | `js/buscar.js` | Búsqueda, preguntas de forma fija, años y atrás y adelante (`BE.historia`) |
 | `js/grafo.js` | Grafo de personas y conexión entre dos |
 | `js/lectura.js` | Modo lectura de cualquier capítulo con datos. Un libro o un capítulo elegidos en la búsqueda lo abren (`BE.lectura.leerSel`, salvo con el grafo o la conexión abiertos): el libro en el capítulo de la última lectura si era de ese libro, si no en el 1, y sigue elegido con su ficha y su fecha ([`buscar-lectura.test.mjs`](../tests/site/buscar-lectura.test.mjs)) |
+| `js/week.js`, `css/week.css` | «La lectura de la semana»: su fila en la portada, sus filas en el menú Estudio, la barra de la semana, «En esos mismos años» y la hoja para imprimir del modo lectura. Lee `weekly_reading` de los datos y abre los capítulos con `BE.lectura.abrirTramo`. Las reglas puras van en `BE.week.rules` ([`week-rules.test.mjs`](../tests/site/week-rules.test.mjs), [`week.test.mjs`](../tests/site/week.test.mjs)) |
 | `js/recorridos.js` | Recorridos guiados, preguntas de repaso, hoja de impresión, modo presentación, modo reunión y letra grande |
 | `js/maplibre-load.js`, `js/maplibre-init.js` | La carga de MapLibre desde `vendor/maplibre-gl/`: el módulo por http y https, y su copia como script clásico desde `file://` ([`scripts/bundle-maplibre.mjs`](../scripts/bundle-maplibre.mjs)) |
 | `js/pref-init.js` | Antes del primer pintado: modo reunión, letra grande y si se abre en la portada |
