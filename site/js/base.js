@@ -208,8 +208,8 @@ function seleccionar(sel, { mover = true, encuadrar = true } = {}) {
   E.sinFecha = !!sel && t == null && !tieneFecha(sel);
   pintarPanel(true);
   if (sel && encuadrar) BE.mapa.encuadrar([...E.resaltado.lugares]);   // después de la ficha: en móvil su alto cuenta
-  BE.pintarLineaFija();
-  sucio.mapa = true; sucio.etiquetas = true;
+  // The cursor and the selection can both dirty the lanes in the same turn.
+  sucio.linea = sucio.mapa = sucio.etiquetas = true;
   programar();
   guardarHash();
 }

@@ -344,3 +344,48 @@ test('a place with no date says «sin fecha en los datos» and leaves the date a
   assert.equal(r.t, -600);
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('one timeline paint per selection frame and late videos preserve the open card', async () => {
+  const page = await openCard('nabucodonosor-ii', PHONE);
+  // A fresh navigation starts a new video request. Hold it until the reader has scrolled.
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route('**/videos-personas.json', async route => {
+    await gate;
+    await route.fulfill({ json: { pedro: [{ titulo: 'Pedro', url: 'https://example.org/' }] } });
+  });
+  await page.goto(base + '#t=-600&v=40');
+  await page.waitForFunction(() => window.__be && BE.chunks.loaded.length);
+  await frames(page);
+  const paints = await page.evaluate(async () => {
+    let count = 0;
+    const paint = BE.pintarLineaFija;
+    BE.pintarLineaFija = Object.assign(function () {
+      count++;
+      paint();
+      BE.pintarLineaFija.claveV = paint.claveV;
+    }, paint);
+    BE.seleccionar({ tipo: 'persona', id: 'pedro' });
+    await new Promise(requestAnimationFrame);
+    return count;
+  });
+  await page.waitForSelector('#panel-cuerpo [data-grafo="pedro"]');
+  await frames(page);
+  const scroll = await page.evaluate(() => {
+    const body = document.querySelector('#panel-cuerpo');
+    window.cardHeading = body.querySelector('h2');
+    body.querySelector('[data-grafo="pedro"]').focus({ preventScroll: true });
+    body.scrollTop = 60;
+    return body.scrollTop;
+  });
+  release();
+  await page.waitForSelector('#panel-cuerpo .videos', { state: 'attached' });
+  const after = await page.evaluate(() => ({
+    heading: window.cardHeading === document.querySelector('#panel-cuerpo h2'),
+    focus: document.activeElement.dataset.grafo,
+    scroll: document.querySelector('#panel-cuerpo').scrollTop,
+  }));
+  assert.ok(scroll > 0);
+  assert.deepEqual({ paints, ...after }, { paints: 1, heading: true, focus: 'pedro', scroll });
+  assert.deepEqual(page.pageErrors, []);
+});

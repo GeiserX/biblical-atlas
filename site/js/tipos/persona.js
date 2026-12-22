@@ -299,7 +299,8 @@ function cargarVideosPersonas() {
   const ruta = d && /^_local\/[\w./-]+\.json$/.test(d) && !d.split('/').includes('..') ? d.replace(/[^/]+$/, 'videos-personas.json') : 'videos-personas.json';
   fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     VIDEOS_PERSONAS = j && typeof j === 'object' ? j : null;
-    if (VIDEOS_PERSONAS && BE.E.sel?.tipo === 'persona' && VIDEOS_PERSONAS[BE.E.sel.id]) BE.pintarPanel(true);
+    const slot = document.querySelector('#panel-cuerpo [data-person-videos]');
+    if (slot) slot.outerHTML = BE.videosHtml(slot.dataset.personVideos, VIDEOS_PERSONAS || {}, true);
   }).catch(() => { VIDEOS_PERSONAS = null; });
 }
 
@@ -389,7 +390,7 @@ function fichaPersona(id) {
       <ul class="no-afirmamos">${p.no_afirmamos.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="be-muted">Ni la Biblia ni las fuentes enlazadas lo dicen; por eso no sale en el mapa ni en la línea.</p></div></section>` : ''}
     ${(p.no_confundir_con || []).filter((x) => BE.PERS[x]).length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">No confundir con</h3>
       <div class="be-list">${p.no_confundir_con.filter((x) => BE.PERS[x]).map((x) => BE.botonSel(`persona:${x}`, BE.PERS[x].nombre, esc(BE.PERS[x].desambiguacion || BE.PERS[x].resumen || ''))).join('')}</div></div></section>` : ''}
-    ${BE.videosHtml(id, VIDEOS_PERSONAS || {}, true)}
+    ${VIDEOS_PERSONAS || BE.ES_FILE ? BE.videosHtml(id, VIDEOS_PERSONAS || {}, true) : `<template data-person-videos="${esc(id)}"></template>`}
     ${BE.porQueHtml(p)}`;
 }
 
