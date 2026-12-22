@@ -8,6 +8,8 @@
 (() => {
 const BE = window.BE;
 const { E, sucio, programar, esc, $, clamp, tramo, fechaCorta, fmtAnio, citas, span, setT, reproducir, saltar, MESES, norm } = BE;
+const tr = (s, v) => (BE.t ? BE.t(s, v) : s);
+const fsAxis = () => parseFloat(getComputedStyle($('#pista') || document.documentElement).getPropertyValue('--fs-axis')) || 10.5;
 
 // Rango del cursor: de la creación de Adán (4026 a.e.c. = −4025) al año 100. base.js lo lee siempre a través de BE.
 BE.T_MIN = -4025; BE.T_MAX = 100;
@@ -574,14 +576,18 @@ function pintarFilas(V, med) {
     if (!desdeFranja) lastClicked = null;   // lo elegido llegó de otro sitio: ninguna marca recordada
     carrilPorVer = null;
     if (selT && !desdeFranja) {
-      const it = marcasDeSel(selT)[0];
-      // Una persona no tiene marca propia: se baja hasta su carril, que va debajo de los de gobernantes y en el móvil
-      // quedaba fuera de la vista.
-      const c = !it && E.sel?.tipo === 'persona' ? carrilesVista.find((x) => personaDeCarril(x) === E.sel.id && x.alto) : null;
-      if (it) { verFila(it); med = null; } else if (c) { verCarril(c); med = null; }
-      // Un carril recién aparecido mide su nombre en el pintado siguiente y puede crecer el de encima: hasta entonces se
-      // vuelve a bajar hasta el de la persona.
-      carrilPorVer = c && otraVez ? E.sel.id : null;
+      if (esProfetaOReyBiblico(E.sel) && verCarrilesReyes()) {
+        med = null;
+      } else {
+        const it = marcasDeSel(selT)[0];
+        // Una persona no tiene marca propia: se baja hasta su carril, que va debajo de los de gobernantes y en el móvil
+        // quedaba fuera de la vista.
+        const c = !it && E.sel?.tipo === 'persona' ? carrilesVista.find((x) => personaDeCarril(x) === E.sel.id && x.alto) : null;
+        if (it) { verFila(it); med = null; } else if (c) { verCarril(c); med = null; }
+        // Un carril recién aparecido mide su nombre en el pintado siguiente y puede crecer el de encima: hasta entonces se
+        // vuelve a bajar hasta el de la persona.
+        carrilPorVer = c && otraVez ? E.sel.id : null;
+      }
     }
     ultimaSel = selT;
   } else if (carrilPorVer) {
@@ -591,6 +597,7 @@ function pintarFilas(V, med) {
   }
   desdeFranja = false;
   pintarIrSel(med);
+  pintarMasAbajo();
 }
 
 /** El fondo, detrás de las marcas y del alto de todos los carriles. */
@@ -802,6 +809,40 @@ function verCarril(c) {
   const alto = cuerpo.clientHeight - cabAlto, m = 4, h = Math.min(c.alto, alto - 2 * m);
   if (c.top - m < cuerpo.scrollTop) cuerpo.scrollTop = Math.max(0, c.top - m);
   else if (c.top + h + m > cuerpo.scrollTop + alto) cuerpo.scrollTop = c.top + h + m - alto;
+}
+const esCarrilReyesBiblicos = (c) => c.id.startsWith('reyes-') && /(jerusalen|juda|samaria|tirza|israel)/i.test(`${c.id} ${c.nombre}`);
+function esProfetaOReyBiblico(sel) {
+  if (!sel) return false;
+  if (sel.tipo === 'periodo') return carrilesVista.some((c) => esCarrilReyesBiblicos(c) && c.ps?.some((p) => p.id === sel.id));
+  if (sel.tipo === 'persona') {
+    const p = BE.PERS[sel.id];
+    if (!p) return false;
+    if ((p.offices || []).some((o) => o.office === 'prophet' || o.office === 'king')) return true;
+    if (/\b(profet|rey|reino de (jud[aá]|israel))\b/i.test(p.resumen || '')) return true;
+  }
+  return false;
+}
+/** Cuando se elige un profeta o un rey de Judá o Israel, muestra juntos los dos carriles de reyes si ambos tienen datos. */
+function verCarrilesReyes() {
+  const reyes = carrilesVista.filter((c) => c.alto > 0 && esCarrilReyesBiblicos(c));
+  if (reyes.length < 2) return false;
+  const cuerpo = $('#linea-cuerpo');
+  const alto = cuerpo.clientHeight - cabAlto, m = 4;
+  const top = reyes[0].top, bottom = reyes.at(-1).top + reyes.at(-1).alto;
+  if (bottom - top <= alto - 2 * m) {
+    if (top - m < cuerpo.scrollTop) cuerpo.scrollTop = Math.max(0, top - m);
+    else if (bottom + m > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.max(0, bottom + m - alto);
+  } else {
+    cuerpo.scrollTop = Math.max(0, top - m);
+  }
+  return true;
+}
+/** Aviso visible abajo cuando siguen carriles debajo de la zona a la vista. */
+function pintarMasAbajo() {
+  const b = $('#linea-mas-abajo'), cuerpo = $('#linea-cuerpo');
+  if (!b || !cuerpo) return;
+  const hayMas = cuerpo.scrollHeight > cuerpo.clientHeight + 4 && cuerpo.scrollTop + cuerpo.clientHeight < cuerpo.scrollHeight - 4;
+  b.hidden = !hayMas;
 }
 
 // ---------------------------------------------------------------------------
@@ -1219,15 +1260,18 @@ function multiplos(paso, a, b) {
 function marcasEje(pxAnio) {
   const out = [];
   const [a, b] = E.vista;
+  const fs = fsAxis();
+  const ejeH = Math.max(EJE, cabAlto);
+  const ty = Math.round(Math.max(16, Math.min(ejeH - 5, ejeH / 2 + fs * 0.35)));
   // Un rótulo que pisaría al anterior («ene. 1513 a.e.c.» antes de «feb.») se queda sin texto; la marca sí se dibuja.
   let finRotulo = -Infinity;
   const mayorTick = (x, texto) => {
     const cabe = x + 5 >= finRotulo + 6;
-    if (cabe) finRotulo = x + 5 + texto.length * 5.6;
+    if (cabe) finRotulo = x + 5 + texto.length * (fs * 0.56);
     rejilla.push(x);
-    out.push(`<line x1="${x}" x2="${x}" y1="0" y2="${EJE}" class="tick-mayor"/>${cabe ? `<text x="${x + 5}" y="16" class="tick-texto">${esc(texto)}</text>` : ''}`);
+    out.push(`<line x1="${x}" x2="${x}" y1="0" y2="${ejeH}" class="tick-mayor"/>${cabe ? `<text x="${x + 5}" y="${ty}" class="tick-texto">${esc(texto)}</text>` : ''}`);
   };
-  const menorTick = (x) => out.push(`<line x1="${x}" x2="${x}" y1="${EJE - 6}" y2="${EJE}" class="tick-menor"/>`);
+  const menorTick = (x) => out.push(`<line x1="${x}" x2="${x}" y1="${ejeH - 6}" y2="${ejeH}" class="tick-menor"/>`);
   if (span() < 0.35 && BE.calendario().meses.length) {
     // Días: marca mayor el 1, 8, 15 y 22 de cada mes; menor, cada día. Los días del calendario que va primero: los
     // hebreos empiezan al ponerse el sol, los nuestros a medianoche.
@@ -1480,9 +1524,18 @@ function pintarCursor() {
   const nombre = (BE.PERS[quien]?.nombre || 'Pablo').replace(/^([^,]+), (.+)$/, '$1 ($2)');
   const lugar = w ? `${nombre} ${w.parada ? 'en' : 'hacia'} ${(w.parada ? w.en : w.sig).lugar.nombre}` : '';
   const aprox = w?.estimada || !fino || span() < 4;   // una fecha de mes o de día sale de un calendario aproximado
-  const bandera = `${aprox ? 'c. ' : ''}${textoCursor(E.t, fino, estrecha())}${lugar ? ` · ${lugar}` : ''}`;
-  const anchoB = anchoTexto(bandera, 10.5) + 14;
-  const bx = clamp(x - anchoB / 2, 0, anchoLinea - anchoB);
+  const fs = fsAxis();
+  const baseBandera = `${aprox ? 'c. ' : ''}${textoCursor(E.t, fino, estrecha())}`;
+  let bandera = `${baseBandera}${lugar ? ` · ${lugar}` : ''}`;
+  let anchoB = anchoTexto(bandera, fs) + 14;
+  if (anchoB > anchoLinea - 4 && lugar) {
+    bandera = baseBandera;
+    anchoB = Math.min(anchoLinea - 4, anchoTexto(bandera, fs) + 14);
+  }
+  const bx = clamp(x - anchoB / 2, 0, Math.max(0, anchoLinea - anchoB));
+  const altoB = Math.max(20, Math.min(cabAlto - 2, Math.ceil(fs * 1.55)));
+  const by = Math.max(1, Math.round((cabAlto - altoB) / 2));
+  const ty = Math.round(by + altoB / 2 + fs * 0.36);
   let banda = '';
   if (w?.estimada && w.banda) {
     const b0 = xDe(w.banda[0]), b1 = xDe(w.banda[1]);
@@ -1492,7 +1545,7 @@ function pintarCursor() {
   const gf = $('#fondo-cursor');
   if (gf) gf.innerHTML = `${banda}<line x1="${x}" x2="${x}" y1="0" y2="${Math.max(1, altoFilas)}" class="cursor-linea"/>`;
   g.innerHTML = `<line x1="${x}" x2="${x}" y1="0" y2="${cabAlto}" class="cursor-linea"/>
-    <rect x="${bx}" y="3" width="${anchoB}" height="20" rx="5" class="cursor-bandera"/><text x="${bx + anchoB / 2}" y="17" text-anchor="middle" class="cursor-texto${tonos('var(--gold)').texto}">${esc(bandera)}</text>`;
+    <rect x="${bx}" y="${by}" width="${anchoB}" height="${altoB}" rx="5" class="cursor-bandera"/><text x="${bx + anchoB / 2}" y="${ty}" text-anchor="middle" class="cursor-texto${tonos('var(--gold)').texto}">${esc(bandera)}</text>`;
   const pista = $('#pista');
   pista.setAttribute('aria-valuenow', E.t.toFixed(2));
   pista.setAttribute('aria-valuetext', bandera);
@@ -2051,7 +2104,7 @@ function iniciarLinea() {
   cuerpo.addEventListener('scroll', () => {
     if (scrollPendiente) return;
     scrollPendiente = true;
-    requestAnimationFrame(() => { scrollPendiente = false; ventanaMarcas(false); pintarIrSel(); });
+    requestAnimationFrame(() => { scrollPendiente = false; ventanaMarcas(false); pintarIrSel(); pintarMasAbajo(); });
   });
 
   // La regla: pulsar o arrastrar mueve el cursor; la vista no se mueve. Con Alt (o el modo regla), mide.
@@ -2196,13 +2249,58 @@ function iniciarLinea() {
   filas.addEventListener('keydown', (e) => { if (e.key === 'Escape' && E.sel && e.target.closest('.m')) vivo('Nada elegido.'); });
   filas.addEventListener('focusin', (e) => { const b = e.target.closest('.m'); if (b) focoId = b.dataset.id; });
   $('#linea-ir-sel').addEventListener('click', (e) => irASel(e.currentTarget));
+  const masAbajo = document.createElement('button');
+  masAbajo.type = 'button'; masAbajo.id = 'linea-mas-abajo'; masAbajo.className = 'linea-mas-abajo'; masAbajo.hidden = true;
+  masAbajo.textContent = `${tr('Más carriles')} ↓`;
+  masAbajo.setAttribute('aria-label', tr('Ver más carriles abajo'));
+  $('#linea').appendChild(masAbajo);
+  masAbajo.addEventListener('click', () => {
+    const paso = Math.max(48, Math.round((cuerpo.clientHeight - cabAlto) * 0.7));
+    const suave = !document.documentElement.classList.contains('be-reunion') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    cuerpo.scrollBy({ top: paso, behavior: suave ? 'smooth' : 'auto' });
+  });
+  // En pantallas estrechas, toda la fila superior de la hoja (.sobre-hoja) permite arrastrar su altura, no solo la barra gris.
+  const sobreHoja = $('.sobre-hoja');
+  if (sobreHoja) {
+    let arr = null;
+    sobreHoja.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !estrecha()) return;
+      arr = { y: e.clientY, h: $('#panel').offsetHeight, movido: false };
+    });
+    sobreHoja.addEventListener('pointermove', (e) => {
+      if (!arr) return;
+      const dy = e.clientY - arr.y;
+      if (!arr.movido && Math.abs(dy) < 6) return;
+      if (!arr.movido) {
+        arr.movido = true;
+        document.documentElement.classList.add('marco-arrastrando');
+        try { sobreHoja.setPointerCapture(e.pointerId); } catch { /* puntero sintético */ }
+        if (E.hojaPlegada && dy < 0) $('#hoja-asa')?.click();
+      }
+      e.preventDefault();
+      const maxH = Math.max(96, innerHeight - 56 - ($('#linea').offsetHeight || 184) - 40);
+      const nh = Math.round(clamp(arr.h - dy, 96, maxH));
+      $('#app').style.setProperty('--hoja-h', `${nh}px`);
+      try { sessionStorage.setItem('biblical-atlas:marco:hoja', String(nh)); } catch { /* sin almacenamiento */ }
+      sucio.linea = sucio.etiquetas = true; programar();
+    });
+    const soltarHoja = () => {
+      if (!arr) return;
+      if (arr.movido) { sobreHoja.dataset.arrastrado = '1'; setTimeout(() => { delete sobreHoja.dataset.arrastrado; }, 0); }
+      arr = null;
+      document.documentElement.classList.remove('marco-arrastrando');
+    };
+    sobreHoja.addEventListener('pointerup', soltarHoja);
+    sobreHoja.addEventListener('pointercancel', soltarHoja);
+    sobreHoja.addEventListener('click', (e) => { if (sobreHoja.dataset.arrastrado) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  }
 
   document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => ponerEscala(+b.dataset.zoom)));
   $('#reproducir').addEventListener('click', () => reproducir(!E.play));
   $('#anterior').addEventListener('click', () => saltar(-1));
   $('#siguiente').addEventListener('click', () => saltar(1));
   new ResizeObserver(() => { sucio.linea = true; programar(); }).observe(pista);
-  new ResizeObserver(() => { ventanaMarcas(false); pintarIrSel(); }).observe(cuerpo);
+  new ResizeObserver(() => { ventanaMarcas(false); pintarIrSel(); pintarMasAbajo(); }).observe(cuerpo);
   new MutationObserver(() => { sucio.linea = sucio.cursor = true; programar(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   // Con la letra ya cargada, los anchos cambian: la barra se vuelve a ajustar y los nombres se vuelven a medir.
   document.fonts?.ready.then(() => { claveBarra = ''; ajustarBarra(); sucio.linea = true; programar(); });
