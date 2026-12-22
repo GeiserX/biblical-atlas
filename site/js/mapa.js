@@ -2017,7 +2017,7 @@ function pintarMientras(t) {
   const propio = !!m && !otroLugar && ((m.ev.personas || []).includes(quien) || (E.sel?.tipo === 'evento' && E.sel.id === m.ev.id)
     || !(quien === 'pablo' ? BE.dondeEsta(t) : BE.donde(quien, t)));
   const plegada = mientrasPlegada();
-  const clave = m ? `${m.ev.id}|${m.lugar}|${propio}|${plegada}` : '';
+  const clave = m ? `${m.ev.id}|${m.lugar}|${propio}|${plegada}|${!m.ev.resumen}` : '';   // el resumen llega con el detalle
   if (clave === pintarMientras.clave) return;
   pintarMientras.clave = clave;
   sucio.etiquetas = true;
@@ -2032,7 +2032,7 @@ function pintarMientras(t) {
   const accion = esc(plegada ? BE.t('Desplegar la tarjeta del suceso') : BE.t('Plegar la tarjeta del suceso'));
   el.innerHTML = `<div class="mientras-cab"><span class="be-card__eyebrow">${esc(tipo)}</span><button type="button" class="mientras-plegar" aria-expanded="${!plegada}" aria-label="${accion}" title="${accion}">${CHEVRON}</button></div>
     <button type="button" class="mientras-titulo" data-sel="evento:${esc(ev.id)}">${esc(ev.titulo)}</button>
-    ${plegada ? '' : `<p>${esc(ev.resumen)}</p>
+    ${plegada ? '' : `${ev.resumen ? `<p>${esc(ev.resumen)}</p>` : ''}
     <div class="fila-chips">${BE.chipsCitas((ev.pasajes || []).join('; '))}<span class="be-chrono be-chrono--tnm">${esc(ev.fecha?.texto || fechaCorta(ev.fecha))}</span></div>`}`;
 }
 
@@ -2423,7 +2423,9 @@ function volverAlInicio() { map?.fitBounds(ENCUADRE_INICIAL, { duration: 600 });
 /** Lo que une a una persona con sus lugares (cargos, relaciones) y quién estuvo en cada suceso llegan con el detalle: lo que se
     eligió antes se calcula otra vez, aquí y en la línea. Si la descarga falla, espera a la siguiente. */
 function alLlegarDetalle() {
-  if (!BE.chunks.whenReady(alLlegarDetalle) || !E.sel) return;
+  if (!BE.chunks.whenReady(alLlegarDetalle)) return;
+  if (mapaListo) pintarMientras(E.t);
+  if (!E.sel) return;
   E.resaltado = BE.implicados(E.sel);
   BE.pintarLineaFija();
   sucio.mapa = sucio.etiquetas = true; programar();
