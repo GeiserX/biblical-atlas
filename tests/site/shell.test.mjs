@@ -78,7 +78,7 @@ before(async () => {
   server = await serve(SITE);
   base = `http://127.0.0.1:${server.address().port}/`;
   const chromium = loadChromium();
-  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'];
+  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];   // no --allow-file-access-from-files: a reader's browser does not have it
   try { browser = await chromium.launch({ headless: true, args }); }
   catch { browser = await chromium.launch({ headless: true, args, channel: 'chrome' }); }
 });
@@ -292,8 +292,15 @@ test('MapLibre 6.11.2 is self-hosted with verified hashes, no unpkg, and file://
   await page.goto(`${pathToFileURL(path.join(SITE, 'index.html')).href}#sel=persona:pablo&t=50.3000`);
   await started(page);
   await page.waitForFunction(() => window.__be?.map && document.querySelector('#mapa-gl canvas'), null, { timeout: 30000 });
-  assert.equal(await page.locator('#mapa-gl canvas').count() > 0, true, 'file:// did not render map canvas');
+  await page.waitForFunction(() => window.__be.map.loaded(), null, { timeout: 30000 });   // needs its worker
   assert.deepEqual(page.errors, [], `file:// console errors: ${page.errors.join('\n')}`);
+  for (const f of ['acerca.html', 'calendario.html']) {
+    const other = await newPage(ctx);
+    await other.goto(pathToFileURL(path.join(SITE, f)).href);
+    await other.locator('main h1').waitFor();
+    if (f === 'calendario.html') await other.locator('#los-meses').waitFor();
+    assert.deepEqual(other.errors, [], `${f} from file://: ${other.errors.join('\n')}`);
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -438,6 +445,12 @@ test('independence notice, referral/ShinyProxy removal, robots.txt, sitemap.xml,
   const fechaTag = indexHtml.match(/<div[^>]+id="fecha"[^>]*>/)?.[0] || '';
   assert.ok(fechaTag, '#fecha not found');
   assert.doesNotMatch(fechaTag, /aria-live/, '#fecha must not have aria-live');
+});
+
+test('404.html works at any depth: every address in it is absolute', () => {
+  const html = fs.readFileSync(path.join(SITE, '404.html'), 'utf8');
+  const relative = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]).filter((u) => !/^(\/|https:)/.test(u));
+  assert.deepEqual(relative, []);
 });
 
 // ---------------------------------------------------------------------------
