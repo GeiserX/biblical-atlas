@@ -829,6 +829,22 @@ const eventoEstimado = (e) => !!(e.fecha?.aprox || e.fecha?.tipo === 'narrativa'
 // Cualquier persona
 // ---------------------------------------------------------------------------
 const RELACIONES_LUGAR = new Set(['vivio_en', 'nacio_en', 'murio_en']);
+// Keep source order for first birth/death and equal dates. A mention need not imply presence.
+let personEvents;
+function eventsForPerson(id) {
+  if (!personEvents || personEvents.data !== BE.D) {
+    const byPerson = new Map();
+    for (const event of BE.D.eventos || []) {
+      for (const person of new Set(event.personas)) {
+        if (!byPerson.has(person)) byPerson.set(person, []);
+        byPerson.get(person).push(event);
+      }
+    }
+    personEvents = { data: BE.D, byPerson };
+  }
+  return personEvents.byPerson.get(id) || [];
+}
+
 const cacheEst = new Map();
 /** Estancias de una persona, ordenadas: { key, sel, lugar, a, b, narrativa, titulo, referencia, origen }.
     Pablo: sus paradas. Los demás: sus viajes, los sucesos que la nombran con un lugar situado y sus relaciones
@@ -842,8 +858,8 @@ function estancias(persona) {
   if (BE.D.viajes.some((v) => esDe(v, persona))) {
     for (const s of itinerario(persona).P) lista.push({ ...s, origen: 'viaje' });
   }
-  for (const e of BE.D.eventos || []) {
-    if (!(e.personas || []).includes(persona) || (e.presentes && !e.presentes.includes(persona))) continue;
+  for (const e of BE.eventsForPerson(persona)) {
+    if (e.presentes && !e.presentes.includes(persona)) continue;
     const lugar = BE.L[(e.lugares || [])[0]];
     const v = ventanaEvento(e);
     if (!lugar || !v) continue;
@@ -933,7 +949,7 @@ function presentes(t) {
 /** Suceso cuyo título empieza por `re` («Nace…», «Muerte de…») y que tiene a la persona en primer lugar, con fecha que
     no sea cálculo. En un nacimiento o una muerte la primera de `personas` es quien nace o muere; las demás estaban allí
     (María y José en el nacimiento de Jesús), así que no cuentan. */
-const sucesoDe = (persona, re, idRe = null) => (BE.D.eventos || []).find((e) => (e.personas || [])[0] === persona && (re.test(e.titulo || '') || (idRe && idRe.test(e.id || ''))) && e.fecha && e.fecha.tipo !== 'derivada');
+const sucesoDe = (persona, re, idRe = null) => BE.eventsForPerson(persona).find((e) => (e.personas || [])[0] === persona && (re.test(e.titulo || '') || (idRe && idRe.test(e.id || ''))) && e.fecha && e.fecha.tipo !== 'derivada');
 /** Suceso de la muerte de la persona: su título empieza por «Muere…»/«Muerte…» o, si el título cuenta otra cosa
     («Esteban muere apedreado», «Herodes Agripa I manda matar a Santiago»), su id empieza por «muerte-de-» o «muere-».
     Hasta que los sucesos lleven su tipo, es lo que dicen los datos de quién muere. */
@@ -1000,6 +1016,6 @@ function inicioPeriodo(p) {
 
 Object.assign(BE, {
   prepararParadas: () => itinerario('pablo').P, dondeEsta, puntoLugar, viajeActual, ventanaPablo, ventanaCarta, ventanaEvento, momentoCarta, momentoEvento,
-  bloquesSinSitio: () => (repartoRelato(), [...sinSitio]), relatoEn, donde, sucesoEn, ventana, estancias, presentes, personasConEstancias, edad, tramoPotencia, tramoPeriodo, inicioPeriodo, ventanaFecha, inicioMes, diaHebreo, anioHebreo, nombreMes, eventoEstimado, calendario, DIA, MES_LUNAR,
+  bloquesSinSitio: () => (repartoRelato(), [...sinSitio]), relatoEn, donde, sucesoEn, ventana, eventsForPerson, estancias, presentes, personasConEstancias, edad, tramoPotencia, tramoPeriodo, inicioPeriodo, ventanaFecha, inicioMes, diaHebreo, anioHebreo, nombreMes, eventoEstimado, calendario, DIA, MES_LUNAR,
 });
 })();
