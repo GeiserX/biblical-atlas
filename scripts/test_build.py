@@ -126,6 +126,8 @@ class Chunks(unittest.TestCase):
     def test_core_plus_detail_is_data_json(self):
         self.assertEqual(build.check_chunks(self.salida, self.core, self.detail), [])
         union = build.merge_chunks(*self.copies())
+        # Lo que el núcleo añade a data.json: CORE_EXTRAS y, en cada persona, su primer libro.
+        self.assertTrue(any([p.pop("first_book", None) for p in union["personas"].values()]))
         self.assertEqual({k: v for k, v in union.items() if k not in build.CORE_EXTRAS}, self.salida)
 
     def test_the_core_keeps_what_the_map_reads_and_drops_the_texts(self):
