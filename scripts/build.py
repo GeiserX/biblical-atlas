@@ -948,7 +948,7 @@ def escribir_capa(capa, rutas, ruta_js):
         r.parent.mkdir(parents=True, exist_ok=True)
         r.write_text(texto, encoding="utf-8")
     js = (f"// Copia de data.{capa['idioma']}.json para abrir el sitio desde file://. La genera scripts/build.py.\n"
-          f"window.BIBLICAL_ATLAS_DATA_{capa['idioma'].upper()} = " + json.dumps(capa, ensure_ascii=False) + ";\n")
+          f"window.BIBLICAL_ATLAS_DATA_{capa['idioma'].upper()} = " + json.dumps(capa, ensure_ascii=False).replace("</", "<\\/") + ";\n")
     ruta_js.parent.mkdir(parents=True, exist_ok=True)
     ruta_js.write_text(js, encoding="utf-8")
 
@@ -960,7 +960,7 @@ def escribir_json(salida, rutas, ruta_js):
         r.write_text(texto, encoding="utf-8")
     # Desde file:// el navegador no deja leer data.json; la web carga esta copia.
     js = ("// Copia de data.json para abrir el sitio desde file://. La genera scripts/build.py.\n"
-          "window.BIBLICAL_ATLAS_DATA = " + json.dumps(salida, ensure_ascii=False) + ";\n")
+          "window.BIBLICAL_ATLAS_DATA = " + json.dumps(salida, ensure_ascii=False).replace("</", "<\\/") + ";\n")
     ruta_js.parent.mkdir(parents=True, exist_ok=True)
     ruta_js.write_text(js, encoding="utf-8")
 

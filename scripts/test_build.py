@@ -224,6 +224,14 @@ class SwManifest(unittest.TestCase):
         (self.site / "sw.js").write_text("otra", encoding="utf-8")
         self.assertNotEqual(self.manifest()["version"], second)
 
+    def test_data_js_escapes_closing_tags(self):
+        out_json = self.site / "data.json"
+        out_js = self.site / "data.js"
+        build.escribir_json({"texto": "</script><script>alert(1)</script>"}, [out_json], out_js)
+        raw = out_js.read_text(encoding="utf-8")
+        self.assertNotIn("</", raw)
+        self.assertIn("<\\/script>", raw)
+
 
 class FechaDatos(unittest.TestCase):
     """"generado" es la fecha del último commit que tocó los datos, no la de compilación: un despliegue de otro día que
