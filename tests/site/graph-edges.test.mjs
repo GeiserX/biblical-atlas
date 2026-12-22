@@ -17,24 +17,23 @@
 //
 // Run from the repository root:
 //   node --test --test-concurrency=1 tests/site/graph-*.test.mjs
-// Needs python3 with requirements.txt (the data is built into a temporary directory) and playwright-core with a
+// Needs BE_DATA_FILE or python3 with requirements.txt and playwright-core with a
 // Chromium: either importable, or PLAYWRIGHT_MODULE_DIR=<a node_modules directory that holds it>. CHROME_PATH picks
 // another Chromium binary. BE_ROOT=<a checkout> tests that checkout's site instead of this one (the control).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
+import { fixtureData } from './fixture-data.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = process.env.BE_ROOT ? path.resolve(process.env.BE_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const FIXED = ['jesus', 'pablo', 'abrahan', 'david', 'moises', 'lugar:jerusalen'];
-// Distinct edges of these selections that cite sources but no passage, on the data of 2026-09-29. Lower it when the
+// Distinct edges of these selections that cite sources but no passage, on the data of 2026-12-22. Lower it when the
 // coverage passages arrive; never raise it.
-const NO_PASSAGE_TODAY = 51;
+const NO_PASSAGE_TODAY = 36;
 
 async function loadChromium() {
   for (const name of ['playwright-core', 'playwright']) {
@@ -63,8 +62,7 @@ function serve(siteDir, dataDir) {
 
 let browser, server, base, tmp;
 before(async () => {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-graph-edges-'));
-  execFileSync('python3', [path.join(ROOT, 'scripts/build.py'), '--salida', tmp], { cwd: ROOT, stdio: 'pipe' });
+  tmp = fixtureData(ROOT);
   server = await serve(path.join(ROOT, 'site'), tmp);
   base = `http://127.0.0.1:${server.address().port}/index.html`;
   const chromium = await loadChromium();
@@ -86,7 +84,7 @@ async function openGraph(hash) {
   await page.goto(`${base}#${hash}`);
   await page.waitForFunction(() => window.BE?.D && document.querySelector('#vista-grafo:not([hidden])') && (!window.BE.chunks || window.BE.chunks.loaded.length), null, { timeout: 30000 });
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(700);
+  await page.locator('#vista-grafo svg g[data-arista]').first().waitFor({ state: 'attached' });
   return page;
 }
 
@@ -147,6 +145,8 @@ test('every edge carries a verb and a reference; «está aquí ahora» takes tho
     const r = await page.evaluate(walk, { sel, times });
     // The drawn edges, in the page: each one says its verb in its tooltip.
     const drawn = await page.evaluate(() => [...document.querySelectorAll('#vista-grafo svg g[data-arista]')].map((g) => g.querySelector('title')?.textContent || ''));
+    assert.ok(r.edges > 0, `${sel}: no edges walked`);
+    assert.ok(drawn.length > 0, `${sel}: no edge tooltips checked`);
     const noVerb = drawn.filter((x) => !x.split(' · ')[0].trim());
     t.diagnostic(`${sel}: ${times.length} dates, ${r.edges} edges, ${r.here} place-now edges, ${r.dropped} stays not drawn for want of a passage, ${r.sourcesOnly} with sources but no passage yet (${r.noPassage.length} distinct edges), ${drawn.length} drawn`);
     hereTotal += r.here;

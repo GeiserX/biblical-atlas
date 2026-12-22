@@ -26,7 +26,7 @@
 //
 // Run from the repository root, one browser at a time:
 //   node --test --test-concurrency=1 tests/site/timeline-*.test.mjs
-// Needs python3 with requirements.txt (the data is built into a temporary directory), git for the record test, and
+// Needs BE_DATA_FILE or python3 with requirements.txt, git for the record test, and
 // playwright-core with a Chromium: either importable, or PLAYWRIGHT_MODULE_DIR=<a node_modules directory that holds
 // it>. CHROME_PATH picks another Chromium binary.
 // BE_ROOT=<a checkout> tests that checkout's data and site instead of this one (the control).
@@ -38,7 +38,7 @@ import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
+import { fixtureData } from './fixture-data.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -179,8 +179,7 @@ async function open(prefix = '', hash = '', opts = DESKTOP) {
   return p;
 }
 before(async () => {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-timeline-placement-'));
-  execFileSync('python3', [path.join(ROOT, 'scripts/build.py'), '--out', tmp], { cwd: ROOT, stdio: 'pipe' });
+  tmp = fixtureData(ROOT);
   server = await serve(path.join(ROOT, 'site'), tmp);
   origin = `http://127.0.0.1:${server.address().port}`;
   const chromium = await loadChromium();

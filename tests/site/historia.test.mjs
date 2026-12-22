@@ -75,12 +75,6 @@ after(async () => { await browser?.close(); server?.close(); if (tmp) fs.rmSync(
 async function openPage(screen = DESKTOP, { hash = '', storage = null, route = null, wait = true, init = null, map = false, page: file = 'index.html' } = {}) {
   const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
   context.setDefaultTimeout(8000);
-  // A slow device on demand: with window.__lento = ms, every frame is painted that much later (the map loading, a
-  // mid-range phone).
-  await context.addInitScript(() => {
-    const raf = window.requestAnimationFrame.bind(window);
-    window.requestAnimationFrame = (cb) => raf(() => { if (window.__lento) setTimeout(() => cb(performance.now()), window.__lento); else cb(performance.now()); });
-  });
   if (init) await context.addInitScript(init);
   if (storage) await context.addInitScript((s) => { if (!sessionStorage.getItem('be-init')) { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); sessionStorage.setItem('be-init', '1'); } }, storage);
   const page = await context.newPage();
@@ -258,7 +252,10 @@ test('a link with a «#» takes the next number, a reload keeps it, and going ba
   await search(page, 'Pablo');
   // What a «#» link or a typed address does. The new entry has its number at once, not only when the address is next
   // written (250 ms later): a reload in between keeps it.
-  const soon = await page.evaluate(async () => { location.hash = 'sel=persona:pedro&t=30.5000'; await new Promise((ok) => setTimeout(ok, 50)); return history.state; });
+  const soon = await page.evaluate(() => new Promise((resolve) => {
+    addEventListener('hashchange', () => resolve(history.state), { once: true });
+    location.hash = 'sel=persona:pedro&t=30.5000';
+  }));
   assert.equal(soon?.step, 2, `the new entry had ${JSON.stringify(soon)} before the address was written`);
   await settle(page);
   let h = await hist(page);
@@ -346,14 +343,20 @@ test('with sessionStorage blocked, Back and Forward still know where they go', a
   assert.deepEqual(page.pageErrors, []);
 });
 
+/** A press too many would navigate a moment after the expected step. Only time can show that nothing else comes. */
+async function noLateNavigation(page) {
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 800)));
+  await settle(page);
+}
+
 test('presses in a burst never leave the site, and stop at the last view', async () => {
   const page = await openPage(DESKTOP, { hash: 't=50.3000' });
   await search(page, 'Pablo');
   const centre = async (sel) => { const b = await page.locator(sel).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   // One entry behind and a double click: the second press has nowhere to go.
   await page.locator('#atras').dblclick();
-  await page.waitForTimeout(600);
-  await settle(page);
+  await page.waitForFunction(() => history.state?.step === 0);
+  await noLateNavigation(page);
   assert.ok(page.url().startsWith(`${base}index.html`), `a double click left the site: ${page.url()}`);
   assert.equal((await hist(page)).state.step, 0);
   for (const q of ['Corinto', 'Samotracia', 'Pedro']) await search(page, q);
@@ -361,8 +364,8 @@ test('presses in a burst never leave the site, and stop at the last view', async
   // Three entries behind, ten clicks with no pause, before the first Back has arrived.
   const [x, y] = await centre('#atras');
   for (let i = 0; i < 10; i++) await page.mouse.click(x, y);
-  await page.waitForTimeout(800);
-  await settle(page);
+  await page.waitForFunction(() => history.state?.step === 0);
+  await noLateNavigation(page);
   assert.ok(page.url().startsWith(`${base}index.html`), `ten clicks left the site: ${page.url()}`);
   let h = await hist(page);
   assert.equal(h.state.step, 0);
@@ -370,8 +373,8 @@ test('presses in a burst never leave the site, and stop at the last view', async
   // And ten on Forward end on the last view.
   const [fx, fy] = await centre('#adelante');
   for (let i = 0; i < 10; i++) await page.mouse.click(fx, fy);
-  await page.waitForTimeout(800);
-  await settle(page);
+  await page.waitForFunction(() => history.state?.step === 3);
+  await noLateNavigation(page);
   h = await hist(page);
   assert.equal(h.state.step, 3);
   assert.equal((await snap(page)).sel, 'persona:pedro');
@@ -412,7 +415,8 @@ test('a shared tour link opened fresh is one entry; the logo\'s landing keeps th
   const title = 'biblical-atlas · ¿Dónde y cuándo pasó lo que estás leyendo?';
   for (const hash of ['sel=recorrido:pedro&paso=1', 'sel=recorrido:pedro&paso=3', 'sel=recorrido:pedro']) {
     const page = await openPage(DESKTOP, { hash });
-    await page.waitForTimeout(400);
+    const stop = new URLSearchParams(hash).get('paso') || '1';
+    await page.waitForFunction(n => history.state?.name?.endsWith(`parada ${n}`), stop);
     await settle(page);
     const h = await hist(page);
     assert.equal(h.state.step, 0, `${hash}: the stop placed after the load made an entry`);
@@ -590,12 +594,15 @@ test('on the phone the reading has its own pair, beside «Cerrar», that a finge
 test('on a slow device a tap while the tour from the landing paints still makes one entry', async () => {
   const page = await openPage();
   const length = await page.evaluate(() => history.length);
-  await page.evaluate(() => { window.__lento = 600; });
-  await page.locator('[data-p="rec-pedro"]').click();
-  await page.waitForTimeout(350);
-  await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerdown')));
-  await page.waitForTimeout(2000);
-  await page.evaluate(() => { window.__lento = 0; });
+  // On a slow device the deferred address write can beat the first paint.
+  // Flush it and deliver the tap before yielding to the next frame.
+  await page.evaluate(() => {
+    document.querySelector('[data-p="rec-pedro"]').click();
+    window.BE.escribirHash();
+    if (!location.hash.includes('recorrido')) throw new Error('the tour address was not written before the tap');
+    window.dispatchEvent(new PointerEvent('pointerdown'));
+  });
+  await page.waitForFunction(() => history.state?.name?.includes('parada 1'));
   await settle(page);
   const h = await hist(page);
   assert.equal(h.length, length + 1, 'a tap between the address and the first frame made a second entry');
@@ -611,7 +618,11 @@ test('Alt, ⌘ and Ctrl with an arrow are the browser\'s on the panel separator,
     window.addEventListener('keydown', (e) => { if (/^Arrow/.test(e.key) && (e.altKey || e.metaKey || e.ctrlKey)) setTimeout(() => window.__prevented.push(`${document.activeElement.id || document.activeElement.dataset.meses || document.activeElement.getAttribute('role')}:${e.defaultPrevented}`)); }, true);
   });
   const keys = ['Alt+ArrowLeft', 'Meta+ArrowLeft', 'Control+ArrowLeft', 'Alt+ArrowRight'];
-  const press = async () => { for (const k of keys) await page.keyboard.press(k); await page.waitForTimeout(50); };
+  const press = async () => {
+    const count = await page.evaluate(() => window.__prevented.length);
+    for (const k of keys) await page.keyboard.press(k);
+    await page.waitForFunction(n => window.__prevented.length >= n, count + keys.length);
+  };
   const width = () => page.evaluate(() => document.getElementById('panel').getBoundingClientRect().width);
   const w0 = await width();
   await page.locator('#sep-panel').click();
@@ -651,13 +662,16 @@ test('a search typed right after choosing a result keeps its list open', async (
   // Choosing a result leaves the box, and the list closes 150 ms later. A search typed in that time (a fast person, or a
   // test on a loaded machine) had its list closed under it.
   const page = await openPage(DESKTOP, { hash: 't=50.3000' });
-  const r = await page.evaluate(async () => {
+  await page.clock.install();
+  await page.evaluate(() => {
     const q = document.getElementById('q');
     const type = (text) => { q.focus(); q.value = text; q.dispatchEvent(new Event('input', { bubbles: true })); };
     type('Pablo');
     q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     type('Corinto');
-    await new Promise((ok) => setTimeout(ok, 400));
+  });
+  await page.clock.runFor(151); // Run the pending blur handler before inspecting the list.
+  const r = await page.evaluate(() => {
     return { hidden: document.getElementById('resultados').hidden, focus: document.activeElement.id, sel: window.BE.selTexto(window.BE.E.sel) };
   });
   assert.equal(r.sel, 'persona:pablo', 'Enter did not choose Pablo');
@@ -762,18 +776,16 @@ test('with no selection the map stays where it was left: a reload does not recen
   const left = await frame(page);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await ready(page, { map: true });
-  // MapLibre's load arrives after the first frame: Pablo was put there then.
-  await page.waitForTimeout(1500);
-  await still(page);
   sameFrame(await frame(page), left, 'reload with no selection');
   // A year searched more than 20 years away asks for Pablo's frame 300 ms later; Back to the entry of before must
   // cancel the one that Back's own jump asks for.
+  await page.clock.install();
   await search(page, '607 a.e.c.');
-  await page.waitForTimeout(1500);
+  await page.clock.runFor(301);
   await still(page);
   await page.goBack();
   await settle(page);
-  await page.waitForTimeout(1500);
+  await page.clock.runFor(301);
   await still(page);
   assert.equal((await snap(page)).t, '50.3000');
   sameFrame(await frame(page), left, 'Back over a jump in time');

@@ -14,16 +14,15 @@
 //
 // Run from the repository root, one browser at a time:
 //   node --test --test-concurrency=1 tests/site/language.test.mjs
-// Needs python3 with requirements.txt (the data is built into a temporary directory), network access for MapLibre
+// Needs BE_DATA_FILE or python3 with requirements.txt, network access for MapLibre
 // (unpkg.com) and playwright-core with a Chromium: either importable, or PLAYWRIGHT_MODULE_DIR=<a node_modules directory
 // that holds it>. CHROME_PATH picks another Chromium binary.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
+import { fixtureData } from './fixture-data.mjs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
@@ -84,8 +83,7 @@ const card = (p) => p.evaluate(() => ({
 }));
 
 before(async () => {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-language-'));
-  execFileSync('python3', [path.join(ROOT, 'scripts/build.py'), '--out', tmp], { cwd: ROOT, stdio: 'pipe' });
+  tmp = fixtureData(ROOT);
   server = await serve(tmp);
   origin = `http://127.0.0.1:${server.address().port}`;
   const chromium = await loadChromium();

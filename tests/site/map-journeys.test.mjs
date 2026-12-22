@@ -10,17 +10,16 @@
 //
 // Run from the repository root, one browser at a time:
 //   node --test --test-concurrency=1 tests/site/map-journeys.test.mjs
-// Needs python3 with requirements.txt (the data is built into a temporary directory), network access for MapLibre
+// Needs BE_DATA_FILE or python3 with requirements.txt, network access for MapLibre
 // (unpkg.com) and playwright-core with a Chromium: either importable, or PLAYWRIGHT_MODULE_DIR=<a node_modules directory
 // that holds it>. CHROME_PATH picks another Chromium binary. BE_ROOT=<a checkout> tests that checkout's site instead of
 // this one (the control: on a checkout where Pablo's other journeys are drawn faded, the first three tests fail).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
+import { fixtureData } from './fixture-data.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -55,8 +54,7 @@ function serve(siteDir, dataDir) {
 
 let browser, server, base, tmp;
 before(async () => {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-map-journeys-'));
-  execFileSync('python3', [path.join(ROOT, 'scripts/build.py'), '--salida', tmp], { cwd: ROOT, stdio: 'pipe' });
+  tmp = fixtureData(ROOT);
   server = await serve(path.join(ROOT, 'site'), tmp);
   base = `http://127.0.0.1:${server.address().port}/index.html`;
   const chromium = await loadChromium();

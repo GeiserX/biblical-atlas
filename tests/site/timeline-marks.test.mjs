@@ -11,17 +11,16 @@
 //
 // Run from the repository root, one browser at a time:
 //   node --test --test-concurrency=1 tests/site/timeline-marks.test.mjs
-// Needs python3 with requirements.txt (the data is built into a temporary directory) and playwright-core with a
+// Needs BE_DATA_FILE or python3 with requirements.txt and playwright-core with a
 // Chromium: either importable, or PLAYWRIGHT_MODULE_DIR=<a node_modules directory that holds it>. CHROME_PATH picks
 // another Chromium binary. BE_ROOT=<a checkout> tests that checkout's data and site instead of this one (the control:
 // on a checkout from before this timeline, the click and period tests fail).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
+import { fixtureData } from './fixture-data.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -177,8 +176,7 @@ function hookView(p) {
 }
 
 before(async () => {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-timeline-marks-'));
-  execFileSync('python3', [path.join(ROOT, 'scripts/build.py'), '--out', tmp], { cwd: ROOT, stdio: 'pipe' });
+  tmp = fixtureData(ROOT);
   server = await serve(path.join(ROOT, 'site'), tmp);
   base = `http://127.0.0.1:${server.address().port}/index.html`;
   const chromium = await loadChromium();
@@ -190,6 +188,9 @@ after(async () => {
   server?.close();
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`\nSUMMARY\n${report.join('\n')}\nconsole/page errors: ${errors.length}; failed same-origin requests: ${failed.length}; failed external requests: ${external.length}`);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(failed, []);
+  assert.deepEqual(external, []);
 });
 
 /** The dates of the walk: 50 e.c., the middle of the window of the last Passover (33 e.c.), 1513 a.e.c. */
@@ -650,6 +651,8 @@ test('person lanes follow the row rule; selecting a period does not reframe the 
 for (const screen of [DESKTOP, PHONE]) {
   test(`${screen.name}: speed at milenios and décadas, and only the marks near the panel are in the page`, async () => {
     const p = await open(screen, 't=50.5&v=4125');
+    await p.evaluate(() => document.fonts.ready);
+    await p.waitForFunction(() => window.__be.map?.loaded() && !window.__be.map.isMoving());
     const m = await p.evaluate(async () => {
       const BE = window.BE, raf = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const median = (xs) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)];
@@ -657,19 +660,40 @@ for (const screen of [DESKTOP, PHONE]) {
       for (let i = 0; i < 9; i++) { BE.E.vista = [BE.E.vista[0] + 0.01, BE.E.vista[1] + 0.01]; const t0 = performance.now(); BE.pintarLineaFija(); render.push(performance.now() - t0); await raf(); }
       const cuerpo = document.querySelector('#linea-cuerpo'), row = parseFloat(getComputedStyle(document.querySelector('#linea-filas')).getPropertyValue('--fila'));
       const attached = document.querySelectorAll('#linea-filas .m').length;
-      const perRow = Math.max(...BE.lineaCarriles().map((l) => l.filas || 0)) ? null : null;
       const budget = BE.lineaMarcas().filter((x) => x.visible && x.top + row >= cuerpo.scrollTop - cuerpo.clientHeight && x.top <= cuerpo.scrollTop + 2 * cuerpo.clientHeight).length;
       const total = BE.lineaMarcas().filter((x) => x.visible).length;
-      // A drag at décadas: 20 frames of 20 px each, rows held as during a real drag.
+      // Keep the original synchronous drawing budgets at both scales.
       const s = 40, v0 = 50.5 - 0.4 * s;
       BE.E.vista = [v0, v0 + s]; BE.pintarLineaFija(); await raf();
       const w = document.querySelector('#pista').clientWidth, drag = [];
       for (let i = 1; i <= 20; i++) { BE.E.vista = [v0 - (i * 20 * s) / w, v0 - (i * 20 * s) / w + s]; const t0 = performance.now(); BE.pintarLineaFija(); drag.push(performance.now() - t0); await raf(); }
-      return { render: median(render), drag: median(drag), attached, budget, total, height: cuerpo.scrollHeight };
+      // Also time the input handler, scheduled painters and layout through
+      // the following browser frame, with rows held by the real drag handler.
+      BE.E.vista = [v0, v0 + s]; BE.sucio.linea = true; BE.programar(); await raf();
+      const track = document.querySelector('#linea-filas .carril:not([hidden]) .carril-pista');
+      const pointer = (type, x) => track.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, pointerId: 42, pointerType: navigator.maxTouchPoints ? 'touch' : 'mouse', clientX: x,
+      }));
+      const frames = [];
+      pointer('pointerdown', 0);
+      for (let i = 1; i <= 20; i++) {
+        const start = performance.now();
+        pointer('pointermove', i * 20);
+        // The pointer handler schedules BE's paint before this callback.
+        // Flush layout here instead of waiting out another refresh interval.
+        await new Promise(requestAnimationFrame);
+        void cuerpo.scrollHeight;
+        frames.push(performance.now() - start);
+      }
+      pointer('pointerup', 400);
+      return { frame: median(frames), moved: BE.E.vista[0] < v0, render: median(render), drag: median(drag), attached, budget, total, height: cuerpo.scrollHeight };
     });
-    note(`${screen.name} speed: milenios render median ${m.render.toFixed(1)} ms, décadas drag frame median ${m.drag.toFixed(1)} ms; at milenios ${m.attached} buttons in the page for ${m.total} marks in view (${m.budget} within three panel heights), lanes ${m.height} px tall`);
+    note(`${screen.name} speed: milenios render median ${m.render.toFixed(1)} ms, décadas draw median ${m.drag.toFixed(1)} ms, input through next frame ${m.frame.toFixed(1)} ms; at milenios ${m.attached} buttons in the page for ${m.total} marks in view (${m.budget} within three panel heights), lanes ${m.height} px tall`);
     assert.ok(m.attached <= m.budget + 5, `${m.attached} buttons in the page, ${m.budget} expected at most`);
     assert.ok(m.render <= 50 * SCALE_PAINT, `render ${m.render} ms, budget ${50 * SCALE_PAINT}`);
+    assert.ok(m.moved, 'pointer events did not move the view');
+    // Allow two refresh intervals for scheduling and layout on top of the draw budget.
+    assert.ok(m.frame <= 34 + 16 * SCALE_DRAG, `input through next frame ${m.frame} ms, budget ${34 + 16 * SCALE_DRAG}`);
     assert.ok(m.drag <= 16 * SCALE_DRAG, `drag frame ${m.drag} ms, budget ${16 * SCALE_DRAG}`);
     await p.context().close();
   });
@@ -1249,9 +1273,4 @@ test('a journey that repeated every year says «↻ cada año» after its name',
     assert.equal(found.length, 3);
     await p.context().close();
   }
-});
-
-test('no console error, no page error and no failed request in the whole run', () => {
-  assert.deepEqual(errors, []);
-  assert.deepEqual(failed, []);
 });

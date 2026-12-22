@@ -4,7 +4,7 @@
 // Loaded before each test file with `node --test --import ./tests/site/failure-traces.mjs`. It does nothing unless
 // BE_TRACES=<dir> is set. Then it wraps chromium.launch of the same playwright-core the tests load (PLAYWRIGHT_CORE or
 // PLAYWRIGHT_MODULE_DIR): every new context records a trace, written to <dir>/<test file>/NNN.zip when the context or
-// its browser closes. When the file passes, its folder is deleted on exit, so only failing files leave traces.
+// its browser closes. CI sets BE_TRACES only on a diagnostic rerun. Keep its trace even if the failure was intermittent.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -42,5 +42,4 @@ if (root) {
       return browser;
     };
   }
-  process.on('exit', () => { if (!process.exitCode) fs.rmSync(out, { recursive: true, force: true }); });
 }
