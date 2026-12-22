@@ -431,7 +431,7 @@ ol.paradas li:first-child .be-row { border-top: 0; }
    Y si la leyenda llega hasta el mapa de situación, este se quita. */
 .app.mapa-bajo .mientras, .app.situacion-tapada .situacion { display: none !important; }
 /* El mapa de situación (arriba a la izquierda) no queda debajo de la tarjeta del recorrido o de «Ahora mismo». */
-.app:has(#vista-recorrido:not([hidden]), #vista-ahora:not([hidden])) .situacion { display: none !important; }
+.mapa > :is(#vista-recorrido, #vista-ahora):not([hidden]) ~ .situacion { display: none !important; }
 .be-card__eyebrow .insignia-incierta { margin-left: 0; margin-top: 4px; }
 .nota-tira { margin: 2px 0 0; font-size: var(--fs-xs); }
 .acompana { font-size: var(--fs-xs); margin-left: 6px; }
@@ -446,10 +446,10 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 }
 /* Con el recorrido o «Ahora mismo» abiertos, su tarjeta ya dice qué pasa: la del suceso no se pone debajo. */
 @media (min-width: 761px) and (max-width: 900px) {
-  .app:has(#vista-recorrido:not([hidden]), #vista-ahora:not([hidden])) .mientras { display: none; }
+  .mientras:has(~ :is(#vista-recorrido, #vista-ahora):not([hidden])) { display: none; }
   /* En vertical la tarjeta del suceso ocupa la esquina del mapa de situación: con ella a la vista, el mapa de
      situación se quita, como con el recorrido (be-f1w). */
-  .app:not(.mapa-bajo):has(#mientras:not([hidden])) .situacion { display: none !important; }
+  .app:not(.mapa-bajo) #mientras:not([hidden]) ~ .situacion { display: none !important; }
 }
 /* La leyenda no pasa del ancho del mapa ni tapa su columna de botones: sus filas parten en dos líneas en vez de
    cortarse en el borde. */
