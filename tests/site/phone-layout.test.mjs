@@ -1,6 +1,6 @@
 // Phone, tablet, zoom and meeting-mode layout tests (lane: phone).
 // Run from the repository root after `python3 scripts/build.py`:
-//   PLAYWRIGHT_MODULE_DIR=/path/to/node_modules node --test --test-concurrency=1 --import ./tests/site/cdn-local.mjs tests/site/phone-layout.test.mjs
+//   PLAYWRIGHT_MODULE_DIR=/path/to/node_modules node --test --test-concurrency=1 --import ./tests/site/content-types.mjs tests/site/phone-layout.test.mjs
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -68,7 +68,7 @@ async function openApp(viewport, hash, { touch = false, extraClass = [] } = {}) 
   const page = await ctx.newPage();
   page.setDefaultTimeout(10000);
   await page.route((url) => url.hostname === 'umami.geiser.cloud', (r) => r.abort());
-  await page.route((url) => !url.href.startsWith(base.slice(0, base.lastIndexOf('/'))) && !url.href.includes('unpkg.com/maplibre-gl'), (r) => r.abort());
+  await page.route((url) => !url.href.startsWith(base.slice(0, base.lastIndexOf('/'))), (r) => r.abort());
   await page.goto(`${base}#${hash}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.BE?.D && document.querySelector('#fecha-valor')?.textContent, null, { timeout: 30000 });
   if (extraClass.length) {

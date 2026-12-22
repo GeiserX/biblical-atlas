@@ -50,6 +50,7 @@ export const seconds = {
   'notes': 319,
   'offline': 112,
   'offline-notice': 1,
+  'phone-layout': 60,
   'place-parts': 1,
   'playback-companions': 88,
   'portada-destinos': 1,
