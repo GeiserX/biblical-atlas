@@ -48,7 +48,7 @@ jobs:
       # Los textos para quien lee dicen que cada dato enlaza a su fuente, y nada más sobre su origen.
       - run: node --test tests/site/textos-fuentes.test.mjs
       - name: Enlaces (solo en main y en la revisión semanal)
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'push' || github.event_name == 'schedule'
         run: python3 scripts/validate.py --links
       - name: Datos que llevan más de un año sin releer
         if: github.event_name == 'schedule'
