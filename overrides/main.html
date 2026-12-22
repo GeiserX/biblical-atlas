@@ -1,9 +1,14 @@
 {% extends "base.html" %}
 
 {% block extrahead %}
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{% if page.title and not page.is_homepage %}{{ page.title | striptags }} - {% endif %}{{ config.site_name }}">
+  <meta property="og:description" content="{{ config.site_description }}">
+  <meta property="og:url" content="{{ page.canonical_url or config.site_url }}">
+  <meta property="og:image" content="https://biblical-atlas.geiser.cloud/social.png">
   <!-- El contador de visitas (Umami) solo se carga en el dominio publicado, como en las páginas del atlas: en local y desde file:// no pide nada fuera. Respeta Do Not Track, envía título fijo y nunca envía consulta ni hash. -->
   <script>(() => {
-    const dnt = () => navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.msDoNotTrack === '1' || navigator.globalPrivacyControl === true;
+    const dnt = () => ['1', 'yes'].includes(navigator.doNotTrack) || window.doNotTrack === '1' || navigator.msDoNotTrack === '1' || navigator.globalPrivacyControl === true;
     window.beUmamiBeforeSend = (_type, payload) => {
       if (dnt()) return false;
       if (!payload || typeof payload !== 'object') return payload;

@@ -8,7 +8,7 @@
   const FIXED_TITLE = 'biblical-atlas';
 
   const dntOn = () => (
-    navigator.doNotTrack === '1'
+    ['1', 'yes'].includes(navigator.doNotTrack)
     || window.doNotTrack === '1'
     || navigator.msDoNotTrack === '1'
     || navigator.globalPrivacyControl === true
