@@ -25,8 +25,6 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SITE_DIR = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 430, height: 900 }, isMobile: true, hasTouch: true };
-// The published site asks first for the small file of the card.
-const PUBLISHED = fs.existsSync(path.join(SITE_DIR, 'cards'));
 // A folder with only data.json, as one compiled before the chunks: served at _local/entero/.
 const WHOLE = '_local/entero/data.json';
 
@@ -143,14 +141,14 @@ test('an address that opens a card asks for the detail at the same time as the c
     await p.route('**/data.detail.json', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); return r.continue(); });
     await p.addInitScript(() => {
       window.__busy = 0;
-      new MutationObserver(() => { if (document.querySelector('#panel-cuerpo [aria-busy="true"]')) window.__busy++; })
+      new MutationObserver(() => { if (window.BE?.D && document.querySelector('#panel-cuerpo [aria-busy="true"]')) window.__busy++; })   // before the data the page itself says «Cargando…»
         .observe(document, { childList: true, subtree: true });
     });
   } });
   await page.locator('#panel-cuerpo .razon', { hasText: D.personas.pablo.razon.slice(0, 40) }).first().waitFor();
   assert.equal(await page.evaluate(() => window.__busy), 0, 'the card said «Cargando la ficha…» first');
   const at = (p, e) => p.events.indexOf(e);
-  if (!PUBLISHED) assert.ok(at(page, 'ask /data.detail.json') >= 0 && at(page, 'ask /data.detail.json') < at(page, 'got /data.core.json'), page.events.join(', '));
+  assert.ok(at(page, 'ask /data.detail.json') >= 0 && at(page, 'ask /data.detail.json') < at(page, 'got /data.core.json'), page.events.join(', '));
   // Without a card in the address, the detail waits for the map (or for whoever needs it first): never before the core.
   const map = await openPage({ hash: 't=50.3000' });
   await map.waitForFunction(() => window.BE.chunks.loaded.length, null, { timeout: 30000 });
@@ -170,7 +168,7 @@ test('a map that never stops moving still gets the detail when it loads, once', 
     const later = window.setTimeout;
     window.__cap = 0;
     window.setTimeout = function (f, ms, ...rest) {
-      if (ms === 3000 && /data-chunks\.js|js\/app\.js/.test(new Error().stack)) { window.__cap++; return later(() => {}, 0); }
+      if (ms === 3000 && /data-chunks\.js|js\/app\.[\w.]*js/.test(new Error().stack)) { window.__cap++; return later(() => {}, 0); }
       return later.call(this, f, ms, ...rest);
     };
     window.__idle = 0;

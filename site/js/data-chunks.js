@@ -135,9 +135,10 @@ function loadCard(sel) {
   const read = async () => {
     if (navigator.serviceWorker?.controller && await caches.match(new URL(chunkPath('detail'), location.href).href)) throw new Error('el detalle ya está guardado');
     const file = fetchJson(`cards/${m[1]}-${m[2]}.json`);
-    file.catch(() => {});
-    const D = await loadCore(), { version, ...card } = await file;
-    if (!version || version !== D.version) throw new Error('la ficha suelta es de otra versión de los datos');
+    // Un fichero que no llega o no sirve se sabe sin esperar al núcleo: el detalle se pide ya, a la vez que él.
+    const useful = file.then((c) => { if (!c.version) throw new Error('la ficha suelta no trae versión'); return c; });
+    const [D, { version, ...card }] = await Promise.all([loadCore(), useful]);
+    if (version !== D.version) throw new Error('la ficha suelta es de otra versión de los datos');
     if (merged.has('detail')) return;
     for (const [col, records] of Object.entries(card)) {
       const byId = Array.isArray(D[col]) ? Object.fromEntries(D[col].map((x) => [x.id, x])) : D[col];
@@ -147,7 +148,7 @@ function loadCard(sel) {
     if (BE.D) await BE.idioma?.apply(D);   // llegó con el sitio ya arrancado
   };
   cards.set(sel, 'pending');
-  return read().then(() => cards.set(sel, 'there'), () => { cards.set(sel, 'none'); return load(); })
+  return read().then(() => cards.set(sel, 'there'), () => { cards.set(sel, 'none'); ready(); return loads.get('detail'); })   // ready: tras un fallo del detalle, no antes de RETRY_MS
     .finally(() => { if (BE.D) BE.pintarPanel(); });
 }
 /** ¿Tiene ya sus textos la ficha `sel` («persona:pablo»)? Mientras no ha llegado el detalle pide su ficha suelta, que son
