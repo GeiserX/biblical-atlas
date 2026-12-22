@@ -165,11 +165,11 @@ function implicados(sel) {
   return r;
 }
 /** Fecha a la que salta el cursor al elegir algo: la del propio tipo si la tiene; si no, la primera de lo que implica. */
-function momentoDe(sel) {
+function momentoDe(sel, related) {
   const def = TIPOS.get(sel.tipo);
-  if (def?.momento) return def.momento(sel.id);
+  if (def?.momento) return def.momento(sel.id, related);
   const ts = [];
-  for (const k of implicados(sel).claves) {
+  for (const k of (related || implicados(sel)).claves) {
     const i = k.indexOf(':');
     const d = TIPOS.get(k.slice(0, i));
     if (d?.momentoImplicado) ts.push(d.momentoImplicado(k.slice(i + 1)));
@@ -189,7 +189,7 @@ function nombreSel(sel) {
   return def ? def.nombre(sel.id) : sel.id;
 }
 
-function seleccionar(sel, { mover = true, encuadrar = true } = {}) {
+function seleccionar(sel, { mover = true, encuadrar = true, fromHash = false } = {}) {
   E.sel = sel;
   E.resaltado = sel ? implicados(sel) : null;
   const filtro = $('#filtro');
@@ -203,11 +203,13 @@ function seleccionar(sel, { mover = true, encuadrar = true } = {}) {
   // Elegir algo desde fuera de la línea (la búsqueda, una ficha, el grafo, un recorrido) lleva el cursor a su momento,
   // pero la escala no cambia y la vista solo se mueve si ese momento queda fuera. Una marca de la línea no pasa por
   // aquí con `mover`: linea.js pone el cursor donde se pulsó.
-  const t = sel ? momentoDe(sel) : null;
+  const t = sel ? momentoDe(sel, E.resaltado) : null;
   if (mover && t != null) { setT(t); asegurarVisible(t, false); }
   E.sinFecha = !!sel && t == null && !tieneFecha(sel);
-  pintarPanel(true);
-  if (sel && encuadrar) BE.mapa.encuadrar([...E.resaltado.lugares]);   // después de la ficha: en móvil su alto cuenta
+  // A navigation or study mode already has its own framing and focus sequence.
+  const preview = encuadrar && !fromHash && !E.play && !BE.estudio?.vistas.grafo?.abierta() && !BE.lectura?.abierta;
+  pintarPanel(true, preview);
+  if (sel && encuadrar && !pendingCard) BE.mapa.encuadrar([...E.resaltado.lugares]);   // después de la ficha: en móvil su alto cuenta
   // The cursor and the selection can both dirty the lanes in the same turn.
   sucio.linea = sucio.mapa = sucio.etiquetas = true;
   programar();
@@ -377,7 +379,7 @@ function aplicarHash(inicial) {
   const otraSel = inicial || selTexto(s) !== selTexto(E.sel);
   // Al arrancar, la selección la encuadra encuadreDeInicio, con el mapa ya a su tamaño: si no, un enlace compartido la
   // dejaba en el borde de abajo del mapa en vez de donde la pone un clic en la línea.
-  if (otraSel) seleccionar(s, { mover: h.t == null, encuadrar: !inicial && !encuadreGuardado });
+  if (otraSel) seleccionar(s, { fromHash: true, mover: h.t == null, encuadrar: !inicial && !encuadreGuardado });
   else if (E.t !== tAntes && !encuadreGuardado) BE.seguirPablo();   // al arrancar lo hace mostrarPablo; con otra selección, su encuadre
   if (!otraSel) {
     if (E.t !== tAntes) E.sinFecha = false;
@@ -396,17 +398,21 @@ function aplicarHash(inicial) {
 // ---------------------------------------------------------------------------
 // Ficha: sin selección la pinta ahora.js; con selección, el tipo registrado
 // ---------------------------------------------------------------------------
-let clavePanel = '';
+let clavePanel = '', pendingCard = null;
 const repintarPanel = () => { sucio.panel = true; programar(); };
-function pintarPanel(forzar) {
+function pintarPanel(forzar, preview = false) {
   // Una ficha lee los textos del detalle (js/data-chunks.js): mientras llega, un aviso; al llegar, la ficha. «Ahora
   // mismo» no espera: se pinta con el núcleo y otra vez al llegar el detalle, con los textos de la parada en curso.
   const listo = E.sel ? BE.chunks.ready(repintarPanel) : BE.chunks.whenReady(repintarPanel);
   const clave = `${listo ? '' : BE.chunks.failed ? 'fallo|' : 'cargando|'}${E.sel ? selTexto(E.sel) : BE.claveAhora()}`;
   if (!forzar && clave === clavePanel) return;
   clavePanel = clave;
-  const html = E.sel ? (listo ? TIPOS.get(E.sel.tipo).ficha(E.sel.id) : BE.chunks.waitingHtml()) : BE.fichaAhora();
+  const type = E.sel && TIPOS.get(E.sel.tipo);
+  pendingCard = preview && listo && type?.details ? { details: type.details, id: E.sel.id } : null;
+  const html = E.sel ? (listo ? type.ficha(E.sel.id, !!pendingCard) : BE.chunks.waitingHtml()) : BE.fichaAhora();
   const cuerpo = $('#panel-cuerpo');
+  if (pendingCard) cuerpo.setAttribute('aria-busy', 'true');
+  else cuerpo.removeAttribute('aria-busy');
   // Si el foco estaba en la ficha (se pulsó una relación, un lugar, una parada), se queda en la ficha nueva: en el mismo
   // control si sigue ahí (el lápiz de una nota), si no en la ficha. Sin esto caía al principio de la página, y el
   // tabulador volvía a recorrer la barra y los puntos del mapa. Un control cuyos datos cambian al pulsarlo («Parada
@@ -428,6 +434,22 @@ function pintarPanel(forzar) {
     de lo que cambió ({ mapa, etiquetas, panel, linea, cursor }). Cada vista comprueba si le toca repintar. */
 const pintores = [];
 function pintar() {
+  if (pendingCard) {
+    // Commit history in the selection frame. Append below the same header after
+    // the browser has painted it. Another selection replaces the pending job.
+    if (!pendingCard.shown) {
+      pendingCard.shown = true;
+      programar();
+      for (const f of pintores) f({ panel: true });
+      return;
+    }
+    const card = pendingCard;
+    pendingCard = null;
+    const body = $('#panel-cuerpo');
+    body.insertAdjacentHTML('beforeend', card.details(card.id));
+    body.removeAttribute('aria-busy');
+    BE.mapa.encuadrar([...E.resaltado.lugares]);
+  }
   const cambios = { ...sucio };
   // Un zoom sin mover el cursor también cambia la dirección: v guarda lo que abarca la línea.
   if (sucio.linea && (spanHash == null || Math.abs(span() - spanHash) > spanHash * 1e-4)) { spanHash = span(); guardarHash(); }

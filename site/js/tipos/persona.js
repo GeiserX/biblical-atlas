@@ -342,12 +342,28 @@ function sinPasaje(id) {
   return n;
 }
 
-function fichaPersona(id) {
+function fichaPersona(id, headerOnly = false) {
+  const p = BE.PERS[id];
+  cargarVideosPersonas();
+  const header = `${BE.migas(BE.t('Personas'), p.nombre)}${BE.cerrarHtml()}
+    <section class="be-card"><div class="be-card__pad">
+      <div class="cabecera-carta"><span class="be-node be-node--persona be-node--lg" aria-hidden="true">${esc(p.nombre[0])}</span>
+      <div><h2 class="be-card__title">${esc(p.nombre)}</h2>${BE.nombresHtml(p)}</div></div>
+      ${p.resumen ? `<p class="be-card__body en-una-frase">${esc(p.resumen)}</p>` : ''}
+      ${p.desambiguacion ? `<div class="be-note"><span aria-hidden="true">≠</span><span>${esc(p.desambiguacion)}</span></div>` : ''}
+      ${familiaCargoHtml(id)}
+      ${barraVida(p)}
+      ${BE.enlacesHtml(p.enlaces)}
+      <div class="acciones-persona"><button type="button" class="be-btn be-btn--sm" data-grafo="${esc(id)}">${BE.t('Ver en el grafo')}</button><button type="button" class="be-btn be-btn--sm" data-relacionar="persona:${esc(id)}">${BE.t('Relacionar con…')}</button></div>
+    </div><div class="be-card__foot">${BE.estadoHtml(p.estado)}</div></section>`;
+  return headerOnly ? header : header + personDetails(id);
+}
+
+function personDetails(id) {
   const p = BE.PERS[id];
   const as = aristas(id);
   const nSinPasaje = sinPasaje(id);
   const avisoSinPasaje = nSinPasaje ? `<p class="be-muted">${nSinPasaje === 1 ? 'Una relación no se muestra: todavía no cita un pasaje ni una fuente que lo diga.' : `${nSinPasaje} relaciones no se muestran: todavía no citan un pasaje ni una fuente que lo diga.`}</p>` : '';
-  cargarVideosPersonas();
   // Lo que ya sale en «Familia y cargo» no se repite abajo; los hermanos, si son muchos, sí van abajo, plegados.
   const muchosHermanos = familia(id).siblings.length > MAX_HERMANOS;
   const rels = as.filter((a) => a.origen === 'relacion' && !esSucesion(a)
@@ -363,17 +379,7 @@ function fichaPersona(id) {
   const tag = (a) => (a.deducido ? etiquetaDeducido : '');
   const relacionLi = (a) => `<li>${verboConBoton(a)}${tag(a)}
         <span class="rel-meta">${a.fecha ? esc(textoFecha(a)) : ''}${a.fecha && chipsRef(a) ? ' · ' : ''}${chipsRef(a)}</span>${a.razon ? `<span class="rel-razon">${esc(a.razon)}</span>` : ''}</li>`;
-  return `${BE.migas(BE.t('Personas'), p.nombre)}${BE.cerrarHtml()}
-    <section class="be-card"><div class="be-card__pad">
-      <div class="cabecera-carta"><span class="be-node be-node--persona be-node--lg" aria-hidden="true">${esc(p.nombre[0])}</span>
-      <div><h2 class="be-card__title">${esc(p.nombre)}</h2>${BE.nombresHtml(p)}</div></div>
-      ${p.resumen ? `<p class="be-card__body en-una-frase">${esc(p.resumen)}</p>` : ''}
-      ${p.desambiguacion ? `<div class="be-note"><span aria-hidden="true">≠</span><span>${esc(p.desambiguacion)}</span></div>` : ''}
-      ${familiaCargoHtml(id)}
-      ${barraVida(p)}
-      ${BE.enlacesHtml(p.enlaces)}
-      <div class="acciones-persona"><button type="button" class="be-btn be-btn--sm" data-grafo="${esc(id)}">${BE.t('Ver en el grafo')}</button><button type="button" class="be-btn be-btn--sm" data-relacionar="persona:${esc(id)}">${BE.t('Relacionar con…')}</button></div>
-    </div><div class="be-card__foot">${BE.estadoHtml(p.estado)}</div></section>
+  return `
     ${recorridos.length ? `<div class="be-note be-note--uncertain aviso-recorrido"><span aria-hidden="true">◎</span><span>Esta ficha forma parte de un recorrido: ${recorridos.map((r) => `<button type="button" class="enlace-texto" data-sel="recorrido:${esc(r.id)}">${esc(r.titulo)}</button>`).join(', ')}.</span></div>` : ''}
     ${rels.length || avisoSinPasaje ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Relaciones')} <b class="cuenta">${rels.length}</b></h3>
       ${gruposRelacion(rels).map((gr) => grupoRelacionHtml(id, gr, relacionLi)).join('')}${avisoSinPasaje}</div></section>` : ''}
@@ -485,9 +491,8 @@ function lazoHtml(id, lugar) {
     primeros discípulos, sin lugar con punto) y tiene estancias, salta a la primera, para que la bandera y «Mientras
     tanto» arranquen situándola. Si no implica nada con fecha, a su primera estancia (Sara, Taré), al principio de su
     actividad conocida o, si no tiene, al principio de lo que abarca el libro que la cuenta. */
-function momentoPersona(id) {
-  const r = { claves: new Set(), lugares: new Set() };
-  implicadosPersona(id, r);
+function momentoPersona(id, related) {
+  const r = related || BE.implicados({ tipo: 'persona', id });
   const ts = [];
   for (const k of r.claves) { const i = k.indexOf(':'); const x = BE.tipo(k.slice(0, i))?.momentoImplicado?.(k.slice(i + 1)); if (x != null) ts.push(x); }
   const est = id === 'pablo' ? [] : BE.estancias?.(id) || [];
@@ -530,6 +535,7 @@ BE.tipo('persona', {
   implicados: implicadosPersona,
   momento: momentoPersona,
   ficha: fichaPersona,
+  details: personDetails,
   // G-12: los homónimos salen separados, cada uno con lo que lo distingue y cuántos comparten el nombre.
   buscar(q, nq, puntuar) {
     const out = [];
