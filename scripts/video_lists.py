@@ -60,6 +60,8 @@ def check_video(v, keys: dict, where: str, err) -> dict | None:
     if v["published"] is not None and not is_day(v["published"]):
         err(f"{where}: published no es AAAA-MM-DD")
     out = {keys[k]: x for k, x in v.items()}
+    if isinstance(v["published"], datetime.date):   # an unquoted day in the YAML; the JSON has its text
+        out["publicado"] = v["published"].isoformat()
     if "hits" in keys:
         terms = v["terms"]
         if not isinstance(terms, dict) or not all(is_count(n, 1) for n in terms.values()):
@@ -70,7 +72,7 @@ def check_video(v, keys: dict, where: str, err) -> dict | None:
             err(f"{where}: {v['hits']} mención (mínimo {MIN_HITS})")
     if "matched_by" in keys:
         by = v["matched_by"]
-        if not isinstance(by, list) or not by or not set(by) <= set(MATCHED):
+        if not isinstance(by, list) or not by or not all(isinstance(b, str) and b in MATCHED for b in by):
             err(f"{where}: matched_by es una lista de {', '.join(MATCHED)}")
         else:
             out["por"] = [MATCHED[b] for b in by]
@@ -103,7 +105,7 @@ def check(root: Path = ROOT) -> list[str]:
             where = f"data/{folder}/{path.name}"
             try:
                 d = yaml.load(path.read_text(encoding="utf-8"), LOADER)
-            except yaml.YAMLError as e:
+            except (yaml.YAMLError, ValueError) as e:   # ValueError: an unquoted day that does not exist
                 err(f"{where}: YAML roto ({str(e).splitlines()[0]})")
                 continue
             if not isinstance(d, dict) or d.get(key) != path.stem:

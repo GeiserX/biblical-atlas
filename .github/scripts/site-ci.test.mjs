@@ -108,11 +108,17 @@ test('only a full green main push of this workflow can vouch for an identical bu
     const id = endpoint.match(/^runs\/(\d+)$/)?.[1];
     if (id) return runs[id];
     assert.equal(endpoint, 'artifacts?name=site-abc&per_page=30');
-    return { artifacts: runs.map((_, i) => ({ name: 'site-abc', expired, workflow_run: { id: i } })) };
+    return { artifacts: runs.map((r, i) => ({ name: 'site-abc', expired, created_at: r.created_at ?? `2026-12-${28 - i}T10:00:00Z`, workflow_run: { id: i } })) };
   };
   assert.ok(matches('site-abc', get([green])));
   // A pull request with the same content comes first in the list; the main run still counts.
   assert.ok(matches('site-abc', get([{ ...green, event: 'pull_request' }, green])));
+  // The newest full run on main decides, whatever the order of the list: a failure or a run still going beats an older green one.
+  for (const conclusion of ['failure', null]) {
+    assert.equal(matches('site-abc', get([{ ...green, conclusion }, green])), false);
+    assert.equal(matches('site-abc', get([{ ...green, created_at: '2026-12-01T10:00:00Z' }, { ...green, conclusion, created_at: '2026-12-02T10:00:00Z' }])), false);
+  }
+  assert.ok(matches('site-abc', get([green, { ...green, conclusion: 'failure' }])));
   assert.equal(matches('site-abc', get([])), false);
   assert.equal(matches('site-abc', get([green], true)), false);
   for (const data of [{ event: 'pull_request' }, { head_branch: 'topic' }, { conclusion: 'failure' }, { path: '.github/workflows/otro.yml' }]) {

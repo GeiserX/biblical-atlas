@@ -3,6 +3,7 @@
 
 Escriben unas listas pequeñas en una carpeta temporal y las estropean de una en una; la última lee las de verdad."""
 import copy
+import datetime
 import json
 import sys
 import tempfile
@@ -33,8 +34,8 @@ SITE = {
 
 
 class Lists(unittest.TestCase):
-    def errors(self, change=None):
-        """The errors after `change(place, person, book, site)` edits the good lists."""
+    def errors(self, change=None, text=lambda t: t):
+        """The errors after `change(place, person, book, site)` edits the good lists and `text` the YAML written."""
         place, person, book, site = copy.deepcopy((PLACE, PERSON, BOOK, SITE))
         if change:
             change(place, person, book, site)
@@ -45,7 +46,7 @@ class Lists(unittest.TestCase):
                      "data/videos-people/pablo.yaml": person, "data/videos-passages/judas.yaml": book}
             for rel, d in files.items():
                 (root / rel).parent.mkdir(parents=True, exist_ok=True)
-                (root / rel).write_text(yaml.safe_dump(d, allow_unicode=True, sort_keys=False), encoding="utf-8")
+                (root / rel).write_text(text(yaml.safe_dump(d, allow_unicode=True, sort_keys=False)), encoding="utf-8")
             (root / "site").mkdir()
             for name, d in site.items():
                 (root / "site" / name).write_text(json.dumps(d), encoding="utf-8")
@@ -109,6 +110,21 @@ class Lists(unittest.TestCase):
         for text, change in cases.items():
             with self.subTest(text):
                 self.assertTrue(any(text in e for e in self.errors(change)), self.errors(change))
+
+    def test_an_unquoted_day_is_the_same_day(self):
+        def change(place, person, book, site):
+            place["videos"][0]["published"] = datetime.date(2020, 1, 31)
+        self.assertEqual(self.errors(change), [])
+
+    def test_a_day_that_does_not_exist_names_its_file(self):
+        e = self.errors(text=lambda t: t.replace("'2020-01-31'", "2020-02-31"))
+        for path in ("data/videos/filipos.yaml", "data/videos-people/pablo.yaml", "data/videos-passages/judas.yaml"):
+            self.assertTrue(any(x.startswith(f"{path}: YAML roto") for x in e), e)
+
+    def test_matched_by_with_a_list_inside_is_an_error_and_does_not_stop(self):
+        def change(place, person, book, site):
+            book["chapters"][1][0]["matched_by"] = [["title"]]
+        self.assertTrue(any("matched_by es una lista" in x for x in self.errors(change)))
 
     def test_the_lists_of_the_repository(self):
         self.assertEqual(video_lists.check(), [])

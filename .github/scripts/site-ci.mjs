@@ -162,11 +162,14 @@ export function fingerprint(roots) {
 export function matches(name, get) {
   try {
     const { artifacts } = get(`artifacts?name=${name}&per_page=30`);
-    return artifacts.filter(a => a.expired === false && a.name === name).some(a => {
+    const newest = artifacts.filter(a => a.expired === false && a.name === name)
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    for (const a of newest) {
       const run = get(`runs/${a.workflow_run.id}`);
-      return run.path === '.github/workflows/sitio.yml' && run.event === 'push' &&
-        run.head_branch === 'main' && run.conclusion === 'success';
-    });
+      if (run.path !== '.github/workflows/sitio.yml' || run.event !== 'push' || run.head_branch !== 'main') continue;
+      return run.conclusion === 'success';   // only the last one counts: an older green one may be a flaky pass
+    }
+    return false;
   } catch (error) {
     console.warn('No confirmed green baseline:', error.message);
     return false;
