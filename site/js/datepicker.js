@@ -13,6 +13,7 @@
 (() => {
 const BE = window.BE;
 const { esc, $, clamp } = BE;
+const tr = (s, v) => (BE.t ? BE.t(s, v) : s);
 
 const NARROW = '(max-width: 760px)';
 const NEAR = 5;   // events shown on each side of the cursor
@@ -278,9 +279,14 @@ function partChoose() {
       </div>${notes.length ? `<p class="date-picker__note">${esc(notes.join(' '))}</p>` : ''}`;
   }
   const limit = s.carry ? `<p class="date-picker__note">Las fechas del atlas van de ${esc(BE.fmtAnio(lo))} a ${esc(BE.fmtAnio(hi))}.</p>` : '';
+  const yearNum = s.year <= 0 ? 1 - s.year : s.year;
   return `<h3 class="date-picker__heading" id="date-picker-choose" tabindex="-1">Elegir una fecha</h3>
     <div class="date-picker__year">
       ${era}
+      <label class="date-picker__year-field">
+        <span class="date-picker__year-label">${esc(tr('Año'))}</span>
+        <input type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" class="date-picker__year-input" data-dp-year-input data-dp-key="year-input" value="${yearNum}" aria-label="${esc(tr('Escribir el año'))}">
+      </label>
       <p class="date-picker__year-value" id="date-picker-year">${esc(BE.fmtAnio(s.year))}</p>
     </div>${limit}
     <div class="date-picker__steps" role="toolbar" aria-label="Cambiar el año" data-dp-roving>
@@ -322,6 +328,8 @@ function build() {
   document.body.appendChild(dialog);
   dialog.addEventListener('click', onClick);
   dialog.addEventListener('keydown', onKey);
+  dialog.addEventListener('input', onInput);
+  dialog.addEventListener('change', onChange);
   dialog.addEventListener('focusin', onFocusIn);
   dialog.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   window.addEventListener('resize', () => { if (dialog.open) place(); });
@@ -344,11 +352,13 @@ function place() {
   if (matchMedia(NARROW).matches) { dialog.style.cssText = ''; return; }
   const r = $('#fecha').getBoundingClientRect();
   const w = Math.min(420, window.innerWidth - 16);
-  const top = r.bottom + 8;
+  let top = r.bottom + 8;
+  let avail = window.innerHeight - top - 12;
+  if (avail < 220) { top = 8; avail = Math.max(120, window.innerHeight - 16); }
   dialog.style.width = `${w}px`;
   dialog.style.left = `${clamp(r.left + r.width / 2 - w / 2, 8, window.innerWidth - w - 8)}px`;
   dialog.style.top = `${top}px`;
-  dialog.style.maxHeight = `${Math.max(200, window.innerHeight - top - 12)}px`;
+  dialog.style.maxHeight = `${avail}px`;
 }
 function open() {
   if (!BE.D) return;
@@ -444,6 +454,34 @@ function choose(b) {
   } else return;
   renderChoose(b.dataset.dpKey);
 }
+function applyTypedYear(raw) {
+  const digits = String(raw || '').replace(/\D+/g, '');
+  if (!digits) return false;
+  const n = parseInt(digits, 10);
+  if (!Number.isFinite(n) || n < 1) return false;
+  const [lo, hi] = yearRange();
+  const bce = state.year <= 0;
+  const want = bce ? 1 - n : n;
+  state.year = clamp(want, lo, hi);
+  state.carry = state.year !== want ? { n, year: state.year } : null;
+  state.run = 0;
+  const yEl = dialog.querySelector('#date-picker-year');
+  if (yEl) yEl.textContent = BE.fmtAnio(state.year);
+  const cEl = dialog.querySelector('#date-picker-choice');
+  if (cEl) cEl.innerHTML = `${esc(tr('Elegido'))}: <strong>${esc(choiceText(state))}</strong>`;
+  const stEl = dialog.querySelector('#date-picker-status');
+  if (stEl) stEl.textContent = `${tr('Elegido')}: ${choiceText(state)}`;
+  return true;
+}
+function onInput(e) {
+  if (!e.target.matches?.('[data-dp-year-input]')) return;
+  applyTypedYear(e.target.value);
+}
+function onChange(e) {
+  if (!e.target.matches?.('[data-dp-year-input]')) return;
+  applyTypedYear(e.target.value);
+  renderChoose();
+}
 function onFocusIn(e) {
   const g = e.target.closest?.('[data-dp-roving]');
   if (!g || e.target.tagName !== 'BUTTON') return;
@@ -464,6 +502,15 @@ function onKey(e) {
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
   if (e.key === 'Tab') return;
   e.stopPropagation();
+  if (e.target.matches?.('[data-dp-year-input]')) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      applyTypedYear(e.target.value);
+      const l = landingOf(state);
+      go(l.t, l.precision);
+    }
+    return;
+  }
   if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
   if (e.altKey || e.metaKey || e.ctrlKey) return;   // Alt + ← y ⌘ + ←: atrás del navegador
   const b = e.target.closest?.('button');

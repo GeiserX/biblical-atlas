@@ -2,7 +2,7 @@
    a narrow one. Only tokens of kit/tokens.css, so the light theme and the meeting theme (.be-reunion, dark) both work.
    Chosen options carry a check mark and a thicker border, never only a colour. */
 
-.date-picker { position: fixed; margin: 0; padding: 0; inset: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-3); overflow: hidden; font: var(--fs-sm)/var(--lh-snug) var(--font-sans); }
+.date-picker { position: fixed; box-sizing: border-box; margin: 0; padding: 0; inset: auto; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-3); overflow: hidden; font: var(--fs-sm)/var(--lh-snug) var(--font-sans); }
 .date-picker[open] { display: flex; flex-direction: column; }
 .date-picker::backdrop { background: transparent; }
 .date-picker__inner { overflow: auto; overscroll-behavior: contain; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 14px; }
@@ -44,8 +44,12 @@
 .date-picker__moment-date { font-size: var(--fs-xs); color: var(--ink-3); }
 
 /* 3. Elegir una fecha */
-.date-picker__year { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.date-picker__year { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
 .date-picker__era { display: inline-flex; gap: 4px; }
+.date-picker__year-field { display: inline-flex; align-items: center; gap: 6px; }
+.date-picker__year-label { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-2); }
+.date-picker__year-input { width: 5.5em; min-height: 36px; padding-block: 4px; padding-inline: 8px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 600 max(16px, var(--fs-md))/1.2 var(--font-sans); font-variant-numeric: tabular-nums; }
+.date-picker__year-input:focus { border-color: var(--focus); }
 .date-picker__year-value { margin: 0; font: 600 var(--fs-2xl)/1 var(--font-serif); color: var(--gold-ink); font-variant-numeric: tabular-nums; }
 /* The eight year steps go in two rows of four (minus above, plus below) at every width. Side by side, each button got
    44 px in the 420 px panel: «−1000» touched its border and with large type spilled out of it. */
@@ -81,13 +85,13 @@
 
 /* Narrow screens: a sheet from the bottom, over a dimmed page. Every target is at least 44 px. */
 @media (max-width: 760px) {
-  .date-picker { inset: auto 0 0 0; width: 100%; max-width: none; max-height: 86dvh; border-radius: 18px 18px 0 0; border-bottom: 0; }
+  .date-picker { inset-block-start: auto; inset-block-end: 0; inset-inline: 0; width: 100%; max-width: 100%; max-height: min(86dvh, calc(100dvh - 16px)); border-radius: 18px 18px 0 0; border-block-end: 0; }
   .date-picker::backdrop { background: rgba(20, 16, 10, .38); }
-  .date-picker__inner { padding: 0 14px calc(16px + env(safe-area-inset-bottom)); }
-  .date-picker__top { margin: 0 -14px; padding: 6px 4px 4px 14px; }
+  .date-picker__inner { padding-block: 0 calc(16px + env(safe-area-inset-bottom)); padding-inline: 14px; }
+  .date-picker__top { margin-inline: -14px; padding-block: 6px 4px; padding-inline: 14px 4px; }
 }
 @media (max-width: 760px), (any-pointer: coarse) {
-  .date-picker__jump, .date-picker__close, .date-picker__step, .date-picker__option, .date-picker__moment, .date-picker__link, .date-picker__go-button { min-height: 44px; }
+  .date-picker__jump, .date-picker__close, .date-picker__step, .date-picker__option, .date-picker__moment, .date-picker__link, .date-picker__go-button, .date-picker__year-input { min-height: 44px; }
   .date-picker__close { width: 44px; height: 44px; }
   .date-picker__option { min-width: 44px; }
   .date-picker__grid--days { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
