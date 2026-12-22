@@ -2413,6 +2413,14 @@ function resaltar(ids, vecinos = null) {
   sucio.etiquetas = sucio.mapa = true; programar();
 }
 function volverAlInicio() { map?.fitBounds(ENCUADRE_INICIAL, { duration: 600 }); }
+/** Lo que une a una persona con sus lugares (cargos, relaciones) y quién estuvo en cada suceso llegan con el detalle: lo que se
+    eligió antes se calcula otra vez, aquí y en la línea. Si la descarga falla, espera a la siguiente. */
+function alLlegarDetalle() {
+  if (!BE.chunks.whenReady(alLlegarDetalle) || !E.sel) return;
+  E.resaltado = BE.implicados(E.sel);
+  BE.pintarLineaFija();
+  sucio.mapa = sucio.etiquetas = true; programar();
+}
 /** Arranque del mapa: MapLibre, marcas al cargar, cortina y modo inicial. Sin MapLibre o sin WebGL, la línea y las fichas siguen. */
 function iniciar() {
   calcularColores();
@@ -2425,6 +2433,7 @@ function iniciar() {
   }
   iniciarCortina();
   ponerMapa(E.mapa, false);
+  alLlegarDetalle();
   // «Mientras tanto» depende también del tramo a la vista: al cambiar el zoom de la línea se revisa.
   // Los lugares que se ven dependen también de ese tramo: se revisan en el siguiente fotograma.
   BE.pintores.push((c) => { if (c.linea && !c.mapa && mapaListo) { pintarMientras(E.t); sucio.mapa = true; programar(); } });
