@@ -166,6 +166,13 @@ export function matches(name, get) {
   }
 }
 
+// Only a full run leaves an artifact with the plain name, so the age of the
+// evidence is bounded by the artifact retention in sitio.yml.
+export function choose(name, event, green) {
+  const smoke = event !== 'workflow_dispatch' && green(name);
+  return { name: smoke ? name + '-smoke' : name, smoke };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const shards = plan();
   const [command, index] = process.argv.slice(2);
@@ -173,11 +180,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const shard of shards) console.log(shard.time, shard.parts.map(p => path.basename(p.file)).join(' '));
   } else if (command === 'prepare') {
     // Both the Playwright browser revision and axe version are pinned in sitio.yml.
-    const name = 'site-' + fingerprint(['site', 'cdn', 'tests', '.github/scripts', '.github/workflows/sitio.yml',
+    const key = 'site-' + fingerprint(['site', 'cdn', 'tests', '.github/scripts', '.github/workflows/sitio.yml',
       'requirements.txt', 'data', 'scripts/homonyms.py', 'scripts/validate.py', 'scripts/bible_coverage.py', 'scripts/formas.py', 'scripts/languages.py', 'README.md', 'zensical.toml',
       'docs/index.md', 'docs/getting-started.md', 'docs/usage.md', 'docs/how-it-works.md']);
-    const reuse = matches(name, endpoint => JSON.parse(execFileSync('gh', ['api',
-      `repos/${process.env.GITHUB_REPOSITORY}/actions/${endpoint}`], { encoding: 'utf8', timeout: 10000 })));
+    const { name, smoke: reuse } = choose(key, process.env.GITHUB_EVENT_NAME, key => matches(key, endpoint => JSON.parse(execFileSync('gh', ['api',
+      `repos/${process.env.GITHUB_REPOSITORY}/actions/${endpoint}`], { encoding: 'utf8', timeout: 10000 }))));
     const matrix = reuse ? ['smoke'] : shards.map((_, i) => String(i));
     fs.appendFileSync(process.env.GITHUB_OUTPUT, `name=${name}\nmatrix=${JSON.stringify(matrix)}\n`);
     console.log(name, reuse ? 'matches green main' : 'full suite');

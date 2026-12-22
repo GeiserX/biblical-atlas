@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import os from 'node:os';
 import path from 'node:path';
-import { fingerprint, matches, plan, run, seconds } from './site-ci.mjs';
+import { choose, fingerprint, matches, plan, run, seconds } from './site-ci.mjs';
 import { fixtureData } from '../../tests/site/fixture-data.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8');
@@ -176,4 +176,14 @@ test('split files have no nested tests, because a name filter can drop them from
 
 test('a new Pages run waits for the current deployment instead of cancelling it', () => {
   assert.match(workflow('pages'), /group: pages\n      cancel-in-progress: false\n/);
+});
+
+test('a smoke run never renews the evidence of a full run, and a manual run is always full', () => {
+  assert.deepEqual(choose('site-abc', 'push', () => true), { name: 'site-abc-smoke', smoke: true });
+  assert.deepEqual(choose('site-abc', 'pull_request', () => false), { name: 'site-abc', smoke: false });
+  assert.deepEqual(choose('site-abc', 'workflow_dispatch', () => true), { name: 'site-abc', smoke: false });
+});
+
+test('a manual site run cannot cancel the push run that Pages waits for', () => {
+  assert.match(workflow('sitio'), /group: sitio-\$\{\{ github\.ref \}\}-\$\{\{ github\.event_name == 'workflow_dispatch' && github\.run_id \|\| 'auto' \}\}/);
 });

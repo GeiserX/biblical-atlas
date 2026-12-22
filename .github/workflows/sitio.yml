@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: sitio-${{ github.ref }}
+  group: sitio-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'auto' }}
   cancel-in-progress: true
 
 env:
