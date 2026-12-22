@@ -1,11 +1,10 @@
 /* biblical-atlas · tokens de diseño (modo claro)
    Sobrio, cálido y editorial. Todo color, tamaño o sombra de las maquetas sale de aquí. */
-@import url("./fonts.css");
 
 :root {
   /* ---------- Tipografía ---------- */
-  --font-serif: "EB Garamond", "Iowan Old Style", Georgia, serif;   /* topónimos, titulares, fechas grandes */
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; /* interfaz */
+  --font-serif: "EB Garamond", "EB Garamond Fallback", "Iowan Old Style", Georgia, serif;   /* topónimos, titulares, fechas grandes */
+  --font-sans: "Inter", "Inter Fallback", system-ui, -apple-system, "Segoe UI", sans-serif; /* interfaz */
   --font-hebrew: "Noto Serif Hebrew", "EB Garamond", serif;          /* nombres originales en hebreo */
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
