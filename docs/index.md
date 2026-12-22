@@ -76,7 +76,7 @@ Una fecha lo mueve todo: arrastra el cursor o pulsa reproducir y el mapa enseña
 ## Qué cubre
 
 - De Adán a Juan en Patmos: los reyes de Judá e Israel, Judá bajo los medos y los persas, Babilonia a lo largo de los siglos, la vida de Jesús con los cuatro evangelios en armonía, todo Hechos y los viajes y las cartas de Pablo y de Pedro.
-- Los lugares inciertos se dibujan como zonas o como candidatos, nunca como un punto seguro.
+- Un lugar de sitio desconocido no se dibuja. Al abrirlo, o al abrir algo que lo usa, sale un «?» pequeño donde lo propone la fuente, nunca un punto seguro.
 - Cada persona con sus nombres por época, sus relaciones con su verbo y su pasaje, y su posición en cada momento.
 - Cuántas fichas hay de cada tipo, al día: la portada del [registro](investigacion/registro/index.md).
 

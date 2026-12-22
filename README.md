@@ -41,7 +41,7 @@
 - El mapa y la línea de tiempo se mueven con una sola fecha: eliges un año y ves quién vivía, dónde estaba y qué pasaba alrededor.
 - Cubre de Adán a Juan en Patmos: los reyes de Judá e Israel, Judá bajo los medos y los persas, Babilonia a lo largo de los siglos, la vida de Jesús con los cuatro evangelios en armonía, todo Hechos y los viajes y las cartas de Pablo y de Pedro.
 - Grafo de personas en el que cada arista lleva su verbo y el pasaje que la sostiene, y una vista que conecta a dos personas cualesquiera.
-- Los lugares inciertos se dibujan como zonas o como candidatos, nunca como un punto seguro.
+- Un lugar de sitio desconocido no se dibuja. Al abrirlo, o al abrir algo que lo usa, sale un «?» pequeño donde lo propone la fuente, nunca un punto seguro.
 - Cuatro recorridos guiados, modo lectura, modo presentación y una página con el calendario de la Biblia y sus meses.
 - Cada hecho lleva su fuente enlazada, su razón y su fecha de consulta.
 - Sitio estático con MapLibre GL, sin servidor ni paso de compilación: abre incluso desde `file://`.
