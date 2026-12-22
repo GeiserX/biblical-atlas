@@ -41,7 +41,7 @@ flowchart LR
 
 ## La aplicación
 
-- **Estática.** `index.html`, `acerca.html`, `calendario.html`, los scripts de `js/` y las hojas de `css/` funcionan tal cual en tu ordenador. Al publicar, `scripts/publish.py` une los de `index.html` en un CSS y dos JS, para que la primera visita pida menos ficheros. No hay servidor, base de datos en línea ni cuentas.
+- **Estática.** `index.html`, `acerca.html`, `calendario.html`, los scripts de `js/` y las hojas de `css/` funcionan tal cual en tu ordenador. Al publicar, `scripts/publish.py` une los de `index.html` en un CSS y un JS, y escribe dentro de la página los que corren antes de pintar, para que la primera visita pida menos ficheros. No hay servidor, base de datos en línea ni cuentas.
 - **Scripts clásicos que comparten `window.BE`.** No usa módulos ES porque desde `file://` el navegador bloquea los `import` locales, y el sitio tiene que abrir con doble clic. Cada tipo de entidad se registra en su propio fichero (`js/tipos/`).
 - **MapLibre GL** dibuja el mapa, y se carga cuando el mapa va a verse, no con la portada. El relieve antiguo es propio, hecho con Natural Earth y datos de elevación abiertos, en cuatro extensiones que se funden al acercarte. El mapa actual usa las teselas de OpenFreeMap con el estilo Positron.
 - **Dónde está cada persona en cada momento.** Una parada anclada va en su fecha; las paradas en tiempo narrativo se reparten entre las dos anclas que las rodean, y el marcador lleva entonces un halo discontinuo y el rótulo «posición estimada». Fuera de las fechas de los datos, la ficha dice que no sabemos dónde estaba.
