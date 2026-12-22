@@ -534,19 +534,31 @@ test('a card opened from the landing, and the next one from it, do not wait for 
   assert.deepEqual(page.errors, []);
 });
 
-test('a list of videos that comes last does not take the buttons off the card', async () => {
-  const release = keep('videos-personas.json');
-  broken.add('vendor/maplibre-gl/maplibre-gl.mjs');   // the frames of the map would put them back
-  const page = await open('sel=persona:pedro&t=33.3000');
-  const cite = page.locator('#panel-cuerpo [data-citar]');
-  await cite.waitFor({ state: 'attached' });
-  await page.waitForFunction(() => window.BE.chunks.loaded.length);
-  await page.waitForTimeout(500);
-  await page.evaluate(() => { document.querySelector('#panel-cuerpo').firstElementChild.dataset.before = '1'; });
-  release();
-  await page.waitForFunction(() => !document.querySelector('#panel-cuerpo [data-before]'));
-  await cite.waitFor({ state: 'attached', timeout: 3000 });
-});
+for (const [sel, file, slot] of [['persona:pedro', 'videos-personas.json', 'data-person-videos'], ['lugar:jerusalen', 'videos.json', 'data-place-videos'],
+  ['pasaje:hch-16', 'videos-pasajes.json', 'data-chapter-videos']]) {
+  test(`a list of videos that comes last leaves the card of ${sel} and its buttons there, and so does any other repaint`, async () => {
+    const release = keep(file);
+    broken.add('vendor/maplibre-gl/maplibre-gl.mjs');   // the frames of the map would put them back
+    const page = await open(`sel=${sel}&t=33.3000`);
+    const buttons = () => page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo .acciones-estudio button')].map((b) => b.textContent.trim()));
+    await page.locator('#panel-cuerpo [data-citar]').waitFor({ state: 'attached' });
+    await page.waitForFunction(() => window.BE.chunks.loaded.length);
+    await page.waitForTimeout(500);
+    const all = await buttons();
+    assert.ok(all.includes('Citar') && (all.length > 1 || sel.startsWith('persona:')), all.join(', '));   // the person has its graph button higher in the card
+    assert.equal(await page.locator(`#panel-cuerpo [${slot}]`).count(), 1, 'the list was there before: this test proves nothing');
+    await page.evaluate(() => { document.querySelector('#panel-cuerpo').firstElementChild.dataset.before = '1'; });
+    release();
+    await page.locator('#panel-cuerpo .videos').first().waitFor({ state: 'attached' });
+    assert.equal(await page.locator('#panel-cuerpo > [data-before]').count(), 1, 'the list painted the card again');
+    assert.deepEqual(await buttons(), all);
+    // Painted again by itself, with nobody asking for a frame: a card whose texts come late, a language.
+    await page.evaluate(() => window.BE.pintarPanel(true));
+    assert.equal(await page.locator('#panel-cuerpo > [data-before]').count(), 0);
+    await page.locator('#panel-cuerpo [data-citar]').waitFor({ state: 'attached', timeout: 3000 });
+    assert.deepEqual(await buttons(), all);
+  });
+}
 
 for (const how of ['fails', 'never comes']) {
   test(`when its library ${how} the map says so, the detail comes anyway, and the button brings the map`, async () => {
