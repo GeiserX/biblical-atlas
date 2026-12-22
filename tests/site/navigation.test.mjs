@@ -162,6 +162,61 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains('be-presentando')), false);
     assert.equal(await exit.isVisible(), false);
   }));
+  test('a journey and its stops say «ubicación incierta» of an unsure point and «sitio desconocido» only without one', () => on(DESKTOP, START, async (page) => {
+    const r = await page.evaluate(() => {
+      const { BE } = window, box = document.createElement('div'), seen = { unsure: 0, unknown: 0, sure: 0, region: 0 }, wrong = [];
+      const words = (text) => [/ubicación incierta/.test(text) && 'unsure', /sitio desconocido/.test(text) && 'unknown'].filter(Boolean).join('+') || 'sure';
+      for (const v of BE.D.viajes) {
+        box.innerHTML = BE.tipos.get('viaje').ficha(v.id);
+        const rows = [...box.querySelectorAll('.paradas > li')], stops = [...(v.paradas || [])].sort((a, b) => a.orden - b.orden);
+        stops.forEach((p, i) => {
+          const l = BE.L[p.lugar];
+          if (!l) return;
+          const region = l.lat == null && l.precision === 'zona';
+          const want = l.lat != null ? (l.precision === 'incierto' ? 'unsure' : 'sure') : region ? null : 'unknown';
+          const row = rows[i], got = words(row.textContent);
+          seen[want || 'region']++;
+          if (want && got !== want) wrong.push(`${v.id} row ${p.orden} ${l.id}: ${got}, not ${want}`);
+          const sel = row.querySelector('[data-sel]').dataset.sel;
+          if (!sel.startsWith('parada:')) return;
+          const card = document.createElement('div');
+          card.innerHTML = BE.tipos.get('parada').ficha(sel.slice(7));
+          if (words(card.querySelector('.be-card__eyebrow').textContent) !== got) wrong.push(`${sel}: the card and the row differ`);
+        });
+      }
+      return { seen, wrong, region: BE.dudaSitio?.(BE.L.juda) };
+    });
+    assert.deepEqual(r.wrong, []);
+    assert.ok(r.seen.unsure && r.seen.unknown && r.seen.sure && r.seen.region, JSON.stringify(r.seen));
+    assert.equal(r.region, '', 'Judá is a known region, not an unknown place');
+  }));
+  test('the card of a stop the source does not place says what its line does on the map', () => on(DESKTOP, START, async (page) => {
+    const cards = await page.evaluate(() => window.BE.D.viajes.flatMap((v) => window.BE.paradasDe(v)).filter((s) => s.lugar.area).map((s) => {
+      const box = document.createElement('div'); box.innerHTML = window.BE.tipos.get('parada').ficha(s.key);
+      return { key: s.key, side: !!s.lugar.area.rumbo, zone: !!s.lugar.area.zonas?.length, origin: s.i < s.vecina.i, text: box.textContent };
+    }));
+    assert.ok(cards.length >= 4, `${cards.length} cards`);
+    for (const c of cards) {
+      const want = c.side ? 'se desvanece hacia ese lado' : c.zone ? 'se desvanece hacia la zona de abajo' : c.origin ? 'empieza en la primera parada conocida' : 'termina en la última parada conocida';
+      assert.ok(c.text.includes(want), `${c.key}: «${want}» is missing`);
+      assert.doesNotMatch(c.text, /área sin lugar|nunca como un punto/, c.key);
+    }
+  }));
+  test('a mark that gathers more than three stops or passages counts them', () => on(DESKTOP, START, async (page) => {
+    const marks = await page.evaluate(async () => {
+      const { BE } = window, made = [];
+      // MapLibre is blocked here: the least that a mark needs of it.
+      window.maplibregl = { Marker: class { constructor({ element }) { this.el = element; } setLngLat() { return this; } addTo() { made.push(this.el); return this; } remove() {} getElement() { return this.el; } } };
+      Object.defineProperty(BE.mapa, 'gl', { value: { resize() {} }, configurable: true });
+      const frame = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      const take = async (f) => { made.length = 0; f(); await frame(); return made.filter((e) => e.classList.contains('marca-num')).map((e) => ({ text: e.textContent, n: e.getAttribute('aria-label').split(':')[0].match(/\d+/g).length })); };
+      return { tour: await take(() => { BE.seleccionar({ tipo: 'recorrido', id: 'la-ultima-semana' }); }), reading: await take(() => BE.lectura.abrir('hch-16')) };
+    });
+    for (const [kind, word] of [['tour', 'paradas'], ['reading', 'pasajes']]) {
+      assert.ok(marks[kind].some((m) => m.n > 3), `no mark of ${kind} gathers more than three`);
+      for (const m of marks[kind]) assert.match(m.text, m.n > 3 ? new RegExp(`^${m.n} ${word}$`) : /^\d+(·\d+)*$/);
+    }
+  }));
   test('searching «recorridos» finds every tour', () => on(DESKTOP, START, async (page) => {
     const all = await page.evaluate(() => window.BE.D.recorridos.map((r) => r.titulo));
     for (const q of ['recorridos', 'Recorridos guiados']) { await type(page, q); assert.deepEqual((await titles(page)).slice(0, all.length).sort(), [...all].sort(), q); }
@@ -201,6 +256,29 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.equal((await view(page)).noDate, false);
   }));
 
+  test('the videos that cite a chapter are on its card and in the reading, from the file the repository ships', () => on(DESKTOP, 'sel=pasaje:ec-1', async (page) => {
+    // The repository's own file, read here by its real shape: if the shape changes, this fails before the reader misses them.
+    const books = JSON.parse(fs.readFileSync(path.join(ROOT, 'site/videos-pasajes.json'), 'utf8'));
+    const want = Object.entries(books).flatMap(([slug, b]) => Object.entries(b.capitulos).map(([c, vs]) => [`${slug} ${c}`, vs.length]));
+    assert.ok(want.length > 500, `only ${want.length} chapters with videos`);
+    const section = (root) => page.evaluate((root) => {
+      const s = [...document.querySelectorAll(`${root} section`)].find((x) => x.querySelector('.videos')), more = s?.querySelector('details');
+      return s && { count: s.querySelector('.cuenta').textContent, seen: [...s.querySelectorAll('.videos a')].filter((x) => x.checkVisibility()).map((x) => x.href), more: more?.querySelector('summary').textContent ?? null };
+    }, root);
+    await page.locator('#panel-cuerpo .videos').first().waitFor();
+    const got = await page.evaluate(() => window.BE.LIBROS.flatMap((l) => Array.from({ length: l.capitulos }, (_, i) => [`${l.slug} ${i + 1}`, window.BE.videosDe(l, i + 1).length])).filter((x) => x[1]));
+    assert.deepEqual(got.sort(), want.filter((x) => x[1]).sort());
+    const vs = books.eclesiastes.capitulos[1];
+    assert.ok(vs.length > 6, 'Ecclesiastes 1 no longer has a long list: choose another chapter');
+    const card = await section('#panel-cuerpo');
+    assert.deepEqual(card, { count: String(vs.length), seen: vs.slice(0, 6).map((v) => v.url), more: `Ver ${vs.length - 6} más` });
+    await page.locator('#panel-cuerpo .videos-mas summary').click();
+    assert.deepEqual((await section('#panel-cuerpo')).seen, vs.map((v) => v.url));
+    await page.evaluate(() => window.BE.lectura.abrir('ec-1'));
+    await page.locator('#vista-lectura .videos').first().waitFor();
+    assert.deepEqual(await section('#vista-lectura'), card);
+    assert.equal(await section('#panel-cuerpo'), undefined, 'the same list twice on the screen');
+  }));
   test('Hebrew dates and years land where they say, and what does not exist is not offered', () => on(DESKTOP, START, async (page) => {
     await type(page, '30 iyar 33');
     const first = (await titles(page))[0];
