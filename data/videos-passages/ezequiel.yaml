@@ -105,12 +105,6 @@ chapters:
       matched_by: [subtitles]
       citations: 1
   18:
-    - docid: "pub-ivfa1_1_VIDEO"
-      title: "Los testigos de Jehová: una historia de fe viva. Parte 1: Salen de la oscuridad"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-ivfa1_1_VIDEO"
-      published: "2025-01-10"
-      matched_by: [subtitles]
-      citations: 1
     - docid: "pub-jwb-119_5_VIDEO"
       title: "Daniel Black: ¿Llevarán sus cargas de responsabilidad?"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-119_5_VIDEO"

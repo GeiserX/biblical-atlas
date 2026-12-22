@@ -6,6 +6,7 @@ import copy
 import json
 import sys
 import tempfile
+import unicodedata
 import unittest
 from pathlib import Path
 
@@ -62,6 +63,27 @@ class Lists(unittest.TestCase):
                 e = self.errors(change)
                 self.assertEqual(len(e), 1, e)
                 self.assertIn("no es una página de https://www.jw.org/", e[0])
+
+    def test_no_title_names_the_religious_community(self):
+        def named(title, folder):
+            def change(place, person, book, site):
+                ours, name, theirs = {"place": (place["videos"], "videos.json", site["videos.json"]["filipos"]),
+                                      "person": (person["videos"], "videos-personas.json", site["videos-personas.json"]["pablo"]),
+                                      "series": (book["series"], "videos-pasajes.json", site["videos-pasajes.json"]["judas"]["serie"]),
+                                      "chapter": (book["chapters"][1], "videos-pasajes.json",
+                                                  site["videos-pasajes.json"]["judas"]["capitulos"]["1"])}[folder]
+                ours[0]["title"] = theirs[0]["titulo"] = title
+            return change
+        for title in ["Los testigos de Jehová: una historia", "La obra de los TESTIGOS DE JEHOVÁ", "Un testigo de Jehova",
+                      "Los testigos cristianos de Jehová", unicodedata.normalize("NFD", "Los testigos de Jehová")]:
+            for folder in ("place", "person", "series", "chapter"):
+                with self.subTest(title=title, folder=folder):
+                    e = self.errors(named(title, folder))
+                    self.assertEqual(len(e), 1, e)
+                    self.assertIn("nombra a la comunidad religiosa", e[0])
+        for title in ["JW Broadcasting: Febrero de 2023", "Nadie salva como Jehová", "Testigos de la resurrección"]:
+            with self.subTest(title=title):
+                self.assertEqual(self.errors(named(title, "chapter")), [])
 
     def test_each_defect_is_an_error(self):
         def put(target, key, value):

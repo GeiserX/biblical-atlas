@@ -10,6 +10,7 @@ import datetime
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 import yaml
@@ -21,6 +22,7 @@ DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 MAX_WORDS = 40      # a title is short: anything longer is a text that should not be here
 MAX_VIDEOS = 12     # per place, person or chapter
 MIN_HITS = 2        # a place or a person named only once is not listed
+COMMUNITY = re.compile(r"testigos?\s+(?:cristian[oa]s?\s+)?de\s+jehov[aá]", re.I)   # the site names jw.org, never the community
 # folder of data/, its key, the folder with the ids, the file of the site
 NAMED = [("videos", "place", "places", "videos.json"), ("videos-people", "person", "people", "videos-personas.json")]
 PASSAGES, PASSAGES_SITE = "videos-passages", "videos-pasajes.json"
@@ -51,6 +53,8 @@ def check_video(v, keys: dict, where: str, err) -> dict | None:
         err(f"{where}: docid vacío")
     if not isinstance(v["title"], str) or not v["title"].strip() or len(v["title"].split()) > MAX_WORDS:
         err(f"{where}: el título falta o pasa de {MAX_WORDS} palabras")
+    elif COMMUNITY.search(unicodedata.normalize("NFC", v["title"])):
+        err(f"{where}: el título nombra a la comunidad religiosa, y el sitio solo nombra jw.org")
     if not isinstance(v["url"], str) or not URL.fullmatch(v["url"]):
         err(f"{where}: {v['url']!r} no es una página de https://www.jw.org/")
     if v["published"] is not None and not is_day(v["published"]):
