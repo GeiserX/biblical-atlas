@@ -72,7 +72,7 @@ stops:
   unknown: 'El año: poco después de la muerte de Esteban, sin fecha en las fuentes.'
 - sel: event:pablo-visita-a-cefas
   t: 36.487
-  text: Quizás en 36, Pablo sube a Jerusalén para visitar a Cefas y pasa quince días con él.
+  text: Tal vez ya en 36, Pablo viaja a Jerusalén y es huésped de Cefas, es decir, de Pedro, durante quince días.
   passages:
   - Gál 1:18, 19
 - sel: event:pedro-resucita-a-dorcas

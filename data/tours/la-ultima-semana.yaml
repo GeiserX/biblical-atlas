@@ -41,8 +41,8 @@ stops:
   t: 33.24164
   passages:
   - Mt 21:23-25:46
-  text: 'Último día de enseñanza en el templo: preguntas trampa, parábolas y la ofrenda de la viuda. Por la tarde,
-    sentado en el monte de los Olivos, explica la señal de su presencia.'
+  text: 'Última jornada enseñando en el templo: responde a preguntas trampa, cuenta parábolas y destaca la ofrenda de una
+    viuda. Al caer la tarde, en el monte de los Olivos, detalla qué señalará su presencia.'
 - sel: event:judas-acuerda-la-traicion
   t: 33.24438
   passages:
@@ -85,8 +85,8 @@ stops:
   t: 33.24944
   passages:
   - Mt 26:57-75
-  text: De noche lo interroga Anás y lo juzga el Sanedrín en casa de Caifás. En el patio, Pedro niega tres veces
-    conocerlo.
+  text: Durante la noche, Jesús pasa primero por el interrogatorio de Anás y luego comparece ante el Sanedrín, reunido en la
+    residencia de Caifás. Fuera, en el patio, Pedro afirma tres veces no conocerlo.
   unknown: 'Dónde estaba la casa de Caifás: B12-B la marca con interrogación.'
 - sel: event:ante-pilato-y-herodes
   t: 33.24999
