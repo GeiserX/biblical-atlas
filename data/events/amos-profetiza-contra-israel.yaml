@@ -72,6 +72,7 @@ sources:
 - it-amorreo
 - it-nazareo
 - it-isaac
+- gwt-amos
 links:
 - title: Amós 1 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Am%C3%B3s/1/
@@ -106,5 +107,5 @@ links:
 - title: Amós 9 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Am%C3%B3s/9/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-22'
 status: verified

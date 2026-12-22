@@ -52,6 +52,7 @@ sources:
 - w03-que-espera-jehova
 - miqueas-7
 - jeremias-26
+- gwt-miqueas
 links:
 - title: Miqueas 1 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/miqueas/1/
@@ -77,5 +78,5 @@ links:
 - title: Miqueas 7 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/miqueas/7/
   type: bible
-checked_on: '2026-10-12'
+checked_on: '2026-12-22'
 status: verified

@@ -26,6 +26,7 @@ sources:
 - w00-inicuos
 - habacuc-2
 - habacuc-3
+- gwt-habacuc
 links:
 - title: 'Perspicacia: «Habacuc»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Habacuc/
@@ -45,7 +46,7 @@ history:
 - date: '2026-09-29'
   change: La razón cita también «Habacuc, Libro de» y «Toda Escritura», de donde salen la fecha y el contexto del resumen.
   source: it-habacuc-libro
-checked_on: '2026-09-29'
+checked_on: '2026-12-22'
 status: verified
 relations:
 - type: lived_in

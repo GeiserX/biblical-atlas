@@ -52,11 +52,12 @@ sources:
 - it-elias
 - si-malaquias
 - w07-malaquias
+- gwt-malaquias
 present:
 - juan-el-bautista
 history:
 - date: '2026-09-29'
   change: 'Se añade presentes: sin ellos el sitio ponía también a Tiberio en Judea. Solo Juan estaba allí.'
   source: lucas-3
-checked_on: '2026-09-30'
+checked_on: '2026-12-22'
 status: verified

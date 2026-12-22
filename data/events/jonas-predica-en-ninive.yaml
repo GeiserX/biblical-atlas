@@ -30,6 +30,7 @@ sources:
 - si-3
 - tnm-tabla
 - si-jonas
+- gwt-jonas
 links:
 - title: Jonás 3 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Jon%C3%A1s/3/
@@ -40,5 +41,5 @@ links:
 - title: 'Perspicacia: «Asiria»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Asiria/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-22'
 status: verified

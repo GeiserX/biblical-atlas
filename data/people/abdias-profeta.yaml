@@ -12,7 +12,8 @@ date:
   type: anchored
   chronology: tnm
   text: c. 607 a.e.c.
-summary: Profeta del siglo VII a.e.c. y escritor del libro más corto de las Escrituras Hebreas. No se conoce nada de su vida.
+summary: Profeta del siglo VII a.e.c. y escritor del libro más corto de las Escrituras Hebreas. Vivió en tiempos de Jeremías,
+  Daniel y Ezequiel; de su vida no se sabe nada más.
 reason: Perspicacia «Abdías», núm. 8; Abd 1. La Tabla de los libros y el estudio 3 dan c. 607.
 sources:
 - it-abdias
@@ -21,6 +22,7 @@ sources:
 - si-3
 - it-abdias-libro
 - si-abdias
+- gwt-abdias
 links:
 - title: 'Perspicacia: «Abdías»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Abd%C3%ADas/
@@ -32,7 +34,7 @@ links:
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Abd%C3%ADas-Libro-de/
   type: perspicacia
 perspicacia: 1200003287#8
-checked_on: '2026-10-14'
+checked_on: '2026-12-22'
 status: verified
 not_claimed:
 - 'Dónde nació, dónde vivió ni de qué tribu era: «Toda Escritura» dice que el libro no da ninguno de esos datos.'
