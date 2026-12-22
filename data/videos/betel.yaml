@@ -1,7 +1,7 @@
-# Generado por scripts/videos/index.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org que nombran este lugar; ver docs/investigacion/videos-jw.md.
 place: betel
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 videos:
   - docid: "pub-jwb-134_1_VIDEO"
     title: "JW Broadcasting: Enero de 2026 (reunión anual del 2025, parte 1)"
@@ -10,6 +10,13 @@ videos:
     hits: 58
     terms:
       "Betel": 58
+  - docid: "pub-jwb-144_1_VIDEO"
+    title: "JW Broadcasting: Diciembre de 2026 (graduación de la clase 160 de la Escuela de Galaad)"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-144_1_VIDEO&appLanguage=S"
+    published: "2026-12-07"
+    hits: 37
+    terms:
+      "Betel": 37
   - docid: "pub-jwb-120_1_VIDEO"
     title: "JW Broadcasting: Diciembre de 2024 (reunión anual del 2024, parte 1)"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-120_1_VIDEO&appLanguage=S"
@@ -17,6 +24,13 @@ videos:
     hits: 36
     terms:
       "Betel": 36
+  - docid: "pub-jwb-144_2_VIDEO"
+    title: "Graduación de la clase 160 de la Escuela de Galaad: De primera mano"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-144_2_VIDEO&appLanguage=S"
+    published: "2026-12-08"
+    hits: 32
+    terms:
+      "Betel": 32
   - docid: "pub-jwb_201905_3_VIDEO"
     title: "¿Qué tienes que hacer para servir en Betel?"
     url: "https://www.jw.org/es/biblioteca/videos/videos-varios/como-servir-betel/"
@@ -70,20 +84,6 @@ videos:
     title: "Informe de las sucursales de Brasil y Paraguay"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-105_11_VIDEO&appLanguage=S"
     published: "2023-07-31"
-    hits: 15
-    terms:
-      "Betel": 15
-  - docid: "pub-jwb_202101_10_VIDEO"
-    title: "Hermanas que son un ejemplo de fidelidad"
-    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb_202101_10_VIDEO&appLanguage=S"
-    published: "2021-01-18"
-    hits: 15
-    terms:
-      "Betel": 15
-  - docid: "pub-jwb_202101_9_VIDEO"
-    title: "Reunión anual del 2020: Entrevista y discurso (parte 2)"
-    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb_202101_9_VIDEO&appLanguage=S"
-    published: "2021-01-18"
     hits: 15
     terms:
       "Betel": 15

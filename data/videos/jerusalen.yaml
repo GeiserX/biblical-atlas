@@ -1,8 +1,15 @@
-# Generado por scripts/videos/index.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org que nombran este lugar; ver docs/investigacion/videos-jw.md.
 place: jerusalen
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 videos:
+  - docid: "pub-ivwf_1_VIDEO"
+    title: "“Andamos por fe y no por vista”"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-ivwf_1_VIDEO&appLanguage=S"
+    published: "2013-06-27"
+    hits: 44
+    terms:
+      "Jerusalén": 44
   - docid: "pub-jwb-100_1_VIDEO"
     title: "JW Broadcasting: Enero de 2023 (reunión anual del 2022, parte 1)"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-100_1_VIDEO&appLanguage=S"
@@ -73,17 +80,10 @@ videos:
     hits: 14
     terms:
       "Jerusalén": 14
-  - docid: "pub-jwbcov24_9_VIDEO"
-    title: "Lecciones sobre la tierra en la que vivió Jesús"
-    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwbcov24_9_VIDEO&appLanguage=S"
-    published: "2025-01-20"
-    hits: 12
+  - docid: "pub-jwb-144_1_VIDEO"
+    title: "JW Broadcasting: Diciembre de 2026 (graduación de la clase 160 de la Escuela de Galaad)"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-144_1_VIDEO&appLanguage=S"
+    published: "2026-12-07"
+    hits: 14
     terms:
-      "Jerusalén": 12
-  - docid: "pub-jwb_202102_11_VIDEO"
-    title: "Mark Noumair: “Esdras había preparado su corazón” (Esd. 7:10)"
-    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb_202102_11_VIDEO&appLanguage=S"
-    published: "2021-02-15"
-    hits: 11
-    terms:
-      "Jerusalén": 11
+      "Jerusalén": 14
