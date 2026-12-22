@@ -277,6 +277,22 @@ test('a place opened from a person says first what ties the two, and opened othe
   assert.deepEqual(page.pageErrors, []);
 });
 
+test('a person who ruled a place «lo gobernó»; a high priest had an office there', async () => {
+  const page = await openCard('caifas');
+  const r = await page.evaluate(() => {
+    const { BE } = window, tipo = new Map(BE.D.periodos.map((p) => [`periodo:${p.id}`, p.tipo])), out = {};
+    for (const id of Object.keys(BE.PERS)) for (const x of BE.lazosLugar(id)) if (tipo.has(x.sel)) (out[tipo.get(x.sel)] ??= {})[x.texto.split(':')[0]] = true;
+    const de = (id, l) => BE.lazosLugar(id).filter((x) => x.lugar === l && tipo.has(x.sel)).map((x) => x.texto);
+    return { palabras: Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Object.keys(v)])), aaron: de('aaron', 'monte-hor'), caifas: de('caifas', 'jerusalen') };
+  });
+  assert.deepEqual(r.aaron, ['su cargo aquí: Aarón, sumo sacerdote']);
+  assert.deepEqual(r.caifas, ['su cargo aquí: Caifás, sumo sacerdote']);
+  const gobierna = ['rey', 'emperador', 'gobernador'];
+  assert.ok(r.palabras.rey && r.palabras['sumo-sacerdote'], JSON.stringify(r.palabras));
+  for (const [tipo, palabras] of Object.entries(r.palabras)) assert.deepEqual(palabras, [gobierna.includes(tipo) ? 'lo gobernó' : 'su cargo aquí'], tipo);
+  assert.deepEqual(page.pageErrors, []);
+});
+
 test('the place card names the year of the header, on both sides of the change of era', async () => {
   const page = await openCard('pablo');
   for (const [de, a] of [[0.6, 1.2], [1.2, 0.9], [-585.4, -584.9]]) {

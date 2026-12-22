@@ -403,8 +403,9 @@ const estuvo = (e, id) => !e.presentes || e.presentes.includes(id);
     texto no nombra (`presentes` vacío). Un suceso que solo la nombra no: la profecía de Isaías sobre Ciro no es de la vida
     de Ciro. */
 const suyo = (e, id) => (e.personas || []).includes(id) && (estuvo(e, id) || !!e.roles?.[id] || !e.presentes.length);
+const GOBIERNAN = new Set(['rey', 'emperador', 'gobernador']);   // los periodos en los que gobernó; un sumo sacerdote tuvo un cargo
 const LAZOS = new Map();         // persona → { D, detalle, out }: los cargos y las referencias llegan con el detalle
-/** Lo que une a una persona con cada lugar, y nada más: vivió, nació o murió allí, lo gobernó, un viaje suyo para allí,
+/** Lo que une a una persona con cada lugar, y nada más: vivió, nació o murió allí, lo gobernó o tuvo allí un cargo, un viaje suyo para allí,
     estuvo en un suceso que pasó allí, o escribió, llevó o recibió una carta allí. No cuenta que un suceso la nombre, ni que
     el suceso nombre de paso otro lugar, ni el sitio desde el que otro le escribe.
     [{ lugar, texto, fecha, ref, fuentes, sel, fuerte }]; fuerte: por sí solo hace del lugar uno de los principales. */
@@ -418,7 +419,7 @@ function lazosLugar(id) {
     if (r.lugar) poner(r.lugar, { texto: r.verb || DE_SU_VIDA[r.tipo] || '', fecha: r.fecha, ref: r.reference, fuentes: r.fuentes, deducido: !!r.deducido, fuerte: true });
   }
   for (const p of BE.D.periodos || []) {
-    if (p.persona === id) for (const l of p.lugares || []) poner(l, { texto: BE.t('lo gobernó: {periodo}', { periodo: p.nombre }), fecha: p.fecha, fuentes: p.fuentes, sel: `periodo:${p.id}`, fuerte: true });
+    if (p.persona === id) for (const l of p.lugares || []) poner(l, { texto: GOBIERNAN.has(p.tipo) ? BE.t('lo gobernó: {periodo}', { periodo: p.nombre }) : BE.t('su cargo aquí: {cargo}', { cargo: p.nombre }), fecha: p.fecha, fuentes: p.fuentes, sel: `periodo:${p.id}`, fuerte: true });
   }
   for (const o of BE.PERS[id]?.offices || []) {
     if (o.place && !String(o.origin || '').startsWith('period:')) poner(o.place, { texto: BE.t('su cargo aquí: {cargo}', { cargo: o.es || o.office }), fecha: o.date, fuentes: o.sources, deducido: !!o.inferred, fuerte: true });
