@@ -74,7 +74,7 @@ after(async () => {
 async function openGraph(screen, hash) {
   const context = await browser.newContext({ viewport: { width: screen.width, height: screen.height }, deviceScaleFactor: 1, isMobile: screen.touch, hasTouch: screen.touch });
   const page = await context.newPage();
-  page.setDefaultTimeout(4000);
+  page.setDefaultTimeout(15000);   // a CI machine can be several times slower; a card that never opens still fails
   page.pageErrors = [];
   page.on('pageerror', (e) => page.pageErrors.push(e.message));
   // Only the local site: map tiles and fonts from other hosts are not needed to lay out the graph.
@@ -133,7 +133,7 @@ test('every node button opens the card of its own node, with verb and reference'
           const el = page.locator(`#vista-grafo .gnodo[data-gnodo="${n.i}"]`);
           try {
             if (screen.touch) await el.tap(); else { await page.mouse.move(2, 2); await el.hover(); }
-            await page.waitForFunction(() => { const c = document.querySelector('#grafo-tarjeta'); return c && !c.hidden; }, null, { timeout: 1500 });
+            await page.waitForFunction(() => { const c = document.querySelector('#grafo-tarjeta'); return c && !c.hidden; }, null);
           } catch { failures.push(`${where}: no card opens`); }
           const card = await page.evaluate(readCard);
           const now = await page.evaluate(() => document.querySelector('#vista-grafo .gnodo-centro .be-gnode__label')?.textContent.trim() || '');
