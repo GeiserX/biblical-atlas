@@ -28,7 +28,11 @@ a { color: var(--link); }
 .modos .be-seg__opt { border: 0; background: transparent; cursor: pointer; }
 .modos .be-seg__opt--on { background: var(--surface); }
 #compartir { cursor: pointer; flex: none; }
-.filtro { min-width: 0; flex-shrink: 1; }
+.filtro { min-width: 0; flex-shrink: 0; max-width: 24ch; overflow: hidden; }
+.filtro > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 901px) {
+  .buscador { min-width: 170px; }
+}
 /* En la barra de la línea de tiempo, el botón «Sobre las fechas» (linea.js; estilo en linea.css, .fechas-boton). */
 .linea-barra .cronologia { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-3); font-size: var(--fs-xs); font-weight: 600; cursor: help; }
 .acerca-enlace { flex: none; gap: 6px; text-decoration: none; color: var(--ink-2); }
@@ -36,8 +40,21 @@ a { color: var(--link); }
 /* Con poco sitio la búsqueda se queda en la lupa: el texto de ayuda cortado a media palabra no ayuda. */
 .buscador .be-search { container-type: inline-size; }
 @container (max-width: 96px) { .buscador input::placeholder { color: transparent; } }
-/* Los modos del mapa se quedan en tres iconos cuando falta sitio; el nombre sigue en el texto emergente y para los
-   lectores de pantalla (font-size 0 no lo quita del árbol de accesibilidad). */
+/* Prioridad en la barra superior: el nombre de la selección y la búsqueda mandan. Primero cede «Ir a otra fecha», luego
+   «Acerca de» y por último los nombres de los modos del mapa. */
+@media (max-width: 1440px) {
+  .be-topbar { gap: 10px; padding-inline: 14px; }
+  .be-topbar > #filtro { max-width: 210px; }
+  .be-topbar:has(.filtro:not([hidden])) .acerca-texto { display: none; }
+  .be-topbar:has(.filtro:not([hidden])) .acerca-enlace { padding-inline: 6px; }
+}
+@media (max-width: 1360px) {
+  .acerca-texto { display: none; }
+  .acerca-enlace { padding-inline: 6px; }
+  .filtro { max-width: 22ch; }
+  .be-topbar:has(.filtro:not([hidden])) .modos .be-seg__opt { font-size: 0; gap: 0; padding-block: 0; padding-inline: 10px; }
+  .be-topbar:has(.filtro:not([hidden])) .modos .be-seg__opt .be-i { width: 16px; height: 16px; }
+}
 @media (max-width: 1279px) {
   .modos .be-seg__opt { font-size: 0; gap: 0; padding-block: 0; padding-inline: 10px; }
   .modos .be-seg__opt .be-i { width: 16px; height: 16px; }
@@ -67,7 +84,7 @@ a { color: var(--link); }
 #fecha { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 #fecha:hover, #fecha:focus-visible { border-color: var(--gold-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold-ink) 14%, transparent); }
 #fecha:hover .be-date__value { text-decoration: underline dotted 1.5px; text-underline-offset: 4px; }
-@media (max-width: 1439px) { .fecha-ir__texto { display: none; } .fecha-ir { padding: 3px; } }   /* el texto, solo con sitio de sobra */
+@media (max-width: 1599px) { .fecha-ir__texto { display: none; } .fecha-ir { padding: 3px; } }   /* el texto, solo con sitio de sobra */
 
 /* ---------- Separadores: la ficha y la línea de tiempo cambian de tamaño (base.js, marcos) ---------- */
 .separador { position: absolute; z-index: 6; touch-action: none; outline: none; }

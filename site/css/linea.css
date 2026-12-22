@@ -186,11 +186,19 @@
 .linea-ir-sel { position: absolute; z-index: 8; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid var(--ink); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-xs) var(--font-sans); padding-block: 2px; padding-inline: 10px; cursor: pointer; box-shadow: var(--shadow-1); }
 .linea-ir-sel[hidden] { display: none; }
 .linea-ir-sel.en-rotulos { max-width: calc(var(--carril-w) - 8px); }
-.linea-mas-abajo { position: absolute; inset-inline-start: 50%; inset-block-end: 6px; transform: translateX(-50%); z-index: 8; display: inline-flex; align-items: center; gap: 4px; padding-block: 3px; padding-inline: 12px; border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-xs)/1.2 var(--font-sans); box-shadow: var(--shadow-2); cursor: pointer; }
+/* Aviso de más carriles: siempre dentro de la columna izquierda de nombres, nunca sobre las marcas ni sus textos. */
+.linea[data-mas-abajo="1"]::after { content: ""; position: absolute; left: var(--carril-w); right: 0; bottom: 0; height: 14px; pointer-events: none; z-index: 4; background: linear-gradient(to bottom, transparent, var(--surface)); }
+.linea-mas-abajo { position: absolute; left: 4px; bottom: 4px; max-width: calc(var(--carril-w) - 8px); z-index: 8; display: inline-flex; align-items: center; gap: 3px; padding-block: 2px; padding-inline: 8px; border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-2xs)/1.2 var(--font-sans); box-shadow: var(--shadow-1); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .linea-mas-abajo[hidden] { display: none; }
 .linea-mas-abajo:hover { background: var(--paper-2); border-color: var(--ink-3); }
 :root.be-letra-grande .linea-pista { height: 34px; }
 :root.be-letra-grande .carril-rotulo .be-lane-label { top: 35px; }
+@media (max-height: 500px) {
+  .be-timeline { grid-template-rows: 42px 1fr; }
+  .linea-pista, :root.be-letra-grande .linea-pista { height: 34px; }
+  .carril-rotulo .be-lane-label, :root.be-letra-grande .carril-rotulo .be-lane-label { top: 35px; min-height: 34px; }
+  .linea-mas-abajo { bottom: 2px; padding-block: 1px; padding-inline: 6px; }
+}
 .sel-regla { fill: var(--ink); }
 
 /* ---------- Marcas: un botón por marca, con su dibujo y su nombre entero ---------- */
@@ -389,6 +397,7 @@
   .carril-pin { display: none; }
   .carriles-eje { padding: 0 4px 0 10px; }
   .carriles-boton { font-size: 9.5px; letter-spacing: 0; padding: 1px 2px 1px 6px; margin-left: -4px; }
+  .linea-mas-abajo { font-size: 11px; padding-block: 2px; padding-inline: 5px; }
   .nivel-carril { display: none; }
   .edad { display: none; }
   .vista-ahora { left: 8px; right: 8px; top: 48px; width: auto; max-height: 45%; }
