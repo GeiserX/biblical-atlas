@@ -1005,7 +1005,18 @@ function ponerIrSelDeLado(b = $('#linea-ir-sel')) {
   const f = $('#linea-cursor .cursor-bandera')?.getBoundingClientRect(), r = b.getBoundingClientRect();
   if (!f || r.left >= f.right + 4 || r.right <= f.left - 4) return;
   b.classList.add('en-rotulos');
-  b.style.left = '4px'; b.style.right = ''; b.style.top = `${cab + cabAlto + 4}px`;
+  b.style.left = '4px'; b.style.right = '';
+  // Debajo del nombre del primer carril, si ese carril tiene sitio; si no, encima.
+  let y = cab + cabAlto + 4;
+  const linea = $('#linea').getBoundingClientRect(), alto = r.height;
+  for (const el of document.querySelectorAll('#linea-filas .carril:not([hidden])')) {
+    const c = el.getBoundingClientRect();
+    if (c.bottom <= linea.top + y) continue;
+    const n = el.querySelector('.be-lane-label > :is(.carril-nombre, span)')?.getBoundingClientRect();
+    if (n && n.bottom + 2 + alto <= Math.min(c.bottom, linea.bottom)) y = Math.max(y, n.bottom + 2 - linea.top);
+    break;
+  }
+  b.style.top = `${y}px`;
 }
 function irASel(b) {
   const it = b._it;
@@ -2286,8 +2297,9 @@ function iniciarLinea() {
   $('#linea-ir-sel').addEventListener('click', (e) => irASel(e.currentTarget));
   const masAbajo = document.createElement('button');
   masAbajo.type = 'button'; masAbajo.id = 'linea-mas-abajo'; masAbajo.className = 'linea-mas-abajo'; masAbajo.hidden = true;
-  // En la columna estrecha del teléfono no cabe «Más carriles» y se perdía la flecha: allí dice «Más».
-  masAbajo.innerHTML = `<span class="boton-nombre nombre-largo">${esc(tr('Más carriles'))}</span><span class="boton-nombre nombre-corto">${esc(tr('Más'))}</span><span aria-hidden="true">↓</span>`;
+  // Solo la flecha, al final de la columna: con palabras tapaba el nombre del último carril.
+  masAbajo.innerHTML = '<span aria-hidden="true">↓</span>';
+  masAbajo.title = tr('Ver más carriles abajo');
   masAbajo.setAttribute('aria-label', tr('Ver más carriles abajo'));
   $('#linea').appendChild(masAbajo);
   masAbajo.addEventListener('click', () => {

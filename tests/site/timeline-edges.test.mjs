@@ -203,6 +203,8 @@ for (const screen of Object.keys(SCREENS)) {
   for (const theme of THEMES) {
     test(`${screen}, ${theme}: at the six scales every mark has an arrow on exactly the sides where it goes on`, async () => {
       const p = await open(screen, theme);
+      // The timeline of a phone is low: walk it tall, so that the walk sees enough marks of both kinds.
+      if (screen === '430') { await p.evaluate(() => window.BE.ponerGrande(true)); await frames(p); }
       let cut = 0, whole = 0, yielded = 0;
       const problems = [];
       for (const t of CENTERS) for (const s of SCALES) {

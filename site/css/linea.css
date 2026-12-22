@@ -69,7 +69,7 @@
 .carril-rotulo .be-lane-label > span:not(.edad):not(.be-tier) { overflow: hidden; text-overflow: ellipsis; }
 .carril-nombre { flex: 0 0 auto; max-width: 75%; font-weight: 600; color: var(--ink-2); text-align: left; }   /* la edad cede antes que el nombre */
 .edad { flex: 0 1 auto; min-width: 0; overflow: hidden; font-weight: 500; color: var(--ink-3); font-size: var(--fs-xs); white-space: nowrap; }
-.carril-pin { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: 0; background: var(--surface-2); padding: 2px; border-radius: var(--r-xs); color: var(--ink-4); cursor: pointer; opacity: 0; }
+.carril-pin { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: 0; background: var(--surface-2); padding: 2px; border-radius: var(--r-xs); color: var(--ink-4); line-height: 1; cursor: pointer; opacity: 0; }
 .be-lane-label:hover .carril-pin, .carril-pin:focus-visible { opacity: 1; }
 .carril-pin.on { opacity: 1; background: none; }
 .be-lane-label:has(.carril-pin.on) { padding-right: 24px; }
@@ -187,12 +187,13 @@
 .linea-ir-sel { position: absolute; z-index: 8; display: inline-flex; max-width: 45%; overflow: hidden; border: 1px solid var(--ink); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-xs) var(--font-sans); padding-block: 2px; padding-inline: 10px; cursor: pointer; box-shadow: var(--shadow-1); }
 .linea-ir-sel[hidden] { display: none; }
 /* La flecha se ve siempre: si no cabe todo, se corta el nombre. */
-.linea-ir-sel > span, .linea-mas-abajo > span { flex: none; white-space: pre; }
-.linea-ir-sel > .boton-nombre, .linea-mas-abajo > .boton-nombre { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.linea-ir-sel.en-rotulos { max-width: calc(var(--carril-w) - 8px); }
+.linea-ir-sel > span { flex: none; white-space: pre; }
+.linea-ir-sel > .boton-nombre { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.linea-ir-sel.en-rotulos { max-width: calc(var(--carril-w) - 8px); padding-inline: 6px; }
 /* Aviso de más carriles: siempre dentro de la columna izquierda de nombres, nunca sobre las marcas ni sus textos. */
-.linea[data-mas-abajo="1"]::after { content: ""; position: absolute; left: var(--carril-w); right: 0; bottom: 0; height: 14px; pointer-events: none; z-index: 4; background: linear-gradient(to bottom, transparent, var(--surface)); }
-.linea-mas-abajo { position: absolute; left: 4px; bottom: 4px; max-width: calc(var(--carril-w) - 8px); z-index: 8; display: inline-flex; align-items: center; gap: 3px; padding-block: 2px; padding-inline: 8px; border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-2xs)/1.2 var(--font-sans); box-shadow: var(--shadow-1); cursor: pointer; overflow: hidden; }
+.linea-mas-abajo { position: absolute; left: calc(var(--carril-w) - 26px); bottom: 4px; width: 22px; height: 22px; z-index: 8; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-2xs)/1.2 var(--font-sans); box-shadow: var(--shadow-1); cursor: pointer; }
+.linea-mas-abajo::before { content: ""; position: absolute; left: 25px; bottom: -5px; width: 100vw; height: 14px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--surface)); }   /* el velo de abajo; en .linea, axe dejaba de medir el contraste de todos los nombres */
+.linea-mas-abajo::after { content: ""; position: absolute; inset: -8px -4px -4px -8px; }   /* la zona que se pulsa */
 .linea-mas-abajo[hidden] { display: none; }
 .linea-mas-abajo:hover { background: var(--paper-2); border-color: var(--ink-3); }
 :root.be-letra-grande .linea-pista { height: 34px; }
@@ -201,7 +202,8 @@
   .be-timeline { grid-template-rows: 42px 1fr; }
   .linea-pista, :root.be-letra-grande .linea-pista { height: 34px; }
   .carril-rotulo .be-lane-label, :root.be-letra-grande .carril-rotulo .be-lane-label { top: 35px; min-height: 34px; }
-  .linea-mas-abajo { bottom: 2px; padding-block: 1px; padding-inline: 6px; }
+  .linea-mas-abajo { bottom: 2px; }
+  .linea-mas-abajo::before { bottom: -3px; }
 }
 .sel-regla { fill: var(--ink); }
 
@@ -393,17 +395,15 @@
   .carril-ayuda { display: inline-grid; }
   .carril-rotulo .nombre-largo { display: none; }
   .carril-rotulo .nombre-corto { display: inline; }
-  .linea-mas-abajo .nombre-largo { display: none; }
-  .linea-mas-abajo .nombre-corto { display: block; }
   #fecha:has(.fecha-otra:not([hidden])) { flex-direction: column; align-items: flex-start; gap: 0; padding-top: 2px; padding-bottom: 2px; }
   #fecha:has(.fecha-otra:not([hidden])) .be-date__value { font-size: 15px; }
+  #fecha:has(.fecha-otra:not([hidden])) .fecha-ir { display: none; }   /* el icono caía en una tercera línea */
   .fecha-otra { font-size: 10.5px; line-height: 1.1; }
   .linea-boton { width: 30px; height: 30px; }
   .carril-rotulo .be-lane-label { padding: 0 6px 0 10px; font-size: var(--fs-xs); gap: 5px; }
   .carril-pin { display: none; }
   .carriles-eje { padding: 0 4px 0 10px; }
   .carriles-boton { font-size: 9.5px; letter-spacing: 0; padding: 1px 2px 1px 6px; margin-left: -4px; }
-  .linea-mas-abajo { font-size: 11px; padding-block: 2px; padding-inline: 5px; }
   .nivel-carril { display: none; }
   .edad { display: none; }
   .vista-ahora { left: 8px; right: 8px; top: 48px; width: auto; max-height: 45%; }

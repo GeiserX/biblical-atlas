@@ -714,6 +714,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 :root.be-presentando { --fs-sm: 16px; --fs-md: 18px; --fs-lg: 20px; --fs-xl: 25px; --fs-2xl: 30px; --fs-3xl: 40px; --panel-w: 500px; --map-label-scale: 1.45; }
 .be-presentando .buscador, .be-presentando .modos, .be-presentando #compartir, .be-presentando .filtro { display: none !important; }
 .be-presentando .recorrido-texto { font-size: 26px; }
+.be-presentando .carril--meses .be-lane-label { font-size: 13px; }   /* dos líneas caben en los 30 px de una fila de meses */
 .be-presentando .marca-num { transform: scale(1.3); }
 .presentar-salir { display: none; }
 .be-presentando .presentar-salir { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 14px; border-radius: var(--r-pill); background: var(--ink); color: var(--on-ink); border: 1px solid var(--ink); font: 600 var(--fs-sm)/1 var(--font-sans); margin-inline-start: auto; cursor: pointer; }
