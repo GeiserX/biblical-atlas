@@ -217,6 +217,32 @@ describe('navigation', { concurrency: 4 }, () => {
       for (const m of marks[kind]) assert.match(m.text, m.n > 3 ? new RegExp(`^${m.n} ${word}$`) : /^\d+(·\d+)*$/);
     }
   }));
+  test('a tour opened from the Estudio menu has the focus, and the arrows go from stop to stop', async () => {
+    for (const screen of [DESKTOP, PHONE]) {
+      await on(screen, START, async (page) => {
+        await page.locator('#estudio-boton').click();
+        await page.locator('#estudio-menu [data-menu="recorrido:pedro"]').click();
+        await page.waitForFunction(() => document.activeElement?.matches('#vista-recorrido [data-foco], #panel-cuerpo [data-foco]'), null, { timeout: 3000 });
+        assert.equal(await page.evaluate(() => document.activeElement.checkVisibility()), true);
+        const stop = () => page.evaluate(() => { const { BE } = window; return [BE.recorridos.pasoDe('pedro') + 1, BE.E.t === BE.D.recorridos.find((r) => r.id === 'pedro').paradas[BE.recorridos.pasoDe('pedro')].t]; });
+        assert.deepEqual(await stop(), [1, true]);
+        await page.keyboard.press('ArrowRight'); await frames(page);
+        assert.deepEqual(await stop(), [2, true], 'the arrow did not go to the next stop');
+        await page.keyboard.press('ArrowRight'); await frames(page);
+        assert.deepEqual(await stop(), [3, true]);
+        // On the last stop there is no next one: the title of the card, or the summary over the map, has the focus.
+        const last = await page.evaluate(() => { const { BE } = window, n = BE.D.recorridos.find((r) => r.id === 'pedro').paradas.length; BE.seleccionar(null, { mover: false }); localStorage.setItem('biblical-atlas:recorrido:pedro', String(n - 1)); return n; });
+        await frames(page);
+        await page.locator('#estudio-boton').click();
+        await page.locator('#estudio-menu [data-menu="recorrido:pedro"]').click();
+        await page.waitForFunction(() => document.activeElement?.matches('#vista-recorrido [data-foco], #panel-cuerpo [data-foco]'), null, { timeout: 3000 });
+        await page.keyboard.press('ArrowLeft'); await frames(page);
+        assert.deepEqual(await stop(), [last - 1, true]);
+        await page.keyboard.press('ArrowLeft'); await frames(page);
+        assert.deepEqual(await stop(), [last - 2, true], 'the title lost the focus');
+      });
+    }
+  });
   test('Back and Forward between two tours keep the stop each one was left at', () => on(DESKTOP, 'sel=recorrido:pedro&paso=3', async (page) => {
     const saved = () => page.evaluate(() => ['pedro', 'la-ultima-semana'].map((id) => +localStorage.getItem(`biblical-atlas:recorrido:${id}`) + 1));
     const open = () => page.evaluate(() => [window.BE.selTexto(window.BE.E.sel), new URLSearchParams(window.BE.textoHash()).get('paso')]);
