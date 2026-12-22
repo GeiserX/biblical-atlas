@@ -57,7 +57,7 @@ Un fichero detrás de otro: cada uno abre su navegador. Todas juntas tardan unos
 `site/` funciona tal cual, con un servidor local o desde `file://`, sin ningún paso más que `build.py`. Lo que se publica pasa antes por [`scripts/publish.py`](https://github.com/GeiserX/biblical-atlas/blob/main/scripts/publish.py), que copia `site/` a otra carpeta y cambia dos cosas:
 
 - **Un CSS y un JS.** Los estilos y los scripts que nombra la cabecera de `index.html` van juntos, en el mismo orden, en `css/app.<huella>.css`, `js/head.js?v=<huella>` (los que corren antes de pintar) y `js/app.<huella>.js`, minimizados con esbuild. Eran 45 ficheros, y en el teléfono los datos les quitaban la línea. La huella sale del contenido: una página nunca corre con el código de otra versión que el navegador tenía guardado.
-- **Una ficha, un fichero.** `cards/<tipo>-<id>.json` lleva los textos que lee la ficha de una persona, un lugar o un suceso: los suyos, los de quien la nombra o nombra ella y los de sus fuentes. La mitad pesa menos de 3 KB. Un enlace a una ficha pide el suyo a la vez que el núcleo, y el detalle entero baja después del mapa.
+- **Una ficha, un fichero.** `cards/<tipo>-<id>.json` lleva los textos que lee la ficha de una persona, un lugar o un suceso: los suyos, los de quien la nombra o nombra ella y los de sus fuentes. La mitad pesa menos de 3 KB. Un enlace a una ficha pide el suyo a la vez que el núcleo, y una ficha que se abre antes de que llegue el detalle, por ejemplo con un toque en la portada, pide el suyo al abrirse. El detalle entero baja después del mapa.
 
 ```bash
 npm install --ignore-scripts --prefix /tmp/esbuild esbuild@0.28.2

@@ -42,7 +42,7 @@ const merged = new Set();   // trozos ya unidos
 const waiting = new Set();  // repintados que esperan al detalle
 let early = null;           // los textos que pide la dirección antes de arrancar, su ficha suelta o el detalle: start() los espera un poco
 let merges = 0;             // sube con cada unión: quien guarda algo calculado con los textos sabe que ya no vale (BE.chunks.stamp)
-let cardSel = null;         // «persona:pablo» si la ficha de la dirección ya tiene sus textos (loadCard)
+const cards = new Map();    // «persona:pablo» → 'pending' mientras baja su ficha suelta, 'there' si ya tiene sus textos, 'none' si no sirvió
 let failure = null, failedAt = 0;   // el error de la última descarga fallida y cuándo
 const RETRY_MS = 5000;      // tras un fallo, un repintado no vuelve a pedirlo antes: nada de bucles sin red
 
@@ -124,36 +124,40 @@ function load(name = 'detail') {
   }
   return loads.get(name);
 }
-/** La ficha de una persona, un lugar o un suceso a la que lleva la dirección: scripts/publish.py deja sus textos en un
+/** La ficha suelta de una persona, un lugar o un suceso, `sel`: scripts/publish.py deja sus textos en un
     fichero propio de pocos KB (cards/), y con él la ficha sale sin esperar al detalle entero, que baja después del mapa.
-    null si la dirección no lleva a una ficha así o este sitio no tiene esos ficheros (site/ sin publicar, ?datos=). En
+    null si `sel` no tiene una ficha así o este sitio no tiene esos ficheros (site/ sin publicar, ?datos=). En
     una visita posterior el detalle ya está en la caché del service worker: entonces va directo a él. Si el fichero no
     llega o es de otra versión, también. */
-function loadCard() {
-  const address = new URLSearchParams(location.hash.slice(1));
-  const m = /^(persona|lugar|evento):([\w-]+)$/.exec(address.get('sel') || '');
-  if (FILE || !m || ['grafo', 'conexion', 'p'].some((k) => address.has(k)) || dataPath() !== 'data.json'
-    || !document.querySelector('meta[name="atlas-cards"]')) return null;
+function loadCard(sel) {
+  const m = /^(persona|lugar|evento):([\w-]+)$/.exec(sel || '');
+  if (FILE || whole || !m || dataPath() !== 'data.json' || !document.querySelector('meta[name="atlas-cards"]')) return null;
   const read = async () => {
-    if (navigator.serviceWorker?.controller && await caches.match(new URL(chunkPath('detail'), location.href).href)) return load();
+    if (navigator.serviceWorker?.controller && await caches.match(new URL(chunkPath('detail'), location.href).href)) throw new Error('el detalle ya está guardado');
     const file = fetchJson(`cards/${m[1]}-${m[2]}.json`);
     file.catch(() => {});
     const D = await loadCore(), { version, ...card } = await file;
     if (!version || version !== D.version) throw new Error('la ficha suelta es de otra versión de los datos');
-    if (merged.has('detail')) return undefined;
+    if (merged.has('detail')) return;
     for (const [col, records] of Object.entries(card)) {
       const byId = Array.isArray(D[col]) ? Object.fromEntries(D[col].map((x) => [x.id, x])) : D[col];
       for (const [id, texts] of Object.entries(records)) mergeInto(byId[id], texts);
     }
     merges++;
-    cardSel = `${m[1]}:${m[2]}`;
-    if (BE.D) { await BE.idioma?.apply(D); BE.pintarPanel(); }   // llegó con el sitio ya arrancado
-    return undefined;
+    if (BE.D) await BE.idioma?.apply(D);   // llegó con el sitio ya arrancado
   };
-  return read().catch(() => load());
+  cards.set(sel, 'pending');
+  return read().then(() => cards.set(sel, 'there'), () => { cards.set(sel, 'none'); return load(); })
+    .finally(() => { if (BE.D) BE.pintarPanel(); });
 }
-/** ¿Tiene ya sus textos la ficha `sel` («persona:pablo»), aunque el detalle no haya llegado? */
-const hasCard = (sel) => cardSel === sel;
+/** ¿Tiene ya sus textos la ficha `sel` («persona:pablo»)? Mientras no ha llegado el detalle pide su ficha suelta, que son
+    pocos KB: en una línea lenta, un toque en la portada esperaba diez segundos más por los textos de todas. Si no la hay,
+    o no sirve, hace falta el detalle (ready). */
+function readyCard(sel, repaint) {
+  if (whole || merged.has('detail') || cards.get(sel) === 'there') return true;
+  if (!cards.has(sel)) loadCard(sel)?.catch(() => {});
+  return cards.get(sel) === 'pending' ? whenReady(repaint) : ready(repaint);
+}
 /** ¿Está el detalle? Si no, lo pide y llama a `repaint` cuando llegue, o cuando falle, para que lo diga: una ficha,
     el grafo, la conexión o la búsqueda pintan un aviso mientras tanto. Tras un fallo nadie lo vuelve a pedir antes de
     RETRY_MS, ni un repintado ni otra ficha: sin red, nada de bucles. Pasado ese tiempo, lo pide quien lo necesite. */
@@ -210,11 +214,15 @@ BE.inicios?.push(() => {
 });
 
 BE.chunks = {
-  loadCore, start, load, hasCard, ready, whenReady, waitingHtml, mergeInto,
+  loadCore, start, load, readyCard, ready, whenReady, waitingHtml, mergeInto,
   get stamp() { return merges; },
   get loaded() { return whole ? ['whole'] : [...merged]; },
   get failed() { return !!failure; },
 };
-try { early = loadCard() ?? (/(^#|&)(sel|grafo|conexion|p)=/.test(location.hash) ? load() : null); } catch { /* ?datos= no vale: lo dice el arranque */ }
+try {
+  const address = new URLSearchParams(location.hash.slice(1));
+  early = (['grafo', 'conexion', 'p'].some((k) => address.has(k)) ? null : loadCard(address.get('sel')))
+    ?? (/(^#|&)(sel|grafo|conexion|p)=/.test(location.hash) ? load() : null);
+} catch { /* ?datos= no vale: lo dice el arranque */ }
 early?.catch(() => {});
 })();

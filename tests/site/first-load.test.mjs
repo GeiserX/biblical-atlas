@@ -178,7 +178,10 @@ test('a link to a guided tour shows its numbered stops and frames them all, thou
   const frames = await page.evaluate(() => {
     const map = window.BE.mapa.gl, frame = () => [map.getCenter().lng, map.getCenter().lat, map.getZoom()].map((x) => +x.toFixed(1));
     const first = frame();
-    window.BE.mapa.encuadrar([...new Set([...document.querySelectorAll('#mapa-gl .marca-num')].map((el) => el.dataset.lugar))], { duracion: 0 });
+    // Every place of every stop, as encuadreParada (js/recorridos.js): a number marks only the first of each.
+    const BE = window.BE, tour = Object.values(BE.D.recorridos).find((r) => r.id === BE.E.sel.id);
+    BE.mapa.encuadrar([...new Set(tour.paradas.flatMap((p) => [...BE.implicados(BE.parseSel(p.sel)).lugares]))]
+      .filter((id) => BE.L[id] && !BE.candidatosDe(BE.L[id])), { duracion: 0 });
     const again = frame();
     map.jumpTo({ center: [35, 31], zoom: 7 });
     return { first, again, other: frame() };
@@ -372,6 +375,20 @@ test('a card file that does not come leaves the map, a notice and then the whole
   assert.ok(await page.locator('#panel-cuerpo', { hasText: 'Cargando' }).count(), 'an empty card');
   release();
   await page.locator('#panel-cuerpo .razon').first().waitFor({ state: 'attached' });
+});
+
+test('a card opened from the landing, and the next one from it, do not wait for the texts of all of them', async () => {
+  const release = keep('data.detail.json');
+  const page = await open();
+  await started(page);
+  await page.locator('[data-p="ej-pedro"]').click();
+  await page.locator('#panel-cuerpo .razon').first().waitFor({ state: 'attached' });
+  await page.evaluate(() => window.BE.seleccionar({ tipo: 'lugar', id: 'corinto' }));
+  await page.locator('#panel-cuerpo', { hasText: 'Corinto' }).locator('.razon').first().waitFor({ state: 'attached' });
+  assert.deepEqual(await page.evaluate(() => window.BE.chunks.loaded), []);
+  release();
+  await page.waitForFunction(() => window.BE.chunks.loaded.length);
+  assert.deepEqual(page.errors, []);
 });
 
 test('without its library the map says so, the detail comes anyway, and the button brings the map', async () => {

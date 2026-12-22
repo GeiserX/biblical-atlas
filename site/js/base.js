@@ -422,7 +422,7 @@ function pintarPanel(forzar) {
   // Una ficha lee los textos del detalle (js/data-chunks.js): mientras llega, un aviso; al llegar, la ficha. «Ahora
   // mismo» no espera: se pinta con el núcleo y otra vez al llegar el detalle, con los textos de la parada en curso.
   pedirVideos();
-  const listo = E.sel ? BE.chunks.hasCard(selTexto(E.sel)) || BE.chunks.ready(repintarPanel) : BE.chunks.whenReady(repintarPanel);
+  const listo = E.sel ? BE.chunks.readyCard(selTexto(E.sel), repintarPanel) : BE.chunks.whenReady(repintarPanel);
   const clave = `${listo ? '' : BE.chunks.failed ? 'fallo|' : 'cargando|'}${E.sel ? selTexto(E.sel) : BE.claveAhora()}`;
   if (!forzar && clave === clavePanel) return;
   clavePanel = clave;

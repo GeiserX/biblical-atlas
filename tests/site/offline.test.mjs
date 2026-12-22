@@ -475,7 +475,7 @@ test('every file the three pages ask for when they open is in the lists of the w
   assert.ok(asked.has('data.core.json') && asked.has('vendor/maplibre-gl/maplibre-gl.mjs'), [...asked].join('\n'));
   // What index.html names in its head comes with the install, or a new version could open without its code.
   const head = fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8').split('</head>')[0];
-  const named = [...head.matchAll(/<link rel="stylesheet" href="([^"]+)"|<script[^>]* src="([^"]+)"/g)].map((m) => m[1] || m[2]);
+  const named = [...head.matchAll(/<link rel="stylesheet" href="([^"]+)"|<script[^>]* src="([^"]+)"/g)].map((m) => (m[1] || m[2]).split('?')[0]);
   assert.ok(named.length >= 3);
   assert.deepEqual(named.filter((rel) => !SHELL.includes(rel)), [], 'index.html loads it, but the install does not bring it');
 });
