@@ -119,11 +119,13 @@ export function run(parts, traces) {
     if (result.error) throw result.error;
     process.stdout.write(result.stdout);
     process.stderr.write(result.stderr);
-    // Node can report the file itself as a passing test for an empty filter.
-    const pattern = flags.find(f => f.startsWith('--test-name-pattern='))?.split('=')[1];
+    // Node reports the file itself as a passing test when no test in it runs.
+    const pattern = flags.find(f => f.startsWith('--test-name-pattern='))?.slice('--test-name-pattern='.length);
     const passed = Number(result.stdout.match(/^ℹ pass (\d+)$/m)?.[1]);
+    const names = [...result.stdout.matchAll(/^\s*✔ (.+) \([\d.]+ms\)$/gm)].map(m => m[1])
+      .filter(n => path.resolve(n) !== path.resolve(file));
+    if (!names.length) return false;
     if (pattern) {
-      const names = [...result.stdout.matchAll(/^✔ (.+) \([\d.]+ms\)$/gm)].map(m => m[1]);
       if (!names.some(n => RegExp(pattern).test(n))) return false;
       if (expected !== undefined && passed !== expected) return false;
     }

@@ -158,3 +158,22 @@ test('a modified fixture cannot overwrite the shared build', t => {
 test('a dependency change that leaves the built site identical still runs the full suite', () => {
   assert.match(read('.github/scripts/site-ci.mjs'), /fingerprint\(\[[^\]]*'requirements\.txt'/);
 });
+
+test('a file or a complement part that runs no test fails instead of passing empty', t => {
+  const file = path.join(scratch(t), 'one.test.mjs');
+  fs.writeFileSync(file, "import test from 'node:test'; test('alpha', () => {});");
+  run([{ file, flags: [] }], '');
+  assert.throws(() => run([{ file, flags: ['--test-skip-pattern=alpha'] }], ''), /Failed on first attempt/);
+  fs.writeFileSync(file, '');
+  assert.throws(() => run([{ file, flags: [] }], ''), /Failed on first attempt/);
+});
+
+test('split files have no nested tests, because a name filter can drop them from every part', () => {
+  for (const [name] of Object.entries(seconds).filter(([, value]) => Array.isArray(value))) {
+    assert.doesNotMatch(suite(name), /\b(?:t|ctx)\.test\(|\bdescribe\(|\bsuite\(/, name);
+  }
+});
+
+test('a new Pages run waits for the current deployment instead of cancelling it', () => {
+  assert.match(workflow('pages'), /group: pages\n      cancel-in-progress: false\n/);
+});

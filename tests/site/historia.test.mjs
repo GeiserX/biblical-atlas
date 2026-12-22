@@ -343,6 +343,12 @@ test('with sessionStorage blocked, Back and Forward still know where they go', a
   assert.deepEqual(page.pageErrors, []);
 });
 
+/** A press too many would navigate a moment after the expected step. Only time can show that nothing else comes. */
+async function noLateNavigation(page) {
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 800)));
+  await settle(page);
+}
+
 test('presses in a burst never leave the site, and stop at the last view', async () => {
   const page = await openPage(DESKTOP, { hash: 't=50.3000' });
   await search(page, 'Pablo');
@@ -350,7 +356,7 @@ test('presses in a burst never leave the site, and stop at the last view', async
   // One entry behind and a double click: the second press has nowhere to go.
   await page.locator('#atras').dblclick();
   await page.waitForFunction(() => history.state?.step === 0);
-  await settle(page);
+  await noLateNavigation(page);
   assert.ok(page.url().startsWith(`${base}index.html`), `a double click left the site: ${page.url()}`);
   assert.equal((await hist(page)).state.step, 0);
   for (const q of ['Corinto', 'Samotracia', 'Pedro']) await search(page, q);
@@ -359,7 +365,7 @@ test('presses in a burst never leave the site, and stop at the last view', async
   const [x, y] = await centre('#atras');
   for (let i = 0; i < 10; i++) await page.mouse.click(x, y);
   await page.waitForFunction(() => history.state?.step === 0);
-  await settle(page);
+  await noLateNavigation(page);
   assert.ok(page.url().startsWith(`${base}index.html`), `ten clicks left the site: ${page.url()}`);
   let h = await hist(page);
   assert.equal(h.state.step, 0);
@@ -368,7 +374,7 @@ test('presses in a burst never leave the site, and stop at the last view', async
   const [fx, fy] = await centre('#adelante');
   for (let i = 0; i < 10; i++) await page.mouse.click(fx, fy);
   await page.waitForFunction(() => history.state?.step === 3);
-  await settle(page);
+  await noLateNavigation(page);
   h = await hist(page);
   assert.equal(h.state.step, 3);
   assert.equal((await snap(page)).sel, 'persona:pedro');

@@ -372,7 +372,7 @@ test('the shared link, the address bar, the console and every request carry no t
     await page.goto(url('leer=hch-16'), { waitUntil: 'commit' });
     await ready(page);
     await writeNote(page, '#vista-lectura .note-pencil', `Privado ${secret} sobre Hechos 16`);
-    await page.waitForFunction(() => location.hash === `#${window.BE.textoHash()}`);
+    await page.evaluate(() => window.BE.escribirHash());   // the deferred address write must not be pending
     const shared = await page.evaluate(() => [location.href, window.BE.textoHash()]);
     for (const s of shared) assert.ok(!decodeURIComponent(s).includes(secret), `the link carries the note: ${s}`);
     assert.ok(seen.length > 0, 'no request seen: the check would pass by accident');
