@@ -102,17 +102,21 @@ test('any byte or filename change invalidates reuse, including generated and hid
   assert.notEqual(fingerprint([dir]), original);
 });
 
-test('only the last green main push can vouch for an identical build', () => {
-  const green = { id: 42, event: 'push', head_branch: 'main', conclusion: 'success' };
-  const get = (run, expired = false) => endpoint => {
-    if (endpoint === 'runs/42/artifacts') return { artifacts: [{ name: 'site-abc', expired }] };
-    return { workflow_runs: [run] };
+test('only a full green main push of this workflow can vouch for an identical build', () => {
+  const green = { path: '.github/workflows/sitio.yml', event: 'push', head_branch: 'main', conclusion: 'success' };
+  const get = (runs, expired = false) => endpoint => {
+    const id = endpoint.match(/^runs\/(\d+)$/)?.[1];
+    if (id) return runs[id];
+    assert.equal(endpoint, 'artifacts?name=site-abc&per_page=30');
+    return { artifacts: runs.map((_, i) => ({ name: 'site-abc', expired, workflow_run: { id: i } })) };
   };
-  assert.ok(matches('site-abc', get(green)));
-  assert.equal(matches('site-def', get(green)), false);
-  assert.equal(matches('site-abc', get(green, true)), false);
-  for (const data of [{ event: 'pull_request' }, { head_branch: 'topic' }, { conclusion: 'failure' }]) {
-    assert.equal(matches('site-abc', get({ ...green, ...data })), false);
+  assert.ok(matches('site-abc', get([green])));
+  // A pull request with the same content comes first in the list; the main run still counts.
+  assert.ok(matches('site-abc', get([{ ...green, event: 'pull_request' }, green])));
+  assert.equal(matches('site-abc', get([])), false);
+  assert.equal(matches('site-abc', get([green], true)), false);
+  for (const data of [{ event: 'pull_request' }, { head_branch: 'topic' }, { conclusion: 'failure' }, { path: '.github/workflows/otro.yml' }]) {
+    assert.equal(matches('site-abc', get([{ ...green, ...data }])), false);
   }
   assert.equal(matches('site-abc', () => ({})), false);
 });

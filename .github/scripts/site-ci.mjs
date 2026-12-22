@@ -156,10 +156,12 @@ export function fingerprint(roots) {
 
 export function matches(name, get) {
   try {
-    const { workflow_runs: [run] } = get('workflows/sitio.yml/runs?branch=main&event=push&status=success&per_page=1');
-    if (!run || run.event !== 'push' || run.head_branch !== 'main' || run.conclusion !== 'success') return false;
-    const { artifacts } = get(`runs/${run.id}/artifacts`);
-    return artifacts.some(a => a.expired === false && a.name === name);
+    const { artifacts } = get(`artifacts?name=${name}&per_page=30`);
+    return artifacts.filter(a => a.expired === false && a.name === name).some(a => {
+      const run = get(`runs/${a.workflow_run.id}`);
+      return run.path === '.github/workflows/sitio.yml' && run.event === 'push' &&
+        run.head_branch === 'main' && run.conclusion === 'success';
+    });
   } catch (error) {
     console.warn('No confirmed green baseline:', error.message);
     return false;
