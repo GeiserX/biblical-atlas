@@ -30,11 +30,11 @@ El mapa lleva solo la atribución que piden las licencias (OpenBible.info, el re
 - `data.js`: el mismo contenido que `data.json`, envuelto en `window.BIBLICAL_ATLAS_DATA = …;`. Solo se usa al abrir el sitio desde `file://`, donde `fetch` no funciona: trae los datos enteros y no hay nada que pedir después. También lo escribe `scripts/build.py`, así que nunca se queda atrás.
 - `data.en.json` y `data.en.js`: los textos en inglés de las fichas que ya lo tienen, con las claves de `data.json`. Solo los carga `js/language.js` cuando se lee en inglés. También los escribe `scripts/build.py`.
 - `stats.json`: cuántas fichas hay de cada tipo, con `fuentes` (las escritas que algún dato cita) y `capitulos` (los capítulos de la Biblia que añade la compilación), las mismas cifras que `cifrasFuentes` pinta en la portada. También lo escribe `scripts/build.py`; el README del repositorio lo lee para sus insignias.
-- `videos.json`: vídeos de jw.org que nombran cada lugar, con la forma `{ "<id de lugar>": [ { "titulo", "url", "publicado", "menciones" } ] }`. Lo escribe [`scripts/videos/index.py`](../scripts/videos/index.py). Si falta, la ficha de lugar no enseña esa sección.
-- `videos-pasajes.json`: vídeos que citan cada capítulo, con la forma `{ "<libro>": { "serie": [ … ], "capitulos": { "16": [ … ] } } }`. Lo escribe [`scripts/videos/passages.py`](../scripts/videos/passages.py) y lo leen la ficha de pasaje y el modo lectura. Si falta, la sección no sale.
-- `videos-personas.json`: vídeos que nombran cada persona, con la misma forma que `videos.json`. Lo escribe `index.py` y lo lee la ficha de persona. Si falta, o desde `file://`, la sección no sale.
+- `videos.json`: vídeos de jw.org que nombran cada lugar, con la forma `{ "<id de lugar>": [ { "titulo", "url", "publicado", "menciones" } ] }`. Si falta, la ficha de lugar no enseña esa sección.
+- `videos-pasajes.json`: vídeos que citan cada capítulo, con la forma `{ "<libro>": { "serie": [ … ], "capitulos": { "16": [ … ] } } }`. Lo leen la ficha de pasaje y el modo lectura. Si falta, la sección no sale.
+- `videos-personas.json`: vídeos que nombran cada persona, con la misma forma que `videos.json`. Lo lee la ficha de persona. Si falta, o desde `file://`, la sección no sale.
 
-El método de los tres índices está en [`docs/investigacion/videos-jw.md`](../docs/investigacion/videos-jw.md).
+Las tres listas de vídeos se generan fuera de este repositorio. Qué lleva cada una está en [`docs/investigacion/videos-jw.md`](../docs/investigacion/videos-jw.md).
 
 No copiamos ni incrustamos texto de jw.org. La ficha enlaza cada pasaje a su capítulo en jw.org, con los versículos citados resaltados, y cada dato a su fuente. La fecha de consulta queda en los YAML, en la SQLite y en el registro, no en la ficha.
 

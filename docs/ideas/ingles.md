@@ -35,7 +35,7 @@ Lo que se lee de la tabla:
 - **436.256 palabras en 38.206 campos.** La prosa y las razones son el 77 %: 337.154 palabras que alguien tiene que escribir con sus palabras y otro tiene que cotejar.
 - **Los lugares, la primera tanda, son 934 fichas, 8.836 campos y 89.946 palabras.** Una quinta parte del total.
 - **Parte se escribe sola.** 1.353 de las 3.407 fechas escritas son solo años con su era («c. 50 e.c.» pasa a «c. 50 C.E.»). Las 3.706 citas («Hch 16:13-15») no se traducen: se escriben con la abreviatura inglesa al enseñarlas. Los 868 capítulos de la Biblia que son fuente (32 escritos y 836 implícitos) salen de los libros.
-- **Las fuentes casi se escriben solas.** De 2.461 títulos, 2.127 son artículos de Perspicacia. En una muestra fija de 35 fuentes de jw.org (la lista está en `docs/ideas/ingles-muestra.txt` y la escribe `translation_size.py --sample`), las 20 de Perspicacia y 14 de las 15 restantes traen en su propia página el enlace a la versión inglesa (`hreflang="en"`); lo vuelve a medir `translation_size.py --hreflang`. La que falta es una nota de estudio, que vive en wol.jw.org con el mismo número de documento. El `work` de cada fuente también pide pareja, pero son 59 obras distintas.
+- **Las fuentes casi se escriben solas.** De 2.461 títulos, 2.127 son artículos de Perspicacia. En una muestra fija de 35 fuentes de jw.org (la lista está en `docs/ideas/ingles-muestra.txt`), las 20 de Perspicacia y 14 de las 15 restantes traen en su propia página el enlace a la versión inglesa (`hreflang="en"`). La que falta es una nota de estudio, que vive en wol.jw.org con el mismo número de documento. El `work` de cada fuente también pide pareja, pero son 59 obras distintas.
 
 ## Pregunta 1. Dónde viven los dos idiomas en los datos
 
@@ -160,7 +160,7 @@ La captura grande enseña lo que queda: la línea de tiempo, la leyenda, el busc
 
 | Orden | Tanda | Tamaño |
 |---|---|---|
-| 0 | La base: los 66 libros (nombre, abreviatura y slug de la TNM inglesa, y sus hechos), el vocabulario (181 textos), el calendario (27 entradas), el catálogo de la interfaz (unas 800 cadenas) y las páginas inglesas de las fuentes (2.461 títulos: `translation_size.py --hreflang` lee el `hreflang` de cada página y alguien coteja cada título). | 9.267 palabras más la interfaz |
+| 0 | La base: los 66 libros (nombre, abreviatura y slug de la TNM inglesa, y sus hechos), el vocabulario (181 textos), el calendario (27 entradas), el catálogo de la interfaz (unas 800 cadenas) y las páginas inglesas de las fuentes (2.461 títulos: el `hreflang` de cada página da la dirección y alguien coteja cada título). | 9.267 palabras más la interfaz |
 | 1 | Lugares, en tandas de unos 100 ficheros. | 934 fichas, 89.946 palabras |
 | 2 | Personas. | 1.312 fichas, 126.904 palabras |
 | 3 | Sucesos. | 1.439 fichas, 138.977 palabras |

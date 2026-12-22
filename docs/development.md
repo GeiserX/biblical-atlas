@@ -24,7 +24,7 @@ python3 scripts/test_build.py
 python3 scripts/test_apply.py
 python3 scripts/test_validate.py
 python3 scripts/migration/test_migrate.py
-python3 scripts/videos/test_videos.py
+python3 scripts/test_video_lists.py
 python3 scripts/bible_coverage.py
 ```
 
@@ -114,8 +114,7 @@ Lo que más ayuda es corregir o ampliar datos con su fuente. Lo segundo, mejorar
 2. Cada hecho lleva `sources`, `reason`, `checked_on` y `status`, y cada hecho anidado también. Una fuente externa solo entra si jw.org la ha usado, marcada `level: 2` y junto a la de nivel 1 que la cita.
 3. Resúmenes cortos, con tus palabras: la validación rechaza más de 40 palabras y la revisión comprueba que no hay ocho palabras seguidas de la fuente.
 4. Un lugar sin ubicación segura lleva `candidates`, no un punto. Una fecha calculada lleva `type: derived`, la cuenta en `note` y `status: pending`.
-5. Si añades un lugar o una persona, añade también cómo se nombra en los vídeos (`scripts/videos/place_names/`, `scripts/videos/people_names/`).
-6. Antes del PR: `build.py`, `validate.py --links` y las pruebas de arriba. En cada PR el CI compila, valida el esquema, corre las pruebas del sitio en un navegador y construye esta documentación en modo estricto; los enlaces se comprueban en `main` y cada semana.
+5. Antes del PR: `build.py`, `validate.py --links` y las pruebas de arriba. En cada PR el CI compila, valida el esquema, corre las pruebas del sitio en un navegador y construye esta documentación en modo estricto; los enlaces se comprueban en `main` y cada semana.
 
 Lo que no entra: texto, mapas o imágenes copiados de jw.org; subtítulos de vídeos; datos de otras confesiones; fechas sin fuente; nombres de personas reales, direcciones o rutas de máquinas. Los commits siguen Conventional Commits y explican el porqué. Antes de proponer algo que contradiga lo decidido, lee [Decisiones](decisiones.md); lo que queda por hacer está en la [Hoja de ruta](hoja-de-ruta.md).
 

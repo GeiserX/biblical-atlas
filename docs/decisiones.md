@@ -49,4 +49,4 @@ Lo que ya está decidido. Cada punto dice qué hacemos y por qué. Si algo cambi
 
 ## Vídeos de jw.org
 
-- **Cada lugar, cada persona y cada capítulo tiene su lista de vídeos de jw.org que lo mencionan.** El índice se construye a partir de una copia privada de los subtítulos, que no se publica. En el repo solo queda la lista de vídeos con su título, su URL pública en jw.org y el número de menciones o de citas. El método está en [investigación/videos-jw.md](https://github.com/GeiserX/biblical-atlas/blob/main/docs/investigacion/videos-jw.md).
+- **Cada lugar, cada persona y cada capítulo tiene su lista de vídeos de jw.org que lo mencionan.** En el repo solo está la lista de vídeos con su título, su URL pública en jw.org y el número de menciones o de citas. Qué lleva cada lista está en [investigación/videos-jw.md](https://github.com/GeiserX/biblical-atlas/blob/main/docs/investigacion/videos-jw.md).

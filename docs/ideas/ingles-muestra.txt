@@ -1,5 +1,4 @@
 # Muestra fija de fuentes de jw.org para contar las que enlazan su página inglesa (docs/ideas/ingles.md).
-# La escribe: python3 scripts/translation_size.py --sample
 it-rezon
 it-jafia
 it-fanuel

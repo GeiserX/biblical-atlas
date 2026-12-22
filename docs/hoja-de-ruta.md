@@ -40,7 +40,7 @@ Las cifras cambian con cada compilación, así que no se copian aquí. La portad
 - **Recorridos guiados.** Son cuatro: «De Babilonia a Jerusalén», «La última semana», «Pedro» y «Cartas y ciudades». Cada uno tiene preguntas de repaso, paradas de «no sabemos» y una hoja para imprimir.
 - **Modo presentación.** Pantalla completa, letra grande y avance con flechas o con mando, para tablet o televisor. Hay también un modo reunión.
 - **El marco.** Nueve eras, de Adán a la congregación cristiana, las seis potencias de Daniel 2 y los once emperadores de Augusto a Domiciano.
-- **Vídeos por pasaje y por persona.** Además de los lugares, cada capítulo enlaza a los vídeos de jw.org que lo citan, en su ficha y en el modo lectura. La ficha de persona enseña también los suyos. El método está en [videos-jw.md](https://github.com/GeiserX/biblical-atlas/blob/main/docs/investigacion/videos-jw.md).
+- **Vídeos por pasaje y por persona.** Además de los lugares, cada capítulo enlaza a los vídeos de jw.org que lo citan, en su ficha y en el modo lectura. La ficha de persona enseña también los suyos. Qué lleva cada lista está en [videos-jw.md](https://github.com/GeiserX/biblical-atlas/blob/main/docs/investigacion/videos-jw.md).
 
 ## La página «Acerca de» y el calendario (hecho)
 

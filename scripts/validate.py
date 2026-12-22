@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bible_coverage  # noqa: E402
 import formas  # noqa: E402
 import languages  # noqa: E402
+import video_lists  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 MAP = RAIZ / "scripts" / "migration" / "map.yaml"
@@ -2558,6 +2559,8 @@ def main(argv=None):
     errores = old_schema(args.data)
     mas, avisos = validar(datos)
     errores += mas
+    if Path(args.data).resolve() == (RAIZ / "data").resolve():
+        errores += video_lists.check(RAIZ)   # las listas de vídeos, en data/ y en site/
     for e in errores:
         print("ERROR", e)
     for codigo, texto in avisos:
