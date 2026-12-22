@@ -3,6 +3,8 @@
 programa que devuelve lo que recibe. Las pruebas del navegador corren luego contra lo publicado (sitio.yml).
 
     python3 scripts/test_publish.py"""
+import base64
+import hashlib
 import json
 import re
 import sys
@@ -20,6 +22,7 @@ print({publish.ESBUILD!r}) if "--version" in sys.argv else sys.stdout.write(sys.
 """
 PAGE = """<!doctype html>
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://x.example; style-src 'self'">
 <link rel="icon" href="favicon.svg">
 <link rel="stylesheet" href="kit/a.css">
 <link rel="stylesheet" href="css/b.css">
@@ -73,16 +76,18 @@ class Publish(unittest.TestCase):
     def read(self, rel):
         return (self.out / rel).read_text(encoding="utf-8")
 
-    def test_the_page_loads_one_style_file_and_two_scripts_in_the_same_order(self):
+    def test_the_page_loads_one_style_file_and_one_script_after_the_small_one_it_carries(self):
         self.run_it()
         head, body = self.read("index.html").split("</head>")
-        icon, first, css, app = re.findall(r'(?:href|src)="([^"]+)"', head)
+        icon, css, app = re.findall(r'(?:href|src)="([^"]+)"', head)
         self.assertEqual(icon, "favicon.svg")
-        self.assertRegex(first, r"^js/head\.js\?v=[0-9a-f]{12}$")       # antes que nadie: ve fallar a los otros dos
+        # Dentro de la página y antes que nadie: no puede faltar, y ve fallar a los otros dos.
+        self.assertLess(head.index("<script>pre()</script>"), head.index(css))
+        allowed = base64.b64encode(hashlib.sha256(b"pre()").digest()).decode()
+        self.assertIn(f"script-src 'self' 'sha256-{allowed}' https://x.example;", head)   # y la CSP deja correr ese, no otro
         self.assertRegex(css, r"^css/app\.[0-9a-f]{12}\.css$")
         self.assertRegex(app, r"^js/app\.[0-9a-f]{12}\.js$")
         self.assertIn('fetchpriority="high"', head)
-        self.assertEqual(self.read("js/head.js"), "pre()")
         self.assertEqual(self.read(app), "one()\n;\n(() => { two() })()")
         self.assertNotIn("una nota", head)
         self.assertIn("se queda", body)
@@ -123,7 +128,7 @@ class Publish(unittest.TestCase):
     def test_the_worker_installs_the_joined_files(self):
         self.run_it()
         data = json.loads(self.read("sw-manifest.js").split("self.SW_MANIFEST = ")[1].rstrip(";\n"))
-        self.assertEqual([re.sub(r"\.[0-9a-f]{12}\.", ".", f) for f in data["app"]], ["js/head.js", "css/app.css", "js/app.js"])
+        self.assertEqual([re.sub(r"\.[0-9a-f]{12}\.", ".", f) for f in data["app"]], ["css/app.css", "js/app.js"])
         self.assertLessEqual(set(data["app"]), set(data["files"]))
 
     def test_a_change_gives_the_file_another_address(self):
@@ -135,14 +140,14 @@ class Publish(unittest.TestCase):
         self.assertEqual(names("same"), before)
         self.put("js/one.js", "uno()")
         after = names("after")
-        self.assertEqual(after[:2], before[:2])
-        self.assertNotEqual(after[2], before[2])
-        self.put("js/pre.js", "otro()")
-        self.assertNotEqual(names("head")[0], before[0])
+        self.assertEqual(after[0], before[0])
+        self.assertNotEqual(after[1], before[1])
 
     def test_it_refuses_what_it_would_break(self):
         for rel, text, said in [
             ("css/b.css", '@import "c.css";', "@import"),
+            ("js/pre.js", 'x("</script>")', "dentro"),
+            ("index.html", PAGE.replace("script-src", "x-src"), "dentro"),
             ("index.html", PAGE.replace("<script defer src=\"js/one.js\">", "<script type=\"module\" src=\"js/one.js\">"), "sin unir"),
         ]:
             with self.subTest(rel), tempfile.TemporaryDirectory() as d:
