@@ -326,11 +326,16 @@ function congregacionHtml(id) {
     </dl></div></section>`;
 }
 
-/** Con una persona abierta, el lugar suyo que se toca (en el mapa o en su ficha): la ficha empieza por lo que los une. */
-let desdePersona = null;         // { persona, lugar }
+/** Con una persona abierta, el lugar suyo que se toca (en el mapa o en su ficha): la ficha empieza por lo que los une. Vale
+    solo para la selección que hace ese clic (sel): el mismo lugar elegido después de otra forma ya no viene de la persona. */
+let desdePersona = null;         // { persona, lugar, sel }
+const vieneDePersona = (id) => desdePersona?.lugar === id && (!desdePersona.sel || desdePersona.sel === E.sel);
 document.addEventListener('click', (e) => {
   const lugar = e.target.closest?.('[data-sel^="lugar:"]')?.dataset.sel.slice(6);
-  if (lugar && !(E.sel?.tipo === 'lugar' && E.sel.id === lugar)) desdePersona = E.sel?.tipo === 'persona' ? { persona: E.sel.id, lugar } : null;
+  if (lugar && !(E.sel?.tipo === 'lugar' && E.sel.id === lugar)) desdePersona = E.sel?.tipo === 'persona' ? { persona: E.sel.id, lugar, sel: null } : null;
+  // La ficha se pinta dentro del propio clic; al terminar se sabe qué selección hizo, o que no hizo ninguna.
+  const d = desdePersona;
+  if (d && !d.sel) setTimeout(() => { if (E.sel?.tipo === 'lugar' && E.sel.id === d.lugar) d.sel = E.sel; else if (desdePersona === d) desdePersona = null; }, 0);
 }, true);
 
 function fichaLugar(id) {
@@ -358,7 +363,7 @@ function fichaLugar(id) {
       ${l.resumen ? `<p class="be-card__body">${esc(l.resumen)}</p>` : ''}
       ${BE.enlacesHtml(l.enlaces)}
     </div><div class="be-card__foot">${BE.estadoHtml(l.estado)}<span class="be-spacer"></span>${l.coord_url ? `<a class="be-wol" href="${esc(l.coord_url)}" ${EXTERNO} title="${esc(BE.t('Solo tomamos el punto, nunca su identificación'))}">${BE.t('Coordenada:')} ${/^openbible/.test(l.coord_fuente || '') ? 'OpenBible.info (CC BY 4.0)' : esc(String(l.coord_fuente || 'fuente').split(':')[0])}</a>` : ''}</div></section>
-    ${desdePersona?.lugar === id ? BE.lazoHtml(desdePersona.persona, id) : ''}
+    ${vieneDePersona(id) ? BE.lazoHtml(desdePersona.persona, id) : ''}
     ${partesHtml(l)}
     ${formaHtml(l)}
     ${candidatosHtml(l)}
