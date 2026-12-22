@@ -6,7 +6,7 @@
 // BE_CDN_DIR=<dir> is set. Then it wraps chromium.launch of the same playwright-core the tests load (PLAYWRIGHT_CORE or
 // PLAYWRIGHT_MODULE_DIR), as failure-traces.mjs does: every new context answers https://unpkg.com/<path> with
 // <dir>/<path> when that file exists, and lets the request go to the network when it does not. sitio.yml downloads the
-// files once per job. A request the test routes itself (page.route) is decided by the test first.
+// files once per build. A request the test routes itself (page.route) is decided by the test first.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -35,6 +35,7 @@ if (dir) {
       const newContext = browser.newContext.bind(browser);
       browser.newContext = async (...opts) => {
         const context = await newContext(...opts);
+        await context.route('https://umami.geiser.cloud/**', (route) => route.abort());
         await context.route('https://unpkg.com/**', serve);
         return context;
       };

@@ -1,9 +1,5 @@
 name: sitio
 
-# Las pruebas de tests/site en un Chromium de verdad, en cada PR y en cada push a main. El repositorio es público: los
-# runners de GitHub no cuestan nada, así que nada de esto corre en máquinas propias. Si una prueba falla, las trazas de
-# Playwright de su fichero se suben como artefacto `trazas-<n>`, con n el número del trabajo en la matriz (se abren con
-# `npx playwright-core show-trace <fichero>.zip`). Las de timeline-marks pueden pasar de 1 GB.
 on:
   pull_request:
   push:
@@ -19,129 +15,117 @@ concurrency:
 
 env:
   PLAYWRIGHT_VERSION: 1.63.0
-  # accesibilidad.test.mjs: axe-core con sus reglas de WCAG 2.2 A y AA. Las dos versiones fijas: una regla nueva de axe
-  # entra en un cambio revisado, no en un PR cualquiera.
   AXE_VERSION: 4.13.0
 
 jobs:
-  # En un solo runner la batería pasa de 45 minutos: se reparte en nueve a la vez. timeline-marks.test.mjs tarda 26 minutos
-  # él solo, y sus dos pruebas de clics sobre las marcas, 15: van en dos trabajos aparte. accesibilidad.test.mjs y
-  # tema-oscuro.test.mjs recorren cada vista (axe y el tema oscuro): juntos en «vistas» llegaron a 27 minutos en octubre de
-  # 2026, y cada uno va en su trabajo. El resto lo reparte node (--test-shard), así que un fichero nuevo entra solo en una
-  # de las cinco partes. Con cuatro, una parte rondaba los 30 de los 40 minutos que tiene cada trabajo.
+  preparar:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      artifact: ${{ steps.plan.outputs.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # build.py dates the data by its last commit, including on docs-only changes.
+          fetch-depth: 0
+          filter: blob:none
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: node --test .github/scripts/site-ci.test.mjs
+      - run: pip install -r requirements.txt
+      - run: python3 scripts/build.py
+      - name: Preparar MapLibre
+        shell: bash
+        run: |
+          mkdir -p cdn
+          if grep -q 'unpkg.com/maplibre-gl@' site/index.html; then
+            base=$(grep -oE 'https://unpkg\.com/maplibre-gl@[0-9.]+/dist/' site/sw.js | sort -u)
+            libs=$(grep -E '^const LIBS' site/sw.js | grep -oE "'maplibre-gl[a-z-]*\.(css|mjs)'" | tr -d "'")
+            [[ $(wc -l <<<"$base") == 1 && $(wc -w <<<"$libs") == 4 ]]
+            for f in $libs; do
+              curl -fsSL --retry 5 --retry-all-errors --max-time 120 --create-dirs -o "cdn/${base#https://unpkg.com/}$f" "$base$f"
+            done
+          else
+            test -d site/vendor
+          fi
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/site-ci.mjs prepare
+      - run: tar -cf "$RUNNER_TEMP/site.tar" site cdn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.plan.outputs.name }}
+          path: ${{ runner.temp }}/site.tar
+          compression-level: 1
+          overwrite: true
+          retention-days: 14
+
   navegador:
     name: pruebas (${{ matrix.parte }})
+    needs: preparar
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        parte: ['1/5', '2/5', '3/5', '4/5', '5/5', 'accesibilidad', 'tema oscuro', 'marcas, clics', 'marcas, resto']
+        parte: ${{ fromJSON(needs.preparar.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # timeline-placement.test.mjs compara con el código de un commit antiguo: necesita la historia entera.
+          # timeline-placement reads the previous implementation from git.
           fetch-depth: 0
           persist-credentials: false
-
-      - uses: actions/setup-python@v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: requirements.txt
+          name: ${{ needs.preparar.outputs.artifact }}
+          path: ${{ runner.temp }}
+      - run: tar -xf "$RUNNER_TEMP/site.tar"
+      # search-namesakes calls scripts/homonyms.py against the raw data.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
       - run: pip install -r requirements.txt
-      - name: Compilar los datos
-        run: python3 scripts/build.py
-
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24"
-      - name: Instalar playwright-core y axe-core
-        run: npm install --no-save --no-package-lock --prefix "$RUNNER_TEMP/pw" "playwright-core@$PLAYWRIGHT_VERSION" "@axe-core/playwright@$AXE_VERSION" "axe-core@$AXE_VERSION"
-      - name: Caché de Chromium
-        id: chromium
-        uses: actions/cache/restore@v6
+          node-version: '24'
+      - run: npm install --ignore-scripts --no-save --no-package-lock --prefix "$RUNNER_TEMP/pw" "playwright-core@$PLAYWRIGHT_VERSION" "@axe-core/playwright@$AXE_VERSION" "axe-core@$AXE_VERSION"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: chromium-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
-      # Con la caché puesta solo instala las bibliotecas del sistema; sin ella, también descarga el navegador.
-      - name: Instalar Chromium
-        run: node "$RUNNER_TEMP/pw/node_modules/playwright-core/cli.js" install --with-deps --only-shell chromium
-      # Se guarda ya, no al final: una prueba roja no debe costar la descarga de la vez siguiente.
-      - name: Guardar Chromium en la caché
-        if: steps.chromium.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        continue-on-error: true
-        with:
-          path: ~/.cache/ms-playwright
-          key: chromium-${{ runner.os }}-${{ env.PLAYWRIGHT_VERSION }}
-
-      # MapLibre, una vez por trabajo y con reintentos: tests/site/cdn-local.mjs lo sirve a las pruebas desde aquí. El 15 de
-      # octubre de 2026 unpkg tardó 12 s en dar maplibre-gl.css y no llegó a dar maplibre-gl-shared.mjs: diez pruebas
-      # fallaron al abrir la página sin nada roto en el sitio. Los ficheros salen de LIBS en site/sw.js, la misma lista
-      # que guarda el sitio sin conexión.
-      - name: Descargar MapLibre
-        run: |
-          base=$(grep -oE "https://unpkg\.com/maplibre-gl@[0-9.]+/dist/" site/sw.js | sort -u)
-          libs=$(grep -E "^const LIBS" site/sw.js | grep -oE "'maplibre-gl[a-z-]*\.(css|mjs)'" | tr -d "'")
-          [ $(wc -l <<<"$base") -eq 1 ] && [ $(wc -w <<<"$libs") -eq 4 ] || { echo "::error::no leo MapLibre en site/sw.js"; exit 1; }
-          for f in $libs; do
-            curl -fsSL --retry 5 --retry-all-errors --max-time 120 --create-dirs -o "$RUNNER_TEMP/cdn/${base#https://unpkg.com/}$f" "$base$f"
-          done
-          ls -la "$RUNNER_TEMP/cdn/${base#https://unpkg.com/}"
-
-      # Un fichero detrás de otro (--test-concurrency=1): las pruebas abren un navegador cada una.
-      # shell: bash hace que GitHub lo lance con -eo pipefail: sin pipefail, `node --test | tee` da el código de tee y
-      # una prueba roja dejaría el paso en verde.
+      - run: node "$RUNNER_TEMP/pw/node_modules/playwright-core/cli.js" install --with-deps --only-shell chromium
       - name: Pruebas
-        shell: bash
         env:
           PLAYWRIGHT_CORE: ${{ runner.temp }}/pw/node_modules/playwright-core
           PLAYWRIGHT_MODULE_DIR: ${{ runner.temp }}/pw/node_modules
-          BE_TRACES: ${{ runner.temp }}/trazas
-          BE_CDN_DIR: ${{ runner.temp }}/cdn
-          # Los presupuestos de tiempo de timeline-marks se midieron en un Mac mini: 50 ms para pintar los carriles y 16 ms
-          # por fotograma de arrastre. En 95 ejecuciones del 12 al 14 de octubre de 2026, los runners tardaron hasta 82,5 ms
-          # en pintar y hasta 45,2 ms por fotograma, y pintar crece con las marcas de los datos. Cada uno lleva su
-          # multiplicador: pintar 150 ms deja un margen del 45 % y arrastrar 64 ms, uno del 29 %.
-          BE_TIME_SCALE_PINTADO: "3"
-          BE_TIME_SCALE_ARRASTRE: "4"
-          PARTE: ${{ matrix.parte }}
-        run: |
-          run() { node --test --test-concurrency=1 --import ./tests/site/failure-traces.mjs --import ./tests/site/cdn-local.mjs "$@"; }
-          clics='clicking a mark keeps the scale'
-          vistas=(tests/site/accesibilidad.test.mjs tests/site/tema-oscuro.test.mjs)
-          case "$PARTE" in
-            # Exactamente 2 pruebas, las 2 en verde: si alguien las renombra, el filtro no encontraría ninguna y el
-            # trabajo saldría verde; si una tercera casa con el filtro, el recuento ya no cuadra.
-            'marcas, clics') run --test-name-pattern="$clics" tests/site/timeline-marks.test.mjs | tee "$RUNNER_TEMP/clics.txt"
-                             for linea in 'tests 2' 'pass 2' 'fail 0'; do
-                               grep -q "^ℹ $linea\$" "$RUNNER_TEMP/clics.txt" || { echo "::error::el filtro de clics no dio «$linea»"; exit 1; }
-                             done ;;
-            'marcas, resto') run --test-skip-pattern="$clics" tests/site/timeline-marks.test.mjs ;;
-            'accesibilidad') run tests/site/accesibilidad.test.mjs ;;
-            'tema oscuro') run tests/site/tema-oscuro.test.mjs ;;
-            *) files=()
-               for f in tests/site/*.test.mjs; do
-                 [[ $f == */timeline-marks.test.mjs || " ${vistas[*]} " == *" $f "* ]] || files+=("$f")
-               done
-               run --test-shard="$PARTE" "${files[@]}" ;;
-          esac
-
+          BE_DATA_FILE: ${{ github.workspace }}/site/data.json
+          BE_CDN_DIR: ${{ github.workspace }}/cdn
+          BE_TIME_SCALE_PINTADO: '3'
+          BE_TIME_SCALE_ARRASTRE: '4'
+          PART: ${{ matrix.parte }}
+        run: node .github/scripts/site-ci.mjs run "$PART"
       - name: Subir las trazas de lo que falló
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: trazas-${{ strategy.job-index }}
+          name: trazas-${{ strategy.job-index }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/trazas
           if-no-files-found: ignore
           retention-days: 14
 
-  # Un solo nombre para todo: es el que se marca como obligatorio en main, y no cambia si cambian las partes.
   resultado:
     name: pruebas del sitio
     if: always()
-    needs: navegador
+    needs: [preparar, navegador]
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.navegador.result }}" = success
+      - run: test "${{ needs.preparar.result }}" = success && test "${{ needs.navegador.result }}" = success

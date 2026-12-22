@@ -39,14 +39,16 @@ test('${fails ? 'falla' : 'pasa'}', async () => {
 });
 `;
 
-function run(name, fails) {
+function run(name, fails, retry = fails) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'trazas-'));
   const file = path.join(dir, `${name}.test.mjs`);
   fs.writeFileSync(file, fixture(fails));
   const traces = path.join(dir, 'trazas');
   // NODE_TEST_CONTEXT is set inside a test run: with it, the inner `node --test` would report to this process instead
   // of running as CI runs it.
-  const env = { ...process.env, BE_TRACES: traces };
+  const env = { ...process.env };
+  delete env.BE_TRACES;
+  if (retry) env.BE_TRACES = traces;
   delete env.NODE_TEST_CONTEXT;
   const r = spawnSync(process.execPath, ['--test', '--test-reporter=spec', '--test-concurrency=1', '--import', HOOK, file], { env, encoding: 'utf8', timeout: 120000 });
   return { dir, status: r.status, out: `${r.stdout}${r.stderr}`, folder: path.join(traces, `${name}.test`) };
@@ -70,4 +72,12 @@ test('a failing test file leaves its trace and its exit code; a passing one leav
     assert.match(good.out, /ℹ pass 1/, `the passing file did not run its test:\n${good.out}`);
     assert.equal(fs.existsSync(good.folder), false, 'the passing file left its traces');
   } finally { fs.rmSync(good.dir, { recursive: true, force: true }); }
+});
+
+test('a diagnostic retry keeps the trace even if it passes', () => {
+  const retry = run('retry', false, true);
+  try {
+    assert.equal(retry.status, 0, retry.out);
+    assert.deepEqual(fs.readdirSync(retry.folder), ['001.zip']);
+  } finally { fs.rmSync(retry.dir, { recursive: true, force: true }); }
 });
