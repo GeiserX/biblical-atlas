@@ -367,6 +367,7 @@ test('one timeline paint per selection frame and late videos preserve the open c
     }, paint);
     BE.seleccionar({ tipo: 'persona', id: 'pedro' });
     await new Promise(requestAnimationFrame);
+    if (document.querySelector('#panel-cuerpo[aria-busy=true]')) await new Promise(requestAnimationFrame);
     return count;
   });
   await page.waitForSelector('#panel-cuerpo [data-grafo="pedro"]');
@@ -387,5 +388,35 @@ test('one timeline paint per selection frame and late videos preserve the open c
   }));
   assert.ok(scroll > 0);
   assert.deepEqual({ paints, ...after }, { paints: 1, heading: true, focus: 'pedro', scroll });
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the first frame keeps the selected heading while details arrive and Back cancels pending work', async () => {
+  const page = await openCard('nabucodonosor-ii', PHONE);
+  await frames(page);
+  const result = await page.evaluate(async () => {
+    const body = document.querySelector('#panel-cuerpo');
+    const frame = () => new Promise(requestAnimationFrame);
+    window.dispatchEvent(new PointerEvent('pointerdown'));
+    BE.seleccionar({ tipo: 'lugar', id: 'jerusalen' });
+    await frame();
+    const heading = body.querySelector('h2');
+    const top = heading.getBoundingClientRect().top;
+    const early = !body.querySelector('#lugar-ahora') && body.getAttribute('aria-busy') === 'true';
+    body.focus({ preventScroll: true });
+    await frame();
+    return { early, complete: !!body.querySelector('#lugar-ahora') && !body.hasAttribute('aria-busy'),
+      heading: heading.textContent, stable: heading.isConnected && top === heading.getBoundingClientRect().top,
+      focused: document.activeElement === body };
+  });
+  assert.deepEqual(result, { early: true, complete: true, heading: 'Jerusalén', stable: true, focused: true });
+  await page.evaluate(() => {
+    BE.seleccionar({ tipo: 'persona', id: 'pedro' });
+    document.getElementById('atras').click();
+  });
+  await page.waitForFunction(() => BE.E.sel?.id === 'jerusalen' && !document.querySelector('#panel-cuerpo[aria-busy]'));
+  await frames(page);
+  assert.equal(await page.locator('#panel-cuerpo h2').first().textContent(), 'Jerusalén');
+  assert.equal(await page.locator('#panel-cuerpo [data-grafo="pedro"]').count(), 0);
   assert.deepEqual(page.pageErrors, []);
 });

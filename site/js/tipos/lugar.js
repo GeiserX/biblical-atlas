@@ -338,31 +338,38 @@ document.addEventListener('click', (e) => {
   if (d && !d.sel) setTimeout(() => { if (E.sel?.tipo === 'lugar' && E.sel.id === d.lugar) d.sel = E.sel; else if (desdePersona === d) desdePersona = null; }, 0);
 }, true);
 
-function fichaLugar(id) {
+function fichaLugar(id, headerOnly = false) {
   const l = BE.L[id];
-  const cands = BE.candidatosDe(l);
-  const paradas = BE.P.filter((s) => s.lugar.id === id);
-  const otras = hechosDe(id).filter((h) => h.tipo === 'parada' && !paradas.some((s) => h.sel === `parada:${s.key}`));
-  const cartasDe = BE.D.cartas.filter((c) => BE.origenesCarta(c).includes(id));
-  const cartasA = BE.D.cartas.filter((c) => BE.destinosCarta(c).includes(id));
-  const hallazgos = (BE.D.hallazgos || []).filter((h) => h.lugar_hallazgo === id);
   const tipo = BE.t(TIPOS[l.tipo] || l.tipo);
   // Si el tipo ya dice que es una región, la nota no lo repite («Región · el punto solo la representa»).
   const prec = BE.t({ punto: '', zona: REGIONES.has(l.tipo) ? ' · el punto solo la representa' : ' · región: el punto solo la representa', incierto: ' · ubicación incierta' }[l.precision] || '');
   const incierta = BE.sinSitio(l) || l.precision === 'incierto';
-  const deCarta = (c) => ((c.escritor || 'pablo') === 'pablo' ? '' : `de ${persona(c.escritor)} · `);
-  const noSabemos = [...(l.no_afirmamos || [])];
-  if (cands && incierta) noSabemos.unshift(`No sabemos con seguridad dónde estaba ${l.nombre}.`);
-  else if (l.precision === 'incierto') noSabemos.unshift(BE.t('No se conoce el sitio exacto de {lugar}: el punto del mapa es aproximado.', { lugar: l.nombre }));
-  const tira = historiaHtml(id);
-  return `${BE.migas(BE.t('Lugares'), l.nombre)}${BE.cerrarHtml()}
+  const header = `${BE.migas(BE.t('Lugares'), l.nombre)}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="icono-lugar" aria-hidden="true"></span>${esc(tipo + prec)}</div>${incierta ? `<span class="insignia-incierta">${BE.t('identificación incierta')}</span>` : ''}
       <h2 class="be-card__title">${esc(l.nombre)}</h2>
       ${BE.nombresHtml(l)}
       ${l.resumen ? `<p class="be-card__body">${esc(l.resumen)}</p>` : ''}
       ${BE.enlacesHtml(l.enlaces)}
-    </div><div class="be-card__foot">${BE.estadoHtml(l.estado)}<span class="be-spacer"></span>${l.coord_url ? `<a class="be-wol" href="${esc(l.coord_url)}" ${EXTERNO} title="${esc(BE.t('Solo tomamos el punto, nunca su identificación'))}">${BE.t('Coordenada:')} ${/^openbible/.test(l.coord_fuente || '') ? 'OpenBible.info (CC BY 4.0)' : esc(String(l.coord_fuente || 'fuente').split(':')[0])}</a>` : ''}</div></section>
+    </div><div class="be-card__foot">${BE.estadoHtml(l.estado)}<span class="be-spacer"></span>${l.coord_url ? `<a class="be-wol" href="${esc(l.coord_url)}" ${EXTERNO} title="${esc(BE.t('Solo tomamos el punto, nunca su identificación'))}">${BE.t('Coordenada:')} ${/^openbible/.test(l.coord_fuente || '') ? 'OpenBible.info (CC BY 4.0)' : esc(String(l.coord_fuente || 'fuente').split(':')[0])}</a>` : ''}</div></section>`;
+  return headerOnly ? header : header + placeDetails(id);
+}
+
+function placeDetails(id) {
+  const l = BE.L[id];
+  const incierta = BE.sinSitio(l) || l.precision === 'incierto';
+  const cands = BE.candidatosDe(l);
+  const paradas = BE.P.filter((s) => s.lugar.id === id);
+  const otras = hechosDe(id).filter((h) => h.tipo === 'parada' && !paradas.some((s) => h.sel === `parada:${s.key}`));
+  const cartasDe = BE.D.cartas.filter((c) => BE.origenesCarta(c).includes(id));
+  const cartasA = BE.D.cartas.filter((c) => BE.destinosCarta(c).includes(id));
+  const hallazgos = (BE.D.hallazgos || []).filter((h) => h.lugar_hallazgo === id);
+  const deCarta = (c) => ((c.escritor || 'pablo') === 'pablo' ? '' : `de ${persona(c.escritor)} · `);
+  const noSabemos = [...(l.no_afirmamos || [])];
+  if (cands && incierta) noSabemos.unshift(`No sabemos con seguridad dónde estaba ${l.nombre}.`);
+  else if (l.precision === 'incierto') noSabemos.unshift(BE.t('No se conoce el sitio exacto de {lugar}: el punto del mapa es aproximado.', { lugar: l.nombre }));
+  const tira = historiaHtml(id);
+  return `
     ${vieneDePersona(id) ? BE.lazoHtml(desdePersona.persona, id) : ''}
     ${partesHtml(l)}
     ${formaHtml(l)}
@@ -433,6 +440,7 @@ BE.tipo('lugar', {
   },
   momento: momentoLugar,
   ficha: fichaLugar,
+  details: placeDetails,
   buscar(q, nq, puntuar) {
     const out = [];
     for (const l of Object.values(BE.L)) {
