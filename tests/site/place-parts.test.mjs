@@ -71,7 +71,7 @@ function load(L = fixture()) {
     fechaCorta: () => '', tramo: () => null, clamp: (x) => x, pintores: [], L, PERS: {}, P: [],
     D: { eventos: [], periodos: [], viajes: [], cartas: [], hallazgos: [] },
     tipos, tipo: (n, def) => (def ? tipos.set(n, def) : tipos.get(n)), selTexto: (s) => (s ? `${s.tipo}:${s.id}` : ''),
-    nombreHoy: () => null, candidatosDe: () => null,
+    nombreHoy: () => null, candidatosDe: () => null, sinSitio: () => false,
   });
   ctx.BE = window.BE;
   ctx.current = 'en';

@@ -1,25 +1,13 @@
-// Where a journey comes from or goes to when the source does not say where (docs/ideas/area-desconocida.md), in a real
-// headless browser. A stop with `place: null` and `unknown_area` is a stay with no point: the map draws it as an area
-// that claims no place, beside its neighbouring stop, and animates it when the cursor crosses the arrival or the
-// departure.
+// Places whose site nobody knows (docs/decisiones.md «Un lugar desconocido no es una zona»), in a real headless browser.
 //
-//  - The astrologers come from «Oriente» and go back to «su país»: the areas are stops 0 and 3, so Jerusalén is still
-//    stop 1. Both are drawn at their guessed zone, the region of Babylon (Perspicacia «Estrella»), with Parthia as a
-//    possible one. The origin is open until they reach Jerusalén and then closes into it; the return opens out from
-//    Belén when they leave and closes when the journey ends. The legend names only the open area.
-//  - Balaam's journey ends in «su lugar»: after Peor his marker goes and the area opens beside Peor.
-//  - Reduced motion and meeting mode: no animation, only the two states; otherwise the change lasts under a second, and
-//    the map source is written only when something changes.
-//  - Scrubbing back and forth over the arrival leaves the state of the last date, with one set of labels per area.
-//  - Clicking the area's label or its fill opens its stop card, never a place card; the card says the source does not
-//    say where and gives each guess with whose it is.
-//  - Reading mode steps onto the area's passage and the map does not move.
-//  - Framing: a journey whose zone would merge its stops (the astrologers) frames the stops and shows a chip at the map
-//    edge toward the zone; a journey whose stops stay apart (Balaam) frames the zone too; the chip frames the zone.
-//    At 1440 and at 430. Selecting the journey or its area keeps the cursor inside the journey's date.
-//  - An area with no guessed zone, like a stop at a place with no point and no candidate at either end, is drawn beside
-//    its neighbour in screen pixels; one in the middle of a journey is not drawn (Mahanaim without its candidates, in a
-//    copy of the data).
+//  - Nothing open: the map draws no «?», no zone, no fan and no hatching, at any date.
+//  - A place selected shows a hollow «?» at every candidate; opened from an event or a journey, only at the one its
+//    source prefers; with no candidate, none, and the card says that the site is unknown.
+//  - A region the source does place (the desert of Judah) keeps its name and is no «?».
+//  - A journey that comes from or goes to nowhere known (`place: null` with `unknown_area`: the astrologers, Balaam)
+//    fades out next to its last known stop, toward the direction or the zone a publication gives; with neither, it
+//    just ends. The stop keeps its card, with each guess and whose it is.
+//  - Stop links, reading mode and framing work as for any other stop.
 //
 // Run from the repository root, one browser at a time:
 //   node --test --test-concurrency=1 tests/site/area-desconocida.test.mjs
@@ -123,73 +111,149 @@ function paradas(p, id) {
     return BE.paradasDe(BE.D.viajes.find((v) => v.id === id)).map((s) => ({ key: s.key, nombre: s.lugar.nombre, area: !!s.lugar.area, a: s.a, b: s.b, lugar: s.lugar.id }));
   }, id);
 }
-/** Puts the selection and the cursor, waits two frames and reads every area on the map: its stop, side, state and where
-    its shape is drawn, in pixels from its anchor (the neighbouring stop) on the screen, once a change has finished. */
-function areasEn(p, t, sel = null, esperar = 700) {
-  return p.evaluate(async ({ t, sel, esperar }) => {
-    const { BE, map, setT, seleccionar } = window.__be;
-    if (sel !== undefined) seleccionar(sel ? BE.parseSel(sel) : null, { mover: false, encuadrar: false });
-    setT(t);
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    if (esperar) await new Promise((r) => setTimeout(r, esperar));
-    const caja = map.getContainer().getBoundingClientRect();
-    return [...document.querySelectorAll('.area-desc')].map((el) => {
-      const zona = el.querySelector('.area-desc__zona').getBoundingClientRect(), anc = el.getBoundingClientRect();
-      return { sel: el.querySelector('.area-desc__zona').dataset.sel, lado: el.dataset.lado, estado: el.dataset.estado, anillo: el.classList.contains('area-desc--anillo'),
-        dx: Math.round(zona.left + zona.width / 2 - anc.left), dy: Math.round(zona.top + zona.height / 2 - anc.top), texto: el.textContent.replace(/\s+/g, ' ').trim(),
-        dentro: anc.left >= caja.left && anc.right <= caja.right };
-    }).sort((a, b) => a.sel.localeCompare(b.sel));
-  }, { t, sel, esperar });
-}
-
-/** Puts the selection and the cursor, waits until no zone is moving and reads the zones: { key, estado, p, centro }. */
-function zonasEn(p, t, sel = null) {
+/** Selects, puts the cursor, waits for the map and reads the «?» marks and the fading ends of journeys. */
+function mapaEn(p, t, sel = null) {
   return p.evaluate(async ({ t, sel }) => {
-    const { BE, setT, seleccionar } = window.__be;
-    if (sel !== undefined) seleccionar(sel ? BE.parseSel(sel) : null, { mover: false, encuadrar: false });
+    const { BE, map, setT, seleccionar } = window.__be;
+    seleccionar(sel ? BE.parseSel(sel) : null, { mover: false, encuadrar: false });
     setT(t);
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const t0 = performance.now();
-    while (BE.mapa.areas().some((z) => z.animando) && performance.now() - t0 < 3000) await new Promise((r) => setTimeout(r, 50));
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const textos = (k) => [...document.querySelectorAll(`.area-desc--zona [data-sel="parada:${k}"]`)].map((b) => b.textContent.replace(/\s+/g, ' ').trim());
-    return BE.mapa.areas().map((z) => ({ ...z, textos: textos(z.key) }));
+    // Frames, not milliseconds: on a busy machine one takes longer than any fixed wait.
+    for (let k = 0; k < 4; k++) await new Promise((r) => requestAnimationFrame(r));
+    const texto = (el) => el.textContent.replace(/\s+/g, ' ').trim();
+    return {
+      cand: [...document.querySelectorAll('.cand')].map((el) => ({ texto: texto(el), preferido: el.classList.contains('cand--preferido') })),
+      fundidos: [...document.querySelectorAll('.viaje-fundido')].map((el) => ({ parada: el.dataset.parada, giro: Math.round(parseFloat(el.style.getPropertyValue('--giro'))) })),
+      capas: map.getStyle().layers.map((l) => l.id).filter((id) => /^be-(zonas|cand|areas)/.test(id)),
+      viejas: document.querySelectorAll('.area-desc, .area-chip, .rotulo-zona, .marca-lugar.difuso').length,
+      ficha: texto(document.querySelector('#panel-cuerpo')),
+    };
   }, { t, sel });
 }
-const leyenda = (p) => p.evaluate(() => document.querySelector('#leyenda').textContent.replace(/\s+/g, ' '));
 
-test('the astrologers come from Oriente and go back to su país: stops 0 and 3, drawn at the guessed zone, open before the arrival and after the departure', async () => {
+test('nothing open: no «?», no zone and no fan on the map, in any of five eras', async () => {
+  for (const t of [-1900, -1149.5, -999.5, 30.5, 50.5]) {
+    const r = await mapaEn(page, t);
+    assert.deepEqual([r.capas, r.viejas], [[], 0], `year ${t}`);
+    // Only a stop of a journey drawn at this date may carry one, where its dashed leg ends: Timná, with Sansón.
+    const deViaje = await page.evaluate((t) => { const { BE } = window.__be; return BE.D.viajes.flatMap((v) => (BE.paradasDe(v).some((s) => s.a <= t + 1.5 && s.b >= t - 1.5) ? v.paradas.map((p) => BE.L[p.lugar]?.nombre) : [])); }, t);
+    for (const c of r.cand) assert.ok(c.preferido && deViaje.includes(c.texto.replace(/^\? ?/, '')), `year ${t}: ${JSON.stringify(c)}`);
+  }
+});
+
+test('a selected unknown place shows a hollow «?» at each candidate; opened from an event, only at the preferred one', async () => {
+  const s = await mapaEn(page, -1919, 'lugar:sodoma');
+  assert.deepEqual(s.cand.map((c) => c.preferido).sort(), [false, true], JSON.stringify(s.cand));
+  assert.match(s.cand.find((c) => c.preferido).texto, /^\? ?Sodoma$/);
+  const evento = await page.evaluate(() => window.__be.BE.D.eventos.find((e) => (e.lugares || []).includes('sodoma')).id);
+  const e = await mapaEn(page, -1919, `evento:${evento}`);
+  const deSodoma = e.cand.filter((c) => /Sodoma/.test(c.texto));
+  assert.deepEqual(deSodoma.map((c) => c.preferido), [true], JSON.stringify(e.cand));
+  assert.ok(e.cand.every((c) => c.preferido), 'the other candidates wait for the place itself');
+  // The mark is hollow: never drawn like a sure point.
+  await mapaEn(page, -1919, 'lugar:sodoma');
+  const estilo = await page.evaluate(() => {
+    const punto = getComputedStyle(document.querySelector('.cand--preferido .cand-punto'));
+    return { texto: document.querySelector('.cand-punto').textContent, borde: punto.borderStyle, ancho: parseFloat(punto.width) };
+  });
+  assert.equal(estilo.texto, '?');
+  assert.ok(estilo.ancho <= 20, `small: ${JSON.stringify(estilo)}`);
+});
+
+test('a place with no candidate draws nothing and its card says that the site is unknown', async () => {
+  const r = await mapaEn(page, -3900, 'lugar:nod');
+  assert.deepEqual(r.cand, []);
+  assert.match(r.ficha, /No sabemos dónde estaba/);
+});
+
+test('a region the source does place keeps its name: the desert of Judah is no «?»', async () => {
+  const r = await mapaEn(page, 29.5, 'lugar:desierto-de-juda');
+  assert.deepEqual(r.cand.filter((c) => /Desierto/.test(c.texto)), []);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('.marca-region')].some((el) => /Desierto de Judá/i.test(el.textContent))), true);
+});
+
+test('a journey from or to nowhere known fades out next to its last known stop, and nobody is placed there', async () => {
   const ps = await paradas(page, ASTRO);
   assert.deepEqual(ps.map((s) => [s.key, s.nombre, s.area]), [[`${ASTRO}/0`, 'Oriente', true], [`${ASTRO}/1`, 'Jerusalén', false],
     [`${ASTRO}/2`, 'Belén', false], [`${ASTRO}/3`, 'su país', true]]);
-  assert.ok(ps[0].b <= ps[1].a && ps[1].a - ps[0].a <= 0.1, JSON.stringify(ps));
-  assert.ok(ps[3].a >= ps[2].b && ps[3].b - ps[2].b <= 0.1, JSON.stringify(ps));
-  const pos = await page.evaluate(({ ASTRO, t }) => window.__be.BE.donde(`grupo:${ASTRO}`, t)?.pos ?? null, { ASTRO, t: (ps[0].a + ps[0].b) / 2 });
-  assert.equal(pos, null, 'the zone is a guess: nobody is placed in it');
-  const antes = await zonasEn(page, (ps[0].a + ps[0].b) / 2, null);
-  const oriente = antes.find((x) => x.key === `${ASTRO}/0`), pais = antes.find((x) => x.key === `${ASTRO}/3`);
-  assert.deepEqual([oriente?.estado, oriente?.p], ['abierta', 0], JSON.stringify(antes));
-  assert.ok(Math.abs(oriente.centro[0] - 46) < 0.01 && Math.abs(oriente.centro[1] - 31.9) < 0.01, `at the Babylon zone: ${JSON.stringify(oriente)}`);
-  assert.deepEqual(oriente.textos, ['Orientezona probable: región de Babilonia', 'o Partia']);
-  assert.equal(pais.estado, 'cerrada');
-  // The legend names only what is drawn: the open origin, not the closed return.
-  let ley = await leyenda(page);
-  assert.match(ley, /Origen de los astrólogos de Oriente: Oriente; zona probable: región de Babilonia, según Perspicacia «Estrella»/);
-  assert.doesNotMatch(ley, /Destino de los astrólogos/);
-  // At the arrival the origin is still open (they are arriving); just after it, closed into Jerusalén.
-  assert.equal((await zonasEn(page, ps[1].a)).find((x) => x.key === `${ASTRO}/0`).estado, 'abierta');
-  const enJerusalen = (await zonasEn(page, ps[1].a + 0.001)).find((x) => x.key === `${ASTRO}/0`);
-  const jerusalen = await page.evaluate(() => [window.__be.BE.L.jerusalen.lon, window.__be.BE.L.jerusalen.lat]);
-  assert.deepEqual([enJerusalen.estado, enJerusalen.p, enJerusalen.centro], ['cerrada', 1, jerusalen]);
-  assert.doesNotMatch(await leyenda(page), /Origen de los astrólogos|Destino de los astrólogos/, 'nothing open, no row');
-  const vuelta = (await zonasEn(page, (ps[3].a + ps[3].b) / 2)).find((x) => x.key === `${ASTRO}/3`);
-  assert.deepEqual([vuelta.estado, vuelta.p], ['abierta', 0], JSON.stringify(vuelta));
-  ley = await leyenda(page);
-  assert.match(ley, /Destino de los astrólogos de Oriente: su país; zona probable: región de Babilonia, según Perspicacia «Estrella»/);
-  assert.doesNotMatch(ley, /Origen de los astrólogos/);
-  // The return closes with the journey: after its own stay, in the grey year, it is closed.
-  const gris = (await zonasEn(page, ps[3].b + 0.2)).find((x) => x.key === `${ASTRO}/3`);
-  assert.equal(gris?.estado, 'cerrada', JSON.stringify(gris));
+  assert.equal(await page.evaluate(({ ASTRO, t }) => window.__be.BE.donde(`grupo:${ASTRO}`, t)?.pos ?? null, { ASTRO, t: (ps[0].a + ps[0].b) / 2 }), null);
+  const r = await mapaEn(page, ps[1].a, `viaje:${ASTRO}`);
+  const de = Object.fromEntries(r.fundidos.map((f) => [f.parada, f.giro]));
+  assert.equal(de[`${ASTRO}/0`], 0, 'the source says the east, and the fade goes east');
+  assert.ok(Math.abs(de[`${ASTRO}/3`]) < 20, `toward Babylon, the guessed zone: ${JSON.stringify(de)}`);
+  assert.deepEqual(r.cand, []);
+  const balaam = await mapaEn(page, -1472.5, 'viaje:viaje-de-balaam');
+  assert.ok(balaam.fundidos.some((f) => f.parada === 'viaje-de-balaam/7'), JSON.stringify(balaam.fundidos));
+  assert.deepEqual((await mapaEn(page, ps[1].a)).fundidos.filter((f) => f.parada.startsWith('viaje-de-balaam')), [], 'gone with its journey');
+});
+
+test('with no direction and no guess the line just ends: a fade would point somewhere nobody says', async () => {
+  const p = await open({ prefix: '/sin-candidatos', hash: 't=0.5&linea=normal' });
+  const ps = await paradas(p, 'abner-en-gabaon');
+  assert.equal(ps[0].lugar, 'mahanaim');
+  const r = await mapaEn(p, ps[1].a, 'viaje:abner-en-gabaon');
+  assert.deepEqual([r.fundidos, r.cand.filter((c) => /Mahanaim/.test(c.texto))], [[], []]);
+  await p.context().close();
+});
+
+test('the stop card gives each guess with whose it is, whatever the order of its sources, and leads to no place card', async () => {
+  const leer = (p) => p.evaluate(async (ASTRO) => {
+    const { BE, seleccionar } = window.__be;
+    seleccionar(BE.parseSel(`parada:${ASTRO}/0`), { mover: false, encuadrar: false });
+    await new Promise((r) => setTimeout(r, 300));
+    const panel = document.querySelector('#panel-cuerpo');
+    return { titulo: panel.querySelector('.be-card__title')?.textContent.trim(), cuerpo: panel.textContent.replace(/\s+/g, ' '),
+      lugarEnTitulo: !!panel.querySelector('.be-card__title [data-sel^="lugar:"]'), vecina: !!panel.querySelector(`[data-sel="parada:${ASTRO}/1"]`) };
+  }, ASTRO);
+  const reves = await open({ prefix: '/fuentes-al-reves' });
+  for (const p of [page, reves]) {
+    const r = await leer(p);
+    assert.deepEqual([r.titulo, r.lugarEnTitulo, r.vecina], ['Oriente', false, true]);
+    assert.match(r.cuerpo, /La fuente no dice dónde\. Solo da el rumbo: el este\./);
+    assert.match(r.cuerpo, /Zona probable: región de Babilonia, según Perspicacia «Estrella»\./);
+    assert.match(r.cuerpo, /Otra zona posible: Partia, según «El hombre en busca de Dios»\./);
+  }
+  await reves.context().close();
+});
+
+test('reading mode steps onto the unknown origin and the map does not move', async () => {
+  const p = await open({ hash: 't=0.5&linea=normal&leer=mt-2' });
+  await p.waitForSelector('#vista-lectura .pasaje-boton');
+  const r = await p.evaluate(async () => {
+    const { BE, map } = window.__be;
+    const i = BE.lectura.pasajes(BE.pasajeDeId('mt-2').libro, 2).findIndex((x) => x.sel === 'parada:los-astrologos-de-oriente/0');
+    map.jumpTo({ center: [35.6, 31.9], zoom: 8.2 });
+    await new Promise((r) => setTimeout(r, 200));
+    document.querySelector(`#vista-lectura [data-lectura-pasaje="${i}"]`).click();
+    await new Promise((r) => setTimeout(r, 1200));
+    const c = map.getCenter();
+    return { i, sel: `${BE.E.sel?.tipo}:${BE.E.sel?.id}`, camara: [+c.lng.toFixed(3), +c.lat.toFixed(3), +map.getZoom().toFixed(2)] };
+  });
+  assert.deepEqual(r, { i: 0, sel: 'parada:los-astrologos-de-oriente/0', camara: [35.6, 31.9, 8.2] });
+  await p.context().close();
+});
+
+test('framing a journey with an unknown end keeps its real stops apart, at 1440 and 430', async () => {
+  const comprobar = async (p) => {
+    const r = await p.evaluate(async (ASTRO) => {
+      const { BE, map, seleccionar } = window.__be;
+      seleccionar(null, { mover: false, encuadrar: false });
+      map.jumpTo({ center: [12, 42], zoom: 4 });
+      seleccionar(BE.parseSel(`viaje:${ASTRO}`));
+      await new Promise((res) => setTimeout(res, 2500));
+      const [a, b] = ['jerusalen', 'belen'].map((id) => [BE.L[id].lon, BE.L[id].lat]), q = [a, b].map((x) => map.project(x));
+      return { dentro: map.getBounds().contains(a) && map.getBounds().contains(b), px: Math.round(Math.hypot(q[0].x - q[1].x, q[0].y - q[1].y)), t: BE.E.t };
+    }, ASTRO);
+    assert.ok(r.dentro && r.px >= 40, JSON.stringify(r));
+    assert.ok(r.t >= 0 && r.t <= 2, `the cursor stays inside the journey's date: ${JSON.stringify(r)}`);
+  };
+  await comprobar(page);
+  const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const tel = await ctx.newPage();
+  await tel.route((url) => !url.href.startsWith(origin) && !url.hostname.endsWith('unpkg.com'), (route) => route.abort());
+  await tel.goto(`${origin}/index.html#t=0.5`);
+  await tel.waitForFunction(() => window.__be?.map?.loaded?.() && window.__be.map.getSource('be-rastro'), null, { timeout: 30000 });
+  await comprobar(tel);
+  await ctx.close();
 });
 
 test('old stop links still open the same stops: parada 1 is Jerusalén, numbered among the real stops', async () => {
@@ -208,231 +272,6 @@ test('old stop links still open the same stops: parada 1 is Jerusalén, numbered
   assert.match(r.uno.cuerpo, /Parada 1 de 2/);
   assert.deepEqual(r.filas, ['Origen: Oriente', '1. Jerusalén', '2. Belén', 'Destino: su país']);
   assert.match(String(r.doce), /^Jabés-Galaad/);
-});
-
-test('a journey with an unknown end: Balaam leaves Peor for «su lugar», his marker goes and the area opens beside Peor', async () => {
-  const ps = await paradas(page, 'viaje-de-balaam');
-  const peor = ps.find((s) => s.lugar === 'peor'), fin = ps.at(-1);
-  assert.deepEqual([fin.key, fin.nombre, fin.area], ['viaje-de-balaam/7', 'su lugar', true]);
-  const leer = (t) => page.evaluate(async (t) => {
-    const { BE, setT, seleccionar } = window.__be;
-    seleccionar(null, { mover: false, encuadrar: false });
-    setT(t);
-    await new Promise((r) => setTimeout(r, 700));
-    const z = BE.mapa.areas().find((x) => x.key === 'viaje-de-balaam/7');
-    const marca = document.querySelector('.viajero[data-sel="persona:balaam"]');
-    return { estado: z?.estado ?? null, marca: !!marca?.isConnected, pos: BE.donde('balaam', t)?.pos ?? null };
-  }, t);
-  const enPeor = await leer(peor.b);
-  assert.equal(enPeor.estado, 'cerrada', JSON.stringify(enPeor));
-  assert.equal(enPeor.marca, true, 'at Peor Balaam has his marker');
-  assert.deepEqual(await leer((fin.a + fin.b) / 2), { estado: 'abierta', marca: false, pos: null });
-});
-
-test('reduced motion and meeting mode show only the two states; otherwise the change lasts under a second; the map source is written only on a change', async () => {
-  const ps = await paradas(page, ASTRO);
-  const cruzar = (p, reunion = false) => p.evaluate(async ({ ASTRO, a, b, reunion }) => {
-    const { setT, seleccionar, BE } = window.__be;
-    BE.ponerPreferencia('reunion', reunion);
-    seleccionar(BE.parseSel(`viaje:${ASTRO}`), { mover: false, encuadrar: false });
-    setT(a);
-    await new Promise((r) => setTimeout(r, 700));
-    const zona = () => BE.mapa.areas().find((x) => x.key === `${ASTRO}/0`);
-    setT(b);
-    let t0 = null, t1 = null;
-    for (let k = 0; k < 400; k++) {
-      await new Promise((r) => requestAnimationFrame(r));
-      const z = zona();
-      if (z.animando && t0 === null) t0 = performance.now();
-      if (!z.animando && k > 2) { t1 = performance.now(); break; }
-    }
-    BE.ponerPreferencia('reunion', false);
-    return { estado: zona().estado, animo: t0 !== null, final: zona().p, duracion: t0 === null ? 0 : t1 - t0 };
-  }, { ASTRO, a: (ps[0].a + ps[0].b) / 2, b: ps[1].a + 0.001, reunion });
-  const normal = await cruzar(page);
-  assert.deepEqual([normal.estado, normal.animo, normal.final], ['cerrada', true, 1], JSON.stringify(normal));
-  assert.ok(normal.duracion > 300 && normal.duracion < 1000, `about 0.45 s, under a second: ${JSON.stringify(normal)}`);
-  const reunion = await cruzar(page, true);
-  assert.deepEqual([reunion.animo, reunion.final], [false, 1], `meeting mode: closed at once: ${JSON.stringify(reunion)}`);
-  const p = await open({ hash: 't=0.5&linea=normal', reducedMotion: 'reduce' });
-  const reducido = await cruzar(p);
-  assert.deepEqual([reducido.animo, reducido.final], [false, 1], `reduced motion: closed at once: ${JSON.stringify(reducido)}`);
-  await p.context().close();
-  // Thirty frames moving the cursor inside the origin's open stretch: nothing changes, nothing is written.
-  const escrituras = await page.evaluate(async ({ ASTRO, a, b }) => {
-    const { setT, seleccionar, BE } = window.__be;
-    seleccionar(BE.parseSel(`viaje:${ASTRO}`), { mover: false, encuadrar: false });
-    setT(a);
-    await new Promise((r) => setTimeout(r, 700));
-    const antes = BE.mapa.escriturasAreas();
-    for (let k = 0; k < 30; k++) { setT(a + ((b - a) * k) / 30); await new Promise((r) => requestAnimationFrame(r)); }
-    return BE.mapa.escriturasAreas() - antes;
-  }, { ASTRO, a: ps[0].a, b: ps[0].b });
-  assert.equal(escrituras, 0);
-});
-
-test('scrubbing back and forth over the arrival leaves the state of the last date, with one set of labels per area', async () => {
-  const ps = await paradas(page, ASTRO);
-  const r = await page.evaluate(async ({ ASTRO, a, b }) => {
-    const { setT, seleccionar, BE } = window.__be;
-    seleccionar(BE.parseSel(`viaje:${ASTRO}`), { mover: false, encuadrar: false });
-    const frame = () => new Promise((res) => requestAnimationFrame(res));
-    const estados = [];
-    for (const [de, a2] of [[a, b], [b, a], [a, b], [b, a]]) {
-      for (let k = 0; k <= 12; k++) { setT(de + ((a2 - de) * k) / 12); await frame(); }
-      while (BE.mapa.areas().some((z) => z.animando)) await frame();
-      const els = [...document.querySelectorAll(`.area-desc--zona [data-sel="parada:${ASTRO}/0"]`)];
-      const z = BE.mapa.areas().find((x) => x.key === `${ASTRO}/0`);
-      estados.push({ n: els.length, estado: els[0]?.closest('.area-desc').dataset.estado, p: z.p });
-    }
-    return estados;
-  }, { ASTRO, a: ps[0].a, b: ps[1].a + 0.01 });
-  assert.deepEqual(r, [{ n: 2, estado: 'cerrada', p: 1 }, { n: 2, estado: 'abierta', p: 0 }, { n: 2, estado: 'cerrada', p: 1 }, { n: 2, estado: 'abierta', p: 0 }]);
-});
-
-test('clicking the area label or its fill opens its stop card, which gives each guess with whose it is, and never a place card', async () => {
-  const ps = await paradas(page, ASTRO);
-  const abrir = async () => {
-    await zonasEn(page, (ps[0].a + ps[0].b) / 2, `viaje:${ASTRO}`);
-    await page.evaluate(() => { const { map } = window.__be; map.jumpTo({ center: [43, 32], zoom: 5 }); });
-    await page.waitForTimeout(500);
-  };
-  const leer = () => page.evaluate(() => {
-    const { E } = window.__be.BE;
-    const panel = document.querySelector('#panel-cuerpo');
-    return { sel: `${E.sel?.tipo}:${E.sel?.id}`, titulo: panel.querySelector('.be-card__title')?.textContent.trim(),
-      cuerpo: panel.textContent.replace(/\s+/g, ' '), lugarEnTitulo: !!panel.querySelector('.be-card__title [data-sel^="lugar:"]'),
-      vecina: !!panel.querySelector('[data-sel="parada:los-astrologos-de-oriente/1"]') };
-  });
-  await abrir();
-  await page.click('.area-desc--zona.area-desc--llega:not(.area-desc--otra) .area-desc__zona');
-  await page.waitForTimeout(300);
-  const r = await leer();
-  assert.equal(r.sel, `parada:${ASTRO}/0`);
-  assert.equal(r.titulo, 'Oriente');
-  assert.equal(r.lugarEnTitulo, false, 'the title opens no place');
-  assert.match(r.cuerpo, /Origen del viaje/);
-  assert.match(r.cuerpo, /La fuente no dice dónde\. Solo da el rumbo: el este\./);
-  assert.match(r.cuerpo, /Zona probable: región de Babilonia, según Perspicacia «Estrella»\./);
-  assert.match(r.cuerpo, /Otra zona posible: Partia, según «El hombre en busca de Dios»\./);
-  assert.match(r.cuerpo, /No es lo que dice el texto\./);
-  assert.equal(r.vecina, true, 'the card leads to the Jerusalén stop');
-  // The fill: a point inside the ellipse, away from its label.
-  await page.evaluate(() => window.__be.seleccionar(null, { mover: false, encuadrar: false }));
-  await abrir();
-  const punto = await page.evaluate(() => {
-    const { map } = window.__be;
-    const q = map.project([47.0, 31.0]), c = map.getContainer().getBoundingClientRect();
-    return { x: c.left + q.x, y: c.top + q.y };
-  });
-  await page.mouse.click(punto.x, punto.y);
-  await page.waitForTimeout(300);
-  assert.equal((await leer()).sel, `parada:${ASTRO}/0`, 'a click on the fill opens the stop');
-});
-
-test('«según …» names the guess\'s own source, whatever the order of its sources', async () => {
-  const p = await open({ prefix: '/fuentes-al-reves', hash: 't=0.5&linea=normal' });
-  const ps = await paradas(p, ASTRO);
-  await zonasEn(p, (ps[0].a + ps[0].b) / 2, `viaje:${ASTRO}`);
-  const r = await p.evaluate(() => ({ primera: window.__be.BE.D.viajes.find((v) => v.id === 'los-astrologos-de-oriente').paradas[0].unknown_area.guesses[0].sources[0],
-    leyenda: document.querySelector('#leyenda').textContent.replace(/\s+/g, ' ') }));
-  assert.notEqual(r.primera, 'it-estrella', 'the list is reversed in this copy');
-  assert.match(r.leyenda, /zona probable: región de Babilonia, según Perspicacia «Estrella»/);
-  await p.context().close();
-});
-
-test('reading mode steps onto the area and the map does not move', async () => {
-  const p = await open({ hash: 't=0.5&linea=normal&leer=mt-2' });
-  await p.waitForSelector('#vista-lectura .pasaje-boton');
-  const r = await p.evaluate(async () => {
-    const { BE, map } = window.__be;
-    const ps = BE.lectura.pasajes(BE.pasajeDeId('mt-2').libro, 2);
-    const i = ps.findIndex((x) => x.sel === 'parada:los-astrologos-de-oriente/0');
-    const j = ps.findIndex((x) => x.sel === 'parada:los-astrologos-de-oriente/3');
-    map.jumpTo({ center: [35.6, 31.9], zoom: 8.2 });
-    await new Promise((r) => setTimeout(r, 200));
-    document.querySelector(`#vista-lectura [data-lectura-pasaje="${i}"]`).click();
-    await new Promise((r) => setTimeout(r, 1200));
-    const c = map.getCenter();
-    return { i, j, primera: ps[0].sel, sel: `${BE.E.sel?.tipo}:${BE.E.sel?.id}`, centro: [+c.lng.toFixed(3), +c.lat.toFixed(3)], zoom: +map.getZoom().toFixed(2),
-      estado: BE.mapa.areas().find((x) => x.key === 'los-astrologos-de-oriente/0')?.estado ?? null,
-      texto: document.querySelector('#vista-lectura .pasaje-item--abierto')?.textContent.replace(/\s+/g, ' ') ?? '' };
-  });
-  assert.equal(r.primera, 'parada:los-astrologos-de-oriente/0', 'the origin is the first passage of Mateo 2');
-  assert.ok(r.j > r.i, JSON.stringify(r));
-  assert.equal(r.sel, 'parada:los-astrologos-de-oriente/0');
-  assert.deepEqual([r.centro, r.zoom], [[35.6, 31.9], 8.2], `the map stays where it was: ${JSON.stringify(r)}`);
-  assert.equal(r.estado, 'abierta');
-  assert.match(r.texto, /de Oriente, la fuente no dice dónde/);
-  // «de el campamento» reads «del campamento».
-  const doce = await p.evaluate(() => { const { BE } = window.__be; return BE.lectura.pasajes(BE.pasajeDeId('jue-21').libro, 21).map((x) => x.titulo).find((t) => /campamento/.test(t)); });
-  assert.match(doce, /: del campamento, la fuente no dice dónde$/);
-  await p.context().close();
-});
-
-/** Frames a selection from far away and reads what the map shows: zoom, whether the stops and the zone are inside,
-    how far apart the two real stops are, whether the edge chip shows, and where the cursor went. */
-function encuadres(p, sel, stops, zona) {
-  return p.evaluate(async ({ sel, stops, zona }) => {
-    const { BE, map, seleccionar } = window.__be;
-    const quieto = () => new Promise((res) => { const t0 = performance.now(); const f = () => (!map.isMoving() && performance.now() - t0 > 400) || performance.now() - t0 > 6000 ? res() : requestAnimationFrame(f); f(); });
-    seleccionar(null, { mover: false, encuadrar: false });
-    map.jumpTo({ center: [12, 42], zoom: 4 });
-    seleccionar(BE.parseSel(sel));
-    await quieto();
-    await new Promise((r) => setTimeout(r, 300));
-    const b = map.getBounds(), pts = stops.map((id) => map.project([BE.L[id].lon ?? BE.puntoLugar(BE.L[id]).c[0], BE.L[id].lat ?? BE.puntoLugar(BE.L[id]).c[1]]));
-    const chip = [...document.querySelectorAll('.area-chip')].find((c) => !c.hidden);
-    return { zoom: +map.getZoom().toFixed(1), paradas: stops.every((id) => b.contains([BE.L[id].lon ?? BE.puntoLugar(BE.L[id]).c[0], BE.L[id].lat ?? BE.puntoLugar(BE.L[id]).c[1]])),
-      zona: b.contains(zona), px: Math.round(Math.hypot(pts[0].x - pts.at(-1).x, pts[0].y - pts.at(-1).y)), t: BE.E.t,
-      chip: chip ? { lado: chip.dataset.lado, texto: chip.textContent.replace(/\s+/g, ' ').trim() } : null };
-  }, { sel, stops, zona });
-}
-
-test('framing keeps the real stops apart: the astrologers frame Jerusalén and Belén with an edge chip toward the zone; Balaam frames the zone too; at 1440 and 430', async () => {
-  const comprobar = async (p) => {
-    const astro = await encuadres(p, `viaje:${ASTRO}`, ['jerusalen', 'belen'], [46.0, 31.9]);
-    assert.ok(astro.paradas && !astro.zona && astro.px >= 40, `the stops, not the zone: ${JSON.stringify(astro)}`);
-    assert.ok(astro.t >= 0 && astro.t <= 2, `the cursor stays inside the journey's date: ${JSON.stringify(astro)}`);
-    assert.deepEqual(astro.chip, { lado: 'este', texto: '➜Oriente · zona probable: región de Babilonia' }, JSON.stringify(astro));
-    // The chip frames the zone.
-    await p.click('.area-chip:not([hidden])');
-    await p.waitForTimeout(1200);
-    const tras = await p.evaluate(() => window.__be.map.getBounds().contains([46.0, 31.9]));
-    assert.equal(tras, true, 'after the chip, the zone is in view');
-    const balaam = await encuadres(p, 'viaje:viaje-de-balaam', ['petor', 'peor'], [36.3, 31.75]);
-    assert.ok(balaam.paradas && balaam.zona && balaam.px >= 40, `the stops stay apart, so the zone is framed too: ${JSON.stringify(balaam)}`);
-    const area = await encuadres(p, `parada:${ASTRO}/0`, ['jerusalen', 'jerusalen'], [46.0, 31.9]);
-    assert.ok(area.paradas && area.zona && area.t >= 0, `the area's own stop frames its zone and its neighbour: ${JSON.stringify(area)}`);
-  };
-  await comprobar(page);
-  const ctx = await browser.newContext({ viewport: { width: 430, height: 932 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
-  const tel = await ctx.newPage();
-  await tel.route((url) => !url.href.startsWith(origin) && !url.hostname.endsWith('unpkg.com'), (route) => route.abort());
-  await tel.goto(`${origin}/index.html#t=0.5`);
-  await tel.waitForFunction(() => window.__be?.map?.loaded?.() && window.__be.map.getSource('be-rastro'), null, { timeout: 30000 });
-  await comprobar(tel);
-  await ctx.close();
-});
-
-test('an area with no guessed zone is drawn beside its neighbour at either end, never in the middle of a journey', async () => {
-  const p = await open({ prefix: '/sin-candidatos', hash: 't=0.5&linea=normal' });
-  const ps = await paradas(p, 'abner-en-gabaon');
-  assert.deepEqual([ps[0].lugar, ps.at(-1).lugar], ['mahanaim', 'mahanaim']);
-  const antes = await areasEn(p, (ps[0].a + ps[0].b) / 2, 'viaje:abner-en-gabaon');
-  const ini = antes.find((x) => x.sel === `parada:${ps[0].key}`);
-  assert.deepEqual([ini?.estado, ini?.lado, ini?.anillo], ['abierta', 'llega', true], JSON.stringify(antes));
-  assert.match(ini.texto, /^Mahanaim\s*sin ubicación conocida$/);
-  const despues = await areasEn(p, ps.at(-1).b + 0.001, 'viaje:abner-en-gabaon');
-  assert.equal(despues.find((x) => x.sel === `parada:${ps.at(-1).key}`)?.estado, 'abierta', JSON.stringify(despues));
-  // Mahanaim in the middle of Jacob's return: no area for it.
-  const jacob = await paradas(p, 'vuelta-de-jacob');
-  const mah = jacob.find((s) => s.lugar === 'mahanaim');
-  const medio = await areasEn(p, (mah.a + mah.b) / 2, 'viaje:vuelta-de-jacob');
-  assert.deepEqual(medio.filter((x) => x.sel.startsWith('parada:vuelta-de-jacob/')), []);
-  const real = await areasEn(page, (ps[0].a + ps[0].b) / 2, 'viaje:abner-en-gabaon');
-  assert.deepEqual(real, []);
-  await p.context().close();
 });
 
 test('Balaam\'s lane carries the area stop as a mark of his journey, and nothing failed on the page', async () => {

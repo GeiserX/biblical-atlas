@@ -73,7 +73,7 @@ after(async () => {
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-async function open(screen, { reunion = false } = {}) {
+async function open(screen, { reunion = false, data = null } = {}) {
   const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
   context.setDefaultTimeout(30000);
   if (reunion) await context.addInitScript(() => { try { localStorage.setItem('biblical-atlas:pref:reunion', '1'); } catch { /* none */ } });
@@ -81,6 +81,8 @@ async function open(screen, { reunion = false } = {}) {
   page.pageErrors = [];
   page.on('pageerror', (e) => page.pageErrors.push(e.message));
   await page.route((u) => !u.href.startsWith(base) && !u.hostname.endsWith('unpkg.com'), (r) => r.abort());
+  // The same data with a change of the test's own.
+  if (data) await page.route('**/data*.json', async (r) => { const res = await r.fetch(), D = await res.json(); data(D); await r.fulfill({ response: res, json: D }); });
   // With an address the landing does not open (portada.js): the map is in view, as after a search.
   await page.goto(`${base}index.html#t=50.3000`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 60000 });
@@ -187,13 +189,15 @@ test('a stop next to the right edge keeps its name on the inner side, and the ol
 });
 
 test('430: a name moved to the inner side keeps off a candidate point half under the map controls', async () => {
-  const page = await open(PHONE);
-  // The revolt of Edom chosen, so Zaír is on the map with its name, and the line of time over 500 years, so the Valley of
-  // Salt is in time and its candidates are drawn: «Llanura al sur del mar Salado» lies up and to the left of Zaír, with
+  // Zaír with a sure point, a little to the west so that its short name reaches the candidate: as the data have it, it is
+  // one more «?» and has no name on the map.
+  const page = await open(PHONE, { data: (D) => { const l = Array.isArray(D.lugares) ? D.lugares.find((x) => x.id === 'zair') : D.lugares?.zair; if (l) Object.assign(l, { precision: 'punto', lon: 35.43 }); } });
+  // The Valley of Salt chosen, so its candidates are drawn, and the line of time over 500 years, so Zaír is on the map with
+  // its name: «Llanura al sur del mar Salado» lies up and to the left of Zaír, with
   // nothing else around. A candidate point is drawn always, also when it is half under a card and so not free of it: it
   // still counts as taken, and the name of Zaír does not go over it.
-  await page.evaluate(() => { location.hash = 't=-904&v=500&sel=evento:edom-y-libna-se-rebelan-contra-jehoram-de-juda'; });
-  await page.waitForFunction(() => window.BE.E.sel?.tipo === 'evento');
+  await page.evaluate(() => { location.hash = 't=-904&v=500&sel=lugar:valle-de-la-sal'; });
+  await page.waitForFunction(() => window.BE.E.sel?.tipo === 'lugar');
   await still(page);
   await page.evaluate(() => window.__be.map.jumpTo({ zoom: 8 }));
   await still(page);
@@ -321,5 +325,44 @@ test('430: «Las cartas de Pablo» opens with its eleven stops clear of the card
   assert.equal(r.n, 11, 'the tour has eleven places');
   assert.deepEqual(r.out, [], `stops off the map or under a card at zoom ${r.zoom}`);
   assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('only the places in view plus a margin are in the page, and moving the map brings the rest', async () => {
+  const page = await open(DESKTOP);
+  const count = () => page.evaluate(() => {
+    const m = window.__be.map, b = m.getBounds(), els = [...document.querySelectorAll('.marca-lugar, .marca-region, .marca-agua')];
+    const dentro = Object.values(window.BE.L).filter((l) => l.lat != null && b.contains([l.lon, l.lat])).map((l) => `lugar:${l.id}`);
+    return { n: els.length, ids: els.map((e) => e.dataset.sel), dentro };
+  });
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [35.2, 31.8], zoom: 9 }));
+  await still(page);
+  const judea = await count();
+  assert.ok(judea.n > 5 && judea.n < 350, `${judea.n} markers in the page near Jerusalén`);
+  assert.ok(judea.ids.includes('lugar:jerusalen') && !judea.ids.includes('lugar:roma'));
+  // The selected place stays, wherever the map goes.
+  await page.evaluate(() => window.__be.seleccionar({ tipo: 'lugar', id: 'jerusalen' }, { mover: false, encuadrar: false }));
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [12.5, 41.9], zoom: 8 }));
+  await still(page);
+  const roma = await count();
+  assert.ok(roma.ids.includes('lugar:roma') && roma.ids.includes('lugar:jerusalen') && !roma.ids.includes('lugar:jope'), JSON.stringify(roma.ids));
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('the routes are not written again while nothing in them changes', async () => {
+  const page = await open(DESKTOP);
+  const n = await page.evaluate(async () => {
+    const { map, setT } = window.__be, frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    let n = 0;
+    for (const id of ['be-hecho', 'be-falta', 'be-rastro']) { const s = map.getSource(id), f = s.setData.bind(s); s.setData = (d) => { n++; return f(d); }; }
+    // Pablo's longest stay: the cursor moves 20 steps, three weeks in all, in the middle of it.
+    const w = [...window.BE.P].sort((a, b) => (b.b - b.a) - (a.b - a.a))[0], m = (w.a + w.b) / 2;
+    setT(m); await frame(); await frame();
+    n = 0;
+    for (let k = 1; k <= 20; k++) { setT(m + 0.06 * k / 20); await frame(); }
+    return n;
+  });
+  assert.equal(n, 0, 'writes in 20 steps inside one stay');
   await page.context().close();
 });
