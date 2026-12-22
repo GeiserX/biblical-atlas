@@ -299,6 +299,18 @@ function partChoose() {
       <button type="button" class="be-btn be-btn--primary date-picker__go-button" data-dp="go" data-dp-key="go" aria-describedby="date-picker-choice">Ir</button>
     </div>`;
 }
+/** After typing a year: draws again what depends on it, around the field, which keeps the focus and what is typed. It runs
+    while typing and not on `change`: a press on «Ir» fires `change` first, and a button replaced between press and
+    release gets no click. */
+function renderAroundYear() {
+  const part = dialog.querySelector('[data-dp-part="choose"]'), year = part.querySelector('.date-picker__year');
+  const fresh = document.createElement('template');
+  fresh.innerHTML = partChoose();
+  while (year.nextSibling) year.nextSibling.remove();
+  const next = fresh.content.querySelector('.date-picker__year');
+  while (next.nextSibling) part.append(next.nextSibling);
+  initRoving(part);
+}
 /** One Tab stop per list of buttons: the one that had the focus last, or the first. */
 function initRoving(root) {
   for (const g of root.querySelectorAll('[data-dp-roving]')) {
@@ -465,10 +477,8 @@ function applyTypedYear(raw) {
   state.year = clamp(want, lo, hi);
   state.carry = state.year !== want ? { n, year: state.year } : null;
   state.run = 0;
-  const yEl = dialog.querySelector('#date-picker-year');
-  if (yEl) yEl.textContent = BE.fmtAnio(state.year);
-  const cEl = dialog.querySelector('#date-picker-choice');
-  if (cEl) cEl.innerHTML = `${esc(tr('Elegido'))}: <strong>${esc(choiceText(state))}</strong>`;
+  dialog.querySelector('#date-picker-year').textContent = BE.fmtAnio(state.year);
+  renderAroundYear();
   const stEl = dialog.querySelector('#date-picker-status');
   if (stEl) stEl.textContent = `${tr('Elegido')}: ${choiceText(state)}`;
   return true;
@@ -479,8 +489,7 @@ function onInput(e) {
 }
 function onChange(e) {
   if (!e.target.matches?.('[data-dp-year-input]')) return;
-  applyTypedYear(e.target.value);
-  renderChoose();
+  e.target.value = state.year <= 0 ? 1 - state.year : state.year;   // empty, or out of the dates of the atlas
 }
 function onFocusIn(e) {
   const g = e.target.closest?.('[data-dp-roving]');
