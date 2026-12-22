@@ -609,7 +609,13 @@ function pintarFilas(V, med) {
   if (med === null) ventanaMarcas(false, V, selT);
   desdeFranja = false;
   pintarIrSel(med);
-  pintarMasAbajo();
+  // A moving ruler leaves the vertical extent unchanged. Scroll and resize
+  // handlers still measure directly, as does a selection that scrolled a lane.
+  const extent = med && [med.top, med.vh, altoFilas, vac.textContent, anchoLinea, claveLetra].join('|');
+  if (!extent || extent !== lastExtent) {
+    lastExtent = extent;
+    pintarMasAbajo();
+  }
 }
 
 /** El fondo, detrás de las marcas y del alto de todos los carriles. */
@@ -854,6 +860,7 @@ function verCarrilesReyes(propio) {
   }
   return true;
 }
+let lastExtent;
 /** Aviso visible cuando siguen carriles debajo de la zona a la vista. */
 function pintarMasAbajo() {
   const b = $('#linea-mas-abajo'), cuerpo = $('#linea-cuerpo'), linea = $('#linea');
