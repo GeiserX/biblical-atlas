@@ -861,24 +861,21 @@ function pintarEtiquetasCartas(grupos) {
 // ---------------------------------------------------------------------------
 /** Lo que se abre como una sola cosa: sus lugares desconocidos llevan su «?». Una persona o un periodo no: tienen decenas. */
 const ABREN = new Set(['viaje', 'parada', 'pasaje', 'evento', 'carta']);
-/** Lugares desconocidos que enseñan su «?»: el elegido; los de la parada del recorrido o la fila señalada; los del viaje, el
-    pasaje, el suceso o la carta que se ha abierto, y las paradas de los viajes que se dibujan en su color, porque su línea a
-    trazos llega hasta ahí. */
-function sitiosAbiertos(g) {
+/** Lugares desconocidos que enseñan su «?»: el elegido; los de la parada del recorrido o la fila señalada, y los del viaje, el
+    pasaje, el suceso o la carta que se ha abierto. Un viaje que solo se dibuja porque toca en esa fecha no abre nada. */
+function sitiosAbiertos() {
   const s = E.sel, ids = new Set();
   if (s?.tipo === 'lugar') ids.add(s.id);
   for (const id of resaltadoMapa ?? (s && ABREN.has(s.tipo) ? E.resaltado.lugares : [])) ids.add(id);
-  const enColor = new Set([...g.hecho, ...g.falta, ...g.rastro].filter((f) => f.properties.estado !== 'pasado').map((f) => f.properties.viaje));
-  for (const v of BE.D.viajes) if (enColor.has(v.id)) for (const p of v.paradas || []) ids.add(p.lugar);
   return [...ids].filter((id) => sinSitio(BE.L[id]));
 }
 let claveDesconocidos = '';
 function centroCandidato(c) { const g = c.geometria; return g.tipo === 'franja' ? [(g.lon + g.hasta.lon) / 2, (g.lat + g.hasta.lat) / 2] : [g.lon, g.lat]; }
 /** El «?» de cada lugar abierto, en el candidato que prefiere la fuente (BE.puntoLugar); los demás candidatos, solo con el
     propio lugar elegido. Sin candidatos no hay dónde: no se dibuja nada y la ficha lo dice. */
-function pintarDesconocidos(g) {
+function pintarDesconocidos() {
   const selL = E.sel?.tipo === 'lugar' ? E.sel.id : null;
-  const ids = sitiosAbiertos(g);
+  const ids = sitiosAbiertos();
   const clave = `${ids}|${selL}|${F.nivel1}|${candFoco?.lugar}:${candFoco?.i}|${ids.map((id) => nombreEn(BE.L[id], E.t))}`;
   if (clave === claveDesconocidos) return;
   claveDesconocidos = clave;
@@ -1144,7 +1141,7 @@ function pintarMapa() {
     pintarEtiquetasCartas(grupos);
     sucio.etiquetas = true;
   }
-  pintarDesconocidos(g);
+  pintarDesconocidos();
   pintarFormas();
   pintarHallazgos();
   pintarRepite(g);
@@ -1584,7 +1581,7 @@ function pintarEtiquetas() {
     if (m.region) { if (esSel) prio = 90; else if (enRes) prio = suave ? 55 : 75; else { prio = 10; desde = 3.6; hasta = 8; } }
     if (m.clase === 'agua') { if (esSel) prio = 90; else if (enRes) prio = suave ? 55 : 75; else { prio = 12; desde = m.l.tipo === 'mar' ? 4 : 6.5; } }
     // Los nombres de lugar van por encima de los puntos de candidatos y hallazgos que los rodean; los resaltados, también
-    // por encima de los candidatos resaltados (cand--del-foco, z-index 2): en la entrada en Jerusalén, Betfagué y el monte
+    // por encima de los «?» (z-index 2): en la entrada en Jerusalén, Betfagué y el monte
     // de los Olivos van juntos y el nombre del monte se lee por encima del punto.
     m.el.style.zIndex = !enRes && id !== actual ? '1' : '3';
     const deLugar = !m.region && m.clase !== 'agua';
@@ -1612,21 +1609,18 @@ function pintarEtiquetas() {
     const suya = m.el.classList.contains('viajero--elegido');
     extra(m.el, '.viajero-rotulo', suya ? 101 : vecinos ? 88 : 90, m.marker.getLngLat().toArray(), -Infinity, suya);
   }
-  // Un «?» es de lo que se ha abierto (la parada del recorrido o, sin ella, la selección) o solo está porque se dibuja un viaje
-  // que pasa por él: ese cede ante los nombres de lo abierto.
+  // Un «?» es siempre de lo que se ha abierto (sitiosAbiertos).
   for (const m of marcasCand.values()) {
     const suyo = selL === m.lugar;
-    m.delFoco = suyo || (resaltadoMapa ?? E.resaltado?.lugares)?.has(m.lugar) || false;
-    m.el.classList.toggle('cand--del-foco', m.delFoco);
     const prio = m.el.classList.contains('cand--foco') ? 97 : suyo && m.preferido ? 96 : resaltadoMapa?.has(m.lugar) ? 92 : 60;
     extra(m.el, '.cand-rotulo', prio, m.marker.getLngLat().toArray(), -Infinity, suyo && m.preferido);
     Object.assign(items.at(-1), { cand: true });
   }
   for (const m of marcasCarta.values()) extra(m.el, null, m.el.classList.contains('pildora-carta--sel') ? 98 : 45, m.marker.getLngLat().toArray());
   // Los «?» y los hallazgos se dibujan siempre: son obstáculos fijos para los rótulos que se reparten después de ellos. El
-  // «?» de lo abierto va antes que los nombres y los aparta (a Betfagué, parada de la entrada en Jerusalén, no se le pone encima «Monte
+  // «?» va antes que los nombres y los aparta (a Betfagué, parada de la entrada en Jerusalén, no se le pone encima «Monte
   // de los Olivos»); los nombres de lugar van antes que un hallazgo y se dibujan encima (z-index 1).
-  for (const m of marcasCand.values()) { extra(m.el, '.cand-punto', m.delFoco ? 91 : 61, m.marker.getLngLat().toArray()); Object.assign(items.at(-1), { ajeno: true, obstaculo: true, exento: true }); }
+  for (const m of marcasCand.values()) { extra(m.el, '.cand-punto', 91, m.marker.getLngLat().toArray()); Object.assign(items.at(-1), { ajeno: true, obstaculo: true, exento: true }); }
   for (const m of marcasHallazgo.values()) if (m.marker._map) { extra(m.el, '.hallazgo-dibujo', 19, m.marker.getLngLat().toArray(), 6.31); Object.assign(items.at(-1), { ajeno: true, obstaculo: true }); }
   // Los números de un recorrido guiado (recorridos.js) van anclados abajo, 14 px sobre su lugar: se reparten como uno más.
   for (const el of map.getContainer().querySelectorAll('.marca-num')) {
