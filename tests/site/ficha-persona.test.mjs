@@ -10,6 +10,8 @@
 //  - Nothing is lost: over every person in the data, every person or place a relation of theirs names is still in the
 //    card, the group counts add up to the header, and only groups of more than three are folded.
 //  - On a phone (390 x 844, touch) a group's button is at least 44 px tall.
+//  - The place card (site/js/tipos/lugar.js) names the same year as the header, and a place with no date says so and
+//    leaves the date alone.
 //
 // Run from the root of the repository, one browser at a time:
 //   node --test --test-concurrency=1 tests/site/ficha-persona.test.mjs
@@ -221,4 +223,35 @@ test('big and small cards render the block and the groups; on a phone the group 
   }));
   assert.equal(d.children, 'fam-fila');
   assert.ok(d.brothers, 'many brothers fold below');
+});
+
+test('the place card names the year of the header, on both sides of the change of era', async () => {
+  const page = await openCard('pablo');
+  for (const [de, a] of [[0.6, 1.2], [1.2, 0.9], [-585.4, -584.9]]) {
+    await page.evaluate(async ([de, a]) => {
+      window.BE.seleccionar({ tipo: 'lugar', id: 'roma' }, { mover: false, encuadrar: false });
+      for (const t of [de, a]) { window.BE.setT(t); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
+    }, [de, a]);
+    const r = await page.evaluate(() => ({ ficha: document.querySelector('#lugar-ahora .titulo-ahora')?.textContent, esperado: window.BE.fmtAnio(Math.floor(window.BE.E.t)) }));
+    assert.ok(r.ficha?.includes(r.esperado), `from ${de} to ${a}: ${JSON.stringify(r)}`);
+  }
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a place with no date says «sin fecha en los datos» and leaves the date alone', async () => {
+  const page = await openCard('pablo');
+  const r = await page.evaluate(async () => {
+    const { BE } = window, paint = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    const con = new Set([...BE.D.eventos.flatMap((e) => e.lugares || []), ...BE.D.viajes.flatMap((v) => v.paradas.map((p) => p.lugar)), ...BE.D.periodos.flatMap((p) => p.lugares || []),
+      ...BE.D.cartas.flatMap((c) => [...BE.origenesCarta(c), ...BE.destinosCarta(c)]), ...(BE.D.hallazgos || []).map((h) => h.lugar_hallazgo), ...Object.values(BE.PERS).flatMap((p) => [...(p.relaciones || []).map((x) => x.lugar), ...(p.offices || []).map((o) => o.place)])]);
+    const id = Object.values(BE.L).find((l) => l.lat != null && !con.has(l.id) && !(l.nombres || []).some((n) => n.desde != null || n.hasta != null))?.id;
+    BE.setT(-600); await paint();
+    BE.seleccionar({ tipo: 'lugar', id }); await paint(); await paint();
+    return { id, t: BE.E.t, texto: document.querySelector('#lugar-ahora')?.textContent.replace(/\s+/g, ' ') };
+  });
+  assert.ok(r.id, 'the data have a place with no date');
+  assert.match(r.texto, /sin fecha en los datos/);
+  assert.doesNotMatch(r.texto, /e\.c\./, `no year of the cursor: ${JSON.stringify(r)}`);
+  assert.equal(r.t, -600);
+  assert.deepEqual(page.pageErrors, []);
 });

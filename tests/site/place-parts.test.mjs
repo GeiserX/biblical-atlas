@@ -181,5 +181,5 @@ test('the card of a place opens with the parts right after its main card', () =>
   const html = BE.tipo('lugar').ficha('jerusalen');
   const main = html.indexOf('</section>');
   assert.ok(main > 0 && html.indexOf('Dentro de la ciudad') > main, 'after the main card');
-  assert.ok(html.indexOf('Dentro de la ciudad') < html.indexOf('Qué pasaba aquí ahora'), 'before the rest');
+  assert.ok(html.indexOf('Dentro de la ciudad') < html.indexOf('Qué pasaba aquí'), 'before the rest');
 });

@@ -13,39 +13,44 @@ const persona = (id) => BE.PERS[id]?.nombre || id;
 
 /** Todo lo fechado que ocurre en un lugar: sucesos, periodos, paradas, cartas, hallazgos y personas que vivieron,
     nacieron o murieron aquí. Cada hecho: { sel, titulo, tr: [inicio, fin) o null, fecha, fuentes, estado, nivel, tipo }. */
-const MEMO_HECHOS = new Map();   // los datos no cambian después de cargar: los hechos de cada lugar se calculan una vez
+// Los datos no cambian después de cargar: se recorren una sola vez y cada hecho va a la lista de sus lugares. Antes cada
+// lugar recorría todos los sucesos y todas las personas, y el mapa pregunta por todos los lugares al abrir.
+let indiceHechos = null;         // { D, m: Map(lugar → hechos) }
+const SIN_HECHOS = [];
 function hechosDe(id) {
-  if (MEMO_HECHOS.get(id)?.D === BE.D) return MEMO_HECHOS.get(id).out;
-  const out = calcularHechos(id);
-  MEMO_HECHOS.set(id, { D: BE.D, out });
-  return out;
+  if (indiceHechos?.D !== BE.D) indiceHechos = { D: BE.D, m: indexarHechos() };
+  return indiceHechos.m.get(id) || SIN_HECHOS;
 }
-function calcularHechos(id) {
-  const D = BE.D, out = [];
-  const add = (o) => out.push({ ...o, nivel: BE.nivelDe(o.fuentes) });
-  for (const e of D.eventos || []) if ((e.lugares || []).includes(id)) add({ sel: `evento:${e.id}`, titulo: e.titulo, tr: BE.ventanaEvento(e), fecha: e.fecha, fuentes: e.fuentes, estado: e.estado, tipo: 'evento', pasajes: e.pasajes });
-  for (const p of D.periodos || []) if ((p.lugares || []).includes(id)) add({ sel: `periodo:${p.id}`, titulo: p.nombre, tr: tramo(p.fecha), fecha: p.fecha, fuentes: p.fuentes, estado: p.estado, tipo: 'periodo' });
-  for (const s of BE.P) if (s.lugar.id === id) add({ sel: `parada:${s.key}`, titulo: `Pablo · ${s.viaje.nombre}`, tr: [s.a, Math.max(s.b, s.a + 0.05)], fecha: s.p.fecha, fuentes: s.p.fuentes, estado: s.p.estado, tipo: 'parada', pasajes: [s.p.referencia] });
+function indexarHechos() {
+  const D = BE.D, m = new Map();
+  const add = (id, o) => { if (!m.has(id)) m.set(id, []); m.get(id).push({ ...o, nivel: BE.nivelDe(o.fuentes) }); };
+  for (const e of D.eventos || []) {
+    if (!e.lugares?.length) continue;
+    const o = { sel: `evento:${e.id}`, titulo: e.titulo, tr: BE.ventanaEvento(e), fecha: e.fecha, fuentes: e.fuentes, estado: e.estado, tipo: 'evento', pasajes: e.pasajes };
+    for (const id of new Set(e.lugares)) add(id, o);
+  }
+  for (const p of D.periodos || []) for (const id of new Set(p.lugares || [])) add(id, { sel: `periodo:${p.id}`, titulo: p.nombre, tr: tramo(p.fecha), fecha: p.fecha, fuentes: p.fuentes, estado: p.estado, tipo: 'periodo' });
+  for (const s of BE.P) add(s.lugar.id, { sel: `parada:${s.key}`, titulo: `Pablo · ${s.viaje.nombre}`, tr: [s.a, Math.max(s.b, s.a + 0.05)], fecha: s.p.fecha, fuentes: s.p.fuentes, estado: s.p.estado, tipo: 'parada', pasajes: [s.p.referencia] });
   for (const v of D.viajes) {
     if (BE.duenoViaje(v) === 'pablo') continue;
-    for (const p of v.paradas || []) if (p.lugar === id) {
+    const conParada = new Set(BE.paradasDe(v).map((s) => s.key));
+    for (const p of v.paradas || []) {
       const key = `${v.id}/${p.orden}`;
-      add({ sel: BE.existe('parada', key) ? `parada:${key}` : `viaje:${v.id}`, titulo: `${v.persona ? persona(v.persona) : BE.nombreDueno(v, true)} · ${v.nombre}`, tr: tramo(p.fecha) || tramo(v.fecha), fecha: p.fecha || v.fecha, fuentes: p.fuentes || v.fuentes, estado: p.estado || v.estado, tipo: 'parada', pasajes: [p.referencia] });
+      add(p.lugar, { sel: conParada.has(key) ? `parada:${key}` : `viaje:${v.id}`, titulo: `${v.persona ? persona(v.persona) : BE.nombreDueno(v, true)} · ${v.nombre}`, tr: tramo(p.fecha) || tramo(v.fecha), fecha: p.fecha || v.fecha, fuentes: p.fuentes || v.fuentes, estado: p.estado || v.estado, tipo: 'parada', pasajes: [p.referencia] });
     }
   }
   for (const c of D.cartas) {
-    const de = BE.origenesCarta(c).includes(id), a = BE.destinosCarta(c).includes(id);
-    if (!de && !a) continue;
-    add({ sel: `carta:${c.id}`, titulo: `${c.libro}, ${de ? 'escrita aquí' : 'enviada aquí'}`, tr: BE.ventanaDeCarta(c) || tramo(c.fecha), fecha: c.fecha, fuentes: c.fuentes, estado: c.estado, tipo: 'carta', pasajes: [c.referencia] });
+    const de = new Set(BE.origenesCarta(c));
+    for (const id of new Set([...de, ...BE.destinosCarta(c)])) add(id, { sel: `carta:${c.id}`, titulo: `${c.libro}, ${de.has(id) ? 'escrita aquí' : 'enviada aquí'}`, tr: BE.ventanaDeCarta(c) || tramo(c.fecha), fecha: c.fecha, fuentes: c.fuentes, estado: c.estado, tipo: 'carta', pasajes: [c.referencia] });
   }
-  for (const h of D.hallazgos || []) if (h.lugar_hallazgo === id) add({ sel: `hallazgo:${h.id}`, titulo: h.nombre, tr: tramo(h.fecha_objeto), fecha: h.fecha_objeto, fuentes: h.fuentes, estado: h.estado, tipo: 'hallazgo' });
+  for (const h of D.hallazgos || []) add(h.lugar_hallazgo, { sel: `hallazgo:${h.id}`, titulo: h.nombre, tr: tramo(h.fecha_objeto), fecha: h.fecha_objeto, fuentes: h.fuentes, estado: h.estado, tipo: 'hallazgo' });
   for (const p of Object.values(BE.PERS)) {
     for (const r of p.relaciones || []) {
-      if (r.lugar !== id || !VERBO[r.tipo]) continue;
-      add({ sel: `persona:${p.id}`, titulo: `${p.nombre} ${VERBO[r.tipo]}`, tr: tramo(r.fecha) || tramo(p.fecha), fecha: r.fecha || p.fecha, fuentes: r.fuentes, estado: r.estado, tipo: 'persona', deducido: r.deducido });
+      if (!r.lugar || !VERBO[r.tipo]) continue;
+      add(r.lugar, { sel: `persona:${p.id}`, titulo: `${p.nombre} ${VERBO[r.tipo]}`, tr: tramo(r.fecha) || tramo(p.fecha), fecha: r.fecha || p.fecha, fuentes: r.fuentes, estado: r.estado, tipo: 'persona', deducido: r.deducido });
     }
   }
-  return out;
+  return m;
 }
 /** Los hechos que dejan ver los filtros (solo nivel 1, datos sin verificar). */
 const visibles = (hs) => hs.filter((h) => !(BE.filtros?.nivel1 && h.nivel === 2) && !(BE.filtros && !BE.filtros.capas.pendientes && h.estado === 'pendiente'));
@@ -62,14 +67,23 @@ function distancia(n, antes) {
 // ---- Qué pasaba aquí ahora y lo conectado antes y después ----
 function claveAhora(id, t) {
   const hs = visibles(hechosDe(id));
+  if (!hs.some((h) => h.tr)) return `${id}|sin fecha`;
   const ahora = hs.filter((h) => h.tr && t >= h.tr[0] && t < h.tr[1]).map((h) => h.sel);
-  return `${id}|${Math.round(t)}|${ahora}|${BE.nombreEn(BE.L[id], t)}`;
+  // El año que dice el texto (fmtCursor, fmtAnio): con Math.round, de julio a diciembre la ficha se quedaba en otro año.
+  return `${id}|${Math.floor(t)}|${ahora}|${BE.nombreEn(BE.L[id], t)}`;
 }
 function ahoraHtml(id, t) {
   const l = BE.L[id];
   const hs = visibles(hechosDe(id));
   const fechados = hs.filter((h) => h.tr);
   const ahora = fechados.filter((h) => t >= h.tr[0] && t < h.tr[1]);
+  // Sin nada fechado, el año del cursor no dice nada de este lugar: la ficha no lo nombra.
+  if (!fechados.length) {
+    return `<section class="be-card ficha-sec"><div class="be-card__pad">
+      <h3 class="be-card__eyebrow">${BE.t('Qué pasaba aquí')}</h3>
+      <p class="titulo-ahora">${esc(BE.t('{lugar}: sin fecha en los datos', { lugar: l.nombre }))}</p>
+    </div></section>`;
+  }
   const antes = fechados.filter((h) => h.tr[1] <= t && !ahora.includes(h)).sort((a, b) => b.tr[1] - a.tr[1]);
   const despues = fechados.filter((h) => h.tr[0] > t).sort((a, b) => a.tr[0] - b.tr[0]);
   const nombre = BE.nombreEn(l, t);
@@ -84,8 +98,7 @@ function ahoraHtml(id, t) {
   } else {
     const a = antes[0], d = despues[0];
     cuerpo = `<p class="be-muted">No tenemos hechos de ${esc(nombre)} en esta fecha.</p>`;
-    if (!fechados.length) cuerpo = `<p class="be-muted">Todavía no tenemos hechos fechados de ${esc(nombre)}.</p>`;
-    else cuerpo += `<ul class="hechos">${a ? fila(a, ` · lo anterior, ${esc(distancia(t - a.tr[1], true))}`) : ''}${d ? fila(d, ` · lo siguiente, ${esc(distancia(d.tr[0] - t, false))}`) : ''}</ul>`;
+    cuerpo += `<ul class="hechos">${a ? fila(a, ` · lo anterior, ${esc(distancia(t - a.tr[1], true))}`) : ''}${d ? fila(d, ` · lo siguiente, ${esc(distancia(d.tr[0] - t, false))}`) : ''}</ul>`;
   }
   const conectado = (titulo, lista, antesDe) => lista.length ? `<h4 class="be-caps sub-bloque">${titulo}</h4><ul class="hechos">${lista.slice(0, 3).map((h) => fila(h, ` · <b class="distancia">${esc(distancia(antesDe ? t - h.tr[1] : h.tr[0] - t, antesDe))}</b>`)).join('')}</ul>` : '';
   const otroNombre = nombre !== l.nombre ? `<p class="nombre-epoca">En esta fecha se llamaba <b>${esc(nombre)}</b>.</p>` : '';
