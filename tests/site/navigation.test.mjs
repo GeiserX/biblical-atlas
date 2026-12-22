@@ -150,6 +150,18 @@ describe('navigation', { concurrency: 4 }, () => {
     await frames(page);
     assert.equal((await view(page)).sel, 'recorrido:pedro');
   }));
+  test('on touch, the presentation has a button to leave it and no hint about keys', () => on(PHONE, START, async (page) => {
+    const exit = page.locator('.presentar-salir');
+    assert.equal(await exit.isVisible(), false);
+    await page.locator('#estudio-boton').click();
+    await page.locator('#estudio-menu [data-menu="presentar"]').click();
+    await exit.waitFor();
+    assert.doesNotMatch(await page.locator('#aviso').textContent(), /Esc/);
+    assert.equal(await exit.textContent(), 'Salir');
+    await exit.click();
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('be-presentando')), false);
+    assert.equal(await exit.isVisible(), false);
+  }));
   test('searching «recorridos» finds every tour', () => on(DESKTOP, START, async (page) => {
     const all = await page.evaluate(() => window.BE.D.recorridos.map((r) => r.titulo));
     for (const q of ['recorridos', 'Recorridos guiados']) { await type(page, q); assert.deepEqual((await titles(page)).slice(0, all.length).sort(), [...all].sort(), q); }

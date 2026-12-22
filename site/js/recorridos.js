@@ -287,9 +287,12 @@ function avanzar(d) {
 }
 function presentar(on) {
   raiz.classList.toggle('be-presentando', on);
+  const salida = document.querySelector('.presentar-salir');
+  if (salida) salida.hidden = !on;
   if (on) {
     raiz.requestFullscreen?.().catch(() => {});
-    BE.avisar('Presentación: ← y → (o el mando) avanzan; Esc sale.');
+    // Sin teclado, la pista sobra: se sale con el botón «Salir» de la barra.
+    if (!matchMedia('(pointer: coarse)').matches) BE.avisar('Presentación: ← y → (o el mando) avanzan; Esc sale.');
   } else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
   pintarMenu();
   BE.sucio.linea = BE.sucio.etiquetas = true; BE.programar();
@@ -361,6 +364,8 @@ function iniciar() {
   cont.innerHTML = '<button type="button" class="be-btn be-btn--sm be-btn--ghost" id="estudio-boton" aria-haspopup="menu" aria-expanded="false" aria-controls="estudio-menu" title="Estudiar: lectura, grafo, recorridos, presentación"><svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5Z M12 6v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="estudio-texto">Estudio</span></button><div class="be-results estudio-menu" id="estudio-menu" role="menu" hidden></div>';
   const comp = document.getElementById('compartir');
   comp.parentNode.insertBefore(cont, comp);
+  // El botón que sale de la presentación, en la misma barra: en un teléfono o una tableta no hay Esc.
+  comp.parentNode.insertAdjacentHTML('beforeend', `<button type="button" class="be-btn presentar-salir" data-presentar hidden>${esc(BE.t('Salir'))}</button>`);
   document.getElementById('estudio-boton').addEventListener('click', () => menu(document.getElementById('estudio-menu').hidden));
   document.getElementById('estudio-menu').addEventListener('click', (e) => { const b = e.target.closest('[data-menu]'); if (b) accionMenu(b.dataset.menu); });
   cont.addEventListener('keydown', (e) => {
