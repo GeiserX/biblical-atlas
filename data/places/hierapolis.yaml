@@ -12,8 +12,8 @@ lon: 29.127375
 precision: point
 coord_source: openbible:a11bbbe
 coord_url: https://www.openbible.info/geo/ancient/a11bbbe/hierapolis
-summary: Ciudad de la provincia de Asia, en el valle del Lico, a unos 10 km de Laodicea. Pablo al parecer no la visitó; parece
-  que el cristianismo llegó allí por el esfuerzo de Epafras.
+summary: Población de la provincia de Asia, en la cuenca del río Lico, a unos 10 km de Laodicea. Al parecer Pablo no estuvo
+  en ella, y fue probablemente Epafras quien llevó allí el cristianismo.
 reason: 'Perspicacia «Hierápolis» (párr. 1 y 2); Col 4:12, 13. Coordenada de OpenBible: solo tomamos el punto.'
 sources:
 - it-hierapolis
