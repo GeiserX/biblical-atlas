@@ -1,6 +1,6 @@
 /* biblical-atlas · tipo «lugar»: ficha, búsqueda y lo que implica seleccionar un lugar. La ficha cambia con el cursor
    (G-11): qué pasaba aquí en esta fecha, lo de antes y lo de después con su distancia en años, y una tira con toda la
-   historia del lugar (F-02). Los lugares inciertos enseñan sus candidatos con su base (C-07). Dueño: app-mapa. */
+   historia del lugar (F-02). Los lugares desconocidos enseñan sus candidatos con su base (C-07). Dueño: app-mapa. */
 'use strict';
 (() => {
 const BE = window.BE;
@@ -236,26 +236,27 @@ function candidatosHtml(l) {
   if (!todos) return '';
   const vis = BE.candidatosVisibles(l);
   const ocultos = todos.length - vis.length;
-  const foco = BE.mapa.candidatoFoco;
+  const foco = BE.mapa.candidatoFoco, preferido = BE.puntoLugar(l)?.candidato, region = !BE.sinSitio(l);
   if (!todos.length) {
     return `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">¿Dónde estaba?</h3>
       <p class="be-note be-note--uncertain"><span>No sabemos dónde estaba. Ninguna fuente da un candidato con base, así que el mapa no dibuja nada.</span></p></div></section>`;
   }
-  const geo = (c) => { const g = c.geometria; return c.shape ? `zona dibujada como ${ARTICULO[c.shape.type]} ${textoForma(c.shape)}` : g.tipo === 'zona' ? `zona de unos ${Math.round(g.radio_km)} km de radio` : g.tipo === 'franja' ? 'franja entre dos puntos' : 'punto'; };
+  const geo = (c) => { const g = c.geometria; return c.shape ? `zona: ${ARTICULO[c.shape.type]} ${textoForma(c.shape)}` : g.tipo === 'zona' ? `zona de unos ${Math.round(g.radio_km)} km de radio` : g.tipo === 'franja' ? 'franja entre dos puntos' : 'punto'; };
   return `<section class="be-card ficha-sec"><div class="be-card__pad">
     <h3 class="be-card__eyebrow">Candidatos y su base <b class="cuenta">${vis.length}</b></h3>
     <ul class="candidatos">${vis.map(({ c, i }) => {
       const s = BE.CANDIDATO[c.estado] || BE.CANDIDATO.alternativa;
       const calculado = /calcul/i.test(c.nota || '');
       return `<li><button type="button" class="candidato${foco && foco.lugar === l.id && foco.i === i ? ' candidato--foco' : ''}" data-cand="${esc(l.id)}|${i}" aria-label="${esc(`Ver en el mapa: ${c.nombre}`)}">
-        <span class="leyenda-cand leyenda-cand--${c.estado}" style="--cand:${s.color}" aria-hidden="true"></span>
+        ${region ? '' : `<span class="leyenda-cand${c === preferido ? '' : ' leyenda-cand--otro'}" aria-hidden="true">?</span>`}
         <span class="candidato-texto"><b>${esc(c.nombre)}</b><span class="be-row__meta">${esc(geo(c))}${c.razon ? ` · ${esc(c.razon)}` : ''}</span>
         ${c.nota ? `<span class="be-row__meta">${calculado ? '<span class="insignia-calculado">calculado</span> ' : ''}${esc(c.nota)}</span>` : ''}
         ${c.shape ? `<span class="be-row__meta">Forma: ${esc(c.shape.reason || '')} <span class="insignia-calculado">calculado</span> ${esc(c.shape.note || '')}</span>` : ''}</span>
         <span class="estado-cand estado-cand--${c.estado}" style="--cand:${s.color}">${esc(s.corto)}</span></button>${BE.insigniaHtml([...new Set([...(c.fuentes || []), ...(c.shape?.sources || [])])])}</li>`;
     }).join('')}</ul>
     ${ocultos ? `<p class="be-muted oculto-n2">${ocultos} ${ocultos === 1 ? 'candidato de otra fuente oculto' : 'candidatos de otras fuentes ocultos'} por el filtro «Solo fuentes principales».</p>` : ''}
-    <p class="be-note be-note--uncertain"><span><b>¿Por qué no hay un punto?</b> Ni la Biblia ni las fuentes enlazadas dan un sitio exacto. Dibujamos las zonas y los candidatos que se citan, cada uno con su base; un punto haría creer que se sabe.</span></p>
+    <p class="be-note be-note--uncertain"><span><b>${BE.t('¿Por qué no hay un punto?')}</b> ${region ? BE.t('Es una región: el mapa pone su nombre en la zona que dice la fuente, sin un sitio exacto.')
+    : BE.t('Ni la Biblia ni las fuentes enlazadas dan un sitio seguro. El mapa lo marca con un «?» solo mientras lo tienes abierto; un punto haría creer que se sabe.')}</span></p>
   </div></section>`;
 }
 
@@ -323,11 +324,11 @@ function fichaLugar(id) {
   const tipo = BE.t(TIPOS[l.tipo] || l.tipo);
   // Si el tipo ya dice que es una región, la nota no lo repite («Región · el punto solo la representa»).
   const prec = BE.t({ punto: '', zona: REGIONES.has(l.tipo) ? ' · el punto solo la representa' : ' · región: el punto solo la representa', incierto: ' · ubicación incierta' }[l.precision] || '');
-  const incierta = cands || l.precision === 'incierto';
+  const incierta = BE.sinSitio(l);
   const deCarta = (c) => ((c.escritor || 'pablo') === 'pablo' ? '' : `de ${persona(c.escritor)} · `);
   const noSabemos = [...(l.no_afirmamos || [])];
-  if (cands) noSabemos.unshift(`No sabemos con seguridad dónde estaba ${l.nombre}.`);
-  else if (l.precision === 'incierto') noSabemos.unshift(`No se conoce el sitio exacto de ${l.nombre}: el punto es aproximado.`);
+  if (cands && incierta) noSabemos.unshift(`No sabemos con seguridad dónde estaba ${l.nombre}.`);
+  else if (l.precision === 'incierto') noSabemos.unshift(BE.t('No se conoce el sitio exacto de {lugar}: el «?» del mapa es aproximado.', { lugar: l.nombre }));
   const tira = historiaHtml(id);
   return `${BE.migas(BE.t('Lugares'), l.nombre)}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
@@ -422,7 +423,7 @@ BE.tipo('lugar', {
       // Cuántos hechos fechados tiene; sin ninguno no se dice «0» (be-u66.3), y uno es «1 hecho», no «1 paradas».
       const n = hechosDe(l.id).length;
       const cuantos = n ? `${n} ${n === 1 ? 'hecho' : 'hechos'}` : '';
-      out.push({ grupo: 'Lugares', sel: { tipo: 'lugar', id: l.id }, titulo: l.nombre, meta: [hoy ? `hoy ${hoy}` : '', BE.candidatosDe(l) || l.precision === 'incierto' ? 'ubicación incierta' : '', cuantos].filter(Boolean).join(' · '), puntos: p });
+      out.push({ grupo: 'Lugares', sel: { tipo: 'lugar', id: l.id }, titulo: l.nombre, meta: [hoy ? `hoy ${hoy}` : '', BE.sinSitio(l) ? 'ubicación incierta' : '', cuantos].filter(Boolean).join(' · '), puntos: p });
     }
     return out;
   },

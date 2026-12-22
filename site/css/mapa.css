@@ -116,58 +116,10 @@
 .be-legend__line--pendiente { border-top: 2px dotted var(--gold); opacity: .85; }
 .leyenda-estimada { width: 18px; height: 18px; margin: 0 4px; border-radius: 50%; border: 2px dashed var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 
-/* Área desconocida (mapa.js, pintarAreas): de dónde viene o adónde va un viaje cuando la fuente no lo sitúa. Es la
-   posición estimada en grande (contorno de trazos en el color del viaje), con un relleno claro que tapa el relieve y los
-   nombres de debajo, para que no parezca que encierra un sitio del mapa. Va en píxeles de pantalla junto a la parada
-   vecina, con un hilo y una flecha que dicen si el viaje viene de allí o va allí. Cerrada, se encoge hasta la parada;
-   la transición solo corre con --anima, y nunca con movimiento reducido. */
-.area-desc { width: 0; height: 0; pointer-events: none; z-index: 2; --rx: 68px; --ry: 30px; }
-.area-desc--anillo { --rx: 34px; --ry: 34px; }
-.area-desc__hilo { position: absolute; left: 0; top: -1px; width: var(--hilo); border-top: 2px dashed var(--viajero); transform-origin: 0 1px;
-  transform: rotate(var(--ang)) translateX(6px); opacity: .9; }
-/* La flecha: hacia la parada si el viaje viene del área, hacia el área si va allí. */
-.area-desc__hilo::after { content: ""; position: absolute; top: -6px; border: 5px solid transparent; }
-.area-desc--llega .area-desc__hilo::after { left: -4px; border-right: 8px solid var(--viajero); border-left-width: 0; }
-.area-desc--sale .area-desc__hilo::after { right: -4px; border-left: 8px solid var(--viajero); border-right-width: 0; }
-.area-desc__zona { position: absolute; left: calc(-1 * var(--rx)); top: calc(-1 * var(--ry)); width: calc(2 * var(--rx)); height: calc(2 * var(--ry));
-  padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; transform: translate(var(--dx), var(--dy)); opacity: .95; }
-.area-desc__forma { position: absolute; inset: 0; border-radius: 50%; border: 2px dashed var(--viajero);
-  background: color-mix(in srgb, color-mix(in srgb, var(--viajero) 12%, var(--surface)) 80%, transparent);
-  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--viajero) 22%, transparent); }
-.area-desc--anillo .area-desc__forma { background: color-mix(in srgb, var(--viajero) 8%, transparent); }
-.area-desc__rotulo { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center;
-  white-space: nowrap; font: 700 12.5px/1.15 var(--font-sans); color: var(--viajero); }
-.area-desc__rotulo small { font: italic 500 10.5px/1.15 var(--font-sans); color: var(--ink-2); }
-/* En el modo reunión el color del viaje es oscuro sobre un relleno oscuro: el nombre va aclarado. */
-.be-reunion .area-desc__rotulo b { color: color-mix(in srgb, var(--viajero) 45%, #fff); }
-.area-desc--anillo .area-desc__rotulo { top: auto; bottom: calc(100% + 4px); transform: translateX(-50%); padding: 2px 7px; border-radius: 6px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px dashed var(--viajero); }
-.area-desc--cerrada .area-desc__zona { transform: translate(0, 0) scale(.06); opacity: 0; pointer-events: none; }
-.area-desc--cerrada .area-desc__hilo { transform: rotate(var(--ang)) translateX(6px) scaleX(0); opacity: 0; }
-/* Llega: acelera hacia la parada. Sale: se abre desde ella, frena y se difumina hasta su contorno suave. */
-.area-desc--anima .area-desc__zona, .area-desc--anima .area-desc__hilo { transition: transform .45s cubic-bezier(.55, 0, .9, .45), opacity .45s ease-in; }
-.area-desc--sale.area-desc--anima .area-desc__zona, .area-desc--sale.area-desc--anima .area-desc__hilo { transition: transform .45s cubic-bezier(.1, .55, .45, 1), opacity .2s ease-out; }
-.area-desc--sale.area-desc--anima.area-desc--abierta .area-desc__forma { animation: area-desc-difumina .45s ease-out; }
-@keyframes area-desc-difumina { from { border-style: solid; box-shadow: 0 0 0 4px var(--viajero); } to { box-shadow: 0 0 12px 2px color-mix(in srgb, var(--viajero) 22%, transparent); } }
-@media (prefers-reduced-motion: reduce) { .area-desc *, .area-desc *::before { transition: none !important; animation: none !important; } }
-/* El rótulo de una zona conjeturada: va en el centro de la zona (mapa.js, componerZonas), que se dibuja en el mapa. */
-.area-desc--zona .area-desc__zona { position: absolute; left: 0; top: 0; width: auto; height: auto; transform: translate(-50%, -50%); padding: 3px 8px;
-  border-radius: 8px; border: 1px dashed var(--viajero); background: color-mix(in srgb, var(--surface) 88%, transparent); opacity: 1; }
-.area-desc--zona .area-desc__rotulo { position: static; transform: none; }
-.area-desc--zona.area-desc--otra .area-desc__zona { border-style: dotted; }
-/* La ficha del borde de una zona que no se ve (mapa.js, pintarChipsZona): sus palabras, su conjetura y una flecha. */
-.area-chip { position: absolute; z-index: 4; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 6px; width: max-content; max-width: none; white-space: nowrap;
-  padding: 5px 10px; border-radius: var(--r-pill); border: 1.5px dashed var(--viajero); background: color-mix(in srgb, var(--surface) 94%, transparent);
-  color: var(--ink); font: 500 12px/1.2 var(--font-sans); box-shadow: var(--shadow-1); cursor: pointer; text-align: left; }
-.area-chip b { color: var(--viajero); }
-.be-reunion .area-chip b { color: color-mix(in srgb, var(--viajero) 45%, #fff); }
-.area-chip__flecha { display: inline-block; color: var(--viajero); transform: rotate(var(--angulo)); }
-.area-chip[data-lado="este"] { transform: translate(-100%, -50%); }
-.area-chip[data-lado="oeste"] { transform: translate(0, -50%); }
-.area-chip[data-lado="norte"] { transform: translate(-50%, 0); }
-.area-chip[data-lado="sur"] { transform: translate(-50%, -100%); }
-.area-chip[hidden] { display: none; }
-.leyenda-area { width: 26px; height: 16px; margin: 0 0 0 0; border-radius: 50%; border: 2px dashed var(--viajero, var(--accent)); background: color-mix(in srgb, var(--viajero, var(--accent)) 9%, transparent); }
+/* El origen o el destino que la fuente no sitúa (mapa.js, pintarFundidos): la línea del viaje se desvanece junto a su última
+   parada conocida, hacia el rumbo que da la fuente. En píxeles de pantalla: no dice una distancia. */
+.viaje-fundido { width: 0; height: 0; pointer-events: none; }
+.viaje-fundido > span { position: absolute; left: 0; top: -1.5px; width: 72px; height: 3px; transform-origin: 0 50%; transform: rotate(var(--giro)) translateX(7px); background: linear-gradient(90deg, var(--viajero), transparent); }
 .icono-lugar--area { border-radius: 50%; border-style: dashed; transform: none; }
 
 /* Cortina */
@@ -264,8 +216,6 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .marca-lugar.otra-epoca, .marca-region.otra-epoca { display: none; }
 .marca-lugar.pendiente .punto { border-style: dashed; }
 .marca-lugar--monte .punto { border-radius: 0; border: 0; box-shadow: none; background: var(--ink-2); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.marca-lugar--difuso .punto { inset: -9px; border: 0; background: radial-gradient(circle, rgba(122, 92, 142, .45), rgba(122, 92, 142, 0) 70%); box-shadow: none; }
-.marca-lugar--difuso .nombre-b { color: var(--zone-ink); font-style: italic; }
 .marca-agua { border: 0; padding: 0; background: none; cursor: pointer; width: 24px; height: 24px; }
 .marca-agua .etiqueta { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; white-space: nowrap; line-height: 1.05;
   font: italic 500 15px var(--font-serif); color: var(--map-sea-label); letter-spacing: .06em; text-shadow: 0 0 3px var(--map-sea-halo), 0 0 8px var(--map-sea-halo); }
@@ -280,33 +230,22 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .grupo-lugares { min-width: 24px; height: 24px; padding: 0 6px; border-radius: var(--r-pill); border: 2px solid var(--halo); background: var(--ink-2); color: var(--on-ink); font: 700 11.5px var(--font-sans); cursor: zoom-in; box-shadow: var(--shadow-2); }
 .grupo-lugares:hover { background: var(--ink); }
 
-/* Candidatos de ubicación: forma además de color (D-09) */
-/* El punto de un candidato mide 14 px; un borde transparente de 5 lo lleva a 24 × 24 sin mover el punto ni su nombre. */
-.cand { box-sizing: content-box; width: 14px; height: 14px; border: 5px solid transparent; padding: 0; background: none; cursor: pointer; }
-.cand-punto { position: absolute; inset: 0; border-radius: 50%; border: 2.5px solid var(--cand); background: var(--surface); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--halo) 80%, transparent); }
-.cand--favorecido_nivel_1 .cand-punto, .cand--seguro .cand-punto { background: radial-gradient(circle, var(--cand) 0 35%, var(--surface) 40%); }
-.cand--tradicion .cand-punto { border-style: double; border-width: 4px; }
-.cand--alternativa .cand-punto { border-style: dashed; }
-.cand--solo_nivel_2 .cand-punto { border-radius: 2px; transform: rotate(45deg) scale(.8); border-style: dotted; }
-.cand--descartado_nivel_1 .cand-punto { border: 0; background: none; box-shadow: none; }
-.cand--descartado_nivel_1 .cand-punto::before, .cand--descartado_nivel_1 .cand-punto::after { content: ""; position: absolute; left: 6px; top: -1px; width: 2.5px; height: 16px; background: var(--cand); transform: rotate(45deg); }
-.cand--descartado_nivel_1 .cand-punto::after { transform: rotate(-45deg); }
-.cand-rotulo { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; text-align: left; white-space: nowrap; line-height: 1.1; padding: 2px 7px; border-radius: 6px;
-  background: color-mix(in srgb, var(--glass) 92%, transparent); border: 1px solid var(--line); font-size: var(--fs-xs); color: var(--ink); box-shadow: var(--shadow-1); }
-.cand-rotulo small { color: var(--ink-3); font-size: var(--fs-2xs); }
-.cand--descartado_nivel_1 .cand-rotulo b { text-decoration: line-through; text-decoration-thickness: 1px; }
+/* Lugar desconocido (mapa.js, pintarDesconocidos): un «?» en un aro hueco a trazos, nunca un punto macizo. El que prefiere
+   la fuente, en morado; los demás, más pequeños y en gris. Un borde transparente lleva la zona que se pulsa a 24 × 24. */
+.cand { box-sizing: content-box; width: 16px; height: 16px; border: 4px solid transparent; padding: 0; background: none; cursor: pointer; z-index: 2; --cand: var(--ink-3); }
+.cand--preferido { --cand: var(--zone-ink); }
+.cand-punto { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 50%; border: 1.5px dashed var(--cand); background: color-mix(in srgb, var(--surface) 78%, transparent); color: var(--cand); font: 700 11px/1 var(--font-sans); }
+.cand:not(.cand--preferido) .cand-punto { inset: 1px; font-size: 10px; }
+.cand-rotulo { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; text-align: left; white-space: nowrap; line-height: 1.1; font-size: var(--fs-xs); color: var(--cand);
+  text-shadow: 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo); }
+.cand-rotulo b { font-weight: 600; }
+.cand--preferido .cand-rotulo { font-size: var(--fs-sm); }
+.cand-rotulo small { font-size: var(--fs-2xs); }
 .cand.sin-etiqueta .cand-rotulo { visibility: hidden; }
 .cand.al-raton .cand-rotulo { visibility: visible; z-index: 3; }
 @media (hover: none) { .cand:hover .cand-rotulo { visibility: visible; z-index: 3; } }
 .cand--foco { z-index: 4; }
-/* Junto a Jerusalén (u otra ciudad mayor), el candidato de un lugar no elegido espera a que el zoom lo separe de ella. */
-.cand.cand--junto, .cand.cand--junto .cand-rotulo { visibility: hidden; pointer-events: none; }
-.cand--foco .cand-punto { box-shadow: 0 0 0 3px var(--halo), 0 0 0 5px var(--cand); }
-/* 24 px de alto como mínimo (WCAG 2.5.8): el texto sigue en el centro, y mapa.js baja el ancla 1 px para que no se mueva. */
-.rotulo-zona { cursor: pointer; min-height: 24px; }
-.rotulo-zona.sin-etiqueta { visibility: hidden; }
-.rotulo-zona--foco { background: #5d4674; color: #fff; border-color: #5d4674; z-index: 2; }   /* encima de las burbujas, como .marca-lugar.resaltado */
-.cand--del-foco { z-index: 2; }
+.cand--foco .cand-punto { border-style: solid; box-shadow: 0 0 0 3px var(--halo), 0 0 0 4.5px var(--cand); }
 
 /* Hallazgos y otros viajeros */
 .marca-hallazgo { display: flex; box-sizing: content-box; padding: 0; border: 7px solid transparent; background: none; cursor: pointer; }
@@ -328,14 +267,9 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .viajero--elegido .viajero-punto { box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 28%, transparent); }
 .viajero--elegido.con-pablo .viajero-rotulo small { display: block; }
 
-/* Leyenda: muestras de candidatos y hallazgos */
-.leyenda-cand { width: 22px; height: 14px; border-radius: 7px; border: 1.5px dashed var(--cand); flex: none;
-  background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--cand) 40%, transparent) 0 2px, transparent 2px 6px); }
-.leyenda-cand--seguro { border-style: solid; background: color-mix(in srgb, var(--cand) 18%, transparent); }
-.leyenda-cand--alternativa { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--cand) 25%, transparent) 0 1px, transparent 1px 7px); }
-.leyenda-cand--tradicion { background: radial-gradient(circle, color-mix(in srgb, var(--cand) 60%, transparent) 1.2px, transparent 1.6px) 0 0 / 6px 6px; }
-.leyenda-cand--solo_nivel_2 { border-style: dotted; background: none; }
-.leyenda-cand--descartado_nivel_1 { border-style: dotted; background: linear-gradient(45deg, transparent 45%, var(--cand) 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, var(--cand) 45% 55%, transparent 55%); }
+/* Leyenda y ficha: el «?» de un sitio que no es seguro, como en el mapa; el de los demás candidatos, en gris. */
+.leyenda-cand { width: 15px; height: 15px; margin: 0 5px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1.5px dashed var(--zone-ink); color: var(--zone-ink); font: 700 10px/1 var(--font-sans); }
+.leyenda-cand--otro { border-color: var(--ink-3); color: var(--ink-3); }
 /* La forma de una región (be-formas en mapa.js): borde a trazos y relleno claro en --tier1, como en el mapa. */
 .leyenda-forma { width: 22px; height: 14px; border-radius: 3px; border: 1.5px dashed var(--tier1); flex: none; background: color-mix(in srgb, var(--tier1) 12%, transparent); }
 .leyenda-hallazgo { width: 11px; height: 11px; margin: 0 6px; background: var(--node-hallazgo); border-radius: 2px; }

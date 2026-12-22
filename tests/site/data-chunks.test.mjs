@@ -387,10 +387,10 @@ for (const [name, screen] of [['desktop', DESKTOP], ['phone', PHONE]]) {
     const views = [
       [null, 0.08], [null, 0.35], [null, 0.5031], [null, 0.97],
       ['persona:pablo', null], ['lugar:jerusalen', null], ['persona:abrahan', null], ['viaje:primer-viaje', null],
-      // An unknown place drawn as a probable zone: its legend row and its labels name the source that proposes it.
+      // A journey from an unknown place: its «?» and the legend row that explains it.
       ['viaje:los-astrologos-de-oriente', null],
     ];
-    const seen = { sources: 0, mientras: 0, zona: 0 };   // a comparison of two empty maps would prove nothing
+    const seen = { sources: 0, mientras: 0, unknown: 0 };   // a comparison of two empty maps would prove nothing
     for (const [sel, f] of views) {
       for (const p of [core, whole]) {
         await p.evaluate(([s, t]) => {
@@ -406,11 +406,11 @@ for (const [name, screen] of [['desktop', DESKTOP], ['phone', PHONE]]) {
       for (const id of Object.keys(a.sources)) assert.equal(a.sources[id], b.sources[id], `${sel || f}: map source ${id} differs`);
       seen.sources += Object.keys(a.sources).length;
       if (a.mientras) seen.mientras++;
-      if (a.markers.some((m) => m.includes('zona probable'))) seen.zona++;
+      if (a.markers.some((m) => m.includes('no se sabe con seguridad dónde estaba'))) seen.unknown++;
     }
     assert.ok(seen.sources > 0, 'the map painted no source: MapLibre did not load');
     assert.ok(seen.mientras > 0, '«Mientras tanto» never showed: the comparison did not cover it');
-    assert.ok(seen.zona > 0, 'no probable zone showed: the comparison did not cover the sources the map names');
+    assert.ok(seen.unknown > 0, 'no «?» showed: the comparison did not cover the unknown places');
     assert.deepEqual([...core.pageErrors, ...whole.pageErrors], []);
   });
 }
