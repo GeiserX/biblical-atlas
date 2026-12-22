@@ -14,6 +14,9 @@
 .panel-cuerpo > .card-tools { grid-column: 2; grid-row: 1; align-self: start; display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
 .card-tools .cerrar-ficha { margin-top: 0; align-self: auto; }
 .note-pencil { position: relative; cursor: pointer; min-width: 28px; padding: 0 6px; }
+/* Two pencils side by side: the number of the chapter tells them apart. */
+.lectura-lapices { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.note-pencil__mark { margin-inline-start: 4px; font-weight: 600; }
 .note-pencil--has { border-color: var(--line-2); background: var(--surface); color: var(--ink); }
 .note-pencil--has::before { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 1.5px var(--surface); }
 /* In the reading the pencil sits in the row of the switches without making it taller. */
