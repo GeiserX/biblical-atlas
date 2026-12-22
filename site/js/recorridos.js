@@ -172,7 +172,7 @@ function marcas() {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = `marca-num${ks.includes(R.paso) ? ' marca-num--activa' : ''}${ks.every((k) => k < R.paso) ? ' marca-num--vista' : ''}`;
-    el.textContent = ks.map((k) => k + 1).join('·');
+    el.textContent = ks.length > 3 ? BE.t('{n} paradas', { n: ks.length }) : ks.map((k) => k + 1).join('·');
     el.dataset.lugar = l;   // mapa.js reparte el número anclado en su lugar exacto
     el.setAttribute('aria-label', `Parada ${ks.map((k) => k + 1).join(' y ')}: ${BE.L[l].nombre}`);
     el.addEventListener('click', (ev) => { ev.stopPropagation(); irA(ks.includes(R.paso) ? R.paso : ks[0]); });
@@ -287,8 +287,9 @@ function avanzar(d) {
 }
 function presentar(on) {
   raiz.classList.toggle('be-presentando', on);
+  // Con `display` y no con `hidden`: `.be-btn` pone el suyo, y el botón se quedaba a la vista empujando el buscador.
   const salida = document.querySelector('.presentar-salir');
-  if (salida) salida.hidden = !on;
+  if (salida) salida.style.display = on ? '' : 'none';
   if (on) {
     raiz.requestFullscreen?.().catch(() => {});
     // Sin teclado, la pista sobra: se sale con el botón «Salir» de la barra.
@@ -365,7 +366,7 @@ function iniciar() {
   const comp = document.getElementById('compartir');
   comp.parentNode.insertBefore(cont, comp);
   // El botón que sale de la presentación, en la misma barra: en un teléfono o una tableta no hay Esc.
-  comp.parentNode.insertAdjacentHTML('beforeend', `<button type="button" class="be-btn presentar-salir" data-presentar hidden>${esc(BE.t('Salir'))}</button>`);
+  comp.parentNode.insertAdjacentHTML('beforeend', `<button type="button" class="be-btn presentar-salir" data-presentar style="display:none">${esc(BE.t('Salir'))}</button>`);
   document.getElementById('estudio-boton').addEventListener('click', () => menu(document.getElementById('estudio-menu').hidden));
   document.getElementById('estudio-menu').addEventListener('click', (e) => { const b = e.target.closest('[data-menu]'); if (b) accionMenu(b.dataset.menu); });
   cont.addEventListener('keydown', (e) => {
