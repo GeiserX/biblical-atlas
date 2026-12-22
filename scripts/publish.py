@@ -13,6 +13,7 @@ cards/<tipo>-<id>.json lleva los textos que lee la ficha de una persona, un luga
 no espere a data.detail.json (site/js/data-chunks.js, loadCard). Son miles y el service worker no los guarda: sin conexión
 están en el detalle."""
 import argparse
+import base64
 import hashlib
 import json
 import posixpath
@@ -29,6 +30,7 @@ STYLE = re.compile(r'<link rel="stylesheet" href="([^"]+)">\n')
 # Primero los que se ejecutan antes de pintar; luego los que llevan defer.
 HEAD_SCRIPT = re.compile(r'<script src="([^"]+)"></script>\n')
 APP_SCRIPT = re.compile(r'<script defer src="([^"]+)"></script>\n')
+CSP = "script-src 'self'"
 URL = re.compile(r"""url\((["']?)(?!data:|https?:|/|#)([^"')]+)\1\)""")
 # Le dice a js/data-chunks.js que este sitio tiene los ficheros de cards/.
 CARDS_TAG = '<meta name="atlas-cards" content="1">\n'
@@ -48,38 +50,44 @@ def minify(esbuild, code, loader):
 
 
 def bundle(out, esbuild):
-    """Escribe css/app.<huella>.css, js/app.<huella>.js y js/head.js en `out` y deja index.html con ellos. La huella en el
-    nombre no deja que una página guardada cargue los de otra versión. js/head.js va primero y conserva el nombre, con la
-    huella en la consulta: es quien vuelve a cargar la página si los otros dos ya no están (site/js/fresh.js)."""
+    """Escribe css/app.<huella>.css y js/app.<huella>.js en `out` y deja index.html con ellos. La huella en el nombre no deja
+    que una página guardada cargue los de otra versión. Los que corren antes de pintar van dentro de la página, los
+    primeros: así no pueden faltar ni ser de otra versión, y vuelven a cargarla si los otros dos ya no están
+    (site/js/fresh.js). La política de seguridad de la página (CSP) lleva su huella: ningún otro script escrito dentro corre."""
     page = (out / "index.html").read_text(encoding="utf-8")
     head, body = page.split("</head>", 1)
+    head = re.sub(r"<!--.*?-->\n", "", head, flags=re.S)
     if re.search(r"@import", "".join((out / f).read_text(encoding="utf-8") for f in STYLE.findall(head))):
         raise SystemExit("publish: un @import no puede ir en medio del CSS unido: enlaza ese fichero en index.html.")
     # js/app.js, delante de los datos: con él la portada ya contesta mientras se escribe.
-    groups = [(HEAD_SCRIPT, "js/head.js", "js", '<script src="js/head.js?v={h}"></script>\n'),
+    groups = [(HEAD_SCRIPT, None, "js", "<script>{code}</script>\n"),
               (STYLE, "css/app.{h}.css", "css", '<link rel="stylesheet" href="css/app.{h}.css">\n'),
               (APP_SCRIPT, "js/app.{h}.js", "js", '<script defer src="js/app.{h}.js" fetchpriority="high"></script>\n')]
-    first = STYLE.search(head)
     tags = ""
     for pattern, target, loader, tag in groups:
         files = pattern.findall(head)
         if not files:
-            raise SystemExit(f"publish: index.html no tiene nada que unir en {target}.")
+            raise SystemExit(f"publish: index.html no tiene nada que unir en {target or 'la página'}.")
         texts = [(out / f).read_text(encoding="utf-8") for f in files]
         if loader == "css":
             texts = [rebase(t, posixpath.dirname(f), "css") for f, t in zip(files, texts)]
         # Un «;» entre ficheros: el siguiente empieza por un paréntesis.
         code = minify(esbuild, ("\n" if loader == "css" else "\n;\n").join(texts), loader)
-        h = hashlib.sha256(code.encode()).hexdigest()[:12]
-        (out / target.format(h=h)).write_text(code, encoding="utf-8")
-        tags += tag.format(h=h)
-    at = first.start()
+        digest = hashlib.sha256(code.encode())
+        h = digest.hexdigest()[:12]
+        if target:
+            (out / target.format(h=h)).write_text(code, encoding="utf-8")
+        elif "</script" in code.lower() or "<!--" in code or head.count(CSP) != 1:
+            raise SystemExit("publish: los scripts de antes de pintar no pueden ir dentro de index.html.")
+        else:
+            head = head.replace(CSP, f"{CSP} 'sha256-{base64.b64encode(digest.digest()).decode()}'")
+        tags += tag.format(h=h, code=code)
+    at = STYLE.search(head).start()
     for pattern, *_ in groups:
         head = head[:at] + pattern.sub("", head[at:])
-    head = head[:at] + tags + head[at:]
-    head = re.sub(r"<!--.*?-->\n", "", head, flags=re.S)
-    if re.search(r"<script(?![^>]* src=\"js/(?:head\.js\?v=|app\.)[0-9a-f]+)|rel=\"stylesheet\" href=\"(?!css/app\.)", head):
+    if re.search(r"<script|rel=\"stylesheet\"", head):
         raise SystemExit("publish: queda en la cabecera de index.html un script o un estilo sin unir.")
+    head = head[:at] + tags + head[at:]
     (out / "index.html").write_text(head + CARDS_TAG + "</head>" + body, encoding="utf-8")
 
 
