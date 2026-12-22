@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: 2-pedro
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_610_VIDEO"
     title: "Información sobre 2 Pedro"
@@ -51,6 +51,18 @@ chapters:
       published: "2022-03-18"
       matched_by: [subtitles]
       citations: 1
+    - docid: "pub-jwb-142_1_VIDEO"
+      title: "JW Broadcasting: Octubre de 2026"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-142_1_VIDEO"
+      published: "2026-10-05"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb-142_2_VIDEO"
+      title: "Robert Ciranko: Enfócate siempre en hacer la voluntad de Dios"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-142_2_VIDEO"
+      published: "2026-10-06"
+      matched_by: [subtitles]
+      citations: 1
     - docid: "pub-jwb_201705_2_VIDEO"
       title: "Geoffrey W. Jackson: Atesoremos los recordatorios de Jehová"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201705_2_VIDEO"
@@ -67,18 +79,6 @@ chapters:
       title: "Anthony Morris: Un plan de acción para conseguir el éxito espiritual"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_202006_13_VIDEO"
       published: "2020-07-20"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-jwb_202006_6_VIDEO"
-      title: "Graduación de la clase 148 de la Escuela de Galaad: Discurso de conclusión y entrega de asignaciones"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_202006_6_VIDEO"
-      published: "2020-06-29"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-jwbcov_201705_4_VIDEO"
-      title: "Cultivemos cualidades que nos ayuden a aguantar"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbcov_201705_4_VIDEO"
-      published: "2018-01-22"
       matched_by: [subtitles]
       citations: 1
   2:

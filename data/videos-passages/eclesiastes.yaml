@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: eclesiastes
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_210_VIDEO"
     title: "Información sobre Eclesiastés"
@@ -414,6 +414,12 @@ chapters:
       published: "2026-04-17"
       matched_by: [subtitles]
       citations: 1
+    - docid: "pub-jwbvod26_40_VIDEO"
+      title: "Disfruta del ministerio: Conversaciones significativas"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_40_VIDEO"
+      published: "2026-09-14"
+      matched_by: [subtitles]
+      citations: 1
   12:
     - docid: "pub-jwb-087_12_VIDEO"
       title: "Patrick LaFranca: “Acuérdate de tu Gran Creador” (Ecl. 12:1)"
@@ -469,21 +475,21 @@ chapters:
       published: "2025-07-22"
       matched_by: [subtitles]
       citations: 1
+    - docid: "pub-jwb-144_1_VIDEO"
+      title: "JW Broadcasting: Diciembre de 2026 (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_1_VIDEO"
+      published: "2026-12-07"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb-144_2_VIDEO"
+      title: "Graduación de la clase 160 de la Escuela de Galaad: De primera mano"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_2_VIDEO"
+      published: "2026-12-08"
+      matched_by: [subtitles]
+      citations: 1
     - docid: "pub-jwb_201709_4_VIDEO"
       title: "Peter Zak: Encontré verdadera satisfacción"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201709_4_VIDEO"
       published: "2017-09-18"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-jwb_201901_3_VIDEO"
-      title: "Reunión anual del 2018: Discursos y anuncios"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201901_3_VIDEO"
-      published: "2019-01-21"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-jwbvs_201508_1_VIDEO"
-      title: "Terumi Ogura: Elegí una carrera que me llevaba al Creador"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvs_201508_1_VIDEO"
-      published: "2015-08-17"
       matched_by: [subtitles]
       citations: 1
