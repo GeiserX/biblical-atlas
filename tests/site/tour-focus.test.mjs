@@ -140,10 +140,10 @@ const focus = (page) => page.evaluate(() => {
     && !e.classList.contains('region') && !e.classList.contains('agua')).map((e) => {
     const l = BE.L[e.dataset.sel.slice(6)], p = m.project([l.lon, l.lat]), r = e.classList.contains('es-actual') ? 7 : 5;
     return { left: c.left + p.x - r, right: c.left + p.x + r, top: c.top + p.y - r, bottom: c.top + p.y + r, what: `punto:${l.id}`, lugar: l.id };
-  }).concat([...mc.querySelectorAll('.cand-punto, .grupo-lugares, .marca-hallazgo')].filter((e) => e.checkVisibility()).map((e) => ({ ...box(e.getBoundingClientRect()), what: e.className.split(' ')[0], focus: !!e.closest('.cand--del-foco') })));
+  }).concat([...mc.querySelectorAll('.cand-punto, .grupo-lugares, .marca-hallazgo')].filter((e) => e.checkVisibility()).map((e) => ({ ...box(e.getBoundingClientRect()), what: e.className.split(' ')[0], focus: e.classList.contains('cand-punto') })));
   const touch = (r, o) => !(r.right + 3 <= o.left || r.left - 3 >= o.right || r.bottom + 1 <= o.top || r.top - 1 >= o.bottom);
   const inMap = (r) => r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom && !cards.some((o) => touch(r, o));
-  // The points of the candidates of a place of the route go before the names, as in the map: they count at the right too.
+  // A «?» always belongs to what is open, here the stop: it goes before the names, as in the map, and counts at the right too.
   const ofRouteCands = points.filter((o) => o.focus);
   const inView = [], named = [], free = [];
   for (const id of ids) {
