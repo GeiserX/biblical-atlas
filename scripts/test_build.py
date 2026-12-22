@@ -12,6 +12,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -124,18 +125,22 @@ class Chunks(unittest.TestCase):
 
     def test_core_plus_detail_is_data_json(self):
         self.assertEqual(build.check_chunks(self.salida, self.core, self.detail), [])
-        self.assertEqual(build.merge_chunks(*self.copies()), self.salida)
+        union = build.merge_chunks(*self.copies())
+        self.assertEqual({k: v for k, v in union.items() if k not in build.CORE_EXTRAS}, self.salida)
 
     def test_the_core_keeps_what_the_map_reads_and_drops_the_texts(self):
         pablo = self.core["personas"]["pablo"]
         self.assertNotIn("razon", pablo)
         self.assertNotIn("resumen", pablo)
-        self.assertIn("fuentes", pablo)
-        for r in pablo["relaciones"]:
+        self.assertNotIn("fuentes", pablo)
+        whole = self.salida["personas"]["pablo"]["relaciones"]
+        self.assertEqual(len(pablo["relaciones"]), len(whole))
+        for r, w in zip(pablo["relaciones"], whole):
             self.assertLessEqual(set(r), build.RELATION_CORE_KEYS)
+            self.assertEqual(bool(r), bool(w.get("lugar") or w.get("fecha")))   # una que no sitúa a nadie deja solo su sitio
         del_mapa = build.fuentes_del_mapa(self.salida)
         self.assertTrue(all(set(f) <= build.SOURCE_CORE_KEYS for i, f in self.core["fuentes"].items() if i not in del_mapa))
-        self.assertIn("resumen", self.core["eventos"][0])           # «Mientras tanto» lo enseña al abrir
+        self.assertNotIn("resumen", self.core["eventos"][0])        # «Mientras tanto» lo añade cuando llega el detalle
         self.assertNotIn("razon", self.core["eventos"][0])
         self.assertEqual(self.core["periodos"], self.salida["periodos"])
 
@@ -168,21 +173,33 @@ class Chunks(unittest.TestCase):
         core["eventos"][0]["titulo"] += "!"
         self.assertIn("$.eventos[0].titulo", build.check_chunks(self.salida, core, detail)[0])
 
-    def test_a_source_cited_only_by_a_detail_key_fails(self):
-        # «h» solo la cita una entrada del historial, que va al detalle: la portada contaría una fuente menos.
+    def test_the_core_brings_the_figures_of_the_landing_already_counted(self):
+        # «h» solo la cita una entrada del historial, que va al detalle: contando sobre el núcleo saldría una fuente menos.
         salida = {"fuentes": {"s": {"nivel": 1}, "h": {"nivel": 1}},
                   "personas": {"p": {"fuentes": ["s"], "historial": [{"cambio": "x", "fuente": "h"}]}}}
         core, detail = build.split_chunks(salida)
-        errores = build.check_chunks(salida, core, detail)
+        self.assertEqual(core["cifras"], {"enlazadas": 2, "capitulos": 0})
+        self.assertEqual(build.check_chunks(salida, core, detail), [])
+
+    def test_the_version_changes_with_the_data(self):
+        salida = {"fuentes": {}, "eventos": [{"id": "a", "razon": "x"}]}
+        uno = build.split_chunks(salida)[0]["version"]
+        self.assertEqual(build.split_chunks(json.loads(json.dumps(salida)))[0]["version"], uno)
+        salida["eventos"][0]["razon"] = "y"                         # una clave del detalle también cuenta
+        self.assertNotEqual(build.split_chunks(salida)[0]["version"], uno)
+
+    def test_a_core_over_its_cap_fails(self):
+        with mock.patch.object(build, "CORE_MAX_GZ", 1000):
+            errores = build.check_chunks(self.salida, self.core, self.detail)
         self.assertEqual(len(errores), 1)
-        self.assertIn("cifras de las fuentes", errores[0])
+        self.assertIn("el tope es 1000", errores[0])
 
     def test_lists_merge_by_position(self):
-        salida = {"viajes": [{"id": "a", "paradas": [{"orden": 1, "razon": "r1"}, {"orden": 2}]}, {"id": "b"}]}
+        salida = {"fuentes": {}, "viajes": [{"id": "a", "paradas": [{"orden": 1, "razon": "r1"}, {"orden": 2}]}, {"id": "b"}]}
         core, detail = build.split_chunks(salida)
         self.assertEqual(core["viajes"], [{"id": "a", "paradas": [{"orden": 1}, {"orden": 2}]}, {"id": "b"}])
         self.assertEqual(detail["viajes"], [{"paradas": [{"razon": "r1"}, None]}, None])
-        self.assertEqual(build.merge_chunks(core, detail), salida)
+        self.assertEqual(build.check_chunks(salida, core, detail), [])
 
 
 class SwManifest(unittest.TestCase):

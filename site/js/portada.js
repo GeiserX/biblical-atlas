@@ -51,6 +51,7 @@ function lineaEpoca(resumen, libros) {
     a cualquier profundidad; los cargos de una persona las llevan en `sources`) y los capítulos de la Biblia que añade la compilación (`implicita`). Cuenta igual que
     cifras_fuentes en scripts/build.py, que las escribe en stats.json para las insignias del README. */
 function cifrasFuentes(D) {
+  if (D?.cifras) return D.cifras;   // ya contadas en el núcleo de los datos (scripts/build.py)
   const F = D?.fuentes || {};
   const citadas = new Set();
   const pila = Object.keys(D || {}).filter((k) => k !== 'fuentes').map((k) => D[k]);

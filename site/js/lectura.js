@@ -119,12 +119,15 @@ function marcasMapa(ps) {
   }
 }
 
+/** El resumen de un suceso llega con el detalle de los datos: el pasaje abierto antes se vuelve a pintar con él. */
+const alLlegarDetalle = () => { if (abierta()) pintar(); };
 function pintar() {
   aplicarFoco();
   const v = $('#vista-lectura');
   if (!abierta()) { if (!v.hidden) { v.hidden = true; v.innerHTML = ''; } marcasMapa([]); return; }
   const p = tramoDeId(idTramo());
   if (!p) { cerrar(); return; }
+  BE.chunks.whenReady(alLlegarDetalle);
   const { libro: lib, cap, fin } = p, caps = capitulosDe(p), nombre = nombreTramo(p);
   const ps = pasajesTramo(p);
   if (L.pas >= ps.length) L.pas = ps.length - 1;
