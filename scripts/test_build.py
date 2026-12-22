@@ -212,6 +212,13 @@ class SwManifest(unittest.TestCase):
         self.assertEqual(sorted(files), ["index.html", "js/a.js", "maps/m.webp"])
         self.assertEqual(files["js/a.js"], hashlib.sha256(b"js/a.js").hexdigest())
 
+    def test_names_what_the_page_loads_in_its_head(self):
+        self.assertEqual(self.manifest()["app"], [])
+        (self.site / "index.html").write_text(
+            '<link rel="stylesheet" href="css/a.css">\n<script src="js/a.js"></script>\n<script defer src="js/b.js"></script>\n'
+            '</head><script src="js/body.js"></script>', encoding="utf-8")
+        self.assertEqual(self.manifest()["app"], ["css/a.css", "js/a.js", "js/b.js"])
+
     def test_the_version_follows_the_published_files_and_the_worker(self):
         first = self.manifest()["version"]
         self.assertEqual(self.manifest()["version"], first)                 # nada cambió: la misma versión

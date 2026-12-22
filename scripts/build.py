@@ -1188,12 +1188,16 @@ def write_sw_manifest(sitio):
                 or any(p.startswith(".") for p in rel.split("/"))):
             continue
         files[rel] = hashlib.sha256(f.read_bytes()).hexdigest()
+    # Lo que nombra la cabecera de index.html: va en la instalación del worker (SHELL en sw.js), suelto o unido.
+    page = sitio / "index.html"
+    head = page.read_text(encoding="utf-8").split("</head>")[0] if page.exists() else ""
+    app = [a or b for a, b in re.findall(r'<link rel="stylesheet" href="([^"]+)">|<script(?: defer)? src="([^"]+)">', head)]
     worker = sitio / "sw.js"
     digest = json.dumps(files, sort_keys=True).encode() + (worker.read_bytes() if worker.exists() else b"")
     version = hashlib.sha256(digest).hexdigest()[:16]
     (sitio / "sw-manifest.js").write_text(
         "// Lo escribe scripts/build.py: la versión del sitio y la huella de cada fichero que site/sw.js puede servir.\n"
-        f"self.SW_MANIFEST = {json.dumps({'version': version, 'files': files}, indent=1)};\n", encoding="utf-8")
+        f"self.SW_MANIFEST = {json.dumps({'version': version, 'files': files, 'app': app}, indent=1)};\n", encoding="utf-8")
     return version
 
 

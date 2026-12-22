@@ -352,13 +352,13 @@ test('MapLibre 6.11.2 is self-hosted with verified hashes, no unpkg, and file://
 // ---------------------------------------------------------------------------
 // 4. Offline: precache ancient maps + offline status line + acerca.html
 // ---------------------------------------------------------------------------
-test('sw.js precaches Mediterranean, Israel and Jerusalem ancient maps and offline banner appears', async () => {
+test('sw.js keeps Mediterranean, Israel and Jerusalem ancient maps and offline banner appears', async () => {
   const src = fs.readFileSync(path.join(SITE, 'sw.js'), 'utf8');
   const selfObj = { location: 'http://x/sw.js', addEventListener() {} };
   const box = { self: selfObj, importScripts() { selfObj.SW_MANIFEST = { version: 't', files: {} }; }, URL, Response, console };
-  vm.runInNewContext(`${src}\n;globalThis.__lists = { PRECACHE, LIBS };`, box);
+  vm.runInNewContext(`${src}\n;globalThis.__lists = { REST };`, box);
   for (const m of ['maps/mediterraneo-antiguo.webp', 'maps/israel-antiguo.webp', 'maps/jerusalen-antiguo.webp']) {
-    assert.ok(box.__lists.PRECACHE.includes(m), `${m} missing from sw.js PRECACHE`);
+    assert.ok(box.__lists.REST.includes(m), `${m} missing from REST in sw.js`);
   }
 
   const acerca = fs.readFileSync(path.join(SITE, 'acerca.html'), 'utf8');
