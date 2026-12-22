@@ -3,13 +3,13 @@
 
    - La versión y la huella SHA-256 de cada fichero publicado vienen de sw-manifest.js, que escribe scripts/build.py.
      Un fichero cambiado cambia la versión, y la versión da el nombre de la caché.
-   - Al instalarse guarda PRECACHE (lo que hace falta para abrir las tres páginas y las listas de vídeos) y LIBS
-     (MapLibre, en la versión exacta que carga index.html). Lo que ya estaba en la caché anterior con la misma huella
-     se copia, no se descarga.
-   - El resto de lo nuestro (el detalle, el inglés, los mapas de fondo) se guarda la primera vez que el sitio lo pide.
-     Ninguna página pide data.json: lo leen el servidor MCP y quien lo baje de fuera. Las teselas de OpenFreeMap
-     también se guardan, en otra caché con tope: se sirven de la red y, sin red, de lo ya visto. Nunca se descarga
-     nada que el sitio no haya pedido.
+   - Al instalarse guarda SHELL, lo justo para abrir el mapa: index.html con su CSS y su JS (la lista `app` del
+     manifiesto) y el núcleo de los datos. Después, sin prisa y cuando la página lo pide (mensaje «fill»), REST: el
+     detalle, MapLibre, los relieves antiguos, las otras dos páginas y las listas de vídeos. Lo que ya estaba en la
+     caché anterior con la misma huella se copia, no se descarga. Si la visita acaba antes, sigue en la siguiente.
+   - Lo demás (el inglés, los otros mapas de fondo) se guarda la primera vez que el sitio lo pide. Ninguna página pide
+     data.json: lo leen el servidor MCP y quien lo baje de fuera. Las teselas de OpenFreeMap también se guardan, en otra
+     caché con tope: se sirven de la red y, sin red, de lo ya visto. Nunca se descarga nada más.
    - Un fichero cuya huella no es la de esta versión no se sirve ni se guarda: el servidor ya tiene otra versión, y
      mezclar un detalle nuevo con un núcleo viejo uniría datos que no casan. Responde 503 y busca la versión nueva.
    - Una versión nueva espera: js/offline.js avisa y la activa solo cuando quien lee pulsa «Recargar».
@@ -17,7 +17,7 @@
 'use strict';
 importScripts('sw-manifest.js');
 
-const { version: VERSION, files: FILES } = self.SW_MANIFEST;
+const { version: VERSION, files: FILES, app: APP = [] } = self.SW_MANIFEST;
 const PREFIX = 'biblical-atlas-v-';
 const CACHE = PREFIX + VERSION;
 const TILES = 'biblical-atlas-teselas';
@@ -27,35 +27,29 @@ const TILE_HOST = /(^|\.)openfreemap\.org$/;
 const SHA = 'x-sha256';          // cabecera con la huella de lo que se guarda: copiarlo a la versión siguiente no lo relee
 const BASE = new URL('./', self.location).href;
 
-// Lo que hace falta para abrir index.html, acerca.html y calendario.html, MapLibre, los relieves antiguos y las listas
-// de vídeos. Un fichero nuevo que una de las tres pide al abrir entra aquí (docs/development.md).
-const PRECACHE = [
-  'index.html', 'acerca.html', 'calendario.html',
-  'manifest.webmanifest', 'favicon.svg', 'apple-touch-icon.png', 'logo.svg',
-  'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
-  'vendor/maplibre-gl/maplibre-gl.css', 'vendor/maplibre-gl/maplibre-gl.mjs',
-  'vendor/maplibre-gl/maplibre-gl-shared.mjs', 'vendor/maplibre-gl/maplibre-gl-worker.mjs',
-  'kit/tokens.css', 'kit/fonts.css', 'kit/components.css',
-  'kit/fonts/EBGaramond-italic-latin-ext.woff2', 'kit/fonts/EBGaramond-italic-latin.woff2',
-  'kit/fonts/EBGaramond-normal-latin-ext.woff2', 'kit/fonts/EBGaramond-normal-latin.woff2',
-  'kit/fonts/Inter-italic-latin.woff2', 'kit/fonts/Inter-normal-latin-ext.woff2', 'kit/fonts/Inter-normal-latin.woff2',
-  'css/base.css', 'css/mapa.css', 'css/linea.css', 'css/estudio.css', 'css/notes.css', 'css/week.css', 'css/datepicker.css',
-  'css/tactil.css', 'css/language.css', 'css/acerca.css', 'css/calendario.css', 'css/offline.css',
-  'js/fundir-claves.js', 'js/migrar-claves.js', 'js/pref-init.js', 'js/maplibre-load.js',
-  'js/maplibre-init.js', 'js/base.js', 'js/data-chunks.js', 'js/language.js', 'js/ficha.js', 'js/mapa.js', 'js/trayectorias.js', 'js/linea-filas.js',
-  'js/linea.js', 'js/datepicker.js', 'js/ahora.js', 'js/visit-history.js', 'js/buscar.js', 'js/grafo.js',
-  'js/lectura.js', 'js/recorridos.js', 'js/notes.js', 'js/week.js', 'js/portada.js', 'js/tipos/lugar.js', 'js/tipos/carta.js',
-  'js/tipos/hallazgo.js', 'js/tipos/viaje.js', 'js/tipos/parada.js', 'js/tipos/evento.js', 'js/tipos/periodo.js',
-  'js/tipos/persona.js', 'js/tipos/pasaje.js', 'js/tipos/libro.js', 'js/tipos/recorrido.js', 'js/passage-link.js',
-  'js/volver.js', 'js/offline.js', 'js/shell.js', 'js/umami.js', 'js/tema.js', 'js/acerca.js', 'js/calendario.js',
-  'data.core.json',
+// Lo que hace falta para abrir index.html: sin esto no hay versión nueva. APP son los estilos y los scripts que nombra
+// index.html, sueltos en site/ y unidos en lo publicado; los apunta build.py.
+const SHELL = [
+  'index.html', ...APP, 'data.core.json', 'manifest.webmanifest', 'favicon.svg', 'logo.svg',
+  'kit/fonts/EBGaramond-normal-latin.woff2', 'kit/fonts/Inter-normal-latin.woff2',
+];
+// Lo que completa el sitio sin conexión, en el orden en que hace falta. Un fichero nuevo que una de las tres páginas pide
+// al abrir entra aquí si no lo nombra index.html (docs/development.md).
+const REST = [
+  'js/maplibre-init.js', 'vendor/maplibre-gl/maplibre-gl.mjs', 'vendor/maplibre-gl/maplibre-gl-shared.mjs',
+  'vendor/maplibre-gl/maplibre-gl-worker.mjs', 'data.detail.json', 'maps/portada-relieve.webp', 'maps/mundo-antiguo.webp', 'maps/mundo-mini.webp',
+  'kit/fonts/Inter-italic-latin.woff2', 'kit/fonts/EBGaramond-italic-latin.woff2',
+  'kit/fonts/EBGaramond-normal-latin-ext.woff2', 'kit/fonts/EBGaramond-italic-latin-ext.woff2', 'kit/fonts/Inter-normal-latin-ext.woff2',
+  'acerca.html', 'calendario.html', 'kit/fonts.css', 'kit/tokens.css', 'kit/components.css',
+  'css/acerca.css', 'css/calendario.css', 'css/offline.css',
+  'js/tema.js', 'js/acerca.js', 'js/calendario.js', 'js/volver.js', 'js/data-chunks.js', 'js/offline.js', 'js/shell.js', 'js/umami.js',
+  'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
   // Relieves antiguos del Mediterráneo, Israel y Jerusalén: así acercar el mapa antiguo funciona también sin conexión.
   'maps/mediterraneo-antiguo.webp', 'maps/israel-antiguo.webp', 'maps/jerusalen-antiguo.webp',
   // Las listas de vídeos (1,4 MB): una ficha abierta sin conexión sale con su sección de vídeos aunque con red nunca se
   // hubiera abierto una ficha de persona o de pasaje.
   'videos.json', 'videos-personas.json', 'videos-pasajes.json',
 ];
-const LIBS = [];
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 /** «js/base.js» de una URL nuestra, sin la consulta; «index.html» para la raíz; null si no es de este sitio. */
@@ -80,29 +74,42 @@ async function fetchOwn(cache, rel, mode = 'no-cache') {
   return make();
 }
 
+/** `work` sobre cada elemento, con `n` a la vez como mucho. */
+async function each(list, n, work) {
+  const queue = [...list];
+  await Promise.all(Array.from({ length: n }, async () => { while (queue.length) await work(queue.shift()); }));
+}
+
 async function install() {
-  const missing = PRECACHE.filter((rel) => !FILES[rel]);
-  if (missing.length) throw new Error(`PRECACHE nombra ficheros que no se publican: ${missing.join(', ')}`);
+  const missing = [...SHELL, ...REST].filter((rel) => !FILES[rel]);
+  if (missing.length) throw new Error(`SHELL o REST nombran ficheros que no se publican: ${missing.join(', ')}`);
   const cache = await caches.open(CACHE);
   // Lo de las versiones anteriores que sigue igual pasa a esta: los mapas ya vistos, el detalle si no cambió, MapLibre.
   for (const name of (await caches.keys()).filter((k) => k.startsWith(PREFIX) && k !== CACHE)) {
     const old = await caches.open(name);
-    for (const req of await old.keys()) {
-      const rel = relPath(req.url);
-      const res = await old.match(req);
-      if (rel ? res.headers.get(SHA) === FILES[rel] : LIBS.includes(req.url)) await cache.put(req, res);
-    }
+    await each(await old.keys(), 8, async (req) => {
+      const rel = relPath(req.url), res = await old.match(req);
+      if (rel && res?.headers.get(SHA) === FILES[rel]) await cache.put(req, res);
+    });
   }
-  for (const rel of PRECACHE) {
-    if (await cache.match(BASE + rel)) continue;
+  // Todo a la vez: de uno en uno, en el teléfono, no acababa antes de que se cerrara la página.
+  await Promise.all(SHELL.map(async (rel) => {
+    if (await cache.match(BASE + rel)) return;
     if (!(await fetchOwn(cache, rel))) throw new Error(`${rel} no es el de la versión ${VERSION}`);
-  }
-  for (const url of LIBS) {
-    if (await cache.match(url)) continue;
-    const res = await fetch(url, { mode: 'cors' });
-    if (!res.ok) throw new Error(`${url} respondió ${res.status}`);
-    await cache.put(url, res);
-  }
+  }));
+}
+
+/** Guarda lo que falte de REST, dos a la vez para dejar sitio a lo que pida quien lee. Lo que falle se intenta en la
+    próxima visita; la página lo pide cada vez que abre. */
+let filling = null;
+function fill() {
+  return (filling ??= (async () => {
+    const cache = await caches.open(CACHE);
+    const have = new Set((await cache.keys()).map((r) => relPath(r.url)));
+    await each(REST.filter((rel) => !have.has(rel)), 2, async (rel) => {
+      try { if (!(await cache.match(BASE + rel))) await fetchOwn(cache, rel); } catch { /* sin red: la próxima vez */ }
+    });
+  })().finally(() => { filling = null; }));
 }
 
 self.addEventListener('install', (e) => e.waitUntil(install()));
@@ -113,13 +120,14 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
 
 self.addEventListener('message', (e) => {
   if (e.data?.type === 'skip-waiting') self.skipWaiting();
+  if (e.data?.type === 'fill') e.waitUntil(fill());
   // La primera visita: lo que la página pidió antes de que el worker la controlara se guarda ya, desde la caché HTTP.
   if (e.data?.type === 'seen') e.waitUntil(remember(e.data.urls || []));
 });
 async function remember(urls) {
   const cache = await caches.open(CACHE);
   const tiles = await caches.open(TILES);
-  for (const url of urls) {
+  await each(urls, 4, async (url) => {
     try {
       const rel = relPath(url);
       if (rel && FILES[rel] && !(await cache.match(BASE + rel))) await fetchOwn(cache, rel, 'force-cache');
@@ -128,7 +136,7 @@ async function remember(urls) {
         if (res.ok) await keepTile(tiles, url, res);
       }
     } catch { /* lo que no esté ya en la caché HTTP se guardará cuando se vuelva a pedir */ }
-  }
+  });
 }
 
 // El tope se mira en la caché, no en un contador: el navegador para y arranca el worker a menudo, y un contador en
@@ -171,7 +179,6 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (LIBS.includes(url.href)) { e.respondWith(caches.match(url.href, { cacheName: CACHE }).then((hit) => hit || fetch(req))); return; }
   if (TILE_HOST.test(url.hostname)) { e.respondWith(tile(e)); return; }
   const rel = relPath(url.href);
   if (rel && FILES[rel]) e.respondWith(own(rel));

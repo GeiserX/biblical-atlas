@@ -3,8 +3,10 @@
    - Solo por https: en local (http://localhost) el worker no se registra, para que un cambio se vea al recargar y para
      no meterse entre las pruebas y la red. Una prueba lo enciende con localStorage «biblical-atlas:sin-conexion» = 1.
      Desde file:// no hay worker posible y la página abre como siempre.
-   - Se registra al terminar la carga, para no quitarle red al arranque. En la primera visita, cuando el worker toma
-     la página, le pasa lo que ya se descargó (mapas, teselas, el detalle si llegó), y él lo guarda desde la caché HTTP.
+   - Se registra al terminar la carga y, en el mapa, cuando ya están los datos, para no quitarle red al arranque. En la
+     primera visita, cuando el worker toma la página, le pasa lo que ya se descargó (mapas, teselas, el detalle si
+     llegó), y él lo guarda desde la caché HTTP. Unos segundos después le pide que complete lo que falta para que el
+     sitio entero abra sin conexión («fill», sw.js). Una versión nueva se completa mientras espera.
    - Una versión nueva se instala sola y espera. Un aviso discreto lo dice, con «Recargar»: solo al pulsarlo se activa
      y la página recarga. Si otra pestaña la activa, esta recarga también, porque su worker ya es el de la versión nueva
      y sus datos no casarían con los que quedan por pedir.
@@ -54,11 +56,18 @@ function notice(reg) {
   document.body.appendChild(box);
 }
 
+const FILL_DELAY_MS = 4000;   // lo que pide quien lee al llegar va antes
 addEventListener('load', async () => {
+  await window.BE?.arrancado;   // solo en index.html (base.js)
   let reg;
   try { reg = await sw.register('sw.js', { updateViaCache: 'none' }); } catch (err) { console.warn('Sin conexión no disponible:', err.message); return; }
-  const watch = (w) => w?.addEventListener('statechange', () => { if (w.state === 'installed' && sw.controller) notice(reg); });
-  if (reg.waiting && sw.controller) notice(reg);
+  const watch = (w) => w?.addEventListener('statechange', () => {
+    if (w.state !== 'installed' || !sw.controller) return;
+    notice(reg);
+    w.postMessage({ type: 'fill' });
+  });
+  if (reg.waiting && sw.controller) { notice(reg); reg.waiting.postMessage({ type: 'fill' }); }
+  sw.ready.then((r) => setTimeout(() => r.active?.postMessage({ type: 'fill' }), FILL_DELAY_MS));
   watch(reg.installing);
   reg.addEventListener('updatefound', () => watch(reg.installing));
   let last = Date.now();

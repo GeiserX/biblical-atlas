@@ -14,11 +14,11 @@ const worker = () => { const w = { state: 'installing', on: [], got: [], postMes
 async function page() {
   const on = {}, boxes = [];
   const reg = { waiting: null, installing: null, addEventListener: (t, f) => { reg[`on_${t}`] = f; }, update: async () => {} };
-  const sw = { controller: {}, addEventListener() {}, register: async () => reg };
+  const sw = { controller: {}, addEventListener() {}, register: async () => reg, ready: new Promise(() => {}) };
   const document = { getElementById: () => boxes[0] || null, addEventListener() {}, visibilityState: 'visible', body: { appendChild: (b) => boxes.push(b) },
     createElement: () => ({ setAttribute() {}, addEventListener(_, f) { this.click = f; }, remove() { boxes.length = 0; } }) };
   const location = { protocol: 'https:', reloads: 0, reload() { this.reloads++; } };
-  vm.runInNewContext(CODE, { navigator: { serviceWorker: sw }, location, document, addEventListener: (t, f) => { on[t] = f; }, localStorage: { getItem: () => null },
+  vm.runInNewContext(CODE, { window: {}, navigator: { serviceWorker: sw }, location, document, addEventListener: (t, f) => { on[t] = f; }, localStorage: { getItem: () => null },
     performance: { getEntriesByType: () => [] }, setTimeout, console, Date });
   await on.load();
   const arrive = () => { const w = worker(); reg.installing = w; reg.on_updatefound(); reg.installing = null; if (reg.waiting) reg.waiting.state = 'redundant'; reg.waiting = w; w.to('installed'); return w; };
@@ -33,8 +33,8 @@ test('with two updates pending, «Recargar» activates the one that waits', asyn
   const second = p.arrive();
   assert.equal(p.boxes.length, 1, 'one notice, not two');
   p.press();
-  assert.deepEqual(second.got, ['skip-waiting']);
-  assert.deepEqual(first.got, [], 'the message went to a version that no longer exists');
+  assert.deepEqual(second.got, ['fill', 'skip-waiting']);   // «fill»: it completes itself while it waits (sw.js)
+  assert.deepEqual(first.got, ['fill'], 'the message went to a version that no longer exists');
 });
 
 test('with nothing waiting any more, «Recargar» reloads', async () => {
