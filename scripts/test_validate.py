@@ -786,6 +786,17 @@ class DestinosEnParalelo(unittest.TestCase):
         self.assertTrue(any("destierro-de-beera" in e and "es a su vez un destino en paralelo" in e for e in errores), errores)
 
 
+class EnlaceDeCoordenada(unittest.TestCase):
+    def test_solo_https(self):
+        for url, malos in ((None, 0), ("https://www.openbible.info/geo/ancient/a1/x", 0), ("http://x.org/", 1),
+                           ("javascript:alert(1)", 1), ("", 1)):
+            with self.subTest(url=url):
+                out = []
+                validate.validar_lugar({"type": "city", "precision": "point", "lat": 32.0, "lon": 35.0, "links": [],
+                                        "status": "pending", "coord_url": url}, "data/places/x.yaml", out.append, {})
+                self.assertEqual(sum("coord_url debe ser https" in e for e in out), malos, out)
+
+
 HECHO = {"sources": ["it-x"], "reason": "Razón de prueba.", "checked_on": "2026-10-02", "status": "verified",
          "note": "Cuenta de prueba."}
 
