@@ -280,7 +280,6 @@ test('without WebGL the page says that the map could not be loaded, and the time
     const E = () => page.evaluate(() => ({ sel: window.BE.E.sel ? window.BE.selTexto(window.BE.E.sel) : null, t: window.BE.E.t }));
     assert.equal(await page.evaluate(() => window.__be.map), null, at('MapLibre found WebGL: this test proves nothing'));
 
-    assert.equal(await page.locator('#leyenda').isVisible() || await page.locator('#leyenda-boton').isVisible(), false, at('an empty legend, or its button'));
     const note = page.locator('#mapa .sin-mapa');
     assert.equal(await note.count(), 1, at('one message'));
     assert.match(await note.textContent(), /^No se pudo cargar .*La línea de tiempo y las fichas funcionan/);

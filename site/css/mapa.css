@@ -11,7 +11,6 @@
 .maplibregl-ctrl-scale { background: color-mix(in srgb, var(--glass) 90%, transparent); border-color: var(--ink-2); color: var(--ink-2); font: 600 10.5px var(--font-sans); }
 .sin-mapa { position: absolute; inset: auto 20px 20px; margin: 0; padding: 12px 14px; background: var(--surface); border-radius: var(--r-md); z-index: 3; }
 @media (max-width: 760px) { .sin-mapa { inset: 76px 10px auto; } }   /* bajo los botones del mapa: abajo la taparía la hoja */
-.app:has(.sin-mapa) :is(.leyenda, .leyenda-boton) { display: none; }   /* sin mapa no hay nada que explicar: la leyenda sale vacía */
 
 /* Lugares */
 .marca-lugar, .marca-region { border: 0; padding: 0; background: none; cursor: pointer; }
