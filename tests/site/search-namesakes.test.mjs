@@ -289,3 +289,64 @@ test('every group of namesakes on a 430-wide phone, in both lists: what tells a 
   assert.ok(rowsChecked > 300, `only ${rowsChecked} rows checked`);
   assert.deepEqual(fails, []);
 });
+
+test('typing preserves rank, accents, aliases and ties without repainting the same preview', async () => {
+  const page = await openPage(PHONE, 't=50.3000');
+  const { ranks, expected } = await page.evaluate(() => {
+    const queries = ['Jerusalén', 'JERUSALEN', 'Juan', 'Saulo', 'Jesúa', 'Afec'];
+    const ranks = queries.map(q => BE.buscar(q).filter(r => r.sel).map(r => BE.selTexto(r.sel)));
+    // Uncached reference for every person, including alternate names and tied exact matches.
+    const expected = queries.map(query => {
+      const q = BE.norm(query);
+      const score = name => {
+        const s = BE.norm(name);
+        if (s === q) return 100;
+        if (s.startsWith(q)) return 80;
+        if (s.split(/[\s-]+/).some(word => word.startsWith(q))) return 60;
+        return q.length >= 3 && s.includes(q) ? 30 : 0;
+      };
+      const rows = Object.values(BE.PERS).map(p => {
+        const names = [p.nombre, ...(p.nombres || []).map(n => n.nombre), ...(p._es || [])];
+        const exact = BE.norm(p.nombre) === q || BE.norm(p.nombre.split(',')[0]).trim() === q;
+        const weight = exact ? BE.implicados({ tipo: 'persona', id: p.id }).claves.size : 0;
+        return { p, exact, weight, points: Math.max(...names.map(score)) };
+      }).filter(x => x.points);
+      rows.sort((a, b) => b.exact - a.exact || b.points - a.points || b.weight - a.weight || a.p.nombre.localeCompare(b.p.nombre, 'es'));
+      return rows.slice(0, 6).map(x => 'persona:' + x.p.id);
+    });
+    return { ranks, expected };
+  });
+  assert.deepEqual(ranks.map(rows => rows.filter(id => id.startsWith('persona:'))), expected);
+  assert.deepEqual(ranks[0], ranks[1]);
+  assert.equal(ranks[0][0], 'lugar:jerusalen');
+  assert.equal(ranks[2][0], 'persona:juan-apostol');
+  assert.ok(ranks[2].filter(s => s.startsWith('persona:')).length > 1);
+  assert.ok(ranks[3].includes('persona:pablo'));
+  assert.ok(ranks[4].length && ranks[5].length);
+
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Performance.enable');
+  const layouts = async () => (await cdp.send('Performance.getMetrics')).metrics.find(m => m.name === 'LayoutCount').value;
+  await page.fill('#q', 'Jerusalén');
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() => window.__be.map?.loaded() && !BE.sucio.etiquetas, null, { timeout: 60000 });
+  const before = await layouts();
+  const work = await page.evaluate(async () => {
+    const q = document.querySelector('#q'), paint = BE.pintarMapa;
+    let repaints = 0;
+    BE.pintarMapa = () => { repaints++; paint(); };
+    const inputs = ['Jerusalen', 'JERUSALÉN', 'Jerusalén'];
+    for (const text of inputs) {
+      q.value = text;
+      q.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
+    return { repaints, keys: inputs.length, active: q.getAttribute('aria-activedescendant') };
+  });
+  const count = (await layouts()) - before;
+  assert.equal(work.active, 'res-0');
+  // Allow a pending frame in addition to the one layout for each list update.
+  assert.deepEqual({ repaints: work.repaints, extraLayouts: Math.max(0, count - work.keys - 1) },
+    { repaints: 0, extraLayouts: 0 });
+  assert.deepEqual(page.pageErrors, []);
+});

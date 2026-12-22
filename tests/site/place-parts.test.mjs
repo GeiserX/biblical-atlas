@@ -17,6 +17,7 @@ const base = read('base.js'), buscar = read('buscar.js'), language = read('langu
 const FUNCS = [
   pick(base, /function norm\(s\) \{.*\}/, 'norm'),
   pick(base, /function esc\(s\) \{.*\}/, 'esc'),
+  pick(buscar, /const candidates = new Map\(\);[\s\S]*?\n\}/, 'normalizedCandidate'),
   pick(buscar, /function puntuador\(nq\) \{[\s\S]*?\n\}/, 'puntuador'),
   pick(buscar, /function puntuadorEstricto\(nq\) \{[\s\S]*?\n\}/, 'puntuadorEstricto'),
   pick(buscar, /function resultadosTipos\(q, fabrica = puntuador\) \{[\s\S]*?\n\}/, 'resultadosTipos'),

@@ -507,6 +507,21 @@ function momentoPersona(id) {
   return null;
 }
 
+let searchIndex;
+function searchablePeople() {
+  const language = BE.idioma?.current, detail = BE.chunks.loaded.length;
+  if (searchIndex?.source !== BE.PERS || searchIndex.language !== language || searchIndex.detail !== detail) {
+    const counts = new Map();
+    const people = Object.values(BE.PERS).map(person => {
+      const key = BE.norm(person.nombre);
+      counts.set(key, (counts.get(key) || 0) + 1);
+      return { person, key, names: [person.nombre, ...(person.nombres || []).map(n => n.nombre), ...(person._es || [])] };
+    });
+    searchIndex = { source: BE.PERS, language, detail, people, counts };
+  }
+  return searchIndex;
+}
+
 BE.tipo('persona', {
   nodo: 'persona',
   existe: (id) => !!BE.PERS[id],
@@ -517,12 +532,11 @@ BE.tipo('persona', {
   // G-12: los homónimos salen separados, cada uno con lo que lo distingue y cuántos comparten el nombre.
   buscar(q, nq, puntuar) {
     const out = [];
-    const mismos = {};
-    for (const p of Object.values(BE.PERS)) mismos[BE.norm(p.nombre)] = (mismos[BE.norm(p.nombre)] || 0) + 1;
-    for (const p of Object.values(BE.PERS)) {
-      const pp = puntuar([p.nombre, ...(p.nombres || []).map((n) => n.nombre), ...(p._es || [])]);
+    const { people, counts } = searchablePeople();
+    for (const { person: p, key, names } of people) {
+      const pp = puntuar(names);
       if (!pp) continue;
-      const n = mismos[BE.norm(p.nombre)];
+      const n = counts.get(key);
       out.push({ grupo: 'Personas', sel: { tipo: 'persona', id: p.id }, titulo: p.nombre, meta: p.desambiguacion || p.resumen || '', puntos: pp, etiqueta: n > 1 ? `${n} con este nombre` : '' });
     }
     return out;
