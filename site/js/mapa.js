@@ -914,7 +914,7 @@ let claveFormas = '';
     El color sale de --tier1, que cambia con el modo reunión. */
 function pintarFormas() {
   const l = E.sel?.tipo === 'lugar' ? BE.L[E.sel.id] : null, ring = formaDe(l)?.ring;
-  const color = cssVar('--tier1') || '#2a5d78';
+  const color = ring && (cssVar('--tier1') || '#2a5d78');
   const clave = ring ? `${l.id}|${color}` : '';
   if (clave === claveFormas) return;
   claveFormas = clave;
@@ -1636,9 +1636,9 @@ function pintarEtiquetas() {
     if (r.width) { extra(el, null, activa ? 100 : lejano ? 89 : 99, pos, -Infinity, activa); Object.assign(items.at(-1), { ajeno: true, num: true }); }
   }
   // Cajas: se miden una vez por aspecto (clases, texto y tamaño de letra), relativas al ancla, para que no bailen entre zooms.
+  for (const { m } of marcas) m.el.classList.remove('agrupado');
   const escala = getComputedStyle(document.documentElement).getPropertyValue('--map-label-scale').trim();
   const marco = map.getContainer().getBoundingClientRect();
-  for (const { m } of marcas) m.el.classList.remove('agrupado');
   const validos = items.filter((x) => x.medir);
   for (const x of validos) {
     const f = `${escala}|${firma(x.el)}|${x.medir.className}|${x.medir.innerHTML}`;
