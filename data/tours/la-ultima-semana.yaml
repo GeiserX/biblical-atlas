@@ -3,13 +3,13 @@ id: la-ultima-semana
 title: La última semana de Jesús
 stops:
 - sel: event:llegada-a-betania-8-de-nisan
-  t: 33.22764
+  t: 33.2322
   passages:
   - Jn 11:55-12:1
   text: Al ponerse el sol empieza el 8 de nisán, un sábado. Jesús llega a Betania, a casa de sus amigos, seis días
     antes de la Pascua.
 - sel: event:maria-unge-a-jesus
-  t: 33.23051
+  t: 33.23507
   passages:
   - Jn 12:2-11
   - Mt 26:6-13
@@ -24,7 +24,7 @@ stops:
     answer: Simón el leproso
     explanation: Según Mt 26:6 y Mr 14:3, la cena fue en Betania, en la casa de Simón, llamado el leproso.
 - sel: event:entrada-triunfal-en-jerusalen
-  t: 33.23215
+  t: 33.23671
   passages:
   - Lu 19:29-44
   - Mt 21:1-11
@@ -32,19 +32,19 @@ stops:
     él llora al ver la ciudad.
   unknown: 'Dónde estaba exactamente Betfagué: la tradición dice et-Tur; otros, Abu Dis.'
 - sel: event:higuera-maldita-y-limpieza-del-templo
-  t: 33.23434
+  t: 33.2389
   passages:
   - Mr 11:12-19
   text: Duerme en Betania y vuelve temprano. Maldice una higuera sin fruto y echa del templo a los que compran
     y venden.
 - sel: event:senal-de-su-presencia
-  t: 33.23708
+  t: 33.24164
   passages:
   - Mt 21:23-25:46
   text: 'Último día de enseñanza en el templo: preguntas trampa, parábolas y la ofrenda de la viuda. Por la tarde,
     sentado en el monte de los Olivos, explica la señal de su presencia.'
 - sel: event:judas-acuerda-la-traicion
-  t: 33.23982
+  t: 33.24438
   passages:
   - Mt 26:14-16
   text: Jesús pasa el día con sus discípulos. Judas va a los sacerdotes principales y acuerda entregarlo.
@@ -57,13 +57,13 @@ stops:
     answer: 30 piezas de plata
     explanation: Mt 26:15. Según Éx 21:32, era el precio de un esclavo.
 - sel: event:preparativos-de-la-pascua
-  t: 33.24256
+  t: 33.24712
   passages:
   - Lu 22:7-13
   text: Pedro y Juan preparan la Pascua en una habitación de arriba de Jerusalén. Al caer la tarde llega Jesús
     con los demás.
 - sel: event:cena-del-senor
-  t: 33.2442
+  t: 33.24876
   passages:
   - Lu 22:14-20
   - Jn 13:21-30
@@ -76,26 +76,26 @@ stops:
     answer: 'No'
     explanation: Comparando Mt 26:20-29 con Jn 13:21-30 se ve que salió antes, según Perspicacia «Judas».
 - sel: event:arresto-en-getsemani
-  t: 33.24461
+  t: 33.24917
   passages:
   - Jn 18:1-12
   text: Cruza el Cedrón y ora en Getsemaní. Judas llega con gente armada, lo identifica con un beso y lo arrestan.
   unknown: 'El lugar exacto del jardín: los árboles se talaron en 70 e.c. y solo queda la tradición.'
 - sel: event:juicio-ante-el-sanedrin
-  t: 33.24488
+  t: 33.24944
   passages:
   - Mt 26:57-75
   text: De noche lo interroga Anás y lo juzga el Sanedrín en casa de Caifás. En el patio, Pedro niega tres veces
     conocerlo.
   unknown: 'Dónde estaba la casa de Caifás: B12-B la marca con interrogación.'
 - sel: event:ante-pilato-y-herodes
-  t: 33.24543
+  t: 33.24999
   passages:
   - Lu 23:1-25
   text: Al amanecer lo llevan a Pilato, que lo envía a Herodes Antipas y lo recibe de vuelta. La multitud pide
     a Barrabás.
 - sel: event:muerte-de-jesus
-  t: 33.24625
+  t: 33.25081
   passages:
   - Mr 15:22-41
   text: En el Gólgota, fuera de la ciudad, lo clavan en un madero. Tras tres horas de oscuridad, muere hacia las
@@ -110,37 +110,37 @@ stops:
     answer: Las 3 de la tarde
     explanation: La hora novena de Mr 15:34 equivale a cerca de las 3 de la tarde, según la nota de estudio.
 - sel: event:entierro-de-jesus
-  t: 33.24653
+  t: 33.25109
   passages:
   - Jn 19:38-42
   text: Antes de que empiece el sábado, José de Arimatea y Nicodemo ponen el cuerpo en una tumba nueva de un jardín
     cercano.
 - sel: event:guardia-en-la-tumba
-  t: 33.24803
+  t: 33.25259
   passages:
   - Mt 27:62-66
   text: 15 de nisán, sábado grande. Los sacerdotes consiguen de Pilato una guardia, y sellan la tumba.
 - sel: event:resurreccion-de-jesus
-  t: 33.25091
+  t: 33.25547
   passages:
   - Mt 28:1-10
   - Jn 20:1-18
   text: Al amanecer del 16 de nisán, las mujeres encuentran la tumba vacía. Jesús ha sido resucitado y ese día
     se aparece cinco veces.
 - sel: event:camino-de-emaus
-  t: 33.25187
+  t: 33.25643
   passages:
   - Lu 24:13-35
   text: Por la tarde camina con Cleopas y otro discípulo hacia Emaús, a unos 11 km. Lo reconocen al partir el pan.
   unknown: 'Dónde estaba Emaús: se han propuesto una docena de lugares.'
 - sel: event:ascension-de-jesus
-  t: 33.35626
+  t: 33.36082
   passages:
   - Hch 1:3-12
   - Lu 24:50-53
   text: Cuarenta días después, desde el monte de los Olivos, junto a Betania, Jesús sube al cielo ante los apóstoles.
 - sel: event:pentecostes-33
-  t: 33.38509
+  t: 33.38965
   passages:
   - Hch 2:1-4
   text: Diez días más tarde, el 6 de siván, los discípulos reunidos en Jerusalén reciben espíritu santo.
@@ -152,5 +152,10 @@ sources:
 - si-3
 reason: Las láminas B12-A y B12-B dan cada día del 8 al 16 de nisán; A7-G y A7-H, los lugares; el estudio 3, la ascensión
   y Pentecostés.
+history:
+- date: '2026-12-22'
+  change: Las dieciocho paradas caían entre uno y dos días antes de su suceso en el calendario del sitio. Cada una queda en su
+    día, a la misma hora que tenía.
+  source: tnm-b12-a
 checked_on: '2026-09-28'
 status: verified

@@ -11,8 +11,9 @@ const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches ||
 const busca = (id) => (BE.D.recorridos || []).find((r) => r.id === id);
 const CLAVE_PASO = 'biblical-atlas:recorrido:';
 // marcoLlegada: el encuadre guardado de la entrada a la que se acaba de llegar (Atrás, Adelante, una recarga), solo
-// hasta el siguiente fotograma, el que abre el recorrido (seguirSeleccion).
-const R = { id: null, paso: 0, pasoHash: null, marcoLlegada: null, respuestas: {}, play: 0, marcas: [], abierta: false };
+// hasta el siguiente fotograma, el que abre el recorrido (seguirSeleccion). conEscala: la dirección que se acaba de leer
+// trae su escala (v), y se respeta. escalaAntes: lo que abarcaba la línea antes de un recorrido día a día.
+const R = { id: null, paso: 0, pasoHash: null, marcoLlegada: null, respuestas: {}, play: 0, marcas: [], abierta: false, conEscala: false, escalaAntes: null };
 const pasoDe = (id) => (R.id === id ? R.paso : (R.pasoHash ?? guardado(id)));
 // El paso guardado es un entero desde 0; un valor que no es un número (una copia estropeada) cuenta como el primero.
 // Quien lo usa lo recorta al número de paradas.
@@ -23,6 +24,44 @@ function guardado(id) {
   } catch { return 0; }
 }
 function guardar() { try { localStorage.setItem(CLAVE_PASO + R.id, String(R.paso)); } catch { /* sin almacenamiento */ } }
+
+/** Cuándo pone la línea la selección de una parada, [desde, hasta), si es un suceso o una carta; null en lo demás, que
+    no tiene un momento propio. */
+function ventanaParada(p) {
+  const s = BE.parseSel(p.sel), o = BE.objetoSel?.(s);
+  if (!o) return null;
+  return s.tipo === 'evento' ? BE.ventanaEvento(o) : s.tipo === 'carta' ? BE.ventanaCarta(o) : null;
+}
+/** La fecha de una parada que es un suceso o una carta cae dentro de él: si no, la barra decía un día y la ficha otro, y
+    el mapa contaba lo de antes. La que cae fuera pasa al borde más cercano, un poco adentro. Se hace una vez, al llegar
+    los datos: la ficha, el mapa, la dirección y la hoja de impresión leen todos la misma. */
+function ajustarFechas(D = BE.D) {
+  for (const rc of D.recorridos || []) {
+    for (const p of rc.paradas || []) {
+      const w = ventanaParada(p);
+      if (!w || !(w[1] > w[0]) || (p.t >= w[0] && p.t < w[1])) continue;
+      const m = (w[1] - w[0]) * 0.1;
+      p.t = p.t < w[0] ? w[0] + m : w[1] - m;
+    }
+  }
+}
+/** ¿Cuenta el recorrido día a día? Todas sus paradas son sucesos de un día («La última semana de Jesús»). */
+const diaADia = (rc) => !!rc.paradas.length && rc.paradas.every((p) => {
+  const w = BE.parseSel(p.sel)?.tipo === 'evento' && ventanaParada(p);
+  return !!w && w[1] - w[0] < 1.5 * BE.DIA;
+});
+// La escala «Días» de la línea (linea.js) y el tramo desde el que la barra ya no dice el día.
+const ESCALA_DIAS = 0.12, SIN_DIA = 0.35;
+/** Un recorrido día a día se abre a escala de días; al pasar de él a otro que no lo es, vuelve la escala de antes. */
+function ponerEscala(rc) {
+  const s = E.vista[1] - E.vista[0], dias = diaADia(rc);
+  if (dias && s >= SIN_DIA) { R.escalaAntes = s; ancho(ESCALA_DIAS); }
+  else if (!dias && R.escalaAntes) { if (s < SIN_DIA) ancho(R.escalaAntes); R.escalaAntes = null; }
+}
+function ancho(s) {
+  E.vista = [E.vista[0], E.vista[0] + s];   // irA la centra en la parada
+  BE.sucio.linea = true;
+}
 
 /** Texto de la fecha de una parada: la de su selección si la tiene; si no, el año de la parada. */
 function fechaParada(p) {
@@ -177,8 +216,8 @@ function irA(i, { historia = true, encuadrar = true } = {}) {
 }
 /** Se llama en cada fotograma: entra o sale del recorrido según la selección. */
 function seguirSeleccion() {
-  const marco = R.marcoLlegada;
-  R.marcoLlegada = null;
+  const marco = R.marcoLlegada, conEscala = R.conEscala;
+  R.marcoLlegada = null; R.conEscala = false;
   const id = E.sel?.tipo === 'recorrido' ? E.sel.id : null;
   if (id === R.id) return;
   if (R.id) { parar(); BE.mapa.resaltar(null); }
@@ -189,10 +228,11 @@ function seguirSeleccion() {
     const rc = busca(id);
     R.paso = Math.min(rc.paradas.length - 1, R.pasoHash ?? guardado(id));
     R.pasoHash = null;
+    if (conEscala) R.escalaAntes = null; else ponerEscala(rc);
     // Al llegar a una entrada que guarda su encuadre, el mapa se queda como se dejó, no en el de la parada.
     irA(R.paso, { historia: false, encuadrar: !marco });
     if (marco) BE.mapa.ponerMarco(marco);
-  } else { vistaSobreMapa(); marcas(); }
+  } else { R.escalaAntes = null; vistaSobreMapa(); marcas(); }
 }
 function parar() { clearTimeout(R.play); R.play = 0; }
 function reproducir() {
@@ -266,17 +306,25 @@ window.addEventListener('keydown', (e) => {
 }, true);
 
 // Menú «Estudio» en la barra superior: entra en las vistas de estudio y cambia la forma de ver el sitio.
+function menuRecorridos() {
+  const rs = (BE.D?.recorridos || []).filter((r) => r.paradas?.length);
+  return rs.length ? `<div class="be-caps menu-titulo">${esc(BE.t('Recorridos guiados'))}</div>
+    ${rs.map((r) => `<button type="button" role="menuitem" data-menu="recorrido:${esc(r.id)}">${esc(r.titulo)}</button>`).join('')}
+    ` : '';
+}
 function pintarMenu() {
   const m = document.getElementById('estudio-menu');
   if (!m) return;
   const on = (c) => raiz.classList.contains(`be-${c}`);
+  // Con los recorridos, el menú no cabe entero en un teléfono bajo: se desplaza por dentro.
+  Object.assign(m.style, { maxHeight: 'calc(100dvh - var(--topbar-h) - 12px)', overflowY: 'auto' });
   m.innerHTML = `<div class="be-caps menu-titulo">Estudiar</div>
     <button type="button" role="menuitem" data-menu="portada">Portada</button>
     <button type="button" role="menuitem" data-menu="lectura">Modo lectura</button>
     <button type="button" role="menuitem" data-menu="grafo">Grafo de personas</button>
     <button type="button" role="menuitem" data-menu="conexion">¿Cómo se relacionan dos?</button>
     <button type="button" role="menuitem" data-menu="notas">Mis notas</button>
-    <div class="be-caps menu-titulo">Ver</div>
+    ${menuRecorridos()}<div class="be-caps menu-titulo">Ver</div>
     <button type="button" role="menuitemcheckbox" aria-checked="${on('letra-grande')}" data-menu="letra-grande">Letra grande</button>
     <button type="button" role="menuitemcheckbox" aria-checked="${on('presentando')}" data-menu="presentar">Presentación a pantalla completa</button>
     ${BE.idioma?.menuItem() ?? ''}`;
@@ -299,6 +347,7 @@ function accionMenu(a) {
     BE.lectura.abrir(id);
   } else if (a === 'grafo') BE.grafo.abrir(sel ? BE.selTexto(sel) : 'pablo');
   else if (a === 'conexion') BE.conexion.abrir(sel && ['persona', 'lugar', 'carta'].includes(sel.tipo) ? BE.selTexto(sel) : null, null);
+  else if (a.startsWith('recorrido:')) BE.seleccionar(BE.parseSel(a));
   else if (a === 'notas') BE.notes?.openList();
   else if (a === 'letra-grande') ponerClase(a, !raiz.classList.contains(`be-${a}`));
   else if (a === 'presentar') presentar(!raiz.classList.contains('be-presentando'));
@@ -372,7 +421,7 @@ function salir() {
   parar();
   BE.seleccionar(null, { mover: false, encuadrar: false });
 }
-BE.inicios.push(iniciar);
+BE.inicios.push(() => ajustarFechas(), iniciar);
 BE.pintores.push(seguirSeleccion);
 // La parada solo va en la dirección mientras el recorrido está elegido: al quitarlo (Atrás a la portada, otra
 // selección) no se queda colgada hasta el fotograma que lo cierra. Recién elegido, antes de que seguirSeleccion lo
@@ -389,9 +438,10 @@ BE.parametros.push({ nombre: 'paso', historia: true, escribir: pasoEscrito,
     const n = v ? Math.max(0, (+v || 1) - 1) : null;
     // Se lee al llegar a una entrada: si el recorrido se abre en el fotograma siguiente, su encuadre es el guardado.
     R.marcoLlegada = BE.historia?.marco() ?? null;
+    R.conEscala = /[#&]v=/.test(location.hash);
     if (R.id && n != null && n !== R.paso) irA(n, { historia: false }); else R.pasoHash = n;
   } });
 
-BE.recorridos = { ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar };
+BE.recorridos = { ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas };
 BE.reducido = reducido;
 })();

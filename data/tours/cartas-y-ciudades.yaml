@@ -32,14 +32,14 @@ stops:
   - Gál 2:1-10
   unknown: 'Si la escribió desde Corinto o desde Antioquía de Siria: Perspicacia admite las dos.'
 - sel: letter:1-corintios
-  t: 55.3
+  t: 55.1
   text: En 55, en Éfeso, Pablo recibe noticias de divisiones en Corinto y escribe su primera carta. Estéfanas y
     otros dos hermanos habían venido a verlo.
   passages:
   - 1Co 1:10-12
   - 1Co 16:8, 17
 - sel: letter:2-corintios
-  t: 55.7
+  t: 55.55
   text: Final del verano de 55, en Macedonia. Tito le trae buenas noticias de Corinto y Pablo escribe su segunda
     carta.
   passages:
@@ -114,7 +114,7 @@ stops:
   - Tit 1:5
   unknown: 'El orden de sus viajes en estos años: Hechos ya no los cuenta.'
 - sel: letter:2-timoteo
-  t: 65.0
+  t: 65.5
   text: Hacia 65, preso otra vez en Roma, escribe su última carta. Solo Lucas está con él y siente cerca su muerte.
   passages:
   - 2Ti 4:6-11
@@ -141,5 +141,9 @@ history:
   change: 'La parada de 1 Tesalonicenses ya no da por seguro que sea su primera carta: la nota de estudio de 1Te 2:13, la
     publicación más reciente, lo da como probable.'
   source: 1-tesalonicenses-2
+- date: '2026-12-22'
+  change: Las paradas de 1 y 2 Corintios y de 2 Timoteo caían fuera del tramo en que la línea de tiempo pone cada carta.
+    Quedan dentro.
+  source: tnm-tabla
 checked_on: '2026-10-12'
 status: verified
