@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""Pruebas de scripts/video_lists.py. Uso: python3 scripts/test_video_lists.py
+
+Escriben unas listas pequeñas en una carpeta temporal y las estropean de una en una; la última lee las de verdad."""
+import copy
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import yaml
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import video_lists  # noqa: E402
+
+VIDEO = {"docid": "pub-x_1_VIDEO", "title": "Un vídeo", "published": "2020-01-31",
+         "url": "https://www.jw.org/finder?wtlocale=S&lank=pub-x_1_VIDEO"}
+PLACE = {"place": "filipos", "generated_on": "2026-09-28", "videos": [{**VIDEO, "hits": 3, "terms": {"Filipos": 2, "filipenses": 1}}]}
+PERSON = {"person": "pablo", "generated_on": "2026-09-28", "videos": [{**VIDEO, "hits": 2, "terms": {"Pablo": 2}}]}
+BOOK = {"book": "judas", "generated_on": "2026-09-28", "series": [VIDEO],
+        "chapters": {1: [{**VIDEO, "matched_by": ["title", "subtitles"], "citations": 1}]}}
+SITE_VIDEO = {"docid": VIDEO["docid"], "titulo": VIDEO["title"], "url": VIDEO["url"], "publicado": VIDEO["published"]}
+SITE = {
+    "videos.json": {"roma": [], "filipos": [{**SITE_VIDEO, "menciones": 3, "terminos": {"Filipos": 2, "filipenses": 1}}]},
+    "videos-personas.json": {"pablo": [{**SITE_VIDEO, "menciones": 2, "terminos": {"Pablo": 2}}]},
+    "videos-pasajes.json": {"judas": {"serie": [SITE_VIDEO],
+                                      "capitulos": {"1": [{**SITE_VIDEO, "por": ["titulo", "subtitulos"], "citas": 1}]}},
+                            "rut": {"serie": [], "capitulos": {}}},
+}
+
+
+class Lists(unittest.TestCase):
+    def errors(self, change=None):
+        """The errors after `change(place, person, book, site)` edits the good lists."""
+        place, person, book, site = copy.deepcopy((PLACE, PERSON, BOOK, SITE))
+        if change:
+            change(place, person, book, site)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {"data/books.yaml": {"books": [{"slug": "judas", "chapters": 1}, {"slug": "rut", "chapters": 4}]},
+                     "data/places/filipos.yaml": {}, "data/people/pablo.yaml": {}, "data/videos/filipos.yaml": place,
+                     "data/videos-people/pablo.yaml": person, "data/videos-passages/judas.yaml": book}
+            for rel, d in files.items():
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text(yaml.safe_dump(d, allow_unicode=True, sort_keys=False), encoding="utf-8")
+            (root / "site").mkdir()
+            for name, d in site.items():
+                (root / "site" / name).write_text(json.dumps(d), encoding="utf-8")
+            return video_lists.check(root)
+
+    def test_good_lists(self):
+        self.assertEqual(self.errors(), [])
+
+    def test_only_pages_of_jw_org(self):
+        for url in ["https://example.org/v", "http://www.jw.org/es/", "https://www.jw.org.example.org/", "https://jw.org@x.org/",
+                    "https://www.jw.org/", "javascript:alert(1)", "https://www.jw.org/es/\"onclick=x", None]:
+            def change(place, person, book, site):
+                book["chapters"][1][0]["url"] = site["videos-pasajes.json"]["judas"]["capitulos"]["1"][0]["url"] = url
+            with self.subTest(url=url):
+                e = self.errors(change)
+                self.assertEqual(len(e), 1, e)
+                self.assertIn("no es una página de https://www.jw.org/", e[0])
+
+    def test_each_defect_is_an_error(self):
+        def put(target, key, value):
+            target[key] = value
+        cases = {
+            "nada más": lambda p, h, b, s: put(p["videos"][0], "text", "lo que se dice en el vídeo"),
+            "pasa de 40 palabras": lambda p, h, b, s: put(p["videos"][0], "title", "palabra " * 41),
+            "published no es": lambda p, h, b, s: put(p["videos"][0], "published", "enero"),
+            "suma de terms": lambda p, h, b, s: put(p["videos"][0], "hits", 9),
+            "generated_on": lambda p, h, b, s: put(h, "generated_on", "ayer"),
+            "tiene que ser filipos": lambda p, h, b, s: put(p, "place", "roma"),
+            "sale dos veces": lambda p, h, b, s: put(h, "videos", h["videos"] * 2),
+            "máximo 12": lambda p, h, b, s: put(h, "videos", [{**h["videos"][0], "docid": str(i)} for i in range(13)]),
+            "matched_by": lambda p, h, b, s: put(b["chapters"][1][0], "matched_by", ["oído"]),
+            "el capítulo 2 no existe": lambda p, h, b, s: put(b["chapters"], 2, b["chapters"][1]),
+            "'roma' no dice lo mismo": lambda p, h, b, s: put(s["videos.json"], "roma", s["videos.json"]["filipos"]),
+            "'judas' no dice lo mismo": lambda p, h, b, s: s["videos-pasajes.json"].pop("judas"),
+        }
+        for text, change in cases.items():
+            with self.subTest(text):
+                self.assertTrue(any(text in e for e in self.errors(change)), self.errors(change))
+
+    def test_the_lists_of_the_repository(self):
+        self.assertEqual(video_lists.check(), [])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)
