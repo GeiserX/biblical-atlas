@@ -44,7 +44,7 @@
 - Un lugar de sitio desconocido no se dibuja. Al abrirlo, o al abrir un viaje, un capítulo o un suceso que pasa por él, sale un «?» pequeño donde lo propone la fuente, nunca un punto seguro.
 - Cuatro recorridos guiados, modo lectura, modo presentación y una página con el calendario de la Biblia y sus meses.
 - Cada hecho lleva su fuente enlazada, su razón y su fecha de consulta.
-- Sitio estático con MapLibre GL, sin servidor ni paso de compilación: abre incluso desde `file://`.
+- Sitio estático con MapLibre GL, sin servidor: su código abre sin compilar, incluso desde `file://`.
 - Los mismos datos salen en SQLite (`dist/biblical-atlas.sqlite`) para consultarlos fuera del sitio.
 
 ## Inicio rápido
