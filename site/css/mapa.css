@@ -35,6 +35,8 @@
 .marca-lugar.es-actual { --punto: 14px; --borde: 5px; }
 .marca-lugar.es-actual .etiqueta { font-size: 20px; left: 22px; color: var(--ink); }
 .marca-lugar.resaltado .punto { box-shadow: 0 0 0 2px var(--halo), 0 0 0 4px var(--gold); }
+/* Un lugar de la persona elegida que no es de los principales: el mismo aro, más fino y claro. */
+.marca-lugar.resaltado-suave .punto { box-shadow: 0 0 0 1.5px var(--halo), 0 0 0 2.5px color-mix(in srgb, var(--gold) 60%, transparent); }
 .marca-lugar.atenuado { opacity: .38; }
 .marca-lugar.atenuado .punto { border-color: var(--ink-4); background: var(--surface); box-shadow: none; }
 /* Junto al borde derecho o a una tarjeta, el nombre va a la izquierda del punto, a la misma distancia (pintarEtiquetas). */
