@@ -2421,6 +2421,7 @@ function iniciar() {
   if (window.maplibregl) { crearPanelesMapa(); crearMapa(); }
   if (!map) {
     $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa">${BE.t('map.engineMissing', 'No se pudo cargar el mapa. La línea de tiempo y las fichas funcionan sin él.')}</p>`);
+    $('#leyenda-boton').disabled = true;   // sin mapa no hay nada que explicar: abría una caja vacía
   } else {
     // Con el encuadre de la entrada ya puesto (una recarga), Pablo no lo cambia.
     map.once('load', () => { crearMarcas(); encuadrarAlCargar(); sucio.mapa = sucio.etiquetas = true; programar(); pintarSituacion(); requestAnimationFrame(() => requestAnimationFrame(() => { if (!marcoDeInicio) mostrarPablo(); })); });
