@@ -97,6 +97,8 @@
     --fs-axis: 12.5px;
     --map-label-scale: 1.15;
   }
+  /* En el lienzo del grafo, no: con los rótulos mayores no cabían los lugares del suceso y se plegaban. */
+  :root:not(.be-letra-grande) .grafo-lienzo { --fs-2xs: 10.5px; --fs-xs: 11.5px; --fs-sm: 12.5px; --fs-md: 14px; --fs-lg: 16px; --fs-xl: 19px; }
   /* La raya de 10 px entre el mapa y la línea no es una diana para el dedo: la sustituye el asa de la barra (base.js). */
   #sep-linea { display: none; }
   .linea-alto { display: inline-flex; flex: none; width: 44px; height: 44px; touch-action: none; cursor: row-resize; }
