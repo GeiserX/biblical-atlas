@@ -22,14 +22,14 @@ stops:
     - Simón el leproso
     - Zaqueo
     answer: Simón el leproso
-    explanation: Según Mt 26:6 y Mr 14:3, la cena fue en Betania, en la casa de Simón, llamado el leproso.
+    explanation: Lo dicen Mt 26:6 y Mr 14:3. A Simón lo conocían por ese apodo; vivía en Betania.
 - sel: event:entrada-triunfal-en-jerusalen
   t: 33.23671
   passages:
   - Lu 19:29-44
   - Mt 21:1-11
-  text: De día, desde Betfagué, baja el monte de los Olivos montado en un burro. La gente lo aclama como rey y
-    él llora al ver la ciudad.
+  text: De día sale de Betfagué sobre un burro y desciende hacia Jerusalén por el monte de los Olivos. La gente lo aclama
+    como rey y él llora al ver la ciudad.
   unknown: 'Dónde estaba exactamente Betfagué: la tradición dice et-Tur; otros, Abu Dis.'
 - sel: event:higuera-maldita-y-limpieza-del-templo
   t: 33.2389
@@ -108,7 +108,7 @@ stops:
     - El mediodía
     - Las 3 de la tarde
     answer: Las 3 de la tarde
-    explanation: La hora novena de Mr 15:34 equivale a cerca de las 3 de la tarde, según la nota de estudio.
+    explanation: 'Mr 15:34 habla de la hora novena. La nota de estudio la pasa a nuestro reloj: alrededor de las 3 de la tarde.'
 - sel: event:entierro-de-jesus
   t: 33.25109
   passages:
