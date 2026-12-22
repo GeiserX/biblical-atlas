@@ -37,6 +37,13 @@ Un lugar, una persona, un suceso, una carta, un viaje, un periodo, un hallazgo o
 
 Pulsa `/` o toca la caja de arriba. Entiende un nombre («Filipos», «Loida»), un capítulo («Hch 16», «Gé 12») y un año («607 a.e.c.»). El mapa y la línea de tiempo van a ese momento y la cronología de la entidad queda resaltada. Escape borra la búsqueda y la selección.
 
+También entiende:
+
+- **Varios capítulos.** «Eze 7, 8», «Eze 7 y 8» o «Mat 26-28» los abren juntos en el modo lectura.
+- **Un versículo.** «Hch 16:12» o «Hch 16.12» abre el capítulo en el pasaje que lo cuenta.
+- **Un enlace de jw.org.** Pega la dirección de un capítulo o de un versículo de jw.org o de wol.jw.org y se abre aquí.
+- **«Recorridos».** Salen todos los recorridos guiados.
+
 ## Grafo de personas y conexión entre dos
 
 En «Estudio», en la barra de arriba. El grafo enseña quién viaja con quién, quién es pariente de quién y quién escribe a quién, siempre en la fecha del cursor. Cada arista lleva su verbo y el pasaje que la sostiene: una relación sin pasaje no se dibuja. Lo seleccionado pasa al centro; en el móvil el grafo sale en lista, o en círculo si lo pides.
@@ -102,7 +109,7 @@ El libro va con su abreviatura de la Traducción del Nuevo Mundo o con su nombre
 
 El atlas busca lo que cita ese pasaje: primero los sucesos y después las paradas de los viajes, las cartas y los viajes. En cada grupo van delante los que tienen ese pasaje como principal, el primero de sus pasajes, y después los que solo lo citan más abajo, cada parte por fecha y, con la misma fecha, por el orden del relato. Así `#p=Hch13:1-14:28` abre «El espíritu aparta a Bernabé y Saulo en Antioquía», el principio del primer viaje, y no «Nace Isaac», que cita el discurso de Hechos 13. Se abre el primero: la línea de tiempo va a su fecha, el mapa encuadra su lugar y se abre su ficha. Si lo citan varios, la ficha los lista para pasar de uno a otro.
 
-Si nada lo cita, se abre la ficha del capítulo, con sus lugares, y dentro una línea dice que nada del atlas cita todavía ese pasaje. Dos tramos separados (`#p=Hch16:1,5`), un libro que no existe o un versículo que su libro no tiene no abren nada: un aviso dice por qué.
+Si nada lo cita, se abre la ficha del capítulo, con sus lugares, y dentro una línea dice que nada del atlas cita ese pasaje. Dos tramos separados (`#p=Hch16:1,5`), un libro que no existe o un versículo que su libro no tiene no abren nada: un aviso dice por qué.
 
 En la ficha de un suceso, una parada, una carta, un viaje o un capítulo, «Enlace al pasaje» copia esa dirección.
 
