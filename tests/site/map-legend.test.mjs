@@ -217,7 +217,7 @@ test('«Mientras tanto» offers no event of over five years, and goes when the s
     const { BE, setT } = window.__be, paint = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     setT(t); await paint();
     const before = document.querySelector('#mientras').hidden;
-    BE.E.sinFecha = true; setT(t + 0.001); await paint();
+    setT(t + 0.001); BE.E.sinFecha = true; await paint();   // moving the date gives the selection a date again
     const after = [document.querySelector('#mientras').hidden, document.querySelector('#tira-suceso').hidden];
     BE.E.sinFecha = false;
     return { before, after };
