@@ -17,8 +17,33 @@ function marcarLeido(lib, cap, si = true) {
   try { localStorage.setItem(CLAVE_LEIDOS, JSON.stringify([...s])); } catch { /* sin almacenamiento: no se guarda */ }
 }
 
-const L = { id: null, pas: -1, sigue: true, play: 0, marcas: [] };
+// id: el capítulo abierto, o el primero de los que se leen seguidos; fin: el número del último (el mismo si es uno).
+const L = { id: null, fin: 0, pas: -1, sigue: true, play: 0, marcas: [] };
 const abierta = () => !!L.id;
+/** Los capítulos que se leen: «eze-7» → { libro, cap: 7, fin: 7 }; «eze-7-8» (leer= de la dirección) → fin: 8. null si no
+    existen. */
+function tramoDeId(v) {
+  const m = String(v || '').match(/^(.+-\d+)-(\d+)$/), p = m && BE.pasajeDeId(m[1]);
+  if (p) return +m[2] > p.cap && +m[2] <= (p.libro.capitulos || 0) ? { ...p, fin: +m[2] } : null;
+  const uno = v ? BE.pasajeDeId(v) : null;
+  return uno && { ...uno, fin: uno.cap };
+}
+const idTramo = () => (L.id && L.fin > BE.pasajeDeId(L.id).cap ? `${L.id}-${L.fin}` : L.id);
+/** «Ezequiel 7», «Ezequiel 7-8», o null sin tramo. */
+const nombreTramo = (x) => (x ? `${x.libro.nombre} ${x.cap}${x.fin > x.cap ? `-${x.fin}` : ''}` : null);
+const capitulosDe = ({ cap, fin }) => Array.from({ length: fin - cap + 1 }, (_, i) => cap + i);
+/** Los pasajes de varios capítulos seguidos, en su orden. Un suceso que cuentan dos sale una vez, con sus dos citas. */
+function pasajesTramo(x) {
+  const por = new Map();
+  for (const c of capitulosDe(x)) {
+    for (const p of pasajes(x.libro, c)) {
+      const y = por.get(p.sel);
+      if (!y) por.set(p.sel, { ...p });
+      else y.ref = [...new Set([...y.ref.split('; '), ...p.ref.split('; ')])].join('; ');
+    }
+  }
+  return [...por.values()];
+}
 // Solo reduce los paneles de contexto; no filtra los datos geográficos del mapa.
 let foco = false;
 function aplicarFoco() {
@@ -98,16 +123,16 @@ function pintar() {
   aplicarFoco();
   const v = $('#vista-lectura');
   if (!abierta()) { if (!v.hidden) { v.hidden = true; v.innerHTML = ''; } marcasMapa([]); return; }
-  const p = BE.pasajeDeId(L.id);
+  const p = tramoDeId(idTramo());
   if (!p) { cerrar(); return; }
-  const { libro: lib, cap } = p;
-  const ps = pasajes(lib, cap);
+  const { libro: lib, cap, fin } = p, caps = capitulosDe(p), nombre = nombreTramo(p);
+  const ps = pasajesTramo(p);
   if (L.pas >= ps.length) L.pas = ps.length - 1;
   const lds = leidos();
   const conDatos = BE.capitulosConDatos(lib);
-  const leido = lds.has(`${lib.num}-${cap}`);
+  const leido = caps.every((c) => lds.has(`${lib.num}-${c}`));
   const actual = ps[L.pas];
-  const sigCap = cap < (lib.capitulos || cap) ? cap + 1 : null;
+  const sigCap = fin < (lib.capitulos || fin) ? fin + 1 : null;
   const sigLugares = sigCap ? [...new Set(pasajes(lib, sigCap).flatMap((x) => x.lugares))].map((x) => BE.L[x].nombre) : [];
   const anclada = ps.find((x) => !x.narrativa);
   // El título con el foco (lo pone la búsqueda) lo conserva al repintar, cuando llegan los vídeos.
@@ -116,17 +141,17 @@ function pintar() {
   v.innerHTML = `<header class="vista-cab lectura-cab">
       <div><div class="be-card__eyebrow">Modo lectura</div>
       <label class="lectura-libro"><span class="sr-only">Libro</span><select data-lectura-libro>${(BE.LIBROS || []).filter((l) => l.slug).map((l) => `<option value="${esc(l.slug)}"${l.num === lib.num ? ' selected' : ''}>${esc(l.nombre)}</option>`).join('')}</select></label>
-      <h2 class="lectura-titulo" tabindex="-1">${esc(lib.nombre)} ${cap}</h2></div>
+      <h2 class="lectura-titulo" tabindex="-1">${esc(nombre)}</h2></div>
       ${BE.historia?.pareja() || ''}<button type="button" class="be-btn be-btn--sm be-btn--ghost vista-cerrar" data-lectura-cerrar aria-label="Cerrar el modo lectura">Cerrar <span aria-hidden="true">×</span></button>
     </header>
     <div class="lectura-cuerpo">
-    <nav class="capitulos capitulos--lectura" aria-label="Capítulos de ${esc(lib.nombre)}">${Array.from({ length: lib.capitulos || cap }, (_, i) => i + 1).map((c) => `<button type="button" class="cap${conDatos[c] ? ' cap--datos' : ''}${lds.has(`${lib.num}-${c}`) ? ' cap--leido' : ''}${c === cap ? ' cap--actual' : ''}" data-lectura-cap="${c}"${c === cap ? ' aria-current="page"' : ''} aria-label="Capítulo ${c}${lds.has(`${lib.num}-${c}`) ? ', leído' : ''}">${c}</button>`).join('')}</nav>
-    <a class="be-btn be-btn--primary lectura-wol" href="${BE.urlCapitulo(lib, cap)}" ${EXTERNO} data-lectura-wol>Leer ${esc(lib.nombre)} ${cap} en jw.org <span aria-hidden="true">↗</span></a>
+    <nav class="capitulos capitulos--lectura" aria-label="Capítulos de ${esc(lib.nombre)}">${Array.from({ length: lib.capitulos || cap }, (_, i) => i + 1).map((c) => `<button type="button" class="cap${conDatos[c] ? ' cap--datos' : ''}${lds.has(`${lib.num}-${c}`) ? ' cap--leido' : ''}${c >= cap && c <= fin ? ' cap--actual' : ''}" data-lectura-cap="${c}"${c >= cap && c <= fin ? ' aria-current="page"' : ''} aria-label="Capítulo ${c}${lds.has(`${lib.num}-${c}`) ? ', leído' : ''}">${c}</button>`).join('')}</nav>
+    ${caps.map((c) => `<a class="be-btn be-btn--primary lectura-wol" href="${BE.urlCapitulo(lib, c)}" ${EXTERNO} data-lectura-wol="${c}">Leer ${esc(lib.nombre)} ${c} en jw.org <span aria-hidden="true">↗</span></a>`).join('\n    ')}
     <p class="be-muted lectura-nota">El texto y las notas de estudio se leen en jw.org. Aquí van el mapa, la fecha y el orden.</p>
     <div class="lectura-controles">
       <label class="interruptor"><input type="checkbox" data-lectura-sigue ${L.sigue ? 'checked' : ''}> El mapa sigue la lectura</label>
       <label class="interruptor"><input type="checkbox" data-lectura-leido ${leido ? 'checked' : ''}> Leído</label>
-      ${BE.notes?.pencilForChapter(lib, cap) || ''}
+      ${caps.map((c) => BE.notes?.pencilForChapter(lib, c) || '').join('')}
     </div>
     <div class="lectura-foco"><label class="interruptor"><input type="checkbox" data-lectura-foco ${foco ? 'checked' : ''}> Solo lectura y mapa</label></div>
     ${foco ? '<p class="be-muted lectura-nota">Los paneles de contexto están ocultos. El mapa conserva los demás lugares y rutas.</p>' : ''}
@@ -140,9 +165,9 @@ function pintar() {
         ${x.lugares.length ? `<div class="fila-chips"><span class="be-muted">Lugares</span>${x.lugares.map((l) => `<button type="button" class="be-chip" data-sel="lugar:${esc(l)}">${esc(BE.L[l].nombre)}</button>`).join('')}</div>` : '<p class="be-muted">Lugar no indicado: el mapa se queda en el último lugar cierto.</p>'}
         ${x.personas.length ? `<div class="fila-chips"><span class="be-muted">Personas</span>${x.personas.map((pp) => `<button type="button" class="be-chip" data-sel="persona:${esc(pp)}">${esc(BE.PERS[pp].nombre)}</button>`).join('')}</div>` : ''}
         <div class="fila-chips">${BE.chipsCitas(x.ref)}</div></div>` : ''}</li>`).join('')}</ol>`
-    : `<div class="be-card"><div class="be-card__pad"><p><b>Este capítulo no tiene lugares en el mapa todavía.</b></p>${BE.hechosLibroHtml(lib)}</div></div>`}
+    : `<div class="be-card"><div class="be-card__pad"><p class="lectura-sin-fecha"><b>${esc(BE.t(fin > cap ? 'Estos capítulos no cuentan ningún suceso con lugar o fecha.' : BE.SIN_SUCESOS))}</b></p><h3 class="be-card__eyebrow">${esc(BE.t('Sobre el libro de {libro}', { libro: lib.nombre }))}</h3>${BE.hechosLibroHtml(lib)}</div></div>`}
     ${sigCap ? `<button type="button" class="siguiente-cap" data-lectura-cap="${sigCap}" data-lectura-terminar><span class="be-caps">Siguiente capítulo</span><span class="siguiente-cap__tit">${esc(lib.nombre)} ${sigCap}</span>${sigLugares.length ? `<span class="siguiente-cap__lug">${esc(sigLugares.slice(0, 6).join(' · '))}</span>` : ''}</button>` : ''}
-    <div class="lectura-extra">${BE.videosPasajeHtml(lib, cap)}</div>
+    <div class="lectura-extra">${caps.map((c) => { const h = BE.videosPasajeHtml(lib, c); return h && fin > cap ? `<h3 class="be-caps">${esc(lib.nombre)} ${c}</h3>${h}` : h; }).join('')}</div>
     </div>`;
   marcasMapa(ps);
   L.ps = ps;
@@ -164,50 +189,85 @@ function abrirPasaje(i, { encuadrar } = {}) {
   $('#vista-lectura').querySelector('.pasaje-item--abierto')?.scrollIntoView({ block: 'nearest' });
   BE.guardarHash();
 }
+/** `id`: un capítulo («eze-7») o varios seguidos («eze-7-8»). */
 function abrir(id, { pas = -1, desdeHash = false, sel = null } = {}) {
-  if (!BE.pasajeDeId(id)) return;
+  const p = tramoDeId(id);
+  if (!p) return;
   BE.estudio.abrirSolo('lectura');
-  const p = BE.pasajeDeId(id);
   L.id = BE.idPasaje(p.libro, p.cap);
+  L.fin = p.fin;
   L.pas = pas;
   parar();
   BE.cargarVideosPasajes?.();
   pintar();
   BE.estudio.relleno?.();
   if (!desdeHash) {
-    if (L.pas < 0) BE.seleccionar(sel || { tipo: 'pasaje', id: L.id }, { mover: true, encuadrar: L.sigue });
+    if (L.pas < 0) BE.seleccionar(sel || selTramo(p), { mover: true, encuadrar: L.sigue });
     BE.guardarHash();
   } else {
     // Desde un enlace sin fecha ni selección: el cursor y el mapa van al capítulo, como al abrirlo a mano.
     BE.estudio.trasEnlace?.(() => {
       if (!abierta() || BE.E.sel) return;
       if (L.pas >= 0 && L.ps?.[L.pas]) abrirPasaje(L.pas);
-      else BE.seleccionar({ tipo: 'pasaje', id: L.id }, { mover: true, encuadrar: L.sigue });
+      else BE.seleccionar(selTramo(p), { mover: true, encuadrar: L.sigue });
     });
   }
+}
+/** El capítulo que queda elegido al abrir un tramo: el primero que cuenta algo con fecha o, si ninguno, el primero. */
+function selTramo(x) {
+  const sels = capitulosDe(x).map((c) => ({ tipo: 'pasaje', id: BE.idPasaje(x.libro, c) }));
+  return sels.find((s) => BE.momentoDe(s) != null) || sels[0];
+}
+/** Abre varios capítulos seguidos como una sola lectura: un índice, una casilla «Leído» y un enlace a jw.org por capítulo.
+    `libro` es un libro de BE.LIBROS o cualquiera de sus formas escritas («eze», «Ezequiel»); la dirección queda en
+    leer=eze-7-8. Devuelve si la abrió: false si el libro no tiene esos capítulos. */
+function abrirTramo(libro, c1, c2 = c1) {
+  const lib = typeof libro === 'string' ? BE.libro(libro) || BE.libroPorSlug(libro) : libro;
+  if (!lib || !(c2 >= c1)) return false;
+  const id = `${BE.idPasaje(lib, c1)}${c2 > c1 ? `-${c2}` : ''}`;
+  if (!tramoDeId(id)) return false;
+  abrir(id);
+  return true;
 }
 /** Capítulo en que abre un libro elegido entero: el que se está leyendo de ese libro, o el de la última lectura que
     recuerda «Seguir donde lo dejaste» (biblical-atlas:ultima) si era de ese libro; si no, el 1. */
 function capituloDeLibro(lib) {
-  const de = (id) => { const p = id && BE.pasajeDeId(id); return p && p.libro.num === lib.num ? p.cap : null; };
+  const de = (id) => { const p = tramoDeId(id); return p && p.libro.num === lib.num ? p.cap : null; };
   let ultima = null;
   try { ultima = new URLSearchParams(String(JSON.parse(localStorage.getItem('biblical-atlas:ultima') || 'null')?.hash || '').replace(/^#/, '')).get('leer'); } catch { /* sin almacenamiento */ }
   return de(L.id) || de(ultima) || 1;
 }
 /** Un libro o un capítulo elegidos en la búsqueda abren el modo lectura, con el mapa al lado. Un libro queda elegido
-    él mismo, con su ficha y su fecha (Romanos, c. 56 e.c.), y la lectura abre en su capítulo. Devuelve si la abrió. */
-function leerSel(sel) {
+    él mismo, con su ficha y su fecha (Romanos, c. 56 e.c.), y la lectura abre en su capítulo. Con `tramo` (el que da la
+    búsqueda, de passage-link.js) abre todos sus capítulos y, si nombra versículos, el pasaje que los cuenta. Devuelve si
+    la abrió. */
+function leerSel(sel, tramo = null) {
+  if (tramo) {
+    if (!abrirTramo(tramo.book, tramo.c1, tramo.c2)) return false;
+    const i = tramo.verses ? pasajeDeVersos(tramo) : -1;
+    if (i >= 0) abrirPasaje(i);
+    return true;
+  }
   const lib = sel?.tipo === 'libro' && BE.libroPorSlug(sel.id);
   const id = lib ? BE.idPasaje(lib, capituloDeLibro(lib)) : sel?.tipo === 'pasaje' ? sel.id : null;
   if (!id || !BE.pasajeDeId(id)) return false;
   abrir(id, { sel: lib ? sel : null });
   return true;
 }
+/** El primer pasaje del índice que cuenta los versículos de un tramo, o -1. Un versículo que abre un capítulo de una sola
+    pieza (Filemón 1) es el capítulo entero. */
+function pasajeDeVersos(r) {
+  if (r.book.capitulos === 1 && r.v1 === 1 && r.v2 === 1) return -1;
+  const { parseRefs, overlaps } = BE.pasajeEnlace;
+  return (L.ps || []).findIndex((x) => parseRefs(x.ref).some((s) => overlaps(s, r)));
+}
 function cerrar(silencioso) {
   if (!abierta()) return;
-  L.id = null; L.pas = -1; parar();
+  L.id = null; L.fin = 0; L.pas = -1; parar();
   pintar();
   BE.estudio.relleno?.();
+  // Con la lectura abierta la ficha del capítulo es más corta (tipos/pasaje.js): al cerrarla vuelve entera.
+  if (E.sel?.tipo === 'pasaje') { BE.pintarPanel(true); BE.programar(); }
   if (!silencioso) BE.guardarHash();
 }
 function parar() { clearTimeout(L.play); L.play = 0; }
@@ -231,6 +291,8 @@ function mover(d) {
   return true;
 }
 
+function marcarTramo(si) { const x = tramoDeId(idTramo()); for (const c of capitulosDe(x)) marcarLeido(x.libro, c, si); }
+
 function iniciar() {
   const v = $('#vista-lectura');
   v.addEventListener('click', (e) => {
@@ -238,7 +300,7 @@ function iniciar() {
     if (t.closest('[data-lectura-cerrar]')) { cerrar(); return; }
     const cap = t.closest('[data-lectura-cap]');
     if (cap) {
-      if (cap.hasAttribute('data-lectura-terminar')) { const p = BE.pasajeDeId(L.id); marcarLeido(p.libro, p.cap); }
+      if (cap.hasAttribute('data-lectura-terminar')) marcarTramo(true);
       const p = BE.pasajeDeId(L.id);
       abrir(BE.idPasaje(p.libro, +cap.dataset.lecturaCap));
       return;
@@ -248,13 +310,14 @@ function iniciar() {
     const d = t.closest('[data-lectura-paso]');
     if (d) { parar(); mover(+d.dataset.lecturaPaso); return; }
     if (t.closest('[data-lectura-play]')) { reproducir(); return; }
-    if (t.closest('[data-lectura-wol]')) { const p = BE.pasajeDeId(L.id); marcarLeido(p.libro, p.cap); setTimeout(pintar, 50); }
+    const wol = t.closest('[data-lectura-wol]');
+    if (wol) { marcarLeido(BE.pasajeDeId(L.id).libro, +wol.dataset.lecturaWol); setTimeout(pintar, 50); }
   });
   v.addEventListener('change', (e) => {
     const t = e.target;
     if (t.matches('[data-lectura-foco]')) { foco = t.checked; pintar(); BE.guardarHash(); BE.escribirHash(); return; }
     if (t.matches('[data-lectura-sigue]')) { L.sigue = t.checked; return; }
-    if (t.matches('[data-lectura-leido]')) { const p = BE.pasajeDeId(L.id); marcarLeido(p.libro, p.cap, t.checked); pintar(); if (BE.E.sel?.tipo === 'libro') BE.pintarPanel(true); return; }
+    if (t.matches('[data-lectura-leido]')) { marcarTramo(t.checked); pintar(); if (BE.E.sel?.tipo === 'libro') BE.pintarPanel(true); return; }
     if (t.matches('[data-lectura-libro]')) { const l = BE.libroPorSlug(t.value); if (l) abrir(BE.idPasaje(l, 1)); }
   });
   // «Modo lectura» desde cualquier ficha (pasaje, libro) o desde un número de capítulo.
@@ -274,14 +337,17 @@ BE.estudio = BE.estudio || { vistas: {} };
 BE.estudio.vistas.lectura = { abierta, cerrar };
 
 BE.parametros.push(
-  { nombre: 'leer', historia: true, escribir: () => L.id,
-    leer(v) { if (v && BE.pasajeDeId(v)) { if (v !== L.id) abrir(v, { desdeHash: true }); } else if (abierta()) cerrar(true); } },
+  { nombre: 'leer', historia: true, escribir: idTramo,
+    leer(v) { if (tramoDeId(v)) { if (v !== idTramo()) abrir(v, { desdeHash: true }); } else if (abierta()) cerrar(true); } },
   { nombre: 'foco', escribir: () => (abierta() && foco ? '1' : null),
     leer(v) { foco = v === '1'; if (abierta()) pintar(); else aplicarFoco(); } },
   { nombre: 'pas', escribir: () => (abierta() && L.pas >= 0 ? String(L.pas + 1) : null),
     leer(v) { if (abierta()) { const n = (+v || 0) - 1; if (n !== L.pas) { L.pas = n; pintar(); } } } },
 );
 
-BE.lectura = { abrir, cerrar, mover, pasajes, leerSel, repintar: () => { if (abierta()) pintar(); }, get abierta() { return abierta(); } };
+BE.lectura = { abrir, abrirTramo, tramoDeId, nombreTramo, cerrar, mover, pasajes, leerSel,
+  /** ¿Se está leyendo este capítulo? */
+  abarca: (lib, cap) => { const x = tramoDeId(idTramo()); return !!x && x.libro.num === lib.num && cap >= x.cap && cap <= x.fin; },
+  repintar: () => { if (abierta()) pintar(); }, get abierta() { return abierta(); } };
 Object.assign(BE, { leidos, marcarLeido });
 })();
