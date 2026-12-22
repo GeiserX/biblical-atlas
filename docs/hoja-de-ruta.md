@@ -30,7 +30,7 @@ Las cifras cambian con cada compilación, así que no se copian aquí. La portad
 - **Los cuatro evangelios en armonía.** Cada fila de la tabla A7 de la TNM de estudio, de A7-A a A7-H, tiene al menos un suceso con los pasajes de los cuatro evangelios: 128 en total. La última semana va día a día de nisán, y tiene su recorrido de 18 paradas hasta Pentecostés.
 - **Judá bajo los medos y los persas.** De Daniel llevado a Babilonia en 617 a.e.c. a Nehemías en 443: 24 personas, sus reinados y el recorrido «De Babilonia a Jerusalén» en ocho paradas. Con el cursor en 520 a.e.c., Jerusalén da Zorobabel, Josué, Ageo y Zacarías.
 - **Babilonia a lo largo de los siglos.** De Nemrod a las ruinas, con Alejandro, los seléucidas, los partos y la colonia judía. La ficha tiene una tira con toda la historia de la ciudad y separa lo que dice la Biblia de lo que dice la historia.
-- **Lugares inciertos como zonas.** Edén, Ararat, Sinaí, el cruce del mar Rojo, Gólgota, Emaús y otros 23 lugares llevan candidatos: una zona, un punto o una franja, cada uno con su estado y su base.
+- **Lugares inciertos con candidatos.** Edén, Ararat, Sinaí, el cruce del mar Rojo, Gólgota, Emaús y otros 23 lugares llevan candidatos, cada uno con su estado y su base. En el mapa no se dibujan hasta que se abren, o se abre algo que los usa: entonces sale un «?» pequeño donde lo propone la fuente.
 - **Nombres por época.** El nombre que se ve cambia con la fecha: Afec y Antípatris, Luz y Betel.
 - **Cortina** entre el mapa antiguo y el actual, también en el móvil.
 
@@ -67,7 +67,7 @@ Del [catálogo de ideas](https://github.com/GeiserX/biblical-atlas/blob/main/doc
 ### Trabajo abierto
 
 - **El modelo de relaciones.** El núcleo está en inglés y cada relación tiene su vocabulario, su clave con fecha y su `checked_on`. Quedan avisos en [`scripts/avisos-presupuesto.txt`](https://github.com/GeiserX/biblical-atlas/blob/main/scripts/avisos-presupuesto.txt): 26 relaciones sin pasaje (`no_reference`), 2 compañías sin palabra ni fecha (`bare_company`), 3 `unlisted_caption`, 1 `kin_without_word` y 1 `shared_point`. Los demás códigos están a 0.
-- **Idiomas.** El sitio ya tiene la capa de traducción (`js/language.js`, `data.en.json`, `i18n/en.js`), en prototipo; falta completar la traducción de las fichas y de la interfaz antes del lanzamiento.
+- **Idiomas.** El sitio ya tiene la capa de traducción (`js/language.js`, `data.en.json`, `i18n/en.js`), en prototipo; falta completar la traducción de las fichas y de la interfaz antes del lanzamiento. El plan para veinte idiomas está en [idiomas.md](https://github.com/GeiserX/biblical-atlas/blob/main/docs/ideas/idiomas.md).
 - **Discursos en su lugar (A-18).** Los discursos ya están tipados en los datos (`type: speech`, papel `spoke`); falta que el sitio los muestre como vista propia.
 - **Hallazgos y SQLite.** La ficha de hallazgo aún no enseña `kept_at` (ningún hallazgo lo usa todavía). La base SQLite no guarda todavía los nombres de los meses por época ni los hechos de «El calendario».
 
