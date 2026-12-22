@@ -59,7 +59,8 @@ stops:
     type: anchored
     chronology: tnm
     text: c. 56 e.c.
-  note: 'OpenBible une Antípatris con Afec 2 (Tell Ras el Ain): un mismo sitio con nombres de épocas distintas.'
+  note: Según OpenBible, Antípatris ocupa el mismo emplazamiento que la antigua Afec (Tell Ras el Ain), con distinto nombre
+    según la época.
   reason: 'Hch 23:31: los soldados lo llevan de noche hasta Antípatris. El traslado sigue al arresto de 56 (estudio 3, párr.
     27).'
   sources:

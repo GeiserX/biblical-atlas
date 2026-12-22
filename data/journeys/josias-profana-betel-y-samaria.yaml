@@ -38,7 +38,7 @@ stops:
     chronology: tnm
     text: c. 642 a.e.c.
   note: Salida.
-  reason: '2Re 23:4-14: limpia el templo y los alrededores de Jerusalén. Suceso josias-limpia-juda-de-idolatria.'
+  reason: '2Re 23:4-14: limpia el templo y los alrededores de Jerusalén. Suceso «Josías limpia Jerusalén y Judá de la idolatría».'
   sources:
   - 2-reyes-23
   - it-josias
@@ -56,7 +56,7 @@ stops:
     chronology: tnm
     text: c. 642 a.e.c.
   note: Respeta la tumba del profeta de Judá, junto al que vino de Samaria.
-  reason: '2Re 23:15-18: derriba y quema el altar de Betel. Suceso josias-profana-el-altar-de-betel.'
+  reason: '2Re 23:15-18: derriba y quema el altar de Betel. Suceso «Josías profana el altar de Betel».'
   sources:
   - 2-reyes-23
   - it-betel
@@ -74,8 +74,9 @@ stops:
     type: anchored
     chronology: tnm
     text: c. 642 a.e.c.
-  note: Las ciudades de Samaria, sin nombres; el suceso usa también israel.
-  reason: '2Re 23:19, 20: quita los lugares altos de las ciudades de Samaria. Suceso josias-quita-los-lugares-altos-de-samaria.'
+  note: Las ciudades de Samaria, sin nombres; el suceso señala también Israel.
+  reason: '2Re 23:19, 20: quita los lugares altos de las ciudades de Samaria. Suceso «Josías quita los lugares altos de las
+    ciudades de Samaria».'
   sources:
   - 2-reyes-23
   - it-josias
@@ -93,7 +94,7 @@ stops:
     chronology: tnm
     text: c. 642 a.e.c.
   note: null
-  reason: '2Re 23:20: después regresa a Jerusalén. Mismo suceso ancla, que la incluye.'
+  reason: '2Re 23:20: después regresa a Jerusalén. El suceso anterior la incluye.'
   sources:
   - 2-reyes-23
   checked_on: '2026-09-30'
