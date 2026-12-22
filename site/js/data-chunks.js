@@ -147,7 +147,6 @@ function waitingHtml(what = 'la ficha') {
 const DETAIL_CAP_MS = 3000;
 document.addEventListener('focusin', (e) => { if (e.target.matches?.('#q, #portada-q')) load().catch(() => {}); });
 BE.inicios?.push(() => {
-  const gl = BE.mapa?.gl;
   let asked = false;
   const pedir = () => {
     if (asked) return;   // una sola vez; ready() no lo repite antes de RETRY_MS si acaba de fallar
@@ -156,8 +155,13 @@ BE.inicios?.push(() => {
     ready();
   };
   const cap = setTimeout(pedir, DETAIL_CAP_MS);
-  if (gl?.once) { gl.once('load', pedir); gl.once('idle', pedir); }
-  else pedir();
+  // Con la portada puesta no hay mapa al que esperar, y lo que se pulse en ella abrirá una ficha.
+  if (BE.portada?.abierta) { setTimeout(pedir, 0); return; }
+  window.loadMapLibre().then(() => setTimeout(() => {   // el mapa se crea justo antes (montar, mapa.js)
+    const gl = BE.mapa?.gl;
+    if (gl?.once) { gl.once('load', pedir); gl.once('idle', pedir); }
+    else pedir();
+  }, 0));
 });
 
 BE.chunks = {

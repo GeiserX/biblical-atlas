@@ -106,6 +106,7 @@ function mostrar(on) {
   raiz.classList.toggle('be-con-portada', on);
   for (const el of document.querySelectorAll('#app > *:not(#vista-portada)')) el.inert = on;
   if (on) hoja.scrollTop = vuelta.scroll;
+  else if (BE.D) BE.mapa.montar();   // antes de los datos lo monta el arranque
 }
 function abrir({ desdeHash = false } = {}) {
   if (abierta) return;

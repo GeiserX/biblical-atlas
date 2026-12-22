@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import { sourceIndex } from './source-index.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SITE_DIR = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
@@ -161,7 +162,7 @@ test('a map that never stops moving still gets the detail when it loads, once', 
     const later = window.setTimeout;
     window.__cap = 0;
     window.setTimeout = function (f, ms, ...rest) {
-      if (ms === 3000 && /data-chunks\.js/.test(new Error().stack)) { window.__cap++; return later(() => {}, 0); }
+      if (ms === 3000 && /data-chunks\.js|js\/app\.js/.test(new Error().stack)) { window.__cap++; return later(() => {}, 0); }
       return later.call(this, f, ms, ...rest);
     };
     window.__idle = 0;
@@ -192,10 +193,11 @@ test('a map that never stops moving still gets the detail when it loads, once', 
 });
 
 test('a map whose style never arrives gets the detail after the cap of about 3 s, once', async () => {
-  // The style of the map of today is held: the map never loads, so neither «load» nor «idle» fires.
+  // The style of the map of today is held, in an address that opens it: the map never loads, so neither «load» nor
+  // «idle» fires.
   let release;
   const held = new Promise((ok) => { release = ok; });
-  const page = await openPage({ hash: 't=50.3000', routes: (p) =>
+  const page = await openPage({ hash: 't=50.3000&mapa=actual', routes: (p) =>
     p.route('https://tiles.openfreemap.org/**', async (r) => { await held; return r.abort(); }) });
   const t0 = await page.evaluate(() => performance.now());
   await page.waitForFunction(() => window.BE.chunks.loaded.length, null, { timeout: 15000 });
@@ -335,8 +337,11 @@ test('in English, the detail that arrives after the core gets its English too', 
 test('in English, a detail merged before the later scripts run leaves the English display to the start', async () => {
   // ficha.js arrives 2.5 s late, so the core and the detail are both merged before the scripts after it run. If the
   // loader applied the layer then, language.js would wrap the citations before ficha.js replaces them, for good.
-  const page = await openPage({ url: 'index.html?lang=en', hash: 'sel=persona:pablo&t=50.3000', routes: (p) =>
-    p.route('**/js/ficha.js', async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); return r.continue(); }) });
+  const page = await openPage({ url: 'index.html?lang=en', hash: 'sel=persona:pablo&t=50.3000', routes: async (p) => {
+    await p.route('**/index.html?*', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: sourceIndex(SITE_DIR) }));
+    await p.route('**/js/ficha.js', async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); return r.continue(); });
+  } });
+  assert.equal(count(page, 'ficha.js'), 1, 'ficha.js was not delayed: this test proves nothing');
   await page.locator('#panel-cuerpo .razon').first().waitFor();
   // Acts is one of the books the English layer translates (data.en.json, libros): «Hch 21:39» reads «Ac 21:39».
   const refs = await page.locator('#panel-cuerpo a.be-ref').evaluateAll((as) => as.map((a) => `${a.textContent} ${a.href}`));

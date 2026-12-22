@@ -130,6 +130,22 @@ async function cargarVideos() {
   if (ES_FILE) return null;           // fetch no funciona desde file://; la ficha lo explica
   try { const r = await fetch('videos.json', { cache: 'no-cache' }); return r.ok ? await r.json() : {}; } catch { return {}; }
 }
+/** La lista de vídeos la leen la ficha de un lugar y la de una parada: se pide con la primera, no al arrancar, y la
+    ficha a la vista se vuelve a pintar si trae vídeos suyos. */
+let videosPedidos = false;
+function lugarDeLaFicha() {
+  if (E.sel?.tipo === 'lugar') return E.sel.id;
+  const parada = E.sel?.tipo === 'parada' ? BE.P.find((s) => s.key === E.sel.id) : E.sel ? null : BE.dondeEsta(E.t)?.en;
+  return parada?.lugar?.id || null;
+}
+function pedirVideos() {
+  if (videosPedidos || BE.portada?.abierta || !lugarDeLaFicha()) return;
+  videosPedidos = true;
+  cargarVideos().then((v) => {
+    BE.VIDEOS = v;
+    if (v?.[lugarDeLaFicha()]) { clavePanel = ''; repintarPanel(); }
+  });
+}
 
 // ---------------------------------------------------------------------------
 // Registro de tipos
@@ -408,6 +424,7 @@ const repintarPanel = () => { sucio.panel = true; programar(); };
 function pintarPanel(forzar, preview = false) {
   // Una ficha lee los textos del detalle (js/data-chunks.js): mientras llega, un aviso; al llegar, la ficha. «Ahora
   // mismo» no espera: se pinta con el núcleo y otra vez al llegar el detalle, con los textos de la parada en curso.
+  pedirVideos();
   const listo = E.sel ? BE.chunks.ready(repintarPanel) : BE.chunks.whenReady(repintarPanel);
   const clave = `${listo ? '' : BE.chunks.failed ? 'fallo|' : 'cargando|'}${E.sel ? selTexto(E.sel) : BE.claveAhora()}`;
   if (!forzar && clave === clavePanel) return;
@@ -712,10 +729,17 @@ function iniciarReunion() {
 // ---------------------------------------------------------------------------
 /** BE.inicios: funciones que se llaman una vez, con los datos ya cargados, antes de leer la dirección. */
 const inicios = [];
+/** BE.arrancado: se cumple cuando el sitio ya contesta, o cuando los datos no llegaron. Lo espera offline.js. */
+let yaArranco;
+BE.arrancado = new Promise((ok) => { yaArranco = ok; });
 async function iniciar() {
+  try { await arrancar(); } finally { yaArranco(); }
+}
+async function arrancar() {
   iniciarMarcos();
   try {
-    [BE.D, BE.VIDEOS] = await Promise.all([BE.chunks.start(), cargarVideos()]);
+    BE.D = await BE.chunks.start();
+    BE.VIDEOS = ES_FILE ? null : {};   // la lista llega con la primera ficha que la lee (pedirVideos)
     await BE.idioma?.apply(BE.D);   // language.js: los textos del idioma de quien lee, encima de los datos
   } catch (err) {
     $('#panel-cuerpo').innerHTML = `<section class="be-card"><div class="be-card__pad"><h2 class="be-card__title">No se pudieron cargar los datos</h2><p class="be-card__body">${esc(err.message)} Mira site/README.md para abrir el sitio en local.</p></div></section>`;
@@ -736,7 +760,7 @@ async function iniciar() {
   if (matchMedia('(max-width: 760px)').matches) E.vista = [E.t - 5, E.t + 7];
   aplicarHash(true);
   BE.historia?.llegar();   // una recarga o la vuelta desde otra página: la marca pulsada de esta entrada
-  BE.mapa.encuadreDeInicio?.();
+  if (!BE.portada?.abierta) BE.mapa.montar();   // con la portada puesta, el mapa espera a que se quite (portada.js)
   setTimeout(() => { for (const st of Object.values(marco)) st.arranque = false; }, 0);
   window.__be = {
     E, P: BE.P, D, BE, dondeEsta: BE.dondeEsta, donde: BE.donde, ventana: BE.ventana, ventanaCarta: BE.ventanaCarta, ventanaEvento: BE.ventanaEvento,

@@ -188,10 +188,21 @@ let candFoco = null;                 // { lugar, i }
 // ---------------------------------------------------------------------------
 // Creación del mapa
 // ---------------------------------------------------------------------------
+let conEstiloActual = false;
+/** El estilo del mapa actual, la primera vez que se elige: montarCapas vuelve a poner encima lo nuestro. */
+function pedirEstiloActual() {
+  if (!map || conEstiloActual) return;
+  conEstiloActual = true;
+  mapaListo = false;
+  map.setStyle(ESTILO_ACTUAL, { diff: false });
+}
 function crearMapa() {
+  conEstiloActual = E.mapa !== 'antiguo';
   const opciones = {
     container: 'mapa-gl',
-    style: ESTILO_ACTUAL,
+    // El mapa antiguo es nuestro relieve: no espera al estilo de OpenFreeMap, que solo hace falta en el actual y en la
+    // cortina (pedirEstiloActual).
+    style: conEstiloActual ? ESTILO_ACTUAL : estiloSinTeselas(),
     bounds: ENCUADRE_INICIAL,
     maxBounds: [[MUNDO.oeste, MUNDO.sur], [MUNDO.este, MUNDO.norte]],
     minZoom: 2.5, maxZoom: ZOOM_MAX,
@@ -230,7 +241,7 @@ function crearMapa() {
     }
     if (e?.error?.message) console.warn('Mapa:', e.error.message, url);
   });
-  map.on('style.load', () => { cargado = true; montarCapas(); });
+  map.on('style.load', () => { cargado = conEstiloActual; montarCapas(); });
   // Un movimiento que pide el sitio (easeTo, flyTo, fitBounds) va marcado como vuelo. Los gestos que MapLibre anima con
   // easeTo (teclado, doble clic, inercia) llevan su evento y no se marcan; la rueda, el arrastre y los botones + y −
   // no pasan por aquí. No vale mirar originalEvent en movestart: la rueda lo empieza sin él.
@@ -376,6 +387,7 @@ function ponerMapa(modo, guardar = true) {
   });
   $('#app').dataset.mapa = modo;
   $('#cortina').hidden = modo !== 'cortina' || !map;   // sin mapa no hay nada que repartir
+  if (modo !== 'antiguo') pedirEstiloActual();
   if (mapaListo) aplicarModoMapa();
   sucio.etiquetas = true; programar();
   pintarNombresEncuadre();
@@ -2356,7 +2368,8 @@ function topeRelieve(lon, lat) {
 /** Distancia en km de la diagonal de una caja [[oeste, sur], [este, norte]]. */
 const diagonalKm = ([[o, s], [e, n]]) => Math.hypot((e - o) * 111 * Math.cos((((s + n) / 2) * Math.PI) / 180), (n - s) * 111);
 function encuadrarLugares(ids, { duracion = 700 } = {}) {
-  if (!map) return;
+  // Sin el mapa todavía (montar), lo último que se pide encuadrar espera a encuadreDeInicio.
+  if (!map) { encuadrePendiente = { ids, sel: BE.selTexto(E.sel) }; return; }
   // Antes de que cargue el mapa no hay leyenda ni «Mientras tanto» que esquivar: al cargar se encuadra otra vez.
   encuadrePendiente = mapaListo && marcaPablo ? null : { ids, sel: BE.selTexto(E.sel) };
   repintarParaEncuadrar();
@@ -2432,17 +2445,28 @@ function alLlegarDetalle() {
   BE.pintarLineaFija();
   sucio.mapa = sucio.etiquetas = true; programar();
 }
-/** Arranque del mapa: MapLibre, marcas al cargar, cortina y modo inicial. Sin MapLibre o sin WebGL, la línea y las fichas siguen. */
-function iniciar() {
-  calcularColores();
+/** El mapa, la primera vez que va a verse: al arrancar con una dirección o al quitar la portada (base.js, portada.js).
+    Trae MapLibre y pone las marcas. Sin MapLibre o sin WebGL, la línea y las fichas siguen. */
+let montado = null;
+const alCrear = [];
+/** Llama a `f` con el mapa creado: ya, o cuando se cree. Sin MapLibre no se llama. */
+const conMapa = (f) => { if (map) f(map); else alCrear.push(f); };
+const montar = () => (montado ??= window.loadMapLibre().then(() => { crear(); encuadreDeInicio(); if (map) for (const f of alCrear.splice(0)) f(map); }));
+function crear() {
   if (window.maplibregl) { crearPanelesMapa(); crearMapa(); }
   if (!map) {
     $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa">${BE.t('map.engineMissing', 'No se pudo cargar el mapa. La línea de tiempo y las fichas funcionan sin él.')}</p>`);
     $('#leyenda-boton').disabled = true;   // sin mapa no hay nada que explicar: abría una caja vacía
   } else {
     // Con el encuadre de la entrada ya puesto (una recarga), Pablo no lo cambia.
-    map.once('load', () => { crearMarcas(); encuadrarAlCargar(); sucio.mapa = sucio.etiquetas = true; programar(); pintarSituacion(); requestAnimationFrame(() => requestAnimationFrame(() => { if (!marcoDeInicio) mostrarPablo(); })); });
+    // Las marcas van con el estilo, sin esperar a que baje el relieve («load»).
+    map.once('style.load', () => { crearMarcas(); encuadrarAlCargar(); sucio.mapa = sucio.etiquetas = true; programar(); pintarSituacion(); requestAnimationFrame(() => requestAnimationFrame(() => { if (!marcoDeInicio) mostrarPablo(); })); });
   }
+  $('#cortina').hidden = E.mapa !== 'cortina' || !map;
+}
+/** Arranque sin el mapa: colores, cortina y modo inicial. */
+function iniciar() {
+  calcularColores();
   iniciarCortina();
   ponerMapa(E.mapa, false);
   alLlegarDetalle();
@@ -2469,6 +2493,7 @@ function encuadreDeInicio() {
   const marco = BE.historia?.marco();
   map.resize();
   if (marco) { marcoDeInicio = true; ponerMarco(marco); }
+  else if (encuadrePendiente?.sel && encuadrePendiente.sel === BE.selTexto(E.sel)) encuadrarLugares(encuadrePendiente.ids);
   else if (E.sel) encuadrarLugares([...E.resaltado.lugares]);
   else mostrarPablo();
 }
@@ -2490,7 +2515,7 @@ function ponerMarco({ lon, lat, zoom }) {
   tSalto = E.t;
   clearTimeout(saltoTimer);
 }
-BE.mapa = { resaltar, ventanaViaje, encuadrar: encuadrarLugares, volverAlInicio, iniciar, encuadreDeInicio, ponerMarco, enfocarCandidato, get candidatoFoco() { return candFoco; }, get gl() { return map; },
+BE.mapa = { resaltar, ventanaViaje, encuadrar: encuadrarLugares, volverAlInicio, iniciar, montar, conMapa, ponerMarco, enfocarCandidato, get candidatoFoco() { return candFoco; }, get gl() { return map; },
   get conFoco() { return conFoco; }, set conFoco(v) { conFoco = !!v; sucio.etiquetas = sucio.mapa = true; programar(); } };
 Object.assign(BE, {
   ponerMapa, pintarMapa, pintarEtiquetas, seguirPablo, cartaVisible, cartaEnMapa, estadoCarta, colorViaje, colorEscritor, colorPersona,
