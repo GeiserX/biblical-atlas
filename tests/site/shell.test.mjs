@@ -430,9 +430,10 @@ test('Estudio menu has Compartir esta vista on phone with navigator.share and cl
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'estudio-boton', 'the focus was left on the body');
 
   // A date chosen just before sharing is in the link, and share() is called inside the click.
+  await page.locator('#estudio-boton').click();
+  await shareBtn.waitFor({ state: 'visible' });
   const now = await page.evaluate(() => {
     window.__shared = null;
-    document.getElementById('estudio-boton').click();
     BE.setT(55.25);
     document.querySelector('#estudio-menu [data-menu="compartir"]').click();
     return window.__shared?.url ?? null;
