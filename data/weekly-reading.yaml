@@ -1,0 +1,69 @@
+# biblical-atlas: qué capítulos de la Biblia tocan cada semana, de lunes a domingo. Solo la fecha del lunes, el libro y el
+# primer y el último capítulo: ni el texto ni los títulos del programa. Esquema en docs/investigacion/README.md.
+# Cuando jw.org publique el programa del año siguiente, se añade otro bloque a `schedules`. validate.py avisa cuando
+# quedan menos de 60 días de lista.
+schedules:
+- sources: [lectura-semanal-2026-12-21, lectura-semanal-2026-12-28]
+  reason: Cada página da en su cabecera los capítulos de su semana.
+  checked_on: '2026-12-22'
+  status: verified
+  weeks:
+  - {monday: '2026-12-21', book: ezequiel, first: 7, last: 8}
+  - {monday: '2026-12-28', book: ezequiel, first: 9, last: 10}
+- sources: [lectura-semanal-2027]
+  reason: La tabla del año da los capítulos de cada lunes. La semana del 22 de marzo, la de la Conmemoración, no tiene.
+  checked_on: '2026-12-22'
+  status: verified
+  weeks:
+  - {monday: '2027-01-04', book: ezequiel, first: 11, last: 12}
+  - {monday: '2027-01-11', book: ezequiel, first: 13, last: 14}
+  - {monday: '2027-01-18', book: ezequiel, first: 15, last: 16}
+  - {monday: '2027-01-25', book: ezequiel, first: 17, last: 18}
+  - {monday: '2027-02-01', book: ezequiel, first: 19, last: 20}
+  - {monday: '2027-02-08', book: ezequiel, first: 21, last: 22}
+  - {monday: '2027-02-15', book: ezequiel, first: 23, last: 24}
+  - {monday: '2027-02-22', book: ezequiel, first: 25, last: 26}
+  - {monday: '2027-03-01', book: ezequiel, first: 27, last: 28}
+  - {monday: '2027-03-08', book: ezequiel, first: 29, last: 30}
+  - {monday: '2027-03-15', book: ezequiel, first: 31, last: 32}
+  - {monday: '2027-03-22', no_reading: memorial}
+  - {monday: '2027-03-29', book: ezequiel, first: 33, last: 33}
+  - {monday: '2027-04-05', book: ezequiel, first: 34, last: 34}
+  - {monday: '2027-04-12', book: ezequiel, first: 35, last: 36}
+  - {monday: '2027-04-19', book: ezequiel, first: 37, last: 37}
+  - {monday: '2027-04-26', book: ezequiel, first: 38, last: 39}
+  - {monday: '2027-05-03', book: ezequiel, first: 40, last: 41}
+  - {monday: '2027-05-10', book: ezequiel, first: 42, last: 43}
+  - {monday: '2027-05-17', book: ezequiel, first: 44, last: 45}
+  - {monday: '2027-05-24', book: ezequiel, first: 46, last: 47}
+  - {monday: '2027-05-31', book: ezequiel, first: 48, last: 48}
+  - {monday: '2027-06-07', book: daniel, first: 1, last: 2}
+  - {monday: '2027-06-14', book: daniel, first: 3, last: 3}
+  - {monday: '2027-06-21', book: daniel, first: 4, last: 4}
+  - {monday: '2027-06-28', book: daniel, first: 5, last: 5}
+  - {monday: '2027-07-05', book: daniel, first: 6, last: 6}
+  - {monday: '2027-07-12', book: daniel, first: 7, last: 8}
+  - {monday: '2027-07-19', book: daniel, first: 9, last: 10}
+  - {monday: '2027-07-26', book: daniel, first: 11, last: 12}
+  - {monday: '2027-08-02', book: oseas, first: 1, last: 3}
+  - {monday: '2027-08-09', book: oseas, first: 4, last: 7}
+  - {monday: '2027-08-16', book: oseas, first: 8, last: 10}
+  - {monday: '2027-08-23', book: oseas, first: 11, last: 14}
+  - {monday: '2027-08-30', book: joel, first: 1, last: 3}
+  - {monday: '2027-09-06', book: amos, first: 1, last: 3}
+  - {monday: '2027-09-13', book: amos, first: 4, last: 6}
+  - {monday: '2027-09-20', book: amos, first: 7, last: 9}
+  - {monday: '2027-09-27', book: abdias, first: 1, last: 1}
+  - {monday: '2027-10-04', book: jonas, first: 1, last: 4}
+  - {monday: '2027-10-11', book: miqueas, first: 1, last: 3}
+  - {monday: '2027-10-18', book: miqueas, first: 4, last: 5}
+  - {monday: '2027-10-25', book: miqueas, first: 6, last: 7}
+  - {monday: '2027-11-01', book: nahum, first: 1, last: 3}
+  - {monday: '2027-11-08', book: habacuc, first: 1, last: 3}
+  - {monday: '2027-11-15', book: sofonias, first: 1, last: 3}
+  - {monday: '2027-11-22', book: ageo, first: 1, last: 2}
+  - {monday: '2027-11-29', book: zacarias, first: 1, last: 4}
+  - {monday: '2027-12-06', book: zacarias, first: 5, last: 8}
+  - {monday: '2027-12-13', book: zacarias, first: 9, last: 11}
+  - {monday: '2027-12-20', book: zacarias, first: 12, last: 14}
+  - {monday: '2027-12-27', book: malaquias, first: 1, last: 4}

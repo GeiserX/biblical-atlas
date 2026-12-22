@@ -176,8 +176,9 @@ def cargar(data_dir):
     """Lee data/ tal como está, con el núcleo en inglés. Devuelve (datos, ficheros) donde ficheros[(tipo, id)] es la
     ruta relativa y tipo es el nombre de la carpeta (people, places...).
 
-    datos lleva sources, books, calendar, coverage y una lista por carpeta de TYPES, más vocabulary (el de
-    data/vocabulary.yaml). Solo recorre data/sources/*.yaml, data/books.yaml, data/calendar.yaml, data/<tipo>/*.yaml
+    datos lleva sources, books, calendar, weekly_reading, coverage y una lista por carpeta de TYPES, más vocabulary (el de
+    data/vocabulary.yaml). Solo recorre data/sources/*.yaml, data/books.yaml, data/calendar.yaml,
+    data/weekly-reading.yaml, data/<tipo>/*.yaml
     y data/coverage/*.yaml: data/_proposals/ y cualquier otra carpeta quedan fuera. Los errores de carga (fuentes
     repetidas con datos distintos) van a datos["_errores"] y los informa integridad().
     """
@@ -191,7 +192,8 @@ def cargar(data_dir):
     fuentes, origen = _fundir_fuentes(data_dir, errores)
     libros = ((_leer(data_dir / "books.yaml") or {}).get("books") or []) if (data_dir / "books.yaml").exists() else []
     calendario = (_leer(data_dir / "calendar.yaml") or {}) if (data_dir / "calendar.yaml").exists() else {}
-    datos = {"sources": fuentes, "books": libros, "calendar": calendario, "_errores": errores,
+    semanal = (_leer(data_dir / "weekly-reading.yaml") or {}) if (data_dir / "weekly-reading.yaml").exists() else {}
+    datos = {"sources": fuentes, "books": libros, "calendar": calendario, "weekly_reading": semanal, "_errores": errores,
              "_origen_fuentes": origen, "vocabulary": load_vocabulary(data_dir)}
     ficheros = {}
     for tipo in TYPES:
@@ -493,6 +495,9 @@ def integridad(datos):
     for e in datos["calendar"].get("explanation") or []:
         for camino, fid in fuentes_de(e):
             fuente(f"data/calendar.yaml (explanation {e.get('id')})", camino, fid)
+    for x in (datos.get("weekly_reading") or {}).get("schedules") or []:
+        for camino, fid in fuentes_de(x):
+            fuente("data/weekly-reading.yaml", camino, fid)
 
     for tipo in TYPES:
         for o in datos[tipo]:
@@ -876,6 +881,8 @@ def componer(datos, hoy, leg=None):
         "fuentes": {k: L["fuentes"][k] for k in sorted(L["fuentes"])},
         "libros": L["libros"],
         "calendario": L["calendario"],
+        # Qué capítulos tocan cada semana (site/js/week.js), tal como está en el YAML.
+        "weekly_reading": (datos.get("weekly_reading") or {}).get("schedules") or [],
         "lugares": {o["id"]: limpio(o) for o in sorted(L["lugares"], key=lambda o: o["id"])},
         "personas": {o["id"]: limpio(o) for o in sorted(L["personas"], key=lambda o: o["id"])},
         # Un viaje empieza donde acaba el anterior de su persona: con el mismo año de salida manda el orden
@@ -1595,6 +1602,10 @@ def registros(salida, legado, datos):
                    e.get("consultado"), e.get("razon"), e.get("estado"))
              for e in salida["calendario"].get("explicacion") or []]
     _seccion(out, "El calendario", filas)
+    filas = [_fila(f"**Lectura de cada semana**, del {x['weeks'][0]['monday']} al {x['weeks'][-1]['monday']}",
+                   "data/weekly-reading.yaml", x["sources"], F, x["checked_on"], x["reason"], x["status"])
+             for x in salida["weekly_reading"]]
+    _seccion(out, "La lectura de la semana", filas)
     docs["libros"] = out
 
     out = _cabeza("Cobertura")
