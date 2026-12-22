@@ -256,9 +256,9 @@ test('on a phone: a sheet from the bottom, 44 px targets, a milestone moves the 
   const sheet = await page.evaluate(() => {
     const r = document.querySelector('#date-picker').getBoundingClientRect();
     const small = [...document.querySelectorAll('#date-picker button, #date-picker a')].filter((b) => { const q = b.getBoundingClientRect(); return q.width && (q.width < 44 || q.height < 44); }).map((b) => b.textContent.trim());
-    return { left: r.left, right: r.right, bottom: r.bottom, top: r.top, small, text: document.querySelectorAll('input:not(#q):not(#portada-q)').length };
+    return { left: r.left, right: r.right, bottom: r.bottom, top: r.top, small, text: [...document.querySelectorAll('input:not(#q):not(#portada-q)')].filter((i) => ['text', 'search', ''].includes(i.getAttribute('type') || '')).length };
   });
-  assert.equal(sheet.text, 0, 'no input besides the search box');
+  assert.equal(sheet.text, 0, 'no text input besides the search box');
   assert.ok(sheet.left <= 0.5 && sheet.right >= PHONE.width - 0.5 && Math.abs(sheet.bottom - PHONE.height) < 1, `the sheet spans the bottom: ${JSON.stringify(sheet)}`);
   assert.deepEqual(sheet.small, [], 'every target is at least 44 x 44 px');
   // A touch above the sheet closes it without moving the cursor.
@@ -448,6 +448,12 @@ test('a double click or a double tap on «Ir» does not reach the page the panel
     await go.scrollIntoViewIfNeeded();
     const box = await go.boundingBox();
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    // A slow device: the frame after the panel closes takes longer than the guard lasts, so the second tap is handled late.
+    await page.evaluate(() => new MutationObserver((_, o) => {
+      if (document.querySelector('#date-picker').open) return;
+      o.disconnect();
+      requestAnimationFrame(() => { const end = performance.now() + 700; while (performance.now() < end); });
+    }).observe(document.querySelector('#date-picker'), { attributes: true, attributeFilter: ['open'] }));
     if (screen.touch) { await page.touchscreen.tap(x, y); await page.waitForTimeout(60); await page.touchscreen.tap(x, y); } else await page.mouse.dblclick(x, y);
     await page.waitForTimeout(500);
     const c = await cursor(page);

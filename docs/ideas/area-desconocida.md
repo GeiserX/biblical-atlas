@@ -1,5 +1,7 @@
 # Área desconocida: de dónde viene un viaje cuando la fuente no lo sitúa
 
+> **Esto ya no se dibuja así.** Las zonas, los óvalos y su animación llenaban el mapa. Ahora un lugar de sitio desconocido no se dibuja; al abrirlo, o al abrir algo que lo usa, sale un «?» pequeño en el candidato que prefiere la fuente, y los demás candidatos solo con el propio lugar elegido. Los datos (`unknown_area`, `guesses`) siguen igual. Lo que sigue cuenta el diseño anterior. La regla vigente está en [Decisiones](../decisiones.md).
+
 ## El problema
 
 > Cuando jw.org no lo especifica y dice que no sabe dónde está ese «Oriente», que se quede como está, con un «área desconocida». Luego podemos animar esa área, como si sus paredes se vinieran abajo mientras se mueve hacia el destino, bastante rápido, para ser completos y fieles a los hechos. Creo que se puede hacer en muchas cosas, por ejemplo cuando no sabes dónde acaba de verdad un viaje.

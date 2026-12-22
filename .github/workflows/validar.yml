@@ -31,7 +31,7 @@ jobs:
       - run: python3 scripts/test_build.py
       - run: python3 scripts/test_validate.py
       - run: python3 scripts/migration/test_migrate.py
-      - run: python3 scripts/videos/test_videos.py
+      - run: python3 scripts/test_video_lists.py
       - run: python3 scripts/bible_coverage.py
       # La portada: sus reglas y sus destinos escritos a mano contra los datos recién compilados. Los enlaces a jw.org:
       # el capítulo de cada fuente, el ancla de cada cita y cada cita de los datos dentro de su libro. Los relatos atados
@@ -48,7 +48,7 @@ jobs:
       # Los textos para quien lee dicen que cada dato enlaza a su fuente, y nada más sobre su origen.
       - run: node --test tests/site/textos-fuentes.test.mjs
       - name: Enlaces (solo en main y en la revisión semanal)
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'push' || github.event_name == 'schedule'
         run: python3 scripts/validate.py --links
       - name: Datos que llevan más de un año sin releer
         if: github.event_name == 'schedule'

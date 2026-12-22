@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://biblical-atlas.geiser.cloud/sitemap.xml
+Sitemap: https://biblical-atlas.geiser.cloud/docs/sitemap.xml

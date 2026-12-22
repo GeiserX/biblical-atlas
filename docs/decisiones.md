@@ -43,10 +43,10 @@ Lo que ya está decidido. Cada punto dice qué hacemos y por qué. Si algo cambi
 
 ## Alcance
 
-- **Solo en español para quien lo usa.** La interfaz, el contenido de los datos y la documentación van en español; el núcleo de los datos va en inglés, como se dice arriba. No se prepara nada para otros idiomas hasta que haga falta.
+- **Se escribe en español y se traduce después.** La interfaz, el contenido de los datos y la documentación van en español, que sigue siendo el original; el núcleo de los datos va en inglés, como se dice arriba. Los demás idiomas ya están diseñados en [veinte idiomas](https://github.com/GeiserX/biblical-atlas/blob/main/docs/ideas/idiomas.md): qué se traduce, qué se escribe solo y dónde vive cada traducción. Por eso cada texto nuevo de la interfaz lleva una clave estable.
 - **Se construye por rebanadas completas, no por capas.** Primero los viajes y las cartas de Pablo, de punta a punta: datos verificados, mapa, línea de tiempo, fichas y búsqueda. Después Pedro y Hechos, la vida de Jesús, Judá bajo los persas y los reyes de Judá e Israel. Cada rebanada se publica cuando está completa. Lo hecho y lo que queda está en la [hoja de ruta](hoja-de-ruta.md).
 - **Es una ayuda para estudiar la Biblia, a solas o con otros.** La aplicación sitúa el relato en su lugar y en su tiempo y lleva siempre a leer el pasaje. No explica ni interpreta.
 
 ## Vídeos de jw.org
 
-- **Cada lugar, cada persona y cada capítulo tiene su lista de vídeos de jw.org que lo mencionan.** El índice se construye a partir de una copia privada de los subtítulos, que no se publica. En el repo solo queda la lista de vídeos con su título, su URL pública en jw.org y el número de menciones o de citas. El método está en [investigación/videos-jw.md](https://github.com/GeiserX/biblical-atlas/blob/main/docs/investigacion/videos-jw.md).
+- **Cada lugar, cada persona y cada capítulo tiene su lista de vídeos de jw.org que lo mencionan.** En el repo solo está la lista de vídeos con su título, su URL pública en jw.org y el número de menciones o de citas. Qué lleva cada lista está en [investigación/videos-jw.md](https://github.com/GeiserX/biblical-atlas/blob/main/docs/investigacion/videos-jw.md).

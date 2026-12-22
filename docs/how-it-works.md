@@ -7,7 +7,7 @@ La confianza que pide un mapa de la Biblia se gana con dos cosas: saber qué fue
 - **Cada dato enlaza a su fuente.** Lleva un resumen corto, escrito con nuestras palabras, y el enlace a la página donde se lee completo.
 - **Cada dato dice por qué.** En cada ficha, «Por qué lo decimos» cuenta qué pasaje o qué párrafo lo sostiene.
 - **Gana la publicación más reciente.** Si dos publicaciones lo explican de forma distinta, vale la más nueva, y el cambio queda en el historial del dato con la fuente antigua y la nueva.
-- **Lo incierto se ve incierto.** Un lugar que nadie sitúa con seguridad lleva una zona o sus candidatos, nunca un punto inventado. Una fecha calculada por nosotros lo dice y queda pendiente hasta que una fuente la dé.
+- **Lo incierto se ve incierto.** Un lugar que nadie sitúa con seguridad lleva sus candidatos, nunca un punto inventado, y el mapa solo lo enseña, con un «?», cuando se abre algo que lo usa. Una fecha calculada por nosotros lo dice y queda pendiente hasta que una fuente la dé.
 
 Cada hecho, y cada hecho anidado (una relación, una parada, un candidato, un nombre), lleva cuatro campos obligatorios: `sources`, `reason` (por qué hacemos esa asociación), `checked_on` (el día en que se leyó la fuente) y `status` (`verified` o `pending`). Un hecho sin ellos no pasa la validación. Todo esto está escrito, dato a dato, en el [registro de investigación](investigacion/registro/index.md); el método completo, las reglas de las fuentes y el esquema de cada tipo están en [`docs/investigacion/README.md`](https://github.com/GeiserX/biblical-atlas/blob/main/docs/investigacion/README.md).
 
@@ -53,8 +53,8 @@ Los módulos, las interfaces y cómo añadir un tipo están en [`site/README.md`
 ## Qué no hace
 
 - No explica ni interpreta la Biblia. Sitúa el relato en su lugar y en su tiempo y lleva siempre a leer el pasaje.
-- No prepara otros idiomas hasta que hagan falta. Solo en español.
-- No hay analítica ni cuentas. Lo que recuerda (la última vista, los capítulos leídos, la letra grande, el modo reunión) vive en el almacenamiento de tu navegador.
+- Hoy solo se publica en español. Los demás idiomas están [diseñados](https://github.com/GeiserX/biblical-atlas/blob/main/docs/ideas/idiomas.md), no hechos.
+- No hay cuentas ni cookies. En el dominio publicado, un contador de visitas propio (Umami) cuenta las páginas abiertas con un título fijo, sin consulta ni fragmento (`#`), y respeta «No rastrear» (Do Not Track). Lo que recuerda (la última vista, tus notas, los capítulos leídos, la letra grande, el modo reunión) vive solo en el almacenamiento de tu navegador.
 
 ## Licencia
 

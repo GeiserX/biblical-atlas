@@ -15,8 +15,8 @@ export const seconds = {
   'area-desconocida': 94,
   'buscar-lectura': 20,
   'capitulo-fuente': 1,
-  'cdn-local': 13,
   'citas-datos': 1,
+  'content-types': 1,
   'data-chunks': 173,
   'date-picker': 111,
   'destinos-paralelos': 67,
@@ -54,6 +54,7 @@ export const seconds = {
   'portada-reglas': 1,
   'relato-cadenas': 2,
   'search-namesakes': 118,
+  'shell': 60,
   'sw-teselas': 1,
   'tema-oscuro': 440,
   'textos-fuentes': 1,
@@ -114,7 +115,7 @@ export function run(parts, traces) {
     if (retry) env.BE_TRACES = traces;
     console.log(`\n${retry ? 'Trace retry' : 'Run'}: ${file} ${flags.join(' ')}`);
     const result = spawnSync(process.execPath, ['--test', '--test-reporter=spec',
-      '--import', './tests/site/cdn-local.mjs', '--import', './tests/site/failure-traces.mjs',
+      '--import', './tests/site/content-types.mjs', '--import', './tests/site/failure-traces.mjs',
       ...flags, file], { env, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
     if (result.error) throw result.error;
     process.stdout.write(result.stdout);
@@ -138,7 +139,7 @@ export function run(parts, traces) {
 }
 
 // Length-delimited paths and contents, including the generated files ignored
-// by git, the local CDN mirror and the auxiliary inputs read by tests.
+// by git and the auxiliary inputs read by tests.
 export function fingerprint(roots) {
   const hash = createHash('sha256');
   for (const root of roots) {
@@ -156,14 +157,23 @@ export function fingerprint(roots) {
 
 export function matches(name, get) {
   try {
-    const { workflow_runs: [run] } = get('workflows/sitio.yml/runs?branch=main&event=push&status=success&per_page=1');
-    if (!run || run.event !== 'push' || run.head_branch !== 'main' || run.conclusion !== 'success') return false;
-    const { artifacts } = get(`runs/${run.id}/artifacts`);
-    return artifacts.some(a => a.expired === false && a.name === name);
+    const { artifacts } = get(`artifacts?name=${name}&per_page=30`);
+    return artifacts.filter(a => a.expired === false && a.name === name).some(a => {
+      const run = get(`runs/${a.workflow_run.id}`);
+      return run.path === '.github/workflows/sitio.yml' && run.event === 'push' &&
+        run.head_branch === 'main' && run.conclusion === 'success';
+    });
   } catch (error) {
     console.warn('No confirmed green baseline:', error.message);
     return false;
   }
+}
+
+// Only a full run leaves an artifact with the plain name, so the age of the
+// evidence is bounded by the artifact retention in sitio.yml.
+export function choose(name, event, green) {
+  const smoke = event !== 'workflow_dispatch' && green(name);
+  return { name: smoke ? name + '-smoke' : name, smoke };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -173,11 +183,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const shard of shards) console.log(shard.time, shard.parts.map(p => path.basename(p.file)).join(' '));
   } else if (command === 'prepare') {
     // Both the Playwright browser revision and axe version are pinned in sitio.yml.
-    const name = 'site-' + fingerprint(['site', 'cdn', 'tests', '.github/scripts', '.github/workflows/sitio.yml',
+    const key = 'site-' + fingerprint(['site', 'tests', '.github/scripts', '.github/workflows/sitio.yml',
       'requirements.txt', 'data', 'scripts/homonyms.py', 'scripts/validate.py', 'scripts/bible_coverage.py', 'scripts/formas.py', 'scripts/languages.py', 'README.md', 'zensical.toml',
       'docs/index.md', 'docs/getting-started.md', 'docs/usage.md', 'docs/how-it-works.md']);
-    const reuse = matches(name, endpoint => JSON.parse(execFileSync('gh', ['api',
-      `repos/${process.env.GITHUB_REPOSITORY}/actions/${endpoint}`], { encoding: 'utf8', timeout: 10000 })));
+    const { name, smoke: reuse } = choose(key, process.env.GITHUB_EVENT_NAME, key => matches(key, endpoint => JSON.parse(execFileSync('gh', ['api',
+      `repos/${process.env.GITHUB_REPOSITORY}/actions/${endpoint}`], { encoding: 'utf8', timeout: 10000 }))));
     const matrix = reuse ? ['smoke'] : shards.map((_, i) => String(i));
     fs.appendFileSync(process.env.GITHUB_OUTPUT, `name=${name}\nmatrix=${JSON.stringify(matrix)}\n`);
     console.log(name, reuse ? 'matches green main' : 'full suite');

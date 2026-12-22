@@ -20,7 +20,7 @@ Lee [`data/`](../data/) (las fuentes de `data/sources/*.yaml`, `data/books.yaml`
 - `site/data.json`: el mismo contenido. La web no lo descarga entero: lee `site/data.core.json` al abrir y `site/data.detail.json` cuando lo necesita, los dos trozos que `build.py` saca de él y comprueba que, unidos, dan `data.json` ([Desarrollo](../docs/development.md#los-trozos-de-los-datos)).
 - `site/stats.json`: cuántas fichas hay de cada tipo y la fecha de compilación. `fuentes` cuenta solo las escritas que algún dato cita, y `capitulos`, los capítulos de la Biblia que la compilación añade; la portada del sitio cuenta lo mismo. Lo leen las insignias del README, así que los números de la portada del repositorio nunca se quedan atrás.
 - `site/data.js`: el mismo objeto envuelto en `window.BIBLICAL_ATLAS_DATA = …;`, para abrir la web desde `file://`.
-- `site/data.en.json`, `site/data.en.js` y `dist/data.en.json`: la capa inglesa, los textos del bloque `en` de cada ficha que lo lleva, con las claves de `data.json` ([`docs/ideas/ingles.md`](../docs/ideas/ingles.md)). `data.json` no lleva ningún bloque de idioma. Qué es un texto y qué se escribe solo (fechas simples, capítulos de la Biblia) lo dice `scripts/languages.py`, que comparten `validate.py` y `translation_size.py`; `python3 scripts/translation_size.py` cuenta cuántos campos y palabras quedan por pasar, y con `--hreflang` cuántas fuentes de la muestra enlazan su página inglesa.
+- `site/data.en.json`, `site/data.en.js` y `dist/data.en.json`: la capa inglesa, los textos del bloque `en` de cada ficha que lo lleva, con las claves de `data.json` ([`docs/ideas/ingles.md`](../docs/ideas/ingles.md)). `data.json` no lleva ningún bloque de idioma. Qué es un texto y qué se escribe solo (fechas simples, capítulos de la Biblia) lo dice `scripts/languages.py`, que comparten `validate.py` y `translation_size.py`; `python3 scripts/translation_size.py` cuenta cuántos campos y palabras quedan por pasar.
 - `dist/biblical-atlas.sqlite`: las mismas tablas en SQLite, más `hechos_fuentes(tipo, id, fuente_id)` para saber qué fuente sostiene cada hecho.
 - [`docs/investigacion/registro/`](../docs/investigacion/registro/index.md): el registro de investigación, un fichero por tipo de entidad. Borra los `.md` que ya no genera.
 
@@ -102,15 +102,8 @@ Lista las personas, los lugares y los sucesos que comparten nombre visible (`nam
 ## Vídeos de jw.org
 
 ```bash
-export BE_VTT_DIR=/ruta/a/la/carpeta/privada
-python3 scripts/videos/index.py            # lugares y personas
-python3 scripts/videos/passages.py            # capítulos
-python3 scripts/videos/index.py --leaks    # tiene que acabar con «hallazgos: 0»
-python3 scripts/videos/test_videos.py      # los dos scripts leen el esquema en inglés, sin red
+python3 scripts/video_lists.py         # las listas están bien formadas y solo enlazan a jw.org
+python3 scripts/test_video_lists.py
 ```
 
-- [`videos/index.py`](videos/index.py) cuenta en los subtítulos los nombres de [`videos/place_names/`](videos/place_names/) (lugares) y [`videos/people_names/`](videos/people_names/) (personas), un fichero por tema. Escribe `data/videos/<id>.yaml` y `site/videos.json` para los lugares, y `data/videos-people/<id>.yaml` y `site/videos-personas.json` para las personas. Pide a jw.org la página y la fecha de cada vídeo, con un segundo entre peticiones, y guarda las respuestas en una caché dentro de la carpeta privada.
-- [`videos/passages.py`](videos/passages.py) busca citas de capítulos en los subtítulos y en los títulos del catálogo, y asigna cada vídeo de la serie «Información sobre…» a su libro. Escribe `data/videos-passages/<libro>.yaml` y `site/videos-pasajes.json`. No usa la red.
-- `index.py --leaks` falla si el repositorio lleva 8 palabras seguidas de algún subtítulo o el nombre de un fichero `.vtt`.
-
-Los dos aceptan `--out DIR` para escribir en otra carpeta. Las reglas y las opciones están en [`docs/investigacion/videos-jw.md`](../docs/investigacion/videos-jw.md).
+Las listas se generan fuera de este repositorio. Qué lleva cada una está en [`docs/investigacion/videos-jw.md`](../docs/investigacion/videos-jw.md).

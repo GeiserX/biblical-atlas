@@ -11,8 +11,7 @@ Se aceptan PR. Lo que más ayuda es corregir o ampliar datos con su fuente. Lo s
 5. La fuente principal es jw.org y la Traducción del Nuevo Mundo. Si dos publicaciones de jw.org difieren, vale la más reciente y el cambio se anota en `history`. Una fuente externa solo entra si jw.org la ha usado, se marca `level: 2` y va junto a la fuente de nivel 1 que la cita.
 6. Si no se sabe dónde estaba un lugar, no le pongas un punto: pon `candidates` (zona, punto o franja, cada uno con su `status` y su base). Los hallazgos arqueológicos van en `finds/`, y los recorridos guiados en `tours/`, con paradas de 40 palabras como mucho.
 7. Escribe resúmenes cortos, con tus palabras, en español con tildes. No copies texto de jw.org: la validación rechaza textos de más de 40 palabras y en la revisión se comprueba contra la página enlazada.
-8. Si añades un lugar o una persona, añade también cómo se nombra en los vídeos: los lugares en `scripts/videos/place_names/<tema>.yaml` y las personas en `scripts/videos/people_names/<tema>.yaml`. Cada lugar necesita su entrada, aunque sea `names: []` con una línea que diga por qué. Las reglas están en [videos-jw.md](docs/investigacion/videos-jw.md).
-9. Antes de abrir el PR:
+8. Antes de abrir el PR:
 
 ```bash
 pip install -r requirements.txt

@@ -2429,7 +2429,7 @@ function lugaresEpocaEn(t) {
 }
 /** Encuadra la época de t (lugaresDeEpoca). Con siVisible, no mueve el mapa si todo eso ya se ve. */
 function encuadrarEpoca(t, { siVisible = false } = {}) {
-  if (!map) return;   // sin MapLibre (unpkg caído) la línea y las fichas siguen: no hay nada que encuadrar
+  if (!map) return;   // sin MapLibre la línea y las fichas siguen: no hay nada que encuadrar
   const pts = lugaresDeEpoca(t).flatMap(puntosDe);
   if (!pts.length) return;
   repintarParaEncuadrar();
@@ -2664,7 +2664,7 @@ function volverAlInicio() { map?.fitBounds(ENCUADRE_INICIAL, { duration: 600 });
 function iniciar() {
   calcularColores();
   if (!window.maplibregl) {
-    $('#mapa').insertAdjacentHTML('beforeend', '<p class="sin-mapa">No se pudo cargar MapLibre desde unpkg.com. La línea de tiempo y las fichas funcionan sin mapa.</p>');
+    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa">${BE.t('map.engineMissing', 'No se pudo cargar el mapa. La línea de tiempo y las fichas funcionan sin él.')}</p>`);
   } else {
     crearPanelesMapa();
     crearMapa();

@@ -41,7 +41,7 @@
 - El mapa y la línea de tiempo se mueven con una sola fecha: eliges un año y ves quién vivía, dónde estaba y qué pasaba alrededor.
 - Cubre de Adán a Juan en Patmos: los reyes de Judá e Israel, Judá bajo los medos y los persas, Babilonia a lo largo de los siglos, la vida de Jesús con los cuatro evangelios en armonía, todo Hechos y los viajes y las cartas de Pablo y de Pedro.
 - Grafo de personas en el que cada arista lleva su verbo y el pasaje que la sostiene, y una vista que conecta a dos personas cualesquiera.
-- Los lugares inciertos se dibujan como zonas o como candidatos, nunca como un punto seguro.
+- Un lugar de sitio desconocido no se dibuja. Al abrirlo, o al abrir algo que lo usa, sale un «?» pequeño donde lo propone la fuente, nunca un punto seguro.
 - Cuatro recorridos guiados, modo lectura, modo presentación y una página con el calendario de la Biblia y sus meses.
 - Cada hecho lleva su fuente enlazada, su razón y su fecha de consulta.
 - Sitio estático con MapLibre GL, sin servidor ni paso de compilación: abre incluso desde `file://`.
@@ -73,18 +73,7 @@ Para quien contribuye, en el repositorio: [`site/README.md`](site/README.md) (lo
 
 ## Fuentes
 
-Cada dato enlaza a su fuente. Los mapas son propios, hechos con datos abiertos (Natural Earth, OpenBible). Los créditos completos, con la licencia de cada fuente, están en la página [Acerca de](site/acerca.html) ([en el sitio](https://biblical-atlas.geiser.cloud/acerca.html#gracias)).
-
-## Herramientas y descuentos útiles
-
-Si quieres alojar tu propia copia del atlas o servir sus datos:
-
-- **[Hostinger VPS](https://www.hostinger.com/vps-hosting?REFERRALCODE=ZETQINFOOMAB)** — un servidor Linux donde publicar el sitio y la base de datos SQLite del atlas; **hasta un 20 % de descuento** en tu primer plan de 12 meses o más para nuevos clientes (código `ZETQINFOOMAB`).
-- **[Railway](https://railway.com?referralCode=QfZlHJ)** — para desplegar el sitio o una API sobre sus datos sin mantener un servidor; **20 $ de crédito** al pasar a un plan de pago.
-- **[CashPilot](https://github.com/GeiserX/CashPilot)** — otro proyecto del mismo autor: un panel autoalojado que pone a trabajar el hardware que tienes parado en casa.
-- Más herramientas y descuentos de los proyectos de GeiserX: **[geiserx.github.io/referrals](https://geiserx.github.io/referrals/)**.
-
-<sub>Algunos enlaces anteriores pueden ser enlaces de afiliado: si los usas, el autor puede recibir una pequeña comisión sin coste extra para ti, lo que ayuda a mantener este proyecto. Apoyo directo: [GitHub Sponsors](https://github.com/sponsors/geiserx) · [Buy Me a Coffee](https://www.buymeacoffee.com/geiser).</sub>
+Proyecto independiente, sin relación con jw.org. Cada dato enlaza a su fuente. Los mapas son propios, hechos con datos abiertos (Natural Earth, OpenBible). Los créditos completos, con la licencia de cada fuente, están en la página [Acerca de](site/acerca.html) ([en el sitio](https://biblical-atlas.geiser.cloud/acerca.html#gracias)).
 
 ## Licencia
 

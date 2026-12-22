@@ -3,20 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://umami.geiser.cloud; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://umami.geiser.cloud; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="theme-color" content="#1f3b30">
 <title>Acerca de biblical-atlas · La Biblia en el mapa y en el tiempo</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="canonical" href="https://biblical-atlas.geiser.cloud/acerca.html">
 <meta name="description" content="La Biblia en el mapa y en el tiempo. Qué es biblical-atlas, cómo se lee, cómo enlaza cada dato a su fuente y a quién damos las gracias.">
+<meta property="og:type" content="website">
 <meta property="og:title" content="Acerca de biblical-atlas">
 <meta property="og:description" content="La Biblia en el mapa y en el tiempo. Qué es biblical-atlas, cómo se lee, cómo enlaza cada dato a su fuente y a quién damos las gracias.">
+<meta property="og:url" content="https://biblical-atlas.geiser.cloud/acerca.html">
+<meta property="og:image" content="https://biblical-atlas.geiser.cloud/social.png">
 <link rel="stylesheet" href="kit/tokens.css">
 <link rel="stylesheet" href="kit/components.css">
 <link rel="stylesheet" href="css/acerca.css">
 <link rel="stylesheet" href="css/offline.css">
 <script defer src="js/offline.js"></script>
+<script defer src="js/shell.js"></script>
 <script src="js/tema.js"></script>
-<!-- El contador de visitas (Umami) solo se carga en el dominio publicado: en local, desde file:// y en las pruebas no pide nada fuera. -->
-<script>if (location.hostname === 'biblical-atlas.geiser.cloud') { const s = document.createElement('script'); s.src = 'https://umami.geiser.cloud/script.js'; Object.assign(s.dataset, { websiteId: '6bd73384-068e-46b3-9c1b-3f3aa887edbe', domains: 'biblical-atlas.geiser.cloud', excludeSearch: 'true', excludeHash: 'true' }); document.head.appendChild(s); }</script>
+<script defer src="js/umami.js"></script>
 </head>
 <body>
 <header class="acerca-cab">
@@ -37,7 +45,7 @@
       <li><a href="#como-se-lee">Cómo se lee</a></li>
       <li><a href="#datos">Cómo tratamos las fuentes</a></li>
       <li><a href="#gracias">Gracias</a></li>
-      <li><a href="#herramientas">Herramientas y descuentos</a></li>
+      <li><a href="#privacidad">Privacidad</a></li>
       <li><a href="#licencia">Licencia</a></li>
       <li><a href="#correcciones">Si ves un error</a></li>
     </ul>
@@ -51,7 +59,8 @@
         <ul>
           <li>Un mapa y una línea de tiempo que se mueven juntos con una sola fecha.</li>
           <li>Una forma de ver cada relato en su lugar y en su tiempo, y de volver siempre al pasaje.</li>
-          <li>Un sitio libre y sin cuentas. Lo que recuerda (tu última vista, los capítulos leídos, la letra grande) se guarda solo en tu navegador.</li>
+          <li>Un sitio libre y sin cuentas. Lo que recuerda (tu última vista, tus notas, los capítulos leídos, la letra grande) se guarda solo en tu navegador.</li>
+          <li>Cuando el mapa ha terminado de cargar una vez con red, también abre sin conexión, con los mapas antiguos que ya se cargaron, las fichas y tus notas. El mapa actual enseña entonces solo lo que ya viste, y los enlaces a jw.org necesitan red.</li>
         </ul>
       </div>
       <div class="tarjeta tarjeta--no">
@@ -72,7 +81,7 @@
       <li><b>Toca y lee.</b> Un lugar, una persona o un suceso abren su ficha, con los pasajes para leer en jw.org y los vídeos de jw.org que lo nombran.</li>
       <li><b>Busca.</b> Escribe un nombre, un capítulo, como «Hch 16», o un año. El mapa y la línea de tiempo van a ese momento.</li>
       <li><b>Acerca y aleja el tiempo.</b> La línea de tiempo va de milenios a días. Al acercarte hasta los meses y los días salen dos filas alineadas, nuestros meses y los meses hebreos. <a href="calendario.html" data-calendario>El calendario de la Biblia</a> explica en qué se diferencian.</li>
-      <li><b>Compara mapas.</b> Elige el mapa antiguo, el actual o la cortina, que enseña los dos a la vez. Si no se sabe dónde estaba un lugar, verás una zona o varios candidatos, nunca un punto inventado.</li>
+      <li><b>Compara mapas.</b> Elige el mapa antiguo, el actual o la cortina, que enseña los dos a la vez. Si no se sabe dónde estaba un lugar, no sale hasta que lo abres; entonces verás un «?» donde lo propone la fuente, nunca un punto inventado.</li>
     </ol>
     <p>En «Estudio», en la barra de arriba, están el modo lectura, el grafo de personas, los recorridos guiados y la letra grande. El botón de la luna, a su lado, pone el modo reunión: fondo oscuro y sin animaciones.</p>
   </section>
@@ -83,7 +92,7 @@
       <li><b>Cada dato enlaza a su fuente.</b> Lleva un resumen corto escrito con nuestras palabras y el enlace a la página donde se lee completo.</li>
       <li><b>Cada dato dice por qué.</b> En cada ficha, «Por qué lo decimos» cuenta qué pasaje o qué párrafo lo sostiene. En los datos queda también el día en que lo comprobamos, y una vez al año se vuelve a mirar.</li>
       <li><b>Gana la publicación más reciente.</b> Si dos publicaciones lo explican de forma distinta, vale la más nueva. El cambio queda en el historial del dato, con la fuente antigua y la nueva.</li>
-      <li><b>Lo incierto se ve incierto.</b> Un lugar que nadie sitúa con seguridad se dibuja como una zona o con sus candidatos. Un dato que aún no hemos comprobado lleva la marca «Pendiente de verificar».</li>
+      <li><b>Lo incierto se ve incierto.</b> Un lugar de sitio desconocido lleva un «?» pequeño, y solo cuando lo abres o abres algo que pasa por él. Un dato que aún no hemos comprobado lleva la marca «Pendiente de verificar».</li>
       <li><b>Las fechas siguen la cronología de la Traducción del Nuevo Mundo.</b> Si la historia secular da otra fecha y una fuente enlazada la menciona, sale como nota y no mueve el cursor.</li>
     </ul>
     <div class="marcas" role="group" aria-label="Las marcas de las fuentes">
@@ -139,7 +148,7 @@
       </li>
       <li>
         <h3><a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre GL JS</a></h3>
-        <p>La biblioteca que dibuja el mapa, en su versión 6.11.2. Llega desde <a href="https://unpkg.com/" target="_blank" rel="noopener">unpkg.com</a>.</p>
+        <p>La biblioteca que dibuja el mapa, en su versión 6.11.2, alojada directamente en este sitio.</p>
         <span class="licencia">BSD 3-Clause</span>
       </li>
       <li>
@@ -159,11 +168,11 @@
     </ul>
   </section>
 
-  <section id="herramientas">
-    <span id="apoyar"></span>
-    <h2>Herramientas y descuentos útiles</h2>
-    <p class="acerca-nota">Si quieres alojar tu propia copia del atlas o servir sus datos: <a href="https://www.hostinger.com/vps-hosting?REFERRALCODE=ZETQINFOOMAB" rel="sponsored noreferrer">Hostinger VPS</a>, un servidor Linux con hasta un 20 % de descuento en tu primer plan de 12 meses o más para nuevos clientes (código <code>ZETQINFOOMAB</code>), o <a href="https://railway.com?referralCode=QfZlHJ" rel="sponsored noreferrer">Railway</a>, sin servidor que mantener y con 20 $ de crédito al pasar a un plan de pago. <a href="https://github.com/GeiserX/CashPilot">CashPilot</a> es otro proyecto del mismo autor, y en <a href="https://geiserx.github.io/referrals/">geiserx.github.io/referrals</a> hay más herramientas y descuentos.</p>
-    <p class="acerca-nota"><small>Algunos enlaces anteriores pueden ser enlaces de afiliado: si los usas, el autor puede recibir una pequeña comisión sin coste extra para ti, lo que ayuda a mantener este proyecto. Apoyo directo: <a href="https://github.com/sponsors/geiserx">GitHub Sponsors</a> · <a href="https://www.buymeacoffee.com/geiser">Buy Me a Coffee</a>.</small></p>
+  <section id="privacidad">
+    <h2>Privacidad</h2>
+    <p>Solo contamos las visitas con <a href="https://umami.is/" target="_blank" rel="noopener">Umami</a>, alojado en un servidor propio (<code>umami.geiser.cloud</code>), para saber cuánta gente entra y qué página abre. No usa cookies, no crea perfiles y no te sigue por otros sitios.</p>
+    <p>El contador envía siempre un título fijo y nunca envía el fragmento (<code>#</code>) ni la consulta (<code>?</code>) de la dirección: nunca sabe qué pasaje, persona, lugar o fecha estás estudiando. Tus notas y preferencias viven solo en el almacenamiento de tu navegador.</p>
+    <p>Para desactivarlo, activa «No rastrear» (Do Not Track) en tu navegador: el sitio no cargará el contador. Muchos bloqueadores de contenido también lo impiden.</p>
   </section>
 
   <section id="licencia">
@@ -182,26 +191,12 @@
 
 <footer class="acerca-pie">
   <span>biblical-atlas · La Biblia en el mapa y en el tiempo</span>
+  <span id="acerca-version"></span>
   <span class="be-spacer"></span>
   <a href="https://github.com/GeiserX/biblical-atlas" target="_blank" rel="noopener">Código en GitHub</a>
   <a href="index.html" data-volver>Volver al mapa</a>
 </footer>
-<script src="js/volver.js"></script>
-<script>
-/* «Volver al mapa» vuelve a la vista desde la que se llegó (?desde=…, con los mismos datos de prueba de ?datos=…). El
-   enlace al calendario le pasa esa vista en su #desde=…, para que su propia vuelta también llegue ahí. Con
-   ?volver=atras, si el mapa está justo detrás, el botón vuelve como el Atrás del navegador (js/volver.js). */
-'use strict';
-(() => {
-  const q = new URLSearchParams(location.search);
-  const desde = q.get('desde');
-  window.BEVolver.iniciar(q.get('volver') === 'atras');
-  q.delete('desde');
-  q.delete('volver');
-  const datos = String(q) ? `?${q}` : '';
-  document.querySelectorAll('[data-volver]').forEach((a) => { a.href = `index.html${datos}${desde ? `#${desde}` : ''}`; });
-  document.querySelectorAll('[data-calendario]').forEach((a) => { a.href = `calendario.html${datos}${desde ? `#desde=${encodeURIComponent(desde)}` : ''}`; });
-})();
-</script>
+<script defer src="js/volver.js"></script>
+<script defer src="js/acerca.js"></script>
 </body>
 </html>

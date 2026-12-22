@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import os from 'node:os';
 import path from 'node:path';
-import { fingerprint, matches, plan, run, seconds } from './site-ci.mjs';
+import { choose, fingerprint, matches, plan, run, seconds } from './site-ci.mjs';
 import { fixtureData } from '../../tests/site/fixture-data.mjs';
 
 const read = (file) => fs.readFileSync(file, 'utf8');
@@ -102,17 +102,21 @@ test('any byte or filename change invalidates reuse, including generated and hid
   assert.notEqual(fingerprint([dir]), original);
 });
 
-test('only the last green main push can vouch for an identical build', () => {
-  const green = { id: 42, event: 'push', head_branch: 'main', conclusion: 'success' };
-  const get = (run, expired = false) => endpoint => {
-    if (endpoint === 'runs/42/artifacts') return { artifacts: [{ name: 'site-abc', expired }] };
-    return { workflow_runs: [run] };
+test('only a full green main push of this workflow can vouch for an identical build', () => {
+  const green = { path: '.github/workflows/sitio.yml', event: 'push', head_branch: 'main', conclusion: 'success' };
+  const get = (runs, expired = false) => endpoint => {
+    const id = endpoint.match(/^runs\/(\d+)$/)?.[1];
+    if (id) return runs[id];
+    assert.equal(endpoint, 'artifacts?name=site-abc&per_page=30');
+    return { artifacts: runs.map((_, i) => ({ name: 'site-abc', expired, workflow_run: { id: i } })) };
   };
-  assert.ok(matches('site-abc', get(green)));
-  assert.equal(matches('site-def', get(green)), false);
-  assert.equal(matches('site-abc', get(green, true)), false);
-  for (const data of [{ event: 'pull_request' }, { head_branch: 'topic' }, { conclusion: 'failure' }]) {
-    assert.equal(matches('site-abc', get({ ...green, ...data })), false);
+  assert.ok(matches('site-abc', get([green])));
+  // A pull request with the same content comes first in the list; the main run still counts.
+  assert.ok(matches('site-abc', get([{ ...green, event: 'pull_request' }, green])));
+  assert.equal(matches('site-abc', get([])), false);
+  assert.equal(matches('site-abc', get([green], true)), false);
+  for (const data of [{ event: 'pull_request' }, { head_branch: 'topic' }, { conclusion: 'failure' }, { path: '.github/workflows/otro.yml' }]) {
+    assert.equal(matches('site-abc', get([{ ...green, ...data }])), false);
   }
   assert.equal(matches('site-abc', () => ({})), false);
 });
@@ -176,4 +180,14 @@ test('split files have no nested tests, because a name filter can drop them from
 
 test('a new Pages run waits for the current deployment instead of cancelling it', () => {
   assert.match(workflow('pages'), /group: pages\n      cancel-in-progress: false\n/);
+});
+
+test('a smoke run never renews the evidence of a full run, and a manual run is always full', () => {
+  assert.deepEqual(choose('site-abc', 'push', () => true), { name: 'site-abc-smoke', smoke: true });
+  assert.deepEqual(choose('site-abc', 'pull_request', () => false), { name: 'site-abc', smoke: false });
+  assert.deepEqual(choose('site-abc', 'workflow_dispatch', () => true), { name: 'site-abc', smoke: false });
+});
+
+test('a manual site run cannot cancel the push run that Pages waits for', () => {
+  assert.match(workflow('sitio'), /group: sitio-\$\{\{ github\.ref \}\}-\$\{\{ github\.event_name == 'workflow_dispatch' && github\.run_id \|\| 'auto' \}\}/);
 });
