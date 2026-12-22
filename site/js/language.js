@@ -57,7 +57,8 @@ if ((LAUNCHED || current !== BASE) && fromQuery() !== current) {
 // ---------------------------------------------------------------------------
 let strings = {};
 /** Interface string in the reader's language, with «{name}» filled from vars.
-    Supports both old calls `t(es, vars)` and new stable-key calls `t(key, es, vars)`. Without a translation, Spanish. */
+    Supports both old calls `t(es, vars)` and new stable-key calls `t(key, es, vars)`. Without a translation, Spanish.
+    A string as second argument always makes the first one a key: t('Suceso', 'x') gives «x», never «Suceso». */
 function t(key, esOrVars, maybeVars) {
   const hasDefault = typeof esOrVars === 'string';
   const fallback = hasDefault ? esOrVars : key;
