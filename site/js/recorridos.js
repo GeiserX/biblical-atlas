@@ -13,7 +13,7 @@ const CLAVE_PASO = 'biblical-atlas:recorrido:';
 // marcoLlegada: el encuadre guardado de la entrada a la que se acaba de llegar (Atrás, Adelante, una recarga), solo
 // hasta el siguiente fotograma, el que abre el recorrido (seguirSeleccion). conEscala: la dirección que se acaba de leer
 // trae su escala (v), y se respeta. escalaAntes: lo que abarcaba la línea antes de un recorrido día a día.
-const R = { id: null, paso: 0, pasoHash: null, marcoLlegada: null, respuestas: {}, play: 0, marcas: [], abierta: false, conEscala: false, conFecha: false, escalaAntes: null };
+const R = { id: null, paso: 0, pasoHash: null, marcoLlegada: null, respuestas: {}, play: 0, marcas: [], abierta: false, conEscala: false, conFecha: false, escalaAntes: null, enfocar: false };
 const pasoDe = (id) => (R.id === id ? R.paso : (R.pasoHash ?? guardado(id)));
 // El paso guardado es un entero desde 0; un valor que no es un número (una copia estropeada) cuenta como el primero.
 // Quien lo usa lo recorta al número de paradas.
@@ -100,7 +100,7 @@ function fichaRecorrido(id) {
       <div class="progreso" role="list" aria-label="Paradas del recorrido">${rc.paradas.map((x, k) => `<button type="button" role="listitem" class="progreso-tramo${k < i ? ' progreso-tramo--visto' : ''}${k === i ? ' progreso-tramo--actual' : ''}" data-recorrido-ir="${k}" aria-label="Parada ${k + 1}: ${esc(nombreDe(x))}"${k === i ? ' aria-current="step"' : ''}><span class="progreso-barra"></span><span class="progreso-anio">${esc(fmtAnio(Math.floor(x.t)))}</span></button>`).join('')}</div>
       ${i === 0 ? `<div class="be-note recorrido-entrada"><span aria-hidden="true">◎</span><span>Vas a ver ${n} paradas${libros.length ? ` con ${esc(libros.join(', '))}` : ''}. Cada una mueve el cursor, el mapa y la ficha. El relato se lee en jw.org.</span></div>` : ''}
       <div class="parada-cab"><span class="be-num parada-num">${i + 1}</span><span class="be-chrono be-chrono--tnm">${esc(fechaParada(p))}</span></div>
-      <h2 class="be-card__title">${s ? `<button type="button" class="enlace-titulo" data-sel="${esc(p.sel)}" title="Abrir su ficha">${esc(titulo)}</button>` : esc(titulo)}</h2>
+      <h2 class="be-card__title">${s ? `<button type="button" class="enlace-titulo" data-foco="titulo" data-sel="${esc(p.sel)}" title="Abrir su ficha">${esc(titulo)}</button>` : esc(titulo)}</h2>
       <p class="recorrido-texto">${esc(p.texto)}</p>
       ${(p.pasajes || []).length ? `<div class="fila-chips"><span class="be-muted">Lee el relato:</span>${BE.chipsCitas(p.pasajes.join('; '))}${cita0 ? `<a class="be-wol" href="${BE.urlCita(cita0)}" ${EXTERNO}>Leer ${esc(cita0.texto)} en jw.org</a>` : ''}</div>` : ''}
       ${p.no_sabemos ? `<div class="be-note be-note--uncertain"><span aria-hidden="true">?</span><span><b>Qué no sabemos.</b> ${esc(p.no_sabemos)}</span></div>` : ''}
@@ -221,7 +221,7 @@ function seguirSeleccion() {
   const marco = R.marcoLlegada, conEscala = R.conEscala, conFecha = R.conFecha;
   R.marcoLlegada = null; R.conEscala = R.conFecha = false;
   const id = E.sel?.tipo === 'recorrido' ? E.sel.id : null;
-  if (id === R.id) return;
+  if (id === R.id) { enfocar(); return; }
   if (R.id) { parar(); BE.mapa.resaltar(null); }
   R.id = id;
   R.abierta = false;
@@ -235,6 +235,20 @@ function seguirSeleccion() {
     irA(R.paso, { historia: false, encuadrar: !marco, fecha: !conFecha });
     if (marco) BE.mapa.ponerMarco(marco);
   } else { R.escalaAntes = null; vistaSobreMapa(); marcas(); }
+  enfocar();
+}
+/** Un recorrido abierto desde el menú, que se cierra y suelta el foco, lo pone en «parada siguiente»: sobre el mapa en
+    el teléfono, en la ficha en el escritorio. Así las flechas pasan de parada. La ficha puede tardar (sus textos llegan
+    aparte): se espera mientras nadie ponga el foco en otro sitio. */
+function enfocar() {
+  if (!R.enfocar) return;
+  // El botón pulsado del menú, ya escondido, puede tener el foco hasta que se pinte el fotograma.
+  const a = document.activeElement, libre = !a || a === document.body || !a.checkVisibility();
+  if (!R.id || !libre) { R.enfocar = false; return; }
+  // Por orden: en la última parada no hay siguiente, y queda la tarjeta del mapa o el título de la ficha.
+  const b = ['#vista-recorrido [data-foco="sig"]', '#panel-cuerpo [data-foco="sig"]', '#vista-recorrido [data-foco="abrir"]', '#panel-cuerpo [data-foco="titulo"]']
+    .map((x) => document.querySelector(x)).find((x) => x && !x.disabled && x.checkVisibility());
+  if (b) { R.enfocar = false; b.focus({ preventScroll: true }); }
 }
 function parar() { clearTimeout(R.play); R.play = 0; }
 function reproducir() {
@@ -353,7 +367,7 @@ function accionMenu(a) {
     BE.lectura.abrir(id);
   } else if (a === 'grafo') BE.grafo.abrir(sel ? BE.selTexto(sel) : 'pablo');
   else if (a === 'conexion') BE.conexion.abrir(sel && ['persona', 'lugar', 'carta'].includes(sel.tipo) ? BE.selTexto(sel) : null, null);
-  else if (a.startsWith('recorrido:')) BE.seleccionar(BE.parseSel(a));
+  else if (a.startsWith('recorrido:')) { R.enfocar = true; BE.seleccionar(BE.parseSel(a)); }
   else if (a === 'notas') BE.notes?.openList();
   else if (a === 'letra-grande') ponerClase(a, !raiz.classList.contains(`be-${a}`));
   else if (a === 'presentar') presentar(!raiz.classList.contains('be-presentando'));
