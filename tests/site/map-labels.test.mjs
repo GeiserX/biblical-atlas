@@ -366,3 +366,44 @@ test('the routes are not written again while nothing in them changes', async () 
   assert.equal(n, 0, 'writes in 20 steps inside one stay');
   await page.context().close();
 });
+
+test('390: a tap over three pins or more zooms in on them and selects nothing', async () => {
+  const page = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  // A pile of pins: three or more whose 44 px touch areas share a point that is no name. In Macedonia or around Jerusalén.
+  const monton = await page.evaluate(async () => {
+    const m = window.__be.map, espera = () => new Promise((r) => setTimeout(r, 500));
+    for (const [x0, y0, zoom] of [[23.5, 39.5], [35.23, 31.2], [28, 37]].flatMap(([a, b]) => [5.5, 6.5, 7.5, 4.8].map((z) => [a, b, z]))) {
+      m.jumpTo({ center: [x0, y0], zoom }); await espera();
+      const c = m.getContainer().getBoundingClientRect(), pts = [];
+      for (let y = c.top + 90; y < c.top + 270; y += 6) for (let x = c.left + 20; x < c.right - 70; x += 6) pts.push([x, y]);
+      for (const [x, y] of pts) {
+        const pila = document.elementsFromPoint(x, y), marcas = new Set(pila.map((n) => n.closest('.marca-lugar')).filter(Boolean));
+        if (marcas.size >= 3 && pila[0]?.closest('.marca-lugar') && !pila.some((n) => n.closest('.etiqueta')) && !pila.some((n) => n.closest('.maplibregl-marker') && !n.closest('.marca-lugar'))) return { x, y, zoom, n: marcas.size, sel: window.BE.E.sel };
+      }
+    }
+    return null;
+  });
+  assert.ok(monton, 'the scene has a pile of three pins');
+  await page.touchscreen.tap(monton.x, monton.y);
+  await still(page);
+  const r = await page.evaluate(() => ({ sel: window.BE.E.sel, zoom: window.__be.map.getZoom() }));
+  assert.deepEqual(r.sel, monton.sel, `nothing is guessed: ${JSON.stringify(r)}`);
+  assert.ok(r.zoom >= monton.zoom + 0.5, `zoomed in from ${monton.zoom} to ${r.zoom}`);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('390: the list of names is whole, inside the map, and its button is not the «Aa» of large text', async () => {
+  const page = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  assert.equal(await page.evaluate(() => document.querySelector('#nombres-boton').textContent.trim()), '');
+  await page.tap('#nombres-boton');
+  await still(page);
+  const r = await page.evaluate(() => {
+    const el = document.querySelector('#nombres-encuadre'), c = el.getBoundingClientRect(), m = document.querySelector('#mapa').getBoundingClientRect();
+    const fuera = [...el.querySelectorAll('.nombres-cab *, th, .fila-nombre, .fila-nombre span, .nota-nombres')].filter((n) => n.checkVisibility() && !n.closest('.sr-only')).filter((n) => { const r = n.getBoundingClientRect(); return r.width && (r.left < c.left - 1 || r.right > c.right + 1); }).map((n) => n.className || n.tagName);
+    return { fuera, ancho: el.scrollWidth - el.clientWidth, dentro: c.left >= m.left && c.right <= m.right, filas: el.querySelectorAll('.fila-nombre').length };
+  });
+  assert.ok(r.filas > 3, JSON.stringify(r));
+  assert.deepEqual([r.fuera, r.ancho, r.dentro], [[], 0, true]);
+  await page.context().close();
+});

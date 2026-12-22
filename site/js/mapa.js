@@ -252,6 +252,7 @@ function crearMapa() {
   map.getContainer().addEventListener('click', (e) => {
     const el = e.target.closest?.(MARCA);
     if (!el || e.detail === 0) return;
+    if (e.pointerType === 'touch' && acercarMonton(e.clientX, e.clientY)) { e.stopPropagation(); e.preventDefault(); return; }
     const mejor = marcaCercana(e.clientX, e.clientY);
     if (mejor && mejor !== el) { e.stopPropagation(); e.preventDefault(); mejor.click(); }
   }, true);
@@ -1052,6 +1053,24 @@ const dibujadoEn = (x, y) => {
   return pila.find((n) => n.matches(MACIZO) || (n.closest('.maplibregl-marker') && !n.closest(MARCA)))
     || pila.find((n) => n.matches(DIBUJO) && !n.closest(ESCONDIDO)) || null;
 };
+/** El dedo tapa tres marcas o más: cuál quería no se sabe, así que el mapa se acerca a ellas y el siguiente toque ya
+    acierta. No, si tocó un nombre a la vista o una burbuja (eso sí se sabe), ni si el zoom no las puede separar. */
+const MONTON = 3, SEPARADAS = 44;     // marcas bajo el dedo, y píxeles que las separan
+function acercarMonton(x, y) {
+  const dibujado = dibujadoEn(x, y);
+  if (dibujado && !dibujado.matches(MACIZO)) return false;
+  const marcas = [...new Set(document.elementsFromPoint(x, y).map((n) => n.closest(ZONA)).filter(Boolean))];
+  if (marcas.length < MONTON) return false;
+  const c = map.getContainer().getBoundingClientRect();
+  const pts = marcas.map((el) => { const r = el.querySelector(CENTRO).getBoundingClientRect(); return [(r.left + r.right) / 2 - c.left, (r.top + r.bottom) / 2 - c.top]; });
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const lado = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  const z = map.getZoom(), destino = Math.min(map.getMaxZoom(), z + Math.log2((SEPARADAS * marcas.length) / Math.max(1, lado)));
+  if (lado < 2 || destino - z < 0.5) return false;
+  const centro = map.unproject([(Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2]);
+  map.easeTo({ center: centro, zoom: destino, duration: 500 });
+  return true;
+}
 /** La marca que recibe un clic en (x, y): la de lo que se ve ahí; si solo hay zonas, la del punto más cercano. */
 function marcaCercana(x, y) {
   const dibujado = dibujadoEn(x, y);
@@ -2008,7 +2027,7 @@ class ControlCapas {
     const d = document.createElement('div');
     d.className = 'maplibregl-ctrl maplibregl-ctrl-group control-capas';
     d.innerHTML = `<button type="button" id="capas-boton" aria-expanded="false" aria-controls="capas-menu" title="Capas y filtros" aria-label="Capas y filtros"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m3 13.5 9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
-      <button type="button" id="nombres-boton" aria-expanded="false" aria-controls="nombres-encuadre" title="Nombres de este encuadre: antiguo y de hoy" aria-label="Nombres de este encuadre"><span class="aa" aria-hidden="true">Aa</span></button>`;
+      <button type="button" id="nombres-boton" aria-expanded="false" aria-controls="nombres-encuadre" title="Nombres de este encuadre: antiguo y de hoy" aria-label="Nombres de este encuadre"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19c-2.4-3-3.6-5.2-3.6-7a3.6 3.6 0 0 1 7.2 0c0 1.8-1.2 4-3.6 7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7" cy="12" r="1.1" fill="currentColor"/><path d="M13.5 7H21M14.5 12H21M12.5 17H21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`;
     d.querySelector('#capas-boton').addEventListener('click', () => abrirPanelMapa('capas'));
     d.querySelector('#nombres-boton').addEventListener('click', () => abrirPanelMapa('nombres'));
     return d;
