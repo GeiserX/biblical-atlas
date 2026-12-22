@@ -472,3 +472,35 @@ test('the videos of a chapter that come late fill their place without painting t
   assert.equal(await page.evaluate(() => window.cardHeading === document.querySelector('#panel-cuerpo h2')), true);
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('the videos of a place or of a stop that come late fill their place, and the card is not painted again', async () => {
+  for (const [sel, place] of [[{ tipo: 'lugar', id: 'jerusalen' }, 'jerusalen'], [{ tipo: 'parada', id: 'abrahan-de-ur-a-haran/1' }, 'ur']]) {
+    const page = await openCard('nabucodonosor-ii', PHONE);
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await page.route('**/videos.json', async (route) => {
+      await gate;
+      await route.fulfill({ json: { [place]: [{ titulo: 'Un vídeo que llega tarde', url: 'https://example.org/' }] } });
+    });
+    await page.evaluate((sel) => BE.seleccionar(sel), sel);
+    await page.waitForSelector('#panel-cuerpo [data-place-videos]', { state: 'attached' });
+    await frames(page);
+    const top = await page.evaluate(() => {
+      const body = document.querySelector('#panel-cuerpo');
+      window.cardHeading = body.querySelector('h2');
+      body.focus({ preventScroll: true });
+      body.scrollTop = 60;
+      return body.scrollTop;
+    });
+    release();
+    await page.waitForSelector('#panel-cuerpo .videos', { state: 'attached' });
+    await frames(page);
+    assert.deepEqual(await page.evaluate(() => {
+      const body = document.querySelector('#panel-cuerpo');
+      return { same: window.cardHeading.isConnected, focused: document.activeElement === body, top: body.scrollTop,
+        lists: [...body.querySelectorAll('.videos')].filter((x) => x.textContent.includes('Un vídeo que llega tarde')).length };
+    }), { same: true, focused: true, top, lists: 1 }, sel.tipo);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});

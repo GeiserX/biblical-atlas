@@ -133,7 +133,7 @@ async function cargarVideos() {
   return r.json();
 }
 /** La lista de vídeos la leen la ficha de un lugar y la de una parada: se pide con la primera, no al arrancar, y la
-    ficha a la vista se vuelve a pintar si trae vídeos suyos. */
+    ficha a la vista los pone en su hueco, sin volver a pintarse: quien lee no pierde ni su sitio ni el foco. */
 let videosPedidos = false;
 function lugarDeLaFicha() {
   if (E.sel?.tipo === 'lugar') return E.sel.id;
@@ -144,8 +144,9 @@ function pedirVideos() {
   if (videosPedidos || BE.portada?.abierta || !lugarDeLaFicha()) return;
   videosPedidos = true;
   cargarVideos().then((v) => {
-    BE.VIDEOS = v;
-    if (v?.[lugarDeLaFicha()]) { clavePanel = ''; repintarPanel(); }
+    BE.VIDEOS = v || {};
+    const slot = $('#panel-cuerpo [data-place-videos]');
+    if (slot) slot.outerHTML = BE.videosHtml(slot.dataset.placeVideos);
   }).catch(() => setTimeout(() => { videosPedidos = false; }, 5000));   // la ficha que se abra después lo intenta otra vez
 }
 
@@ -755,7 +756,7 @@ async function arrancar() {
     await BE.idioma?.apply(datos);   // language.js: los textos del idioma de quien lee, encima de los datos
     // BE.D dice a los demás que ya se puede contestar: de aquí a las primeras pinturas no se espera a nada más.
     BE.D = datos;
-    BE.VIDEOS = ES_FILE ? null : {};   // la lista llega con la primera ficha que la lee (pedirVideos)
+    BE.VIDEOS = ES_FILE ? null : undefined;   // la lista llega con la primera ficha que la lee (pedirVideos)
   } catch (err) {
     $('#panel-cuerpo').innerHTML = `<section class="be-card"><div class="be-card__pad"><h2 class="be-card__title">No se pudieron cargar los datos</h2><p class="be-card__body">${esc(err.message)} Mira site/README.md para abrir el sitio en local.</p></div></section>`;
     // La portada, si está puesta, lo dice en su sitio y ofrece volver a intentarlo (portada.js).
