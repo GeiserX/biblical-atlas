@@ -277,7 +277,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .siguiente-cap { display: flex; flex-direction: column; gap: 4px; text-align: left; border: 0; border-radius: var(--r-md); background: var(--ink); color: var(--on-ink); padding: 12px 14px; cursor: pointer; }
 .siguiente-cap__tit { font: 600 var(--fs-xl)/1.2 var(--font-serif); }
 .siguiente-cap__lug { font-size: var(--fs-xs); opacity: .8; }
-.marca-num { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; border: 2px solid var(--halo); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink-3), var(--shadow-2); font: 700 12px/1 var(--font-sans); cursor: pointer; }
+.marca-num { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; border: 2px solid var(--halo); background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1.5px var(--ink-3), var(--shadow-2); font: 700 12px/1 var(--font-sans); cursor: pointer; z-index: 4; }   /* encima de los «?» y de los lugares elegidos (z-index 3, mapa.js): «12 paradas» se lee entero */
 .marca-num--vista { background: var(--tier1); color: #fff; box-shadow: 0 0 0 1.5px var(--tier1), var(--shadow-2); }
 .marca-num--activa { background: var(--gold); color: #fff; box-shadow: 0 0 0 1.5px var(--gold), var(--shadow-2); min-width: 30px; height: 30px; border-radius: 15px; font-size: 14px; }
 .marca-num.sin-etiqueta { visibility: hidden; }
