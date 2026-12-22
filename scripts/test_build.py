@@ -181,6 +181,17 @@ class Chunks(unittest.TestCase):
         self.assertEqual(core["cifras"], {"enlazadas": 2, "capitulos": 0})
         self.assertEqual(build.check_chunks(salida, core, detail), [])
 
+    def test_the_core_knows_the_first_dated_book_of_each_person(self):
+        salida = {"fuentes": {}, "libros": [{"slug": "job", "abarca": None}, {"slug": "1-cronicas", "abarca": {"desde": -1077, "hasta": -1037}}],
+                  "personas": {"abdeel": {"fuentes": ["it-1", "job-3", "1-cronicas-5"]}, "otro": {"fuentes": ["it-1"]}}}
+        core, detail = build.split_chunks(salida)
+        self.assertEqual(core["personas"], {"abdeel": {"first_book": "1-cronicas"}, "otro": {}})
+        self.assertEqual(build.check_chunks(salida, core, detail), [])
+
+    def test_the_detail_carries_the_version_of_its_core(self):
+        core, detail = build.split_chunks({"fuentes": {}, "eventos": [{"id": "a", "razon": "x"}]})
+        self.assertEqual(detail["version"], core["version"])
+
     def test_the_version_changes_with_the_data(self):
         salida = {"fuentes": {}, "eventos": [{"id": "a", "razon": "x"}]}
         uno = build.split_chunks(salida)[0]["version"]

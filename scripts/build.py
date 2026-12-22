@@ -993,7 +993,8 @@ SOURCE_CORE_KEYS = {"nivel"}
 # también su título y su obra: «según Perspicacia «Estrella»».
 SOURCE_MAP_KEYS = {"titulo", "obra"}
 # Lo que el núcleo lleva y data.json no: las dos cifras de las fuentes de la portada, ya contadas, y la huella de estos
-# datos, que dice si una ficha suelta (scripts/publish.py) es de la misma versión.
+# datos, que dice si el detalle, que también la lleva, o una ficha suelta (scripts/publish.py) son de la misma versión.
+# Dentro de cada persona, además, `first_book` (primer_libro).
 CORE_EXTRAS = {"cifras", "version"}
 # Lo que se espera antes de poder tocar nada: en un teléfono con 1,6 Mb/s, cada 100 KB de más son medio segundo.
 CORE_MAX_GZ = 520_000
@@ -1047,6 +1048,13 @@ CORE_LISTS = {
 }
 
 
+def primer_libro(p, libros):
+    """El libro del primer capítulo que cuenta a la persona, de los que dicen qué tiempo abarcan. Una persona sin nada
+    fechado se pone en ese tiempo (momentoPersona, site/js/tipos/persona.js), y sus fuentes llegan con el detalle."""
+    fechado = {li["slug"] for li in libros if any((li.get("abarca") or {}).get(k) is not None for k in ("desde", "hasta"))}
+    return next((s for f in p.get("fuentes") or [] for s, _, cap in [f.rpartition("-")] if cap.isdigit() and s in fechado), None)
+
+
 def split_chunks(salida):
     """(núcleo, detalle) de data.json. Unir el detalle al núcleo con merge_chunks da data.json otra vez, más CORE_EXTRAS."""
     core, detail = {}, {}
@@ -1083,7 +1091,11 @@ def split_chunks(salida):
             detail[name] = [details.get(i) for i in range(len(value))]
     enlazadas, capitulos = cifras_fuentes(salida)
     core["cifras"] = {"enlazadas": enlazadas, "capitulos": capitulos}
-    core["version"] = hashlib.sha256(json.dumps(salida, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
+    for pid, p in salida.get("personas", {}).items():
+        book = primer_libro(p, salida.get("libros") or [])
+        if book:
+            core["personas"][pid]["first_book"] = book
+    core["version"] = detail["version"] = hashlib.sha256(json.dumps(salida, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
     return core, detail
 
 
@@ -1107,6 +1119,8 @@ def check_chunks(salida, core, detail):
     union = merge_chunks(json.loads(json.dumps(core)), json.loads(json.dumps(detail)))
     for k in CORE_EXTRAS - salida.keys():
         union.pop(k, None)
+    for p in union.get("personas", {}).values():
+        p.pop("first_book", None)
     if union != salida:
         perdidas = sorted(_diff_paths(salida, union))
         errores.append(f"núcleo + detalle no dan data.json: {len(perdidas)} diferencias, la primera en {perdidas[0]}")
@@ -1217,7 +1231,7 @@ def write_sw_manifest(sitio):
     # Lo que nombra la cabecera de index.html: va en la instalación del worker (SHELL en sw.js), suelto o unido.
     page = sitio / "index.html"
     head = page.read_text(encoding="utf-8").split("</head>")[0] if page.exists() else ""
-    app = [a or b for a, b in re.findall(r'<link rel="stylesheet" href="([^"]+)">|<script(?: defer)? src="([^"]+)">', head)]
+    app = [a or b for a, b in re.findall(r'<link rel="stylesheet" href="([^"]+)">|<script(?: defer)? src="([^"?]+)[^>]*>', head)]
     worker = sitio / "sw.js"
     digest = json.dumps(files, sort_keys=True).encode() + (worker.read_bytes() if worker.exists() else b"")
     version = hashlib.sha256(digest).hexdigest()[:16]

@@ -261,7 +261,7 @@ test('the shape survives a reload of the map style, and the curtain puts its ima
   const capas = await page.evaluate(async () => {
     const { map, ponerMapa } = window.__be;
     ponerMapa('cortina');
-    for (let i = 0; i < 50 && !map.getStyle().layers.some((l) => l.id.startsWith('be-cortina-')); i++) await new Promise((r) => setTimeout(r, 200));
+    for (let i = 0; i < 50 && !map.getStyle()?.layers.some((l) => l.id.startsWith('be-cortina-')); i++) await new Promise((r) => setTimeout(r, 200));
     return map.getStyle().layers.map((l) => l.id);
   });
   const cortinas = capas.filter((id) => id.startsWith('be-cortina-'));

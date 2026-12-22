@@ -1628,7 +1628,8 @@ function pintarCursor() {
   // La cronología va en el texto emergente de la fecha, no en una pista visible: es jerga para quien lee.
   const ayuda = `${pw?.estimada || BE.relatoEn?.(E.t) ? 'Fecha estimada: sabemos el orden del relato, no el día. ' : ''}${fc.anacronico ? `${CURSIVA_CHIP} ` : ''}Fechas según la cronología de la Traducción del Nuevo Mundo. Pulsa para ir a otra fecha.`;
   if ($('#fecha-valor').title !== ayuda) $('#fecha-valor').title = ayuda;
-  $('#linea-estado').textContent = BE.fraseAhora ? BE.fraseAhora(E.t) : '';
+  // Detrás de la portada nadie la oye, y buscar dónde está cada persona es lo más caro del arranque: al quitarla se pinta.
+  if (!BE.portada?.abierta) $('#linea-estado').textContent = BE.fraseAhora ? BE.fraseAhora(E.t) : '';
   // Edad en la fecha, solo con base (T-18).
   document.querySelectorAll('#linea-filas [data-edad]').forEach((el) => {
     const e = BE.edad(el.dataset.edad, E.t);
@@ -2372,10 +2373,10 @@ function iniciarLinea() {
     sucio.linea = sucio.cursor = true; programar();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   // Con la letra ya cargada, los anchos cambian: la barra se vuelve a ajustar y los nombres se vuelven a medir.
-  document.fonts?.ready.then(() => {
-    claveBarra = claveBarraAlta = ''; ajustarBarra();
+  BE.conLetra(() => {
+    claveBarra = claveBarraAlta = claveLetra = ''; ajustarBarra();
     if (E.sel?.tipo === 'persona') carrilPorVer = E.sel.id;
-    sucio.linea = true; programar();
+    sucio.linea = sucio.etiquetas = true; programar();
   });
   BE.pintores.push(ajustarBarraAlta);
   BE.pintores.push(() => vigilarReproduccion());

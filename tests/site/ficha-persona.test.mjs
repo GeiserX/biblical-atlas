@@ -88,7 +88,8 @@ async function openCard(id, screen = DESKTOP) {
   page.on('pageerror', (e) => page.pageErrors.push(e.message));
   await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
   await page.goto(`${base}index.html#t=-600&v=40&sel=persona:${id}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction((id) => window.BE?.D && window.BE.E.sel?.id === id && document.querySelector('#panel-cuerpo h2'), id, { timeout: 30000 });
+  await page.waitForFunction((id) => window.BE?.D && window.BE.E.sel?.id === id && document.querySelector('#panel-cuerpo h2')
+    && window.BE.chunks.loaded.length, id, { timeout: 30000 });   // the texts of the other cards too
   return page;
 }
 const frames = (page) => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));

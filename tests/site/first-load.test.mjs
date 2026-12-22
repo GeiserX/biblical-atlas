@@ -18,6 +18,8 @@ import { createRequire } from 'node:module';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SITE_DIR = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
+/** The bundle, whose name carries its fingerprint. */
+const APP = fs.existsSync(path.join(SITE_DIR, 'js')) ? `js/${fs.readdirSync(path.join(SITE_DIR, 'js')).find((f) => /^app\.([0-9a-f]+\.)?js$/.test(f))}` : '';
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 // Caps with some room over what was measured when they were set (KB compressed). Going over one is a decision to take on
 // purpose, in the same change that raises it.
@@ -49,7 +51,7 @@ function body(rel) {
 async function answer(req, res) {
   let rel = decodeURIComponent(new URL(req.url, 'http://x').pathname).slice(1);
   if (rel === '' || rel.endsWith('/')) rel += 'index.html';
-  const entry = { rel, kb: 0 };
+  const entry = { rel, kb: 0, at: performance.now(), end: Infinity };
   sent.push(entry);
   await hold.get(rel);
   let b = body(rel);
@@ -64,11 +66,12 @@ async function answer(req, res) {
   }
   entry.kb = b.length / 1000;
   res.writeHead(200, headers).end(b);
+  entry.end = performance.now();
 }
 
 let browser, server, base;
 before(async () => {
-  assert.ok(fs.existsSync(path.join(SITE_DIR, 'js/app.js')) && fs.existsSync(path.join(SITE_DIR, 'cards')),
+  assert.ok(fs.existsSync(path.join(SITE_DIR, APP || 'none')) && fs.existsSync(path.join(SITE_DIR, 'cards')),
     `${SITE_DIR} is not a published copy: run scripts/build.py and scripts/publish.py, and set BE_SITE_DIR to its folder.`);
   server = http.createServer((q, r) => { answer(q, r).catch(() => r.destroy()); });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
@@ -83,14 +86,15 @@ afterEach(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function open(hash = '') {
+async function open(hash = '', { worker = false, query = '' } = {}) {
   const context = await browser.newContext(PHONE);
   context.setDefaultTimeout(20000);
+  if (worker) await context.addInitScript(() => { try { localStorage.setItem('biblical-atlas:sin-conexion', '1'); } catch { /* none */ } });
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && (m.location().url || '').startsWith(base)) page.errors.push(`${m.text()} ${m.location().url}`); });
-  await page.goto(`${base}${hash ? `#${hash}` : ''}`);
+  await page.goto(`${base}${query}${hash ? `#${hash}` : ''}`, { waitUntil: hold.size ? 'commit' : 'load' });
   return page;
 }
 const started = (page) => page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 30000 });
@@ -109,6 +113,11 @@ test('the landing answers with a handful of files, and never asks for the map, i
   assert.ok(first.length <= LANDING.requests, `${first.length} requests, the cap is ${LANDING.requests}:\n${list(first)}`);
   assert.ok(total(first) <= LANDING.kb, `${total(first).toFixed(0)} KB, the cap is ${LANDING.kb}:\n${list(first)}`);
   assert.deepEqual(twice(sent), [], 'the same file was asked for twice');
+  // The letters and the detail wait for the data: before them they only make the first answer later.
+  for (const late of [/\.woff2$/, /^data\.detail/]) {
+    const at = sent.findIndex((x) => late.test(x.rel));
+    assert.ok(at < 0 || sent[at].at > sent[index('data.core.json')].end, `${late} went before the data came:\n${list(sent)}`);
+  }
   // Left alone, it only brings the detail, for whatever is tapped next.
   await page.waitForTimeout(4500);
   assert.ok(index('data.detail.json') > 0, 'the detail never came');
@@ -151,7 +160,7 @@ test('a link to a card brings its own file with the core, and the whole detail o
   assert.ok(total(until) <= CARD_LINK.kb, `${total(until).toFixed(0)} KB, the cap is ${CARD_LINK.kb}:\n${list(until)}`);
   await page.waitForFunction(() => window.BE.chunks.loaded.length);
   assert.ok(index('cards/persona-pablo.json') > 0, list(sent));
-  assert.ok(index('data.detail.json') > index('vendor/maplibre-gl/maplibre-gl.mjs'), `the detail went before the map:\n${list(sent)}`);
+  assert.ok(sent[index('data.detail.json')].at > sent[index('vendor/maplibre-gl/maplibre-gl.mjs')].end, `the detail went before the map:\n${list(sent)}`);
   assert.deepEqual(twice(sent), [], 'the same file was asked for twice');
   assert.deepEqual(page.errors, []);
 });
@@ -164,8 +173,13 @@ test('a link to a guided tour shows its numbered stops and frames them all, thou
   await page.waitForFunction(() => {
     const map = window.BE.mapa.gl, seen = map.getBounds();
     const marks = [...document.querySelectorAll('#mapa-gl .marca-num')].map((el) => window.BE.L[el.dataset.lugar]);
-    return !map.isMoving() && marks.length > 1 && marks.every((l) => seen.contains([l.lon, l.lat]));
+    // Framed close: the stops take a good part of the map, not a corner of the whole region.
+    const xs = marks.map((l) => map.project([l.lon, l.lat])), side = (k) => Math.max(...xs.map((p) => p[k])) - Math.min(...xs.map((p) => p[k]));
+    const { clientWidth: w, clientHeight: h } = map.getContainer();
+    return !map.isMoving() && marks.length > 1 && marks.every((l) => seen.contains([l.lon, l.lat])) && (side('x') > w * 0.4 || side('y') > h * 0.4);
   });
+  const places = new Set(Object.values(D.recorridos)[0].paradas.map((p) => p.lugar || p.lugares?.[0]).filter((x) => D.lugares[x]?.lat != null));
+  assert.ok(await page.locator('#mapa-gl .marca-num').count() >= places.size, 'a stop has no number on the map');
   assert.deepEqual(page.errors, []);
 });
 
@@ -213,4 +227,192 @@ test('a card file of another version is refused, and the card waits for the whol
   const D = JSON.parse(fs.readFileSync(path.join(SITE_DIR, 'data.json'), 'utf8'));
   await page.locator('#panel-cuerpo .razon', { hasText: D.personas.pablo.razon.slice(0, 40) }).first().waitFor({ state: 'attached' });
   assert.deepEqual(await page.evaluate(() => window.BE.chunks.loaded), ['detail']);
+});
+
+// ---- Before the application: site/js/early.js ----
+/** Holds a file until the function it returns is called. */
+function keep(rel) {
+  let release;
+  hold.set(rel, new Promise((ok) => { release = ok; }));
+  return () => { hold.delete(rel); release(); };
+}
+const PEDRO = '[data-p="ej-pedro"]', HECHOS = '[data-p="ej-hechos-16"]';
+const selected = (page, sel) => page.waitForFunction((s) => window.__be && window.BE.selTexto(window.BE.E.sel) === s && !window.BE.portada.abierta, sel);
+
+test('a tap before the application is heard at once, only the last one counts, and Back returns to the landing', async () => {
+  const release = keep(APP);
+  const page = await open();
+  const before = await page.evaluate(() => history.length);
+  await page.locator(HECHOS).tap();
+  await page.locator('#portada-aviso', { hasText: 'Abriendo el mapa' }).waitFor({ timeout: 2000 });
+  await page.locator(PEDRO).tap();
+  assert.equal(await page.locator('#vista-portada [aria-busy="true"]').getAttribute('data-p'), 'ej-pedro');
+  assert.equal(await page.evaluate(() => !!window.BE), false, 'the application came: this test proves nothing');
+  release();
+  await selected(page, 'persona:pedro');
+  assert.equal(await page.evaluate(() => history.length), before + 1, 'two taps, one entry');
+  await page.goBack();
+  await page.waitForFunction(() => window.BE.portada.abierta);
+  await page.goForward();
+  await selected(page, 'persona:pedro');
+  assert.deepEqual(page.errors, []);
+});
+
+test('what is typed before the application keeps its focus and gets its suggestions', async () => {
+  const release = keep(APP);
+  const page = await open();
+  await page.locator(HECHOS).tap();
+  await page.locator('#portada-q').fill('Timoteo');   // typing drops the tap before it
+  release();
+  await page.locator('#portada-lista [role="option"]', { hasText: 'Timoteo' }).first().waitFor();
+  assert.deepEqual(await page.evaluate(() => [document.activeElement.id, window.BE.portada.abierta]), ['portada-q', true]);
+  assert.deepEqual(page.errors, []);
+});
+
+for (const [when, rel] of [['the application', () => APP], ['the data', () => 'data.core.json']]) {
+  test(`a search sent before ${when} opens its first answer, once`, async () => {
+    const release = keep(rel());
+    const page = await open();
+    if (when === 'the data') await page.waitForFunction(() => window.BE?.portada);
+    const before = await page.evaluate(() => history.length);
+    await page.locator('#portada-q').fill('Timoteo');
+    await page.locator('#portada-q').press('Enter');
+    await page.locator('#portada-aviso', { hasText: 'Abriendo el mapa' }).waitFor({ timeout: 2000 });
+    assert.equal(new URL(page.url()).search, '', 'the browser sent the form by itself');
+    release();
+    await selected(page, 'persona:timoteo');
+    assert.equal(await page.evaluate(() => history.length), before + 1);
+    await page.goBack();
+    await page.waitForFunction(() => window.BE.portada.abierta);
+    assert.deepEqual(page.errors, []);
+  });
+}
+
+test('in English, a tap while its texts are on their way waits for them', async () => {
+  const release = keep('data.en.json');
+  const page = await open('', { query: '?lang=en' });
+  await page.waitForFunction(() => window.BE?.portada && performance.getEntriesByName(new URL('data.core.json', location.href).href).some((e) => e.responseEnd));
+  await page.waitForTimeout(300);
+  await page.locator(PEDRO).tap();
+  release();
+  await selected(page, 'persona:pedro');
+  assert.deepEqual(page.errors, []);
+});
+
+// ---- What the core alone must answer, and what the detail must complete ----
+test('with the core alone a person goes to the date the whole data gives; a date in the address wins', async () => {
+  const release = keep('data.detail.json');
+  const page = await open();
+  await started(page);
+  const moments = () => page.evaluate(() => {
+    window.BE.E.t = 50.3;
+    return Object.keys(window.BE.PERS).map((id) => `${id} ${window.BE.tipo('persona').momento(id)?.toFixed(3)}`);
+  });
+  const alone = await moments();
+  await page.locator('#portada-q').fill('Abdeel');
+  await page.locator('#portada-q').press('Enter');
+  await page.waitForFunction(() => window.BE.E.sel?.id === 'abdeel');
+  assert.equal(await page.evaluate(() => window.BE.E.t.toFixed(2)), '-645.99');
+  release();
+  await page.waitForFunction(() => window.BE.chunks.loaded.length);
+  const whole = await moments();
+  assert.deepEqual(alone.filter((x, i) => x !== whole[i]).slice(0, 5), []);
+  const dated = await open('sel=persona:abdeel&t=30.5000');
+  await started(dated);
+  assert.equal(await dated.evaluate(() => window.BE.E.t), 30.5);
+});
+
+test('a place looked up before the detail shows the sources of its people once it comes', async () => {
+  const release = keep('data.detail.json');
+  const page = await open('t=50.3000');
+  await started(page);
+  const card = () => page.evaluate(() => window.BE.tipo('lugar').ficha('monte-hor'));
+  await page.evaluate(() => { window.BE.E.t = -1472.5; });
+  await card();   // as the map does: the places are indexed with the core
+  release();
+  await page.waitForFunction(() => window.BE.chunks.loaded.length);
+  const late = await card();
+  const fresh = await page.evaluate(() => { const D = window.BE.D; window.BE.D = { ...D }; const html = window.BE.tipo('lugar').ficha('monte-hor'); window.BE.D = D; return html; });
+  assert.ok(late.includes('murió aquí'));
+  assert.equal(late, fresh);
+});
+
+test('a link to a stop of another traveller shows the videos of its place, and a failed list is asked for again', async () => {
+  const page = await open('sel=parada:abrahan-de-ur-a-haran/1');
+  await started(page);
+  await page.locator('#panel-cuerpo a[href*="jw.org"][href*="video"], #panel-cuerpo .videos a').first().waitFor({ state: 'attached' });
+  // The first download fails; the card opened some seconds later asks again.
+  const again = await open('t=50.3000');
+  await again.route('**/videos.json', (r) => r.abort());
+  await started(again);
+  await again.evaluate(() => { window.location.hash = 'sel=parada:abrahan-de-ur-a-haran/1'; });
+  await again.waitForTimeout(6500);
+  await again.unroute('**/videos.json');
+  await again.evaluate(() => { window.location.hash = 'sel=lugar:ur'; });
+  await again.waitForFunction(() => Object.keys(window.BE.VIDEOS || {}).length > 0);
+});
+
+// ---- Slow or missing files ----
+test('a card file that does not come leaves the map, a notice and then the whole detail', async () => {
+  hold.set('cards/persona-pedro.json', new Promise(() => {}));
+  const release = keep('data.detail.json');
+  const page = await open('sel=persona:pedro&t=33.3000');
+  await page.locator('#panel-cuerpo [aria-busy="true"]').waitFor({ state: 'attached' });
+  await page.waitForFunction(() => document.querySelectorAll('#mapa-gl .maplibregl-marker').length > 0);
+  assert.ok(await page.locator('#panel-cuerpo', { hasText: 'Cargando' }).count(), 'an empty card');
+  release();
+  await page.locator('#panel-cuerpo .razon').first().waitFor({ state: 'attached' });
+});
+
+test('without its library the map says so, the detail comes anyway, and the button brings the map', async () => {
+  swap.set('vendor/maplibre-gl/maplibre-gl.mjs', 'throw new Error("cut")');
+  const page = await open('t=50.3000');
+  const button = page.locator('.sin-mapa [data-atlas-reload]');
+  await button.waitFor();
+  await page.waitForFunction(() => window.BE.chunks.loaded.length);
+  swap.clear();
+  await page.evaluate(() => caches.keys());
+  await Promise.all([page.waitForEvent('load'), button.click()]);
+  await page.waitForFunction(() => document.querySelectorAll('#mapa-gl .maplibregl-marker').length > 0);
+});
+
+// ---- Two versions in one visit: site/js/fresh.js ----
+test('a detail of another version is never merged: the page loads again once, and then says it', async () => {
+  const other = JSON.parse(fs.readFileSync(path.join(SITE_DIR, 'data.detail.json'), 'utf8'));
+  other.version = 'otra';
+  other.personas.pablo.razon = 'Un texto de otra versión.';
+  swap.set('data.detail.json', JSON.stringify(other));
+  hold.set('cards/persona-pablo.json', Promise.resolve());
+  swap.set('cards/persona-pablo.json', '{}');
+  const page = await open('sel=persona:pablo&t=50.3000');
+  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudo cargar la ficha' }).waitFor();
+  await page.waitForTimeout(6000);
+  assert.equal(sent.filter((x) => x.rel === 'index.html').length, 2, 'one reload, never a loop');
+  assert.ok(!(await page.locator('#panel-cuerpo').textContent()).includes('otra versión.'), 'two versions were merged');
+  // The next version is there: opening the site again is enough.
+  swap.clear();
+  await page.reload();
+  await page.locator('#panel-cuerpo .razon').first().waitFor({ state: 'attached' });
+});
+
+test('a page kept from before a deploy, whose files are gone, loads again once and then offers to retry', async () => {
+  const page0 = fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8');
+  swap.set('index.html', page0.replace(APP, 'js/app.000000000000.js'));
+  const page = await open();
+  await page.locator('#portada-aviso [data-atlas-reload]').waitFor();
+  assert.equal(sent.filter((x) => x.rel === 'index.html').length, 2, 'one reload, never a loop');
+  swap.clear();
+  await page.locator('#portada-aviso [data-atlas-reload]').click();
+  await started(page);
+});
+
+test('a first visit with the worker brings each file from the network once', async () => {
+  const page = await open('sel=persona:pablo&t=50.3000', { worker: true });
+  await started(page);
+  const rest = ['data.detail.json', 'videos-pasajes.json', 'maps/jerusalen-antiguo.webp'];
+  await page.waitForFunction(async (names) => {
+    for (const n of names) if (!(await caches.match(new URL(n, location.href).href))) return false;
+    return true;
+  }, rest, { timeout: 45000, polling: 500 });
+  assert.deepEqual(twice(sent), []);
 });

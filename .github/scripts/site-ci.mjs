@@ -26,7 +26,7 @@ export const seconds = {
   'estancias-sin-punto': 34,
   'failure-traces': 2,
   'ficha-persona': 28,
-  'first-load': 120,
+  'first-load': 240,
   'fondos': 60,
   'fundir-claves': 1,
   'graph-cards': 214,

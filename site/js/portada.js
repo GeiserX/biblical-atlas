@@ -98,6 +98,8 @@ const tactil = () => matchMedia('(pointer: coarse)').matches;
 let abierta = raiz.classList.contains('be-con-portada');
 let vuelta = { p: null, scroll: 0 };   // lo que se pulsó para entrar y dónde estaba la hoja, para volver igual
 let esperando = null;                  // el control pulsado antes de que lleguen los datos
+let empujada = false;                  // antes de los datos: la entrada de ese destino ya está en el historial
+let enviar = false;                    // antes de los datos: se pidió buscar lo escrito
 
 function ultima() { try { return JSON.parse(localStorage.getItem(CLAVE_ULTIMA) || 'null'); } catch { return null; } }
 
@@ -107,7 +109,7 @@ function mostrar(on) {
   raiz.classList.toggle('be-con-portada', on);
   for (const el of document.querySelectorAll('#app > *:not(#vista-portada)')) el.inert = on;
   if (on) hoja.scrollTop = vuelta.scroll;
-  else if (BE.D) BE.mapa.montar();   // antes de los datos lo monta el arranque
+  else if (BE.D) { BE.mapa.montar(); BE.sucio.cursor = true; BE.programar(); }   // antes de los datos lo hace el arranque
 }
 function abrir({ desdeHash = false } = {}) {
   if (abierta) return;
@@ -154,12 +156,22 @@ function entrarEn(href, desde) {
   if (BE.fallo) { avisarFallo(); return; }
   // Antes de los datos: la portada se queda con «Abriendo el mapa…» y el arranque lee la dirección como si fuera un
   // enlace compartido (la portada se quita al leerla). La entrada de la portada se guarda una sola vez.
-  if (!esperando) BE.historia.empujar();
+  if (!empujada) BE.historia.empujar();
+  empujada = true;
   history.replaceState(history.state, '', href);
+  esperar(desde?.closest?.('a, button'));
+}
+function esperar(control) {
+  enviar = false;
   esperando?.removeAttribute('aria-busy');
-  esperando = desde?.closest?.('a, button') || null;
+  esperando = control || null;
   esperando?.setAttribute('aria-busy', 'true');
   aviso.textContent = 'Abriendo el mapa…';
+}
+/** Antes de los datos vale lo último que se hace: escribir, o buscar, deja el destino pulsado antes. */
+function dejarDestino() {
+  if (empujada) { empujada = false; history.back(); }   // popstate suelta la espera
+  else if (esperando) soltarEspera();
 }
 /** Tras buscar en la portada, el foco va a la ficha, con la respuesta; si no se ve, al primer control del sitio. */
 function enfocarDestino() {
@@ -170,6 +182,7 @@ function enfocarDestino() {
 function soltarEspera() {
   esperando?.removeAttribute('aria-busy');
   esperando = null;
+  empujada = enviar = false;
   aviso.textContent = '';
 }
 // Atrás antes de los datos: la dirección vuelve a la portada y el arranque la leerá; aquí solo se quita la espera.
@@ -277,7 +290,7 @@ function elegir(i) {
     if (!BE.enfocarElegido(f.r)) enfocarDestino();
   });
 }
-input.addEventListener('input', actualizar);
+input.addEventListener('input', () => { if (!BE.D) dejarDestino(); actualizar(); });
 input.addEventListener('focus', () => { if (input.value.trim()) actualizar(); });
 input.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowDown' && !lista.hidden) { e.preventDefault(); activa = Math.min(activa + 1, ultimaFila()); pintarLista(); }
@@ -310,8 +323,10 @@ $('#portada-busca').addEventListener('submit', (e) => {
   e.preventDefault();
   if (!input.value.trim()) { entrarEn($('.portada-abrir').getAttribute('href'), e.submitter || input); return; }
   if (!filas.length) actualizar();
-  if (filas.length) elegir(Math.max(0, activa));
-  else { pintarLista(); input.focus(); }
+  if (filas.length) { elegir(Math.max(0, activa)); return; }
+  pintarLista();
+  input.focus();
+  if (!BE.D && !BE.fallo) { dejarDestino(); esperar($('[data-p="ir"]')); enviar = true; }
 });
 BE.ajustarAyuda(input, 'Pedro, Hechos 16, 607 a.e.c.', 'Pedro, Hechos 16…', 'Pregunta aquí');
 // «/» busca en la caja de la portada mientras está puesta (la de arriba está detrás).
@@ -426,7 +441,12 @@ function pintarDatos() {
   if (document.activeElement === input && input.value.trim()) actualizar();   // lo escrito antes de los datos
 }
 // Con los datos, nada sigue «Abriendo el mapa…»: si la dirección es un destino, el arranque quita la hoja al leerla.
-BE.inicios.push(() => { soltarEspera(); if (abierta) pintarDatos(); });
+BE.inicios.push(() => {
+  const buscar = enviar;
+  soltarEspera();
+  if (abierta) pintarDatos();
+  if (buscar) BE.arrancado.then(() => { if (abierta) $('#portada-busca').requestSubmit(); });
+});
 
 // ---------------------------------------------------------------------------
 // La dirección: #portada=1 es la portada, con su propia entrada de historial
@@ -437,14 +457,15 @@ BE.parametros.push({ nombre: 'portada', historia: true, escribir: () => (abierta
 // cosas son un solo paso, con una sola entrada nueva, y Atrás vuelve a la vista de antes.
 $('#inicio').addEventListener('click', () => { if (BE.D && !abierta) BE.historia.entrar(() => abrir()); });
 
-// Al abrir sin dirección, la entrada de la portada lleva #portada=1: Atrás desde el mapa vuelve a ella.
-// El foco va a la hoja (sin mover la página ni sacar el teclado del teléfono): Av Pág, las flechas y el espacio la
+// La entrada de la portada lleva #portada=1 (js/early.js): Atrás desde el mapa vuelve a ella.
+// Si nadie está ya en un control, el foco va a la hoja (sin mover la página ni sacar el teclado del teléfono): Av Pág, las flechas y el espacio la
 // desplazan a ella, y las teclas del sitio de detrás no se disparan.
 if (abierta) {
-  if (!location.hash || location.hash === '#') history.replaceState(history.state, '', '#portada=1');   // conserva el número de la entrada
   mostrar(true);
-  hoja.focus({ preventScroll: true });
+  if (!hoja.contains(document.activeElement)) hoja.focus({ preventScroll: true });
+  else if (document.activeElement === input && input.value.trim()) actualizar();
 }
 
 BE.portada = { abrir, get abierta() { return abierta; }, reglas };
+window.atlasEarly?.()?.();   // lo último que se pidió antes de que llegara este fichero
 })();

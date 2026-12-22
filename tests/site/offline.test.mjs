@@ -191,6 +191,7 @@ test('after one online visit the site opens offline: map, timeline and a card, w
   await page.goto(`${base}index.html#${CARD}&mapa=actual`);
   await started(page);
   await controlled(page);
+  await page.waitForFunction(() => window.__be.map?.isStyleLoaded());   // the map of today is there: its style was asked for
   await page.evaluate(() => window.BE.ponerMapa('antiguo'));
   await waitCached(page, 'data.detail.json');
   await waitCached(page, 'maps/mundo-antiguo.webp');

@@ -1,5 +1,6 @@
 /* biblical-atlas · brings MapLibre GL JS (vendor/maplibre-gl/) when a map is about to show, once: window.loadMapLibre()
-   gives a promise that settles when window.maplibregl is ready or could not be loaded. The landing page never asks for
+   gives a promise that settles when window.maplibregl is ready, could not be loaded or takes over 30 s: the map says so and
+   offers to load the page again (mapa.js), with what did come already in the browser's cache. The landing page never asks for
    it. Browsers refuse ES module files from file://, so there it is a classic script with its worker inside
    (scripts/bundle-maplibre.mjs). */
 'use strict';
@@ -11,6 +12,7 @@
     s.onload = s.onerror = done;
     document.head.appendChild(s);
   });
-  window.loadMapLibre = () => (asked ??= location.protocol === 'file:' ? classic()
-    : import(new URL('js/maplibre-init.js', document.baseURI)).catch((e) => { console.warn('MapLibre:', e.message); }));
+  const late = () => new Promise((done) => { setTimeout(done, 30000); });
+  window.loadMapLibre = () => (asked ??= Promise.race([late(), location.protocol === 'file:' ? classic()
+    : import(new URL('js/maplibre-init.js', document.baseURI)).catch((e) => { console.warn('MapLibre:', e.message); })]));
 }

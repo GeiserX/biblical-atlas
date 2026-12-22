@@ -13,12 +13,14 @@ const persona = (id) => BE.PERS[id]?.nombre || id;
 
 /** Todo lo fechado que ocurre en un lugar: sucesos, periodos, paradas, cartas, hallazgos y personas que vivieron,
     nacieron o murieron aquí. Cada hecho: { sel, titulo, tr: [inicio, fin) o null, fecha, fuentes, estado, nivel, tipo }. */
-// Los datos no cambian después de cargar: se recorren una sola vez y cada hecho va a la lista de sus lugares. Antes cada
+// Se recorren una sola vez, y otra cuando llegan los textos (BE.chunks.stamp): antes, las relaciones no traen sus
+// fuentes. Cada hecho va a la lista de sus lugares. Antes cada
 // lugar recorría todos los sucesos y todas las personas, y el mapa pregunta por todos los lugares al abrir.
-let indiceHechos = null;         // { D, m: Map(lugar → hechos) }
+let indiceHechos = null;         // { D, stamp, m: Map(lugar → hechos) }
 const SIN_HECHOS = [];
 function hechosDe(id) {
-  if (indiceHechos?.D !== BE.D) indiceHechos = { D: BE.D, m: indexarHechos() };
+  const stamp = BE.chunks?.stamp;
+  if (indiceHechos?.D !== BE.D || indiceHechos.stamp !== stamp) indiceHechos = { D: BE.D, stamp, m: indexarHechos() };
   return indiceHechos.m.get(id) || SIN_HECHOS;
 }
 function indexarHechos() {

@@ -410,7 +410,7 @@ const LAZOS = new Map();         // persona → { D, detalle, out }: los cargos 
     el suceso nombre de paso otro lugar, ni el sitio desde el que otro le escribe.
     [{ lugar, texto, fecha, ref, fuentes, sel, fuerte }]; fuerte: por sí solo hace del lugar uno de los principales. */
 function lazosLugar(id) {
-  const memo = LAZOS.get(id), detalle = !!BE.chunks?.loaded.length;
+  const memo = LAZOS.get(id), detalle = BE.chunks?.stamp;
   if (memo?.D === BE.D && memo.detalle === detalle) return memo.out;
   const out = [];
   const poner = (lugar, x) => { if (BE.L[lugar]) out.push({ lugar, ...x }); };
@@ -500,7 +500,9 @@ function momentoPersona(id) {
   const tr = tramo(BE.PERS[id].fecha);
   if (tr) return tr[0] + 0.01;
   // Sin nada fechado (los jueces): al principio del tiempo que abarca el libro del primer capítulo que la cuenta.
-  for (const f of BE.PERS[id].fuentes || []) {
+  // Sus fuentes llegan con el detalle; hasta entonces el núcleo trae ese libro (`first_book`, scripts/build.py).
+  const p = BE.PERS[id];
+  for (const f of p.fuentes || (p.first_book ? [`${p.first_book}-1`] : [])) {
     const m = /^(.+)-\d+$/.exec(f), lib = m && (BE.LIBROS || []).find((l) => l.slug === m[1]);
     const ab = lib?.abarca && tramo(lib.abarca);
     if (ab) return ab[0] + 0.01;

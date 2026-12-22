@@ -164,6 +164,7 @@ test('?lang=en shows the English cards of Filipos, Lidia and her baptism', async
 
 test('apply() runs again after a chunk: a text that arrives later gets its English, one still missing is not added', async () => {
   const p = await open('?lang=en', 'sel=lugar:tiatira&t=50.5');
+  await p.waitForFunction(() => window.BE.chunks.loaded.length);
   const r = await p.evaluate(async () => {
     const { BE } = window.__be;
     const f = BE.D.lugares.filipos;

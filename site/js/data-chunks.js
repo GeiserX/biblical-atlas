@@ -40,7 +40,8 @@ let core = null;            // promesa del núcleo
 const loads = new Map();    // nombre del trozo → promesa de ese trozo ya unido al núcleo
 const merged = new Set();   // trozos ya unidos
 const waiting = new Set();  // repintados que esperan al detalle
-let early = null;           // los textos que pide la dirección antes de arrancar, su ficha suelta o el detalle: start() los espera
+let early = null;           // los textos que pide la dirección antes de arrancar, su ficha suelta o el detalle: start() los espera un poco
+let merges = 0;             // sube con cada unión: quien guarda algo calculado con los textos sabe que ya no vale (BE.chunks.stamp)
 let cardSel = null;         // «persona:pablo» si la ficha de la dirección ya tiene sus textos (loadCard)
 let failure = null, failedAt = 0;   // el error de la última descarga fallida y cuándo
 const RETRY_MS = 5000;      // tras un fallo, un repintado no vuelve a pedirlo antes: nada de bucles sin red
@@ -65,12 +66,12 @@ function loadCore() {
   return core;
 }
 
-/** Lo que espera base.js para arrancar: el núcleo y, si la dirección ya abre una ficha, también sus textos (o su fallo,
-    que dice la ficha). Si el mapa arrancara con el núcleo solo, sus descargas se repartirían la línea con los textos y
-    la ficha llegaría más tarde que con data.json entero. */
+/** Lo que espera base.js para arrancar: el núcleo y, si la dirección ya abre una ficha, también sus textos, que se
+    pidieron a la vez y suelen estar ya. Si tardan más de EARLY_MS, el sitio arranca y la ficha dice que está cargando. */
+const EARLY_MS = 1000;
 async function start() {
   const D = await loadCore();
-  if (early) await early.catch(() => {});
+  if (early) await Promise.race([early.catch(() => {}), new Promise((ok) => { setTimeout(ok, EARLY_MS); })]);
   return D;
 }
 
@@ -100,7 +101,14 @@ function load(name = 'detail') {
     pending?.catch(() => {});   // si el núcleo resulta ser data.json entero, el detalle sobra
     const p = loadCore().then(async (D) => {
       if (!whole) {
-        mergeInto(D, await pending);
+        const detail = await pending;
+        // Un despliegue cayó entre las dos descargas: unirlos mezclaría dos versiones. js/fresh.js carga la página otra vez.
+        if (detail.version !== D.version) {
+          if (window.atlasRefresh?.()) return new Promise(() => {});
+          throw new Error('hay una versión nueva del atlas');
+        }
+        mergeInto(D, detail);
+        merges++;
         // language.js: lo recién llegado pasa al idioma de quien lee. Antes de que base.js ponga BE.D no: los scripts
         // que vienen detrás aún no han corrido, y el apply de base.js al arrancar ya cubre lo unido.
         if (BE.D) await BE.idioma?.apply(D);
@@ -137,8 +145,9 @@ function loadCard() {
       const byId = Array.isArray(D[col]) ? Object.fromEntries(D[col].map((x) => [x.id, x])) : D[col];
       for (const [id, texts] of Object.entries(records)) mergeInto(byId[id], texts);
     }
-    if (BE.D) await BE.idioma?.apply(D);
+    merges++;
     cardSel = `${m[1]}:${m[2]}`;
+    if (BE.D) { await BE.idioma?.apply(D); BE.pintarPanel(); }   // llegó con el sitio ya arrancado
     return undefined;
   };
   return read().catch(() => load());
@@ -175,7 +184,7 @@ function waitingHtml(what = 'la ficha') {
 // de tres cosas: el mapa termina de cargar su estilo («load»), queda quieto («idle») o pasan DETAIL_CAP_MS desde que llegó MapLibre. Un mapa que
 // no para de moverse nunca queda quieto, pero carga; uno cuyo estilo no llega no hace ninguna de las dos: lo cubre el tope.
 // La primera regla va al final del fichero, cuando BE.chunks ya existe.
-const DETAIL_CAP_MS = 3000;
+const DETAIL_CAP_MS = 3000, NO_MAP_CAP_MS = 10000;
 document.addEventListener('focusin', (e) => { if (e.target.matches?.('#q, #portada-q')) load().catch(() => {}); });
 BE.inicios?.push(() => {
   let asked = false, cap = 0;
@@ -189,7 +198,9 @@ BE.inicios?.push(() => {
   // Con la portada puesta no hay mapa al que esperar: solo cuenta el tope, para que un toque nada más abrir («Explorar»)
   // tenga la línea entera para el mapa.
   if (BE.portada?.abierta) { esperar(); return; }
-  // Si no, el tope cuenta desde que llega MapLibre: el detalle pesa cinco veces más y le quitaría la línea.
+  // Si no, el tope cuenta desde que llega MapLibre: el detalle pesa cinco veces más y le quitaría la línea. Si no llega,
+  // el detalle no lo espera para siempre.
+  setTimeout(pedir, NO_MAP_CAP_MS);
   window.loadMapLibre().then(() => setTimeout(() => {   // el mapa se crea justo antes (montar, mapa.js)
     const gl = BE.mapa?.gl;
     esperar();
@@ -200,6 +211,7 @@ BE.inicios?.push(() => {
 
 BE.chunks = {
   loadCore, start, load, hasCard, ready, whenReady, waitingHtml, mergeInto,
+  get stamp() { return merges; },
   get loaded() { return whole ? ['whole'] : [...merged]; },
   get failed() { return !!failure; },
 };

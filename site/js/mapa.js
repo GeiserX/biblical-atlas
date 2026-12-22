@@ -2440,7 +2440,7 @@ const montar = () => (montado ??= window.loadMapLibre().then(() => { crear(); en
 function crear() {
   if (window.maplibregl) { crearPanelesMapa(); crearMapa(); }
   if (!map) {
-    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa">${BE.t('map.engineMissing', 'No se pudo cargar el mapa. La línea de tiempo y las fichas funcionan sin él.')}</p>`);
+    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa">${BE.t('map.engineMissing', 'No se pudo cargar el mapa. La línea de tiempo y las fichas funcionan sin él.')} <button type="button" class="be-btn be-btn--sm" data-atlas-reload>${BE.t('map.retry', 'Volver a intentarlo')}</button></p>`);
     $('#leyenda-boton').disabled = true;   // sin mapa no hay nada que explicar: abría una caja vacía
   } else {
     // Con el encuadre de la entrada ya puesto (una recarga), Pablo no lo cambia.
@@ -2478,8 +2478,8 @@ function encuadreDeInicio() {
   const marco = BE.historia?.marco();
   map.resize();
   if (marco) { marcoDeInicio = true; ponerMarco(marco); }
-  else if (encuadrePendiente?.sel && encuadrePendiente.sel === BE.selTexto(E.sel)) encuadrarLugares(encuadrePendiente.ids);
-  else if (E.sel) encuadrarLugares([...E.resaltado.lugares]);
+  else if (encuadrePendiente?.sel && encuadrePendiente.sel === BE.selTexto(E.sel)) encuadrarLugares(encuadrePendiente.ids, { duracion: 0 });
+  else if (E.sel) encuadrarLugares([...E.resaltado.lugares], { duracion: 0 });   // sin vuelo: por el camino pediría relieves que no hacen falta
   else mostrarPablo();
 }
 /** Lo último que se pidió encuadrar antes de que cargara el mapa, con la selección de entonces: al cargar, con la leyenda

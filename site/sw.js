@@ -38,16 +38,15 @@ const ON_DEMAND = /^(data\.|i18n\/|maps\/)/;
 // index.html, sueltos en site/ y unidos en lo publicado; los apunta build.py.
 const SHELL = [
   'index.html', ...APP, 'data.core.json', 'manifest.webmanifest', 'favicon.svg', 'logo.svg',
-  'kit/fonts/EBGaramond-normal-latin.woff2', 'kit/fonts/Inter-normal-latin.woff2',
 ];
 // Lo que completa el sitio sin conexión, en el orden en que hace falta. Un fichero nuevo que una de las tres páginas pide
 // al abrir entra aquí si no lo nombra index.html (docs/development.md).
 const REST = [
   'js/maplibre-init.js', 'vendor/maplibre-gl/maplibre-gl.mjs', 'vendor/maplibre-gl/maplibre-gl-shared.mjs',
   'vendor/maplibre-gl/maplibre-gl-worker.mjs', 'data.detail.json', 'maps/portada-relieve.webp', 'maps/mundo-antiguo.webp', 'maps/mundo-mini.webp',
-  'kit/fonts/Inter-italic-latin.woff2', 'kit/fonts/EBGaramond-italic-latin.woff2',
+  'kit/fonts.css', 'kit/fonts/EBGaramond-normal-latin.woff2', 'kit/fonts/Inter-normal-latin.woff2', 'kit/fonts/Inter-italic-latin.woff2', 'kit/fonts/EBGaramond-italic-latin.woff2',
   'kit/fonts/EBGaramond-normal-latin-ext.woff2', 'kit/fonts/EBGaramond-italic-latin-ext.woff2', 'kit/fonts/Inter-normal-latin-ext.woff2',
-  'acerca.html', 'calendario.html', 'kit/fonts.css', 'kit/tokens.css', 'kit/components.css',
+  'acerca.html', 'calendario.html', 'kit/tokens.css', 'kit/components.css',
   'css/acerca.css', 'css/calendario.css', 'css/offline.css',
   'js/tema.js', 'js/acerca.js', 'js/calendario.js', 'js/volver.js', 'js/data-chunks.js', 'js/offline.js', 'js/shell.js', 'js/umami.js',
   'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',

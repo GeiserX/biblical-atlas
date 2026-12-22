@@ -128,14 +128,16 @@ const E = {
 // El núcleo, el detalle, ?datos= y file:// los lleva js/data-chunks.js (BE.chunks).
 async function cargarVideos() {
   if (ES_FILE) return null;           // fetch no funciona desde file://; la ficha lo explica
-  try { const r = await fetch('videos.json', { cache: 'no-cache' }); return r.ok ? await r.json() : {}; } catch { return {}; }
+  const r = await fetch('videos.json', { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`videos.json respondió ${r.status}`);
+  return r.json();
 }
 /** La lista de vídeos la leen la ficha de un lugar y la de una parada: se pide con la primera, no al arrancar, y la
     ficha a la vista se vuelve a pintar si trae vídeos suyos. */
 let videosPedidos = false;
 function lugarDeLaFicha() {
   if (E.sel?.tipo === 'lugar') return E.sel.id;
-  const parada = E.sel?.tipo === 'parada' ? BE.P.find((s) => s.key === E.sel.id) : E.sel ? null : BE.dondeEsta(E.t)?.en;
+  const parada = E.sel?.tipo === 'parada' ? BE.buscaParada(E.sel.id) : E.sel ? null : BE.dondeEsta(E.t)?.en;
   return parada?.lugar?.id || null;
 }
 function pedirVideos() {
@@ -144,7 +146,7 @@ function pedirVideos() {
   cargarVideos().then((v) => {
     BE.VIDEOS = v;
     if (v?.[lugarDeLaFicha()]) { clavePanel = ''; repintarPanel(); }
-  });
+  }).catch(() => setTimeout(() => { videosPedidos = false; }, 5000));   // la ficha que se abra después lo intenta otra vez
 }
 
 // ---------------------------------------------------------------------------
@@ -334,6 +336,8 @@ function guardarHash() {
   clearTimeout(hashTimer);
   hashTimer = setTimeout(escribirHash, 250);
 }
+/** Llama a `f` con la letra que haya y otra vez cuando llega la del sitio (js/fonts.js): lo que se midió cambia de ancho. */
+BE.conLetra = (f) => { document.fonts?.ready.then(f); window.atlasFonts?.ready.then(f); };
 /** Escribe ya la dirección que guardarHash dejó para dentro de 250 ms. BE.historia la escribe al crear una entrada y
     antes de Atrás y Adelante: así cada entrada se queda con su vista aunque la siguiente llegue antes de tiempo. */
 function escribirHash() {
@@ -697,14 +701,16 @@ const inicios = [];
 let yaArranco;
 BE.arrancado = new Promise((ok) => { yaArranco = ok; });
 async function iniciar() {
-  try { await arrancar(); } finally { yaArranco(); }
+  try { await arrancar(); } finally { yaArranco(); window.atlasFonts?.add(); }
 }
 async function arrancar() {
   iniciarMarcos();
   try {
-    BE.D = await BE.chunks.start();
+    const datos = await BE.chunks.start();
+    await BE.idioma?.apply(datos);   // language.js: los textos del idioma de quien lee, encima de los datos
+    // BE.D dice a los demás que ya se puede contestar: de aquí a las primeras pinturas no se espera a nada más.
+    BE.D = datos;
     BE.VIDEOS = ES_FILE ? null : {};   // la lista llega con la primera ficha que la lee (pedirVideos)
-    await BE.idioma?.apply(BE.D);   // language.js: los textos del idioma de quien lee, encima de los datos
   } catch (err) {
     $('#panel-cuerpo').innerHTML = `<section class="be-card"><div class="be-card__pad"><h2 class="be-card__title">No se pudieron cargar los datos</h2><p class="be-card__body">${esc(err.message)} Mira site/README.md para abrir el sitio en local.</p></div></section>`;
     // La portada, si está puesta, lo dice en su sitio y ofrece volver a intentarlo (portada.js).

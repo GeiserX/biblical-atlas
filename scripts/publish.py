@@ -13,6 +13,7 @@ cards/<tipo>-<id>.json lleva los textos que lee la ficha de una persona, un luga
 no espere a data.detail.json (site/js/data-chunks.js, loadCard). Son miles y el service worker no los guarda: sin conexión
 están en el detalle."""
 import argparse
+import hashlib
 import json
 import posixpath
 import re
@@ -47,14 +48,19 @@ def minify(esbuild, code, loader):
 
 
 def bundle(out, esbuild):
-    """Escribe css/app.css, js/head.js y js/app.js en `out` y deja index.html con ellos."""
+    """Escribe css/app.<huella>.css, js/app.<huella>.js y js/head.js en `out` y deja index.html con ellos. La huella en el
+    nombre no deja que una página guardada cargue los de otra versión. js/head.js va primero y conserva el nombre, con la
+    huella en la consulta: es quien vuelve a cargar la página si los otros dos ya no están (site/js/fresh.js)."""
     page = (out / "index.html").read_text(encoding="utf-8")
     head, body = page.split("</head>", 1)
     if re.search(r"@import", "".join((out / f).read_text(encoding="utf-8") for f in STYLE.findall(head))):
         raise SystemExit("publish: un @import no puede ir en medio del CSS unido: enlaza ese fichero en index.html.")
-    groups = [(STYLE, "css/app.css", "css", '<link rel="stylesheet" href="css/app.css">\n'),
-              (HEAD_SCRIPT, "js/head.js", "js", '<script src="js/head.js"></script>\n'),
-              (APP_SCRIPT, "js/app.js", "js", '<script defer src="js/app.js"></script>\n')]
+    # js/app.js, delante de los datos: con él la portada ya contesta mientras se escribe.
+    groups = [(HEAD_SCRIPT, "js/head.js", "js", '<script src="js/head.js?v={h}"></script>\n'),
+              (STYLE, "css/app.{h}.css", "css", '<link rel="stylesheet" href="css/app.{h}.css">\n'),
+              (APP_SCRIPT, "js/app.{h}.js", "js", '<script defer src="js/app.{h}.js" fetchpriority="high"></script>\n')]
+    first = STYLE.search(head)
+    tags = ""
     for pattern, target, loader, tag in groups:
         files = pattern.findall(head)
         if not files:
@@ -63,11 +69,16 @@ def bundle(out, esbuild):
         if loader == "css":
             texts = [rebase(t, posixpath.dirname(f), "css") for f, t in zip(files, texts)]
         # Un «;» entre ficheros: el siguiente empieza por un paréntesis.
-        (out / target).write_text(minify(esbuild, ("\n" if loader == "css" else "\n;\n").join(texts), loader), encoding="utf-8")
-        first = pattern.search(head).start()
-        head = head[:first] + tag + pattern.sub("", head[first:])
+        code = minify(esbuild, ("\n" if loader == "css" else "\n;\n").join(texts), loader)
+        h = hashlib.sha256(code.encode()).hexdigest()[:12]
+        (out / target.format(h=h)).write_text(code, encoding="utf-8")
+        tags += tag.format(h=h)
+    at = first.start()
+    for pattern, *_ in groups:
+        head = head[:at] + pattern.sub("", head[at:])
+    head = head[:at] + tags + head[at:]
     head = re.sub(r"<!--.*?-->\n", "", head, flags=re.S)
-    if re.search(r"<script(?![^>]* src=\"js/(?:head|app)\.js\")|rel=\"stylesheet\" href=\"(?!css/app\.css)", head):
+    if re.search(r"<script(?![^>]* src=\"js/(?:head\.js\?v=|app\.)[0-9a-f]+)|rel=\"stylesheet\" href=\"(?!css/app\.)", head):
         raise SystemExit("publish: queda en la cabecera de index.html un script o un estilo sin unir.")
     (out / "index.html").write_text(head + CARDS_TAG + "</head>" + body, encoding="utf-8")
 
