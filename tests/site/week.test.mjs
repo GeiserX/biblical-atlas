@@ -252,8 +252,32 @@ test('on the phone the credits of the relief leave a gap above the first line of
   }
 });
 
+test('the address of the weekly line opens this week’s chapters when it is loaded, loaded again or typed over an open atlas', { timeout: 120000 }, async () => {
+  const chapters = (page) => page.evaluate(() => new URLSearchParams(location.hash.slice(1)).get('leer'));
+  const page = await openPage('leer=semana');
+  await title(page).waitFor();
+  assert.equal(await text(title(page)), 'Ezequiel 7-8');
+  await page.reload();
+  await title(page).waitFor();
+  assert.equal(await text(title(page)), 'Ezequiel 7-8');
+  const atlas = await openPage('t=50.3000');
+  await atlas.evaluate(() => { location.hash = 'leer=semana'; });
+  await title(atlas).waitFor();
+  assert.equal(await text(title(atlas)), 'Ezequiel 7-8');
+  await atlas.waitForFunction(() => new URLSearchParams(location.hash.slice(1)).get('leer') === 'eze-7-8');
+  assert.equal(await chapters(page), 'eze-7-8');
+  await atlas.goBack();
+  await atlas.waitForFunction(() => !document.querySelector('#vista-lectura .lectura-titulo')?.checkVisibility());
+  // A week without chapters: the home page, which says why.
+  const memorial = await openPage('t=50.3000', { now: '2027-03-24T10:00:00+01:00' });
+  await memorial.evaluate(() => { location.hash = 'leer=semana'; });
+  await memorial.waitForFunction(() => window.BE.portada.abierta);
+  assert.deepEqual([...page.pageErrors, ...atlas.pageErrors, ...memorial.pageErrors], []);
+});
+
 test('on a phone the row of the week keeps its height when the data arrive', { timeout: 120000 }, async () => {
   const page = await openPage('', { screen: PHONE });
+  await page.evaluate(() => window.atlasFonts.ready);   // measured in the letter of the site, not in the one of this machine
   for (const [width, large] of [[430, false], [390, false], [360, false], [430, true], [390, true]]) {
     await page.setViewportSize({ width, height: 844 });
     const [empty, full] = await page.evaluate(async (on) => {

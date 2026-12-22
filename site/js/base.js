@@ -381,6 +381,7 @@ async function copiarEnlace(copiado) {
   catch { avisar(BE.t('Copia la dirección de la barra del navegador: guarda la fecha, la selección y el mapa.')); }
 }
 function aplicarHash(inicial) {
+  BE.week?.thisWeeksAddress();   // #leer=semana, abierta con el atlas ya puesto: los capítulos de esta semana
   const h = leerHash();
   const tAntes = E.t;
   // Lo que dicen los demás parámetros antes de leerlos: si cambian (el filtro «Solo fuentes principales») y la selección

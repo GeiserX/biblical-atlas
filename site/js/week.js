@@ -220,12 +220,13 @@ document.addEventListener('click', (e) => {
 BE.inicios.push(paintHome);   // after js/tipos/libro.js, which sets the 66 books: index.html loads this file later
 /** #leer=semana, the link the home page has before the data: base.js reads the address after this, with this week's
     chapters. In a week without them the home page says why. */
-BE.inicios.push(() => {
+function thisWeeksAddress() {
   if (new URLSearchParams(location.hash.slice(1)).get('leer') !== 'semana') return;
   const w = weekAt(table(), today());
   history.replaceState(history.state, '', `#${w?.book ? hashOf(w) : 'portada=1'}`);
-});
+}
+BE.inicios.push(thisWeeksAddress);
 
-BE.week = { rules, menuItems, open,
+BE.week = { rules, menuItems, open, thisWeeksAddress,
   readingTop(x, ps) { reading = { x, ps }; return readingBar(x); }, sameYearsHtml };
 })();
