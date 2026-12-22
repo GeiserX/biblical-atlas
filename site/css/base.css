@@ -152,7 +152,7 @@ a { color: var(--link); }
   .fecha-ir { border: 0; background: none; padding: 0; margin-inline-start: 0; }   /* solo el icono: la búsqueda necesita el sitio */
   .be-topbar > .buscador { min-width: 44px; }   /* y la búsqueda se queda en su lupa, entera */
   /* Al escribir ocupa toda la barra: en su lupa no se leía lo escrito. Los modos del mapa cuelgan de la barra y siguen. */
-  .be-topbar > .buscador:focus-within { position: absolute; inset-inline: 10px; z-index: 1; }
+  .be-topbar > .buscador:focus-within { position: absolute; inset-inline: 10px; z-index: 5; }   /* encima de .modos y #reunion-boton (z-index 4): tapaban el primer resultado */
   .be-topbar:has(> .buscador:focus-within) > :not(.buscador, .modos, #reunion-boton) { visibility: hidden; }
   .be-topbar > .be-spacer { display: none; }
   .be-date { padding-block: 4px; padding-inline: 10px; }
