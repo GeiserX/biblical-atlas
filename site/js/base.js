@@ -475,7 +475,6 @@ function finishCard() {
   body.removeAttribute('aria-busy');
   BE.mapa.encuadrar([...E.resaltado.lugares]);
 }
-window.addEventListener('beforeprint', finishCard);   // the paper does not wait for the next frame
 function pintar() {
   if (pendingCard) {
     // Commit history in the selection frame. Append below the same header after
@@ -583,6 +582,7 @@ function iniciarEventos() {
     $('#panel').classList.toggle('plegada', E.hojaPlegada);
     $('#hoja-asa').setAttribute('aria-expanded', String(!E.hojaPlegada));
   });
+  window.addEventListener('beforeprint', finishCard);   // the paper does not wait for the next frame
   window.addEventListener('hashchange', () => { if (location.hash !== ultimoHash) aplicarHash(false); });
 }
 
