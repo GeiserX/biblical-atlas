@@ -635,17 +635,36 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 }
 
 /* ---------- Letra grande (D-11) ---------- */
-.be-letra-grande { --fs-2xs: 12.5px; --fs-xs: 13.5px; --fs-sm: 15px; --fs-md: 16.5px; --fs-lg: 18.5px; --fs-xl: 22px; --fs-2xl: 27px; --fs-3xl: 33px; }
-.be-letra-grande .be-node--sm { width: 26px; height: 26px; font-size: 13px; }
+:root.be-letra-grande { --fs-2xs: 15px; --fs-xs: 15.5px; --fs-sm: 17px; --fs-md: 19px; --fs-lg: 21px; --fs-xl: 24px; --fs-2xl: 29px; --fs-3xl: 36px; --fs-axis: 15px; --map-label-scale: 1.35; }
+.be-letra-grande .be-node--sm { width: 28px; height: 28px; font-size: 14px; }
 
 /* ---------- Modo reunión (D-02): fondo oscuro, brillo bajo, sin animaciones ---------- */
 /* Los colores del modo reunión son variables de kit/tokens.css, que cargan también «Acerca de» y el calendario. Aquí, lo
    que no es un color: sin animaciones, el mapa más apagado y los pocos pares que no salen de una variable. */
+.be-reunion {
+  --map-label: #f7f1e3;
+  --map-label-halo: rgba(14, 12, 9, .96);
+  --map-region: #e2d4bc;
+  --map-sea-label: #c4dee6;
+  --map-sea-halo: rgba(14, 12, 9, .96);
+}
 .be-reunion body { background: var(--paper); color: var(--ink); }
 .be-reunion *, .be-reunion *::before, .be-reunion *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 /* Mapa: el dibujo más oscuro, y sus controles con el fondo del resto. Solo el lienzo se apaga: las marcas, sus píldoras
    y los créditos ya tienen su color oscuro, y bajo el filtro su letra bajaba de 4,5:1 (la carta seleccionada a 2,9:1). */
-.be-reunion .mapa-gl .maplibregl-canvas { filter: brightness(.72) saturate(.8); }
+.be-reunion .mapa-gl .maplibregl-canvas { filter: brightness(.42) contrast(1.06) saturate(.72); }
+.be-reunion .situacion img { filter: brightness(.48) saturate(.75); }
+.be-reunion .marca-lugar .etiqueta,
+.be-reunion .marca-lugar.menor .etiqueta,
+.be-reunion .marca-lugar.futuro .etiqueta {
+  color: var(--map-label);
+  text-shadow: 0 0 2px var(--map-label-halo), 0 0 4px var(--map-label-halo), 0 0 8px var(--map-label-halo), 0 0 12px var(--map-label-halo);
+}
+.be-reunion .marca-lugar .nombre-b { color: #d8ccb8; }
+.be-reunion .region-texto {
+  opacity: 1;
+  text-shadow: 0 0 2px var(--map-label-halo), 0 0 5px var(--map-label-halo), 0 0 10px var(--map-label-halo);
+}
 .be-reunion .maplibregl-ctrl-group { background: var(--surface); }
 .be-reunion .maplibregl-ctrl-group button + button { border-top-color: var(--line); }
 .be-reunion .maplibregl-ctrl button .maplibregl-ctrl-icon { filter: invert(1) sepia(.2); }
@@ -692,10 +711,13 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .be-reunion .sinc-fila:nth-child(even) .sinc-pista { background: rgba(255, 255, 255, .03); }
 
 /* ---------- Presentación (A-11): pantalla completa, letra grande, se avanza con flechas o mando ---------- */
-.be-presentando { --fs-sm: 16px; --fs-md: 18px; --fs-lg: 20px; --fs-xl: 25px; --fs-2xl: 30px; --fs-3xl: 40px; --panel-w: 500px; }
+:root.be-presentando { --fs-sm: 16px; --fs-md: 18px; --fs-lg: 20px; --fs-xl: 25px; --fs-2xl: 30px; --fs-3xl: 40px; --panel-w: 500px; --map-label-scale: 1.45; }
 .be-presentando .buscador, .be-presentando .modos, .be-presentando #compartir, .be-presentando .filtro { display: none !important; }
 .be-presentando .recorrido-texto { font-size: 26px; }
 .be-presentando .marca-num { transform: scale(1.3); }
+.presentar-salir { display: none; }
+.be-presentando .presentar-salir { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-inline: 14px; border-radius: var(--r-pill); background: var(--ink); color: var(--on-ink); border: 1px solid var(--ink); font: 600 var(--fs-sm)/1 var(--font-sans); margin-inline-start: auto; cursor: pointer; }
+.be-reunion.be-presentando .presentar-salir { background: var(--surface-2); color: var(--ink); border-color: var(--line-2); }
 
 /* ---------- Movimiento reducido (D-10) ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -726,7 +748,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .cadena-arista::before { left: 50%; right: auto; top: 0; bottom: 0; border-top: 0; border-left: 2.5px solid var(--ink-3); }
   .cadena-arista--deducida::before { border-left-style: dashed; }
   .cadena-verbo, .cadena-fecha { background: var(--paper); position: relative; z-index: 1; padding: 0 4px; }
-  .vista-lectura { top: auto; left: 0; right: 0; width: auto; bottom: var(--timeline-h); max-height: 46vh; border-right: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 30px rgba(40, 28, 10, .18); }
+  .vista-lectura { inset-block-start: auto; inset-inline: 0; width: auto; inset-block-end: var(--timeline-h); max-height: min(46vh, calc(100dvh - var(--topbar-h) - var(--timeline-h) - 8px)); border-inline-end: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 30px rgba(40, 28, 10, .18); }
   .lectura-titulo { font-size: var(--fs-2xl); }
   .marca-num { min-width: 30px; height: 30px; border-radius: 15px; font-size: 14px; }
   /* En el móvil la tarjeta del recorrido es una sola línea a lo ancho, hasta los botones del mapa: título, «3 de 11» y
