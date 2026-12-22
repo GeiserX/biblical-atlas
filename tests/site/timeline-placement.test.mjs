@@ -463,9 +463,9 @@ test('an event whose window is its own date but for the cut at the end is not «
 });
 
 test('an old link to an event of a block takes the cursor to the event; the card and the header say what is estimated', async () => {
-  // Before be-64b.15 the gathering at Mizpah sat in 1432 a.e.c.; links shared then carry that t.
+  // Before be-64b.15 the gathering at Mizpah sat in 1432 a.e.c.; links shared then carry that t, and no v.
   const id = 'israel-se-reune-en-mizpa-contra-guibea';
-  const p = await open('', `t=-1432.7&v=12&sel=evento:${id}`);
+  const p = await open('', `t=-1432.7&sel=evento:${id}`);
   await p.waitForFunction(() => document.querySelector('#panel')?.textContent.includes('Cuándo'), null, { timeout: BOOT });
   const r = await p.evaluate((id) => {
     const BE = window.BE, e = BE.D.eventos.find((x) => x.id === id), w = BE.ventanaEvento(e), t = window.__be.E.t;
