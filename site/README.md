@@ -4,7 +4,7 @@ El sitio de biblical-atlas: un mapa, una línea de tiempo de 4026 a.e.c. al año
 
 Al lado hay dos páginas sueltas. [`acerca.html`](acerca.html) explica el proyecto, cómo se lee y cómo tratamos las fuentes, y da las gracias, con su licencia, a quienes ponen los datos y los enlaces. [`calendario.html`](calendario.html) explica los meses de la Biblia con los hechos de `data/calendar.yaml`. Las dos enlazan de vuelta al mapa, a la vista desde la que se llegó, y abren igual con servidor que desde `file://`. El mapa les pasa esa vista al pulsar el enlace: al calendario en `#desde=…` y a «Acerca de» en `?desde=…`, porque su `#` es la sección (`#gracias`). Desde el mapa, y no desde la portada, añade `volver=atras`: si el mapa está justo detrás en la pestaña, «Volver al mapa» vuelve con Atrás a esa misma entrada ([`js/volver.js`](js/volver.js)), y si no, es el enlace a la vista. La página apunta la marca en su entrada y la quita de la dirección: una dirección copiada o guardada no la lleva.
 
-Es un sitio estático. No hay framework ni paso de compilación para la aplicación: `index.html`, `acerca.html`, `calendario.html`, los scripts de `js/` y las hojas de `css/` se sirven tal cual.
+Es un sitio estático. No hay framework, y en local no hace falta compilar la aplicación: `index.html`, `acerca.html`, `calendario.html`, los scripts de `js/` y las hojas de `css/` se abren tal cual. Lo que se publica es una copia que prepara [`scripts/publish.py`](../scripts/publish.py): une y minimiza los scripts y los estilos de `index.html` ([Desarrollo](../docs/development.md#lo-que-se-publica)).
 
 ## Abrirlo en local
 
@@ -229,6 +229,7 @@ El carril «Viajes de Pablo» enseña solo los viajes de Pablo: un tramo por via
 | `js/grafo.js` | Grafo de personas y conexión entre dos |
 | `js/lectura.js` | Modo lectura de cualquier capítulo con datos. Un libro o un capítulo elegidos en la búsqueda lo abren (`BE.lectura.leerSel`, salvo con el grafo o la conexión abiertos): el libro en el capítulo de la última lectura si era de ese libro, si no en el 1, y sigue elegido con su ficha y su fecha ([`buscar-lectura.test.mjs`](../tests/site/buscar-lectura.test.mjs)) |
 | `js/recorridos.js` | Recorridos guiados, preguntas de repaso, hoja de impresión, modo presentación, modo reunión y letra grande |
+| `js/fresh.js`, `js/early.js`, `js/fonts.js` | Tres scripts cortos de la cabecera, que corren antes que la aplicación. `fresh.js` vuelve a cargar la página, una sola vez, si un despliegue la dejó a medias (`atlasRefresh`), y pone «Volver a intentarlo». `early.js` contesta en la portada a lo que se toca antes de que llegue la aplicación. `fonts.js` pide las letras después de los datos (`atlasFonts`) |
 | `js/maplibre-load.js`, `js/maplibre-init.js` | La carga de MapLibre desde `vendor/maplibre-gl/` cuando el mapa va a verse (`loadMapLibre`): el módulo por http y https, y su copia como script clásico desde `file://` ([`scripts/bundle-maplibre.mjs`](../scripts/bundle-maplibre.mjs)) |
 | `js/data-preload.js` | Pide el núcleo de los datos desde la cabecera, con prioridad baja, mientras baja la aplicación |
 | `js/pref-init.js` | Antes del primer pintado: modo reunión, letra grande y si se abre en la portada |

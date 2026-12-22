@@ -73,9 +73,12 @@ async function fetchOwn(cache, rel) {
   if (!coming.has(rel)) coming.set(rel, download(cache, rel).finally(() => coming.delete(rel)));
   return (await coming.get(rel))?.();
 }
+/** La dirección con que la pide la página, para dar con ella en la caché HTTP: la raíz, y la huella de js/head.js
+    (scripts/publish.py). */
+const address = (rel) => (rel === 'index.html' ? '' : rel === 'js/head.js' ? `${rel}?v=${FILES[rel].slice(0, 12)}` : rel);
 async function download(cache, rel) {
   for (const mode of ['force-cache', 'no-cache']) {
-    const res = await fetch(BASE + rel, { cache: mode });
+    const res = await fetch(BASE + address(rel), { cache: mode });
     if (!res.ok) { if (mode === 'force-cache') continue; throw new Error(`${rel} respondió ${res.status}`); }
     const buf = await res.arrayBuffer();
     const sha = hex(await crypto.subtle.digest('SHA-256', buf));

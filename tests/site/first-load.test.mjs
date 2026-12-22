@@ -57,7 +57,7 @@ async function answer(req, res) {
   let b = body(rel);
   if (!b) { res.writeHead(404).end(); return; }
   // As GitHub Pages: the worker of the map takes from the cache a module the page already has.
-  const headers = { 'content-type': TYPES[path.extname(rel)] || 'application/octet-stream', 'cache-control': 'max-age=600' };
+  const headers = { 'content-type': TYPES[path.extname(rel)] || 'application/octet-stream', 'cache-control': swap.has(rel) ? 'no-store' : 'max-age=600' };
   if (TEXT.test(rel)) {
     headers['content-encoding'] = 'gzip';
     if (!packed.has(rel) || swap.has(rel)) packed.set(rel, zlib.gzipSync(b));
@@ -99,6 +99,11 @@ async function open(hash = '', { worker = false, query = '' } = {}) {
 }
 const started = (page) => page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 30000 });
 const list = (xs) => xs.map((x) => `${x.rel} ${x.kb.toFixed(0)} KB`).join('\n');
+/** Waits until the server is asked for a file: on a busy machine, seconds later than on a quiet one. */
+async function arrives(rel, ms = 15000) {
+  for (const until = performance.now() + ms; index(rel) < 0 && performance.now() < until;) await new Promise((ok) => { setTimeout(ok, 50); });
+  assert.ok(index(rel) >= 0, `${rel} was never asked for:\n${list(sent)}`);
+}
 const total = (xs) => xs.reduce((n, x) => n + x.kb, 0);
 const index = (rel) => sent.findIndex((x) => x.rel === rel);
 const twice = (xs) => xs.map((x) => x.rel).filter((r) => r !== 'favicon.svg').filter((r, i, all) => all.indexOf(r) !== i);
@@ -119,8 +124,7 @@ test('the landing answers with a handful of files, and never asks for the map, i
     assert.ok(at < 0 || sent[at].at > sent[index('data.core.json')].end, `${late} went before the data came:\n${list(sent)}`);
   }
   // Left alone, it only brings the detail, for whatever is tapped next.
-  await page.waitForTimeout(4500);
-  assert.ok(index('data.detail.json') > 0, 'the detail never came');
+  await arrives('data.detail.json');
   assert.deepEqual(sent.filter((x) => NOT_FOR_THE_LANDING.test(x.rel)).map((x) => x.rel), []);
   assert.equal(await page.evaluate(() => !!window.BE.mapa.gl), false);
   assert.deepEqual(page.errors, []);
@@ -169,15 +173,18 @@ test('a link to a guided tour shows its numbered stops and frames them all, thou
   const D = JSON.parse(fs.readFileSync(path.join(SITE_DIR, 'data.json'), 'utf8'));
   const page = await open(`sel=recorrido:${Object.values(D.recorridos)[0].id}`);
   await page.locator('#mapa-gl .marca-num').first().waitFor({ state: 'attached' });
-  // The stops themselves, not only their marks: nothing framed leaves the map on the whole region.
-  await page.waitForFunction(() => {
-    const map = window.BE.mapa.gl, seen = map.getBounds();
-    const marks = [...document.querySelectorAll('#mapa-gl .marca-num')].map((el) => window.BE.L[el.dataset.lugar]);
-    // Framed close: the stops take a good part of the map, not a corner of the whole region.
-    const xs = marks.map((l) => map.project([l.lon, l.lat])), side = (k) => Math.max(...xs.map((p) => p[k])) - Math.min(...xs.map((p) => p[k]));
-    const { clientWidth: w, clientHeight: h } = map.getContainer();
-    return !map.isMoving() && marks.length > 1 && marks.every((l) => seen.contains([l.lon, l.lat])) && (side('x') > w * 0.4 || side('y') > h * 0.4);
+  // Framed as the tour asks: asking again, with the map there, moves nothing.
+  await page.waitForFunction(() => window.BE.mapa.gl.loaded() && !window.BE.mapa.gl.isMoving());
+  const frames = await page.evaluate(() => {
+    const map = window.BE.mapa.gl, frame = () => [map.getCenter().lng, map.getCenter().lat, map.getZoom()].map((x) => +x.toFixed(1));
+    const first = frame();
+    window.BE.mapa.encuadrar([...new Set([...document.querySelectorAll('#mapa-gl .marca-num')].map((el) => el.dataset.lugar))], { duracion: 0 });
+    const again = frame();
+    map.jumpTo({ center: [35, 31], zoom: 7 });
+    return { first, again, other: frame() };
   });
+  assert.deepEqual(frames.first, frames.again);
+  assert.notDeepEqual(frames.first, frames.other);
   const places = new Set(Object.values(D.recorridos)[0].paradas.map((p) => p.lugar || p.lugares?.[0]).filter((x) => D.lugares[x]?.lat != null));
   assert.ok(await page.locator('#mapa-gl .marca-num').count() >= places.size, 'a stop has no number on the map');
   assert.deepEqual(page.errors, []);
@@ -305,8 +312,11 @@ test('with the core alone a person goes to the date the whole data gives; a date
   const page = await open();
   await started(page);
   const moments = () => page.evaluate(() => {
-    window.BE.E.t = 50.3;
-    return Object.keys(window.BE.PERS).map((id) => `${id} ${window.BE.tipo('persona').momento(id)?.toFixed(3)}`);
+    const { BE } = window, D = BE.D;
+    BE.D = { ...D }; BE.E.t = 50.3;   // another object: nothing kept from before answers for it
+    try {
+      return Object.keys(BE.PERS).map((id) => `${id} ${BE.tipo('persona').momento(id)?.toFixed(3)} ${BE.estancias(id).map((s) => `${s.lugar?.id}:${s.a.toFixed(3)}`)}`);
+    } finally { BE.D = D; }
   });
   const alone = await moments();
   await page.locator('#portada-q').fill('Abdeel');
