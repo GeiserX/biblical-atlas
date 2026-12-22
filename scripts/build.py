@@ -15,7 +15,9 @@ lo nuevo sale al lado, en inglés. cargar() e integridad() trabajan sobre los da
 Todo lo que escribe es derivado: se edita el YAML y se vuelve a generar.
 """
 import argparse
+import collections
 import datetime
+import difflib
 import hashlib
 import json
 import re
@@ -863,6 +865,386 @@ def tramos_aparte(v):
     return out
 
 
+# ---------------------------------------------------------------- expansión de referencias al publicar
+
+# Tabla única de códigos de publicación -> nombre de la obra o de la lámina, que va detrás del código.
+# Verificada contra data/sources/*.yaml y jw.org. También la importa scripts/validate.py.
+PUBLICATION_CODES = {
+    # Apéndice A de la TNM (edición de estudio)
+    "A4": "«El nombre de Dios en las Escrituras Hebreas»",
+    "A6": "«Los profetas y los reyes de Judá e Israel»",
+    "A6-A": "«Los profetas y los reyes de Judá e Israel»",
+    "A6-B": "«Los profetas y los reyes de Judá e Israel»",
+    "A7": "«La vida de Jesús»",
+    "A7-A": "«La vida de Jesús»",
+    "A7-B": "«La vida de Jesús»",
+    "A7-C": "«La vida de Jesús»",
+    "A7-D": "«La vida de Jesús»",
+    "A7-E": "«La vida de Jesús»",
+    "A7-F": "«La vida de Jesús»",
+    "A7-G": "«La vida de Jesús»",
+    "A7-H": "«La vida de Jesús»",
+    # Apéndice B de la TNM (edición de estudio)
+    "B3": "«El éxodo de Egipto»",
+    "B4": "«La conquista de la Tierra Prometida»",
+    "B7": "«El reino de David y el de Salomón»",
+    "B9": "«Las potencias mundiales predichas por Daniel»",
+    "B10": "«Israel en tiempos de Jesús»",
+    "B11": "«El monte del templo en el siglo primero»",
+    "B12": "«La última semana de Jesús»",
+    "B12-A": "«La última semana de Jesús»",
+    "B12-B": "«La última semana de Jesús»",
+    "B14": "«Monedas, pesos y medidas»",
+    "B15": "«El calendario hebreo»",
+    # Estudios de «Toda Escritura es inspirada de Dios y provechosa»
+    "estudio 3": "«Toda Escritura»",
+    "estudio 9": "«Toda Escritura»",
+    # Siglas de libros de jw.org
+    "jy": "«Jesús»",
+    "dp": "«Las profecías de Daniel»",
+    "jr": "«Dios nos habla mediante Jeremías»",
+    "bt": "«Testimonio completo»",
+}
+
+_READER_TEXT_KEYS = frozenset({
+    "resumen", "razon", "reason", "nota", "note", "coord_nota",
+    "texto", "text", "titulo", "title", "pregunta", "respuesta",
+    "desambiguacion", "cambio", "contexto_origen", "contexto_destino", "explicacion", "no_sabemos", "nombre",
+})
+_SKIP_WALK_KEYS = frozenset({
+    "fuentes", "enlaces", "links", "url", "coord_url", "sel",
+    "sucesos", "companeros", "orden_relato", "key", "sources",
+})
+
+_RE_URL = re.compile(r"https?://\S+")
+_RE_ORDEN = re.compile(r"\bOrden\s+\d+")
+# En los cambios el número va dentro de la frase: «(orden 16001)», «con el orden 2068», «pasa de 22001 a 122001».
+_RE_ORDEN_EN_FRASE = re.compile(r"\s*\(orden \d+\)|,? con el orden \d+(?=[,:.])|(?<=\()orden \d+,\s*")
+_RE_ORDEN_PASA = re.compile(r"\bEl orden del relato pasa de \d+ a \d+(?=[:.])")
+_RE_ORDEN_PUBLICADO = re.compile(r"\b[Oo]rden\s+(?:del\s+relato\s+pasa\s+de\s+)?\d+")
+# Series del relato que nombran los textos, con el nombre del libro.
+SERIES_DE_LIBRO = {
+    "genesis": "Génesis", "exodo": "Éxodo", "numeros": "Números", "josue": "Josué", "jueces": "Jueces", "1-samuel": "1 Samuel",
+    "2-samuel": "2 Samuel", "1-reyes": "1 Reyes", "2-reyes": "2 Reyes", "1-cronicas": "1 Crónicas", "2-cronicas": "2 Crónicas",
+    "esdras": "Esdras", "nehemias": "Nehemías", "isaias": "Isaías", "jeremias": "Jeremías", "ezequiel": "Ezequiel",
+    "daniel": "Daniel", "hechos": "Hechos", "romanos": "Romanos", "1-corintios": "1 Corintios", "2-corintios": "2 Corintios",
+    "apocalipsis": "Apocalipsis",
+}
+# Los sucesos de Jueces 19 a 21 van en su propia serie.
+_RE_SERIE_APENDICE = re.compile(r"\bjueces-apendice\b")
+_RE_SERIE = re.compile(r"\b([Ss]erie) (" + "|".join(SERIES_DE_LIBRO) + r")(?![\w-])")
+_RE_ORDEN_CLAUSULA = re.compile(
+    r"\bOrden\s+\d+(?:\s+en\s+la\s+serie\s+de\s+[A-ZÁÉÍÓÚÑ]\w+|\s+(?:en|de)(?:\s+la\s+serie)?\s+[a-z0-9-]+)?"
+    r"(?:,\s*(?:nuestro|elegido\s+por\s+nosotros(?:\s+como\s+en\s+las\s+demás\s+visiones)?|(?:elección|deducción)\s+nuestra"
+    r"|como\s+el\s+informe\s+de\s+Epafras|el\s+del\s+regreso))?(?:\s*[:.,]\s*|\s*$)(\w?)"
+)
+# Cómo se numeran las visiones de Apocalipsis: sin el número delante, la frase no dice nada.
+_RE_ORDEN_FORMULA = re.compile(r"\bCapítulo por mil más el primer versículo[^.]*\.\s*")
+_RE_ORDEN_NUM_PAR = re.compile(r"\s*\((?:hasta\s+)?\d{4,6}(?:\s*(?:,|a)\s*\d{4,6})*\)")
+_RE_OB_HASH = re.compile(r"\ba(?=[0-9a-f]{6}\b)(?=[a-f]*[0-9])[0-9a-f]{6}\b")
+_RE_SUCESO_ANCLA = re.compile(r"\bSuceso ancla:\s*([a-z0-9-]+)")
+_RE_MISMO_ANCLA = re.compile(r"\bMismo suceso ancla\b")
+_RE_FECHA_SUCESO = re.compile(r"\b(Fecha|Año)(?::\s*la)?\s+del\s+suceso\s+([a-z][a-z0-9]*-[a-z0-9-]+)")
+_RE_FECHAS_SUCESOS = re.compile(
+    r"\b(Fechas?)\s+de\s+los\s+sucesos\s+([a-z][a-z0-9]*-[a-z0-9-]+(?:(?:,\s*|\s+y\s+)[a-z][a-z0-9]*-[a-z0-9-]+)+)"
+)
+_RE_SUCESO_ID = re.compile(r"\bSuceso\s+([a-z][a-z0-9]*-[a-z0-9-]+)")
+_RE_FICHA_ID = re.compile(r"\b(ficha)\s+(?!para\b)([a-z][a-z0-9-]*)\b")   # «ficha para»: la preposición, no el lugar Pará
+_RE_PERIODOS_IDS = re.compile(r"\b(periodos?)\s+([a-z][a-z0-9-]+)\s+y\s+([a-z][a-z0-9-]+)\b")
+_RE_BARE_ID = re.compile(r"(?<![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9-])([a-z][a-z0-9]*(?:-[a-z0-9]+)+)(?![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9-])")
+_RE_AB_LIST = re.compile(r"\b([AB]\d+(?:-[A-Z])?(?:(?:,\s*|\s+y\s+)[AB]\d+(?:-[A-Z])?)*)\b(?:\s*(«[^»]+»))?")
+_RE_ESTUDIO = re.compile(r"(?<!«Toda Escritura», )\b([Ee]studio\s+\d+)\b(?! de «Toda Escritura»)")
+_RE_SIGLA_LIBRO = re.compile(r"\b(jy|dp|jr|bt)\b")
+
+
+def _quote_title(title):
+    if title.startswith("«") and title.endswith("»"):
+        return title
+    inner = title.replace("«", "“").replace("»", "”")
+    return f"«{inner}»"
+
+
+def unknown_id(tok, known):
+    """¿Es `tok` un id que no existe? Con dos guiones o más, siempre. Con uno puede ser una palabra corriente
+    («sur-sureste», «marzo-abril»): solo lo es si se parece mucho a un id que comparte una de sus dos mitades."""
+    if tok in known:
+        return False
+    halves = tok.split("-")
+    if len(halves) > 2:
+        return True
+    if halves[1].isdigit():   # «lucas-24»: un capítulo que ya nadie cita
+        return False
+    near = [k for k in known if k.count("-") == 1 and set(k.split("-")) & set(halves)]
+    return bool(difflib.get_close_matches(tok, near, 1, 0.8))
+
+
+def _expand_ab_run(match, where, errors):
+    raw = match.group(1)
+    trailing_quote = match.group(2)
+    parts = re.split(r"(,\s*|\s+y\s+)", raw)
+    codes = parts[0::2]
+    seps = parts[1::2]
+    for c in codes:
+        if c not in PUBLICATION_CODES:
+            errors.append(f"{where}: código de publicación desconocido «{c}»")
+            return match.group(0)
+    # El nombre va detrás del código y una sola vez por serie: A7-G, A7-H «La vida de Jesús» y B12-A «La última semana de Jesús».
+    out = []
+    for i, c in enumerate(codes):
+        title = PUBLICATION_CODES[c]
+        last = i == len(codes) - 1
+        out.append(c)
+        if last and trailing_quote:
+            out.append(f" {trailing_quote}")   # el texto ya lo nombra
+        elif last or PUBLICATION_CODES[codes[i + 1]] != title:
+            out.append(f" {title}")
+        if not last:
+            out.append(seps[i])
+    return "".join(out)
+
+
+def _strip_openbible_hashes(text):
+    if not _RE_OB_HASH.search(text):
+        return text
+    # (a6ef6a9, https://...) -> ""
+    text = re.sub(r"\s*\(\s*a(?=[0-9a-f]{6}\b)(?=[a-f]*[0-9])[0-9a-f]{6}\s*,\s*https?://[^)]+\)", "", text)
+    # la ficha af7eb92 de OpenBible -> la ficha de OpenBible
+    text = re.sub(r"\bficha\s+a(?=[0-9a-f]{6}\b)(?=[a-f]*[0-9])[0-9a-f]{6}\b", "ficha", text)
+    # (OpenBible a90f6e1, Rantis) -> (OpenBible, Rantis)
+    text = re.sub(r"(OpenBible)\s+a(?=[0-9a-f]{6}\b)(?=[a-f]*[0-9])[0-9a-f]{6}\b", r"\1", text)
+    # (acd48d6: 27.6297, 38.5516) -> (27.6297, 38.5516)
+    text = re.sub(r"\(\s*a(?=[0-9a-f]{6}\b)(?=[a-f]*[0-9])[0-9a-f]{6}\s*:\s*", "(", text)
+    # (a70fd5d) -> ""
+    text = re.sub(r"\s*\(\s*a(?=[0-9a-f]{6}\b)(?=[a-f]*[0-9])[0-9a-f]{6}\s*\)", "", text)
+    # Cualquier otro hash suelto
+    text = _RE_OB_HASH.sub("", text)
+    return re.sub(r"  +", " ", text).strip()
+
+
+def expand_references(text, titles, source_titles=None, *, where="", errors=None):
+    """Expande códigos de publicación e ids de entidad para el lector y omite órdenes internos y hashes OpenBible.
+
+    Es una función pura: no muta diccionarios ni lee ficheros. Si encuentra un id o un código desconocido, añade un
+    error a `errors` (o lanza ValueError si no se pasa lista).
+    """
+    if not isinstance(text, str) or not text:
+        return text
+    local_errors = [] if errors is None else errors
+    src = source_titles or {}
+
+    # 1. Protege URLs para no tocar sus segmentos con guiones.
+    urls = []
+    def _save_url(m):
+        urls.append(m.group(0))
+        return f"\x00URL{len(urls) - 1}\x00"
+
+    s = _strip_openbible_hashes(text)
+    s = _RE_URL.sub(_save_url, s)
+
+    # 2. Omite cláusulas «Orden N en <libro>» / «Orden N de la serie <libro>» / «Orden N:» y números de orden internos.
+    if _RE_ORDEN.search(s):
+        s = _RE_ORDEN_CLAUSULA.sub(lambda m: m.group(1).upper(), s)
+        s = _RE_ORDEN_FORMULA.sub("", s)
+        s = _RE_ORDEN_NUM_PAR.sub("", s)
+        s = re.sub(r"\(\d{4,6}[;,]\s*", "(", s)
+        s = re.sub(r",\s*\d{4,6}\)", ")", s)
+        s = re.sub(r"\s+por el id\b", "", s)
+        s = re.sub(r"\s+([.,;:])", r"\1", s)
+        s = re.sub(r"  +", " ", s).strip()
+
+    s = _RE_ORDEN_PASA.sub("Cambia el orden del relato", _RE_ORDEN_EN_FRASE.sub("", s))
+    s = _RE_SERIE.sub(lambda m: f"{m.group(1)} de {SERIES_DE_LIBRO[m.group(2)]}", s)
+    s = _RE_SERIE_APENDICE.sub("la de los capítulos finales de ese libro", s)
+
+    # 3. Resuelve frases estructuradas con ids de entidad.
+    def _lookup(eid):
+        if eid in titles:
+            return titles[eid]
+        if eid in src:
+            return src[eid]
+        local_errors.append(f"{where}: id desconocido «{eid}»")
+        return None
+
+    def _rep_ancla(m):
+        t = _lookup(m.group(1))
+        return f"Enlaza con {_quote_title(t)}" if t else m.group(0)
+
+    s = _RE_SUCESO_ANCLA.sub(_rep_ancla, s)
+    s = _RE_MISMO_ANCLA.sub("Mismo suceso", s)
+
+    def _rep_fecha_suceso(m):
+        t = _lookup(m.group(2))
+        return f"{m.group(1)} de {_quote_title(t)}" if t else m.group(0)
+
+    s = _RE_FECHA_SUCESO.sub(_rep_fecha_suceso, s)
+
+    def _rep_fechas_sucesos(m):
+        parts = re.split(r"(,\s*|\s+y\s+)", m.group(2))
+        res = []
+        for idx, p in enumerate(parts):
+            if idx % 2 == 0:
+                t = _lookup(p)
+                res.append(_quote_title(t) if t else p)
+            else:
+                res.append(p)
+        return f"{m.group(1)} de " + "".join(res)
+
+    s = _RE_FECHAS_SUCESOS.sub(_rep_fechas_sucesos, s)
+
+    def _rep_suceso_id(m):
+        t = _lookup(m.group(1))
+        return f"Suceso {_quote_title(t)}" if t else m.group(0)
+
+    s = _RE_SUCESO_ID.sub(_rep_suceso_id, s)
+
+    def _rep_ficha_id(m):
+        tok = m.group(2)
+        if tok in titles:
+            return f"{m.group(1)} {_quote_title(titles[tok])}"
+        return m.group(0)
+
+    s = _RE_FICHA_ID.sub(_rep_ficha_id, s)
+
+    def _rep_periodos(m):
+        a, b = m.group(2), m.group(3)
+        if a in titles and b in titles:
+            return f"{m.group(1)} {_quote_title(titles[a])} y {_quote_title(titles[b])}"
+        return m.group(0)
+
+    s = _RE_PERIODOS_IDS.sub(_rep_periodos, s)
+
+    # 4. Cualquier id con guiones que quede suelto en el texto.
+    def _rep_bare_id(m):
+        tok = m.group(1)
+        if tok in titles:
+            return _quote_title(titles[tok])
+        if tok in src:
+            return _quote_title(src[tok])
+        if unknown_id(tok, collections.ChainMap(titles, src)):
+            local_errors.append(f"{where}: id desconocido «{tok}»")
+        return tok
+
+    s = _RE_BARE_ID.sub(_rep_bare_id, s)
+
+    # 5. Códigos de publicación: A*/B*, estudio N, siglas de libros (jy, dp, jr, bt).
+    s = _RE_AB_LIST.sub(lambda m: _expand_ab_run(m, where, local_errors), s)
+
+    def _rep_estudio(m):
+        name = PUBLICATION_CODES.get(re.sub(r"\s+", " ", m.group(1).lower()))
+        if not name:
+            local_errors.append(f"{where}: código de publicación desconocido «{m.group(1)}»")
+            return m.group(0)
+        return f"{m.group(1)} de {name}"
+
+    s = _RE_ESTUDIO.sub(_rep_estudio, s)
+    s = _RE_SIGLA_LIBRO.sub(lambda m: PUBLICATION_CODES[m.group(1)], s)
+
+    # 6. Restaura URLs y limpia espacios dobles.
+    for i, u in enumerate(urls):
+        s = s.replace(f"\x00URL{i}\x00", u)
+    s = re.sub(r"  +", " ", s).strip()
+
+    if errors is None and local_errors:
+        raise ValueError("; ".join(local_errors))
+    return s
+
+
+def _entity_titles(salida):
+    titles = {}
+    for k, v in (salida.get("lugares") or {}).items():
+        titles[k] = v["nombre"]
+    for k, v in (salida.get("personas") or {}).items():
+        titles[k] = v["nombre"]
+    for v in salida.get("viajes") or []:
+        titles[v["id"]] = v["nombre"]
+    for v in salida.get("cartas") or []:
+        titles[v["id"]] = v["libro"]
+    for v in salida.get("eventos") or []:
+        titles[v["id"]] = v["titulo"]
+    for v in salida.get("periodos") or []:
+        titles[v["id"]] = v["nombre"]
+    for v in salida.get("hallazgos") or []:
+        titles[v["id"]] = v["nombre"]
+    for v in salida.get("recorridos") or []:
+        titles[v["id"]] = v["titulo"]
+    src_titles = {k: v["titulo"] for k, v in (salida.get("fuentes") or {}).items() if isinstance(v, dict) and v.get("titulo")}
+    return titles, src_titles
+
+
+def expand_output(salida):
+    """Expande referencias en todos los textos visibles de `salida` y devuelve la lista de errores."""
+    titles, src_titles = _entity_titles(salida)
+    errors = []
+
+    def walk(obj, path):
+        if isinstance(obj, dict):
+            for k, v in list(obj.items()):
+                if k in _SKIP_WALK_KEYS:
+                    continue
+                if k == "no_afirmamos" and isinstance(v, list):
+                    obj[k] = [
+                        expand_references(s, titles, src_titles, where=f"{path}.no_afirmamos[{i}]", errors=errors)
+                        if isinstance(s, str) else s
+                        for i, s in enumerate(v)
+                    ]
+                elif k in _READER_TEXT_KEYS and isinstance(v, str):
+                    obj[k] = expand_references(v, titles, src_titles, where=f"{path}.{k}", errors=errors)
+                else:
+                    walk(v, f"{path}.{k}" if path else k)
+        elif isinstance(obj, list):
+            for i, v in enumerate(obj):
+                walk(v, f"{path}[{i}]")
+
+    for top in ("lugares", "personas", "viajes", "cartas", "eventos", "periodos", "hallazgos", "recorridos", "libros", "calendario"):
+        if top in salida:
+            walk(salida[top], top)
+    return errors
+
+
+def check_published_text(salida):
+    """Comprueba que en `salida` no queda ningún código interno, orden, hash OpenBible ni id sin expandir."""
+    titles, src_titles = _entity_titles(salida)
+    all_ids = set(titles) | set(src_titles)
+    issues = []
+
+    def check_str(s, where):
+        clean = _RE_URL.sub("", s)
+        if _RE_SUCESO_ANCLA.search(clean) or _RE_MISMO_ANCLA.search(clean):
+            issues.append(f"{where}: contiene «Suceso ancla»")
+        if _RE_ORDEN_PUBLICADO.search(clean):
+            issues.append(f"{where}: contiene número de orden interno")
+        if _RE_OB_HASH.search(clean):
+            issues.append(f"{where}: contiene hash OpenBible")
+        if _RE_SIGLA_LIBRO.search(clean):
+            issues.append(f"{where}: contiene sigla de publicación sin expandir")
+        for m in _RE_ESTUDIO.finditer(clean):
+            issues.append(f"{where}: contiene «{m.group(0)}» sin nombre de obra")
+        for m in _RE_AB_LIST.finditer(clean):
+            if not m.group(2):
+                issues.append(f"{where}: contiene código «{m.group(1)}» sin nombre de lámina o cuadro")
+        for m in _RE_BARE_ID.finditer(clean):
+            tok = m.group(1)
+            if tok in all_ids:
+                issues.append(f"{where}: contiene id «{tok}» sin expandir")
+
+    def walk(obj, path):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if k in _SKIP_WALK_KEYS:
+                    continue
+                walk(v, f"{path}.{k}" if path else k)
+        elif isinstance(obj, list):
+            for i, v in enumerate(obj):
+                walk(v, f"{path}[{i}]")
+        elif isinstance(obj, str) and " " in obj:   # cualquier clave: así se ve la que expand_output no recorre
+            check_str(obj, path)
+
+    for top in ("lugares", "personas", "viajes", "cartas", "eventos", "periodos", "hallazgos", "recorridos", "libros", "calendario"):
+        if top in salida:
+            walk(salida[top], top)
+    return issues
+
+
 def componer(datos, hoy, leg=None):
     """data.json a partir de los datos en inglés. Devuelve (salida, legado, errores del adaptador)."""
     leg = leg or Legacy(load_map())
@@ -891,7 +1273,10 @@ def componer(datos, hoy, leg=None):
         # Resumen de data/coverage/: solo los libros que tienen fichero. El sitio todavía no lo muestra.
         "cobertura": cov.para_el_sitio(datos),
     }
-    return salida, L, list(leg.errors)
+    errores = list(leg.errors) + expand_output(salida)
+    if not errores:
+        errores = check_published_text(salida)
+    return salida, L, errores
 
 
 def capas_idioma(datos, leg=None):
