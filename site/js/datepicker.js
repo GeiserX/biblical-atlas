@@ -335,7 +335,8 @@ function build() {
   // Back and forward move the cursor under the panel: close it rather than show a date that is no longer the cursor's.
   window.addEventListener('popstate', () => { if (dialog.open) close(); });
   // The second tap of a double tap, or the second click of a double click, must not reach the page the panel uncovered.
-  const swallow = (e) => { if (e.isTrusted && !dialog.open && performance.now() < swallowUntil) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } };
+  // What counts is when it was tapped (timeStamp), not when a busy page gets to it: moving the map can take longer than this.
+  const swallow = (e) => { if (e.isTrusted && !dialog.open && e.timeStamp < swallowUntil) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } };
   for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'touchstart', 'touchend', 'contextmenu']) {
     window.addEventListener(type, swallow, { capture: true, passive: false });
   }
