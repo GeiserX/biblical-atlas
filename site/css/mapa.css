@@ -19,21 +19,23 @@
    dentro del borde, así que no se mueven. Igual los hallazgos y los viajeros; los nombres de región y de mar o río crecen
    hasta 24 alrededor de su centro. Donde dos zonas se pisan, el clic va a lo dibujado o al punto más cercano (mapa.js,
    marcaCercana). */
+/* El tamaño de los nombres del mapa lo multiplica --map-label-scale (estudio.css, base.css): con el dedo, con «Letra
+   grande» y al presentar crecen. */
 .marca-lugar { --punto: 10px; --borde: 7px; box-sizing: content-box; width: var(--punto); height: var(--punto); border: var(--borde) solid transparent; }
 .marca-lugar .punto { position: absolute; inset: 0; border-radius: 50%; background: var(--surface); border: 2px solid var(--ink-2); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--halo) 70%, transparent); }
 .marca-lugar .etiqueta { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; text-align: left; line-height: 1; white-space: nowrap;
-  font-family: var(--font-serif); font-size: 15.5px; font-weight: 600; color: var(--map-label);
+  font-family: var(--font-serif); font-size: calc(15.5px * var(--map-label-scale, 1)); font-weight: 600; color: var(--map-label);
   text-shadow: 0 0 2px var(--map-label-halo), 0 0 3px var(--map-label-halo), 0 0 6px var(--map-label-halo), 0 0 10px var(--map-label-halo); }
-.marca-lugar .nombre-b { font-family: var(--font-serif); font-style: italic; font-size: 12.5px; font-weight: 500; color: var(--ink-3); margin-top: 2px; }
+.marca-lugar .nombre-b { font-family: var(--font-serif); font-style: italic; font-size: calc(12.5px * var(--map-label-scale, 1)); font-weight: 500; color: var(--ink-3); margin-top: 2px; }
 .marca-lugar.menor { --punto: 7px; --borde: 9px; }   /* 25 px: Chrome redondea un borde de 8,5 px a 8 */
 .marca-lugar.menor .punto { border-width: 1.5px; border-color: var(--ink-3); }
-.marca-lugar.menor .etiqueta { font-size: 13px; font-weight: 500; color: var(--ink-2); left: 11px; }
+.marca-lugar.menor .etiqueta { font-size: calc(13px * var(--map-label-scale, 1)); font-weight: 500; color: var(--ink-2); left: 11px; }
 .marca-lugar.de-carta .punto { border-color: var(--gold); background: var(--gold-wash); }
 .marca-lugar.futuro .punto { border: 2px dashed var(--accent); background: var(--surface); }
 .marca-lugar.futuro .etiqueta { color: var(--ink-2); font-weight: 500; }
 .marca-lugar.visitado .punto { background: var(--accent); border-color: var(--halo); box-shadow: 0 0 0 1.5px var(--accent); }
 .marca-lugar.es-actual { --punto: 14px; --borde: 5px; }
-.marca-lugar.es-actual .etiqueta { font-size: 20px; left: 22px; color: var(--ink); }
+.marca-lugar.es-actual .etiqueta { font-size: calc(20px * var(--map-label-scale, 1)); left: 22px; color: var(--ink); }
 .marca-lugar.resaltado .punto { box-shadow: 0 0 0 2px var(--halo), 0 0 0 4px var(--gold); }
 /* Un lugar de la persona elegida que no es de los principales: el mismo aro, más fino y claro. */
 .marca-lugar.resaltado-suave .punto { box-shadow: 0 0 0 1.5px var(--halo), 0 0 0 2.5px color-mix(in srgb, var(--gold) 60%, transparent); }
@@ -57,7 +59,7 @@
 .cand:focus-visible { outline-offset: -3px; }
 .viajero:focus-visible { outline-offset: -4px; }
 .marca-hallazgo:focus-visible { outline-offset: -5px; }
-.region-texto { display: block; font-family: var(--font-serif); font-size: 14px; font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--map-region); white-space: nowrap;
+.region-texto { display: block; font-family: var(--font-serif); font-size: calc(14px * var(--map-label-scale, 1)); font-weight: 500; letter-spacing: .22em; text-transform: uppercase; color: var(--map-region); white-space: nowrap;
   text-shadow: 0 0 3px var(--map-label-halo), 0 0 8px var(--map-label-halo); opacity: .9; }
 .marca-region.atenuado { opacity: .4; }
 .app[data-mapa="actual"] .region-texto { color: #6d6280; }
@@ -208,8 +210,8 @@ ol.paradas li:first-child .be-row { border-top: 0; }
   /* Abierta, la atribución queda por encima de las píldoras y los rótulos del mapa, que si no la tapan. */
   .maplibregl-ctrl-top-right:has(.maplibregl-compact-show) { z-index: 6; }
   .maplibregl-ctrl-scale { display: none; }
-  .marca-lugar .etiqueta { font-size: 14px; }
-  .marca-lugar.es-actual .etiqueta { font-size: 17px; }
+  .marca-lugar .etiqueta { font-size: calc(14px * var(--map-label-scale, 1)); }
+  .marca-lugar.es-actual .etiqueta { font-size: calc(17px * var(--map-label-scale, 1)); }
 }
 
 /* La leyenda sigue el color del viaje activo también en el tramo sin trazado conocido. */
@@ -229,8 +231,8 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .marca-lugar--monte .punto { border-radius: 0; border: 0; box-shadow: none; background: var(--ink-2); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .marca-agua { border: 0; padding: 0; background: none; cursor: pointer; width: 24px; height: 24px; }
 .marca-agua .etiqueta { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; white-space: nowrap; line-height: 1.05;
-  font: italic 500 15px var(--font-serif); color: var(--map-sea-label); letter-spacing: .06em; text-shadow: 0 0 3px var(--map-sea-halo), 0 0 8px var(--map-sea-halo); }
-.marca-agua .nombre-b { font-size: 11.5px; letter-spacing: 0; opacity: .85; }
+  font: italic 500 calc(15px * var(--map-label-scale, 1)) var(--font-serif); color: var(--map-sea-label); letter-spacing: .06em; text-shadow: 0 0 3px var(--map-sea-halo), 0 0 8px var(--map-sea-halo); }
+.marca-agua .nombre-b { font-size: calc(11.5px * var(--map-label-scale, 1)); letter-spacing: 0; opacity: .85; }
 .marca-agua.sin-etiqueta .etiqueta { visibility: hidden; }
 /* Un nombre de mar, río o región que no se ve no recibe clics: su botón de 24 px sería una diana invisible (y su ::after
    de 44, con el dedo). Sigue en el orden del teclado. */
