@@ -30,6 +30,15 @@ Antes de escribir comprueba que cada lugar, persona, selección y fuente citada 
 
 Todo lo que genera es derivado. Para cambiar un dato, edita el YAML y vuelve a compilar.
 
+## Preparar lo que se publica: `publish.py`
+
+```bash
+python3 scripts/publish.py --esbuild RUTA/esbuild --out CARPETA   # después de build.py; CARPETA no puede existir
+python3 scripts/test_publish.py                                   # sus pruebas, sin esbuild
+```
+
+Copia `site/` a otra carpeta con el CSS y el JS de `index.html` unidos y minimizados, y con los textos de cada ficha en `cards/<tipo>-<id>.json`. Vuelve a escribir `sw-manifest.js` para esa copia. No cambia nada en `site/`. Lo corren `sitio.yml` y `pages.yml`; en local solo hace falta para medir la carga o correr `first-load.test.mjs` ([Desarrollo](../docs/development.md#lo-que-se-publica)).
+
 ## Validar
 
 ```bash
