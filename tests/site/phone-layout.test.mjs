@@ -468,3 +468,50 @@ test('selection chip keeps at least 14 characters at 1280x800 and 1440x900', asy
     await page.context().close();
   }
 });
+
+test('360 px: the button to a mark out of view leaves the date readable, and both timeline buttons keep their arrow', async () => {
+  for (const large of [false, true]) {
+    const page = await openApp({ width: 360, height: 740 }, 'sel=persona:david', { touch: true, extraClass: large ? ['be-letra-grande'] : [] });
+    const at = (what) => `${large ? 'large text' : 'normal text'}: ${what}`;
+    const m = await page.evaluate(() => {
+      const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
+      const button = (id) => {
+        const el = document.getElementById(id), arrow = [...el.children].find((x) => /[←→↑↓]/.test(x.textContent));
+        return { shown: el.checkVisibility(), text: el.textContent, box: box(el), arrow: arrow && box(arrow) };
+      };
+      return { flag: box(document.querySelector('#linea-cursor .cursor-bandera')), jump: button('linea-ir-sel'), more: button('linea-mas-abajo') };
+    });
+    assert.ok(m.jump.shown, at('the jump button is not there: this test proves nothing'));
+    const { box: j } = m.jump, f = m.flag;
+    assert.ok(j.right <= f.left || j.left >= f.right || j.bottom <= f.top || j.top >= f.bottom, at(`«${m.jump.text}» covers the date`));
+    for (const [name, b] of [['jump', m.jump], ['more lanes', m.more]]) {
+      assert.ok(b.shown, at(`the ${name} button is not there: this test proves nothing`));
+      assert.ok(b.arrow && b.arrow.left >= b.box.left && b.arrow.right <= b.box.right, at(`«${b.text}» lost its arrow`));
+    }
+  }
+});
+
+test('360 px at the scale of days: no lane name falls on the next one', async () => {
+  for (const large of [false, true]) {
+    const page = await openApp({ width: 360, height: 740 }, 'sel=recorrido:la-ultima-semana&paso=3', { touch: true, extraClass: large ? ['be-letra-grande'] : [] });
+    const names = await page.evaluate(() => [...document.querySelectorAll('#linea-filas .carril:not([hidden]) .be-lane-label')].map((el) => {
+      const r = el.getBoundingClientRect(); return { text: el.textContent.trim(), top: r.top, bottom: r.bottom };
+    }));
+    assert.ok(names.some((n) => /Fiestas/.test(n.text)), 'no row of festivals: this test proves nothing');
+    // The names of the month rows are not sticky, so each one ends where the next begins.
+    const months = names.findIndex((n) => /Fiestas/.test(n.text));
+    for (let i = 1; i <= months + 1; i++) assert.ok(names[i].top >= names[i - 1].bottom - 1, `«${names[i].text}» falls on «${names[i - 1].text}» (${large ? 'large' : 'normal'} text)`);
+  }
+});
+
+test('an undated card: the flag of the timeline gives the date and names no place', async () => {
+  const page = await openApp({ width: 1280, height: 800 }, 't=50.3000');
+  const flag = () => page.evaluate(() => ({ text: document.querySelector('#linea-cursor .cursor-texto').textContent, undated: BE.E.sinFecha }));
+  assert.match((await flag()).text, / · Pablo (en|hacia) /, 'the date has nobody on the way: this test proves nothing');
+  const select = async (sel) => { await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel); await page.waitForTimeout(300); return flag(); };
+  const undated = await select('pasaje:pr-5');
+  assert.equal(undated.undated, true);
+  assert.doesNotMatch(undated.text, /Pablo|·/, 'the flag names a place that has nothing to do with the card');
+  assert.match(undated.text, /50 e\.c\./);
+  assert.match((await select('persona:pablo')).text, / · Pablo (en|hacia) /, 'the flag did not name the place again');
+});
