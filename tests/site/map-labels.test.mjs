@@ -407,3 +407,32 @@ test('390: the list of names is whole, inside the map, and its button is not the
   assert.deepEqual([r.fuera, r.ancho, r.dentro], [[], 0, true]);
   await page.context().close();
 });
+
+// The boxes of the names are measured once and kept: a new letter size has to measure them again.
+test('1440: with --map-label-scale the names of places, regions and waters grow, and none touches another', async () => {
+  const page = await open({ viewport: { width: 1440, height: 900 } });
+  // The size estudio.css gives «Letra grande», said here so that the test depends only on the variable.
+  await page.addStyleTag({ content: ':root { --map-label-scale: 1 !important; } :root.be-letra-grande { --map-label-scale: 1.35 !important; }' });
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [35.2, 31.9], zoom: 7.4 }));
+  await page.evaluate(() => window.BE.ponerPreferencia('letra-grande', false));
+  await still(page);
+  const sizes = () => page.evaluate(() => Object.fromEntries(['.marca-lugar.menor .etiqueta', '.marca-lugar .nombre-b', '.region-texto', '.marca-agua .etiqueta', '.marca-agua .nombre-b']
+    .map((q) => [q, parseFloat(getComputedStyle(document.querySelector(q)).fontSize)])));
+  const before = await sizes();
+  assert.deepEqual((await audit(page)).out, []);
+  await page.evaluate(() => window.BE.ponerPreferencia('letra-grande', true));
+  await still(page);
+  const large = await sizes();
+  for (const q of Object.keys(before)) assert.ok(Math.abs(large[q] / before[q] - 1.35) < 0.01, `${q}: ${before[q]} px, then ${large[q]} px`);
+  const r = await audit(page);
+  assert.ok(r.names > 3, `only ${r.names} names are drawn`);
+  assert.deepEqual(r.out, []);
+  // Every kept box is the size of the name it stands for.
+  const old = await page.evaluate(() => [...document.querySelectorAll('.marca-lugar, .marca-agua')].map((el) => {
+    const e = el.querySelector('.etiqueta'), c = el._caja_etiqueta?.c;
+    return c && e.checkVisibility() && Math.abs(c.x1 - c.x0 - e.getBoundingClientRect().width) > 3 ? `${el.dataset.sel}: ${c.x1 - c.x0} px kept, ${Math.round(e.getBoundingClientRect().width)} drawn` : null;
+  }).filter(Boolean));
+  assert.deepEqual(old, []);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});

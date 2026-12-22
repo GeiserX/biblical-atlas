@@ -1637,12 +1637,13 @@ function pintarEtiquetas() {
     const lejano = !!vecinos && !vecinos.has(el.dataset.lugar) && !resaltadoMapa?.has(el.dataset.lugar);
     if (r.width) { extra(el, null, activa ? 100 : lejano ? 89 : 99, pos, -Infinity, activa); Object.assign(items.at(-1), { ajeno: true, num: true }); }
   }
-  // Cajas: se miden una vez por aspecto (clases y texto), relativas al ancla, para que no bailen entre zooms.
+  // Cajas: se miden una vez por aspecto (clases, texto y tamaño de letra), relativas al ancla, para que no bailen entre zooms.
+  const escala = getComputedStyle(document.documentElement).getPropertyValue('--map-label-scale').trim();
   const marco = map.getContainer().getBoundingClientRect();
   for (const { m } of marcas) m.el.classList.remove('agrupado');
   const validos = items.filter((x) => x.medir);
   for (const x of validos) {
-    const f = `${firma(x.el)}|${x.medir.className}|${x.medir.innerHTML}`;
+    const f = `${escala}|${firma(x.el)}|${x.medir.className}|${x.medir.innerHTML}`;
     const k = x.medir === x.el ? '_caja' : `_caja_${x.medir.className.split(' ')[0]}`;   // un elemento puede dar dos cajas
     if (x.el[k] && x.el[k].f === f) { x.caja = x.el[k].c; continue; }
     const r = x.medir.getBoundingClientRect();
