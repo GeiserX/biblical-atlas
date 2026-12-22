@@ -177,7 +177,7 @@ test('Umami beforeSend sends a constant title, strips hash/query, and honours Do
   // With Do Not Track enabled, Umami must not load or send.
   const ctxDnt = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
   await ctxDnt.addInitScript(() => {
-    Object.defineProperty(navigator, 'doNotTrack', { get: () => '1', configurable: true });
+    Object.defineProperty(navigator, 'doNotTrack', { get: () => 'yes', configurable: true });
   });
   const dntRequests = [];
   await ctxDnt.route('**/*', (r) => {
@@ -261,6 +261,52 @@ test('notes calls navigator.storage.persist() on first save and shows a gentle e
   await page.locator('#estudio-boton').click();
   await page.locator('#estudio-menu [data-menu="notas"]').click();
   assert.equal(await reminder.count(), 1, 'reminder must appear when notes changed and last export was >30 days ago');
+});
+
+test('an export that does not start is not a backup, and importing older notes counts as a change', async () => {
+  const ctx = await newContext();
+  await ctx.addInitScript(() => {
+    window.__persistCalls = 0;
+    Object.defineProperty(navigator, 'storage', { configurable: true, value: { persist: async () => { window.__persistCalls++; return true; } } });
+  });
+  const page = await newPage(ctx);
+  await page.goto(`${base}index.html#sel=lugar:filipos&t=50.5`);
+  await started(page);
+  await page.evaluate(() => BE.notes.openList());
+  const old = (key) => JSON.stringify({ format: 'biblical-atlas-notes', version: 1,
+    notes: { [key]: { text: 'Una nota de hace tiempo', updated: '2020-01-01T00:00:00.000Z' } } });
+  const bring = async (key) => {
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#notes-list [data-notes-import]').click()]);
+    await chooser.setFiles({ name: 'notas.json', mimeType: 'application/json', buffer: Buffer.from(old(key)) });
+    await page.locator('#notes-list .notes-message', { hasText: 'Importación hecha' }).waitFor();
+  };
+  await bring('lugar:filipos');
+  assert.equal(await page.evaluate(() => window.__persistCalls), 1, 'an import must ask to keep the storage');
+
+  // Something stops the download: nothing is recorded, the message says so and the reminder stays.
+  const exported = () => page.evaluate(() => localStorage.getItem('biblical-atlas:notes:exported'));
+  await page.evaluate(() => {
+    window.__stop = (e) => { if (e.target.closest?.('a[download]')) e.preventDefault(); };
+    document.addEventListener('click', window.__stop, true);
+  });
+  await page.locator('#notes-list [data-notes-export]').click();
+  assert.equal(await exported(), null, 'a download that did not start was recorded as a backup');
+  assert.match(await page.locator('#notes-list .notes-message').textContent(), /no ha empezado/);
+  assert.equal(await page.locator('#notes-list .note-reminder').count(), 1);
+
+  await page.evaluate(() => document.removeEventListener('click', window.__stop, true));
+  await Promise.all([page.waitForEvent('download'), page.locator('#notes-list [data-notes-export]').click()]);
+  assert.ok(await exported());
+  assert.match(await page.locator('#notes-list .notes-message').textContent(), /Ha empezado la descarga de 1 nota/);
+
+  // The notes in the file are from 2020; bringing them in after a backup 31 days old still leaves that backup behind.
+  await page.evaluate(() => {
+    const past = (days) => new Date(Date.now() - days * 86400e3).toISOString();
+    localStorage.setItem('biblical-atlas:notes:exported', past(31));
+    localStorage.setItem('biblical-atlas:notes:changed', past(32));
+  });
+  await bring('persona:pablo');
+  assert.match(await page.locator('#notes-list .note-reminder').textContent(), /más de 30 días/);
 });
 
 // ---------------------------------------------------------------------------
@@ -380,6 +426,18 @@ test('Estudio menu has Compartir esta vista on phone with navigator.share and cl
   await page.waitForFunction(() => window.__shared !== null);
   const shared = await page.evaluate(() => window.__shared);
   assert.ok(shared.url.includes('sel=lugar:filipos'));
+
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'estudio-boton', 'the focus was left on the body');
+
+  // A date chosen just before sharing is in the link, and share() is called inside the click.
+  const now = await page.evaluate(() => {
+    window.__shared = null;
+    document.getElementById('estudio-boton').click();
+    BE.setT(55.25);
+    document.querySelector('#estudio-menu [data-menu="compartir"]').click();
+    return window.__shared?.url ?? null;
+  });
+  assert.match(now ?? '', /[#&]t=55\.2500(&|$)/, 'shared before the address had the new date');
 
   // Fallback to clipboard when navigator.share is absent.
   const ctx2 = await newContext(PHONE);
