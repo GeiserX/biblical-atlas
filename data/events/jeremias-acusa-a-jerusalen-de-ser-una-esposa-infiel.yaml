@@ -3,12 +3,12 @@ id: jeremias-acusa-a-jerusalen-de-ser-una-esposa-infiel
 title: Jeremías acusa a Jerusalén de ser una esposa infiel
 date:
   from: -646
-  to: -627
+  to: -628
   precision: range
   approx: true
   type: narrative
   chronology: tnm
-  text: 'entre 647 y 628 a.e.c. (tiempo narrativo: en los días de Josías, desde la comisión de Jeremías)'
+  text: 'entre 647 y 629 a.e.c. (tiempo narrativo: en los días de Josías, desde la comisión de Jeremías)'
 narrative_order:
   series: jeremias
   order: 2001
@@ -23,7 +23,7 @@ passages:
 summary: Jehová manda a Jeremías decir a Jerusalén que lo ha dejado por dioses ajenos, como una esposa que traiciona a su
   marido. La llama a volver y le anuncia un desastre que vendrá del norte.
 reason: '«Toda Escritura», libro 24, párr. 8, agrupa Jer 2:1-6:30. Jer 3:6 lo sitúa con Josías, y La Atalaya de 2007 pone
-  estos mensajes en sus 18 últimos años: de 647 (estudio 3) a 628 (A6-B). Sin lugar.'
+  estos mensajes en sus 18 últimos años: de 647 (estudio 3) a 629 (reinado de Josías). Sin lugar.'
 sources:
 - jeremias-2
 - si-jeremias
@@ -35,6 +35,7 @@ sources:
 - jeremias-4
 - jeremias-5
 - jeremias-6
+- gwt-sofonias
 links:
 - title: Jeremías 2 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Jerem%C3%ADas/2/
@@ -51,5 +52,10 @@ links:
 - title: Jeremías 6 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Jerem%C3%ADas/6/
   type: bible
-checked_on: '2026-10-12'
+history:
+- date: '2026-12-22'
+  change: El tramo acaba en 629 y no en 628, porque «Tu palabra es la verdad» (2026) cierra ahí el reinado de Josías. Así
+    salen justo los 18 años de La Atalaya de 2007.
+  source: gwt-sofonias
+checked_on: '2026-12-22'
 status: verified

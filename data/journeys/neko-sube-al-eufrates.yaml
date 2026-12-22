@@ -4,18 +4,18 @@ name: Nekó sube hacia el Éufrates
 person: neko
 reference: 2Re 23:29-35; 2Cr 35:20-36:4
 date:
-  from: -627
+  from: -628
   to: -627
-  precision: year
+  precision: range
   approx: false
   type: anchored
   chronology: tnm
-  text: 628 a.e.c.
+  text: 629-628 a.e.c.
 companions: []
 summary: Nekó sube desde Egipto hacia el Éufrates para ayudar al rey de Asiria. En Meguidó mata a Josías; después encarcela
   a Jehoacaz en Riblá, pone a Jehoiaquim en el trono y se lleva a Jehoacaz a Egipto.
-reason: 2Re 23:29-35 y 2Cr 35:20-36:4 dan las paradas. Fechas de los sucesos muerte-de-josias y neko-destrona-a-jehoacaz,
-  los dos de 628 a.e.c.
+reason: 2Re 23:29-35 y 2Cr 35:20-36:4 dan las paradas. Fechas de los sucesos muerte-de-josias, 629, y neko-destrona-a-jehoacaz,
+  628, unos tres meses después (Perspicacia «Nekó»).
 sources:
 - 2-reyes-23
 - 2-cronicas-35
@@ -26,39 +26,45 @@ sources:
 - it-ribla
 - si-3
 - tnm-a6-b
-checked_on: '2026-10-01'
+- gwt-sofonias
+history:
+- date: '2026-12-22'
+  change: La salida y Meguidó pasan de 628 a 629, el año en que «Tu palabra es la verdad» (2026) acaba el reinado de Josías.
+    Riblá y la vuelta a Egipto siguen en 628.
+  source: gwt-sofonias
+checked_on: '2026-12-22'
 status: verified
 stops:
 - order: 1
   place: egipto
   reference: 2Re 23:29
   date:
-    from: -627
-    to: -627
+    from: -628
+    to: -628
     precision: year
     approx: false
     type: anchored
     chronology: tnm
-    text: 628 a.e.c.
+    text: 629 a.e.c.
   note: Salida.
   reason: 2Re 23:29 lo llama rey de Egipto y 2Cr 35:20 dice que subió. Fecha del suceso muerte-de-josias.
   sources:
   - 2-reyes-23
   - 2-cronicas-35
   - it-neko
-  checked_on: '2026-09-30'
+  checked_on: '2026-12-22'
   status: verified
 - order: 2
   place: meguido
   reference: 2Re 23:29; 2Cr 35:22-24
   date:
-    from: -627
-    to: -627
+    from: -628
+    to: -628
     precision: year
     approx: false
     type: anchored
     chronology: tnm
-    text: 628 a.e.c.
+    text: 629 a.e.c.
   note: Iba hacia Carquemis, junto al Éufrates (2Cr 35:20), pero el texto no dice que llegara. Antes de la batalla manda
     mensajeros a Josías.
   reason: '2Re 23:29 y 2Cr 35:22: se enfrenta a Josías en Meguidó. Suceso muerte-de-josias.'
@@ -66,7 +72,7 @@ stops:
   - 2-reyes-23
   - 2-cronicas-35
   - it-meguido
-  checked_on: '2026-09-30'
+  checked_on: '2026-12-22'
   status: verified
 - order: 3
   place: ribla

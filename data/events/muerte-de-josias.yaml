@@ -2,13 +2,13 @@
 id: muerte-de-josias
 title: Josías cae herido de muerte en Meguidó
 date:
-  from: -627
-  to: -627
+  from: -628
+  to: -628
   precision: year
   approx: false
   type: anchored
   chronology: tnm
-  text: 628 a.e.c.
+  text: 629 a.e.c.
 places:
 - meguido
 - jerusalen
@@ -24,8 +24,8 @@ passages:
 - 2Cr 36:1
 summary: El faraón Nekó marcha hacia el Éufrates para ayudar a Asiria. Josías sale a detenerlo en Meguidó y cae herido de
   muerte; muere camino de Jerusalén o al llegar, y el pueblo corona a su hijo Jehoacaz.
-reason: 'A6-B y el estudio 3 ponen el comienzo de Jehoacaz en 628; Perspicacia «Josías», núm. 1, párr. 9, y «Meguidó», párr.
-  8. El papel no lleva sitio: 2Re 23:29 dice Meguidó y 2Cr 35:24, Jerusalén.'
+reason: 'Reinó hasta 629 («Tu palabra es la verdad», Sofonías; Perspicacia «Josías», núm. 1); A6-B y el estudio 3 dan 628
+  a su sucesor. Sin lugar en el papel: 2Re 23:29 dice Meguidó y 2Cr 35:24, Jerusalén.'
 type: death
 roles:
   josias: died
@@ -40,6 +40,8 @@ sources:
 - 2-reyes-23
 - 2-cronicas-35
 - 2-cronicas-36
+- gwt-sofonias
+- it-carquemis
 history:
 - date: '2026-09-28'
   change: Perspicacia «Josías» y «Carquemis» fechaban la muerte hacia 629 a.e.c.; A6-B, más reciente, pone a su sucesor en
@@ -59,6 +61,10 @@ history:
 - date: '2026-09-30'
   change: 'La razón explica por qué el papel died no lleva lugar: los dos relatos no dan el mismo sitio de la muerte.'
   source: 2-reyes-23
+- date: '2026-12-22'
+  change: 'Pasa de 628 a 629: 628 es el primer año de Jehoacaz (A6-B), y se tomó también por el de esta muerte. «Tu palabra
+    es la verdad» (2026) acaba el reinado de Josías en 629, igual que Perspicacia.'
+  source: gwt-sofonias
 links:
 - title: 'Perspicacia: «Josías»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Jos%C3%ADas/
@@ -73,5 +79,5 @@ search: muerte de Josías Meguidó Nekó
 narrative_order:
   series: 2-reyes
   order: 23029
-checked_on: '2026-10-13'
+checked_on: '2026-12-22'
 status: verified
