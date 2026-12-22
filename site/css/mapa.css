@@ -229,6 +229,11 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .marca-lugar.otra-epoca, .marca-region.otra-epoca { display: none; }
 .marca-lugar.pendiente .punto { border-style: dashed; }
 .marca-lugar--monte .punto { border-radius: 0; border: 0; box-shadow: none; background: var(--ink-2); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+/* Un punto que la fuente propone sin asegurarlo (precision incierto): pequeño, hueco y a trazos, sin halo. */
+.marca-lugar--incierto:not(.es-actual) { --punto: 9px; --borde: 8px; }
+.marca-lugar.marca-lugar--incierto .punto { background: color-mix(in srgb, var(--surface) 60%, transparent); border: 1.5px dashed var(--zone-ink); }
+.marca-lugar--incierto:not(.resaltado, .resaltado-suave) .punto { box-shadow: none; }
+.marca-lugar--incierto:is(.visitado, .futuro) .punto { border-color: var(--accent); }
 .marca-agua { border: 0; padding: 0; background: none; cursor: pointer; width: 24px; height: 24px; }
 .marca-agua .etiqueta { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; white-space: nowrap; line-height: 1.05;
   font: italic 500 calc(15px * var(--map-label-scale, 1)) var(--font-serif); color: var(--map-sea-label); letter-spacing: .06em; text-shadow: 0 0 3px var(--map-sea-halo), 0 0 8px var(--map-sea-halo); }
@@ -283,6 +288,7 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 /* Leyenda y ficha: el «?» de un sitio que no es seguro, como en el mapa; el de los demás candidatos, en gris. */
 .leyenda-cand { width: 15px; height: 15px; margin: 0 5px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1.5px dashed var(--zone-ink); color: var(--zone-ink); font: 700 10px/1 var(--font-sans); }
 .leyenda-cand--otro { border-color: var(--ink-3); color: var(--ink-3); }
+.leyenda-incierto { box-sizing: border-box; width: 11px; height: 11px; margin: 0 7px; flex: none; border-radius: 50%; border: 1.5px dashed var(--zone-ink); }
 /* La forma de una región (be-formas en mapa.js): borde a trazos y relleno claro en --tier1, como en el mapa. */
 .leyenda-forma { width: 22px; height: 14px; border-radius: 3px; border: 1.5px dashed var(--tier1); flex: none; background: color-mix(in srgb, var(--tier1) 12%, transparent); }
 .leyenda-hallazgo { width: 11px; height: 11px; margin: 0 6px; background: var(--node-hallazgo); border-radius: 2px; }

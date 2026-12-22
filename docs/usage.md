@@ -14,7 +14,7 @@ Todo lo que hace la aplicación, vista a vista. La regla de la casa: **una fecha
 
 - **Antiguo, actual o cortina.** El antiguo es un relieve propio en cuatro extensiones (el mundo, el Mediterráneo, la tierra de Israel y Jerusalén con sus alrededores) que se funden al acercarte. El actual usa OpenFreeMap. La cortina enseña los dos a la vez.
 - **Nombres por época.** El nombre que se ve depende de la fecha: en Hechos 23 se lee Antípatris; en Josué 12, Afec.
-- **Lo incierto se ve incierto.** Un lugar que nadie sitúa con seguridad no se dibuja hasta que lo abres, o hasta que abres un viaje, un capítulo o un recorrido que pasa por él. Entonces lleva un «?» pequeño y hueco donde lo propone la fuente. Con el lugar elegido salen también los otros sitios propuestos, y su ficha dice en qué se apoya cada uno. Nunca un punto inventado.
+- **Lo incierto se ve incierto.** Un lugar con un solo sitio propuesto, pero no seguro, lleva un punto hueco a trazos. Uno que solo tiene candidatos no se dibuja hasta que lo abres, o hasta que abres un viaje, un capítulo o un recorrido que pasa por él. Entonces lleva un «?» pequeño y hueco donde lo propone la fuente. Con el lugar elegido salen también los otros sitios propuestos, y su ficha dice en qué se apoya cada uno. Nunca un punto inventado.
 - **Un viaje sin origen o sin destino conocido se desvanece** junto a la última parada que sí se conoce.
 - **Una persona enciende sus lugares.** Son los sitios donde estuvo, actuó, nació, murió, gobernó o escribió. Toca uno y la ficha te dice primero qué une a los dos.
 - **Capas.** Viajes, cartas, hallazgos arqueológicos, pendientes de verificar y relieve se apagan y encienden en el menú de capas. La leyenda explica cada marca.

@@ -179,9 +179,10 @@ const candidatosVisibles = (l) => (candidatosDe(l) || []).map((c, i) => ({ c, i 
     un lugar desconocido: lleva su nombre, como Galilea, y nunca un «?». */
 const regionConocida = (l) => !!candidatosDe(l)?.length && REGION.has(l.tipo) && l.precision === 'zona'
   && l.candidatos.every((c) => ['seguro', 'favorecido_nivel_1', 'descartado_nivel_1'].includes(c.estado) && c.geometria?.tipo === 'zona');
-/** ¿Se desconoce el sitio de este lugar? Los que tienen candidatos en vez de punto y los que tienen un punto que no es
-    seguro. No se dibujan, salvo con un «?» cuando están abiertos (sitiosAbiertos). */
-const sinSitio = (l) => !!l && (candidatosDe(l) ? !regionConocida(l) : l.precision === 'incierto');
+/** ¿Se desconoce el sitio de este lugar? Los que no tienen un punto propio: solo candidatos, o ni eso. No se dibujan, salvo
+    con un «?» cuando están abiertos (sitiosAbiertos). El que tiene un punto que la fuente propone sin asegurarlo
+    (precision incierto: Ecrón, Ziclag) sí se dibuja, con un punto hueco a trazos (claseLugar). */
+const sinSitio = (l) => !!candidatosDe(l) && !regionConocida(l);
 let candFoco = null;                 // { lugar, i }
 
 // ---------------------------------------------------------------------------
@@ -881,7 +882,6 @@ function pintarDesconocidos(g) {
   const vivas = new Set();
   for (const id of ids) {
     const l = BE.L[id], pref = BE.puntoLugar(l);
-    if (!candidatosDe(l)) { if (pref) { vivas.add(`${id}|`); marcaDesconocido(`${id}|`, l, null, pref.c, true); } continue; }
     for (const { c, i } of candidatosVisibles(l)) {
       const preferido = c === pref?.candidato;
       if (!preferido && id !== selL) continue;
@@ -892,7 +892,7 @@ function pintarDesconocidos(g) {
   for (const [k, m] of marcasCand) if (!vivas.has(k)) { m.marker.remove(); marcasCand.delete(k); }
   sucio.etiquetas = true;
 }
-function marcaDesconocido(k, l, c, pos, preferido, i = null) {
+function marcaDesconocido(k, l, c, pos, preferido, i) {
   let m = marcasCand.get(k);
   if (!m) {
     const el = document.createElement('button');
@@ -903,9 +903,9 @@ function marcaDesconocido(k, l, c, pos, preferido, i = null) {
     marcasCand.set(k, m);
   }
   Object.assign(m, { lugar: l.id, preferido });
-  const nombre = nombreEn(l, E.t), corto = c && BE.t((CAND[c.estado] || CAND.alternativa).corto);
-  m.el.className = conMarcador(m.el, `cand${preferido ? ' cand--preferido' : ''}${candFoco?.lugar === l.id && candFoco.i === i && i != null ? ' cand--foco' : ''}`);
-  m.el.setAttribute('aria-label', c && !preferido ? BE.t('{lugar}, otro sitio propuesto: {candidato} ({estado})', { lugar: nombre, candidato: c.nombre, estado: corto })
+  const nombre = nombreEn(l, E.t), corto = BE.t((CAND[c.estado] || CAND.alternativa).corto);
+  m.el.className = conMarcador(m.el, `cand${preferido ? ' cand--preferido' : ''}${candFoco?.lugar === l.id && candFoco.i === i ? ' cand--foco' : ''}`);
+  m.el.setAttribute('aria-label', !preferido ? BE.t('{lugar}, otro sitio propuesto: {candidato} ({estado})', { lugar: nombre, candidato: c.nombre, estado: corto })
     : BE.t('{lugar}: no se sabe con seguridad dónde estaba; ver por qué', { lugar: nombre }));
   m.el.querySelector('.cand-rotulo').innerHTML = preferido ? `<b>${esc(nombre)}</b>` : `<b>${esc(c.nombre)}</b><small>${esc(corto)}</small>`;
 }
@@ -922,11 +922,11 @@ function pintarFormas() {
 }
 /** La forma de una región: la suya o la de la única zona en que la sitúa la fuente. Un lugar desconocido no tiene. */
 const formaDe = (l) => (conPunto(l) ? l.shape : regionConocida(l) ? l.candidatos.find((c) => c.shape)?.shape : null) || null;
-/** Pulsar un «?»: abre la ficha del lugar y, si es el de un candidato, lo señala en ella y en el mapa. */
+/** Pulsar un «?»: abre la ficha del lugar y señala el candidato en ella y en el mapa. */
 function elegirCandidato(lugar, i) {
   // Como un lugar pulsado en el mapa (base.js): el cursor solo se mueve si nada del lugar cae en la vista de la línea.
   if (!(E.sel?.tipo === 'lugar' && E.sel.id === lugar)) seleccionar({ tipo: 'lugar', id: lugar }, { mover: !!BE.lugarFueraDeVista?.(lugar), encuadrar: false });
-  if (i != null) enfocarCandidato(lugar, i, false);
+  enfocarCandidato(lugar, i, false);
 }
 /** Marca un candidato (desde su fila en la ficha o desde el mapa). Con volar, el mapa va hasta él. */
 function enfocarCandidato(lugar, i, volar = true) {
@@ -986,6 +986,7 @@ function pintarHallazgos() {
 function claseLugar(l) {
   if (REGION.has(l.tipo)) return 'region';
   if (AGUA.has(l.tipo)) return 'agua';
+  if (l.precision === 'incierto') return 'incierto';
   if (l.tipo === 'monte') return 'monte';
   return 'punto';
 }
@@ -1014,7 +1015,7 @@ function ponerMarca(m) {
     el.type = 'button';
     el.dataset.sel = `lugar:${l.id}`;
     el.className = clase === 'region' ? 'marca-region' : clase === 'agua' ? 'marca-agua' : `marca-lugar${clase === 'punto' ? '' : ` marca-lugar--${clase}`}`;
-    el.setAttribute('aria-label', `${l.nombre}: abrir ficha`);
+    el.setAttribute('aria-label', clase === 'incierto' ? BE.t('{lugar}, ubicación incierta: abrir ficha', { lugar: l.nombre }) : `${l.nombre}: abrir ficha`);
     el.innerHTML = clase === 'region' ? `<span class="region-texto">${esc(l.nombre)}</span>` : clase === 'agua' ? `<span class="etiqueta agua-texto"><span class="nombre-a">${esc(l.nombre)}</span></span>` : `<span class="punto"></span><span class="etiqueta"><span class="nombre-a">${esc(l.nombre)}</span></span>`;
     m.el = el;
     m.marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(m.pos);
@@ -1463,14 +1464,14 @@ function choqueZoom(A, B) {
   return [s0 > 0 ? Math.log2(s0) : -Infinity, Math.log2(s1)];
 }
 /** Reparto fijo: recorre los rótulos en orden (primero los que se ven siempre, luego por el zoom en que aparecen, por
-    importancia y, a igual importancia, el lugar con más hechos) y recorta el tramo [desde, hasta) de cada uno para que
+    importancia y, a igual importancia, el lugar de sitio seguro y el que tiene más hechos) y recorta el tramo [desde, hasta) de cada uno para que
     no pise a los anteriores. Uno que aparece al acercarse empieza después de su último choque; uno con fin (regiones,
     agua) acaba antes de su primer choque. Siguiendo una ruta, una parada en foco solo aparta a lo que no es de la ruta
     si choca con ello a este zoom y se dibuja en él: una que perdió contra la parada actual no deja sin nombre a otros
     (Listra y Derbe junto a Iconio, en el primer viaje a zoom 4,8). Si luego se dibuja, el reintento les quita el sitio. */
 function repartir(items, burbujas, zoom) {
   const orden = [...items].sort((a, b) => (b.prio >= 90) - (a.prio >= 90) || (a.prio >= 90 ? b.prio - a.prio : 0)
-    || (a.hasta < Infinity) - (b.hasta < Infinity) || a.desde - b.desde || b.prio - a.prio || (b.peso || 0) - (a.peso || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    || (a.hasta < Infinity) - (b.hasta < Infinity) || a.desde - b.desde || b.prio - a.prio || !!a.incierto - !!b.incierto || (b.peso || 0) - (a.peso || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const puestos = [];
   const recortar = (x, otro) => {
     const c = choqueZoom(otro, x);
@@ -1574,7 +1575,7 @@ function pintarEtiquetas() {
     // Un lugar secundario de la persona elegida espera a que haya sitio; su punto se ve siempre.
     else if (suave) { prio = 55; desde = 5.5; }
     else if (MAYORES.has(id) || deEpoca?.has(id)) { prio = 40; desde = 4.3; }
-    else { prio = 20; desde = 6.3; }
+    else { prio = 20; desde = m.clase === 'incierto' ? 6.8 : 6.3; }   // primero se nombran los seguros
     if (MAYORES.has(id) && prio < 90) prio += 5;          // Jerusalén gana a Betania cuando las dos son de la selección
     // Una región o un mar de la selección se nombra siempre, pero por detrás de las ciudades de la selección.
     if (m.region) { if (esSel) prio = 90; else if (enRes) prio = suave ? 55 : 75; else { prio = 10; desde = 3.6; hasta = 8; } }
@@ -1586,7 +1587,7 @@ function pintarEtiquetas() {
     const deLugar = !m.region && m.clase !== 'agua';
     // Fuera de una ruta, nada es de la ruta. Una región o un mar de la ruta tampoco: se nombra con su prioridad de
     // siempre y no aparta a nadie (Cilicia, la parada que sigue a Antioquía de Siria, escondía el nombre de Pablo).
-    const it = { id, el: m.el, medir: m.el.querySelector(m.region ? '.region-texto' : '.etiqueta'), prio, desde, hasta, pos: m.pos, esSel, peso: tramosDe(id).length, deLugar,
+    const it = { id, el: m.el, medir: m.el.querySelector(m.region ? '.region-texto' : '.etiqueta'), prio, desde, hasta, pos: m.pos, esSel, peso: tramosDe(id).length, deLugar, incierto: m.l.precision === 'incierto',
       foco: !!vecinos && deLugar && (vecino || !!resaltadoMapa?.has(id)) };
     items.push(it);
     marcas.push({ m, it });
@@ -1727,7 +1728,7 @@ function pintarEtiquetas() {
       ocupado.push({ left: marco.left + p.x + b.caja.x0, right: marco.left + p.x + b.caja.x1, top: marco.top + p.y - 12, bottom: marco.top + p.y + 12 });
     }
     const toca = (r, o) => !(r.right + 3 <= o.left || r.left - 3 >= o.right || r.bottom + 1 <= o.top || r.top - 1 >= o.bottom);
-    probar.sort((a, b) => items[b].prio - items[a].prio || (items[b].peso || 0) - (items[a].peso || 0));
+    probar.sort((a, b) => items[b].prio - items[a].prio || !!items[a].incierto - !!items[b].incierto || (items[b].peso || 0) - (items[a].peso || 0));
     // Ante un nombre de la ruta cede lo que no es de la ruta: el nombre de otro lugar, el número de otra parada, el nombre
     // de un viajero. No ceden lo elegido, los puntos, las burbujas ni lo que va por delante de la ruta (prio 95 o más).
     const cede = (o) => o.i != null && !items[o.i].foco && !items[o.i].obstaculo && !items[o.i].esSel && items[o.i].prio < 95;
@@ -1753,7 +1754,12 @@ function pintarEtiquetas() {
   items.forEach((x, i) => { if (!x.ajeno || x.num) x.el.classList.toggle('sin-etiqueta', !ver[i]); if (x.deLugar) x.el.classList.toggle('rotulo-izq', izq.has(x)); });
   for (const { m, it } of marcas) m.el.classList.toggle('agrupado', agrupables.has(it) && zoom < grupos.libre.get(it.id));
   pintarBurbujas(burbujas.filter((b) => b.d <= zoom && zoom < b.h && enZona(b.pos, zonaPuesta)));
+  // La leyenda explica el punto a trazos solo si hay alguno suelto en el encuadre.
+  const vista = map.getBounds();
+  hayInciertos = marcas.some(({ m }) => m.clase === 'incierto' && vista.contains(m.pos) && !m.el.classList.contains('agrupado'));
+  if (pintarLeyenda.args) { pintarLeyenda(...pintarLeyenda.args); if (sucio.etiquetas) programar(); }   // la leyenda ocupa otro sitio
 }
+let hayInciertos = false;
 /** Siguiendo una ruta, los lugares de la parada de antes y la de después: en un recorrido guiado, los que da
     recorridos.js; con un viaje de Pablo elegido (o una de sus paradas), el de la parada en la que está en la fecha del
     cursor y los de la de antes y la de después, o los dos extremos del tramo que recorre. Se nombran detrás de la
@@ -1816,7 +1822,7 @@ function pintarLeyenda(V, w, g) {
   const deducidos = [...g.rastro, ...g.hecho, ...g.falta].some((f) => f.properties.deducido);
   const abanico = g.rastro.some((f) => f.properties.rama != null);
   const desconocidos = [...marcasCand.values()], otros = desconocidos.some((m) => !m.preferido);
-  const clave = `${desconocidos.length > 0}|${otros}|${repiten.map((v) => v.id)}|${apagado}|${deducidos}|${abanico}|${V?.id}|${estimada}|${E.sel?.tipo}|${E.sel?.id}|${pendiente}|${escritores}|${formas}|${hallazgos}|${F.capas.viajes}|${F.nivel1}|${rastro.map((v) => v.id)}|${dePablo}|${viajeros}|${g.recorridoElegida}`;
+  const clave = `${desconocidos.length > 0}|${otros}|${hayInciertos}|${repiten.map((v) => v.id)}|${apagado}|${deducidos}|${abanico}|${V?.id}|${estimada}|${E.sel?.tipo}|${E.sel?.id}|${pendiente}|${escritores}|${formas}|${hallazgos}|${F.capas.viajes}|${F.nivel1}|${rastro.map((v) => v.id)}|${dePablo}|${viajeros}|${g.recorridoElegida}`;
   if (clave === pintarLeyenda.clave) return;
   pintarLeyenda.clave = clave;
   const filas = [];
@@ -1855,6 +1861,7 @@ function pintarLeyenda(V, w, g) {
   if (pendiente) filas.push('<div class="be-legend__row"><span class="be-legend__line be-legend__line--pendiente"></span>Carta que escribirá poco después</div>');
   if (desconocidos.length) filas.push(`<div class="be-legend__row"><span class="leyenda-cand" aria-hidden="true">?</span>${BE.t('Lugar cuyo sitio no es seguro')}</div>`);
   if (otros) filas.push(`<div class="be-legend__row"><span class="leyenda-cand leyenda-cand--otro" aria-hidden="true">?</span>${BE.t('Otro sitio propuesto')}</div>`);
+  if (hayInciertos) filas.push(`<div class="be-legend__row"><span class="leyenda-incierto"></span>${BE.t('Punto aproximado: ubicación incierta')}</div>`);
   if (formas) filas.push('<div class="be-legend__row"><span class="leyenda-forma"></span>Lo que abarca una región, aproximado con su fuente</div>');
   if (hallazgos) filas.push('<div class="be-legend__row"><span class="leyenda-hallazgo"></span>Hallazgo arqueológico</div>');
   if (estimada) filas.push('<div class="be-legend__row"><span class="leyenda-estimada"></span>Posición estimada (tiempo narrativo o lugar incierto)</div>');
@@ -2295,7 +2302,7 @@ const ZOOM_FORMA = 5.5;
 function puntosDe(id) {
   const l = BE.L[id];
   if (!l) return [];
-  if (E.sel?.tipo === 'lugar' && E.sel.id === id && candidatosDe(l) && sinSitio(l)) {
+  if (E.sel?.tipo === 'lugar' && E.sel.id === id && sinSitio(l)) {
     const cs = candidatosVisibles(l).filter(({ c }) => c.estado !== 'descartado_nivel_1');
     // El preferido, con aire alrededor (hasta el radio de la zona de la que habla la fuente): su «?» no va al borde.
     const aire = (c) => { const [x, y] = centroCandidato(c), k = Math.min(c.geometria.radio_km || 0, 300); return k ? cajaDe([[x, y]], k) : [[x, y]]; };
