@@ -46,7 +46,16 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt -r docs/requirements-docs.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
       - run: python3 scripts/build.py
+      # What gets published: index.html with one style file and one script (scripts/publish.py). sitio.yml tested the same files.
+      - run: npm install --ignore-scripts --no-save --no-package-lock --prefix "$RUNNER_TEMP/esbuild" "esbuild@0.28.2"
+      - run: |
+          python3 scripts/publish.py --esbuild "$RUNNER_TEMP/esbuild/node_modules/.bin/esbuild" --out "$RUNNER_TEMP/site"
+          rm -rf site
+          mv "$RUNNER_TEMP/site" site
       # La documentación va en site/docs/, dentro del mismo artefacto que la aplicación. zensical.toml fija
       # site_dir en site/docs y Zensical vacía solo esa carpeta, así que la aplicación no se toca.
       - run: python -m zensical build --clean --strict

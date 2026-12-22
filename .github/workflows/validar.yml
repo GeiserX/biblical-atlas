@@ -29,6 +29,7 @@ jobs:
         run: python3 scripts/validate.py
       - run: python3 scripts/test_apply.py
       - run: python3 scripts/test_build.py
+      - run: python3 scripts/test_publish.py
       - run: python3 scripts/test_validate.py
       - run: python3 scripts/migration/test_migrate.py
       - run: python3 scripts/test_video_lists.py
