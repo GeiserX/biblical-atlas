@@ -185,6 +185,8 @@ estudio.abrirSolo = (nombre) => { for (const [k, v] of Object.entries(estudio.vi
     En el móvil no: grafo y conexión tapan el mapa entero y la hoja de lectura ya la cuenta el encuadre de mapa.js. */
 let rellenoPuesto = -1;
 estudio.relleno = () => {
+  // A :has() on the app root made every moving SVG invalidate the whole page.
+  $('#app').toggleAttribute('data-graph', abierto() || conAbierta());
   const map = BE.mapa?.gl;
   if (!map?.setPadding) return;
   const caja = map.getContainer().getBoundingClientRect();
