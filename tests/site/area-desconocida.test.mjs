@@ -135,11 +135,19 @@ function mapaEn(p, t, sel = null) {
 test('nothing open: no «?», no zone and no fan on the map, in any of five eras', async () => {
   for (const t of [-1900, -1149.5, -999.5, 30.5, 50.5]) {
     const r = await mapaEn(page, t);
-    assert.deepEqual([r.capas, r.viejas], [[], 0], `year ${t}`);
-    // Only a stop of a journey drawn at this date may carry one, where its dashed leg ends: Timná, with Sansón.
-    const deViaje = await page.evaluate((t) => { const { BE } = window.__be; return BE.D.viajes.flatMap((v) => (BE.paradasDe(v).some((s) => s.a <= t + 1.5 && s.b >= t - 1.5) ? v.paradas.map((p) => BE.L[p.lugar]?.nombre) : [])); }, t);
-    for (const c of r.cand) assert.ok(c.preferido && deViaje.includes(c.texto.replace(/^\? ?/, '')), `year ${t}: ${JSON.stringify(c)}`);
+    assert.deepEqual([r.cand, r.capas, r.viejas], [[], [], 0], `year ${t}`);
   }
+  // A journey of Jesus in colour, through places nobody can point at: drawn by its date, not opened.
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [35.3, 32], zoom: 7 }));
+  assert.deepEqual((await mapaEn(page, 33)).cand, [], 'year 33');
+  const viaje = await page.evaluate(async () => {
+    const { BE, map } = window.__be;
+    const fs = (await Promise.all(['be-rastro', 'be-hecho', 'be-falta'].map((id) => map.getSource(id).getData()))).flatMap((d) => d.features);
+    const enColor = new Set(fs.filter((f) => f.properties.estado !== 'pasado').map((f) => f.properties.viaje));
+    return BE.D.viajes.find((v) => enColor.has(v.id) && v.paradas.some((p) => BE.sinSitio(BE.L[p.lugar]) && BE.puntoLugar(BE.L[p.lugar])))?.id;
+  });
+  assert.ok(viaje, 'no journey drawn in colour in 33 stops at an unknown place: the check above proves nothing');
+  assert.ok((await mapaEn(page, 33, `viaje:${viaje}`)).cand.length > 0, `${viaje} opened shows its «?»`);
 });
 
 test('a selected unknown place shows a hollow «?» at each candidate; opened from an event, only at the preferred one', async () => {
