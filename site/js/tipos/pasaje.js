@@ -122,23 +122,20 @@ function cargarVideosPasajes() {
     BE.lectura?.repintar?.();
   }).catch(() => { VIDEOS_PASAJES = null; });
 }
-/** Acepta { slug: { cap: [...] } }, { "slug-cap": [...] } o { slug: [{ capitulo, ... }] }. Cada vídeo: { titulo, url, publicado? }. */
+/** Los vídeos que citan un capítulo. El fichero es { <libro>: { serie: [...], capitulos: { "16": [...] } } } y cada vídeo,
+    { titulo, url, publicado? }. */
 function videosDe(lib, cap) {
-  const V = VIDEOS_PASAJES;
-  if (!V) return [];
-  const porLibro = V[lib.slug] ?? V[norm(lib.abr)];
-  let vs = V[`${lib.slug}-${cap}`] ?? V[`${norm(lib.abr)}-${cap}`];
-  if (!vs && porLibro && !Array.isArray(porLibro)) vs = porLibro[cap] ?? porLibro[String(cap)];
-  if (!vs && Array.isArray(porLibro)) vs = porLibro.filter((v) => v.capitulo == null || +v.capitulo === cap || (v.capitulos || []).includes(cap));
-  return (Array.isArray(vs) ? vs : []).filter((v) => v && v.url && v.titulo);
+  return (VIDEOS_PASAJES?.[lib.slug]?.capitulos?.[cap] || []).filter((v) => v.url && v.titulo);
 }
+const MAX_VIDEOS = 6;   // los mismos que enseña la ficha de una persona (videosHtml en ficha.js)
 function videosPasajeHtml(lib, cap) {
   const vs = videosDe(lib, cap);
   if (!vs.length) return '';
-  const max = 6;
-  return `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Vídeos de jw.org que lo citan <b class="cuenta">${vs.length}</b></h3>
-    <ul class="videos">${vs.slice(0, max).map((v) => `<li><a href="${esc(v.url)}" ${EXTERNO}>${esc(v.titulo)}</a>${v.publicado ? `<span class="be-row__meta">${esc(BE.fmtDia(v.publicado))}</span>` : ''}</li>`).join('')}</ul>
-    ${vs.length > max ? `<p class="be-muted">Y ${vs.length - max} más en jw.org.</p>` : ''}</div></section>`;
+  const lista = (xs) => `<ul class="videos">${xs.map((v) => `<li><a href="${esc(v.url)}" ${EXTERNO}>${esc(v.titulo)}</a>${v.publicado ? `<span class="be-row__meta">${esc(BE.fmtDia(v.publicado))}</span>` : ''}</li>`).join('')}</ul>`;
+  const resto = vs.slice(MAX_VIDEOS);
+  return `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${esc(BE.t('Vídeos de jw.org que lo citan'))} <b class="cuenta">${vs.length}</b></h3>
+    ${lista(vs.slice(0, MAX_VIDEOS))}
+    ${resto.length ? `<details class="videos-mas"><summary style="cursor:pointer;padding-block:12px;font-weight:600">${esc(BE.t('Ver {n} más', { n: resto.length }))}</summary>${lista(resto)}</details>` : ''}</div></section>`;
 }
 
 // ---------------------------------------------------------------------------
