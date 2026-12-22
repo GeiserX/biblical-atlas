@@ -344,11 +344,11 @@ function fichaLugar(id) {
   const tipo = BE.t(TIPOS[l.tipo] || l.tipo);
   // Si el tipo ya dice que es una región, la nota no lo repite («Región · el punto solo la representa»).
   const prec = BE.t({ punto: '', zona: REGIONES.has(l.tipo) ? ' · el punto solo la representa' : ' · región: el punto solo la representa', incierto: ' · ubicación incierta' }[l.precision] || '');
-  const incierta = BE.sinSitio(l);
+  const incierta = BE.sinSitio(l) || l.precision === 'incierto';
   const deCarta = (c) => ((c.escritor || 'pablo') === 'pablo' ? '' : `de ${persona(c.escritor)} · `);
   const noSabemos = [...(l.no_afirmamos || [])];
   if (cands && incierta) noSabemos.unshift(`No sabemos con seguridad dónde estaba ${l.nombre}.`);
-  else if (l.precision === 'incierto') noSabemos.unshift(BE.t('No se conoce el sitio exacto de {lugar}: el «?» del mapa es aproximado.', { lugar: l.nombre }));
+  else if (l.precision === 'incierto') noSabemos.unshift(BE.t('No se conoce el sitio exacto de {lugar}: el punto del mapa es aproximado.', { lugar: l.nombre }));
   const tira = historiaHtml(id);
   return `${BE.migas(BE.t('Lugares'), l.nombre)}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
@@ -444,7 +444,7 @@ BE.tipo('lugar', {
       // Cuántos hechos fechados tiene; sin ninguno no se dice «0» (be-u66.3), y uno es «1 hecho», no «1 paradas».
       const n = hechosDe(l.id).length;
       const cuantos = n ? `${n} ${n === 1 ? 'hecho' : 'hechos'}` : '';
-      out.push({ grupo: 'Lugares', sel: { tipo: 'lugar', id: l.id }, titulo: l.nombre, meta: [hoy ? `hoy ${hoy}` : '', BE.sinSitio(l) ? 'ubicación incierta' : '', cuantos].filter(Boolean).join(' · '), puntos: p });
+      out.push({ grupo: 'Lugares', sel: { tipo: 'lugar', id: l.id }, titulo: l.nombre, meta: [hoy ? `hoy ${hoy}` : '', BE.sinSitio(l) || l.precision === 'incierto' ? 'ubicación incierta' : '', cuantos].filter(Boolean).join(' · '), puntos: p });
     }
     return out;
   },

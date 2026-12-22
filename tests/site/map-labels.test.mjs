@@ -189,9 +189,8 @@ test('a stop next to the right edge keeps its name on the inner side, and the ol
 });
 
 test('430: a name moved to the inner side keeps off a candidate point half under the map controls', async () => {
-  // Zaír with a sure point, a little to the west so that its short name reaches the candidate: as the data have it, it is
-  // one more «?» and has no name on the map.
-  const page = await open(PHONE, { data: (D) => { const l = Array.isArray(D.lugares) ? D.lugares.find((x) => x.id === 'zair') : D.lugares?.zair; if (l) Object.assign(l, { precision: 'punto', lon: 35.43 }); } });
+  // Zaír a little to the west, so that its short name reaches the candidate.
+  const page = await open(PHONE, { data: (D) => { const l = Array.isArray(D.lugares) ? D.lugares.find((x) => x.id === 'zair') : D.lugares?.zair; if (l) Object.assign(l, { lon: 35.43 }); } });
   // The Valley of Salt chosen, so its candidates are drawn, and the line of time over 500 years, so Zaír is on the map with
   // its name: «Llanura al sur del mar Salado» lies up and to the left of Zaír, with
   // nothing else around. A candidate point is drawn always, also when it is half under a card and so not free of it: it
@@ -434,5 +433,19 @@ test('1440: with --map-label-scale the names of places, regions and waters grow,
   }).filter(Boolean));
   assert.deepEqual(old, []);
   assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('1440: where two names of the same weight touch, the place whose site is sure keeps its name', async () => {
+  // A sure and an uncertain town side by side; the uncertain one has more facts, which alone would give it the name.
+  const page = await open({ viewport: { width: 1440, height: 900 } }, { data: (D) => { const L = D.lugares, a = L.penuel || L.find((x) => x.id === 'penuel'), b = L.ziclag || L.find((x) => x.id === 'ziclag'); if (a && b) Object.assign(b, { lat: a.lat + 0.004, lon: a.lon + 0.01 }); } });
+  await page.evaluate(() => { location.hash = 't=-1000&v=500'; });
+  await page.waitForFunction(() => Math.abs(window.BE.E.t + 1000) < 1);
+  await still(page);
+  const l = await page.evaluate(() => { const { penuel: a, ziclag: b } = window.BE.L; window.__be.map.jumpTo({ center: [a.lon, a.lat], zoom: 9.5 }); return [a.precision, b.precision]; });
+  assert.deepEqual(l, ['punto', 'incierto']);
+  await still(page);
+  const named = await page.evaluate(() => ['penuel', 'ziclag'].map((id) => { const el = document.querySelector(`.marca-lugar[data-sel="lugar:${id}"]`); return [id, !!el?.checkVisibility(), !!el && !el.classList.contains('sin-etiqueta')]; }));
+  assert.deepEqual(named, [['penuel', true, true], ['ziclag', true, false]]);
   await page.context().close();
 });

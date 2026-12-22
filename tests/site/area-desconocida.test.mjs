@@ -3,6 +3,8 @@
 //  - Nothing open: the map draws no «?», no zone, no fan and no hatching, at any date.
 //  - A place selected shows a hollow «?» at every candidate; opened from an event or a journey, only at the one its
 //    source prefers; with no candidate, none, and the card says that the site is unknown.
+//  - A place with one proposed point that is not sure (Ziclag) is an ordinary small marker, hollow and dashed: no «?», no
+//    halo and no fade. Its card says «ubicación incierta» and the leg of a journey that reaches it is dashed.
 //  - A region the source does place (the desert of Judah) keeps its name and is no «?».
 //  - A journey that comes from or goes to nowhere known (`place: null` with `unknown_area`: the astrologers, Balaam)
 //    fades out next to its last known stop, toward the direction or the zone a publication gives; with neither, it
@@ -163,6 +165,34 @@ test('a place with no candidate draws nothing and its card says that the site is
   const r = await mapaEn(page, -3900, 'lugar:nod');
   assert.deepEqual(r.cand, []);
   assert.match(r.ficha, /No sabemos dónde estaba/);
+});
+
+test('a place with one proposed point that is not sure is drawn, small, hollow and dashed, and says so', async () => {
+  const ids = await page.evaluate(() => Object.values(window.__be.BE.L).filter((l) => l.precision === 'incierto' && l.lat != null).map((l) => l.id));
+  assert.ok(ids.length > 200 && ['ecron', 'guilgal', 'ziclag', 'ramot-galaad', 'ezion-gueber'].every((id) => ids.includes(id)), `${ids.length} places`);
+  assert.deepEqual(await page.evaluate((ids) => ids.filter((id) => window.__be.BE.sinSitio(window.__be.BE.L[id])), ids), [], 'none of them is an unknown place');
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [34.95, 31.45], zoom: 9 }));
+  const suelto = await mapaEn(page, -1078.5);
+  assert.deepEqual(suelto.cand.filter((c) => /Ziclag/.test(c.texto)), []);
+  const r = await page.evaluate(() => {
+    const el = document.querySelector('.marca-lugar[data-sel="lugar:ziclag"]'), p = el && getComputedStyle(el.querySelector('.punto'));
+    return el && { visible: el.checkVisibility(), nombre: el.getAttribute('aria-label'), ancho: parseFloat(p.width), borde: p.borderStyle, sombra: p.boxShadow, leyenda: document.querySelector('#leyenda').textContent };
+  });
+  assert.ok(r?.visible, 'Ziclag is on the map with nothing open');
+  assert.deepEqual([r.nombre, r.borde, r.sombra], ['Ziclag, ubicación incierta: abrir ficha', 'dashed', 'none']);
+  assert.ok(r.ancho <= 10, `small: ${r.ancho} px`);
+  assert.match(r.leyenda, /Punto aproximado: ubicación incierta/);
+  // A journey that stops there: the leg is dashed, ends at the point and does not fade.
+  const v = await page.evaluate(() => { const { BE } = window.__be; const v = BE.D.viajes.find((v) => v.paradas.some((p) => p.lugar === 'ziclag') && BE.paradasDe(v).length > 1); return { id: v.id, t: BE.paradasDe(v)[0].a }; });
+  const en = await mapaEn(page, v.t, `viaje:${v.id}`);
+  const tramo = await page.evaluate(async () => {
+    const { BE, map } = window.__be, l = BE.L.ziclag;
+    const fs = (await Promise.all(['be-rastro', 'be-hecho', 'be-falta'].map((id) => map.getSource(id).getData()))).flatMap((d) => d.features);
+    return fs.filter((f) => f.geometry.coordinates.some(([x, y]) => Math.abs(x - l.lon) < 1e-6 && Math.abs(y - l.lat) < 1e-6)).map((f) => f.properties.incierto);
+  });
+  assert.ok(tramo.length && tramo.every(Boolean), `${v.id}: ${JSON.stringify(tramo)}`);
+  assert.deepEqual([en.fundidos, en.cand.filter((c) => /Ziclag/.test(c.texto))], [[], []]);
+  assert.match((await mapaEn(page, -1078.5, 'lugar:ziclag')).ficha, /ubicación incierta/);
 });
 
 test('a region the source does place keeps its name: the desert of Judah is no «?»', async () => {
