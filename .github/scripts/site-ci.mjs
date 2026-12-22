@@ -46,8 +46,10 @@ export const seconds = {
   'map-modern-names': 1,
   'map-shapes': 83,
   'migrar-claves': 1,
+  'navigation': 30,
   'notes': 319,
   'offline': 112,
+  'offline-notice': 1,
   'place-parts': 1,
   'playback-companions': 88,
   'portada-destinos': 1,
@@ -71,6 +73,7 @@ export const seconds = {
   'timeline-rows': 1,
   'timeline-scrollbar': 19,
   'timeline-selection': 1,
+  'tour-dates': 1,
   'tour-focus': 427,
   'visit-history': 1,
 };
