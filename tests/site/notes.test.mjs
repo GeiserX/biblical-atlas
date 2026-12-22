@@ -134,8 +134,16 @@ async function openMyNotes(page) {
   await page.locator('#notes-list').waitFor({ state: 'visible' });
 }
 async function importFile(page, name, content) {
+  // paintList replaces the body after the asynchronous file read, even for
+  // repeated errors with exactly the same message.
+  await page.evaluate(() => {
+    const body = document.querySelector('#notes-list .notes-body');
+    window.__imported = false;
+    const observer = new MutationObserver(() => { observer.disconnect(); window.__imported = true; });
+    observer.observe(body, { childList: true });
+  });
   await page.locator('#notes-list [data-notes-file]').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(content) });
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => window.__imported);
 }
 /** Every key of the storage but the last view (portada.js writes it 400 ms after any paint, notes never touch it):
     without the map the page is ready sooner, and that key landing between two reads made an import look like a change. */
@@ -159,7 +167,7 @@ const active = (page) => page.evaluate(() => {
 const focusSettles = (page, key = '') => page.waitForFunction((k) => {
   const a = document.activeElement;
   return a && a !== document.body && !a.closest('dialog:not([open])') && (!k || a.dataset.noteKey === k);
-}, key, { timeout: 3000 }).catch(() => {});
+}, key, { timeout: 3000 });
 /** Waits until the focus is on the visible pencil of key inside where (#panel-cuerpo or #vista-lectura), with ready()'s
     START and no catch: «Abrir» opens the card or the reading and focuses over the next frames, and a loaded machine
     can take seconds to paint them. A wait that gave up quietly let the check read the focus before the reading opened. */
@@ -169,7 +177,7 @@ const focusOn = (page, key, where) => page.waitForFunction(([k, w]) => {
 }, [key, where], { timeout: START });
 /** Waits (up to 3 s) until the note of key is stored with text: the save runs 400 ms after the last key, later on a busy page. */
 const savedSoon = (page, key, text) => page.waitForFunction(([k, n, t]) => JSON.parse(localStorage.getItem(k) || 'null')?.notes?.[n]?.text === t,
-  [KEY, key, text], { timeout: 3000 }).catch(() => {});
+  [KEY, key, text], { timeout: 3000 });
 const sel = (page) => page.evaluate(() => (window.BE.E.sel ? window.BE.selTexto(window.BE.E.sel) : null));
 
 // ---------------------------------------------------------------------------
@@ -325,24 +333,25 @@ test('deleting takes two different buttons: a double click or an emptied box nev
     const text = `Una nota que no quiero perder ${token()}.`;
     await page.locator('#note-text').pressSequentially(text, { delay: 5 });
     await savedSoon(page, 'persona:bernabe', text);
-    await del.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+    await del.waitFor({ state: 'visible', timeout: 3000 });
     assert.equal(await del.isVisible(), true, '«Borrar la nota» does not show once the note exists');
     await del.dblclick();
-    await page.waitForTimeout(700);
+    await page.locator('#note-editor[open] #note-text').waitFor();
     assert.equal((await stored(page))?.['persona:bernabe']?.text, text, 'a double click deleted the note');
     // Emptying the box keeps the note.
     await page.locator('#note-text').fill('');
     await page.locator('#note-text').dispatchEvent('input');
-    await page.waitForFunction(() => /se conserva/.test(document.getElementById('note-status').textContent), null, { timeout: 3000 }).catch(() => {});
-    await page.waitForTimeout(200);
+    await page.waitForFunction(() => /se conserva/.test(document.getElementById('note-status').textContent), null, { timeout: 3000 });
     assert.equal((await stored(page))?.['persona:bernabe']?.text, text, 'emptying the box deleted the note');
     assert.match(await page.locator('#note-status').textContent(), /se conserva/);
     await page.locator('#note-text').fill(text);
     await page.locator('#note-text').dispatchEvent('input');
     // One press asks; «Sí, borrar la nota» deletes.
+    await page.clock.install();
     await del.click();
     assert.equal((await stored(page))?.['persona:bernabe']?.text, text, 'one press deleted the note');
-    await page.waitForTimeout(600);
+    // Delete confirmation ignores the first 500 ms after the press.
+    await page.clock.fastForward(501);
     await page.locator('#note-editor [data-note-delete-yes]').click();
     await page.locator('#note-editor').waitFor({ state: 'hidden' });
     assert.equal((await stored(page))?.['persona:bernabe'], undefined, '«Sí, borrar la nota» did not delete');
@@ -363,7 +372,7 @@ test('the shared link, the address bar, the console and every request carry no t
     await page.goto(url('leer=hch-16'), { waitUntil: 'commit' });
     await ready(page);
     await writeNote(page, '#vista-lectura .note-pencil', `Privado ${secret} sobre Hechos 16`);
-    await page.waitForTimeout(700);   // the address is written 250 ms after a change
+    await page.waitForFunction(() => location.hash === `#${window.BE.textoHash()}`);
     const shared = await page.evaluate(() => [location.href, window.BE.textoHash()]);
     for (const s of shared) assert.ok(!decodeURIComponent(s).includes(secret), `the link carries the note: ${s}`);
     assert.ok(seen.length > 0, 'no request seen: the check would pass by accident');
@@ -559,7 +568,7 @@ test('in presentation mode the arrows and page keys inside «Mis notas» do not 
     const t0 = await page.evaluate(() => window.BE.E.t);
     await openMyNotes(page);
     for (const k of ['ArrowDown', 'PageDown', 'ArrowRight', 'ArrowUp']) await page.keyboard.press(k);
-    await page.waitForTimeout(300);
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     assert.equal(await page.evaluate(() => window.BE.E.t), t0, 'a key inside the dialog moved the presentation');
     assert.equal(await page.locator('#notes-list').isVisible(), true);
   } finally { await context.close(); }
@@ -575,7 +584,7 @@ test('with the site in two tabs, a save in one never silently overwrites the oth
     const fromB = `Escrita en la pestaña B ${token()}`;
     await writeNote(b, '#panel-cuerpo .note-pencil', fromB);
     await a.bringToFront();
-    await a.waitForTimeout(300);
+    await a.waitForFunction(text => document.querySelector('#note-text').value === text, fromB);
     assert.equal(await a.locator('#note-text').inputValue(), fromB, 'an editor with nothing typed still shows the old text');
     // Tab A types while tab B saves again: both versions stay.
     await a.locator('#note-text').press('End');
@@ -583,7 +592,7 @@ test('with the site in two tabs, a save in one never silently overwrites the oth
     const again = `Otra vez desde B ${token()}`;
     await b.evaluate(([k, t]) => localStorage.setItem(k, JSON.stringify({ format: 'biblical-atlas-notes', version: 1,
       notes: { 'persona:pablo': { text: t, label: 'Pablo', created: new Date().toISOString(), updated: new Date().toISOString() } } })), [KEY, again]);
-    await a.waitForFunction(() => /otra pestaña/.test(document.getElementById('note-status').textContent), null, { timeout: 3000 }).catch(() => {});
+    await a.waitForFunction(() => /otra pestaña/.test(document.getElementById('note-status').textContent), null, { timeout: 3000 });
     const text = (await stored(a))['persona:pablo'].text;
     assert.ok(text.includes(again) && text.includes(`${fromB} y más`), `one version was lost: ${text}`);
     assert.match(await a.locator('#note-status').textContent(), /otra pestaña/);
@@ -724,7 +733,7 @@ test('an unreadable store is never destroyed, even with no room to keep a copy a
     await page.locator('#panel-cuerpo .note-pencil').first().click();
     await page.evaluate(() => { const t = document.getElementById('note-text'); t.value = 'nueva'; t.dispatchEvent(new Event('input', { bubbles: true })); });
     await page.locator('#note-editor button[type="submit"]').click();
-    await page.waitForTimeout(500);
+    await page.locator('#note-editor').waitFor({ state: 'hidden' });
     assert.equal(await page.evaluate((k) => localStorage.getItem(k), KEY), raw, 'the unreadable store was replaced');
   } finally { await context.close(); }
 });

@@ -31,9 +31,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = process.env.BE_ROOT ? path.resolve(process.env.BE_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const FIXED = ['jesus', 'pablo', 'abrahan', 'david', 'moises', 'lugar:jerusalen'];
-// Distinct edges of these selections that cite sources but no passage, on the data of 2026-09-29. Lower it when the
+// Distinct edges of these selections that cite sources but no passage, on the data of 2026-12-22. Lower it when the
 // coverage passages arrive; never raise it.
-const NO_PASSAGE_TODAY = 51;
+const NO_PASSAGE_TODAY = 36;
 
 async function loadChromium() {
   for (const name of ['playwright-core', 'playwright']) {
@@ -84,7 +84,7 @@ async function openGraph(hash) {
   await page.goto(`${base}#${hash}`);
   await page.waitForFunction(() => window.BE?.D && document.querySelector('#vista-grafo:not([hidden])') && (!window.BE.chunks || window.BE.chunks.loaded.length), null, { timeout: 30000 });
   await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(700);
+  await page.locator('#vista-grafo svg g[data-arista]').first().waitFor({ state: 'attached' });
   return page;
 }
 
@@ -145,6 +145,8 @@ test('every edge carries a verb and a reference; «está aquí ahora» takes tho
     const r = await page.evaluate(walk, { sel, times });
     // The drawn edges, in the page: each one says its verb in its tooltip.
     const drawn = await page.evaluate(() => [...document.querySelectorAll('#vista-grafo svg g[data-arista]')].map((g) => g.querySelector('title')?.textContent || ''));
+    assert.ok(r.edges > 0, `${sel}: no edges walked`);
+    assert.ok(drawn.length > 0, `${sel}: no edge tooltips checked`);
     const noVerb = drawn.filter((x) => !x.split(' · ')[0].trim());
     t.diagnostic(`${sel}: ${times.length} dates, ${r.edges} edges, ${r.here} place-now edges, ${r.dropped} stays not drawn for want of a passage, ${r.sourcesOnly} with sources but no passage yet (${r.noPassage.length} distinct edges), ${drawn.length} drawn`);
     hereTotal += r.here;

@@ -188,6 +188,9 @@ after(async () => {
   server?.close();
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
   console.log(`\nSUMMARY\n${report.join('\n')}\nconsole/page errors: ${errors.length}; failed same-origin requests: ${failed.length}; failed external requests: ${external.length}`);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(failed, []);
+  assert.deepEqual(external, []);
 });
 
 /** The dates of the walk: 50 e.c., the middle of the window of the last Passover (33 e.c.), 1513 a.e.c. */
@@ -655,19 +658,37 @@ for (const screen of [DESKTOP, PHONE]) {
       for (let i = 0; i < 9; i++) { BE.E.vista = [BE.E.vista[0] + 0.01, BE.E.vista[1] + 0.01]; const t0 = performance.now(); BE.pintarLineaFija(); render.push(performance.now() - t0); await raf(); }
       const cuerpo = document.querySelector('#linea-cuerpo'), row = parseFloat(getComputedStyle(document.querySelector('#linea-filas')).getPropertyValue('--fila'));
       const attached = document.querySelectorAll('#linea-filas .m').length;
-      const perRow = Math.max(...BE.lineaCarriles().map((l) => l.filas || 0)) ? null : null;
       const budget = BE.lineaMarcas().filter((x) => x.visible && x.top + row >= cuerpo.scrollTop - cuerpo.clientHeight && x.top <= cuerpo.scrollTop + 2 * cuerpo.clientHeight).length;
       const total = BE.lineaMarcas().filter((x) => x.visible).length;
-      // A drag at décadas: 20 frames of 20 px each, rows held as during a real drag.
+      // Keep the original synchronous drawing budgets at both scales.
       const s = 40, v0 = 50.5 - 0.4 * s;
       BE.E.vista = [v0, v0 + s]; BE.pintarLineaFija(); await raf();
       const w = document.querySelector('#pista').clientWidth, drag = [];
       for (let i = 1; i <= 20; i++) { BE.E.vista = [v0 - (i * 20 * s) / w, v0 - (i * 20 * s) / w + s]; const t0 = performance.now(); BE.pintarLineaFija(); drag.push(performance.now() - t0); await raf(); }
-      return { render: median(render), drag: median(drag), attached, budget, total, height: cuerpo.scrollHeight };
+      // Also time the input handler, scheduled painters and layout through
+      // the following browser frame, with rows held by the real drag handler.
+      BE.E.vista = [v0, v0 + s]; BE.sucio.linea = true; BE.programar(); await raf();
+      const track = document.querySelector('#linea-filas .carril:not([hidden]) .carril-pista');
+      const pointer = (type, x) => track.dispatchEvent(new PointerEvent(type, {
+        bubbles: true, pointerId: 42, pointerType: navigator.maxTouchPoints ? 'touch' : 'mouse', clientX: x,
+      }));
+      const frames = [];
+      pointer('pointerdown', 0);
+      for (let i = 1; i <= 20; i++) {
+        const start = performance.now();
+        pointer('pointermove', i * 20);
+        await raf();
+        frames.push(performance.now() - start);
+      }
+      pointer('pointerup', 400);
+      return { frame: median(frames), moved: BE.E.vista[0] < v0, render: median(render), drag: median(drag), attached, budget, total, height: cuerpo.scrollHeight };
     });
-    note(`${screen.name} speed: milenios render median ${m.render.toFixed(1)} ms, décadas drag frame median ${m.drag.toFixed(1)} ms; at milenios ${m.attached} buttons in the page for ${m.total} marks in view (${m.budget} within three panel heights), lanes ${m.height} px tall`);
+    note(`${screen.name} speed: milenios render median ${m.render.toFixed(1)} ms, décadas draw median ${m.drag.toFixed(1)} ms, input through next frame ${m.frame.toFixed(1)} ms; at milenios ${m.attached} buttons in the page for ${m.total} marks in view (${m.budget} within three panel heights), lanes ${m.height} px tall`);
     assert.ok(m.attached <= m.budget + 5, `${m.attached} buttons in the page, ${m.budget} expected at most`);
     assert.ok(m.render <= 50 * SCALE_PAINT, `render ${m.render} ms, budget ${50 * SCALE_PAINT}`);
+    assert.ok(m.moved, 'pointer events did not move the view');
+    // Two animation frames include up to two refresh intervals at 60 Hz.
+    assert.ok(m.frame <= 34 + 16 * SCALE_DRAG, `input through next frame ${m.frame} ms, budget ${34 + 16 * SCALE_DRAG}`);
     assert.ok(m.drag <= 16 * SCALE_DRAG, `drag frame ${m.drag} ms, budget ${16 * SCALE_DRAG}`);
     await p.context().close();
   });
@@ -1247,9 +1268,4 @@ test('a journey that repeated every year says «↻ cada año» after its name',
     assert.equal(found.length, 3);
     await p.context().close();
   }
-});
-
-test('no console error, no page error and no failed request in the whole run', () => {
-  assert.deepEqual(errors, []);
-  assert.deepEqual(failed, []);
 });

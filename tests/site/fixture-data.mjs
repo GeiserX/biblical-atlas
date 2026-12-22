@@ -11,7 +11,8 @@ export function fixtureData(root) {
     if (process.env.BE_DATA_FILE) {
       const source = path.dirname(path.resolve(process.env.BE_DATA_FILE));
       for (const name of ['data.json', 'data.js', 'data.core.json', 'data.detail.json', 'data.en.json', 'data.en.js', 'stats.json']) {
-        fs.copyFileSync(path.join(source, name), path.join(tmp, name), fs.constants.COPYFILE_FICLONE);
+        const file = name === 'data.json' ? process.env.BE_DATA_FILE : path.join(source, name);
+        fs.copyFileSync(file, path.join(tmp, name), fs.constants.COPYFILE_FICLONE);
       }
     } else {
       execFileSync('python3', [path.join(root, 'scripts/build.py'), '--out', tmp], { cwd: root, stdio: 'pipe' });
