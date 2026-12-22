@@ -13,7 +13,7 @@ const CLAVE_PASO = 'biblical-atlas:recorrido:';
 // marcoLlegada: el encuadre guardado de la entrada a la que se acaba de llegar (Atrás, Adelante, una recarga), solo
 // hasta el siguiente fotograma, el que abre el recorrido (seguirSeleccion). conEscala: la dirección que se acaba de leer
 // trae su escala (v), y se respeta. escalaAntes: lo que abarcaba la línea antes de un recorrido día a día.
-const R = { id: null, paso: 0, pasoHash: null, marcoLlegada: null, respuestas: {}, play: 0, marcas: [], abierta: false, conEscala: false, escalaAntes: null };
+const R = { id: null, paso: 0, pasoHash: null, marcoLlegada: null, respuestas: {}, play: 0, marcas: [], abierta: false, conEscala: false, conFecha: false, escalaAntes: null };
 const pasoDe = (id) => (R.id === id ? R.paso : (R.pasoHash ?? guardado(id)));
 // El paso guardado es un entero desde 0; un valor que no es un número (una copia estropeada) cuenta como el primero.
 // Quien lo usa lo recorta al número de paradas.
@@ -192,8 +192,10 @@ function encuadreParada(rc, i) {
   const conocidos = ids.filter((id) => propios.has(id) || !BE.candidatosDe?.(BE.L[id]));
   return conocidos.length ? conocidos : ids;
 }
-/** Va a la parada i: cursor, mapa (su lugar resaltado y, si encuadrar, encuadrado con sus vecinas), ficha y dirección. */
-function irA(i, { historia = true, encuadrar = true } = {}) {
+/** Va a la parada i: cursor, mapa (su lugar resaltado y, si encuadrar, encuadrado con sus vecinas), ficha y dirección.
+    Con `fecha: false` (la dirección trae la suya) el cursor se queda donde está, salvo que sea la de la parada, que la
+    dirección redondea. */
+function irA(i, { historia = true, encuadrar = true, fecha = true } = {}) {
   const rc = busca(R.id);
   if (!rc) return;
   i = Math.max(0, Math.min(rc.paradas.length - 1, i));
@@ -201,7 +203,7 @@ function irA(i, { historia = true, encuadrar = true } = {}) {
   R.paso = i;
   guardar();
   const p = rc.paradas[i];
-  BE.setT(p.t);
+  if (fecha || Math.abs(E.t - p.t) < 1e-4) BE.setT(p.t);
   BE.asegurarVisible(BE.E.t, true);
   const ls = lugaresParada(p);
   R.abierta = false;  // la tarjeta del móvil se pliega al cambiar de parada: el encuadre cuenta solo su línea
@@ -216,8 +218,8 @@ function irA(i, { historia = true, encuadrar = true } = {}) {
 }
 /** Se llama en cada fotograma: entra o sale del recorrido según la selección. */
 function seguirSeleccion() {
-  const marco = R.marcoLlegada, conEscala = R.conEscala;
-  R.marcoLlegada = null; R.conEscala = false;
+  const marco = R.marcoLlegada, conEscala = R.conEscala, conFecha = R.conFecha;
+  R.marcoLlegada = null; R.conEscala = R.conFecha = false;
   const id = E.sel?.tipo === 'recorrido' ? E.sel.id : null;
   if (id === R.id) return;
   if (R.id) { parar(); BE.mapa.resaltar(null); }
@@ -230,7 +232,7 @@ function seguirSeleccion() {
     R.pasoHash = null;
     if (conEscala) R.escalaAntes = null; else ponerEscala(rc);
     // Al llegar a una entrada que guarda su encuadre, el mapa se queda como se dejó, no en el de la parada.
-    irA(R.paso, { historia: false, encuadrar: !marco });
+    irA(R.paso, { historia: false, encuadrar: !marco, fecha: !conFecha });
     if (marco) BE.mapa.ponerMarco(marco);
   } else { R.escalaAntes = null; vistaSobreMapa(); marcas(); }
 }
@@ -445,7 +447,14 @@ BE.parametros.push({ nombre: 'paso', historia: true, escribir: pasoEscrito,
     // Se lee al llegar a una entrada: si el recorrido se abre en el fotograma siguiente, su encuadre es el guardado.
     R.marcoLlegada = BE.historia?.marco() ?? null;
     R.conEscala = /[#&]v=/.test(location.hash);
-    if (R.id && n != null && n !== R.paso) irA(n, { historia: false }); else R.pasoHash = n;
+    // Una fecha en la dirección gana a la de la parada: con un recorrido abierto se puede buscar otra.
+    R.conFecha = /[#&]t=/.test(location.hash);
+    // Solo se va ya a la parada si el recorrido que llega es el abierto. Si es otro, se abre en ella en el fotograma
+    // siguiente: ir ahora movía el que se deja, y perdía la parada en que se quedó.
+    const s = BE.parseSel(new URLSearchParams(location.hash.slice(1)).get('sel'));
+    const abierto = !!R.id && s?.tipo === 'recorrido' && s.id === R.id;
+    R.pasoHash = abierto ? null : n;
+    if (abierto && n != null && n !== R.paso) irA(n, { historia: false, fecha: !R.conFecha });
   } });
 
 BE.recorridos = { ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas };

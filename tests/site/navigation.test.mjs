@@ -217,6 +217,34 @@ describe('navigation', { concurrency: 4 }, () => {
       for (const m of marks[kind]) assert.match(m.text, m.n > 3 ? new RegExp(`^${m.n} ${word}$`) : /^\d+(·\d+)*$/);
     }
   }));
+  test('Back and Forward between two tours keep the stop each one was left at', () => on(DESKTOP, 'sel=recorrido:pedro&paso=3', async (page) => {
+    const saved = () => page.evaluate(() => ['pedro', 'la-ultima-semana'].map((id) => +localStorage.getItem(`biblical-atlas:recorrido:${id}`) + 1));
+    const open = () => page.evaluate(() => [window.BE.selTexto(window.BE.E.sel), new URLSearchParams(window.BE.textoHash()).get('paso')]);
+    await page.locator('body').press('Shift');
+    await go(page, 'La última semana de Jesús');
+    await page.evaluate(() => window.BE.recorridos.irA(6)); await frames(page);
+    assert.deepEqual(await saved(), [3, 7]);
+    const back = async (dir) => { await page.evaluate(() => window.BE.escribirHash()); await page[dir](); await frames(page); await frames(page); };
+    await back('goBack');   // the first stop of the last week
+    assert.deepEqual(await open(), ['recorrido:la-ultima-semana', '1']);
+    await back('goBack');
+    assert.deepEqual(await open(), ['recorrido:pedro', '3']);
+    assert.deepEqual(await saved(), [3, 1], 'leaving a tour with Back changed the stop it keeps');
+    await back('goForward'); await back('goForward');
+    assert.deepEqual(await open(), ['recorrido:la-ultima-semana', '7']);
+    assert.deepEqual(await saved(), [3, 7], 'leaving a tour with Forward changed the stop it keeps');
+  }));
+  test('a date searched with a tour open survives a reload, and a link of a tour without a date goes to its stop', () => on(DESKTOP, 'sel=recorrido:la-ultima-semana&paso=12', async (page) => {
+    const at = () => page.evaluate(() => [Math.floor(window.BE.E.t), new URLSearchParams(window.BE.textoHash()).get('paso'), window.BE.selTexto(window.BE.E.sel)]);
+    assert.deepEqual(await at(), [33, '12', 'recorrido:la-ultima-semana']);
+    await go(page, '607 a.e.c.');
+    assert.deepEqual(await at(), [-606, '12', 'recorrido:la-ultima-semana']);
+    await page.evaluate(() => window.BE.escribirHash());
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.BE?.D && window.__be && window.BE.chunks.ready());
+    await frames(page); await frames(page);
+    assert.deepEqual(await at(), [-606, '12', 'recorrido:la-ultima-semana'], 'the reload put back the date of the stop');
+  }));
   test('searching «recorridos» finds every tour', () => on(DESKTOP, START, async (page) => {
     const all = await page.evaluate(() => window.BE.D.recorridos.map((r) => r.titulo));
     for (const q of ['recorridos', 'Recorridos guiados']) { await type(page, q); assert.deepEqual((await titles(page)).slice(0, all.length).sort(), [...all].sort(), q); }
