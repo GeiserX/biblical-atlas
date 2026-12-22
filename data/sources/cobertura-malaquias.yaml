@@ -34,3 +34,10 @@ it-mensajero:
   level: 1
   published: null
   checked_on: '2026-09-30'
+gwt-malaquias:
+  title: Malaquías
+  work: '“Tu palabra es la verdad”. La Biblia libro a libro'
+  url: https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/malaquias/
+  level: 1
+  published: 2026
+  checked_on: '2026-12-22'
