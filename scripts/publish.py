@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
-"""Copia site/ a otra carpeta con index.html en un solo CSS y un solo JS: lo que se publica.
+"""Copia site/ a otra carpeta con index.html en un solo CSS y un solo JS y con los textos de cada ficha en su fichero:
+lo que se publica.
 
     python3 scripts/publish.py --esbuild RUTA/esbuild --out CARPETA
 
 Necesita site/ ya compilado (scripts/build.py). No cambia nada en site/: el sitio se sigue abriendo de ahí con
 file:// o con un servidor local, sin este paso. index.html es la lista: cada <link rel="stylesheet"> y cada
 <script src> de su cabecera entran en su fichero en el mismo orden, y los minimiza esbuild. Los demás ficheros se
-copian como están: «Acerca de» y el calendario cargan los suyos sueltos, y son pocos."""
+copian como están: «Acerca de» y el calendario cargan los suyos sueltos, y son pocos.
+
+cards/<tipo>-<id>.json lleva los textos que lee la ficha de una persona, un lugar o un suceso, para que un enlace a ella
+no espere a data.detail.json (site/js/data-chunks.js, loadCard). Son miles y el service worker no los guarda: sin conexión
+están en el detalle."""
 import argparse
+import json
 import posixpath
 import re
 import shutil
@@ -15,7 +21,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from build import RAIZ, write_sw_manifest
+from build import CARDS, RAIZ, write_sw_manifest
 
 ESBUILD = "0.28.2"   # la misma en sitio.yml y pages.yml: lo probado y lo publicado salen byte a byte iguales
 STYLE = re.compile(r'<link rel="stylesheet" href="([^"]+)">\n')
@@ -23,8 +29,8 @@ STYLE = re.compile(r'<link rel="stylesheet" href="([^"]+)">\n')
 HEAD_SCRIPT = re.compile(r'<script src="([^"]+)"></script>\n')
 APP_SCRIPT = re.compile(r'<script defer src="([^"]+)"></script>\n')
 URL = re.compile(r"""url\((["']?)(?!data:|https?:|/|#)([^"')]+)\1\)""")
-# Los datos se piden a la vez que el código y con menos prioridad: antes esperaban a que se ejecutara el último script.
-PRELOAD = '<link rel="preload" as="fetch" crossorigin fetchpriority="low" href="data.core.json">\n'
+# Le dice a js/data-chunks.js que este sitio tiene los ficheros de cards/.
+CARDS_TAG = '<meta name="atlas-cards" content="1">\n'
 
 
 def rebase(css, folder, target):
@@ -63,7 +69,91 @@ def bundle(out, esbuild):
     head = re.sub(r"<!--.*?-->\n", "", head, flags=re.S)
     if re.search(r"<script(?![^>]* src=\"js/(?:head|app)\.js\")|rel=\"stylesheet\" href=\"(?!css/app\.css)", head):
         raise SystemExit("publish: queda en la cabecera de index.html un script o un estilo sin unir.")
-    (out / "index.html").write_text(head + PRELOAD + "</head>" + body, encoding="utf-8")
+    (out / "index.html").write_text(head + CARDS_TAG + "</head>" + body, encoding="utf-8")
+
+
+CARD_TYPES = {"personas": "persona", "lugares": "lugar", "eventos": "evento"}
+SHORT = 80   # un id o el nombre de una fuente; un texto largo no nombra a nadie por su id
+
+
+def words(value, out):
+    """Las cadenas cortas y las claves de `value`, a cualquier profundidad: entre ellas están los ids que nombra."""
+    if isinstance(value, str):
+        if len(value) < SHORT:
+            out.add(value)
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            out.add(k)
+            words(v, out)
+    elif isinstance(value, list):
+        for v in value:
+            words(v, out)
+    return out
+
+
+def neighbour(texts, core, key):
+    """Lo que una ficha lee de otra que la nombra o a la que nombra: sus textos, sin historial y, de sus relaciones, solo
+    las que hablan de `key`: a quién nombra lo dice su mitad del núcleo si lleva lugar o fecha. Un hueco (null) guarda el
+    sitio de cada una, como en el detalle."""
+    out = {k: v for k, v in texts.items() if k != "historial"}
+    if out.get("relaciones"):
+        out["relaciones"] = [r if r and key in words([r, c], set()) else None
+                             for r, c in zip(out["relaciones"], core["relaciones"])]
+        if not any(out["relaciones"]):
+            del out["relaciones"]
+    return out
+
+
+def cards(core, detail):
+    """(«persona-pablo», textos) de cada ficha: los suyos, los de quien la nombra o nombra ella y las fuentes que citan.
+    Unidos al núcleo, la ficha sale igual que con el detalle entero (tests/site/cards.test.mjs)."""
+    records = []
+    # Las cuatro últimas van enteras en el núcleo: de ellas solo faltan las fuentes que la ficha enlaza.
+    for col in ("personas", "lugares", "eventos", "viajes", "cartas", "periodos", "hallazgos", "recorridos"):
+        texts = detail.get(col, {})
+        pairs = core[col].items() if isinstance(core[col], dict) else enumerate(core[col])
+        for k, c in pairs:
+            d = texts[k] if isinstance(texts, list) else texts.get(k)
+            names = set()
+            for part in (c, d or {}):
+                for key, v in part.items():
+                    if key not in ("fuentes", "razon", "resumen", "historial"):
+                        words(v, names)
+            cites = {s for s in words([c, d], set()) if s in detail["fuentes"]}
+            records.append((col, c, d or {}, names, cites))
+    ids = {}
+    for i, (_, c, *_rest) in enumerate(records):
+        ids.setdefault(c["id"], []).append(i)
+    named_by, names_to = {}, []
+    for i, (_, _core, _d, names, _c) in enumerate(records):
+        mine = [n for n in names if n in ids]
+        names_to.append(mine)
+        for n in mine:
+            named_by.setdefault(n, []).append(i)
+    for i, (col, c, texts, _names, cites) in enumerate(records):
+        if col not in CARD_TYPES:
+            continue
+        key = c["id"]
+        near = sorted({*named_by.get(key, []), *(j for n in names_to[i] for j in ids[n])} - {i})
+        out, sources = {col: {key: texts}}, set(cites)
+        for j in near:
+            ncol, ncore, ntexts, _n, ncites = records[j]
+            if ntexts:
+                out.setdefault(ncol, {})[ncore["id"]] = neighbour(ntexts, ncore, key)
+            sources |= ncites
+        out["fuentes"] = {s: detail["fuentes"][s] for s in sorted(sources)}
+        yield f"{CARD_TYPES[col]}-{key}", {"version": core["version"], **out}
+
+
+def write_cards(out):
+    core, detail = (json.loads((out / f"data.{n}.json").read_text(encoding="utf-8")) for n in ("core", "detail"))
+    folder = out / CARDS
+    folder.mkdir()
+    n = 0
+    for name, card in cards(core, detail):
+        (folder / f"{name}.json").write_text(json.dumps(card, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        n += 1
+    return n
 
 
 def main(argv=None):
@@ -81,8 +171,9 @@ def main(argv=None):
         raise SystemExit(f"publish: esbuild {version}, y hace falta la {ESBUILD}.")
     shutil.copytree(args.site, args.out)
     bundle(args.out, args.esbuild)
+    n = write_cards(args.out)
     version = write_sw_manifest(args.out)
-    print(f"publish: {args.out}, versión {version}.")
+    print(f"publish: {args.out}, versión {version}, {n} fichas sueltas.")
     return 0
 
 

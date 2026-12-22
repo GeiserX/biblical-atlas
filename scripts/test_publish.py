@@ -44,7 +44,17 @@ class Publish(unittest.TestCase):
         self.put("js/pre.js", "pre()")
         self.put("js/one.js", "one()")
         self.put("js/tipos/two.js", "(() => { two() })()")
-        self.put("data.core.json", "{}")
+        core = {"version": "v1", "fuentes": {}, "viajes": [], "cartas": [], "periodos": [], "recorridos": [],
+                "hallazgos": [{"id": "sello", "lugar": "lida", "fuentes": ["s3"]}],
+                "personas": {"ana": {"id": "ana", "nombre": "Ana", "relaciones": [{}, {}, {"persona": "eva", "lugar": "lida"}]}, "eva": {"id": "eva", "nombre": "Eva"}},
+                "lugares": {"lida": {"id": "lida"}}, "eventos": [{"id": "boda", "personas": ["ana"], "lugares": ["lida"]}]}
+        detail = {"fuentes": {"s1": {"titulo": "Uno"}, "s2": {"titulo": "Dos"}, "s3": {"titulo": "Tres"}}, "viajes": [],
+                  "personas": {"ana": {"razon": "De Ana.", "historial": [{"cambio": "x"}],
+                                       "relaciones": [{"persona": "eva", "fuentes": ["s1"]}, {"persona": "otra"}, {"razon": "Con Eva en Lida."}]},
+                               "eva": {"razon": "De Eva.", "historial": [{"cambio": "y"}], "fuentes": ["s2"]}},
+                  "lugares": {"lida": {"resumen": "De Lida."}}, "eventos": [{"resumen": "De la boda."}]}
+        self.put("data.core.json", json.dumps(core))
+        self.put("data.detail.json", json.dumps(detail))
         self.put("sw.js", "")
         self.esbuild = self.root / "esbuild"
         self.esbuild.write_text(FAKE, encoding="utf-8")
@@ -67,7 +77,7 @@ class Publish(unittest.TestCase):
         self.run_it()
         head, body = self.read("index.html").split("</head>")
         self.assertEqual(re.findall(r'(?:href|src)="([^"]+)"', head),
-                         ["favicon.svg", "css/app.css", "js/head.js", "js/app.js", "data.core.json"])
+                         ["favicon.svg", "css/app.css", "js/head.js", "js/app.js"])
         self.assertEqual(self.read("js/head.js"), "pre()")
         self.assertEqual(self.read("js/app.js"), "one()\n;\n(() => { two() })()")
         self.assertNotIn("una nota", head)
@@ -84,6 +94,27 @@ class Publish(unittest.TestCase):
         self.run_it()
         self.assertEqual({f: f.read_bytes() for f in self.site.rglob("*") if f.is_file()}, before)
         self.assertEqual(self.read("js/one.js"), "one()")   # quien lo leía suelto lo sigue encontrando
+
+    def test_each_card_brings_its_texts_and_the_ones_it_reads_from_others(self):
+        self.run_it()
+        self.assertEqual(sorted(f.name for f in (self.out / "cards").iterdir()),
+                         ["evento-boda.json", "lugar-lida.json", "persona-ana.json", "persona-eva.json"])
+        ana, eva = (json.loads(self.read(f"cards/persona-{x}.json")) for x in ("ana", "eva"))
+        self.assertEqual(ana["version"], "v1")
+        self.assertEqual(ana["personas"]["ana"]["historial"], [{"cambio": "x"}])            # los suyos, enteros
+        self.assertEqual(ana["personas"]["eva"], {"razon": "De Eva.", "fuentes": ["s2"]})   # de los demás, sin historial
+        self.assertEqual(ana["eventos"], {"boda": {"resumen": "De la boda."}})              # quien la nombra
+        self.assertEqual(sorted(ana["fuentes"]), ["s1", "s2"])                              # y solo las fuentes citadas
+        # Un hallazgo va entero en el núcleo: la ficha del lugar trae la fuente que lo enlaza.
+        self.assertIn("s3", json.loads(self.read("cards/lugar-lida.json"))["fuentes"])
+        # De una vecina, solo las relaciones que hablan de la ficha, cada una en su sitio de la lista. La
+        # última lleva lugar: a quién nombra lo dice el núcleo.
+        self.assertEqual(eva["personas"]["ana"]["relaciones"], [{"persona": "eva", "fuentes": ["s1"]}, None, {"razon": "Con Eva en Lida."}])
+
+    def test_the_page_says_it_has_cards_and_the_worker_does_not_keep_them(self):
+        self.run_it()
+        self.assertIn('<meta name="atlas-cards" content="1">', self.read("index.html"))
+        self.assertNotIn("cards/", self.read("sw-manifest.js"))
 
     def test_the_worker_installs_the_joined_files(self):
         self.run_it()
