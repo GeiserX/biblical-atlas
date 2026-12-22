@@ -57,6 +57,7 @@ const frames = (p, n = 4) => p.evaluate((k) => new Promise((r) => { const go = (
 async function open(hash) {
   const context = await browser.newContext({ deviceScaleFactor: 1, ...SCREEN });
   const p = await context.newPage();
+  await p.route('**/umami.geiser.cloud/**', route => route.abort());
   await p.goto(`${base}#${hash}`);
   await p.waitForFunction(() => window.BE?.lineaMarcas && document.querySelector('#linea-filas .m'), null, { timeout: 25000 });
   await frames(p);
@@ -276,4 +277,37 @@ test('«Años» -> «Meses»: the month rows appear above without pushing down t
   const after = b.lanes.find((x) => x.id === lane.id);
   console.log(`read lane ${lane.id}: ${lane.y.toFixed(0)} px -> ${after.y.toFixed(0)} px (scroll ${a.scroll} -> ${b.scroll})`);
   assert.ok(Math.abs(after.y - lane.y) <= 1, `the lane «${lane.id}» moved from ${lane.y.toFixed(0)} to ${after.y.toFixed(0)} px`);
+});
+
+test('stable playback ticks move the ruler and grid without rebuilding their SVG nodes', async () => {
+  const p = await open('t=50.3&v=40');
+  const result = await p.evaluate(async () => {
+    const b = window.BE, frame = () => new Promise(requestAnimationFrame);
+    await document.fonts.ready;
+    // Binary fractions keep the span exactly 40. No year tick crosses a boundary.
+    b.E.play = true;
+    const tick = async i => {
+      const delta = i / 128;
+      b.E.vista = [34.25 + delta, 74.25 + delta];
+      b.sucio.linea = true;
+      b.setT(50.25 + delta);
+      await frame();
+    };
+    await tick(0);
+    const selector = '#linea-svg .tick-mayor, #linea-svg .tick-menor, #linea-fondo .rejilla';
+    const nodes = [...document.querySelectorAll(selector)];
+    const x = () => document.querySelector(selector).getBoundingClientRect().left;
+    const start = x();
+    let rebuilt = 0;
+    for (let i = 1; i <= 6; i++) {
+      await tick(i);
+      rebuilt += [...document.querySelectorAll(selector)].filter(node => !nodes.includes(node)).length;
+    }
+    b.reproducir(false);
+    return { rebuilt, count: nodes.length, shift: start - x(), expected: document.querySelector('#pista').clientWidth * 6 / 128 / 40 };
+  });
+  await p.context().close();
+  assert.ok(result.count > 10);
+  assert.ok(Math.abs(result.shift - result.expected) < 0.05, JSON.stringify(result));
+  assert.equal(result.rebuilt, 0);
 });
