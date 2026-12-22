@@ -642,20 +642,81 @@ test('Alt, ⌘ and Ctrl with an arrow are the browser\'s on the panel separator,
   assert.deepEqual(got.filter((x) => x.endsWith(':true')), [], 'a handler took a browser shortcut');
 });
 
-test('entries that would read the same are told apart: a year searched over a reading, then «Ahora mismo»', async () => {
-  const page = await openPage(DESKTOP, { hash: 'leer=hch-1&t=33.4000' });
-  assert.equal(await name(page), 'Lectura de Hechos 1');
+test('entries that would read the same are told apart: a year searched over a card, then «Ahora mismo»', async () => {
+  const page = await openPage(DESKTOP, { hash: 'sel=persona:pedro&t=33.4000' });
+  assert.equal(await name(page), 'Pedro');
   await search(page, '607 a.e.c.');
   let h = await hist(page);
   assert.equal(h.state.step, 1);
-  assert.equal(h.state.name, 'Lectura de Hechos 1 en c. 607 a.e.c.', 'the year searched kept the reading\'s name, or the date before the jump');
-  assert.equal(h.title, 'Lectura de Hechos 1 en c. 607 a.e.c. · biblical-atlas');
-  assert.equal(h.back.label, 'Atrás: Lectura de Hechos 1');
+  assert.equal(h.state.name, 'Pedro en c. 607 a.e.c.', 'the year searched kept the card\'s name, or the date before the jump');
+  assert.equal(h.title, 'Pedro en c. 607 a.e.c. · biblical-atlas');
+  assert.equal(h.back.label, 'Atrás: Pedro');
   await page.locator('#ahora-boton').click();
   await settle(page);
   h = await hist(page);
-  assert.equal(h.state.name, 'Ahora mismo en c. 607 a.e.c.', '«Ahora mismo» over a reading has the reading\'s name');
-  assert.equal(h.back.label, 'Atrás: Lectura de Hechos 1 en c. 607 a.e.c.');
+  assert.equal(h.state.name, 'Ahora mismo en c. 607 a.e.c.', '«Ahora mismo» over a card has the card\'s name');
+  assert.equal(h.back.label, 'Atrás: Pedro en c. 607 a.e.c.');
+});
+
+test('a year searched over a reading closes the reading and shows that year, and Back opens it again', async () => {
+  const page = await openPage(DESKTOP, { hash: 'leer=hch-1&t=33.4000' });
+  const seen = () => page.evaluate(() => ({ open: !document.getElementById('vista-lectura').hidden, title: document.querySelector('#vista-lectura .lectura-titulo')?.textContent ?? null,
+    leer: new URLSearchParams(location.hash.slice(1)).get('leer'), year: Math.floor(window.BE.E.t), date: document.getElementById('fecha').textContent.replace(/\s+/g, ' ').trim() }));
+  const before = await seen();
+  assert.deepEqual([before.open, before.title, before.leer, before.year], [true, 'Hechos 1', 'hch-1', 33]);
+  assert.equal(await name(page), 'Lectura de Hechos 1');
+  await search(page, '607 a.e.c.');
+  const after = await seen();
+  assert.deepEqual([after.open, after.title, after.leer], [false, null, null], 'the reading stayed open over the year');
+  assert.equal(after.year, -606);
+  assert.match(after.date, /607 a\.e\.c\./, 'the top bar does not show the year searched');
+  const h = await hist(page);
+  assert.equal(h.state.step, 1, 'closing the reading and going to the year are one step');
+  assert.match(h.state.name, /607 a\.e\.c\./);
+  assert.doesNotMatch(h.state.name, /Lectura/, 'the year kept the name of the reading it closed');
+  assert.equal(h.title, `${h.state.name} · biblical-atlas`);
+  assert.equal(h.back.label, 'Atrás: Lectura de Hechos 1');
+  await page.locator('#atras').click();
+  await page.waitForFunction(() => !document.getElementById('vista-lectura').hidden);
+  await settle(page);
+  assert.deepEqual(await seen(), before, 'Back did not bring the reading and its date back');
+});
+
+test('with the map on the page too, whatever a search opens or closes is one step: one Back is the view before it', async () => {
+  // Opening or closing the reading changes the map's padding, and MapLibre ends that at once with a moveend, in the
+  // middle of the search: it made an entry of its own there. Without the map (the test above) that never happens.
+  const reading = 'leer=hch-1&t=33.4000', range = 'leer=eze-7-8', plain = 't=50.3000', card = 't=50.3000&sel=persona:pablo';
+  const finder = 'https://www.jw.org/finder?wtlocale=S&bible=44016012';
+  for (const [hash, press] of [[reading, '607 a.e.c.'], [range, '607 a.e.c.'], [reading, 'Pedro'], [reading, 'Pablo en 607 a.e.c.'], [plain, 'Hechos 16:12'],
+    [card, 'Hechos 16:12'], [plain, finder], [plain, 'Eze 7, 8'], [card, 'menu'], [reading, 'menu']]) {
+    const page = await openPage(DESKTOP, { hash, map: true });
+    const what = `${hash}, «${press}»`, before = await snap(page), h0 = await hist(page), framed = await frame(page);
+    if (press === 'menu') {
+      await page.locator('#estudio-boton').click();
+      await page.locator(`#estudio-menu [data-menu="${hash === card ? 'lectura' : 'grafo'}"]`).click();
+    } else {
+      await page.locator('#q').fill(press);
+      await page.locator('#resultados .be-result').first().waitFor();
+      await page.keyboard.press('Enter');
+    }
+    await settle(page);
+    await still(page);
+    await settle(page);
+    const after = await snap(page), h1 = await hist(page);
+    assert.notDeepEqual(after, before, `${what}: nothing happened`);
+    assert.equal(h1.state.step, h0.state.step + 1, `${what}: ${h1.state.step - h0.state.step} entries, not one`);
+    await page.locator(h1.back.off ? 'body' : '#atras').click();
+    await settle(page);
+    await still(page);
+    assert.deepEqual(await snap(page), before, `${what}: one Back is not the view before the search`);
+    sameFrame(await frame(page), framed, `${what}, Back`);
+    await page.goForward();
+    await settle(page);
+    await still(page);
+    assert.deepEqual(await snap(page), after, `${what}: Forward is not the view the search opened`);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
 });
 
 test('a search typed right after choosing a result keeps its list open', async () => {

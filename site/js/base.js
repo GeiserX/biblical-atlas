@@ -116,6 +116,10 @@ function interpolar(a, b, f) {
 const E = {
   t: T_INICIAL, vista: [...VISTA_INICIAL], sel: null, resaltado: null, mapa: 'antiguo',
   play: false, cortinaX: 0.5, hojaPlegada: false,
+  // Lo seleccionado no tiene fecha propia (un capítulo que no cuenta ningún suceso, un lugar sin hechos fechados): la
+  // fecha de la barra es la que había, no la suya. Vale hasta que alguien mueve la fecha. mapa.js la lee para no enseñar
+  // al lado un suceso ajeno.
+  sinFecha: false,
 };
 
 // ---------------------------------------------------------------------------
@@ -173,6 +177,13 @@ function momentoDe(sel) {
   const validos = ts.filter((x) => x != null);
   return validos.length ? Math.min(...validos) : null;
 }
+/** ¿Tiene fechas lo elegido? `momentoDe` da null si no las tiene, y también si el cursor ya está dentro de ellas y no hay
+    adónde saltar (un lugar, un periodo): se pregunta otra vez con el cursor antes de todo. */
+function tieneFecha(sel) {
+  const t = E.t;
+  E.t = -Infinity;
+  try { return momentoDe(sel) != null; } finally { E.t = t; }
+}
 function nombreSel(sel) {
   const def = TIPOS.get(sel.tipo);
   return def ? def.nombre(sel.id) : sel.id;
@@ -192,10 +203,9 @@ function seleccionar(sel, { mover = true, encuadrar = true } = {}) {
   // Elegir algo desde fuera de la línea (la búsqueda, una ficha, el grafo, un recorrido) lleva el cursor a su momento,
   // pero la escala no cambia y la vista solo se mueve si ese momento queda fuera. Una marca de la línea no pasa por
   // aquí con `mover`: linea.js pone el cursor donde se pulsó.
-  if (sel && mover) {
-    const t = momentoDe(sel);
-    if (t != null) { setT(t); asegurarVisible(t, false); }
-  }
+  const t = sel ? momentoDe(sel) : null;
+  if (mover && t != null) { setT(t); asegurarVisible(t, false); }
+  E.sinFecha = !!sel && t == null && !tieneFecha(sel);
   pintarPanel(true);
   if (sel && encuadrar) BE.mapa.encuadrar([...E.resaltado.lugares]);   // después de la ficha: en móvil su alto cuenta
   BE.pintarLineaFija();
@@ -221,6 +231,7 @@ function programar() {
 }
 function setT(t) {
   E.t = clamp(t, BE.T_MIN, BE.T_MAX);
+  E.sinFecha = false;
   sucio.mapa = sucio.cursor = sucio.panel = true;
   programar();
   guardarHash();
@@ -331,17 +342,37 @@ function leerHash() {
   if (['antiguo', 'actual', 'cortina'].includes(m)) r.mapa = m;
   return r;
 }
+/** La dirección que se comparte: la de ahora o, desde la copia local (file://), la pública con el mismo «#…». La local solo
+    sirve en este equipo y enseña sus carpetas. El idioma («?lang=en») va con ella. */
+function direccionPublica() {
+  if (location.protocol !== 'file:') return location.href;
+  const u = new URL(document.querySelector('link[rel="canonical"]').href), lang = new URLSearchParams(location.search).get('lang');
+  if (lang) u.searchParams.set('lang', lang);
+  return u.href + location.hash;
+}
+/** Copia el enlace de la vista de ahora y lo dice. Sin acceso al portapapeles (una página sin https, un permiso negado),
+    dice de dónde copiarlo. */
+async function copiarEnlace(copiado) {
+  escribirHash();   // ya, sin esperar: lo que se copia es la vista de ahora
+  try { await navigator.clipboard.writeText(direccionPublica()); avisar(copiado); }
+  catch { avisar(BE.t('Copia la dirección de la barra del navegador: guarda la fecha, la selección y el mapa.')); }
+}
 function aplicarHash(inicial) {
   const h = leerHash();
   const tAntes = E.t;
+  // Lo que dicen los demás parámetros antes de leerlos: si cambian (el filtro «Solo fuentes principales») y la selección
+  // no, la ficha se pinta otra vez.
+  const extras = () => parametros.map((x) => x.escribir() ?? '').join('|');
+  const extrasAntes = inicial ? '' : extras();
   // Una entrada a la que se vuelve con Atrás o Adelante guarda el encuadre en que se dejó el mapa (BE.historia): se
   // pone ese, no el de la selección. Se lee antes de nada: lo que mueva el mapa en esta vuelta lo reescribiría. Al
   // arrancar lo pone encuadreDeInicio.
   const encuadreGuardado = inicial ? null : BE.historia?.marco();
   if (h.t != null) E.t = h.t;
-  // Un enlace con un suceso y una fecha fuera de donde la línea pone hoy ese suceso (los enlaces de antes de que el relato
-  // se atara con sus plazos, be-64b.15): el cursor va al suceso, para que su marca se vea.
-  const ev = inicial && h.t != null && h.sel?.tipo === 'evento' ? BE.D.eventos.find((e) => e.id === h.sel.id) : null;
+  // Un enlace de los de antes, sin v, con un suceso y una fecha fuera de donde la línea pone hoy ese suceso (los de antes
+  // de que el relato se atara con sus plazos, be-64b.15): el cursor va al suceso, para que su marca se vea. Con v, la fecha
+  // es la que eligió quien compartió la vista, aunque sea otra que la del suceso.
+  const ev = inicial && h.t != null && h.v == null && h.sel?.tipo === 'evento' ? BE.D.eventos.find((e) => e.id === h.sel.id) : null;
   const wv = ev && BE.ventanaEvento(ev);
   if (wv && !(wv[0] <= E.t && E.t < wv[1])) E.t = BE.momentoEvento(ev);
   if (h.mapa) BE.ponerMapa(h.mapa, false);
@@ -353,6 +384,10 @@ function aplicarHash(inicial) {
   // dejaba en el borde de abajo del mapa en vez de donde la pone un clic en la línea.
   if (otraSel) seleccionar(s, { mover: h.t == null, encuadrar: !inicial && !encuadreGuardado });
   else if (E.t !== tAntes && !encuadreGuardado) BE.seguirPablo();   // al arrancar lo hace mostrarPablo; con otra selección, su encuadre
+  if (!otraSel) {
+    if (E.t !== tAntes) E.sinFecha = false;
+    if (extras() !== extrasAntes) clavePanel = '';   // el fotograma la repinta sin mover su desplazamiento
+  }
   if (encuadreGuardado) BE.mapa.ponerMarco(encuadreGuardado);
   if (h.v != null) {
     const v0 = clamp(E.t - h.v * 0.4, BE.T_MIN, BE.T_MAX - h.v);
@@ -473,12 +508,7 @@ function iniciarEventos() {
     if (destino && !destino.checkVisibility() && E.hojaPlegada) $('#hoja-asa').click();
     destino?.focus();
   }));
-  $('#compartir').addEventListener('click', async () => {
-    guardarHash();
-    await new Promise((r) => setTimeout(r, 300));
-    try { await navigator.clipboard.writeText(location.href); avisar('Enlace copiado: abre esta misma vista.'); }
-    catch { avisar('Copia la dirección de la barra del navegador: guarda la fecha, la selección y el mapa.'); }
-  });
+  $('#compartir').addEventListener('click', () => copiarEnlace(BE.t('Enlace copiado: abre esta misma vista.')));
   $('#inicio').addEventListener('click', (e) => { e.preventDefault(); limpiarSeleccion(); setT(T_INICIAL); E.vista = [...VISTA_INICIAL]; sucio.linea = true; BE.mapa.volverAlInicio(); });
   $('#leyenda-boton').addEventListener('click', () => {
     const abierta = $('#leyenda').classList.toggle('abierta');
@@ -767,7 +797,7 @@ Object.assign(BE, {
   // estado, registro y selección
   E, tipo, tipos: TIPOS, existe, parseSel, selTexto, implicados, momentoDe, nombreSel, seleccionar, limpiarSeleccion,
   // cursor, reproducción, dirección y pintado
-  sucio, programar, setT, span, asegurarVisible, reproducir, saltar, guardarHash, escribirHash, textoHash, aplicarHash, parametros,
+  sucio, programar, setT, span, asegurarVisible, reproducir, saltar, guardarHash, escribirHash, copiarEnlace, direccionPublica, textoHash, aplicarHash, parametros,
   pintarPanel, pintores, inicios, avisar, ponerPreferencia,
 });
 // Con defer, DOMContentLoaded llega cuando ya se han ejecutado todos los scripts de site/js/: todos los tipos están registrados.

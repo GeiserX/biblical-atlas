@@ -141,7 +141,12 @@ function clave(el) { return el?.closest?.('[data-p]')?.dataset.p || null; }
 function entrarEn(href, desde) {
   vuelta.p = clave(desde);
   if (BE.D) {
-    BE.historia.entrar(() => { cerrarHoja(); history.replaceState(history.state, '', href); BE.aplicarHash(false); });
+    BE.historia.entrar(() => {
+      cerrarHoja({ foco: desde !== input });
+      history.replaceState(history.state, '', href);
+      BE.aplicarHash(false);
+      if (desde === input) enfocarDestino();
+    });
     return;
   }
   if (BE.fallo) { avisarFallo(); return; }
@@ -153,6 +158,11 @@ function entrarEn(href, desde) {
   esperando = desde?.closest?.('a, button') || null;
   esperando?.setAttribute('aria-busy', 'true');
   aviso.textContent = 'Abriendo el mapa…';
+}
+/** Tras buscar en la portada, el foco va a la ficha, con la respuesta; si no se ve, al primer control del sitio. */
+function enfocarDestino() {
+  const ficha = $('#panel-cuerpo');
+  (ficha?.checkVisibility() ? ficha : $('#inicio'))?.focus({ preventScroll: true });
 }
 /** El control pulsado antes de los datos deja de esperar: al llegar los datos, al quitar la hoja o con Atrás. */
 function soltarEspera() {
@@ -184,13 +194,20 @@ let filas = [], activa = 0, todas = 0;
 const maxFilas = () => (estrecha() ? 4 : 6);
 /** La búsqueda contesta con el núcleo; el detalle (js/data-chunks.js) añade la línea que distingue a dos fichas del
     mismo nombre. Si aún no ha llegado, se pide y la lista se rehace al llegar. */
-function reactualizar() { if (document.activeElement === input && input.value.trim()) actualizar(); }
+function reactualizar() {
+  if (document.activeElement !== input || !input.value.trim()) return;
+  const enTodo = activa > 0 && activa === filas.length, k = filas[activa]?.r && BE.claveResultado(filas[activa].r);
+  actualizar();
+  // La fila activa sigue siendo la misma: quien ya había bajado con las flechas no la pierde.
+  const i = enTodo ? ultimaFila() : k ? filas.findIndex((f) => BE.claveResultado(f.r) === k) : 0;
+  if (i > 0) { activa = i; pintarLista(); }
+}
 function filasDe(q) {
   todas = 0;
   if (BE.D) BE.chunks.ready(reactualizar);
   if (!BE.D) {
     const y = BE.anioPregunta(q);   // la misma regla que la búsqueda del sitio: «607» es a.e.c.
-    return y == null ? [] : [{ anio: y, titulo: `Ir a ${BE.fmtAnio(y)}`, forma: 'anio', tipo: 'fecha', meta: 'mueve el cursor de tiempo y enseña quién había' }];
+    return y == null || !BE.anioEnRango(y) ? [] : [{ anio: y, titulo: `Ir a ${BE.fmtAnio(y)}`, forma: 'anio', tipo: 'fecha', meta: 'mueve el cursor de tiempo y enseña quién había' }];
   }
   const rs = ordenPortada(BE.buscar(q), normal(q).trim().replace(/\s+/g, ' '), BE.pesador());
   todas = rs.length;
@@ -216,8 +233,8 @@ function pintarLista() {
   } else if (!BE.D) {
     html = `<li class="portada-op portada-op--vacia" role="presentation">${BE.fallo ? 'No se ha podido abrir el mapa.' : 'Cargando los nombres…'}</li>`;
   } else {
-    const sug = BE.sugerencias(q);
-    html = `<li class="portada-op portada-op--vacia" role="presentation"><span>No encontramos «${esc(q.trim())}».</span>${sug.length ? `<span>¿Querías decir ${sug.map((s) => `<button type="button" class="portada-sugerencia" data-sugerencia="${esc(s.n)}">${esc(s.n)}</button>`).join(', ')}?</span>` : ''}<span>Prueba con una persona, un lugar, un capítulo o un año.</span></li>`;
+    const sug = BE.sugerencias(q), tramo = BE.avisoTramo(q);
+    html = `<li class="portada-op portada-op--vacia" role="presentation"><span>No encontramos «${esc(q.trim())}».</span>${tramo ? `<span>${esc(tramo)}</span>` : ''}${sug.length ? `<span>¿Querías decir ${sug.map((s) => `<button type="button" class="portada-sugerencia" data-sugerencia="${esc(s.n)}">${esc(s.n)}</button>`).join(', ')}?</span>` : ''}<span>Prueba con una persona, un lugar, un capítulo o un año.</span></li>`;
   }
   lista.innerHTML = html;
   lista.hidden = false;
@@ -251,7 +268,12 @@ function elegir(i) {
   if (!f) return;
   cerrarLista();
   if (f.anio != null) { entrarEn(`#t=${t4(f.anio + 0.5)}`, input); return; }
-  BE.historia.entrar(() => { cerrarHoja(); BE.elegirResultado(f.r); BE.guardarHash(); });
+  BE.historia.entrar(() => {
+    cerrarHoja({ foco: false });
+    BE.elegirResultado(f.r);
+    BE.guardarHash();
+    if (!BE.enfocarElegido(f.r)) enfocarDestino();
+  });
 }
 input.addEventListener('input', actualizar);
 input.addEventListener('focus', () => { if (input.value.trim()) actualizar(); });
@@ -350,8 +372,7 @@ BE.pintores.push(() => {
     if (!debeGuardar({ abierta, sel: E.sel, lectura: BE.lectura?.abierta })) return;
     const hash = `#${BE.textoHash()}`;
     const leer = !E.sel && new URLSearchParams(hash.slice(1)).get('leer');
-    const p = leer && BE.pasajeDeId?.(leer);
-    const que = E.sel ? BE.nombreSel(E.sel) : (p ? `${p.libro.nombre} ${p.cap}` : '');
+    const que = E.sel ? BE.nombreSel(E.sel) : BE.lectura?.nombreTramo(BE.lectura.tramoDeId(leer)) || '';
     const texto = [que, BE.fmtCursor(E.t)].filter(Boolean).join(' · ');
     try { localStorage.setItem(CLAVE_ULTIMA, JSON.stringify({ hash, texto })); } catch { /* sin almacenamiento */ }
   }, 400);
@@ -364,7 +385,7 @@ let pintados = false;
 function destinoExiste(href) {
   const p = new URLSearchParams(href.slice(1));
   if (p.has('sel') && !BE.parseSel(p.get('sel'))) return false;
-  if (p.has('leer') && !BE.pasajeDeId(p.get('leer'))) return false;
+  if (p.has('leer') && !BE.lectura.tramoDeId(p.get('leer'))) return false;
   if (p.has('conexion') && !p.get('conexion').split('~').every((x) => BE.parseSel(x))) return false;
   return true;
 }

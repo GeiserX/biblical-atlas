@@ -302,16 +302,17 @@ function prepararParadas(persona = 'pablo') {
   return P;
 }
 /** El «lugar» de una parada que la fuente no sitúa (`unknown_area`): sin id ni punto, con las palabras de la fuente
-    como nombre y su rumbo, si lo da. BE.puntoLugar no le encuentra sitio, así que la persona no se dibuja allí y el
-    mapa dibuja el área (mapa.js, pintarAreas). */
+    como nombre y su rumbo, si lo da. BE.puntoLugar no le encuentra sitio, así que la persona no se dibuja allí y la
+    línea de su viaje se desvanece (mapa.js, pintarFundidos). */
 function lugarDesconocido(area) {
   return { id: null, nombre: area.words, area: { palabras: area.words, rumbo: area.direction || null, zonas: (area.guesses || []).map(zonaConjeturada) } };
 }
-/** Una zona que conjeturamos para un área desconocida (`guesses`), con su contorno de build.py: la preferida va primera.
-    Es una conjetura con su fuente, no lo que dice el texto: nadie se sitúa en ella (BE.puntoLugar no la mira). */
+/** Una zona que conjeturamos para un área desconocida (`guesses`): la preferida va primera. No se dibuja: la
+    cuenta la ficha de su parada, y el mapa solo toma de ella hacia qué lado se desvanece la línea. Es una conjetura con su
+    fuente, no lo que dice el texto: nadie se sitúa en ella (BE.puntoLugar no la mira). */
 function zonaConjeturada(g) {
   const b = g.bbox, c = g.center ? [g.center.lon, g.center.lat] : [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2];
-  return { nombre: g.name, ring: g.ring, bbox: b, centro: c, fuentes: g.sources || [], segun: g.according_to, fuerza: g.strength || 'probable',
+  return { nombre: g.name, centro: c, fuentes: g.sources || [], segun: g.according_to, fuerza: g.strength || 'probable',
     razon: g.reason, nota: g.note, estado: g.status };
 }
 /** Tiempo de cada área desconocida, ya colocadas las demás paradas: un tramo de camino antes de la primera parada con
@@ -502,14 +503,14 @@ function colocarEnParadas(P, persona, quien) {
 /** Candidatos por los que se dibuja un lugar sin punto, del preferido al último; nunca uno descartado. */
 const PREFERENCIA_PUNTO = ['seguro', 'favorecido_nivel_1', 'tradicion', 'alternativa', 'solo_nivel_2'];
 /** Dónde se dibuja un lugar y cuán seguro es: { c: [lon, lat], incierto, candidato } o null si no hay dónde.
-    Un lugar con punto va en su punto, incierto si el punto es el de una región (precision zona). Un lugar sin punto va
-    en su candidato preferido de los que se ven (con «Solo fuentes principales», nunca uno que solo propone otra
+    Un lugar con punto va en su punto, incierto si el punto es el de una región o no es seguro (precision zona o
+    incierto). Un lugar sin punto va en su candidato preferido de los que se ven (con «Solo fuentes principales», nunca uno que solo propone otra
     fuente): el centro de su zona o de su franja, o el sitio propuesto. Es incierto y lleva el candidato. Sin candidato,
     null: la estancia existe, pero el mapa no la dibuja. Lo usan BE.donde (el marcador de la persona) y el mapa (las
     rutas de los viajes y los nombres del encuadre), así que la persona y la línea de su viaje llegan al mismo sitio. */
 function puntoLugar(l) {
   if (!l) return null;
-  if (!Array.isArray(l.candidatos)) return l.lat != null && l.lon != null ? { c: [l.lon, l.lat], incierto: l.precision === 'zona', candidato: null } : null;
+  if (!Array.isArray(l.candidatos)) return l.lat != null && l.lon != null ? { c: [l.lon, l.lat], incierto: l.precision !== 'punto', candidato: null } : null;
   const cs = l.candidatos.filter((c) => PREFERENCIA_PUNTO.includes(c.estado) && !(BE.filtros?.nivel1 && c.estado === 'solo_nivel_2')
     && c.geometria?.lat != null && c.geometria?.lon != null);
   if (!cs.length) return null;

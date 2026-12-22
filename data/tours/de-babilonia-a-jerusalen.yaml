@@ -5,15 +5,15 @@ summary: 'Ocho paradas, desde que Jerusalén cae en 607 a.e.c. hasta el templo t
   el decreto de Ciro, el viaje de vuelta y la reconstrucción.'
 stops:
 - sel: event:destruccion-de-jerusalen-607
-  t: -605.4422
+  t: -605.4107
   text: Nabucodonosor destruye Jerusalén y su templo. Empiezan setenta años en los que la tierra de Judá quedará desolada,
     como había anunciado Jeremías.
   passages:
   - 2Re 25:8-10
   - Jer 25:11, 12
 - sel: event:caida-de-babilonia
-  t: -537.2642
-  text: Una noche de octubre de 539 a.e.c., el ejército de Ciro entra en Babilonia sin combatir. Esa misma noche, después
+  t: -537.236
+  text: Octubre de 539 a.e.c. Los soldados de Ciro toman Babilonia de noche, sin batalla. En esas mismas horas, después
     de que Daniel leyera la escritura en la pared del salón del banquete, matan a Belsasar.
   passages:
   - Da 5:1-31
@@ -27,7 +27,7 @@ stops:
   unknown: No sabemos dónde proclamó Ciro el decreto. Años después apareció en Ecbátana otro documento suyo, un memorándum
     sobre el templo.
 - sel: event:regreso-de-537
-  t: -535.3
+  t: -535.255
   text: 'Un largo camino de vuelta: 42.360 personas, sin contar 7.337 esclavos y 200 cantores, salen de Babilonia con 5.400
     utensilios de oro y plata. Viajan entre 800 y 1.600 km, según la ruta.'
   passages:
@@ -45,7 +45,7 @@ stops:
     explanation: Lo guio Zorobabel con el sumo sacerdote Josué. Esdras llegó 69 años después, en 468 a.e.c., y Nehemías
       en 455.
 - sel: event:altar-reconstruido-537
-  t: -535.27
+  t: -535.248
   text: En el séptimo mes, tisri de 537, los repatriados levantan el altar en su sitio y celebran la fiesta de las Cabañas.
     Termina la desolación de setenta años.
   passages:
@@ -63,7 +63,7 @@ stops:
   passages:
   - Esd 4:4-24
 - sel: event:templo-terminado-515
-  t: -513.8955
+  t: -513.9035
   text: En 520, Ageo y Zacarías animan a reanudar la obra, y Darío I la respalda al hallarse el decreto de Ciro. El templo
     se termina el 3 de adar de 515.
   passages:
@@ -91,5 +91,9 @@ history:
   change: 'La parada de la caída de Babilonia ya no dice que Belsasar murió en pleno banquete: Da 5:30 solo dice que lo mataron
     esa misma noche.'
   source: daniel-5
+- date: '2026-12-22'
+  change: Cinco paradas caían unos días o unas semanas fuera de su suceso en la línea de tiempo. Cada una queda dentro del
+    suyo, con el regreso antes que el altar.
+  source: si-3
 checked_on: '2026-10-14'
 status: verified

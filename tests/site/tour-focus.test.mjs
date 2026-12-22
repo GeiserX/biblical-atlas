@@ -140,10 +140,10 @@ const focus = (page) => page.evaluate(() => {
     && !e.classList.contains('region') && !e.classList.contains('agua')).map((e) => {
     const l = BE.L[e.dataset.sel.slice(6)], p = m.project([l.lon, l.lat]), r = e.classList.contains('es-actual') ? 7 : 5;
     return { left: c.left + p.x - r, right: c.left + p.x + r, top: c.top + p.y - r, bottom: c.top + p.y + r, what: `punto:${l.id}`, lugar: l.id };
-  }).concat([...mc.querySelectorAll('.cand-punto, .grupo-lugares, .marca-hallazgo')].filter((e) => !e.closest('.cand--junto') && e.checkVisibility()).map((e) => ({ ...box(e.getBoundingClientRect()), what: e.className.split(' ')[0], focus: !!e.closest('.cand--del-foco') })));
+  }).concat([...mc.querySelectorAll('.cand-punto, .grupo-lugares, .marca-hallazgo')].filter((e) => e.checkVisibility()).map((e) => ({ ...box(e.getBoundingClientRect()), what: e.className.split(' ')[0], focus: e.classList.contains('cand-punto') })));
   const touch = (r, o) => !(r.right + 3 <= o.left || r.left - 3 >= o.right || r.bottom + 1 <= o.top || r.top - 1 >= o.bottom);
   const inMap = (r) => r.left >= c.left && r.right <= c.right && r.top >= c.top && r.bottom <= c.bottom && !cards.some((o) => touch(r, o));
-  // The points of the candidates of a place of the route go before the names, as in the map: they count at the right too.
+  // A «?» always belongs to what is open, here the stop: it goes before the names, as in the map, and counts at the right too.
   const ofRouteCands = points.filter((o) => o.focus);
   const inView = [], named = [], free = [];
   for (const id of ids) {
@@ -162,15 +162,15 @@ const focus = (page) => page.evaluate(() => {
     else if (!blocked(left, points)) free.push(`${id} fits at the left`);
   }
   // What is drawn now and can take a place from a label: every label, number, bubble, candidate point and finding.
-  const drawn = [...mc.querySelectorAll('.etiqueta, .region-texto, .marca-num, .pablo-rotulo, .viajero-rotulo, .cand-rotulo, .rotulo-zona, .pildora-carta, .grupo-lugares, .cand-punto, .marca-hallazgo')]
-    .filter((e) => shown(e) && !e.closest('.cand--junto')).map((e) => {
+  const drawn = [...mc.querySelectorAll('.etiqueta, .region-texto, .marca-num, .pablo-rotulo, .viajero-rotulo, .cand-rotulo, .pildora-carta, .grupo-lugares, .cand-punto, .marca-hallazgo')]
+    .filter((e) => shown(e)).map((e) => {
       const r = box(e.getBoundingClientRect()), num = e.classList.contains('marca-num');
       return { ...r, bottom: r.bottom - (num ? 4 : 0), el: e, viajero: e.classList.contains('viajero-rotulo') };
     });
   const hiddenBox = (e) => { const r = e.getBoundingClientRect(); return r.width ? box(r) : null; };
   // A label hidden only because it would leave the map or fall under a card keeps its place in the reparto, as outside
   // a route (Epafras's name off the map keeps Samos without a name at the 15th stop of the third journey).
-  const culled = [...mc.querySelectorAll('.etiqueta, .marca-num, .pablo-rotulo, .viajero-rotulo, .cand-rotulo, .rotulo-zona, .pildora-carta')]
+  const culled = [...mc.querySelectorAll('.etiqueta, .marca-num, .pablo-rotulo, .viajero-rotulo, .cand-rotulo, .pildora-carta')]
     .filter((e) => e.closest('.sin-etiqueta')).map(hiddenBox).filter((r) => r && !inMap(r));
   // The names outside the route hidden in the map although they touch nothing drawn: the caller asks whether the map
   // names them without the rule of the stops in focus (lostForNothing). A stop in focus takes a place only when its
@@ -315,7 +315,8 @@ const framing = (page, tour) => page.evaluate((id) => {
   const known = all.filter((x) => BE.L[x].lat != null && !BE.candidatosDe(BE.L[x]));
   const REGION = ['region', 'provincia', 'pais', 'reino', 'desierto', 'llanura', 'valle'];
   const towns = known.filter((x) => !REGION.includes(BE.L[x].tipo) && BE.L[x].precision !== 'zona');
-  const cands = (x) => BE.candidatosVisibles(BE.L[x]).map(({ c }) => c.geometria).filter((g) => g.lat != null);
+  // On a tour an unknown place shows one «?», at the candidate its source prefers.
+  const cands = (x) => BE.candidatosVisibles(BE.L[x]).map(({ c }) => c).filter((c) => c === BE.puntoLugar(BE.L[x])?.candidato).map((c) => c.geometria);
   const inside = (g) => b.contains([g.lon, g.lat]);
   return { off: (towns.length ? towns : known).filter((x) => !inside(BE.L[x])),
     cands: Object.fromEntries(all.filter((x) => BE.candidatosDe(BE.L[x])).map((x) => [x, `${cands(x).filter(inside).length}/${cands(x).length}`])),
@@ -323,7 +324,7 @@ const framing = (page, tour) => page.evaluate((id) => {
 }, tour);
 
 for (const screen of [PHONE, DESKTOP]) {
-  test(`${screen.name}: «La última semana» opens on Jerusalén without the candidates of Emaús, and frames them at their stop`, async () => {
+  test(`${screen.name}: «La última semana» opens on Jerusalén without the «?» of Emaús, and frames it at its stop`, async () => {
     const page = await open(screen);
     await choose(page, 'recorrido:la-ultima-semana');
     await still(page);

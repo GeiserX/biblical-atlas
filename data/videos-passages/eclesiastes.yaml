@@ -21,12 +21,6 @@ chapters:
       published: "2022-08-08"
       matched_by: [subtitles]
       citations: 1
-    - docid: "pub-ivfa1_1_VIDEO"
-      title: "Los testigos de Jehová: una historia de fe viva. Parte 1: Salen de la oscuridad"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-ivfa1_1_VIDEO"
-      published: "2025-01-10"
-      matched_by: [subtitles]
-      citations: 1
     - docid: "pub-jwb-100_16_VIDEO"
       title: "Kenneth Cook: La tierra que durará para siempre"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-100_16_VIDEO"

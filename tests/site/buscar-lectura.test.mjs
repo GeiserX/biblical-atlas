@@ -7,7 +7,7 @@
 // reading is on the screen and nothing scrolls sideways.
 //
 // Run from the root of the repository, one browser at a time:
-//   node --test --test-concurrency=1 tests/site/buscar-lectura.test.mjs
+//   node --test --test-concurrency=1 --import ./tests/site/content-types.mjs tests/site/buscar-lectura.test.mjs
 // Needs playwright-core with a Chromium (importable, or PLAYWRIGHT_CORE=<path to playwright-core>). It uses
 // site/data.json when it exists, BE_DATA_FILE=<data.json> when given, or builds the data into a temporary directory
 // with python3 scripts/build.py. BE_SITE_DIR=<dir> tests another copy of the site. Hosts other than the local server
@@ -92,7 +92,7 @@ async function choose(page, text, kind) {
   await page.locator('#q').fill(text);
   const row = page.locator('#resultados [data-i]', { hasText: kind }).first();
   await row.waitFor();
-  await row.dispatchEvent('pointerdown');
+  await row.click();
   await frames(page);
 }
 const param = (page, k) => page.evaluate((k) => new URLSearchParams(location.hash.slice(1)).get(k), k);

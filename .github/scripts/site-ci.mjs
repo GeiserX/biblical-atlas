@@ -46,8 +46,11 @@ export const seconds = {
   'map-modern-names': 1,
   'map-shapes': 83,
   'migrar-claves': 1,
+  'navigation': 67,
   'notes': 319,
   'offline': 112,
+  'offline-notice': 1,
+  'phone-layout': 110,
   'place-parts': 1,
   'playback-companions': 88,
   'portada-destinos': 1,
@@ -72,6 +75,7 @@ export const seconds = {
   'timeline-rows': 1,
   'timeline-scrollbar': 19,
   'timeline-selection': 1,
+  'tour-dates': 1,
   'tour-focus': 427,
   'visit-history': 1,
 };
@@ -158,11 +162,14 @@ export function fingerprint(roots) {
 export function matches(name, get) {
   try {
     const { artifacts } = get(`artifacts?name=${name}&per_page=30`);
-    return artifacts.filter(a => a.expired === false && a.name === name).some(a => {
+    const newest = artifacts.filter(a => a.expired === false && a.name === name)
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+    for (const a of newest) {
       const run = get(`runs/${a.workflow_run.id}`);
-      return run.path === '.github/workflows/sitio.yml' && run.event === 'push' &&
-        run.head_branch === 'main' && run.conclusion === 'success';
-    });
+      if (run.path !== '.github/workflows/sitio.yml' || run.event !== 'push' || run.head_branch !== 'main') continue;
+      return run.conclusion === 'success';   // only the last one counts: an older green one may be a flaky pass
+    }
+    return false;
   } catch (error) {
     console.warn('No confirmed green baseline:', error.message);
     return false;

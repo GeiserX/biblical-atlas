@@ -1,6 +1,6 @@
 # Área desconocida: de dónde viene un viaje cuando la fuente no lo sitúa
 
-> **Esto ya no se dibuja así.** Las zonas, los óvalos y su animación llenaban el mapa. Ahora un lugar de sitio desconocido no se dibuja; al abrirlo, o al abrir algo que lo usa, sale un «?» pequeño en el candidato que prefiere la fuente, y los demás candidatos solo con el propio lugar elegido. Los datos (`unknown_area`, `guesses`) siguen igual. Lo que sigue cuenta el diseño anterior. La regla vigente está en [Decisiones](../decisiones.md).
+> **Esto ya no se dibuja así.** Las zonas, los óvalos y su animación llenaban el mapa. Ahora un área desconocida no se dibuja: la línea del viaje se desvanece junto a la parada conocida, hacia el rumbo o la zona que da la fuente, o termina ahí. Un lugar de sitio desconocido lleva un «?» pequeño solo cuando se abre, o cuando se abre un viaje, un capítulo o un suceso que pasa por él. Los datos (`unknown_area`, `guesses`) siguen igual. Lo que sigue cuenta el diseño anterior. La regla vigente está en [Decisiones](../decisiones.md).
 
 ## El problema
 

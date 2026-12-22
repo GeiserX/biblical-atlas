@@ -1285,13 +1285,18 @@ function ponerListaOpciones() {
   dl.innerHTML = opcionesConexion().map((o) => `<option value="${esc(o.texto)}"></option>`).join('');
   document.body.append(dl);
 }
+/** Lo escrito en una casilla → su selección: el texto exacto de una opción o, si no, lo primero que daría la búsqueda de
+    arriba entre lo que aquí vale. Así «Jesús» es Jesús de Nazaret aunque otros dos se llamen igual. */
 function selDeTexto(texto) {
   const t = BE.norm(texto).trim();
   if (!t) return null;
   const o = opcionesConexion().find((x) => x.norm === t);
   if (o) return o.sel;
-  const vivos = opcionesConexion().filter((x) => x.norm.startsWith(t));
-  return vivos.length === 1 ? vivos[0].sel : null;
+  const rs = BE.buscar(texto).filter((x) => x.sel && !x.accion && !x.parte && ['persona', 'lugar', 'carta'].includes(x.sel.tipo));
+  // Un nombre a medio escribir es el que empieza así, no otro que lo lleva dentro: «Corin» es Corinto, no Erasto, el
+  // mayordomo de Corinto.
+  const r = rs.find((x) => BE.esExacta(x, t)) || rs.reduce((a, b) => (b.puntos > (a?.puntos ?? 0) ? b : a), null);
+  return r ? BE.selTexto(r.sel) : null;
 }
 const textoDeSel = (sel) => opcionesConexion().find((x) => x.sel === sel)?.texto || (sel ? nombreDe(sel) : '');
 
@@ -1344,6 +1349,8 @@ function caminoHtml(cam, vistos) {
   const soloDeducido = cam.pasos.every((p) => p.e.deducido);
   const pestanas = vistos.map((c, i) => `<button type="button" role="tab" class="be-tab${i === C.camino ? ' be-tab--on' : ''}${c.porLugar || c.deducidos ? ' be-tab--debil' : ''}" aria-selected="${i === C.camino}" data-conexion-camino="${i}">${esc(nombreCamino(c, i, vistos))}</button>`).join('');
   const largo = cam.nodos.length > 6;
+  // La cadena entera a la vista: las flechas ceden ancho y, si aun así no cabe, sigue en otra fila. Antes el último
+  // nombre quedaba cortado fuera de la caja.
   const cadena = cam.nodos.map((x, i) => {
     const tipo = x.slice(0, x.indexOf(':'));
     const nodo = `<button type="button" class="cadena-nodo" data-sel="${esc(x)}"><span class="be-node be-node--${NODO_TIPO[tipo] || 'evento'} be-node--lg" aria-hidden="true">${esc(inicial(x))}</span><span class="cadena-nombre">${esc(nombreDe(x))}</span></button>`;
@@ -1351,7 +1358,7 @@ function caminoHtml(cam, vistos) {
     const p = cam.pasos[i - 1];
     const clase = p.e.deducido ? 'cadena-arista--deducida' : p.e.lugar || p.a.startsWith('lugar:') && i < cam.nodos.length - 1 ? 'cadena-arista--lugar' : '';
     const oculto = largo && i > 2 && i < cam.nodos.length - 2;
-    return `<button type="button" class="cadena-arista ${clase}${oculto ? ' cadena--plegada' : ''}" data-conexion-paso="${i - 1}"><span class="cadena-num">${i}</span><span class="cadena-verbo">${esc(p.e.verbo)}</span><span class="cadena-fecha">${esc(p.e.textoFecha)}</span></button>${oculto ? '' : nodo}`;
+    return `<button type="button" class="cadena-arista ${clase}${oculto ? ' cadena--plegada' : ''}" style="min-width:84px" data-conexion-paso="${i - 1}"><span class="cadena-num">${i}</span><span class="cadena-verbo">${esc(p.e.verbo)}</span><span class="cadena-fecha">${esc(p.e.textoFecha)}</span></button>${oculto ? '' : nodo}`;
   }).join('');
   const tarjetas = cam.pasos.map((p, i) => `<article class="be-card paso-tarjeta" id="paso-${i}"><div class="be-card__pad">
       <div class="be-card__eyebrow">Paso ${i + 1} · ${p.e.deducido ? '<span class="etiqueta-deducido">deducido</span>' : p.e.lugar ? '<span class="etiqueta-incierto">lugar compartido</span>' : '<span class="etiqueta-texto">lo dice el texto</span>'}</div>
@@ -1362,7 +1369,7 @@ function caminoHtml(cam, vistos) {
     </div><div class="be-card__foot">${BE.fuentesHtml ? BE.fuentesHtml(p.e.fuentes) : ''}</div></article>`).join('');
   return `${soloDeducido ? '<div class="be-note be-note--warn">Este camino depende de una deducción: ninguna fuente lo dice de forma directa.</div>' : ''}
     <div class="be-tabs pestanas-camino" role="tablist">${pestanas}</div>
-    <div class="cadena" aria-label="Camino">${cadena}${largo ? '<button type="button" class="be-chip cadena-desplegar" data-conexion-desplegar>… ver todos los pasos …</button>' : ''}</div>
+    <div class="cadena" style="flex-wrap:wrap;row-gap:12px" aria-label="Camino">${cadena}${largo ? '<button type="button" class="be-chip cadena-desplegar" data-conexion-desplegar>… ver todos los pasos …</button>' : ''}</div>
     <div class="be-note en-una-frase"><b>En una frase.</b> ${esc(fraseCamino(cam))}</div>
     <div class="fila-chips acciones-camino"><button type="button" class="be-btn be-btn--sm" data-conexion-recorrer>Recorrer el camino en la línea de tiempo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-grafo>Abrir en el grafo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar>Copiar enlace</button></div>
     <div class="pasos">${tarjetas}</div>`;
@@ -1376,7 +1383,8 @@ function abrirConexion(a, b, { desdeHash = false } = {}) {
   plegarHoja();
   estudio.relleno();
   if (!desdeHash) BE.guardarHash();
-  if (!C.b) setTimeout(() => $('#conexion-b')?.focus(), 30);
+  // Quien ya escribe en una casilla conserva el foco: en un equipo lento, lo tecleado en la primera caía en la segunda.
+  if (!C.b) setTimeout(() => { if (!document.activeElement?.matches('.casilla')) $('#conexion-b')?.focus(); }, 30);
 }
 /** Lo elegido en la búsqueda de arriba entra en la conexión abierta (be-u66.1): en la casilla que se tocó la última
     vez, o en la vacía; por defecto, en la segunda («con…»). Solo personas, lugares y cartas tienen caminos. */
@@ -1493,7 +1501,7 @@ function iniciar() {
     const cam = t.closest('[data-conexion-camino]');
     if (cam) { C.camino = +cam.dataset.conexionCamino; pintarConexion(); BE.guardarHash(); return; }
     const act = t.closest('[data-conexion-activar]');
-    if (act) { C[act.dataset.conexionActivar] = true; pintarConexion(); return; }
+    if (act) { C[act.dataset.conexionActivar] = true; pintarConexion(); BE.guardarHash(); return; }
     if (t.closest('[data-conexion-desplegar]')) { vc.querySelectorAll('.cadena--plegada').forEach((x) => x.classList.remove('cadena--plegada')); t.closest('[data-conexion-desplegar]').remove(); return; }
     const paso = t.closest('[data-conexion-paso]');
     if (paso) {
@@ -1511,14 +1519,11 @@ function iniciar() {
       if (ps.length) abrirGrafo(ps[ps.length - 1], { ruta: ps });
       return;
     }
-    if (t.closest('[data-conexion-copiar]')) {
-      BE.guardarHash();
-      setTimeout(async () => { try { await navigator.clipboard.writeText(location.href); BE.avisar('Enlace copiado: abre esta misma conexión.'); } catch { BE.avisar('Copia la dirección de la barra del navegador.'); } }, 300);
-    }
+    if (t.closest('[data-conexion-copiar]')) BE.copiarEnlace(BE.t('Enlace copiado: abre esta misma conexión.'));
   });
   vc.addEventListener('change', (e) => {
     const t = e.target;
-    if (t.matches('[data-conexion-opcion]')) { C[t.dataset.conexionOpcion] = t.checked; C.camino = 0; pintarConexion(); return; }
+    if (t.matches('[data-conexion-opcion]')) { C[t.dataset.conexionOpcion] = t.checked; C.camino = 0; pintarConexion(); BE.guardarHash(); return; }
     if (t.matches('.casilla')) {
       const sel = selDeTexto(t.value);
       if (!sel) { if (t.value.trim()) BE.avisar(`No sé a quién te refieres con «${t.value.trim()}»: elige un nombre de la lista.`); return; }
@@ -1564,7 +1569,7 @@ estudio.vistas.conexion = { abierta: conAbierta, cerrar: cerrarConexion };
 
 // Dirección: grafo=pablo.timoteo.lugar:listra (la ruta de saltos; el último es el centro; las personas sin tipo),
 // gvista=lista, gtodo=1;
-// conexion=persona:loida~persona:pablo y camino=<n>.
+// conexion=persona:loida~persona:pablo, camino=<n>, deducciones=0 y compartidos=1 (sus dos interruptores).
 BE.parametros.push(
   { nombre: 'grafo', historia: true, escribir: () => (abierto() ? G.ruta.map((x) => (x.startsWith('persona:') ? x.slice(8) : x)).join('.') : null),
     leer(v) {
@@ -1575,6 +1580,9 @@ BE.parametros.push(
   { nombre: 'gvista', escribir: () => (abierto() && G.modoPedido && G.modo !== (estrecha() ? 'lista' : 'grafo') ? G.modo : null),
     leer(v) { if (v === 'lista' || v === 'grafo') { G.modo = v; G.modoPedido = true; if (abierto()) pintarGrafo(true); } } },
   { nombre: 'gtodo', escribir: () => (abierto() && !G.vigente ? '1' : null), leer(v) { G.vigente = v !== '1'; if (abierto()) pintarGrafo(true); } },
+  // Los dos interruptores de la conexión, cuando no están como siempre. Se leen antes que ella, que calcula los caminos.
+  { nombre: 'deducciones', escribir: () => (conAbierta() && !C.deducciones ? '0' : null), leer(v) { C.deducciones = v !== '0'; } },
+  { nombre: 'compartidos', escribir: () => (conAbierta() && C.lugares ? '1' : null), leer(v) { C.lugares = v === '1'; } },
   { nombre: 'conexion', historia: true, escribir: () => (conAbierta() ? `${C.a || ''}~${C.b || ''}` : null),
     leer(v) {
       if (v) { const [a, b] = v.split('~'); if (a !== C.a || b !== C.b || !conAbierta()) abrirConexion(a, b, { desdeHash: true }); }

@@ -1,0 +1,500 @@
+// Finding your way: what the search box, the reading mode, the tours, the connection boxes, the landing page and the
+// address do with what a reader types, taps or shares. In a real headless browser, one page per case, several at once.
+//
+// Run from the root of the repository, one browser at a time:
+//   node --test --test-concurrency=1 tests/site/navigation.test.mjs
+// Needs playwright-core with a Chromium (importable, or PLAYWRIGHT_CORE=<path to playwright-core>). It uses
+// site/data.json when it exists, BE_DATA_FILE=<data.json> when given, or builds the data into a temporary directory
+// with python3 scripts/build.py. BE_SITE_DIR=<dir> tests another copy of the site. Hosts other than the local server
+// are blocked, so MapLibre does not load: nothing here measures the drawing of the map.
+import { test, describe, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const SITE_DIR = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
+const DESKTOP = { viewport: { width: 1440, height: 900 } };
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const START = 't=30.0000';   // a view with a date and nothing chosen: the map, without the landing page
+
+function loadChromium() {
+  const req = createRequire(import.meta.url);
+  const tries = [process.env.PLAYWRIGHT_CORE, 'playwright-core', 'playwright'].filter(Boolean);
+  for (const dir of String(process.env.PATH || '').split(path.delimiter)) {
+    if (dir.endsWith(path.join('node_modules', '.bin'))) tries.push(path.join(dir, '..', 'playwright-core'), path.join(dir, '..', 'playwright'));
+  }
+  for (const t of tries) { try { const m = req(t); if (m.chromium) return m.chromium; } catch { /* next */ } }
+  throw new Error('playwright-core not found: set PLAYWRIGHT_CORE=<path to playwright-core>.');
+}
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+// slow.detail: how long data.detail.json waits, for the case where the details arrive while someone is choosing.
+const slow = { detail: 0 };
+function serve(dir, dataFile) {
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://x'), rel = decodeURIComponent(url.pathname);
+    const chunk = /^\/data\.[a-z]+\.json$/.test(rel) ? path.join(path.dirname(dataFile), rel) : null;
+    const file = rel === '/data.json' ? dataFile : chunk || path.join(dir, rel.endsWith('/') ? `${rel}index.html` : rel);
+    if (!file.startsWith(dir) && file !== dataFile && file !== chunk) { res.writeHead(404); res.end(); return; }
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+    const send = () => { res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }); res.end(fs.readFileSync(file)); };
+    if (rel === '/data.detail.json' && slow.detail) setTimeout(send, slow.detail); else send();
+  });
+  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
+}
+
+let browser, server, base, tmp;
+before(async () => {
+  let data = process.env.BE_DATA_FILE ? path.resolve(process.env.BE_DATA_FILE) : path.join(SITE_DIR, 'data.json');
+  if (!fs.existsSync(data)) {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-navigation-'));
+    execFileSync('python3', [path.join(ROOT, 'scripts/build.py'), '--out', tmp], { cwd: ROOT, stdio: 'pipe' });
+    data = path.join(tmp, 'data.json');
+  }
+  server = await serve(SITE_DIR, data);
+  base = `http://127.0.0.1:${server.address().port}/`;
+  const chromium = loadChromium();
+  try { browser = await chromium.launch({ headless: true }); }
+  catch { browser = await chromium.launch({ headless: true, channel: 'chrome' }); }
+});
+after(async () => { await browser?.close(); server?.close(); if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
+
+const frames = (page) => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+/** Runs `body` with a page of its own and checks that no script failed in it. */
+async function on(screen, hash, body, { detail = true, map = true } = {}) {
+  const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
+  context.setDefaultTimeout(8000);
+  await context.addInitScript(() => {
+    window.__copied = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (s) => { window.__copied.push(s); } } });
+  });
+  try {
+    const page = await context.newPage(), errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.route((url) => !url.href.startsWith(base) || (!map && url.pathname.startsWith('/vendor/maplibre-gl/')), (r) => r.abort());
+    await page.goto(`${base}index.html#${hash}`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction((d) => window.BE?.D && window.__be && window.BE.LIBROS?.some((l) => l.slug === 'marcos') && (!d || window.BE.chunks.ready()), detail, { timeout: 30000 });
+    await frames(page);
+    await body(page);
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+}
+const view = (page) => page.evaluate(() => {
+  const { BE } = window, r = document.getElementById('vista-lectura'), p = new URLSearchParams(BE.textoHash());
+  return { sel: BE.E.sel ? BE.selTexto(BE.E.sel) : null, t: BE.E.t, reading: r.hidden ? null : r.querySelector('.lectura-titulo')?.textContent, leer: p.get('leer'),
+    v: BE.E.vista[1] - BE.E.vista[0], noDate: BE.E.sinFecha, day: (() => { const h = BE.diaHebreo(BE.E.t); return `${h.dia} ${h.mes.id} ${BE.fmtAnio(Math.floor(BE.E.t))}`; })() };
+});
+const type = async (page, text) => { await page.locator('#q').fill(text); await page.locator('#resultados').waitFor(); };
+const titles = (page) => page.evaluate(() => [...document.querySelectorAll('#resultados .be-result')].map((r) => r.querySelector('.be-result__title').textContent.trim()));
+/** Types and presses Enter: what the first result does. */
+const go = async (page, text) => { await type(page, text); await page.keyboard.press('Enter'); await frames(page); return view(page); };
+
+describe('navigation', { concurrency: 4 }, () => {
+  test('on touch, a tap on a result chooses it and nothing under the list gets the click', () => on(PHONE, START, async (page) => {
+    await page.evaluate(() => { window.__clicks = []; document.addEventListener('click', (e) => window.__clicks.push(!!e.target.closest?.('#resultados')), true); });
+    await type(page, 'Babilonia');
+    const row = page.locator('#resultados [data-i]').nth(2), box = await row.boundingBox();
+    const wanted = await row.locator('.be-result__title').textContent();
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForFunction(() => window.__clicks.length);
+    await frames(page);
+    assert.deepEqual(await page.evaluate(() => window.__clicks), [true], 'the click of the tap fell on what the list covered');
+    assert.equal(await page.evaluate(() => document.getElementById('q').value), wanted.trim());
+    assert.equal(await page.locator('#resultados').isHidden(), true, 'the list stayed open');
+  }));
+
+  test('a tour told day by day opens at day scale, and each stop shows the day of its event', () => on(DESKTOP, 'sel=recorrido:la-ultima-semana&paso=1', async (page) => {
+    let v = await view(page);
+    assert.match(v.day, /^8 nisan 33/);
+    assert.ok(v.v < 0.35, `the line spans ${v.v} years: the bar cannot say the day`);
+    await page.evaluate(() => window.BE.recorridos.irA(11));
+    await frames(page);
+    v = await view(page);
+    assert.match(v.day, /^14 nisan 33/, 'the death of Jesus is not on 14 Nisan');
+    // Another tour, which is not told by days, gets the scale back.
+    const wide = await page.evaluate(() => { window.BE.seleccionar({ tipo: 'recorrido', id: 'pedro' }); return new Promise((ok) => setTimeout(() => ok(window.BE.E.vista[1] - window.BE.E.vista[0]), 200)); });
+    assert.ok(wide > 1, `the next tour kept the day scale (${wide})`);
+  }));
+  test('leaving a tour told day by day gives back the scale the reader had, unless they widened it', () => on(DESKTOP, 't=50.3000&v=40', async (page) => {
+    for (const [widened, want] of [[null, 40], [8, 8]]) {
+      await page.evaluate(() => window.BE.seleccionar({ tipo: 'recorrido', id: 'la-ultima-semana' }));
+      await page.waitForFunction(() => window.BE.span() < 0.35);
+      if (widened) await page.locator(`[data-zoom="${widened}"]`).first().evaluate((b) => b.click());
+      await page.evaluate(() => window.BE.recorridos.salir());
+      await page.waitForFunction(() => window.BE.E.sel?.tipo !== 'recorrido');
+      await frames(page);
+      const v = await page.evaluate(() => ({ span: window.BE.span(), inView: window.BE.E.t >= window.BE.E.vista[0] && window.BE.E.t <= window.BE.E.vista[1] }));
+      assert.ok(Math.abs(v.span - want) < 0.01, `the line spans ${v.span} years, not ${want}`);
+      assert.ok(v.inView, 'the date left the view');
+    }
+  }));
+  test('a shared link of a tour keeps the scale it was shared with', () => on(DESKTOP, 't=33.2322&v=10&sel=recorrido:la-ultima-semana&paso=1', async (page) => {
+    assert.ok(Math.abs((await view(page)).v - 10) < 0.01);
+  }));
+
+  test('the connection boxes take a name as the search ranks it', () => on(DESKTOP, `${START}&conexion=~`, async (page) => {
+    for (const [name, sel] of [['Jesús', 'persona:jesus'], ['Pedro', 'persona:pedro'], ['Pablo', 'persona:pablo'], ['Corin', 'lugar:corinto']]) {
+      await page.evaluate(() => window.BE.conexion.abrir(null, null));
+      await page.locator('#conexion-a').fill(name);
+      await page.keyboard.press('Enter');
+      await frames(page);
+      assert.equal(await page.evaluate(() => window.BE.textoHash().match(/conexion=([^&]*)/)[1]), `${sel}~`, `«${name}» was refused or read as another`);
+    }
+    // Who is already in the first box keeps the focus: it moved to the second one 30 ms after opening.
+    await page.evaluate(() => { window.BE.conexion.abrir(null, null); document.getElementById('conexion-a').focus(); });
+    await page.waitForTimeout(120);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'conexion-a', 'the focus left the box in use');
+  }));
+  test('the whole chain between two people is in sight at 1440 px', () => on(DESKTOP, `${START}&conexion=persona:rut~persona:jesus`, async (page) => {
+    await page.locator('.cadena-nodo').first().waitFor();
+    const r = await page.evaluate(() => { const c = document.querySelector('.cadena').getBoundingClientRect(); return [...document.querySelectorAll('.cadena-nodo')].map((n) => { const b = n.getBoundingClientRect(); return b.left >= c.left - 1 && b.right <= c.right + 1; }); });
+    assert.ok(r.length >= 3 && r.every(Boolean), `a name is cut off: ${r}`);
+  }));
+
+  test('the Estudio menu lists the tours, and it fits a small phone', () => on({ ...PHONE, viewport: { width: 360, height: 640 } }, START, async (page) => {
+    await page.locator('#estudio-boton').click();
+    const items = page.locator('#estudio-menu [data-menu^="recorrido:"]');
+    assert.equal(await items.count(), await page.evaluate(() => window.BE.D.recorridos.length));
+    const box = await page.locator('#estudio-menu').boundingBox();
+    assert.ok(box.y >= 0 && box.y + box.height <= 640, `the menu leaves the screen: ${JSON.stringify(box)}`);
+    await page.locator('#estudio-menu [data-menu="recorrido:pedro"]').click();
+    await frames(page);
+    assert.equal((await view(page)).sel, 'recorrido:pedro');
+  }));
+  test('on touch, the presentation has a button to leave it and no hint about keys', () => on(PHONE, START, async (page) => {
+    const exit = page.locator('.presentar-salir');
+    assert.equal(await exit.isVisible(), false);
+    await page.locator('#estudio-boton').click();
+    await page.locator('#estudio-menu [data-menu="presentar"]').click();
+    await exit.waitFor();
+    assert.doesNotMatch(await page.locator('#aviso').textContent(), /Esc/);
+    assert.equal(await exit.textContent(), 'Salir');
+    await exit.click();
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('be-presentando')), false);
+    assert.equal(await exit.isVisible(), false);
+  }));
+  test('a journey and its stops say «ubicación incierta» of an unsure point and «sitio desconocido» only without one', () => on(DESKTOP, START, async (page) => {
+    const r = await page.evaluate(() => {
+      const { BE } = window, box = document.createElement('div'), seen = { unsure: 0, unknown: 0, sure: 0, region: 0 }, wrong = [];
+      const words = (text) => [/ubicación incierta/.test(text) && 'unsure', /sitio desconocido/.test(text) && 'unknown'].filter(Boolean).join('+') || 'sure';
+      for (const v of BE.D.viajes) {
+        box.innerHTML = BE.tipos.get('viaje').ficha(v.id);
+        const rows = [...box.querySelectorAll('.paradas > li')], stops = [...(v.paradas || [])].sort((a, b) => a.orden - b.orden);
+        stops.forEach((p, i) => {
+          const l = BE.L[p.lugar];
+          if (!l) return;
+          const region = l.lat == null && l.precision === 'zona';
+          const want = l.lat != null ? (l.precision === 'incierto' ? 'unsure' : 'sure') : region ? null : 'unknown';
+          const row = rows[i], got = words(row.textContent);
+          seen[want || 'region']++;
+          if (want && got !== want) wrong.push(`${v.id} row ${p.orden} ${l.id}: ${got}, not ${want}`);
+          const sel = row.querySelector('[data-sel]').dataset.sel;
+          if (!sel.startsWith('parada:')) return;
+          const card = document.createElement('div');
+          card.innerHTML = BE.tipos.get('parada').ficha(sel.slice(7));
+          if (words(card.querySelector('.be-card__eyebrow').textContent) !== got) wrong.push(`${sel}: the card and the row differ`);
+        });
+      }
+      return { seen, wrong, region: BE.dudaSitio?.(BE.L.juda) };
+    });
+    assert.deepEqual(r.wrong, []);
+    assert.ok(r.seen.unsure && r.seen.unknown && r.seen.sure && r.seen.region, JSON.stringify(r.seen));
+    assert.equal(r.region, '', 'Judá is a known region, not an unknown place');
+  }));
+  test('the card of a stop the source does not place says what its line does on the map', () => on(DESKTOP, START, async (page) => {
+    const cards = await page.evaluate(() => window.BE.D.viajes.flatMap((v) => window.BE.paradasDe(v)).filter((s) => s.lugar.area).map((s) => {
+      const box = document.createElement('div'); box.innerHTML = window.BE.tipos.get('parada').ficha(s.key);
+      return { key: s.key, side: !!s.lugar.area.rumbo, zone: !!s.lugar.area.zonas?.length, origin: s.i < s.vecina.i, text: box.textContent };
+    }));
+    assert.ok(cards.length >= 4, `${cards.length} cards`);
+    for (const c of cards) {
+      const want = c.side ? 'se desvanece hacia ese lado' : c.zone ? 'se desvanece hacia la zona de abajo' : c.origin ? 'empieza en la primera parada conocida' : 'termina en la última parada conocida';
+      assert.ok(c.text.includes(want), `${c.key}: «${want}» is missing`);
+      assert.doesNotMatch(c.text, /área sin lugar|nunca como un punto/, c.key);
+    }
+  }));
+  test('a mark that gathers more than three stops or passages counts them', () => on(DESKTOP, START, async (page) => {
+    const marks = await page.evaluate(async () => {
+      const { BE } = window, made = [];
+      // MapLibre is blocked here (map: false): the least that a mark needs of it. With the real map ready, painting it
+      // called what this stand-in has not got (fromLngLat), and no mark was drawn.
+      window.maplibregl = { Marker: class { constructor({ element }) { this.el = element; } setLngLat() { return this; } addTo() { made.push(this.el); return this; } remove() {} getElement() { return this.el; } } };
+      Object.defineProperty(BE.mapa, 'gl', { value: { resize() {} }, configurable: true });
+      const frame = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      const take = async (f) => { made.length = 0; f(); await frame(); return made.filter((e) => e.classList.contains('marca-num')).map((e) => ({ text: e.textContent, n: e.getAttribute('aria-label').split(':')[0].match(/\d+/g).length })); };
+      return { tour: await take(() => { BE.seleccionar({ tipo: 'recorrido', id: 'la-ultima-semana' }); }), reading: await take(() => BE.lectura.abrir('hch-16')) };
+    });
+    for (const [kind, word] of [['tour', 'paradas'], ['reading', 'pasajes']]) {
+      assert.ok(marks[kind].some((m) => m.n > 3), `no mark of ${kind} gathers more than three`);
+      for (const m of marks[kind]) assert.match(m.text, m.n > 3 ? new RegExp(`^${m.n} ${word}$`) : /^\d+(·\d+)*$/);
+    }
+  }, { map: false }));
+  test('a tour opened from the Estudio menu has the focus, and the arrows go from stop to stop', async () => {
+    for (const screen of [DESKTOP, PHONE]) {
+      await on(screen, START, async (page) => {
+        await page.locator('#estudio-boton').click();
+        await page.locator('#estudio-menu [data-menu="recorrido:pedro"]').click();
+        await page.waitForFunction(() => document.activeElement?.matches('#vista-recorrido [data-foco], #panel-cuerpo [data-foco]'), null, { timeout: 3000 });
+        assert.equal(await page.evaluate(() => document.activeElement.checkVisibility()), true);
+        const stop = () => page.evaluate(() => { const { BE } = window; return [BE.recorridos.pasoDe('pedro') + 1, BE.E.t === BE.D.recorridos.find((r) => r.id === 'pedro').paradas[BE.recorridos.pasoDe('pedro')].t]; });
+        assert.deepEqual(await stop(), [1, true]);
+        await page.keyboard.press('ArrowRight'); await frames(page);
+        assert.deepEqual(await stop(), [2, true], 'the arrow did not go to the next stop');
+        await page.keyboard.press('ArrowRight'); await frames(page);
+        assert.deepEqual(await stop(), [3, true]);
+        // On the last stop there is no next one: the title of the card, or the summary over the map, has the focus.
+        const last = await page.evaluate(() => { const { BE } = window, n = BE.D.recorridos.find((r) => r.id === 'pedro').paradas.length; BE.seleccionar(null, { mover: false }); localStorage.setItem('biblical-atlas:recorrido:pedro', String(n - 1)); return n; });
+        await frames(page);
+        await page.locator('#estudio-boton').click();
+        await page.locator('#estudio-menu [data-menu="recorrido:pedro"]').click();
+        await page.waitForFunction(() => document.activeElement?.matches('#vista-recorrido [data-foco], #panel-cuerpo [data-foco]'), null, { timeout: 3000 });
+        await page.keyboard.press('ArrowLeft'); await frames(page);
+        assert.deepEqual(await stop(), [last - 1, true]);
+        await page.keyboard.press('ArrowLeft'); await frames(page);
+        assert.deepEqual(await stop(), [last - 2, true], 'the title lost the focus');
+      });
+    }
+  });
+  test('Back and Forward between two tours keep the stop each one was left at', () => on(DESKTOP, 'sel=recorrido:pedro&paso=3', async (page) => {
+    const saved = () => page.evaluate(() => ['pedro', 'la-ultima-semana'].map((id) => +localStorage.getItem(`biblical-atlas:recorrido:${id}`) + 1));
+    const open = () => page.evaluate(() => [window.BE.selTexto(window.BE.E.sel), new URLSearchParams(window.BE.textoHash()).get('paso')]);
+    await page.locator('body').press('Shift');
+    await go(page, 'La última semana de Jesús');
+    await page.evaluate(() => window.BE.recorridos.irA(6)); await frames(page);
+    assert.deepEqual(await saved(), [3, 7]);
+    const back = async (dir) => { await page.evaluate(() => window.BE.escribirHash()); await page[dir](); await frames(page); await frames(page); };
+    await back('goBack');   // the first stop of the last week
+    assert.deepEqual(await open(), ['recorrido:la-ultima-semana', '1']);
+    await back('goBack');
+    assert.deepEqual(await open(), ['recorrido:pedro', '3']);
+    assert.deepEqual(await saved(), [3, 1], 'leaving a tour with Back changed the stop it keeps');
+    await back('goForward'); await back('goForward');
+    assert.deepEqual(await open(), ['recorrido:la-ultima-semana', '7']);
+    assert.deepEqual(await saved(), [3, 7], 'leaving a tour with Forward changed the stop it keeps');
+  }));
+  test('a date searched with a tour open survives a reload, and a link of a tour without a date goes to its stop', () => on(DESKTOP, 'sel=recorrido:la-ultima-semana&paso=12', async (page) => {
+    const at = () => page.evaluate(() => [Math.floor(window.BE.E.t), new URLSearchParams(window.BE.textoHash()).get('paso'), window.BE.selTexto(window.BE.E.sel)]);
+    assert.deepEqual(await at(), [33, '12', 'recorrido:la-ultima-semana']);
+    await go(page, '607 a.e.c.');
+    assert.deepEqual(await at(), [-606, '12', 'recorrido:la-ultima-semana']);
+    await page.evaluate(() => window.BE.escribirHash());
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.BE?.D && window.__be && window.BE.chunks.ready());
+    await frames(page); await frames(page);
+    assert.deepEqual(await at(), [-606, '12', 'recorrido:la-ultima-semana'], 'the reload put back the date of the stop');
+  }));
+  test('searching «recorridos» finds every tour', () => on(DESKTOP, START, async (page) => {
+    const all = await page.evaluate(() => window.BE.D.recorridos.map((r) => r.titulo));
+    for (const q of ['recorridos', 'Recorridos guiados']) { await type(page, q); assert.deepEqual((await titles(page)).slice(0, all.length).sort(), [...all].sort(), q); }
+  }));
+
+  test('the reading closes when the chosen result is not a book or a chapter', () => on(PHONE, `${START}&leer=hch-1`, async (page) => {
+    let v = await go(page, 'Pedro');
+    assert.equal(v.sel, 'persona:pedro');
+    assert.deepEqual([v.reading, v.leer], [null, null]);
+    await page.evaluate(() => window.BE.lectura.abrir('hch-1'));
+    v = await go(page, '607 a.e.c.');
+    assert.equal(Math.floor(v.t), -606);
+    assert.deepEqual([v.reading, v.leer], [null, null], 'a year left the reading open');
+  }));
+  test('with a chapter open in the reading, its card is not repeated beside it, and comes back on closing', () => on(DESKTOP, 'leer=hch-16', async (page) => {
+    const card = () => page.evaluate(() => { const p = document.getElementById('panel-cuerpo'); return { title: [...p.querySelectorAll('.be-card__title')].some((x) => x.textContent === 'Hechos 16'), cite: !!p.querySelector('[data-citar]') }; });
+    assert.deepEqual(await card(), { title: false, cite: true });
+    await page.locator('[data-lectura-cerrar]').click();
+    await frames(page);
+    assert.deepEqual(await card(), { title: true, cite: true });
+  }));
+
+  test('a chapter that tells no event says so, and E.sinFecha says its date is not its own', () => on(DESKTOP, 'sel=pasaje:pr-5', async (page) => {
+    const text = () => page.evaluate(() => document.getElementById('panel-cuerpo').innerText);
+    assert.match(await text(), /Este capítulo no cuenta ningún suceso con lugar o fecha\./);
+    assert.doesNotMatch(await text(), /Todavía no hay datos|queda resaltado/);
+    assert.equal((await view(page)).noDate, true);
+    await page.evaluate(() => window.BE.setT(-900));
+    assert.equal((await view(page)).noDate, false, 'a date chosen by the reader is theirs');
+    await page.evaluate(() => window.BE.seleccionar({ tipo: 'pasaje', id: 'sl-23' }));
+    assert.equal((await view(page)).noDate, true);
+    await page.evaluate(() => window.BE.seleccionar({ tipo: 'pasaje', id: 'hch-16' }));
+    assert.equal((await view(page)).noDate, false);
+    await page.evaluate(() => window.BE.lectura.abrir('pr-5'));
+    assert.match(await page.locator('#vista-lectura').innerText(), /Este capítulo no cuenta ningún suceso con lugar o fecha\./);
+    await page.evaluate(() => window.BE.limpiarSeleccion());
+    assert.equal((await view(page)).noDate, false);
+  }));
+
+  test('the videos that cite a chapter are on its card and in the reading, from the file the repository ships', () => on(DESKTOP, 'sel=pasaje:ec-1', async (page) => {
+    // The repository's own file, read here by its real shape: if the shape changes, this fails before the reader misses them.
+    const books = JSON.parse(fs.readFileSync(path.join(ROOT, 'site/videos-pasajes.json'), 'utf8'));
+    const want = Object.entries(books).flatMap(([slug, b]) => Object.entries(b.capitulos).map(([c, vs]) => [`${slug} ${c}`, vs.length]));
+    assert.ok(want.length > 500, `only ${want.length} chapters with videos`);
+    const section = (root) => page.evaluate((root) => {
+      const s = [...document.querySelectorAll(`${root} section`)].find((x) => x.querySelector('.videos')), more = s?.querySelector('details');
+      return s && { count: s.querySelector('.cuenta').textContent, seen: [...s.querySelectorAll('.videos a')].filter((x) => x.checkVisibility()).map((x) => x.href), more: more?.querySelector('summary').textContent ?? null };
+    }, root);
+    await page.locator('#panel-cuerpo .videos').first().waitFor();
+    const got = await page.evaluate(() => window.BE.LIBROS.flatMap((l) => Array.from({ length: l.capitulos }, (_, i) => [`${l.slug} ${i + 1}`, window.BE.videosDe(l, i + 1).length])).filter((x) => x[1]));
+    assert.deepEqual(got.sort(), want.filter((x) => x[1]).sort());
+    const vs = books.eclesiastes.capitulos[1];
+    assert.ok(vs.length > 6, 'Ecclesiastes 1 no longer has a long list: choose another chapter');
+    const card = await section('#panel-cuerpo');
+    assert.deepEqual(card, { count: String(vs.length), seen: vs.slice(0, 6).map((v) => v.url), more: `Ver ${vs.length - 6} más` });
+    await page.locator('#panel-cuerpo .videos-mas summary').click();
+    assert.deepEqual((await section('#panel-cuerpo')).seen, vs.map((v) => v.url));
+    await page.evaluate(() => window.BE.lectura.abrir('ec-1'));
+    await page.locator('#vista-lectura .videos').first().waitFor();
+    assert.deepEqual(await section('#vista-lectura'), card);
+    assert.equal(await section('#panel-cuerpo'), undefined, 'the same list twice on the screen');
+  }));
+  test('what has dates keeps them when the cursor is already inside them: only what has none is E.sinFecha', () => on(DESKTOP, START, async (page) => {
+    for (const hash of ['t=33.3897&v=40&sel=lugar:jerusalen', 't=-1075.9900&v=40&sel=periodo:david', 't=51.5000&v=40&sel=lugar:corinto']) {
+      await page.evaluate((h) => { location.hash = h; }, hash);
+      await page.waitForFunction((h) => window.BE.selTexto(window.BE.E.sel) === new URLSearchParams(h).get('sel'), hash);
+      await frames(page);
+      assert.equal((await view(page)).noDate, false, hash);
+    }
+    // Every period with a beginning, chosen from inside it, and one place in ten: only a place without one dated fact has none.
+    const r = await page.evaluate(() => {
+      const { BE } = window, out = { inside: 0, wrong: [], none: 0 };
+      const pick = (tipo, id, t) => { BE.setT(t); BE.seleccionar({ tipo, id }, { mover: false, encuadrar: false }); return BE.E.sinFecha; };
+      for (const p of BE.D.periodos) { const a = BE.inicioPeriodo(p); if (a != null) { out.inside++; if (pick('periodo', p.id, a + 0.02)) out.wrong.push(p.id); } }
+      for (const e of BE.D.eventos.filter((_, i) => i % 10 === 0)) { const w = BE.ventanaEvento(e), l = (e.lugares || []).find((x) => BE.L[x]); if (w && l && pick('lugar', l, BE.momentoEvento(e))) out.wrong.push(`${l} at ${e.id}`); }
+      Object.keys(BE.L).filter((_, i) => i % 10 === 0).forEach((id) => { if (pick('lugar', id, 30)) out.none++; });
+      return out;
+    });
+    assert.ok(r.inside > 50, `${r.inside} periods`);
+    assert.deepEqual(r.wrong, []);
+    assert.ok(r.none > 30, `${r.none} places without a date: a place without one must still say so`);
+  }));
+  test('Hebrew dates and years land where they say, and what does not exist is not offered', () => on(DESKTOP, START, async (page) => {
+    await type(page, '30 iyar 33');
+    const first = (await titles(page))[0];
+    assert.match(first, /^Ir a iyar de 33 e\.c\.$/i, `a 30th of a month of 29 days is offered: ${first}`);
+    assert.match((await go(page, '30 iyar 33')).day, / iyar 33 e\.c\.$/);
+    assert.equal((await go(page, '29 iyar 33')).day, '29 iyar 33 e.c.');
+    assert.equal((await go(page, '25 tebet 1 a.e.c.')).day, '25 tebet 1 a.e.c.');
+    assert.equal((await go(page, '14 nisan 33')).day, '14 nisan 33 e.c.');
+    for (const q of ['4027', '4027 a.e.c.', 'Babilonia en 4027']) {
+      await type(page, q);
+      assert.deepEqual((await titles(page)).filter((x) => /4027|4028/.test(x)), [], q);
+    }
+    assert.match(await page.locator('#resultados').innerText(), /La línea de tiempo va de 4026 a\.e\.c\. a 100 e\.c\./);
+    assert.equal(Math.floor((await go(page, '4026')).t), -4025);
+  }));
+
+  test('without a colon, numbers are chapters; several in a row are one reading', () => on(DESKTOP, START, async (page) => {
+    for (const [q, title, leer] of [['Eze 7, 8', 'Ezequiel 7-8', 'eze-7-8'], ['Eze 7-8', 'Ezequiel 7-8', 'eze-7-8'], ['Eze 7 y 8', 'Ezequiel 7-8', 'eze-7-8'], ['Mat 26-28', 'Mateo 26-28', 'mt-26-28'], ['Hch 16', 'Hechos 16', 'hch-16']]) {
+      const v = await go(page, q);
+      assert.deepEqual([v.reading, v.leer], [title, leer], q);
+    }
+    await type(page, 'Eze 7, 9');
+    assert.deepEqual((await titles(page)).slice(0, 2), ['Ezequiel 7', 'Ezequiel 9']);
+    await type(page, 'Hch 16:12');
+    assert.equal((await titles(page))[0], 'Hechos 16:12');
+    await type(page, 'Eze 47-49');
+    assert.deepEqual(await titles(page), [], 'Ezequiel has 48 chapters');
+  }));
+  test('a Bible link of jw.org or wol.jw.org opens its passage', () => on(DESKTOP, START, async (page) => {
+    for (const [link, title, leer] of [
+      ['https://wol.jw.org/es/wol/b/r4/lp-s/nwtsty/26/8', 'Ezequiel 8', 'eze-8'],
+      ['https://wol.jw.org/es/wol/b/r4/lp-s/nwtsty/26/8#study=discover&v=26:8:3', 'Ezequiel 8:3', 'eze-8'],
+      ['https://www.jw.org/finder?wtlocale=S&pub=nwtsty&bible=26008001&srcid=share', 'Ezequiel 8:1', 'eze-8'],
+      ['https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/ezequiel/8/#v26008001', 'Ezequiel 8:1', 'eze-8'],
+      ['https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/ezequiel/8/#v26008001-v26008004', 'Ezequiel 8:1-4', 'eze-8'],
+      ['https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/12/', 'Génesis 12', 'ge-12'],
+      ['https://www.jw.org/en/library/bible/study-bible/books/acts/16/#v44016012', 'Hechos 16:12', 'hch-16'],
+      ['https://wol.jw.org/en/wol/b/r1/lp-e/nwtsty/44/16', 'Hechos 16', 'hch-16'],
+    ]) {
+      await type(page, link);
+      assert.equal((await titles(page))[0], title, link);
+      await page.keyboard.press('Enter');
+      await frames(page);
+      assert.equal((await view(page)).leer, leer, link);
+    }
+    for (const no of ['https://example.org/finder?bible=26008001', 'https://www.jw.org/finder?bible=99008001',
+      'https://wol.jw.org/es/wol/b/r4/lp-s/nwtsty/57/2', 'https://www.jw.org/finder?bible=57002001', 'https://wol.jw.org/es/wol/b/r4/lp-s/nwtsty/26/49']) { await type(page, no); assert.deepEqual(await titles(page), [], no); }
+  }));
+  test('BE.lectura.abrirTramo opens a range that the address keeps', () => on(DESKTOP, 'leer=eze-7-8', async (page) => {
+    assert.equal((await view(page)).reading, 'Ezequiel 7-8', 'the address does not open the range');
+    const r = await page.evaluate(() => {
+      const { lectura } = window.BE, v = document.getElementById('vista-lectura');
+      const ok = lectura.abrirTramo('Hechos', 27, 28), links = [...v.querySelectorAll('[data-lectura-wol]')].map((a) => a.dataset.lecturaWol);
+      const rows = [...v.querySelectorAll('.pasaje-tit')].map((x) => x.textContent), sels = lectura.pasajes(window.BE.libro('Hechos'), 27).length;
+      v.querySelector('[data-lectura-leido]').click();
+      return { ok, links, more: rows.length > sels, last: !v.querySelector('[data-lectura-terminar]'), read: ['44-27', '44-28'].map((k) => window.BE.leidos().has(k)), no: lectura.abrirTramo('Hechos', 27, 29), title: v.querySelector('.lectura-titulo').textContent };
+    });
+    assert.deepEqual(r, { ok: true, links: ['27', '28'], more: true, last: true, read: [true, true], no: false, title: 'Hechos 27-28' });
+  }));
+
+  test('a shared date away from the chosen event is kept; an old link without v goes to the event', async () => {
+    const at = 'sel=evento:muerte-de-jesus&t=50.3000';
+    await on(DESKTOP, `${at}&v=12`, async (page) => assert.equal((await view(page)).t, 50.3));
+    await on(DESKTOP, at, async (page) => assert.match((await view(page)).day, /^14 nisan 33/));
+  });
+  test('the two switches of the connection are in the address, both ways', () => on(DESKTOP, `${START}&conexion=persona:loida~persona:pablo&deducciones=0&compartidos=1`, async (page) => {
+    const state = () => page.evaluate(() => [...document.querySelectorAll('[data-conexion-opcion]')].map((x) => x.checked));
+    assert.deepEqual(await state(), [false, true]);
+    await page.locator('[data-conexion-opcion="deducciones"]').click();
+    await page.locator('[data-conexion-opcion="lugares"]').click();
+    assert.doesNotMatch(await page.evaluate(() => window.BE.textoHash()), /deducciones|compartidos/, 'the usual state is not written');
+    await page.locator('[data-conexion-opcion="lugares"]').click();
+    assert.match(await page.evaluate(() => window.BE.textoHash()), /compartidos=1/);
+  }));
+  test('without access to the clipboard, copying a connection says what to do and nothing breaks', () => on(DESKTOP, `${START}&conexion=persona:rut~persona:jesus`, async (page) => {
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }));
+    await page.locator('[data-conexion-copiar]').click();
+    await page.waitForFunction(() => { const a = document.getElementById('aviso'); return !a.hidden && /Copia la dirección de la barra/.test(a.textContent); }, null, { timeout: 3000 });
+  }));
+  test('a copied link is the view of this very moment', () => on(DESKTOP, START, async (page) => {
+    const url = await page.evaluate(async () => { window.BE.setT(-606.5); document.getElementById('compartir').click(); await null; return window.__copied[0] || ''; });
+    assert.match(url, /t=-606\.5000/);
+  }));
+
+  test('Enter on a search of the landing page puts the focus on the answer', async () => {
+    for (const [q, focus] of [['Pedro', 'panel-cuerpo'], ['607 a.e.c.', 'panel-cuerpo'], ['Hechos 16', 'lectura-titulo']]) {
+      await on(DESKTOP, 'portada=1', async (page) => {
+        await page.locator('#portada-q').fill(q);
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => !window.BE.portada.abierta);
+        await frames(page);
+        assert.equal(await page.evaluate(() => document.activeElement.id || document.activeElement.className), focus, q);
+      });
+    }
+  });
+  test('the active result stays when the search is repeated with the details', async () => {
+    slow.detail = 1500;
+    try {
+      await on(DESKTOP, START, async (page) => {
+        await type(page, 'Juan');
+        for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+        const active = () => page.evaluate(() => document.querySelector('#resultados [aria-selected="true"] .be-result__title').textContent.trim());
+        const before = await active();
+        assert.equal(await page.evaluate(() => window.BE.chunks.loaded.length), 0, 'the details were already here, so this is no test');
+        await page.waitForFunction(() => window.BE.chunks.loaded.length, null, { timeout: 8000 });
+        await frames(page);
+        assert.equal(await active(), before);
+        assert.equal(await page.evaluate(() => document.querySelector('#resultados [aria-selected="true"]').dataset.i), '3');
+      }, { detail: false });
+    } finally { slow.detail = 0; }
+  });
+  test('a filter changed in the address repaints the card', () => on(DESKTOP, `${START}&sel=persona:pablo`, async (page) => {
+    const r = await page.evaluate(async () => {
+      const { BE } = window, level = () => BE.parametros.find((x) => x.nombre === 'nivel').escribir();
+      const mark = document.createElement('i'); mark.id = 'old-card'; document.getElementById('panel-cuerpo').append(mark);
+      const was = level();
+      location.hash = `#${BE.textoHash()}&nivel=1`;
+      await new Promise((ok) => setTimeout(ok, 300));
+      return { changed: level() !== was, old: !!document.getElementById('old-card') };
+    });
+    assert.deepEqual(r, { changed: true, old: false });
+  }));
+  test('a click on the date of an event moves the date once', () => on(DESKTOP, `${START}&v=40&sel=evento:muerte-de-jesus`, async (page) => {
+    const n = await page.evaluate(() => { let k = 0; const f = window.BE.setT; window.BE.setT = (t) => { k++; f(t); }; document.querySelector('.fecha-tnm[data-ir-t]').click(); return k; });
+    assert.equal(n, 1);
+  }));
+});

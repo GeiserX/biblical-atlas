@@ -233,6 +233,25 @@ test('a card waits for the detail, says so, and paints when it arrives; the sear
   assert.deepEqual([...page.pageErrors, ...page.consoleErrors], []);
 });
 
+test('a person chosen before the detail arrives gets the places that only the detail ties to them', async () => {
+  let release;
+  const held = new Promise((ok) => { release = ok; });
+  const page = await openPage({ hash: 't=-900', detail: held });
+  await settle(page);
+  // Ethbaal: that he was king of Sidon (offices) is in the detail.
+  await page.evaluate(() => { window.location.hash = 'sel=persona:etbaal&t=-900'; });
+  await page.waitForFunction(() => window.BE.E.sel?.id === 'etbaal');
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [35.4, 33.5], zoom: 8 }));
+  await frames(page, 6);
+  const lit = () => page.evaluate(() => ({ places: [...window.BE.E.resaltado.lugares], drawn: !!document.querySelector('.marca-lugar.resaltado[data-sel="lugar:sidon"]')?.checkVisibility() }));
+  assert.deepEqual(await lit(), { places: [], drawn: false }, 'the core already ties him to Sidon: this test proves nothing');
+  release();
+  await page.waitForFunction(() => window.BE.chunks.loaded.length);
+  await page.waitForFunction(() => document.querySelector('.marca-lugar.resaltado[data-sel="lugar:sidon"]'), null, { timeout: 5000 }).catch(() => {});
+  assert.deepEqual(await lit(), { places: ['sidon'], drawn: true });
+  assert.deepEqual([...page.pageErrors, ...page.consoleErrors], []);
+});
+
 test('with nothing chosen, «Ahora mismo» paints with the core and again when the detail arrives', async () => {
   // #t=50.3000 is where «Explorar» on the landing leads: the stop at Samotracia, whose card reads the summary of the
   // place, of each companion and the reason of the stop, all in the detail. Painted with the core alone, it has to be
@@ -387,10 +406,10 @@ for (const [name, screen] of [['desktop', DESKTOP], ['phone', PHONE]]) {
     const views = [
       [null, 0.08], [null, 0.35], [null, 0.5031], [null, 0.97],
       ['persona:pablo', null], ['lugar:jerusalen', null], ['persona:abrahan', null], ['viaje:primer-viaje', null],
-      // An unknown place drawn as a probable zone: its legend row and its labels name the source that proposes it.
-      ['viaje:los-astrologos-de-oriente', null],
+      // A journey from an area nobody places, which fades out, and an unknown place with its «?» and its legend rows.
+      ['viaje:los-astrologos-de-oriente', null], ['lugar:sodoma', null],
     ];
-    const seen = { sources: 0, mientras: 0, zona: 0 };   // a comparison of two empty maps would prove nothing
+    const seen = { sources: 0, mientras: 0, unknown: 0 };   // a comparison of two empty maps would prove nothing
     for (const [sel, f] of views) {
       for (const p of [core, whole]) {
         await p.evaluate(([s, t]) => {
@@ -406,11 +425,11 @@ for (const [name, screen] of [['desktop', DESKTOP], ['phone', PHONE]]) {
       for (const id of Object.keys(a.sources)) assert.equal(a.sources[id], b.sources[id], `${sel || f}: map source ${id} differs`);
       seen.sources += Object.keys(a.sources).length;
       if (a.mientras) seen.mientras++;
-      if (a.markers.some((m) => m.includes('zona probable'))) seen.zona++;
+      if (a.markers.some((m) => m.includes('no se sabe con seguridad dónde estaba'))) seen.unknown++;
     }
     assert.ok(seen.sources > 0, 'the map painted no source: MapLibre did not load');
     assert.ok(seen.mientras > 0, '«Mientras tanto» never showed: the comparison did not cover it');
-    assert.ok(seen.zona > 0, 'no probable zone showed: the comparison did not cover the sources the map names');
+    assert.ok(seen.unknown > 0, 'no «?» showed: the comparison did not cover the unknown places');
     assert.deepEqual([...core.pageErrors, ...whole.pageErrors], []);
   });
 }

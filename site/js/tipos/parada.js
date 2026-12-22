@@ -26,6 +26,24 @@ const paradasConLugar = (v) => (v.paradas || []).filter((p) => !p.unknown_area).
 
 /** Rumbo de un área desconocida, en palabras: el que da la fuente (`direction`). */
 const RUMBOS = { north: 'norte', northeast: 'nordeste', east: 'este', southeast: 'sudeste', south: 'sur', southwest: 'suroeste', west: 'oeste', northwest: 'noroeste' };
+/** Qué hace en el mapa la línea de un viaje que viene de un área desconocida o va a ella: se desvanece hacia el rumbo de
+    la fuente o hacia la zona conjeturada y, sin ninguno de los dos, se queda en la parada conocida. */
+function lineaArea(a, llega) {
+  if (a.rumbo) return BE.t('En el mapa, la línea del viaje se desvanece hacia ese lado, sin marcar un sitio.');
+  if (a.zonas?.length) return BE.t('En el mapa, la línea del viaje se desvanece hacia la zona de abajo, que es una conjetura, sin marcar un sitio.');
+  return llega ? BE.t('En el mapa, la línea del viaje empieza en la primera parada conocida.') : BE.t('En el mapa, la línea del viaje termina en la última parada conocida.');
+}
+/** Una región que la fuente sitúa en su zona y nadie discute (Judá, Perea) no tiene punto, pero se sabe dónde está. */
+const REGION = new Set(['region', 'pais', 'provincia', 'reino', 'desierto', 'valle', 'llanura']);
+const ZONA_SABIDA = ['seguro', 'favorecido_nivel_1', 'descartado_nivel_1'];
+/** Qué duda deja el sitio de un lugar, en palabras, o vacío. Con punto propio que no es seguro, su ubicación es incierta;
+    solo es desconocido el que no tiene punto propio, aunque haya sitios propuestos. */
+function dudaSitio(l) {
+  if (l.lat != null && l.lon != null) return l.precision === 'incierto' ? BE.t('ubicación incierta') : '';
+  const cs = l.candidatos || [];
+  if (cs.length && l.precision === 'zona' && REGION.has(l.tipo) && cs.every((c) => ZONA_SABIDA.includes(c.estado) && c.geometria?.tipo === 'zona')) return '';
+  return BE.t('sitio desconocido');
+}
 /** Ficha de una parada que la fuente no sitúa: sus palabras, que no se sabe dónde es y la parada con lugar de al lado. */
 function fichaArea(s) {
   const v = s.viaje, f = s.p.fecha || {}, a = s.lugar.area, k = s.vecina;
@@ -34,7 +52,7 @@ function fichaArea(s) {
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="icono-lugar icono-lugar--area" aria-hidden="true"></span>${llega ? 'Origen del viaje' : 'Destino del viaje'}</div>
       <h2 class="be-card__title">${esc(s.lugar.nombre)}</h2>
-      <p class="be-card__body"><b>La fuente no dice dónde.</b> ${a.rumbo ? `Solo da el rumbo: el ${RUMBOS[a.rumbo] || a.rumbo}. ` : ''}${a.zonas?.length ? 'En su fecha, el mapa lo dibuja en la zona de abajo, que es una conjetura, nunca como un punto.' : `En su fecha, el mapa lo dibuja como un área sin lugar junto a ${esc(k ? k.lugar.nombre : 'la parada vecina')}, nunca como un punto.`}</p>
+      <p class="be-card__body"><b>La fuente no dice dónde.</b> ${a.rumbo ? `Solo da el rumbo: el ${esc(RUMBOS[a.rumbo] || a.rumbo)}. ` : ''}${esc(lineaArea(a, llega))}</p>
       ${s.p.nota ? `<p class="be-card__body">${esc(s.p.nota)}</p>` : ''}
       <div class="fila-chips">${BE.chipsCitas(s.p.referencia)}<span class="be-chrono be-chrono--tnm">${esc(fechaCorta(f))}</span><span class="be-chrono be-chrono--approx">orden seguro, fecha aproximada</span></div>
       ${k ? `<div class="be-list">${BE.botonSel(`parada:${k.key}`, `${llega ? 'Siguiente' : 'Anterior'}: ${k.lugar.nombre}`, esc(k.p.referencia))}</div>` : ''}
@@ -52,13 +70,13 @@ function fichaParada(s, w) {
   const ordinal = paralelo ? `Destino en paralelo desde ${BE.L[paralelo.desde.lugar]?.nombre || paralelo.desde.lugar}` : `Parada ${s.p.orden} de ${paradasConLugar(v)}`;
   const enCamino = w && !w.parada && w.sig;
   const eyebrow = w ? (enCamino ? `${ordinal} · De camino a ${w.sig.lugar.nombre}` : `${ordinal} · Dónde está ${BE.nombreDueno(v)}`) : ordinal;
-  const f = s.p.fecha || {};
+  const f = s.p.fecha || {}, duda = dudaSitio(s.lugar);
   // Solo quienes van en esta parada: un acompañante puede unirse o separarse a mitad del viaje.
   const comp = BE.acompanantes(v, s.p.orden).map((id) => BE.PERS[id]).filter(Boolean);
   const quien = BE.nombreDueno(v, true);
   return `${BE.migas(quien, v.nombre, s.lugar.nombre)}${E.sel ? BE.cerrarHtml() : ''}
     <section class="be-card"><div class="be-card__pad">
-      <div class="be-card__eyebrow"><span class="icono-lugar" aria-hidden="true"></span>${esc(eyebrow)}</div>
+      <div class="be-card__eyebrow"><span class="icono-lugar" aria-hidden="true"></span>${esc(eyebrow)}${duda ? ` <span class="insignia-incierta">${esc(duda)}</span>` : ''}</div>
       <h2 class="be-card__title"><button type="button" class="enlace-titulo" data-sel="lugar:${esc(s.lugar.id)}">${esc(s.lugar.nombre)}</button></h2>
       ${BE.nombresHtml(s.lugar)}
       ${paralelo ? `<p class="be-card__sub paralelos">${esc(paralelo.texto)}</p>` : ''}
@@ -87,5 +105,5 @@ BE.tipo('parada', {
   ficha: (id) => fichaParada(buscaParada(id), null),
 });
 
-Object.assign(BE, { anadirParada, fichaParada, paradasConLugar });
+Object.assign(BE, { anadirParada, fichaParada, paradasConLugar, dudaSitio });
 })();

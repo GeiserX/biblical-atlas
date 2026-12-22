@@ -1,6 +1,6 @@
 /* biblical-atlas · mapa: MapLibre, relieve antiguo y actual en cuatro extensiones (mundo, Mediterráneo, Israel,
-   Jerusalén), cortina, rutas de todos los viajes, arcos de cartas con un color por escritor, lugares inciertos como zonas
-   y candidatos, hallazgos, marcas de lugar con nombre por época, filtradas por fecha y agrupadas, marcador de Pablo,
+   Jerusalén), cortina, rutas de todos los viajes, arcos de cartas con un color por escritor, los sitios propuestos de un lugar
+   desconocido con un «?», hallazgos, marcas de lugar con nombre por época, filtradas por fecha y agrupadas, marcador de Pablo,
    etiquetas sin solapes, capas y filtros guardados en la dirección, nombres del encuadre, mapa de situación, leyenda y
    tarjeta «Mientras tanto».
    Dueño durante el reparto: app-mapa. Interfaz fija para los demás: BE.mapa.resaltar(ids) y BE.mapa.encuadrar(ids). */
@@ -12,8 +12,8 @@ const { E, sucio, programar, esc, $, clamp, tramo, fechaCorta, mercY, latDeY, ES
 // ---------------------------------------------------------------------------
 // Mapas base: cuatro extensiones del kit reproyectadas a Web Mercator (ver site/README.md). De menos a más detalle:
 // el mundo bíblico siempre; el Mediterráneo, la tierra de Israel y Jerusalén aparecen al acercarse, encima del anterior.
-// El mundo cubre todos los lugares y zonas candidatas con margen, y el mapa no deja salir de él (maxBounds). Llega hasta
-// 40° S para que en el móvil, con la hoja abierta, las zonas de Ofir quepan por encima de ella sin ver el borde.
+// El mundo cubre todos los lugares y candidatos con margen, y el mapa no deja salir de él (maxBounds). Llega hasta
+// 40° S para que en el móvil, con la hoja abierta, los candidatos de Ofir quepan por encima de ella sin ver el borde.
 // ---------------------------------------------------------------------------
 const BASES = [
   { id: 'mundo', ext: { oeste: -20, este: 100, sur: -40, norte: 58 }, zoom: null },
@@ -66,7 +66,7 @@ let conFoco = true;                 // false: el reparto de fuera de una ruta ta
 const OCULTAR_EN_ACTUAL = /^(highway|road_|airport|label_other|label_village|label_town|label_city|label_state|poi|housenumber|aeroway|building)/;
 const marcasLugar = new Map();       // id → { marker, el, l, clase, hoy }
 const marcasCarta = new Map();       // clave de arco → { marker, el }
-const marcasCand = new Map();        // 'lugar|i' o 'lugar|' (rótulo de la zona) → { marker, el }
+const marcasCand = new Map();        // 'lugar|i' → { marker, el, pos }: los «?»
 const marcasHallazgo = new Map();    // lugar → { marker, el }
 const marcasViajero = new Map();     // persona → { marker, el }
 const marcasGrupo = [];              // burbujas de agrupación
@@ -78,7 +78,7 @@ let cortina = null;                  // [{ base, canvas, ctx, img, fuente }]
 // Capas y filtros (M-20, M-03, C-03, C-09): se guardan en la dirección
 // ---------------------------------------------------------------------------
 const CAPAS = [
-  ['viajes', 'Viajes'], ['cartas', 'Cartas'], ['inciertos', 'Lugares inciertos'], ['hallazgos', 'Hallazgos'],
+  ['viajes', 'Viajes'], ['cartas', 'Cartas'], ['hallazgos', 'Hallazgos'],
   ['pendientes', 'Datos sin verificar'], ['relieve', 'Relieve'],
 ];
 const NOMBRES = [['ambos', 'Los dos donde ayuda'], ['antiguos', 'Solo antiguos'], ['actuales', 'Solo actuales']];
@@ -92,7 +92,7 @@ BE.parametros.push(
 );
 /** Tras cambiar un filtro: repinta el mapa, la ficha y el menú, y lo guarda en la dirección. */
 function filtrosCambiados(guardar = true) {
-  pintarMapa.claveCartas = null; claveInciertos = ''; pintarLeyenda.clave = null; pintarHallazgos.clave = null;
+  pintarMapa.claveCartas = null; claveDesconocidos = ''; pintarLeyenda.clave = null; pintarHallazgos.clave = null;
   sucio.mapa = sucio.etiquetas = true;
   if (mapaListo) aplicarRelieve();
   pintarMenuCapas();
@@ -102,7 +102,7 @@ function filtrosCambiados(guardar = true) {
 
 // ---------------------------------------------------------------------------
 // Colores calculados (D-09): viajes por persona y orden, cartas por escritor. Tonos con claridad distinta y
-// nunca solos: lo incierto va rayado o discontinuo, lo pendiente con borde de trazos. Las listas viven en
+// nunca solos: lo incierto va discontinuo, lo pendiente con borde de trazos. Las listas viven en
 // site/kit/tokens.css (--viajes, --cartas) y se leen una vez al cargar; la de aquí es la misma, por si falta el CSS.
 // ---------------------------------------------------------------------------
 const cssVar = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -162,26 +162,34 @@ function apagar(hex, f = 0.5) {
 }
 
 // ---------------------------------------------------------------------------
-// Estados de los candidatos de ubicación (M-10, M-11, C-07): color y patrón
+// Lugares cuyo sitio no se conoce: los estados de sus candidatos (M-10, M-11, C-07) y cuáles son
 // ---------------------------------------------------------------------------
 const CAND = {
-  seguro: { color: cssVar('--tier1') || '#2f5d50', rotulo: 'Seguro', corto: 'seguro', trazo: 'solido' },
-  favorecido_nivel_1: { color: '#7a5c8e', rotulo: 'Favorecido por la fuente principal', corto: 'favorecido', trazo: 'raya' },
-  tradicion: { color: '#86601c', rotulo: 'Tradición que cita la fuente principal', corto: 'tradición', trazo: 'raya' },
-  alternativa: { color: '#8a8295', rotulo: 'Otra propuesta que cita la fuente principal', corto: 'otra propuesta', trazo: 'raya' },
-  solo_nivel_2: { color: '#86601c', rotulo: 'Solo lo propone otra fuente', corto: 'solo otra fuente', trazo: 'punto' },
-  descartado_nivel_1: { color: '#7b6f60', rotulo: 'Descartado por la fuente principal', corto: 'descartado', trazo: 'punto' },
+  seguro: { color: cssVar('--tier1') || '#2f5d50', rotulo: 'Seguro', corto: 'seguro' },
+  favorecido_nivel_1: { color: '#7a5c8e', rotulo: 'Favorecido por la fuente principal', corto: 'favorecido' },
+  tradicion: { color: '#86601c', rotulo: 'Tradición que cita la fuente principal', corto: 'tradición' },
+  alternativa: { color: '#8a8295', rotulo: 'Otra propuesta que cita la fuente principal', corto: 'otra propuesta' },
+  solo_nivel_2: { color: '#86601c', rotulo: 'Solo lo propone otra fuente', corto: 'solo otra fuente' },
+  descartado_nivel_1: { color: '#7b6f60', rotulo: 'Descartado por la fuente principal', corto: 'descartado' },
 };
 const candidatosDe = (l) => (Array.isArray(l?.candidatos) ? l.candidatos : null);
 /** Candidatos que se ven con los filtros actuales, con su índice original. */
 const candidatosVisibles = (l) => (candidatosDe(l) || []).map((c, i) => ({ c, i })).filter(({ c }) => !(F.nivel1 && c.estado === 'solo_nivel_2'));
+/** Una región conocida sin punto (Judá, Neftalí, Perea): la fuente la sitúa en una sola zona y nadie propone otra. No es
+    un lugar desconocido: lleva su nombre, como Galilea, y nunca un «?». */
+const regionConocida = (l) => !!candidatosDe(l)?.length && REGION.has(l.tipo) && l.precision === 'zona'
+  && l.candidatos.every((c) => ['seguro', 'favorecido_nivel_1', 'descartado_nivel_1'].includes(c.estado) && c.geometria?.tipo === 'zona');
+/** ¿Se desconoce el sitio de este lugar? Los que no tienen un punto propio: solo candidatos, o ni eso. No se dibujan, salvo
+    con un «?» cuando están abiertos (sitiosAbiertos). El que tiene un punto que la fuente propone sin asegurarlo
+    (precision incierto: Ecrón, Ziclag) sí se dibuja, con un punto hueco a trazos (claseLugar). */
+const sinSitio = (l) => !!candidatosDe(l) && !regionConocida(l);
 let candFoco = null;                 // { lugar, i }
 
 // ---------------------------------------------------------------------------
 // Creación del mapa
 // ---------------------------------------------------------------------------
 function crearMapa() {
-  map = new maplibregl.Map({
+  const opciones = {
     container: 'mapa-gl',
     style: ESTILO_ACTUAL,
     bounds: ENCUADRE_INICIAL,
@@ -196,7 +204,10 @@ function crearMapa() {
       'NavigationControl.ZoomIn': 'Acercar', 'NavigationControl.ZoomOut': 'Alejar',
       'AttributionControl.ToggleAttribution': 'Créditos del mapa', 'Marker.Title': 'Marcador', 'Popup.Close': 'Cerrar',
     },
-  });
+  };
+  // Sin WebGL (desactivado, o sin gráfica que lo dé) MapLibre lanza un error aquí. map se queda en null, como si la
+  // biblioteca no hubiera cargado, y el resto de la página arranca.
+  try { map = new maplibregl.Map(opciones); } catch (e) { console.warn('Mapa:', e.message); return; }
   map.touchZoomRotate.disableRotation();
   map.once('load', () => {
     map.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
@@ -236,7 +247,7 @@ function crearMapa() {
     const c = map.getCenter();
     BE.historia?.encuadre({ lon: c.lng, lat: c.lat, zoom: map.getZoom() });
   });
-  map.on('move', () => { cargarFondos(); if (imgsDom.length) colocarImgsDom(); if (E.mapa === 'cortina') pintarCortina(); pintarSituacion(); if (zonasArea.size) pintarChipsZona(); });
+  map.on('move', () => { cargarFondos(); vigilarZona(); if (imgsDom.length) colocarImgsDom(); if (E.mapa === 'cortina') pintarCortina(); pintarSituacion(); });
   map.on('resize', () => { if (imgsDom.length) colocarImgsDom(); });
   // Un clic en una marca HTML también llega a MapLibre: esa marca ya lo gestiona su propio manejador.
   const enMarca = (e) => !!e.originalEvent?.target?.closest?.('.maplibregl-marker');
@@ -245,6 +256,7 @@ function crearMapa() {
   map.getContainer().addEventListener('click', (e) => {
     const el = e.target.closest?.(MARCA);
     if (!el || e.detail === 0) return;
+    if (e.pointerType === 'touch' && acercarMonton(e.clientX, e.clientY)) { e.stopPropagation(); e.preventDefault(); return; }
     const mejor = marcaCercana(e.clientX, e.clientY);
     if (mejor && mejor !== el) { e.stopPropagation(); e.preventDefault(); mejor.click(); }
   }, true);
@@ -267,21 +279,6 @@ function crearMapa() {
     map.on('click', capa, (e) => { if (enMarca(e) || e.defaultPrevented) return; e.preventDefault(); const id = e.features?.[0]?.properties?.viaje; if (id) alternar({ tipo: 'viaje', id }, { mover: false }); });
     puntero(capa);
   }
-  map.on('click', 'be-zonas-relleno', (e) => {
-    if (enMarca(e) || e.defaultPrevented) return;
-    e.preventDefault();
-    const p = e.features?.[0]?.properties;
-    if (p?.lugar) elegirCandidato(p.lugar, p.i);
-  });
-  puntero('be-zonas-relleno');
-  // La zona conjeturada de un área desconocida abre la ficha de su parada, nunca la de un lugar.
-  map.on('click', 'be-areas-relleno', (e) => {
-    if (enMarca(e) || e.defaultPrevented) return;
-    e.preventDefault();
-    const sel = e.features?.[0]?.properties?.sel;
-    if (sel) alternar(BE.parseSel(sel));
-  });
-  puntero('be-areas-relleno');
 }
 /** Selecciona, o deselecciona si ya estaba seleccionado. */
 function alternar(sel, opciones = {}) {
@@ -312,41 +309,21 @@ function montarCapas() {
     colocarImgsDom();
   }
   const vacio = { type: 'FeatureCollection', features: [] };
-  for (const id of ['be-rastro', 'be-hecho', 'be-falta', 'be-cartas', 'be-cartas-o', 'be-halo', 'be-zonas', 'be-cand-lineas', 'be-zonas-carta', 'be-formas', 'be-areas', 'be-persona']) map.addSource(id, { type: 'geojson', data: vacio });
+  for (const id of ['be-rastro', 'be-hecho', 'be-falta', 'be-cartas', 'be-cartas-o', 'be-halo', 'be-formas', 'be-persona']) map.addSource(id, { type: 'geojson', data: vacio });
+  datosPuestos.clear();
   const lineas = { 'line-cap': 'round', 'line-join': 'round' };
   for (const v of BE.D.viajes) map.addImage(`be-flecha-${v.id}`, imagenFlecha(colorViaje(v.id)));
-  for (const [k, s] of Object.entries(CAND)) map.addImage(`be-rayado-${k}`, imagenRayado(s.color, k));
-  map.addImage('be-rayado-carta', imagenRayado(cssVar('--gold') || '#1f3b30', 'alternativa'));
   const color = ['get', 'color'];
   const flecha = (placement, opacity, spacing) => ({ type: 'symbol', layout: { 'symbol-placement': placement, 'symbol-spacing': spacing, 'icon-image': ['concat', 'be-flecha-', ['get', 'viaje']], 'icon-size': 0.5, 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': opacity } });
-  // La forma de una zona con punto (Canaán, Galilea, el Arabá): solo la del lugar elegido o resaltado, debajo de todo y
+  // La forma de una zona con punto (Canaán, Galilea, el Arabá): solo la del lugar elegido, tenue, debajo de todo y
   // sin clic, para que una región grande no tape los lugares que tiene dentro. Su nombre sigue siendo lo que se pulsa.
-  map.addLayer({ id: 'be-formas-relleno', type: 'fill', source: 'be-formas', paint: { 'fill-color': color, 'fill-opacity': 0.1 } });
-  map.addLayer({ id: 'be-formas-borde', type: 'line', source: 'be-formas', layout: lineas, paint: { 'line-color': color, 'line-width': 2, 'line-dasharray': [2, 1.5], 'line-opacity': 0.9 } });
-  // Lugares inciertos: zonas rayadas con borde difuminado, franjas y el abanico que une a los candidatos.
-  // Una zona pequeña (Getsemaní, 1 km) cubre toda la ciudad a zoom 13: de cerca su rayado se aclara.
-  const deCerca = ['interpolate', ['linear'], ['zoom'], 10, ['get', 'opacidad'], 13, ['*', 0.3, ['get', 'opacidad']]];
-  map.addLayer({ id: 'be-zonas-relleno', type: 'fill', source: 'be-zonas', paint: { 'fill-pattern': ['concat', 'be-rayado-', ['get', 'estado']], 'fill-opacity': deCerca } });
-  map.addLayer({ id: 'be-zonas-halo', type: 'line', source: 'be-zonas', paint: { 'line-color': color, 'line-width': 10, 'line-blur': 8, 'line-opacity': ['*', 0.35, ['get', 'opacidad']] } });
-  map.addLayer({ id: 'be-zonas-solido', type: 'line', source: 'be-zonas', filter: ['==', ['get', 'trazo'], 'solido'], paint: { 'line-color': color, 'line-width': 1.8, 'line-opacity': ['get', 'opacidad'] } });
-  map.addLayer({ id: 'be-zonas-raya', type: 'line', source: 'be-zonas', filter: ['==', ['get', 'trazo'], 'raya'], paint: { 'line-color': color, 'line-width': 1.8, 'line-dasharray': [4, 3], 'line-opacity': ['get', 'opacidad'] } });
-  map.addLayer({ id: 'be-zonas-punto', type: 'line', source: 'be-zonas', filter: ['==', ['get', 'trazo'], 'punto'], layout: lineas, paint: { 'line-color': color, 'line-width': 1.8, 'line-dasharray': [0.2, 2.4], 'line-opacity': ['get', 'opacidad'] } });
-  map.addLayer({ id: 'be-cand-abanico', type: 'line', source: 'be-cand-lineas', filter: ['==', ['get', 'clase'], 'abanico'], layout: lineas, paint: { 'line-color': '#7a5c8e', 'line-width': 1.2, 'line-dasharray': [1, 3], 'line-opacity': ['get', 'opacidad'] } });
-  map.addLayer({ id: 'be-cand-franja', type: 'line', source: 'be-cand-lineas', filter: ['==', ['get', 'clase'], 'franja'], layout: lineas, paint: { 'line-color': color, 'line-width': 5, 'line-opacity': ['*', 0.85, ['get', 'opacidad']] } });
-  map.addLayer({ id: 'be-zonas-carta', type: 'fill', source: 'be-zonas-carta', paint: { 'fill-pattern': 'be-rayado-carta', 'fill-opacity': 0.8 } });
-  map.addLayer({ id: 'be-zonas-carta-borde', type: 'line', source: 'be-zonas-carta', paint: { 'line-color': color, 'line-width': 1.4, 'line-dasharray': [3, 3], 'line-opacity': 0.8 } });
-  // Zonas que conjeturamos para un área desconocida (pintarAreas): el aspecto de lo incierto, en el color del viaje, y un
-  // hilo de trazos hasta la parada vecina. Se encogen hasta ella al llegar y se abren desde ella al salir.
-  const opArea = ['get', 'opacidad'];
-  map.addLayer({ id: 'be-areas-relleno', type: 'fill', source: 'be-areas', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': color, 'fill-opacity': ['*', 0.13, opArea] } });
-  map.addLayer({ id: 'be-areas-halo', type: 'line', source: 'be-areas', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'line-color': color, 'line-width': 10, 'line-blur': 8, 'line-opacity': ['*', 0.3, opArea] } });
-  map.addLayer({ id: 'be-areas-borde', type: 'line', source: 'be-areas', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'line-color': color, 'line-width': 2, 'line-dasharray': [3, 2], 'line-opacity': opArea } });
-  map.addLayer({ id: 'be-areas-hilo', type: 'line', source: 'be-areas', filter: ['==', ['geometry-type'], 'LineString'], layout: lineas, paint: { 'line-color': color, 'line-width': 2, 'line-dasharray': [1, 2], 'line-opacity': ['*', 0.8, opArea] } });
+  map.addLayer({ id: 'be-formas-relleno', type: 'fill', source: 'be-formas', paint: { 'fill-color': color, 'fill-opacity': 0.06 } });
+  map.addLayer({ id: 'be-formas-borde', type: 'line', source: 'be-formas', layout: lineas, paint: { 'line-color': color, 'line-width': 1.5, 'line-dasharray': [2, 1.5], 'line-opacity': 0.6 } });
   // Viajes
   const pinturaRastro = { 'line-color': color, 'line-width': ['case', ['==', ['get', 'estado'], 'actual'], 3, 2.2], 'line-opacity': ['match', ['get', 'estado'], 'actual', 0.9, 0.6] };
   const sinDeducir = ['!=', ['get', 'deducido'], true], deducidos = ['==', ['get', 'deducido'], true];
   map.addLayer({ id: 'be-rastro', type: 'line', source: 'be-rastro', filter: ['all', ['!=', ['get', 'incierto'], true], sinDeducir], layout: lineas, paint: pinturaRastro });
-  // El tramo que llega a un lugar incierto va a trazos hasta su candidato preferido o el centro de su zona (verticeRuta).
+  // El tramo que llega a un lugar incierto va a trazos hasta su «?» (verticeRuta).
   map.addLayer({ id: 'be-rastro-incierto', type: 'line', source: 'be-rastro', filter: ['all', ['==', ['get', 'incierto'], true], sinDeducir], layout: { 'line-join': 'round' }, paint: { ...pinturaRastro, 'line-dasharray': [3, 2] } });
   // El que llega a una parada deducida o sale de ella, de puntos (deducida).
   map.addLayer({ id: 'be-rastro-deducido', type: 'line', source: 'be-rastro', filter: deducidos, layout: lineas, paint: { ...pinturaRastro, 'line-dasharray': [0.1, 1.8] } });
@@ -379,7 +356,7 @@ function montarCapas() {
   cortina = null;
   aplicarModoMapa();
   aplicarRelieve();
-  claveInciertos = ''; claveFormas = ''; pintarMapa.claveCartas = null;
+  claveDesconocidos = ''; claveFormas = ''; pintarMapa.claveCartas = null;
   sucio.mapa = sucio.etiquetas = true;
   programar();
 }
@@ -398,7 +375,7 @@ function ponerMapa(modo, guardar = true) {
     b.classList.toggle('be-seg__opt--on', on); b.setAttribute('aria-checked', String(on));
   });
   $('#app').dataset.mapa = modo;
-  $('#cortina').hidden = modo !== 'cortina';
+  $('#cortina').hidden = modo !== 'cortina' || !map;   // sin mapa no hay nada que repartir
   if (mapaListo) aplicarModoMapa();
   sucio.etiquetas = true; programar();
   pintarNombresEncuadre();
@@ -566,17 +543,6 @@ const conMarcador = (el, clases) => [clases, ...[...el.classList].filter((c) => 
 const coord = (l) => [l.lon, l.lat];
 const linea = (coordinates, properties) => ({ type: 'Feature', properties, geometry: { type: 'LineString', coordinates } });
 const conPunto = (l) => !!l && l.lat != null && l.lon != null && !candidatosDe(l);
-/** Polígono de un círculo de radio km alrededor de un punto. */
-function circulo(lat, lon, km, n = 72) {
-  const R = 6371, d = km / R, f1 = (lat * Math.PI) / 180, l1 = (lon * Math.PI) / 180, pts = [];
-  for (let k = 0; k <= n; k++) {
-    const b = (2 * Math.PI * k) / n;
-    const f2 = Math.asin(Math.sin(f1) * Math.cos(d) + Math.cos(f1) * Math.sin(d) * Math.cos(b));
-    const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(f1), Math.cos(d) - Math.sin(f1) * Math.sin(f2));
-    pts.push([(l2 * 180) / Math.PI, (f2 * 180) / Math.PI]);
-  }
-  return pts;
-}
 /** Arco curvo entre dos puntos [lon, lat] (curva cuadrática en el plano de Mercator). */
 function arcoPts(a, b, curva = 0.18) {
   const ax = a[0], ay = mercY(a[1]) * 57.2958, bx = b[0], by = mercY(b[1]) * 57.2958;
@@ -600,21 +566,6 @@ function imagenFlecha(color) {
   g.fillStyle = color; g.fill();
   return g.getImageData(0, 0, s, s);
 }
-/** Patrón de relleno por estado (D-09): rayado denso, rayado claro, puntos o cuadrícula, además del color. */
-function imagenRayado(color, estado) {
-  const s = 12, c = document.createElement('canvas');
-  c.width = s; c.height = s;
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.strokeStyle = color; g.fillStyle = color;
-  const diagonal = (ancho, alfa) => { g.globalAlpha = alfa; g.lineWidth = ancho; g.beginPath(); g.moveTo(-2, s + 2); g.lineTo(s + 2, -2); g.moveTo(-2, 2); g.lineTo(2, -2); g.moveTo(s - 2, s + 2); g.lineTo(s + 2, s - 2); g.stroke(); };
-  if (estado === 'seguro') { g.globalAlpha = 0.16; g.fillRect(0, 0, s, s); }
-  else if (estado === 'favorecido_nivel_1') { diagonal(1.6, 0.55); }
-  else if (estado === 'alternativa') { diagonal(1, 0.3); }
-  else if (estado === 'tradicion') { g.globalAlpha = 0.5; g.beginPath(); g.arc(3, 3, 1.3, 0, 7); g.arc(9, 9, 1.3, 0, 7); g.fill(); }
-  else if (estado === 'solo_nivel_2') { g.globalAlpha = 0.35; g.beginPath(); g.arc(6, 6, 1, 0, 7); g.fill(); }
-  else { diagonal(0.8, 0.25); g.beginPath(); g.moveTo(-2, -2); g.lineTo(s + 2, s + 2); g.stroke(); }
-  return g.getImageData(0, 0, s, s);
-}
 
 // ---------------------------------------------------------------------------
 // Viajes (M-09): cada viaje es su propia ruta. De Pablo se dibuja solo el que recorre en esta fecha, partido en hecho
@@ -628,7 +579,8 @@ function imagenRayado(color, estado) {
     Con la fecha entera, los dieciséis viajes de 2 Samuel 10 en adelante, que comparten de 1070 a c. 1040, se dibujaban
     a la vez durante treinta años. La ventana nunca sale de la fecha del viaje: la línea alarga la última parada hasta
     la siguiente estancia de la persona (Moisés sigue en Madián cuarenta años), y eso no es el viaje. Un viaje sin
-    paradas en la línea, o cuyas paradas caen fuera de su fecha, usa su fecha. Las áreas desconocidas sí la alargan. */
+    paradas en la línea, o cuyas paradas caen fuera de su fecha, usa su fecha. Un origen o un destino que la
+    fuente no sitúa sí la alarga. */
 let ventanasViaje = null;
 function ventanaViaje(v) {
   if (!ventanasViaje || ventanasViaje.D !== BE.D) ventanasViaje = { D: BE.D, m: new Map() };
@@ -637,7 +589,7 @@ function ventanaViaje(v) {
     let w = ps.length ? [Math.min(...ps.map((s) => s.a)), Math.max(...ps.map((s) => s.b))] : f;
     if (ps.length && f) { const a = Math.max(w[0], f[0]), b = Math.min(w[1], f[1]); w = b > a ? [a, b] : f; }
     // Un área desconocida va pegada a su vecina aunque quede fuera de la fecha (los astrólogos ya están en Jerusalén al
-    // empezar la suya): sin ella, el área de origen nunca se vería abierta.
+    // empezar la suya): sin ella, elegir su parada dejaría el viaje sin dibujar.
     for (const s of todas) if (s.lugar.area && w) w = [Math.min(w[0], s.a), Math.max(w[1], s.b)];
     ventanasViaje.m.set(v, w);
   }
@@ -661,7 +613,9 @@ const deducida = (p) => p?.estado === 'pendiente';
 function geoRutas(w) {
   const V = BE.viajeActual(w);
   const hecho = [], falta = [], rastro = [];
+  const dibujados = new Map();         // viaje → color: los que se dibujan, también el que no tiene dos paradas con sitio
   if (V) {
+    dibujados.set(V, colorViaje(V.id));
     const ps = BE.P.filter((s) => s.viaje === V);
     const corte = w.parada ? w.en.i : (w.en.viaje === V ? w.en.i : -1);
     const color = colorViaje(V.id);
@@ -692,12 +646,12 @@ function geoRutas(w) {
     const ordenadas = [...(v.paradas || [])].sort((a, b) => a.orden - b.orden);
     const ramas = ordenadas.filter((p) => p.branches_from != null);
     const pts = ordenadas.filter((p) => p.branches_from == null).map((p) => { const x = verticeRuta(BE.L[p.lugar]); return x && { ...x, deducida: deducida(p), orden: p.orden }; }).filter(Boolean);
-    if (pts.length < 2 && !ramas.length) continue;
     // Sin elegirlo, un viaje solo se ve mientras duran sus paradas y un año más (viajeEnEpoca, ventanaViaje): en curso o
     // ya pasado, nunca por venir. El viaje elegido va entero y en su color aunque esté fuera de su fecha.
     const estado = elegido || E.t < ventanaViaje(v)[1] ? 'actual' : 'pasado';
-    const c = colorViaje(v.id);
-    const props = { viaje: v.id, estado, color: estado === 'pasado' ? apagar(c, 0.45) : c };
+    const c = estado === 'pasado' ? apagar(colorViaje(v.id), 0.45) : colorViaje(v.id);
+    const props = { viaje: v.id, estado, color: c };
+    dibujados.set(v, c);
     // Un trazo por cada tramo seguido del mismo tipo: firme entre lugares con punto, a trazos si toca un lugar incierto
     // y de puntos si llega a una parada deducida o sale de ella.
     if (pts.length >= 2) {
@@ -720,7 +674,7 @@ function geoRutas(w) {
       rastro.push(linea([a.c, b.c], { ...props, incierto: a.incierto || b.incierto, deducido: a.deducida || deducida(p), rama: a.orden }));
     }
   }
-  return { hecho, falta, rastro, V };
+  return { hecho, falta, rastro, V, dibujados };
 }
 
 /** Viajes dibujados que se repetían cada año (`repeats: yearly`), en el orden de los datos. */
@@ -759,82 +713,48 @@ function pintarRepite(g) {
 }
 
 // ---------------------------------------------------------------------------
-// Áreas desconocidas: de dónde viene o adónde va un viaje cuando la fuente no lo sitúa
+// Origen o destino que nadie sitúa: la línea del viaje se desvanece
 // ---------------------------------------------------------------------------
-/** Una parada en un extremo del viaje que no tiene dónde dibujarse: un área que la fuente no sitúa (`unknown_area`:
-    Oriente, «su país») o un lugar sin punto ni candidato. Se dibuja como un área que no reclama sitio: un contorno de
-    trazos en el color del viaje, como la posición estimada, junto a la parada vecina con lugar y en píxeles de la
-    pantalla, así que no cambia con el zoom, no dice una distancia y el encuadre no la cuenta. Va hacia el rumbo que da la
-    fuente; sin rumbo, es un anillo alrededor de la parada vecina, que no señala ningún sitio. Pulsarla abre la ficha de
-    su parada, no la de un lugar.
-    Cuando el cursor pasa por la llegada a la parada vecina, el área se encoge y entra en ella (el viaje viene de allí);
-    al salir de la última parada, el área se abre desde ella y se queda suave (el viaje va allí). La transición dura
-    0,45 s de reloj, sea cual sea la velocidad, y depende solo de la fecha: arrastrar el cursor la hace igual, hacia
-    delante y hacia atrás. Con movimiento reducido no hay transición: solo los dos estados. */
-const marcasArea = new Map();         // clave de la parada → { marker, el, estado }
 const RUMBO_GRADOS = { north: 0, northeast: 45, east: 90, southeast: 135, south: 180, southwest: 225, west: 270, northwest: 315 };
-const AREA = { lejos: 124, lejosMovil: 104, rx: 68, ry: 30 };
-let areasCache = null;
-/** Viajes con alguna parada en un extremo sin dónde dibujarse, una vez por carga de datos y filtro de nivel. */
-function viajesConArea() {
-  const k = `${F.nivel1}`;
-  if (areasCache && areasCache.D === BE.D && areasCache.k === k) return areasCache.vs;
-  const vs = BE.D.viajes.filter((v) => (v.paradas || []).some((p) => p.unknown_area || !verticeRuta(BE.L[p.lugar])));
-  areasCache = { D: BE.D, k, vs };
-  return vs;
-}
-/** Las áreas de un viaje: { s, k, llega }, con s la parada sin sitio, k su vecina con sitio y llega si el viaje viene
-    del área (está antes de la primera parada con sitio). Una parada sin sitio en medio del viaje no se dibuja: no tiene
-    un solo vecino del que salir o al que llegar. */
-function areasDe(v) {
+const marcasFundido = new Map();      // clave de la parada → marker
+/** Los extremos de un viaje sin dónde dibujarse: { s, k, llega }, con s la parada sin sitio, k su vecina con sitio y
+    llega si el viaje viene de allí. Una parada sin sitio en medio del viaje no cuenta: la línea sigue de una vecina a la
+    otra. */
+function extremosSinSitio(v) {
   const ps = BE.paradasDe(v), conSitio = ps.filter((s) => verticeRuta(s.lugar));
   if (!conSitio.length) return [];
   const primera = conSitio[0], ultima = conSitio[conSitio.length - 1];
   return ps.filter((s) => !verticeRuta(s.lugar) && (s.i < primera.i || s.i > ultima.i))
     .map((s) => ({ s, k: s.i < primera.i ? primera : ultima, llega: s.i < primera.i }));
 }
-/** Abierta: el área se ve. La de origen se ve hasta que el viaje llega a su vecina, en ese momento aún abierta. La de
-    destino, desde que sale de su vecina (una parada de un solo momento, como Peor, aún no la ha dejado en ese momento)
-    hasta que acaba su propia estancia, salvo con el viaje elegido: así se cierra con el viaje y no se queda el año en
-    gris. */
-const areaAbierta = (x, t, elegido) => (x.llega ? t <= x.k.a : t > x.k.b && (elegido || t <= x.s.b));
-const movimientoReducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-/** ¿Está elegido el viaje, o la parada de una de sus áreas? Entonces se ve entero, como el viaje elegido. */
-const viajeElegido = (v) => (E.sel?.tipo === 'viaje' && E.sel.id === v.id) || (E.sel?.tipo === 'parada' && E.sel.id.startsWith(`${v.id}/`));
-function pintarAreas(soloViaje, verViajes, V) {
-  const vivas = new Set();
-  for (const v of viajesConArea()) {
-    const quien = BE.duenoViaje(v), elegido = viajeElegido(v);
-    const ver = soloViaje ? v.id === soloViaje : verViajes && (quien === 'pablo' ? v === V : elegido || viajeEnEpoca(v, E.t));
-    if (!ver) continue;
-    const pasado = !elegido && quien !== 'pablo' && E.t >= ventanaViaje(v)[1];
-    const color = pasado ? apagar(colorViaje(v.id), 0.45) : colorViaje(v.id);
-    for (const x of areasDe(v)) {
-      const ancla = verticeRuta(x.k.lugar);
-      if (!ancla) continue;
-      vivas.add(x.s.key);
-      const estado = areaAbierta(x, E.t, elegido) ? 'abierta' : 'cerrada';
-      if (x.s.lugar.area?.zonas?.length) zonaArea(x, ancla.c, color, estado);
-      else marcaArea(x, ancla.c, color, estado);
+/** Un trazo corto que se desvanece junto a la última parada conocida (o a la primera, si el viaje viene de allí). Va hacia
+    el rumbo que da la fuente o hacia la zona que conjetura una publicación; sin ninguno de los dos no se dibuja, porque
+    señalaría un lado que nadie dice. No marca un sitio ni una distancia: la ficha del viaje dice que no se sabe dónde. */
+function pintarFundidos(dibujados) {
+  const vivos = new Set();
+  for (const [v, color] of dibujados) {
+    for (const { s, k } of extremosSinSitio(v)) {
+      const de = verticeRuta(k.lugar).c, a = s.lugar.area?.zonas?.[0]?.centro, rumbo = RUMBO_GRADOS[s.lugar.area?.rumbo];
+      const grados = rumbo ?? (a ? (Math.atan2(a[0] - de[0], ((mercY(a[1]) - mercY(de[1])) * 180) / Math.PI) * 180) / Math.PI : null);
+      if (grados == null) continue;
+      vivos.add(s.key);
+      let m = marcasFundido.get(s.key);
+      if (!m) {
+        const el = document.createElement('span');
+        el.className = 'viaje-fundido';
+        el.dataset.parada = s.key;
+        el.setAttribute('aria-hidden', 'true');
+        el.innerHTML = '<span></span>';
+        m = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(de).addTo(map);
+        marcasFundido.set(s.key, m);
+      }
+      m.setLngLat(de);
+      m.getElement().style.setProperty('--viajero', color);
+      m.getElement().style.setProperty('--giro', `${grados - 90}deg`);
     }
   }
-  for (const [k, m] of marcasArea) if (!vivas.has(k)) { m.marker.remove(); marcasArea.delete(k); }
-  for (const [k, z] of zonasArea) if (!vivas.has(k)) { z.etiquetas.forEach((m) => m.marker.remove()); z.chip?.remove(); zonasArea.delete(k); componerZonas.sucio = true; }
-  if (componerZonas.sucio) componerZonas();
+  for (const [k, m] of marcasFundido) if (!vivos.has(k)) { m.remove(); marcasFundido.delete(k); }
 }
-
-// Zonas conjeturadas: cuando la fuente no sitúa el área pero una publicación deja adivinar dónde estaba (Perspicacia
-// «Estrella» pone a los astrólogos en la vecindad de Babilonia), el área se dibuja en esa zona, con el aspecto de lo
-// incierto y un hilo hasta la parada vecina. Es una conjetura: la ficha y la leyenda dicen «zona probable» o «zona
-// posible» y según quién (`according_to`, nunca el orden de las fuentes), y nadie se sitúa en ella. Al cruzar la
-// llegada, cada vértice de la zona va hacia la parada vecina mientras se apaga, así que el contorno se cierra a la vez
-// que entra en ella; al salir de la última parada, lo mismo al revés. 0,45 s de reloj, con requestAnimationFrame y la
-// fuente de datos del mapa, que solo se escribe cuando algo cambia; con movimiento reducido o en el modo reunión, solo
-// los dos estados. Si la zona queda fuera del mapa, una ficha pequeña en el borde, del lado de la zona, dice sus
-// palabras y su conjetura, y la animación entra desde ese borde o sale hacia él.
-const zonasArea = new Map();          // clave de la parada → { x, ancla, color, estado, p, anim, etiquetas, chip }
-const DURACION_AREA = 450;
-const sinMovimiento = () => movimientoReducido() || document.documentElement.classList.contains('be-reunion');
 /** Cómo nombra el sitio la fuente de una conjetura: «Perspicacia «Estrella»», un capítulo («Jueces 21») o la obra. */
 const fuenteCorta = (id) => {
   const f = BE.D.fuentes?.[id];
@@ -843,188 +763,9 @@ const fuenteCorta = (id) => {
   if (/Traducción del Nuevo Mundo/.test(f.obra || '')) return f.titulo;
   return `«${f.obra || f.titulo}»`;
 };
-/** «zona probable: región de Babilonia, según Perspicacia «Estrella»»: lo que dicen la ficha y la leyenda de una zona.
+/** «zona probable: región de Babilonia, según Perspicacia «Estrella»»: lo que dice la ficha de una parada sin sitio.
     Según quién lo dice `according_to` de la zona, la fuente que la propone. */
 const textoZona = BE.textoZona = (z) => `zona ${z.fuerza === 'possible' ? 'posible' : 'probable'}: ${z.nombre}${z.segun ? `, según ${fuenteCorta(z.segun)}` : ''}`;
-function zonaArea(x, ancla, color, estado) {
-  let z = zonasArea.get(x.s.key);
-  if (!z) {
-    z = { x, p: estado === 'abierta' ? 0 : 1, anim: null, estado, etiquetas: [] };
-    const zonas = x.s.lugar.area.zonas;
-    z.etiquetas = zonas.map((zo, i) => {
-      const el = document.createElement('div');
-      el.className = `area-desc area-desc--zona area-desc--${x.llega ? 'llega' : 'sale'}${i ? ' area-desc--otra' : ''}`;
-      el.dataset.lado = x.llega ? 'llega' : 'sale';
-      el.innerHTML = `<button type="button" class="area-desc__zona" data-sel="parada:${esc(x.s.key)}" aria-label="${esc(`${x.s.lugar.nombre}, ${textoZona(zo)}: ${x.llega ? 'origen' : 'destino'} de ${BE.nombreDueno(x.s.viaje)}`)}">
-        <span class="area-desc__rotulo">${i ? '' : `<b>${esc(x.s.lugar.nombre)}</b>`}<small>${esc(i ? `o ${zo.nombre}` : `zona ${zo.fuerza === 'possible' ? 'posible' : 'probable'}: ${zo.nombre}`)}</small></span></button>`;
-      return { el, zona: zo, marker: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(zo.centro).addTo(map) };
-    });
-    zonasArea.set(x.s.key, z);
-    componerZonas.sucio = true;
-  }
-  if (z.color !== color || z.ancla?.[0] !== ancla[0] || z.ancla?.[1] !== ancla[1]) componerZonas.sucio = true;
-  z.x = x; z.ancla = ancla; z.color = color;
-  const zo = x.s.lugar.area.zonas[0];
-  z.fila = `${x.llega ? 'Origen' : 'Destino'} de ${BE.nombreDueno(x.s.viaje)}: ${x.s.lugar.nombre}; ${textoZona(zo)}`;
-  if (z.estado === estado) return;
-  z.estado = estado;
-  componerZonas.sucio = true;
-  const meta = estado === 'abierta' ? 0 : 1;
-  if (sinMovimiento()) { z.p = meta; z.anim = null; return; }
-  // Si la zona no se ve, la animación va desde el borde del mapa, donde está su ficha, y no desde la zona de verdad.
-  z.anim = { de: z.p, a: meta, t0: performance.now(), borde: !zonaEnVista(zo) };
-  if (!componerZonas.raf) componerZonas.raf = requestAnimationFrame(pasoZonas);
-}
-function pasoZonas(ahora) {
-  componerZonas.raf = 0;
-  let siguen = false;
-  for (const z of zonasArea.values()) {
-    if (!z.anim) continue;
-    const f = Math.min(1, (ahora - z.anim.t0) / (DURACION_AREA * Math.max(0.2, Math.abs(z.anim.a - z.anim.de))));
-    z.p = z.anim.de + (z.anim.a - z.anim.de) * f;
-    if (f >= 1) z.anim = null; else siguen = true;
-  }
-  componerZonas.sucio = true;
-  componerZonas();
-  if (siguen) componerZonas.raf = requestAnimationFrame(pasoZonas);
-}
-/** ¿Se ve alguna parte de la zona en el mapa? */
-function zonaEnVista(zo) {
-  const b = map.getBounds(), [[o, s], [e, n]] = zo.bbox;
-  return !(e < b.getWest() || o > b.getEast() || n < b.getSouth() || s > b.getNorth());
-}
-/** Punto del borde del mapa, del lado de la zona, en píxeles: la recta del centro de lo visible al centro de la zona
-    corta el rectángulo libre (sin la hoja, los márgenes ni lo que tapa el mapa, rellenoEncuadre). */
-function puntoBorde(zo) {
-  const c = map.getContainer(), pad = rellenoEncuadre();   // sin la hoja ni lo que tapa el mapa
-  const caja = { x0: pad.left, y0: pad.top, x1: c.clientWidth - pad.right, y1: c.clientHeight - pad.bottom };
-  const cx = (caja.x0 + caja.x1) / 2, cy = (caja.y0 + caja.y1) / 2;
-  const q = map.project(zo.centro), dx = q.x - cx, dy = q.y - cy;
-  const k = Math.min(dx ? Math.abs((dx > 0 ? caja.x1 - cx : cx - caja.x0) / dx) : Infinity, dy ? Math.abs((dy > 0 ? caja.y1 - cy : cy - caja.y0) / dy) : Infinity);
-  return { x: cx + dx * k, y: cy + dy * k, angulo: (Math.atan2(dy, dx) * 180) / Math.PI };
-}
-/** Dibuja cada zona en su momento: p = 0, abierta en su sitio; p = 1, cerrada en la parada vecina. Al llegar acelera hacia
-    la parada; al salir frena al abrirse. Con la zona fuera de la vista, la que se mueve es una copia de unos 120 px
-    puesta en el borde del mapa. Solo escribe la fuente del mapa si algo cambió. */
-function componerZonas() {
-  componerZonas.sucio = false;
-  const fs = [];
-  for (const [k, z] of zonasArea) {
-    const e = z.x.llega ? z.p * z.p : 1 - (1 - z.p) * (1 - z.p);
-    const op = Math.max(0, 1 - z.p);
-    z.x.s.lugar.area.zonas.forEach((zo, i) => {
-      let ring = zo.ring, centro = zo.centro;
-      if (z.anim?.borde) {
-        const b = puntoBorde(zo), cc = map.unproject([b.x, b.y]), q = map.project(zo.centro);
-        const ancho = Math.max(1, Math.abs(map.project([zo.bbox[1][0], zo.bbox[0][1]]).x - map.project(zo.bbox[0]).x));
-        const f = 120 / ancho;
-        centro = [cc.lng, cc.lat];
-        ring = zo.ring.map((v) => { const w = map.project(v); const u = map.unproject([b.x + (w.x - q.x) * f, b.y + (w.y - q.y) * f]); return [u.lng, u.lat]; });
-      }
-      const hacia = ([lon, lat]) => [lon + (z.ancla[0] - lon) * e, lat + (z.ancla[1] - lat) * e];
-      const props = { sel: `parada:${k}`, viaje: z.x.s.viaje.id, color: z.color, opacidad: op * (i ? 0.55 : 1) };
-      if (!i) z.centro = hacia(centro);
-      if (op > 0 && (!i || !z.anim?.borde)) {
-        fs.push({ type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: [ring.map(hacia)] } });
-        if (!i) fs.push(linea([hacia(centro), z.ancla], props));
-      }
-      const m = z.etiquetas[i];
-      m.marker.setLngLat(hacia(centro));
-      m.el.style.setProperty('--viajero', z.color);
-      m.el.style.opacity = String(op * (i ? 0.8 : 1));
-      m.el.style.visibility = op > 0 && !(i && z.anim?.borde) ? '' : 'hidden';
-      m.el.dataset.estado = z.estado;
-    });
-  }
-  componerZonas.escrituras = (componerZonas.escrituras || 0) + 1;
-  map.getSource('be-areas')?.setData({ type: 'FeatureCollection', features: fs });
-  pintarChipsZona();
-}
-componerZonas.sucio = false;
-/** La ficha del borde de cada zona abierta que no se ve: sus palabras, su conjetura y una flecha hacia ella. Pulsarla
-    encuadra la zona con su parada vecina. */
-function pintarChipsZona() {
-  for (const [k, z] of zonasArea) {
-    const zo = z.x.s.lugar.area.zonas[0];
-    const ver = z.estado === 'abierta' && !z.anim && z.p === 0 && !zonaEnVista(zo);
-    if (!ver) { if (z.chip) z.chip.hidden = true; continue; }
-    if (!z.chip) {
-      z.chip = document.createElement('button');
-      z.chip.type = 'button';
-      z.chip.className = 'area-chip';
-      z.chip.dataset.area = k;
-      z.chip.innerHTML = `<span class="area-chip__flecha" aria-hidden="true">➜</span><span><b>${esc(z.x.s.lugar.nombre)}</b> · ${esc(`zona ${zo.fuerza === 'possible' ? 'posible' : 'probable'}: ${zo.nombre}`)}</span>`;
-      z.chip.setAttribute('aria-label', `${z.x.s.lugar.nombre}, ${textoZona(zo)}: ver la zona`);
-      z.chip.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        const caja = cajaDe([...zo.bbox, z.ancla]);
-        map.fitBounds(caja, { padding: rellenoEncuadre(caja), duration: 700 });
-      });
-      map.getContainer().appendChild(z.chip);
-    }
-    const b = puntoBorde(zo);
-    z.chip.hidden = false;
-    z.chip.style.setProperty('--viajero', z.color);
-    z.chip.style.left = `${b.x}px`;
-    z.chip.style.top = `${b.y}px`;
-    z.chip.style.setProperty('--angulo', `${b.angulo}deg`);
-    z.chip.dataset.lado = Math.abs(b.angulo) <= 45 ? 'este' : Math.abs(b.angulo) >= 135 ? 'oeste' : b.angulo > 0 ? 'sur' : 'norte';
-  }
-}
-/** Esquinas de la zona conjeturada preferida de lo elegido (un viaje con áreas o la parada de un área), solo si caben con
-    las paradas: el encuadre nunca aleja tanto el mapa que las paradas de verdad se junten (menos de 40 px entre las
-    dos más alejadas). Si no caben, el encuadre se queda en las paradas y la zona se señala desde el borde. */
-const SEPARACION_PARADAS = 40;
-function puntosZonasSel(base) {
-  const s = E.sel;
-  if (!s || (s.tipo !== 'viaje' && s.tipo !== 'parada')) return [];
-  const v = BE.D.viajes.find((x) => x.id === (s.tipo === 'viaje' ? s.id : s.id.split('/')[0]));
-  if (!v || !viajesConArea().includes(v)) return [];
-  const zona = areasDe(v).filter((x) => s.tipo === 'viaje' || x.s.key === s.id).flatMap((x) => (x.s.lugar.area?.zonas || []).slice(0, 1).flatMap((zo) => zo.bbox));
-  if (!zona.length || base.length < 2) return zona;
-  const caja = cajaDe([...base, ...zona]);
-  const cam = map.cameraForBounds(caja, { padding: rellenoEncuadre(caja) });
-  if (!cam) return [];
-  const mundo = base.map((q) => mundo0(q));
-  let lejos = 0;
-  for (const a of mundo) for (const b of mundo) lejos = Math.max(lejos, Math.hypot(a.x - b.x, a.y - b.y));
-  return lejos * 2 ** cam.zoom >= SEPARACION_PARADAS ? zona : [];
-}
-function marcaArea(x, pos, color, estado) {
-  const { s, llega } = x;
-  let m = marcasArea.get(s.key);
-  if (!m) {
-    const el = document.createElement('div');
-    const rumbo = s.lugar.area?.rumbo, lejos = estrecha() ? AREA.lejosMovil : AREA.lejos;
-    const g = rumbo != null ? RUMBO_GRADOS[rumbo] : null;
-    const rad = g == null ? 0 : (g * Math.PI) / 180, dx = g == null ? 0 : lejos * Math.sin(rad), dy = g == null ? 0 : -lejos * Math.cos(rad);
-    // El hilo va de la parada al borde del área: el radio de la elipse en esa dirección.
-    const borde = (AREA.rx * AREA.ry) / Math.hypot(AREA.ry * Math.sin(rad), AREA.rx * Math.cos(rad));
-    el.className = `area-desc area-desc--${llega ? 'llega' : 'sale'}${g == null ? ' area-desc--anillo' : ''}`;
-    el.dataset.lado = llega ? 'llega' : 'sale';
-    el.style.setProperty('--dx', `${dx.toFixed(1)}px`);
-    el.style.setProperty('--dy', `${dy.toFixed(1)}px`);
-    el.style.setProperty('--ang', `${g == null ? 0 : g - 90}deg`);
-    el.style.setProperty('--hilo', `${g == null ? 0 : Math.max(0, lejos - borde - 4).toFixed(1)}px`);
-    const nombre = s.lugar.nombre, nota = s.lugar.area ? 'la fuente no dice dónde' : 'sin ubicación conocida';
-    el.innerHTML = `<span class="area-desc__hilo" aria-hidden="true"></span><button type="button" class="area-desc__zona" data-sel="parada:${esc(s.key)}"
-      aria-label="${esc(`${nombre}, ${nota}: ${llega ? 'origen' : 'destino'} de ${BE.nombreDueno(s.viaje)}`)}"><span class="area-desc__forma" aria-hidden="true"></span>
-      <span class="area-desc__rotulo"><b>${esc(nombre)}</b><small>${nota}</small></span></button>`;
-    m = { el, marker: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(pos).addTo(map), estado: null,
-      fila: `${llega ? 'Origen' : 'Destino'} de ${BE.nombreDueno(s.viaje)}: ${nombre}, ${nota}` };
-    marcasArea.set(s.key, m);
-  }
-  m.marker.setLngLat(pos);
-  m.el.style.setProperty('--viajero', color);
-  if (m.estado === estado) return;
-  // La primera vez se pone el estado sin transición; después, cada cambio la anima (salvo con movimiento reducido).
-  const animar = m.estado !== null && !movimientoReducido();
-  m.el.classList.toggle('area-desc--anima', animar);
-  m.el.classList.toggle('area-desc--abierta', estado === 'abierta');
-  m.el.classList.toggle('area-desc--cerrada', estado === 'cerrada');
-  m.el.dataset.estado = estado;
-  m.estado = estado;
-}
 
 // ---------------------------------------------------------------------------
 // Cartas
@@ -1052,19 +793,12 @@ function estadoCarta(c, t) {
 }
 const nombrePersona = (id) => BE.PERS[id]?.nombre || id;
 function geoCartas(t) {
-  const arcos = [], halos = [], oes = [], zonas = [], grupos = new Map(), zonasVistas = new Set();
-  const zona = (id, color) => {
-    const l = BE.L[id];
-    if (zonasVistas.has(id) || !conPunto(l) || !(REGION.has(l.tipo) || l.precision === 'zona')) return;
-    zonasVistas.add(id);
-    zonas.push({ type: 'Feature', properties: { color }, geometry: { type: 'Polygon', coordinates: [l.shape?.ring || circulo(l.lat, l.lon, l.tipo === 'provincia' || l.tipo === 'region' ? 70 : 45)] } });
-  };
+  const arcos = [], halos = [], oes = [], grupos = new Map();
   for (const c of BE.cartasOrdenadas()) {
     if (!cartaEnMapa(c, t)) continue;
     const estado = estadoCarta(c, t);
     const color = colorEscritor(c.escritor);
     const os = BE.origenesCarta(c).filter((id) => conPunto(BE.L[id])), ds = BE.destinosCarta(c).filter((id) => conPunto(BE.L[id]));
-    os.forEach((id) => zona(id, color)); ds.forEach((id) => zona(id, color));
     // Varios lugares de escritura posibles (M-11): un arco fino y punteado los une.
     for (let i = 1; i < os.length; i++) oes.push(linea(arcoPts(coord(BE.L[os[0]]), coord(BE.L[os[i]]), 0.25), { color, id: c.id }));
     for (const o of os) {
@@ -1090,7 +824,7 @@ function geoCartas(t) {
     g.cartas = g.cartas.filter(({ c }) => { const kk = `${c.id}@${k.split('|')[0]}`; if (vistos.has(kk)) return false; vistos.add(kk); return true; });
     if (!g.cartas.length) grupos.delete(k);
   }
-  return { arcos, halos, oes, zonas, grupos };
+  return { arcos, halos, oes, grupos };
 }
 function pintarEtiquetasCartas(grupos) {
   for (const [k, m] of marcasCarta) if (!grupos.has(k)) { m.marker.remove(); marcasCarta.delete(k); }
@@ -1121,105 +855,74 @@ function pintarEtiquetasCartas(grupos) {
 }
 
 // ---------------------------------------------------------------------------
-// Lugares inciertos (M-10, M-11, C-07, C-09): zonas, franjas, puntos candidatos con su estado y el abanico que los une.
-// Como los demás lugares, solo se dibujan los que tienen algo en el tramo de fecha a la vista, además de los que implica
-// la selección; cada uno se ilumina cuando uno de sus sucesos cae en el cursor.
+// Lugares desconocidos (M-10, M-11, C-07, C-09): un «?» pequeño y hueco, y solo cuando están abiertos. El resto del tiempo no
+// se dibujan: con zonas, franjas y abanicos el mapa no dejaba leer lo que sí se sabe. Sus candidatos, con su estado y su
+// fuente, están en la ficha.
 // ---------------------------------------------------------------------------
-let claveInciertos = '';
-const lugaresInciertos = () => Object.values(BE.L).filter((l) => candidatosDe(l));
-function activoEnFecha(id, t) {
-  return (BE.D.eventos || []).some((e) => (e.lugares || []).includes(id) && (() => { const v = BE.ventanaEvento(e); return v && t >= v[0] - 0.5 && t < v[1] + 0.5; })());
+/** Lo que se abre como una sola cosa: sus lugares desconocidos llevan su «?». Una persona o un periodo no: tienen decenas. */
+const ABREN = new Set(['viaje', 'parada', 'pasaje', 'evento', 'carta']);
+/** Lugares desconocidos que enseñan su «?»: el elegido; los de la parada del recorrido o la fila señalada, y los del viaje, el
+    pasaje, el suceso o la carta que se ha abierto. Un viaje que solo se dibuja porque toca en esa fecha no abre nada. */
+function sitiosAbiertos() {
+  const s = E.sel, ids = new Set();
+  if (s?.tipo === 'lugar') ids.add(s.id);
+  for (const id of resaltadoMapa ?? (s && ABREN.has(s.tipo) ? E.resaltado.lugares : [])) ids.add(id);
+  return [...ids].filter((id) => sinSitio(BE.L[id]));
 }
+let claveDesconocidos = '';
 function centroCandidato(c) { const g = c.geometria; return g.tipo === 'franja' ? [(g.lon + g.hasta.lon) / 2, (g.lat + g.hasta.lat) / 2] : [g.lon, g.lat]; }
-function pintarInciertos() {
+/** El «?» de cada lugar abierto, en el candidato que prefiere la fuente (BE.puntoLugar); los demás candidatos, solo con el
+    propio lugar elegido. Sin candidatos no hay dónde: no se dibuja nada y la ficha lo dice. */
+function pintarDesconocidos() {
   const selL = E.sel?.tipo === 'lugar' ? E.sel.id : null;
-  const res = resaltadoMapa ?? E.resaltado?.lugares;
-  const ventana = ventanaRelevante();
-  const lista = lugaresInciertos().filter((l) => l.id === selL || res?.has(l.id) || candFoco?.lugar === l.id || (F.capas.inciertos && enTiempo(l.id, ventana)));
-  const activos = new Set(lista.filter((l) => activoEnFecha(l.id, E.t)).map((l) => l.id));
-  const clave = `${lista.map((l) => l.id)}|${selL}|${[...activos]}|${F.nivel1}|${F.capas.pendientes}|${candFoco?.lugar}:${candFoco?.i}|${res ? [...res].join(',') : ''}`;
-  if (clave === claveInciertos) return;
-  claveInciertos = clave;
-  const zonas = [], lineasC = [], vivas = new Set();
-  for (const l of lista) {
-    const foco = l.id === selL || res?.has(l.id);
-    const op = foco || activos.has(l.id) ? 1 : (selL || res ? 0.3 : 0.6);
-    const cs = candidatosVisibles(l);
-    for (const { c, i } of cs) {
-      const g = c.geometria, s = CAND[c.estado] || CAND.alternativa;
-      const enfocado = candFoco && candFoco.lugar === l.id && candFoco.i === i;
-      const props = { lugar: l.id, i, estado: c.estado, color: s.color, trazo: s.trazo, opacidad: enfocado ? 1 : op };
-      // Una zona con forma (`shape`: elipse, caja o polígono) dibuja su contorno, que trae data.json; sin ella, su círculo.
-      if (g.tipo === 'zona') zonas.push({ type: 'Feature', properties: props, geometry: { type: 'Polygon', coordinates: [c.shape?.ring || circulo(g.lat, g.lon, g.radio_km)] } });
-      else if (g.tipo === 'franja') lineasC.push(linea([[g.lon, g.lat], [g.hasta.lon, g.hasta.lat]], { ...props, clase: 'franja' }));
-      if (g.tipo !== 'zona') {
-        const k = `${l.id}|${i}`; vivas.add(k);
-        marcaCandidato(k, l, c, i, g.tipo === 'franja' ? centroCandidato(c) : [g.lon, g.lat], op, enfocado, foco);
-      }
-    }
-    const vivos = cs.filter(({ c }) => c.estado !== 'descartado_nivel_1');
-    for (let k = 1; k < vivos.length; k++) lineasC.push(linea(arcoPts(centroCandidato(vivos[0].c), centroCandidato(vivos[k].c), 0.2), { clase: 'abanico', opacidad: op * 0.9, color: '#7a5c8e' }));
-    // Rótulo de la zona: nombre y cuántos candidatos, en el candidato preferido.
-    if (cs.length) {
-      const k = `${l.id}|`; vivas.add(k);
-      rotuloZona(k, l, cs, op, foco);
+  const ids = sitiosAbiertos();
+  const clave = `${ids}|${selL}|${F.nivel1}|${candFoco?.lugar}:${candFoco?.i}|${ids.map((id) => nombreEn(BE.L[id], E.t))}`;
+  if (clave === claveDesconocidos) return;
+  claveDesconocidos = clave;
+  const vivas = new Set();
+  for (const id of ids) {
+    const l = BE.L[id], pref = BE.puntoLugar(l);
+    for (const { c, i } of candidatosVisibles(l)) {
+      const preferido = c === pref?.candidato;
+      if (!preferido && id !== selL) continue;
+      vivas.add(`${id}|${i}`);
+      marcaDesconocido(`${id}|${i}`, l, c, centroCandidato(c), preferido, i);
     }
   }
   for (const [k, m] of marcasCand) if (!vivas.has(k)) { m.marker.remove(); marcasCand.delete(k); }
-  map.getSource('be-zonas').setData({ type: 'FeatureCollection', features: zonas });
-  map.getSource('be-cand-lineas').setData({ type: 'FeatureCollection', features: lineasC });
   sucio.etiquetas = true;
 }
-let claveFormas = '';
-/** Formas de los lugares con punto que la tienen: la del lugar elegido y las de los lugares que resalta la selección.
-    El color sale de --tier1, que cambia con el modo reunión. */
-function pintarFormas() {
-  const selL = E.sel?.tipo === 'lugar' ? E.sel.id : null;
-  const res = resaltadoMapa ?? E.resaltado?.lugares;
-  const ids = [...new Set([selL, ...(res || [])])].filter((id) => conPunto(BE.L[id]) && BE.L[id].shape?.ring);
-  const color = cssVar('--tier1') || '#2a5d78';
-  const clave = `${ids}|${color}`;
-  if (clave === claveFormas) return;
-  claveFormas = clave;
-  map.getSource('be-formas').setData({ type: 'FeatureCollection', features: ids.map((id) => ({ type: 'Feature', properties: { lugar: id, color }, geometry: { type: 'Polygon', coordinates: [BE.L[id].shape.ring] } })) });
-  sucio.etiquetas = true;
-}
-function marcaCandidato(k, l, c, i, pos, op, enfocado, foco = false) {
+function marcaDesconocido(k, l, c, pos, preferido, i) {
   let m = marcasCand.get(k);
   if (!m) {
     const el = document.createElement('button');
     el.type = 'button';
+    el.innerHTML = '<span class="cand-punto" aria-hidden="true">?</span><span class="cand-rotulo"></span>';
     el.addEventListener('click', (e) => { e.stopPropagation(); elegirCandidato(l.id, i); });
     m = { el, marker: new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(pos).addTo(map) };
     marcasCand.set(k, m);
   }
-  m.marker.setLngLat(pos);
-  const s = CAND[c.estado] || CAND.alternativa;
-  m.el.className = conMarcador(m.el, `cand cand--${c.estado}${enfocado ? ' cand--foco' : ''}${foco ? ' cand--del-foco' : ''}`);
-  m.el.style.setProperty('--cand', s.color);
-  m.el.style.opacity = String(Math.max(op, 0.45));
-  m.el.setAttribute('aria-label', `${l.nombre}, candidato: ${c.nombre} (${s.rotulo})`);
-  const html = `<span class="cand-punto" aria-hidden="true"></span><span class="cand-rotulo"><b>${esc(c.nombre)}</b><small>${esc(s.corto)}</small></span>`;
-  if (m.el.dataset.html !== html) { m.el.innerHTML = html; m.el.dataset.html = html; }
+  Object.assign(m, { lugar: l.id, preferido });
+  const nombre = nombreEn(l, E.t), corto = BE.t((CAND[c.estado] || CAND.alternativa).corto);
+  m.el.className = conMarcador(m.el, `cand${preferido ? ' cand--preferido' : ''}${candFoco?.lugar === l.id && candFoco.i === i ? ' cand--foco' : ''}`);
+  m.el.setAttribute('aria-label', !preferido ? BE.t('{lugar}, otro sitio propuesto: {candidato} ({estado})', { lugar: nombre, candidato: c.nombre, estado: corto })
+    : BE.t('{lugar}: no se sabe con seguridad dónde estaba; ver por qué', { lugar: nombre }));
+  m.el.querySelector('.cand-rotulo').innerHTML = preferido ? `<b>${esc(nombre)}</b>` : `<b>${esc(c.nombre)}</b><small>${esc(corto)}</small>`;
 }
-function rotuloZona(k, l, cs, op, foco) {
-  let m = marcasCand.get(k);
-  const favorito = cs.find(({ c }) => c.estado === 'seguro' || c.estado === 'favorecido_nivel_1') || cs[0];
-  const pos = centroCandidato(favorito.c);
-  if (!m) {
-    const el = document.createElement('button');
-    el.type = 'button';
-    el.addEventListener('click', (e) => { e.stopPropagation(); if (!(E.sel?.tipo === 'lugar' && E.sel.id === l.id)) seleccionar({ tipo: 'lugar', id: l.id }); });
-    m = { el, marker: new maplibregl.Marker({ element: el, anchor: 'top', offset: [0, 9] }).setLngLat(pos).addTo(map) };   // 9 + 12: el centro de antes
-    marcasCand.set(k, m);
-  }
-  m.marker.setLngLat(pos);
-  m.el.className = conMarcador(m.el, `be-zone-label rotulo-zona${foco ? ' rotulo-zona--foco' : ''}`);
-  m.el.style.opacity = String(Math.max(op, 0.5));
-  m.el.innerHTML = `${esc(nombreEn(l, E.t))} · ${cs.length > 1 ? `${cs.length} candidatos` : 'ubicación incierta'}`;
-  m.el.setAttribute('aria-label', `${l.nombre}: ubicación incierta, ver por qué`);
+let claveFormas = '';
+/** El contorno de la región elegida, si los datos lo traen (Canaán, Galilea, Benjamín), y solo mientras está elegida.
+    El color sale de --tier1, que cambia con el modo reunión. */
+function pintarFormas() {
+  const l = E.sel?.tipo === 'lugar' ? BE.L[E.sel.id] : null, ring = formaDe(l)?.ring;
+  const color = cssVar('--tier1') || '#2a5d78';
+  const clave = ring ? `${l.id}|${color}` : '';
+  if (clave === claveFormas) return;
+  claveFormas = clave;
+  map.getSource('be-formas').setData({ type: 'FeatureCollection', features: ring ? [{ type: 'Feature', properties: { lugar: l.id, color }, geometry: { type: 'Polygon', coordinates: [ring] } }] : [] });
 }
-/** Pulsar una zona o un candidato: abre la ficha del lugar y marca ese candidato en ella y en el mapa. */
+/** La forma de una región: la suya o la de la única zona en que la sitúa la fuente. Un lugar desconocido no tiene. */
+const formaDe = (l) => (conPunto(l) ? l.shape : regionConocida(l) ? l.candidatos.find((c) => c.shape)?.shape : null) || null;
+/** Pulsar un «?»: abre la ficha del lugar y señala el candidato en ella y en el mapa. */
 function elegirCandidato(lugar, i) {
   // Como un lugar pulsado en el mapa (base.js): el cursor solo se mueve si nada del lugar cae en la vista de la línea.
   if (!(E.sel?.tipo === 'lugar' && E.sel.id === lugar)) seleccionar({ tipo: 'lugar', id: lugar }, { mover: !!BE.lugarFueraDeVista?.(lugar), encuadrar: false });
@@ -1228,12 +931,12 @@ function elegirCandidato(lugar, i) {
 /** Marca un candidato (desde su fila en la ficha o desde el mapa). Con volar, el mapa va hasta él. */
 function enfocarCandidato(lugar, i, volar = true) {
   candFoco = { lugar, i: +i };
-  claveInciertos = '';
   const c = candidatosDe(BE.L[lugar])?.[+i];
   if (c && volar && map) {
-    const g = c.geometria;
-    if (g.tipo === 'zona') { const caja = c.shape?.bbox || cajaDe([[g.lon, g.lat]], g.radio_km); repintarParaEncuadrar(); map.fitBounds(caja, { padding: rellenoEncuadre(caja), maxZoom: g.radio_km < 3 ? 12 : 8, duration: 700 }); }
-    else map.easeTo({ center: centroCandidato(c), zoom: Math.max(map.getZoom(), 7), duration: 700 });
+    // La zona de la que habla la fuente cabe en el encuadre, aunque no se dibuje: Partia no se mira como Getsemaní.
+    const caja = c.shape?.bbox || cajaDe([centroCandidato(c)], Math.max(c.geometria.radio_km || 0, 15));
+    repintarParaEncuadrar();
+    map.fitBounds(caja, { padding: rellenoEncuadre(caja), maxZoom: 9, duration: 700 });
   }
   document.querySelectorAll('#panel-cuerpo [data-cand]').forEach((el) => {
     const on = el.dataset.cand === `${lugar}|${i}`;
@@ -1283,22 +986,19 @@ function pintarHallazgos() {
 function claseLugar(l) {
   if (REGION.has(l.tipo)) return 'region';
   if (AGUA.has(l.tipo)) return 'agua';
-  if (l.precision === 'incierto') return 'difuso';
+  if (l.precision === 'incierto') return 'incierto';
   if (l.tipo === 'monte') return 'monte';
   return 'punto';
 }
+/** Apunta qué lugares pueden llevar marca. Su elemento se crea y se pone en la página la primera vez que cae en el encuadre
+    (ponerMarca, pintarEtiquetas): MapLibre recoloca cada marca puesta en cada fotograma de un arrastre, y son más de
+    setecientas. */
 function crearMarcas() {
   for (const l of Object.values(BE.L)) {
-    if (!conPunto(l)) continue;
-    const id = l.id, clase = claseLugar(l);
-    const el = document.createElement('button');
-    el.type = 'button';
-    el.dataset.sel = `lugar:${id}`;
-    el.className = clase === 'region' ? 'marca-region' : clase === 'agua' ? 'marca-agua' : `marca-lugar${clase === 'punto' ? '' : ` marca-lugar--${clase}`}`;
-    el.setAttribute('aria-label', `${l.nombre}: abrir ficha`);
-    el.innerHTML = clase === 'region' ? `<span class="region-texto">${esc(l.nombre)}</span>` : clase === 'agua' ? `<span class="etiqueta agua-texto"><span class="nombre-a">${esc(l.nombre)}</span></span>` : `<span class="punto"></span><span class="etiqueta"><span class="nombre-a">${esc(l.nombre)}</span></span>`;
-    const marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat([l.lon, l.lat]).addTo(map);
-    marcasLugar.set(id, { marker, el, l, clase, region: clase === 'region', hoy: nombreHoy(l) });
+    const pos = !sinSitio(l) && BE.puntoLugar(l)?.c;
+    if (!pos) continue;
+    const clase = claseLugar(l);
+    marcasLugar.set(l.id, { marker: null, el: null, puesta: false, l, pos, clase, region: clase === 'region', hoy: nombreHoy(l) });
   }
   const p = document.createElement('div');
   p.className = 'pablo';
@@ -1309,6 +1009,33 @@ function crearMarcas() {
   marcaProxima = new maplibregl.Marker({ element: q, anchor: 'bottom', offset: [0, -14] }).setLngLat([0, 0]);
   q.addEventListener('click', (e) => { e.stopPropagation(); const s = BE.P.find((x) => x.key === q.dataset.key); if (s) { setT((s.a + s.b) / 2); asegurarVisible(E.t, false); } });
 }
+function ponerMarca(m) {
+  if (!m.el) {
+    const { l, clase } = m, el = document.createElement('button');
+    el.type = 'button';
+    el.dataset.sel = `lugar:${l.id}`;
+    el.className = clase === 'region' ? 'marca-region' : clase === 'agua' ? 'marca-agua' : `marca-lugar${clase === 'punto' ? '' : ` marca-lugar--${clase}`}`;
+    el.setAttribute('aria-label', clase === 'incierto' ? BE.t('{lugar}, ubicación incierta: abrir ficha', { lugar: l.nombre }) : `${l.nombre}: abrir ficha`);
+    el.innerHTML = clase === 'region' ? `<span class="region-texto">${esc(l.nombre)}</span>` : clase === 'agua' ? `<span class="etiqueta agua-texto"><span class="nombre-a">${esc(l.nombre)}</span></span>` : `<span class="punto"></span><span class="etiqueta"><span class="nombre-a">${esc(l.nombre)}</span></span>`;
+    m.el = el;
+    m.marker = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(m.pos);
+  }
+  if (!m.puesta) { m.marker.addTo(map); m.puesta = true; }
+}
+const quitarMarca = (m) => { if (m.puesta) { m.marker.remove(); m.puesta = false; } };
+/** La zona del mapa cuyas marcas están puestas: el encuadre y medio más a cada lado. Al salir de ella, o al alejar el zoom,
+    se vuelven a repartir sin esperar a que el mapa pare. */
+let zonaPuesta = null;                // [oeste, sur, este, norte]
+function encuadreConMargen() {
+  const b = map.getBounds(), dx = (b.getEast() - b.getWest()) / 2, dy = (b.getNorth() - b.getSouth()) / 2;
+  return [b.getWest() - dx, b.getSouth() - dy, b.getEast() + dx, b.getNorth() + dy];
+}
+const enZona = ([x, y], z) => x >= z[0] && x <= z[2] && y >= z[1] && y <= z[3];
+function vigilarZona() {
+  const b = map.getBounds();
+  if (zonaPuesta && enZona([b.getWest(), b.getSouth()], zonaPuesta) && enZona([b.getEast(), b.getNorth()], zonaPuesta)) return;
+  sucio.etiquetas = true; programar();
+}
 /** Las marcas con zona de 24 px alrededor de un punto (lugares, hallazgos, viajeros y candidatos); las que la tienen
     alrededor de un nombre (regiones, mares y ríos); lo que se ve de cada una, y el punto desde el que se mide la distancia. */
 const ZONA = '.marca-lugar, .marca-hallazgo, .viajero, .cand';
@@ -1318,7 +1045,7 @@ const CENTRO = '.punto, .hallazgo-dibujo > span, .viajero-punto, .cand-punto';
 /** Lo que se ve en (x, y) entre las marcas del mapa. Primero lo macizo: un punto, un cuadrado de hallazgo o una marca
     sin zona (una burbuja, un número). Después, un nombre: su caja es casi toda aire entre letras, así que no tapa el punto
     que queda debajo (el de Atalía bajo «PANFILIA»). El borde transparente de una zona no cuenta, ni un nombre escondido. */
-const MACIZO = '.marca-lugar:not(.marca-lugar--difuso) > .punto, .hallazgo-dibujo > span, .viajero-punto, .cand-punto';
+const MACIZO = '.marca-lugar > .punto, .hallazgo-dibujo > span, .viajero-punto, .cand-punto';
 // Con el dedo, el toque deja un :hover que enseña el nombre escondido de la zona tocada antes del clic (mapa.css): ese
 // nombre no estaba a la vista al tocar, así que no cuenta como dibujado. Con el ratón lo enseña al-raton, y sí cuenta.
 const ESCONDIDO = '.marca-lugar.sin-etiqueta:not(.al-raton) .etiqueta';
@@ -1327,6 +1054,24 @@ const dibujadoEn = (x, y) => {
   return pila.find((n) => n.matches(MACIZO) || (n.closest('.maplibregl-marker') && !n.closest(MARCA)))
     || pila.find((n) => n.matches(DIBUJO) && !n.closest(ESCONDIDO)) || null;
 };
+/** El dedo tapa tres marcas o más: cuál quería no se sabe, así que el mapa se acerca a ellas y el siguiente toque ya
+    acierta. No, si tocó un nombre a la vista o una burbuja (eso sí se sabe), ni si el zoom no las puede separar. */
+const MONTON = 3, SEPARADAS = 44;     // marcas bajo el dedo, y píxeles que las separan
+function acercarMonton(x, y) {
+  const dibujado = dibujadoEn(x, y);
+  if (dibujado && !dibujado.matches(MACIZO)) return false;
+  const marcas = [...new Set(document.elementsFromPoint(x, y).map((n) => n.closest(ZONA)).filter(Boolean))];
+  if (marcas.length < MONTON) return false;
+  const c = map.getContainer().getBoundingClientRect();
+  const pts = marcas.map((el) => { const r = el.querySelector(CENTRO).getBoundingClientRect(); return [(r.left + r.right) / 2 - c.left, (r.top + r.bottom) / 2 - c.top]; });
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  const lado = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  const z = map.getZoom(), destino = Math.min(map.getMaxZoom(), z + Math.log2((SEPARADAS * marcas.length) / Math.max(1, lado)));
+  if (lado < 2 || destino - z < 0.5) return false;
+  const centro = map.unproject([(Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2]);
+  map.easeTo({ center: centro, zoom: destino, duration: 500 });
+  return true;
+}
 /** La marca que recibe un clic en (x, y): la de lo que se ve ahí; si solo hay zonas, la del punto más cercano. */
 function marcaCercana(x, y) {
   const dibujado = dibujadoEn(x, y);
@@ -1359,6 +1104,15 @@ function nombreEn(l, t) {
 }
 const lugaresConEpoca = () => Object.values(BE.L).filter((l) => (l.nombres || []).some((n) => n.desde != null || n.hasta != null));
 
+/** Escribe una fuente del mapa solo si cambió: cada escritura la vuelve a trocear entera, y al mover el cursor o reproducir
+    casi todos los fotogramas dejan las rutas igual. */
+const datosPuestos = new Map();       // fuente → texto de lo último que se escribió
+function ponerDatos(fuente, features) {
+  const texto = JSON.stringify(features);
+  if (datosPuestos.get(fuente) === texto) return;
+  datosPuestos.set(fuente, texto);
+  map.getSource(fuente).setData({ type: 'FeatureCollection', features });
+}
 let clavePablo = '', claveEpocas = '', claveTiempo = '';
 function pintarMapa() {
   if (!mapaListo || !marcaPablo) return;
@@ -1370,33 +1124,28 @@ function pintarMapa() {
   const verViajes = F.capas.viajes || soloViaje;
   const filtra = (fs) => (!verViajes ? [] : soloViaje ? fs.filter((f) => f.properties.viaje === soloViaje) : fs);
   g.hecho = filtra(g.hecho); g.falta = filtra(g.falta); g.rastro = filtra(g.rastro);
+  for (const v of [...g.dibujados.keys()]) if (!verViajes || (soloViaje && v.id !== soloViaje)) g.dibujados.delete(v);
   g.rastroVisible = [...new Set(g.rastro.map((f) => f.properties.viaje))].map((id) => BE.D.viajes.find((v) => v.id === id)).filter(Boolean);
-  map.getSource('be-hecho').setData({ type: 'FeatureCollection', features: g.hecho });
-  map.getSource('be-falta').setData({ type: 'FeatureCollection', features: g.falta });
-  map.getSource('be-rastro').setData({ type: 'FeatureCollection', features: g.rastro });
-  const { arcos, halos, oes, zonas, grupos } = geoCartas(t);
-  // El color de las cartas de Pablo sale de --gold, que cambia con el modo reunión: la clase de la raíz entra en la clave,
-  // y el rayado de sus zonas se vuelve a pintar con el color nuevo.
+  ponerDatos('be-hecho', g.hecho);
+  ponerDatos('be-falta', g.falta);
+  ponerDatos('be-rastro', g.rastro);
+  const { arcos, halos, oes, grupos } = geoCartas(t);
+  // El color de las cartas de Pablo sale de --gold, que cambia con el modo reunión: la clase de la raíz entra en la clave.
   const clase = document.documentElement.className;
-  if (clase !== pintarMapa.clase) {
-    if (pintarMapa.clase !== undefined && map.hasImage('be-rayado-carta')) map.updateImage('be-rayado-carta', imagenRayado(cssVar('--gold') || '#1f3b30', 'alternativa'));
-    pintarMapa.clase = clase;
-  }
   const claveCartas = [...grupos.keys()].join(',') + arcos.map((a) => a.properties.estado).join('') + E.sel?.id + clase;
   if (claveCartas !== pintarMapa.claveCartas) {
     pintarMapa.claveCartas = claveCartas;
     map.getSource('be-cartas').setData({ type: 'FeatureCollection', features: arcos });
     map.getSource('be-cartas-o').setData({ type: 'FeatureCollection', features: oes });
     map.getSource('be-halo').setData({ type: 'FeatureCollection', features: halos });
-    map.getSource('be-zonas-carta').setData({ type: 'FeatureCollection', features: zonas });
     pintarEtiquetasCartas(grupos);
     sucio.etiquetas = true;
   }
-  pintarInciertos();
+  pintarDesconocidos();
   pintarFormas();
   pintarHallazgos();
   pintarRepite(g);
-  pintarAreas(soloViaje, verViajes, V);
+  pintarFundidos(g.dibujados);
   // Pablo
   if (w?.pos && verViajes && (!soloViaje || soloViaje === V?.id)) {
     marcaPablo.setLngLat(w.pos);
@@ -1654,7 +1403,6 @@ function etiquetaHtml(m) {
   else if (F.nombres === 'ambos' && hoy) {
     if (E.mapa === 'actual') { a = hoy; b = antiguo; } else b = `hoy ${hoy}`;
   }
-  if (m.clase === 'difuso') b = 'ubicación incierta';
   return `<span class="nombre-a">${esc(a)}</span>${b ? `<small class="nombre-b">${esc(b)}</small>` : ''}`;
 }
 /** Posición en píxeles del mundo a zoom 0 (teselas de 512 px). A zoom z, la distancia en pantalla es esta por 2^z. */
@@ -1716,14 +1464,14 @@ function choqueZoom(A, B) {
   return [s0 > 0 ? Math.log2(s0) : -Infinity, Math.log2(s1)];
 }
 /** Reparto fijo: recorre los rótulos en orden (primero los que se ven siempre, luego por el zoom en que aparecen, por
-    importancia y, a igual importancia, el lugar con más hechos) y recorta el tramo [desde, hasta) de cada uno para que
+    importancia y, a igual importancia, el lugar de sitio seguro y el que tiene más hechos) y recorta el tramo [desde, hasta) de cada uno para que
     no pise a los anteriores. Uno que aparece al acercarse empieza después de su último choque; uno con fin (regiones,
     agua) acaba antes de su primer choque. Siguiendo una ruta, una parada en foco solo aparta a lo que no es de la ruta
     si choca con ello a este zoom y se dibuja en él: una que perdió contra la parada actual no deja sin nombre a otros
     (Listra y Derbe junto a Iconio, en el primer viaje a zoom 4,8). Si luego se dibuja, el reintento les quita el sitio. */
 function repartir(items, burbujas, zoom) {
   const orden = [...items].sort((a, b) => (b.prio >= 90) - (a.prio >= 90) || (a.prio >= 90 ? b.prio - a.prio : 0)
-    || (a.hasta < Infinity) - (b.hasta < Infinity) || a.desde - b.desde || b.prio - a.prio || (b.peso || 0) - (a.peso || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    || (a.hasta < Infinity) - (b.hasta < Infinity) || a.desde - b.desde || b.prio - a.prio || !!a.incierto - !!b.incierto || (b.peso || 0) - (a.peso || 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const puestos = [];
   const recortar = (x, otro) => {
     const c = choqueZoom(otro, x);
@@ -1750,7 +1498,7 @@ function repartir(items, burbujas, zoom) {
     if (x.d < x.h) puestos.push(x);
   }
 }
-const firma = (el) => [...el.classList].filter((c) => c !== 'sin-etiqueta' && c !== 'agrupado' && c !== 'cand--junto' && c !== 'rotulo-izq' && !c.startsWith('maplibregl-')).join('.');
+const firma = (el) => [...el.classList].filter((c) => c !== 'sin-etiqueta' && c !== 'agrupado' && c !== 'rotulo-izq' && !c.startsWith('maplibregl-')).join('.');
 function pintarEtiquetas() {
   if (!mapaListo) return;
   const w = BE.dondeEsta(E.t);
@@ -1772,14 +1520,27 @@ function pintarEtiquetas() {
   // en 2001 a.e.c. el mapa se va a Ur, y Ur tiene que llevar su nombre a ese zoom.
   const deEpoca = E.sel ? null : lugaresEpocaEn(E.t);
   const items = [], puntos = [], marcas = [];
+  const conFocoTeclado = document.activeElement?.dataset?.sel;
+  zonaPuesta = encuadreConMargen();
   for (const [id, m] of marcasLugar) {
-    const cls = m.el.classList;
     const enRes = res ? res.has(id) : false;
     const esSel = selL === id;
     const vecino = !!vecinos?.has(id);
     const oculto = !F.capas.pendientes && m.l.estado === 'pendiente' && !enRes && !esSel && !vecino;
     const fijo = esSel || enRes || vecino || id === actual || visitados.has(id) || futuros.has(id) || deCartas.has(id) || !!deEpoca?.has(id);
     const otraEpoca = !oculto && !fijo && m.clase !== 'agua' && !enTiempo(id, ventana);
+    // Lo que se va a dibujar y cae en la zona, lo elegido y lo que tiene el foco del teclado están en la página; lo demás, no.
+    const suyo = conFocoTeclado === `lugar:${id}`;
+    const puesta = suyo || (!oculto && !otraEpoca && (esSel || enZona(m.pos, zonaPuesta)));
+    if (puesta) ponerMarca(m); else quitarMarca(m);
+    const suave = enRes && !resaltadoMapa && !!E.resaltado?.principales && !E.resaltado.principales.has(id);
+    const principal = MAYORES.has(id) || !!deEpoca?.has(id) || visitados.has(id) || futuros.has(id) || deCartas.has(id) || (enRes && !suave);
+    if (!puesta) {
+      // La agrupación no depende del encuadre: una burbuja no cambia de número al mover el mapa.
+      if (!oculto && !otraEpoca && !fijo && !MAYORES.has(id) && !m.region && m.clase !== 'agua') puntos.push({ id, pos: m.pos, desde: 6.3 });
+      continue;
+    }
+    const cls = m.el.classList;
     cls.toggle('oculto', oculto);
     cls.toggle('otra-epoca', otraEpoca);
     cls.toggle('pendiente', m.l.estado === 'pendiente');
@@ -1787,9 +1548,9 @@ function pintarEtiquetas() {
     cls.toggle('visitado', visitados.has(id));
     cls.toggle('futuro', futuros.has(id));
     cls.toggle('de-carta', deCartas.has(id));
-    cls.toggle('resaltado', enRes);
+    cls.toggle('resaltado', enRes && !suave);
+    cls.toggle('resaltado-suave', suave);
     cls.toggle('atenuado', !!res && !enRes);
-    const principal = MAYORES.has(id) || !!deEpoca?.has(id) || visitados.has(id) || futuros.has(id) || deCartas.has(id) || enRes;
     cls.toggle('menor', !principal);
     if (oculto || otraEpoca) continue;
     if (!m.region) {
@@ -1808,23 +1569,25 @@ function pintarEtiquetas() {
     else if (esSel) prio = 95;
     else if (resaltadoMapa?.has(id)) prio = 92;             // la parada del recorrido o la fila elegida en «Nombres»
     else if (vecino) prio = 90;                              // la parada de antes y la de después (vecinosEnFoco)
-    else if (enRes) prio = 80;
+    else if (enRes && !suave) prio = 80;
     else if (visitados.has(id) || futuros.has(id)) prio = 60;
     else if (deCartas.has(id)) prio = 50;
+    // Un lugar secundario de la persona elegida espera a que haya sitio; su punto se ve siempre.
+    else if (suave) { prio = 55; desde = 5.5; }
     else if (MAYORES.has(id) || deEpoca?.has(id)) { prio = 40; desde = 4.3; }
-    else { prio = 20; desde = 6.3; }
+    else { prio = 20; desde = m.clase === 'incierto' ? 6.8 : 6.3; }   // primero se nombran los seguros
     if (MAYORES.has(id) && prio < 90) prio += 5;          // Jerusalén gana a Betania cuando las dos son de la selección
     // Una región o un mar de la selección se nombra siempre, pero por detrás de las ciudades de la selección.
-    if (m.region) { if (esSel) prio = 90; else if (enRes) prio = 75; else { prio = 10; desde = 3.6; hasta = 8; } }
-    if (m.clase === 'agua') { if (esSel) prio = 90; else if (enRes) prio = 75; else { prio = 12; desde = m.l.tipo === 'mar' ? 4 : 6.5; } }
+    if (m.region) { if (esSel) prio = 90; else if (enRes) prio = suave ? 55 : 75; else { prio = 10; desde = 3.6; hasta = 8; } }
+    if (m.clase === 'agua') { if (esSel) prio = 90; else if (enRes) prio = suave ? 55 : 75; else { prio = 12; desde = m.l.tipo === 'mar' ? 4 : 6.5; } }
     // Los nombres de lugar van por encima de los puntos de candidatos y hallazgos que los rodean; los resaltados, también
-    // por encima de los candidatos resaltados (cand--del-foco, z-index 2): en la entrada en Jerusalén, Betfagué y el monte
+    // por encima de los «?» (z-index 2): en la entrada en Jerusalén, Betfagué y el monte
     // de los Olivos van juntos y el nombre del monte se lee por encima del punto.
     m.el.style.zIndex = !enRes && id !== actual ? '1' : '3';
     const deLugar = !m.region && m.clase !== 'agua';
     // Fuera de una ruta, nada es de la ruta. Una región o un mar de la ruta tampoco: se nombra con su prioridad de
     // siempre y no aparta a nadie (Cilicia, la parada que sigue a Antioquía de Siria, escondía el nombre de Pablo).
-    const it = { id, el: m.el, medir: m.el.querySelector(m.region ? '.region-texto' : '.etiqueta'), prio, desde, hasta, pos: [m.l.lon, m.l.lat], esSel, peso: tramosDe(id).length, deLugar,
+    const it = { id, el: m.el, medir: m.el.querySelector(m.region ? '.region-texto' : '.etiqueta'), prio, desde, hasta, pos: m.pos, esSel, peso: tramosDe(id).length, deLugar, incierto: m.l.precision === 'incierto',
       foco: !!vecinos && deLugar && (vecino || !!resaltadoMapa?.has(id)) };
     items.push(it);
     marcas.push({ m, it });
@@ -1846,31 +1609,18 @@ function pintarEtiquetas() {
     const suya = m.el.classList.contains('viajero--elegido');
     extra(m.el, '.viajero-rotulo', suya ? 101 : vecinos ? 88 : 90, m.marker.getLngLat().toArray(), -Infinity, suya);
   }
-  // Solo el lugar incierto elegido, la parada del recorrido o el candidato marcado se libran de esperar a separarse de
-  // Jerusalén (ver anclas): los que implica una persona elegida (Getsemaní, Gólgota con Jesús) esperan como los demás.
-  const exentoCand = (lid) => selL === lid || !!resaltadoMapa?.has(lid) || candFoco?.lugar === lid;
-  // Lugares inciertos: los rótulos del lugar seleccionado (o resaltado) siempre; los de los demás, desde el zoom 7,5,
-  // porque alrededor de Jerusalén a zoom 7 se pisan entre ellos y con las burbujas.
-  for (const [k, m] of marcasCand) {
-    const lid = k.slice(0, k.indexOf('|'));
-    const suyo = selL === lid || !!res?.has(lid);
-    const pos = m.marker.getLngLat().toArray();
-    if (!k.endsWith('|')) extra(m.el, '.cand-rotulo', m.el.classList.contains('cand--foco') ? 97 : suyo ? 60 : 30, pos, suyo ? -Infinity : 7.5);
-    else extra(m.el, null, selL === lid || resaltadoMapa?.has(lid) ? 96 : suyo ? 78 : 35, pos, suyo ? -Infinity : 7.5, selL === lid);
-    Object.assign(items.at(-1), { cand: true, rotuloDe: lid, exento: exentoCand(lid) });
+  // Un «?» es siempre de lo que se ha abierto (sitiosAbiertos).
+  for (const m of marcasCand.values()) {
+    const suyo = selL === m.lugar;
+    const prio = m.el.classList.contains('cand--foco') ? 97 : suyo && m.preferido ? 96 : resaltadoMapa?.has(m.lugar) ? 92 : 60;
+    extra(m.el, '.cand-rotulo', prio, m.marker.getLngLat().toArray(), -Infinity, suyo && m.preferido);
+    Object.assign(items.at(-1), { cand: true });
   }
   for (const m of marcasCarta.values()) extra(m.el, null, m.el.classList.contains('pildora-carta--sel') ? 98 : 45, m.marker.getLngLat().toArray());
-  // Los puntos de candidatos y los hallazgos se dibujan siempre: son obstáculos fijos para los rótulos que se reparten
-  // después de ellos (los de candidatos y zonas, desde el zoom 7,5). Los nombres de lugar van antes y se dibujan encima
-  // de los puntos (z-index 1), así que un punto nunca tapa el nombre del monte de los Olivos.
-  for (const [k, m] of marcasCand) {
-    const punto = m.el.querySelector('.cand-punto');
-    const lid = k.slice(0, k.indexOf('|'));
-    // El punto de un candidato del lugar elegido o de la parada va antes que los nombres y los aparta (a Betfagué, parada
-    // de la entrada en Jerusalén, no se le pone encima «Monte de los Olivos»); los demás solo apartan rótulos de candidatos.
-    const exento = exentoCand(lid);
-    if (punto && m.marker._map) { extra(m.el, '.cand-punto', exento ? 91 : 19, m.marker.getLngLat().toArray(), 6.31); Object.assign(items.at(-1), { ajeno: true, obstaculo: true, candDe: lid, exento }); }
-  }
+  // Los «?» y los hallazgos se dibujan siempre: son obstáculos fijos para los rótulos que se reparten después de ellos. El
+  // «?» va antes que los nombres y los aparta (a Betfagué, parada de la entrada en Jerusalén, no se le pone encima «Monte
+  // de los Olivos»); los nombres de lugar van antes que un hallazgo y se dibujan encima (z-index 1).
+  for (const m of marcasCand.values()) { extra(m.el, '.cand-punto', 91, m.marker.getLngLat().toArray()); Object.assign(items.at(-1), { ajeno: true, obstaculo: true, exento: true }); }
   for (const m of marcasHallazgo.values()) if (m.marker._map) { extra(m.el, '.hallazgo-dibujo', 19, m.marker.getLngLat().toArray(), 6.31); Object.assign(items.at(-1), { ajeno: true, obstaculo: true }); }
   // Los números de un recorrido guiado (recorridos.js) van anclados abajo, 14 px sobre su lugar: se reparten como uno más.
   for (const el of map.getContainer().querySelectorAll('.marca-num')) {
@@ -1885,12 +1635,13 @@ function pintarEtiquetas() {
     const lejano = !!vecinos && !vecinos.has(el.dataset.lugar) && !resaltadoMapa?.has(el.dataset.lugar);
     if (r.width) { extra(el, null, activa ? 100 : lejano ? 89 : 99, pos, -Infinity, activa); Object.assign(items.at(-1), { ajeno: true, num: true }); }
   }
-  // Cajas: se miden una vez por aspecto (clases y texto), relativas al ancla, para que no bailen entre zooms.
+  // Cajas: se miden una vez por aspecto (clases, texto y tamaño de letra), relativas al ancla, para que no bailen entre zooms.
+  const escala = getComputedStyle(document.documentElement).getPropertyValue('--map-label-scale').trim();
   const marco = map.getContainer().getBoundingClientRect();
   for (const { m } of marcas) m.el.classList.remove('agrupado');
   const validos = items.filter((x) => x.medir);
   for (const x of validos) {
-    const f = `${firma(x.el)}|${x.medir.className}|${x.medir.innerHTML}`;
+    const f = `${escala}|${firma(x.el)}|${x.medir.className}|${x.medir.innerHTML}`;
     const k = x.medir === x.el ? '_caja' : `_caja_${x.medir.className.split(' ')[0]}`;   // un elemento puede dar dos cajas
     if (x.el[k] && x.el[k].f === f) { x.caja = x.el[k].c; continue; }
     const r = x.medir.getBoundingClientRect();
@@ -1911,38 +1662,11 @@ function pintarEtiquetas() {
     return { ...b, w: mundo0(b.pos), d: b.desde, h: b.hasta, caja: { x0: -r, x1: r, y0: -12, y1: 12 } };
   });
   // Lo menudo no tapa a los lugares con nombre: una burbuja no sale mientras pise una ciudad mayor, lo elegido o lo
-  // resaltado (a zoom 7, la de Betania, Olivos y Moria tapaba Jerusalén), y el punto candidato de un lugar incierto no
-  // elegido no sale mientras pise el punto o el nombre de cualquier lugar que ya se nombra a ese zoom (ocho candidatos
-  // de Getsemaní, Gólgota y Betfagué sobre Jerusalén a zoom 7; un candidato de Betfagué sobre «Monte de los Olivos» a
-  // zoom 13). Es un zoom desde, así que al acercarse solo aparecen.
+  // resaltado (a zoom 7, la de Betania, Olivos y Moria tapaba Jerusalén). Es un zoom desde, así que al acercarse solo
+  // aparecen.
   const caja7 = (c) => ({ x0: Math.min(c.x0, -7), x1: Math.max(c.x1, 7), y0: Math.min(c.y0, -7), y1: Math.max(c.y1, 7) });
-  const lugaresCon = conCaja.filter((x) => x.deLugar).map((x) => {
-    const fuerte = MAYORES.has(x.id) || x.esSel || x.prio >= 75;
-    return { w: x.w, caja: fuerte ? caja7(x.caja) : x.caja, d: x.desde, fuerte };
-  });
-  // Contra un nombre menor basta con que el centro del punto (sin su borde) no pise las letras.
-  const nucleo = (x) => ({ w: x.w, caja: { x0: x.caja.x0 + 3, x1: x.caja.x1 - 3, y0: x.caja.y0 + 3, y1: x.caja.y1 - 3 } });
-  const libreDe = (x, todos) => lugaresCon.reduce((z, a) => {
-    if (!todos && !a.fuerte) return z;
-    const c = choqueZoom(a, a.fuerte ? x : nucleo(x));
-    return c && c[1] > a.d ? Math.max(z, c[1]) : z;
-  }, -Infinity);
-  for (const b of burbujas) b.d = Math.max(b.d, libreDe(b, false));
-  const libreCand = new Map();
-  for (const x of conCaja) {
-    if (!x.candDe) continue;
-    const libre = x.exento ? -Infinity : libreDe(x, true);
-    x.desde = Math.max(x.desde, libre);
-    x.el.classList.toggle('cand--junto', zoom < libre);
-    libreCand.set(x.el, libre);
-    libreCand.set(x.candDe, Math.max(libreCand.get(x.candDe) ?? -Infinity, libre));
-  }
-  // El nombre de un candidato sale con su punto; el rótulo de la zona («Betfagué · 2 candidatos»), cuando ya se ven todos.
-  for (const x of conCaja) {
-    if (!x.rotuloDe || x.exento) continue;
-    const z = x.el.classList.contains('cand') ? libreCand.get(x.el) : libreCand.get(x.rotuloDe);
-    if (z != null) x.desde = Math.max(x.desde, z);
-  }
+  const lugaresCon = conCaja.filter((x) => x.deLugar && (MAYORES.has(x.id) || x.esSel || x.prio >= 75)).map((x) => ({ w: x.w, caja: caja7(x.caja), d: x.desde }));
+  for (const b of burbujas) b.d = lugaresCon.reduce((z, a) => { const c = choqueZoom(a, b); return c && c[1] > a.d ? Math.max(z, c[1]) : z; }, b.d);
   repartir(conCaja, burbujas, zoom);
   // En pantalla: el tramo de zoom manda; además, lo que no es el lugar seleccionado no puede salirse del mapa ni quedar
   // bajo las tarjetas y los controles. Esconderlo no deja el sitio a otro, así que el reparto no cambia al moverse.
@@ -1978,11 +1702,11 @@ function pintarEtiquetas() {
   if (probar.length) {
     // Lo que ya se dibuja: los nombres, números y puntos que se ven, con el aire del reparto (3 px a los lados, 1 arriba
     // y abajo), los puntos de los lugares y las burbujas. Un punto de candidato o de hallazgo se dibuja siempre, aunque
-    // quede a medias bajo una tarjeta o fuera de su tramo de zoom: cuenta igual, salvo si está escondido (cand--junto).
+    // quede a medias bajo una tarjeta o fuera de su tramo de zoom: cuenta igual.
     // Siguiendo una ruta, un número de recorrido cuenta sin su borde de abajo, como en el reparto: así no aparta el nombre
     // de su propio lugar. Fuera de una ruta, como antes.
     const caja4 = (r, i) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom - (vecinos && items[i].num ? 4 : 0), i });
-    const dibujado = (x) => { const r = x.el.classList.contains('cand--junto') ? null : x.medir.getBoundingClientRect(); return r?.width ? r : null; };
+    const dibujado = (x) => { const r = x.medir.getBoundingClientRect(); return r?.width ? r : null; };
     const ocupado = items.map((x, i) => {
       const r = x.obstaculo ? dibujado(x) : ver[i] && !probar.includes(i) ? rects[i] : null;
       return r && caja4(r, i);
@@ -1992,7 +1716,7 @@ function pintarEtiquetas() {
     const enBurbuja = (it) => !!vecinos && agrupables.has(it) && zoom < grupos.libre.get(it.id);
     for (const { m, it } of marcas) {
       if (m.region || m.clase === 'agua' || enBurbuja(it)) continue;
-      const p = map.project([m.l.lon, m.l.lat]), r = m.el.classList.contains('es-actual') ? 7 : 5;
+      const p = map.project(m.pos), r = m.el.classList.contains('es-actual') ? 7 : 5;
       ocupado.push({ left: marco.left + p.x - r, right: marco.left + p.x + r, top: marco.top + p.y - r, bottom: marco.top + p.y + r, punto: m.el });
     }
     for (const b of burbujas) {
@@ -2001,7 +1725,7 @@ function pintarEtiquetas() {
       ocupado.push({ left: marco.left + p.x + b.caja.x0, right: marco.left + p.x + b.caja.x1, top: marco.top + p.y - 12, bottom: marco.top + p.y + 12 });
     }
     const toca = (r, o) => !(r.right + 3 <= o.left || r.left - 3 >= o.right || r.bottom + 1 <= o.top || r.top - 1 >= o.bottom);
-    probar.sort((a, b) => items[b].prio - items[a].prio || (items[b].peso || 0) - (items[a].peso || 0));
+    probar.sort((a, b) => items[b].prio - items[a].prio || !!items[a].incierto - !!items[b].incierto || (items[b].peso || 0) - (items[a].peso || 0));
     // Ante un nombre de la ruta cede lo que no es de la ruta: el nombre de otro lugar, el número de otra parada, el nombre
     // de un viajero. No ceden lo elegido, los puntos, las burbujas ni lo que va por delante de la ruta (prio 95 o más).
     const cede = (o) => o.i != null && !items[o.i].foco && !items[o.i].obstaculo && !items[o.i].esSel && items[o.i].prio < 95;
@@ -2026,8 +1750,13 @@ function pintarEtiquetas() {
   }
   items.forEach((x, i) => { if (!x.ajeno || x.num) x.el.classList.toggle('sin-etiqueta', !ver[i]); if (x.deLugar) x.el.classList.toggle('rotulo-izq', izq.has(x)); });
   for (const { m, it } of marcas) m.el.classList.toggle('agrupado', agrupables.has(it) && zoom < grupos.libre.get(it.id));
-  pintarBurbujas(burbujas.filter((b) => b.d <= zoom && zoom < b.h));
+  pintarBurbujas(burbujas.filter((b) => b.d <= zoom && zoom < b.h && enZona(b.pos, zonaPuesta)));
+  // La leyenda explica el punto a trazos solo si hay alguno suelto en el encuadre.
+  const vista = map.getBounds();
+  hayInciertos = marcas.some(({ m }) => m.clase === 'incierto' && vista.contains(m.pos) && !m.el.classList.contains('agrupado'));
+  if (pintarLeyenda.args) { pintarLeyenda(...pintarLeyenda.args); if (sucio.etiquetas) programar(); }   // la leyenda ocupa otro sitio
 }
+let hayInciertos = false;
 /** Siguiendo una ruta, los lugares de la parada de antes y la de después: en un recorrido guiado, los que da
     recorridos.js; con un viaje de Pablo elegido (o una de sus paradas), el de la parada en la que está en la fecha del
     cursor y los de la de antes y la de después, o los dos extremos del tramo que recorre. Se nombran detrás de la
@@ -2076,7 +1805,6 @@ function pintarLeyenda(V, w, g) {
   pintarLeyenda.args = [V, w, g];
   const pendiente = BE.D.cartas.some((c) => cartaEnMapa(c, E.t) && estadoCarta(c, E.t) === 'pendiente');
   const escritores = [...new Set(BE.D.cartas.filter((c) => cartaEnMapa(c, E.t)).map((c) => c.escritor || 'pablo'))];
-  const inciertos = claveInciertos.split('|')[0];
   const formas = claveFormas.split('|')[0];
   // Solo si alguna marca de hallazgo cae en el encuadre: se vuelve a mirar al mover el mapa.
   const caja = map.getBounds();
@@ -2090,9 +1818,8 @@ function pintarLeyenda(V, w, g) {
   const repiten = viajesRepetidos(g);
   const deducidos = [...g.rastro, ...g.hecho, ...g.falta].some((f) => f.properties.deducido);
   const abanico = g.rastro.some((f) => f.properties.rama != null);
-  // Solo las áreas que el mapa dibuja ahora: abiertas.
-  const areas = [...marcasArea.values(), ...zonasArea.values()].filter((m) => m.estado === 'abierta');
-  const clave = `${areas.map((m) => m.fila)}|${repiten.map((v) => v.id)}|${apagado}|${deducidos}|${abanico}|${V?.id}|${estimada}|${E.sel?.tipo}|${E.sel?.id}|${pendiente}|${escritores}|${inciertos}|${formas}|${hallazgos}|${F.capas.viajes}|${F.nivel1}|${rastro.map((v) => v.id)}|${dePablo}|${viajeros}|${g.recorridoElegida}`;
+  const desconocidos = [...marcasCand.values()], otros = desconocidos.some((m) => !m.preferido);
+  const clave = `${desconocidos.length > 0}|${otros}|${hayInciertos}|${repiten.map((v) => v.id)}|${apagado}|${deducidos}|${abanico}|${V?.id}|${estimada}|${E.sel?.tipo}|${E.sel?.id}|${pendiente}|${escritores}|${formas}|${hallazgos}|${F.capas.viajes}|${F.nivel1}|${rastro.map((v) => v.id)}|${dePablo}|${viajeros}|${g.recorridoElegida}`;
   if (clave === pintarLeyenda.clave) return;
   pintarLeyenda.clave = clave;
   const filas = [];
@@ -2108,7 +1835,7 @@ function pintarLeyenda(V, w, g) {
     if (apagado) filas.push('<div class="be-legend__row"><span class="leyenda-rastro"></span>Otros viajes: en gris claro, los que ya pasaron</div>');
     // Con viajes de más de una persona, quién es cada color (Pablo lleva uno por viaje y ya tiene sus filas). El viaje
     // de Pablo en curso cuenta como una persona más, aunque no vaya en el rastro.
-    if (g.rastro.some((f) => f.properties.incierto)) filas.push('<div class="be-legend__row"><span class="be-legend__line be-legend__line--approx"></span>A trazos: tramo hacia un lugar incierto (su candidato preferido o el centro de su zona)</div>');
+    if (g.rastro.some((f) => f.properties.incierto)) filas.push(`<div class="be-legend__row"><span class="be-legend__line be-legend__line--approx"></span>${BE.t('A trazos: tramo hacia un sitio que no es seguro')}</div>`);
     const quienes = new Set(rastro.map(BE.duenoViaje));
     if (V && g.hecho.length + g.falta.length) quienes.add('pablo');
     if (quienes.size > 1) {
@@ -2123,26 +1850,21 @@ function pintarLeyenda(V, w, g) {
   }
   if (deducidos) filas.push('<div class="be-legend__row"><span class="be-legend__line be-legend__line--deducida"></span>De puntos: tramo hacia una parada pendiente de verificar</div>');
   if (abanico) filas.push('<div class="be-legend__row"><svg class="leyenda-abanico" viewBox="0 0 22 12" aria-hidden="true"><path d="M2 6 20 1M2 6h18M2 6l18 5"/></svg>En abanico: destinos a los que el grupo llega a la vez, sin orden entre ellos</div>');
-  for (const m of areas) filas.push(`<div class="be-legend__row"><span class="leyenda-area" style="--viajero:${m.color || m.el.style.getPropertyValue('--viajero')}"></span>${esc(m.fila)}</div>`);
   if (repiten.length) filas.push(`<div class="be-legend__row"><span class="leyenda-repite" aria-hidden="true">↻</span>Se repite cada año: ${repiten.map((v) => esc(v.nombre)).join(', ')}</div>`);
   if (escritores.length) {
     filas.push(`<div class="be-legend__row"><span class="be-legend__line be-legend__line--letter" style="--carta:${colorEscritor(escritores[0])}"></span>Carta ${escritores.length > 1 ? `de ${esc(nombrePersona(escritores[0]))}` : 'escrita cerca de esta fecha'}</div>`);
     for (const e of escritores.slice(1)) filas.push(`<div class="be-legend__row"><span class="be-legend__line be-legend__line--letter" style="--carta:${colorEscritor(e)}"></span>Carta de ${esc(nombrePersona(e))}</div>`);
   }
   if (pendiente) filas.push('<div class="be-legend__row"><span class="be-legend__line be-legend__line--pendiente"></span>Carta que escribirá poco después</div>');
-  // Lo incierto: con un lugar incierto seleccionado, cada estado de sus candidatos; si no, una sola fila.
-  const selIncierto = E.sel?.tipo === 'lugar' && candidatosDe(BE.L[E.sel.id]) ? BE.L[E.sel.id] : null;
-  if (selIncierto) {
-    const estados = new Set(candidatosVisibles(selIncierto).map(({ c }) => c.estado));
-    for (const [k, s] of Object.entries(CAND)) if (estados.has(k)) filas.push(`<div class="be-legend__row"><span class="leyenda-cand leyenda-cand--${k}" style="--cand:${s.color}"></span>${esc(s.rotulo)}</div>`);
-  } else if (inciertos) filas.push(`<div class="be-legend__row"><span class="leyenda-cand leyenda-cand--favorecido_nivel_1" style="--cand:${CAND.favorecido_nivel_1.color}"></span>Lugar incierto: zona o candidatos, nunca un punto</div>`);
+  if (desconocidos.length) filas.push(`<div class="be-legend__row"><span class="leyenda-cand" aria-hidden="true">?</span>${BE.t('Lugar cuyo sitio no es seguro')}</div>`);
+  if (otros) filas.push(`<div class="be-legend__row"><span class="leyenda-cand leyenda-cand--otro" aria-hidden="true">?</span>${BE.t('Otro sitio propuesto')}</div>`);
+  if (hayInciertos) filas.push(`<div class="be-legend__row"><span class="leyenda-incierto"></span>${BE.t('Punto aproximado: ubicación incierta')}</div>`);
   if (formas) filas.push('<div class="be-legend__row"><span class="leyenda-forma"></span>Lo que abarca una región, aproximado con su fuente</div>');
   if (hallazgos) filas.push('<div class="be-legend__row"><span class="leyenda-hallazgo"></span>Hallazgo arqueológico</div>');
   if (estimada) filas.push('<div class="be-legend__row"><span class="leyenda-estimada"></span>Posición estimada (tiempo narrativo o lugar incierto)</div>');
-  if (F.capas.viajes && !S && !dePablo && !rastro.length && !viajeros && !areas.length) filas.push('<div class="be-legend__row be-muted">Ningún viaje cerca de esta fecha</div>');
+  if (F.capas.viajes && !S && !dePablo && !rastro.length && !viajeros) filas.push('<div class="be-legend__row be-muted">Ningún viaje cerca de esta fecha</div>');
   if (F.nivel1) filas.push('<div class="be-legend__row"><span class="be-tier be-tier--1" data-n="1">Solo fuentes principales</span></div>');
-  const cabecera = titulo ? `${esc(titulo.nombre)} · ${esc(fechaCorta(titulo.fecha))}` : selIncierto ? `${esc(selIncierto.nombre)} · cómo dibujamos lo incierto`
-    : dePablo ? 'Viajes de Pablo' : rastro.length ? 'Viajes' : 'Leyenda';
+  const cabecera = titulo ? `${esc(titulo.nombre)} · ${esc(fechaCorta(titulo.fecha))}` : dePablo ? 'Viajes de Pablo' : rastro.length ? 'Viajes' : 'Leyenda';
   ponerLeyenda(cabecera, filas);
   $('#leyenda').style.setProperty('--accent', titulo ? colorViaje(titulo.id) : '');
   if (marcaPablo) marcaPablo.getElement().style.setProperty('--accent', V ? colorViaje(V.id) : '');
@@ -2210,8 +1932,9 @@ function clavesEnFoco() {
   return { sel: E.sel, claves: E.resaltado?.claves || new Set() };
 }
 /** El suceso más concreto de esta fecha: con cientos de sucesos, el primero de la lista suele ser uno de todo un siglo.
-    Uno que dura más de cinco años y más que el tramo a la vista no es «mientras tanto» sino el fondo: no se enseña.
-    A igual duración gana el que está en foco. `filtro` deja fuera sucesos. */
+    Uno que dura más de cinco años y más que el tramo a la vista no es de esta fecha sino el fondo. A igual duración gana el
+    que está en foco. `filtro` deja fuera sucesos. */
+const MAX_MIENTRAS = 5;
 function sucesoMientras(t, filtro = () => true, claves = clavesEnFoco().claves) {
   let ev = null, ancho = Infinity;
   for (const e of BE.D.eventos || []) {
@@ -2220,14 +1943,16 @@ function sucesoMientras(t, filtro = () => true, claves = clavesEnFoco().claves) 
     const d = v[1] - v[0];
     if (d < ancho - 1e-9 || (Math.abs(d - ancho) <= 1e-9 && claves.has(`evento:${e.id}`) && !claves.has(`evento:${ev.id}`))) { ev = e; ancho = d; }
   }
-  return ev && ancho <= Math.max(5, BE.span()) ? ev : null;
+  return ev && ancho <= Math.max(MAX_MIENTRAS, BE.span()) ? ev : null;
 }
 const nombreLugar = (id) => BE.L[id]?.nombre;
 /** Qué enseña «Mientras tanto»: { ev, lugar }. Sale de la misma fuente que la etiqueta del cursor en la línea de tiempo
     (BE.donde de la persona seleccionada o, si no, de Pablo), para que las dos digan el mismo sitio. */
 function eleccionMientras(t) {
   const { sel, claves } = clavesEnFoco();
-  const cubre = (e) => { const v = BE.ventanaEvento(e); return !!v && t >= v[0] && t < v[1]; };
+  // Ni lo que dura más de cinco años ni lo que los datos fechan con más holgura: «entre 1173 y 1117» no dice que pasara ahora.
+  const breve = (e) => [BE.ventanaEvento(e), tramo(e.fecha)].every((v) => !v || v[1] - v[0] <= MAX_MIENTRAS + 1e-6);
+  const cubre = (e) => { const v = BE.ventanaEvento(e); return !!v && t >= v[0] && t < v[1] && breve(e); };
   // Un suceso seleccionado (o la parada del recorrido) que cubre esta fecha es lo que pasa ahora, no otro del mismo día.
   if (sel?.tipo === 'evento') {
     const e = (BE.D.eventos || []).find((x) => x.id === sel.id);
@@ -2239,22 +1964,38 @@ function eleccionMientras(t) {
     // El suceso del que sale el lugar de la bandera (BE.sucesoEn). En un hueco entre dos estancias en el mismo sitio
     // no hay ninguno: el suceso anterior ya acabó.
     const propio = BE.sucesoEn(quien, t);
-    if (propio) return { ev: propio, lugar: w.en.lugar.nombre };
+    if (propio && cubre(propio)) return { ev: propio, lugar: w.en.lugar.nombre };
     const suyo = (e) => (e.personas || []).includes(quien);
     if (w.parada) {
-      const e = sucesoMientras(t, (x) => suyo(x) && (x.lugares || []).includes(w.en.lugar.id), claves);
+      const e = sucesoMientras(t, (x) => breve(x) && suyo(x) && (x.lugares || []).includes(w.en.lugar.id), claves);
       if (e) return { ev: e, lugar: w.en.lugar.nombre };
     }
     // Lo que la persona hace en otro sitio contradiría la etiqueta del cursor: solo sucesos de otros.
-    const e = sucesoMientras(t, (x) => !suyo(x), claves);
+    const e = sucesoMientras(t, (x) => breve(x) && !suyo(x), claves);
     return e ? { ev: e, lugar: (e.lugares || []).map(nombreLugar).find(Boolean) } : null;
   }
-  const e = sucesoMientras(t, undefined, claves);
+  const e = sucesoMientras(t, breve, claves);
   return e ? { ev: e, lugar: (e.lugares || []).map(nombreLugar).find(Boolean) } : null;
 }
+/** La tarjeta se pliega en su título, y lo que se elige se guarda en la pestaña, como la leyenda. Sin elección empieza
+    desplegada, salvo con un recorrido o un panel a la izquierda abiertos: entonces el mapa ya tiene poco sitio. */
+const CLAVE_MIENTRAS = 'biblical-atlas:mientras';
+const PANELES_IZQ = '#vista-recorrido, #vista-ahora, #vista-grafo, #vista-conexion, #vista-lectura';
+function mientrasPlegada() {
+  let v = null;
+  try { v = sessionStorage.getItem(CLAVE_MIENTRAS); } catch { /* sin almacenamiento */ }
+  return v ? v === 'plegada' : [...document.querySelectorAll(PANELES_IZQ)].some((x) => !x.hidden);
+}
+function plegarMientras(plegar) {
+  try { sessionStorage.setItem(CLAVE_MIENTRAS, plegar ? 'plegada' : 'abierta'); } catch { /* sin almacenamiento */ }
+  pintarMientras(E.t);
+  $('#mientras .mientras-plegar')?.focus();
+  programar();
+}
 function pintarMientras(t) {
-  const m = eleccionMientras(t);
   const el = $('#mientras'), tira = $('#tira-suceso');
+  // Con algo sin fecha elegido, la fecha de la línea no es la suya: lo que pasaba entonces no viene al caso.
+  const m = E.sinFecha ? null : eleccionMientras(t);
   // «Mientras tanto» solo cuando hay alguien situado con quien comparar (la persona elegida o, si no, Pablo) y el suceso
   // es de otro. El suceso elegido, el de esa persona o uno sin nadie situado es «Suceso».
   const quien = E.sel?.tipo === 'persona' && E.sel.id !== 'pablo' ? E.sel.id : 'pablo';
@@ -2263,21 +2004,24 @@ function pintarMientras(t) {
   const otroLugar = E.sel?.tipo === 'lugar' && !!m && !(m.ev.lugares || []).includes(E.sel.id);
   const propio = !!m && !otroLugar && ((m.ev.personas || []).includes(quien) || (E.sel?.tipo === 'evento' && E.sel.id === m.ev.id)
     || !(quien === 'pablo' ? BE.dondeEsta(t) : BE.donde(quien, t)));
-  const clave = m ? `${m.ev.id}|${m.lugar}|${propio}` : '';
+  const plegada = mientrasPlegada();
+  const clave = m ? `${m.ev.id}|${m.lugar}|${propio}|${plegada}` : '';
   if (clave === pintarMientras.clave) return;
   pintarMientras.clave = clave;
   sucio.etiquetas = true;
-  if (!m) { el.hidden = true; tira.hidden = true; return; }
+  el.hidden = tira.hidden = !m;
+  if (!m) return;
   const { ev, lugar } = m;
-  const dePablo = propio;
-  el.hidden = false;
-  tira.hidden = false;
+  const tipo = lugar ? (propio ? BE.t('Suceso · {lugar}', { lugar }) : BE.t('Mientras tanto · {lugar}', { lugar }))
+    : propio ? BE.t('Suceso') : BE.t('Mientras tanto');
   tira.dataset.sel = `evento:${ev.id}`;
-  tira.innerHTML = `<span class="tira-suceso__tipo">${dePablo ? 'Suceso' : 'Mientras tanto'}${lugar ? ` · ${esc(lugar)}` : ''}</span> ${esc(ev.titulo)}`;
-  el.innerHTML = `<div class="be-card__eyebrow">${dePablo ? 'Suceso' : 'Mientras tanto'}${lugar ? ` · ${esc(lugar)}` : ''}</div>
+  tira.innerHTML = `<span class="tira-suceso__tipo">${esc(tipo)}</span> ${esc(ev.titulo)}`;
+  el.classList.toggle('mientras--plegada', plegada);
+  const accion = esc(plegada ? BE.t('Desplegar la tarjeta del suceso') : BE.t('Plegar la tarjeta del suceso'));
+  el.innerHTML = `<div class="mientras-cab"><span class="be-card__eyebrow">${esc(tipo)}</span><button type="button" class="mientras-plegar" aria-expanded="${!plegada}" aria-label="${accion}" title="${accion}">${CHEVRON}</button></div>
     <button type="button" class="mientras-titulo" data-sel="evento:${esc(ev.id)}">${esc(ev.titulo)}</button>
-    <p>${esc(ev.resumen)}</p>
-    <div class="fila-chips">${BE.chipsCitas((ev.pasajes || []).join('; '))}<span class="be-chrono be-chrono--tnm">${esc(ev.fecha?.texto || fechaCorta(ev.fecha))}</span></div>`;
+    ${plegada ? '' : `<p>${esc(ev.resumen)}</p>
+    <div class="fila-chips">${BE.chipsCitas((ev.pasajes || []).join('; '))}<span class="be-chrono be-chrono--tnm">${esc(ev.fecha?.texto || fechaCorta(ev.fecha))}</span></div>`}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -2288,7 +2032,7 @@ class ControlCapas {
     const d = document.createElement('div');
     d.className = 'maplibregl-ctrl maplibregl-ctrl-group control-capas';
     d.innerHTML = `<button type="button" id="capas-boton" aria-expanded="false" aria-controls="capas-menu" title="Capas y filtros" aria-label="Capas y filtros"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m3 13.5 9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
-      <button type="button" id="nombres-boton" aria-expanded="false" aria-controls="nombres-encuadre" title="Nombres de este encuadre: antiguo y de hoy" aria-label="Nombres de este encuadre"><span class="aa" aria-hidden="true">Aa</span></button>`;
+      <button type="button" id="nombres-boton" aria-expanded="false" aria-controls="nombres-encuadre" title="Nombres de este encuadre: antiguo y de hoy" aria-label="Nombres de este encuadre"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19c-2.4-3-3.6-5.2-3.6-7a3.6 3.6 0 0 1 7.2 0c0 1.8-1.2 4-3.6 7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7" cy="12" r="1.1" fill="currentColor"/><path d="M13.5 7H21M14.5 12H21M12.5 17H21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`;
     d.querySelector('#capas-boton').addEventListener('click', () => abrirPanelMapa('capas'));
     d.querySelector('#nombres-boton').addEventListener('click', () => abrirPanelMapa('nombres'));
     return d;
@@ -2310,6 +2054,10 @@ function crearPanelesMapa() {
     filtrosCambiados();
     pintarNombresEncuadre();
   });
+  $('#mientras').addEventListener('click', (e) => { if (e.target.closest('.mientras-plegar')) plegarMientras(!mientrasPlegada()); });
+  // Abrir o cerrar un panel a la izquierda pliega o despliega la tarjeta cuando nadie ha elegido.
+  const vigia = new MutationObserver(() => { if (mapaListo) { pintarMientras(E.t); programar(); } });
+  for (const v of document.querySelectorAll(PANELES_IZQ)) vigia.observe(v, { attributes: true, attributeFilter: ['hidden'] });
   const nom = $('#nombres-encuadre');
   nom.addEventListener('change', (e) => { if (e.target.name === 'nombres-2') { F.nombres = e.target.value; filtrosCambiados(); pintarNombresEncuadre(); } });
   nom.addEventListener('click', (e) => {
@@ -2400,7 +2148,7 @@ function lugaresDeEpoca(t) {
   const conPuntos = (ids) => [...new Set(ids)].filter((id) => BE.L[id] && puntosDe(id).length);
   const r = BE.resumenAhora?.(t);
   const ev = sucesoMientras(t);
-  const corto = (() => { const v = ev && BE.ventanaEvento(ev); return !!v && v[1] - v[0] <= 5; })();
+  const corto = (() => { const v = ev && BE.ventanaEvento(ev); return !!v && v[1] - v[0] <= MAX_MIENTRAS; })();
   const pasos = [
     () => (r ? r.lugares.map((g) => g.lugar.id) : []),
     () => (corto ? ev.lugares || [] : []),
@@ -2546,18 +2294,19 @@ function caber(p) {
 /** Zoom más lejano al que se encuadra la forma de una zona: el de su punto (una región, 5,5). Si la forma no cabe, se
     corta por arriba y por abajo en vez de quedarse diminuta. */
 const ZOOM_FORMA = 5.5;
-/** Puntos que ocupa un lugar: su coordenada o, si es incierto, sus candidatos con el borde de cada zona. */
+/** Los puntos que se encuadran de un lugar: el suyo o, si se desconoce su sitio, el de su «?»; con el propio lugar
+    elegido, los de todos sus candidatos menos los descartados. */
 function puntosDe(id) {
   const l = BE.L[id];
   if (!l) return [];
-  if (!candidatosDe(l)) return l.lat != null ? [[l.lon, l.lat]] : [];
-  const out = [];
-  for (const { c } of candidatosVisibles(l)) {
-    const g = c.geometria;
-    if (g.tipo === 'zona') out.push(...(c.shape?.bbox || cajaDe([[g.lon, g.lat]], g.radio_km)));
-    else { out.push([g.lon, g.lat]); if (g.hasta) out.push([g.hasta.lon, g.hasta.lat]); }
+  if (E.sel?.tipo === 'lugar' && E.sel.id === id && sinSitio(l)) {
+    const cs = candidatosVisibles(l).filter(({ c }) => c.estado !== 'descartado_nivel_1');
+    // El preferido, con aire alrededor (hasta el radio de la zona de la que habla la fuente): su «?» no va al borde.
+    const aire = (c) => { const [x, y] = centroCandidato(c), k = Math.min(c.geometria.radio_km || 0, 300); return k ? cajaDe([[x, y]], k) : [[x, y]]; };
+    if (cs.length) return cs.flatMap(({ c }) => (c === BE.puntoLugar(l)?.candidato ? aire(c) : [centroCandidato(c)]));
   }
-  return out;
+  const p = BE.puntoLugar(l);
+  return p ? [p.c] : [];
 }
 /** De lo que implica la selección, la parte que importa en la fecha del cursor. Un lugar se encuadra solo a sí mismo
     (sus arcos y viajes pueden salir del encuadre). Una persona, los sitios donde la ponen los datos en el tramo que
@@ -2599,13 +2348,11 @@ function encuadrarLugares(ids, { duracion = 700 } = {}) {
   repintarParaEncuadrar();
   const foco = lugaresEnFoco(ids);
   // Un lugar con forma se encuadra entero (Canaán va de Sidón a Gaza, no se queda en su punto de Galilea).
-  const forma = (id) => conPunto(BE.L[id]) && BE.L[id].shape?.bbox;
-  const base = foco.flatMap((id) => forma(id) || puntosDe(id));
-  const pts = [...base, ...puntosZonasSel(base)];
+  const forma = (id) => formaDe(BE.L[id])?.bbox;
+  const pts = foco.flatMap((id) => forma(id) || puntosDe(id));
   // Una selección sin lugar en el mapa (la muerte de Adán, la Septuaginta) no deja el encuadre de antes: enseña su época.
   if (!pts.length) { if (E.sel) encuadrarEpoca(E.t); return; }
-  // Un lugar incierto con un candidato con forma (Benjamín, el desierto de Judá) se encuadra igual.
-  const conForma = foco.some((id) => forma(id) || candidatosVisibles(BE.L[id]).some(({ c }) => c.shape?.bbox));
+  const conForma = foco.some(forma);
   // Una persona o un periodo se ven con su región alrededor (AIRE); un lugar, un viaje o un recorrido, como antes.
   const amplio = E.sel?.tipo === 'persona' || E.sel?.tipo === 'periodo';
   const padding = rellenoEncuadre(cajaDe(pts));
@@ -2660,24 +2407,33 @@ function resaltar(ids, vecinos = null) {
   sucio.etiquetas = sucio.mapa = true; programar();
 }
 function volverAlInicio() { map?.fitBounds(ENCUADRE_INICIAL, { duration: 600 }); }
-/** Arranque del mapa: MapLibre, marcas al cargar, cortina y modo inicial. Sin MapLibre, la línea y las fichas siguen. */
+/** Lo que une a una persona con sus lugares (cargos, relaciones) y quién estuvo en cada suceso llegan con el detalle: lo que se
+    eligió antes se calcula otra vez, aquí y en la línea. Si la descarga falla, espera a la siguiente. */
+function alLlegarDetalle() {
+  if (!BE.chunks.whenReady(alLlegarDetalle) || !E.sel) return;
+  E.resaltado = BE.implicados(E.sel);
+  BE.pintarLineaFija();
+  sucio.mapa = sucio.etiquetas = true; programar();
+}
+/** Arranque del mapa: MapLibre, marcas al cargar, cortina y modo inicial. Sin MapLibre o sin WebGL, la línea y las fichas siguen. */
 function iniciar() {
   calcularColores();
-  if (!window.maplibregl) {
+  if (window.maplibregl) { crearPanelesMapa(); crearMapa(); }
+  if (!map) {
     $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa">${BE.t('map.engineMissing', 'No se pudo cargar el mapa. La línea de tiempo y las fichas funcionan sin él.')}</p>`);
+    $('#leyenda-boton').disabled = true;   // sin mapa no hay nada que explicar: abría una caja vacía
   } else {
-    crearPanelesMapa();
-    crearMapa();
     // Con el encuadre de la entrada ya puesto (una recarga), Pablo no lo cambia.
     map.once('load', () => { crearMarcas(); encuadrarAlCargar(); sucio.mapa = sucio.etiquetas = true; programar(); pintarSituacion(); requestAnimationFrame(() => requestAnimationFrame(() => { if (!marcoDeInicio) mostrarPablo(); })); });
   }
   iniciarCortina();
   ponerMapa(E.mapa, false);
+  alLlegarDetalle();
   // «Mientras tanto» depende también del tramo a la vista: al cambiar el zoom de la línea se revisa.
   // Los lugares que se ven dependen también de ese tramo: se revisan en el siguiente fotograma.
   BE.pintores.push((c) => { if (c.linea && !c.mapa && mapaListo) { pintarMientras(E.t); sucio.mapa = true; programar(); } });
   // Al cambiar de selección, el candidato marcado deja de valer.
-  BE.pintores.push(() => { if (candFoco && !(E.sel?.tipo === 'lugar' && E.sel.id === candFoco.lugar)) { candFoco = null; claveInciertos = ''; sucio.mapa = true; } });
+  BE.pintores.push(() => { if (candFoco && !(E.sel?.tipo === 'lugar' && E.sel.id === candFoco.lugar)) { candFoco = null; sucio.mapa = true; } });
   document.addEventListener('click', (e) => {
     if (!panelAbierto) return;
     if (e.target.closest('#capas-menu, #nombres-encuadre, .control-capas')) return;
@@ -2717,11 +2473,10 @@ function ponerMarco({ lon, lat, zoom }) {
   tSalto = E.t;
   clearTimeout(saltoTimer);
 }
-BE.mapa = { areas: () => [...zonasArea].map(([k, z]) => ({ key: k, estado: z.estado, p: z.p, animando: !!z.anim, borde: !!z.anim?.borde, centro: z.centro, zonas: z.etiquetas.length, chip: !!z.chip && !z.chip.hidden })),
-  escriturasAreas: () => componerZonas.escrituras || 0, resaltar, ventanaViaje, encuadrar: encuadrarLugares, volverAlInicio, iniciar, encuadreDeInicio, ponerMarco, enfocarCandidato, get candidatoFoco() { return candFoco; }, get gl() { return map; },
+BE.mapa = { resaltar, ventanaViaje, encuadrar: encuadrarLugares, volverAlInicio, iniciar, encuadreDeInicio, ponerMarco, enfocarCandidato, get candidatoFoco() { return candFoco; }, get gl() { return map; },
   get conFoco() { return conFoco; }, set conFoco(v) { conFoco = !!v; sucio.etiquetas = sucio.mapa = true; programar(); } };
 Object.assign(BE, {
   ponerMapa, pintarMapa, pintarEtiquetas, seguirPablo, cartaVisible, cartaEnMapa, estadoCarta, colorViaje, colorEscritor, colorPersona,
-  nombreHoy, nombreEn, candidatosDe, candidatosVisibles, CANDIDATO: CAND, ventanaDeCarta,
+  nombreHoy, nombreEn, candidatosDe, candidatosVisibles, sinSitio, CANDIDATO: CAND, ventanaDeCarta,
 });
 })();

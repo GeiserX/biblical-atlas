@@ -95,11 +95,9 @@ function calcularAristas(id) {
     const ref = (e.pasajes || []).join('; ');
     const base = { fecha: e.fecha, ref, fuentes: e.fuentes, razon: e.razon, estado: e.estado, origen: 'evento', incierto: e.fecha?.tipo === 'narrativa' || e.fecha?.tipo === 'derivada' };
     poner({ ...base, sel: `evento:${e.id}`, grupo: 'Hechos', verbo: 'está en este suceso' });
-    // Con `presentes`, quien no está en la lista solo se nombra: los lugares del suceso no son lugares de su vida.
-    const estuvo = !e.presentes || e.presentes.includes(id);
     // Solo el primer lugar: es donde ocurre lo principal y el único donde el suceso sitúa a sus personas (docs/investigacion/README.md).
     const l = (e.lugares || [])[0];
-    if (estuvo && l && BE.L[l]) poner({ ...base, sel: `lugar:${l}`, grupo: 'Lugares', verbo: e.titulo });
+    if (estuvo(e, id) && l && BE.L[l]) poner({ ...base, sel: `lugar:${l}`, grupo: 'Lugares', verbo: e.titulo });
     // «Juntos» solo si los dos estuvieron allí: Jesús habló a Ananías en una visión, no estuvo con él en Damasco.
     for (const g of e.personas) {
       if (g === id || !BE.PERS[g]) continue;
@@ -396,18 +394,92 @@ function fichaPersona(id) {
     ${BE.porQueHtml(p)}`;
 }
 
+// ---------------------------------------------------------------------------
+// Los lugares de una persona: una sola regla para el mapa, el encuadre, la línea de tiempo y la ficha del lugar
+// ---------------------------------------------------------------------------
+/** ¿Estuvo la persona en el lugar del suceso? Sin `presentes`, los datos dicen que estaban todos los que nombra. */
+const estuvo = (e, id) => !e.presentes || e.presentes.includes(id);
+/** ¿Es suyo el suceso? Si estuvo, si tuvo un papel en él (nació, murió, habló, escribió) o si pasa en un sitio que el
+    texto no nombra (`presentes` vacío). Un suceso que solo la nombra no: la profecía de Isaías sobre Ciro no es de la vida
+    de Ciro. */
+const suyo = (e, id) => (e.personas || []).includes(id) && (estuvo(e, id) || !!e.roles?.[id] || !e.presentes.length);
+const GOBIERNAN = new Set(['rey', 'emperador', 'gobernador']);   // los periodos en los que gobernó; un sumo sacerdote tuvo un cargo
+const LAZOS = new Map();         // persona → { D, detalle, out }: los cargos y las referencias llegan con el detalle
+/** Lo que une a una persona con cada lugar, y nada más: vivió, nació o murió allí, lo gobernó o tuvo allí un cargo, un viaje suyo para allí,
+    estuvo en un suceso que pasó allí, o escribió, llevó o recibió una carta allí. No cuenta que un suceso la nombre, ni que
+    el suceso nombre de paso otro lugar, ni el sitio desde el que otro le escribe.
+    [{ lugar, texto, fecha, ref, fuentes, sel, fuerte }]; fuerte: por sí solo hace del lugar uno de los principales. */
+function lazosLugar(id) {
+  const memo = LAZOS.get(id), detalle = !!BE.chunks?.ready?.();
+  if (memo?.D === BE.D && memo.detalle === detalle) return memo.out;
+  const out = [];
+  const poner = (lugar, x) => { if (BE.L[lugar]) out.push({ lugar, ...x }); };
+  const DE_SU_VIDA = { vivio_en: BE.t('vivió aquí'), nacio_en: BE.t('nació aquí'), murio_en: BE.t('murió aquí') };
+  for (const r of BE.PERS[id]?.relaciones || []) {
+    if (r.lugar) poner(r.lugar, { texto: r.verb || DE_SU_VIDA[r.tipo] || '', fecha: r.fecha, ref: r.reference, fuentes: r.fuentes, deducido: !!r.deducido, fuerte: true });
+  }
+  for (const p of BE.D.periodos || []) {
+    if (p.persona === id) for (const l of p.lugares || []) poner(l, { texto: GOBIERNAN.has(p.tipo) ? BE.t('lo gobernó: {periodo}', { periodo: p.nombre }) : BE.t('su cargo aquí: {cargo}', { cargo: p.nombre }), fecha: p.fecha, fuentes: p.fuentes, sel: `periodo:${p.id}`, fuerte: true });
+  }
+  for (const o of BE.PERS[id]?.offices || []) {
+    if (o.place && !String(o.origin || '').startsWith('period:')) poner(o.place, { texto: BE.t('su cargo aquí: {cargo}', { cargo: o.es || o.office }), fecha: o.date, fuentes: o.sources, deducido: !!o.inferred, fuerte: true });
+  }
+  for (const v of BE.D.viajes || []) {
+    if (BE.duenoViaje(v) !== id && !BE.acompanantes(v).includes(id)) continue;
+    // De un viaje ajeno, solo las paradas de su tramo: Lucas no estuvo en Atenas aunque vaya en el segundo viaje.
+    for (const p of v.paradas || []) {
+      if (BE.duenoViaje(v) === id || BE.acompanantes(v, p.orden).includes(id)) poner(p.lugar, { texto: BE.t('parada de un viaje: {viaje}', { viaje: v.nombre }), fecha: p.fecha || v.fecha, ref: p.referencia, fuentes: p.fuentes || v.fuentes, sel: `viaje:${v.id}` });
+    }
+  }
+  for (const e of BE.D.eventos || []) {
+    if (!(e.personas || []).includes(id)) continue;
+    // Solo el primer lugar: es donde ocurre lo principal. Quien nace o muere en otro sitio lo dice en su papel.
+    const papel = e.roles?.[id], l = papel?.place || (estuvo(e, id) ? e.lugares?.[0] : null);
+    poner(l, { texto: e.titulo, fecha: papel?.date || e.fecha, ref: (e.pasajes || []).join('; '), fuentes: e.fuentes, sel: `evento:${e.id}`, fuerte: papel?.role === 'born' || papel?.role === 'died' });
+  }
+  for (const c of BE.D.cartas || []) {
+    const escribe = (c.escritor || 'pablo') === id, lleva = (c.portadores || []).includes(id), recibe = (c.destinatarios?.personas || []).includes(id);
+    if (!escribe && !lleva && !recibe) continue;
+    const x = { fecha: c.fecha, ref: c.referencia, fuentes: c.fuentes, sel: `carta:${c.id}` };
+    // Quien la recibe está al final, no donde se escribió: Filemón no estuvo en Roma.
+    if (escribe || lleva) for (const l of BE.origenesCarta(c)) poner(l, { ...x, texto: BE.t(escribe ? 'desde aquí escribió {carta}' : 'desde aquí llevó {carta}', { carta: c.libro }), fuerte: escribe && BE.origenesCarta(c).length === 1 });
+    for (const l of BE.destinosCarta(c)) poner(l, { ...x, texto: BE.t(escribe ? 'aquí envió {carta}' : lleva ? 'hasta aquí llevó {carta}' : 'aquí recibió {carta}', { carta: c.libro }) });
+  }
+  LAZOS.set(id, { D: BE.D, detalle, out });
+  return out;
+}
+/** Los lugares principales de una persona: con un lazo fuerte o con tres lazos o más. Los demás se ven más suaves. Si no hay
+    ninguno, lo son todos. */
+function lugaresPrincipales(lazos) {
+  const n = new Map();
+  for (const x of lazos) n.set(x.lugar, (n.get(x.lugar) || 0) + (x.fuerte ? 3 : 1));
+  const p = [...n].filter(([, k]) => k >= 3).map(([l]) => l);
+  return new Set(p.length ? p : n.keys());
+}
 function implicadosPersona(id, r) {
-  const viajes = BE.D.viajes.filter((v) => v.persona === id || BE.acompanantes(v).includes(id));
-  // De un viaje ajeno, solo las paradas de su tramo: Lucas no estuvo en Atenas aunque vaya en el segundo viaje.
-  viajes.forEach((v) => { r.claves.add(`viaje:${v.id}`); BE.P.filter((s) => s.viaje === v && (BE.duenoViaje(v) === id || BE.acompanantes(v, s.p.orden).includes(id))).forEach((s) => BE.anadirParada(r, s)); });
-  BE.D.cartas.filter((c) => c.escritor === id || (!c.escritor && id === 'pablo') || (c.portadores || []).includes(id) || (c.destinatarios?.personas || []).includes(id)).forEach((c) => BE.anadirCarta(r, c));
-  (BE.D.eventos || []).filter((e) => (e.personas || []).includes(id)).forEach((e) => {
-    r.claves.add(`evento:${e.id}`);
-    const l = (e.lugares || [])[0];
-    if (l && (!e.presentes || e.presentes.includes(id))) r.lugares.add(l);
-  });
+  const viajes = BE.D.viajes.filter((v) => BE.duenoViaje(v) === id || BE.acompanantes(v).includes(id));
+  viajes.forEach((v) => { r.claves.add(`viaje:${v.id}`); BE.P.filter((s) => s.viaje === v && (BE.duenoViaje(v) === id || BE.acompanantes(v, s.p.orden).includes(id))).forEach((s) => r.claves.add(`parada:${s.key}`)); });
+  BE.D.cartas.filter((c) => c.escritor === id || (!c.escritor && id === 'pablo') || (c.portadores || []).includes(id) || (c.destinatarios?.personas || []).includes(id)).forEach((c) => r.claves.add(`carta:${c.id}`));
   (BE.D.periodos || []).filter((p) => p.persona === id).forEach((p) => r.claves.add(`periodo:${p.id}`));
-  (BE.PERS[id].relaciones || []).forEach((x) => { if (x.lugar && BE.L[x.lugar]) r.lugares.add(x.lugar); });
+  const eventos = (BE.D.eventos || []).filter((e) => suyo(e, id));
+  // De quien solo se habla (nadie dice que estuviera en nada), los sucesos que la nombran: es todo lo que hay.
+  (eventos.length || r.claves.size ? eventos : (BE.D.eventos || []).filter((e) => (e.personas || []).includes(id))).forEach((e) => r.claves.add(`evento:${e.id}`));
+  const lazos = lazosLugar(id);
+  lazos.forEach((x) => r.lugares.add(x.lugar));
+  r.principales = lugaresPrincipales(lazos);
+}
+/** Abierta una persona, al tocar uno de sus lugares la ficha dice primero qué los une: hasta cinco lazos, los fuertes antes. */
+function lazoHtml(id, lugar) {
+  const xs = lazosLugar(id).filter((x) => x.lugar === lugar);
+  if (!xs.length) return '';
+  const vistos = new Set();
+  const orden = xs.filter((x) => { const k = `${x.texto}|${x.sel}`; return !vistos.has(k) && vistos.add(k); })
+    .sort((a, b) => !!b.fuerte - !!a.fuerte || (tramo(a.fecha)?.[0] ?? 1e9) - (tramo(b.fecha)?.[0] ?? 1e9));
+  const fila = (x) => `<li>${x.sel ? `<button type="button" class="enlace-titulo" data-sel="${esc(x.sel)}">${esc(x.texto)}</button>` : `<b>${esc(x.texto)}</b>`}${x.deducido ? ` ${etiquetaDeducido}` : ''}
+    <span class="rel-meta">${x.fecha ? esc(textoFecha(x)) : ''}${x.fecha && chipsRef(x) ? ' · ' : ''}${chipsRef(x)}</span></li>`;
+  return `<section class="be-card ficha-sec lazo-lugar"><div class="be-card__pad"><h3 class="be-card__eyebrow">${esc(BE.t('{persona} y este lugar', { persona: BE.PERS[id].nombre }))} <b class="cuenta">${orden.length}</b></h3>
+    <ul class="relaciones">${orden.slice(0, 5).map(fila).join('')}</ul>
+    <button type="button" class="enlace-texto" data-sel="persona:${esc(id)}">${esc(BE.t('Volver a {persona}', { persona: BE.PERS[id].nombre }))}</button></div></section>`;
 }
 /** Como en v0: salta a lo primero que implica. Si en ese momento los datos no la sitúan en ningún sitio (Pedro en los
     primeros discípulos, sin lugar con punto) y tiene estancias, salta a la primera, para que la bandera y «Mientras
@@ -458,5 +530,5 @@ BE.tipo('persona', {
   },
 });
 
-Object.assign(BE, { aristas, familia, sucesion, gruposRelacion, vigencia, tramoAbierto, lugarActual, textoFechaArista: textoFecha, nombreDeSel: nombreDe });
+Object.assign(BE, { aristas, lazosLugar, lazoHtml, familia, sucesion, gruposRelacion, vigencia, tramoAbierto, lugarActual, textoFechaArista: textoFecha, nombreDeSel: nombreDe });
 })();

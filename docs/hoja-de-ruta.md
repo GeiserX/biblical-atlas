@@ -30,7 +30,7 @@ Las cifras cambian con cada compilación, así que no se copian aquí. La portad
 - **Los cuatro evangelios en armonía.** Cada fila de la tabla A7 de la TNM de estudio, de A7-A a A7-H, tiene al menos un suceso con los pasajes de los cuatro evangelios: 128 en total. La última semana va día a día de nisán, y tiene su recorrido de 18 paradas hasta Pentecostés.
 - **Judá bajo los medos y los persas.** De Daniel llevado a Babilonia en 617 a.e.c. a Nehemías en 443: 24 personas, sus reinados y el recorrido «De Babilonia a Jerusalén» en ocho paradas. Con el cursor en 520 a.e.c., Jerusalén da Zorobabel, Josué, Ageo y Zacarías.
 - **Babilonia a lo largo de los siglos.** De Nemrod a las ruinas, con Alejandro, los seléucidas, los partos y la colonia judía. La ficha tiene una tira con toda la historia de la ciudad y separa lo que dice la Biblia de lo que dice la historia.
-- **Lugares inciertos con candidatos.** Edén, Ararat, Sinaí, el cruce del mar Rojo, Gólgota, Emaús y otros 23 lugares llevan candidatos, cada uno con su estado y su base. En el mapa no se dibujan hasta que se abren, o se abre algo que los usa: entonces sale un «?» pequeño donde lo propone la fuente.
+- **Lugares inciertos con candidatos.** Edén, Ararat, Sinaí, el cruce del mar Rojo, Gólgota, Emaús y otros 23 lugares llevan candidatos, cada uno con su estado y su base. En el mapa no se dibujan hasta que se abren, o se abre un viaje, un capítulo o un suceso que pasa por ellos: entonces sale un «?» pequeño donde lo propone la fuente.
 - **Nombres por época.** El nombre que se ve cambia con la fecha: Afec y Antípatris, Luz y Betel.
 - **Cortina** entre el mapa antiguo y el actual, también en el móvil.
 
@@ -80,4 +80,4 @@ Del [catálogo de ideas](https://github.com/GeiserX/biblical-atlas/blob/main/doc
 
 ### Revisión anual
 
-Una vez al año, lo que [`scripts/review.py`](https://github.com/GeiserX/biblical-atlas/blob/main/scripts/review.py) marque como leído hace más de un año se vuelve a leer, y los índices de vídeos se regeneran con los subtítulos nuevos.
+Una vez al año, lo que [`scripts/review.py`](https://github.com/GeiserX/biblical-atlas/blob/main/scripts/review.py) marque como leído hace más de un año se vuelve a leer.

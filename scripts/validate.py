@@ -1045,6 +1045,9 @@ def validar_lugar(o, donde, err, fuentes, puntos=None):
         err(f"{donde}: type '{o.get('type')}' no es uno de {sorted(TIPOS_LUGAR)}")
     if o.get("precision") not in PRECISION_LUGAR:
         err(f"{donde}: precision '{o.get('precision')}' no válida")
+    # El sitio la enlaza tal cual: otro esquema (javascript:, http:) no puede llegar a la ficha.
+    if o.get("coord_url") is not None and not str(o["coord_url"]).startswith("https://"):
+        err(f"{donde}: coord_url debe ser https")
     cands = o.get("candidates")
     lat, lon = o.get("lat"), o.get("lon")
     sin_punto = cands is not None and lat is None and lon is None

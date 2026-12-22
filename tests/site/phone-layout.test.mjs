@@ -1,0 +1,633 @@
+// Phone, tablet, zoom and meeting-mode layout tests (lane: phone).
+// Run from the repository root after `python3 scripts/build.py`:
+//   PLAYWRIGHT_MODULE_DIR=/path/to/node_modules node --test --test-concurrency=1 --import ./tests/site/content-types.mjs tests/site/phone-layout.test.mjs
+import { test, before, after, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const SITE_DIR = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
+const SHOTS_DIR = process.env.BE_PHONE_SHOTS || '';
+
+function loadChromium() {
+  const dirs = [process.env.PLAYWRIGHT_MODULE_DIR, process.env.PLAYWRIGHT_CORE && path.dirname(path.resolve(process.env.PLAYWRIGHT_CORE))].filter(Boolean);
+  const reqs = dirs.map((d) => createRequire(path.join(path.resolve(d), 'index.js')));
+  reqs.push(createRequire(import.meta.url));
+  for (const r of reqs) {
+    for (const name of ['playwright-core', 'playwright']) {
+      try { return r(name).chromium; } catch { /* next */ }
+    }
+  }
+  throw new Error('playwright-core not found: set PLAYWRIGHT_MODULE_DIR or PLAYWRIGHT_CORE');
+}
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.woff': 'font/woff',
+};
+
+function serve(dir) {
+  const server = http.createServer((req, res) => {
+    const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const file = path.join(dir, rel.endsWith('/') ? `${rel}index.html` : rel);
+    if (!file.startsWith(dir) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    res.end(fs.readFileSync(file));
+  });
+  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
+}
+
+let browser, server, base;
+before(async () => {
+  if (!fs.existsSync(path.join(SITE_DIR, 'data.json'))) throw new Error(`${SITE_DIR}/data.json is missing: run python3 scripts/build.py first`);
+  const chromium = loadChromium();
+  server = await serve(SITE_DIR);
+  base = `http://127.0.0.1:${server.address().port}/index.html`;
+  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+  try { browser = await chromium.launch({ headless: true, args }); }
+  catch { browser = await chromium.launch({ headless: true, args, channel: 'chrome' }); }
+  if (SHOTS_DIR) fs.mkdirSync(SHOTS_DIR, { recursive: true });
+});
+
+afterEach(async () => {
+  for (const c of browser?.contexts() || []) await c.close().catch(() => {});
+});
+
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+async function openApp(viewport, hash, { touch = false, extraClass = [] } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: touch, hasTouch: touch });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(10000);
+  await page.route((url) => url.hostname === 'umami.geiser.cloud', (r) => r.abort());
+  await page.route((url) => !url.href.startsWith(base.slice(0, base.lastIndexOf('/'))), (r) => r.abort());
+  await page.goto(`${base}#${hash}`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.BE?.D && document.querySelector('#fecha-valor')?.textContent, null, { timeout: 30000 });
+  if (extraClass.length) {
+    await page.evaluate((cls) => {
+      for (const c of cls) document.documentElement.classList.add(c);
+      if (window.BE) { BE.sucio.linea = BE.sucio.panel = BE.sucio.etiquetas = true; BE.programar(); }
+    }, extraClass);
+  }
+  await page.waitForTimeout(500);
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+  return page;
+}
+
+async function shot(page, name) {
+  if (SHOTS_DIR) await page.screenshot({ path: path.join(SHOTS_DIR, `${name}.png`) });
+}
+
+test('844x390 landscape phone: map and card have usable height and timeline stays compact', async () => {
+  const page = await openApp({ width: 844, height: 390 }, 'sel=persona:pablo&t=50.3000', { touch: true });
+  await shot(page, '844x390-pablo');
+  const m = await page.evaluate(() => {
+    const mapa = document.getElementById('mapa').getBoundingClientRect();
+    const panel = document.getElementById('panel').getBoundingClientRect();
+    const linea = document.getElementById('linea').getBoundingClientRect();
+    const overflowX = document.documentElement.scrollWidth > window.innerWidth + 1;
+    return { mapaH: mapa.height, panelH: panel.height, lineaH: linea.height, overflowX };
+  });
+  assert.ok(m.mapaH >= 160, `map height ${m.mapaH}px should be >= 160px`);
+  assert.ok(m.panelH >= 160, `card height ${m.panelH}px should be >= 160px`);
+  assert.ok(m.lineaH <= 140, `timeline height ${m.lineaH}px should be <= 140px`);
+  assert.equal(m.overflowX, false, 'page should not overflow horizontally');
+});
+
+test('360x740 portrait phone: Pablo summary is visible, map and timeline are usable, no text overflow', async () => {
+  const page = await openApp({ width: 360, height: 740 }, 'sel=persona:pablo&t=50.3000', { touch: true });
+  await shot(page, '360x740-pablo');
+  const m = await page.evaluate(() => {
+    const mapa = document.getElementById('mapa').getBoundingClientRect();
+    const panel = document.getElementById('panel').getBoundingClientRect();
+    const cuerpo = document.getElementById('panel-cuerpo').getBoundingClientRect();
+    const linea = document.getElementById('linea').getBoundingClientRect();
+    const summary = document.querySelector('#panel-cuerpo .be-card__body');
+    const summaryRect = summary ? summary.getBoundingClientRect() : null;
+    const visibleSummaryPx = summaryRect ? Math.min(summaryRect.bottom, cuerpo.bottom) - Math.max(summaryRect.top, cuerpo.top) : 0;
+    const marks = [...document.querySelectorAll('#linea-filas .m')];
+    const lineBody = document.getElementById('linea-cuerpo').getBoundingClientRect();
+    const completeMarks = marks.filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.height > 0 && r.top >= lineBody.top && r.bottom <= lineBody.bottom + 2;
+    }).length;
+    const mapVisibleH = panel.top - mapa.top;
+    const overflowX = document.documentElement.scrollWidth > window.innerWidth + 1 ||
+      document.getElementById('panel-cuerpo').scrollWidth > document.getElementById('panel-cuerpo').clientWidth + 2;
+    return { lineaH: linea.height, mapVisibleH, visibleSummaryPx, completeMarks, overflowX };
+  });
+  assert.ok(m.lineaH <= 200, `timeline height ${m.lineaH}px should be <= 200px`);
+  assert.ok(m.mapVisibleH >= 180, `visible map height ${m.mapVisibleH}px should be >= 180px`);
+  assert.ok(m.visibleSummaryPx >= 20, `Pablo summary visible height ${m.visibleSummaryPx}px should be >= 20px`);
+  assert.ok(m.completeMarks >= 1, `timeline should show at least 1 complete mark, got ${m.completeMarks}`);
+  assert.equal(m.overflowX, false, 'no horizontal text overflow');
+});
+
+test('640x400 (200% zoom): reading mode Cerrar is visible and clickable, map is usable', async () => {
+  const page = await openApp({ width: 640, height: 400 }, 'leer=hch-16', { touch: false });
+  await page.waitForSelector('.vista-lectura:not([hidden]) .vista-cerrar');
+  await shot(page, '640x400-lectura');
+  const m = await page.evaluate(() => {
+    const mapa = document.getElementById('mapa').getBoundingClientRect();
+    const cerrar = document.querySelector('.vista-lectura .vista-cerrar').getBoundingClientRect();
+    const lectura = document.querySelector('.vista-lectura').getBoundingClientRect();
+    const overflowX = document.documentElement.scrollWidth > window.innerWidth + 1;
+    return {
+      mapaH: mapa.height,
+      cerrar: { top: cerrar.top, bottom: cerrar.bottom, left: cerrar.left, right: cerrar.right, w: cerrar.width, h: cerrar.height },
+      lecturaTop: lectura.top,
+      overflowX,
+    };
+  });
+  assert.ok(m.mapaH >= 120, `map height ${m.mapaH}px should be >= 120px`);
+  assert.ok(m.cerrar.top >= 0 && m.cerrar.bottom <= 400, `Cerrar vertical bounds [${m.cerrar.top}, ${m.cerrar.bottom}] must be within [0, 400]`);
+  assert.ok(m.cerrar.left >= 0 && m.cerrar.right <= 640, `Cerrar horizontal bounds [${m.cerrar.left}, ${m.cerrar.right}] must be within [0, 640]`);
+  assert.equal(m.overflowX, false, 'no horizontal overflow at 640x400');
+  await page.click('.vista-lectura .vista-cerrar');
+  const closed = await page.evaluate(() => document.querySelector('.vista-lectura').hidden);
+  assert.equal(closed, true, 'Cerrar button must close reading mode');
+});
+
+test('touch text defaults and Letra grande scale body, timeline axis/flag, and --map-label-scale', async () => {
+  const page = await openApp({ width: 360, height: 740 }, 'sel=persona:pablo&t=50.3000', { touch: true });
+  const touchSizes = await page.evaluate(() => {
+    const cs = getComputedStyle(document.documentElement);
+    const bodyEl = document.querySelector('#panel-cuerpo .be-card__body');
+    const bodyFs = bodyEl ? parseFloat(getComputedStyle(bodyEl).fontSize) : 0;
+    const mapScale = parseFloat(cs.getPropertyValue('--map-label-scale'));
+    return { bodyFs, mapScale };
+  });
+  assert.ok(touchSizes.bodyFs >= 16, `touch body font size ${touchSizes.bodyFs}px should be >= 16px`);
+  assert.ok(touchSizes.mapScale > 1, `--map-label-scale on touch (${touchSizes.mapScale}) should be > 1`);
+
+  await page.evaluate(() => {
+    document.documentElement.classList.add('be-letra-grande');
+    BE.sucio.linea = BE.sucio.panel = BE.sucio.etiquetas = true; BE.programar();
+  });
+  await page.waitForTimeout(300);
+  await shot(page, '360x740-letra-grande');
+  const largeSizes = await page.evaluate(() => {
+    const cs = getComputedStyle(document.documentElement);
+    const bodyEl = document.querySelector('#panel-cuerpo .be-card__body');
+    const tick = document.querySelector('#linea-svg .tick-texto');
+    const flag = document.querySelector('#linea-cursor .cursor-texto');
+    return {
+      bodyFs: bodyEl ? parseFloat(getComputedStyle(bodyEl).fontSize) : 0,
+      minFs: parseFloat(cs.getPropertyValue('--fs-2xs')),
+      tickFs: tick ? parseFloat(getComputedStyle(tick).fontSize) : 0,
+      flagFs: flag ? parseFloat(getComputedStyle(flag).fontSize) : 0,
+      mapScale: parseFloat(cs.getPropertyValue('--map-label-scale')),
+    };
+  });
+  assert.ok(largeSizes.bodyFs >= 18.5, `Letra grande body ${largeSizes.bodyFs}px should be >= 18.5px`);
+  assert.ok(largeSizes.minFs >= 15, `Letra grande minimum token --fs-2xs (${largeSizes.minFs}px) should be >= 15px`);
+  assert.ok(largeSizes.tickFs >= 14, `Letra grande timeline axis ${largeSizes.tickFs}px should be >= 14px`);
+  assert.ok(largeSizes.flagFs >= 14, `Letra grande date flag ${largeSizes.flagFs}px should be >= 14px`);
+  assert.ok(largeSizes.mapScale >= 1.25, `Letra grande --map-label-scale (${largeSizes.mapScale}) should be >= 1.25`);
+});
+
+test('sheet can be dragged from its whole top row and blocks accidental pull-to-refresh', async () => {
+  const page = await openApp({ width: 360, height: 740 }, 'sel=persona:pablo&t=50.3000', { touch: true });
+  const before = await page.evaluate(() => {
+    const htmlOs = getComputedStyle(document.documentElement).overscrollBehaviorY;
+    const bodyOs = getComputedStyle(document.body).overscrollBehaviorY;
+    const panelH = document.getElementById('panel').getBoundingClientRect().height;
+    const row = document.querySelector('.sobre-hoja').getBoundingClientRect();
+    return { htmlOs, bodyOs, panelH, rowX: row.left + row.width / 2, rowY: row.top + row.height / 2 };
+  });
+  assert.ok(before.htmlOs === 'none' || before.bodyOs === 'none', `overscroll-behavior-y should be none (got html=${before.htmlOs}, body=${before.bodyOs})`);
+
+  // Drag upwards from the middle of .sobre-hoja (not #hoja-asa)
+  await page.mouse.move(before.rowX, before.rowY);
+  await page.mouse.down();
+  await page.mouse.move(before.rowX, before.rowY - 120, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+  const afterH = await page.evaluate(() => document.getElementById('panel').getBoundingClientRect().height);
+  assert.ok(afterH > before.panelH + 60, `dragging .sobre-hoja up should grow sheet height from ${before.panelH}px, got ${afterH}px`);
+});
+
+test('a press on the top row of the sheet released outside it does not start a drag at the next move', async () => {
+  const page = await openApp({ width: 430, height: 800 }, 'sel=persona:pablo&t=50.3000');
+  const height = () => page.evaluate(() => document.getElementById('panel').getBoundingClientRect().height);
+  const row = await page.locator('.sobre-hoja').boundingBox(), before = await height(), x = row.x + row.width / 2;
+  await page.mouse.move(x, row.y + 2);
+  await page.mouse.down();
+  await page.mouse.move(x, row.y - 60);   // in one step: the row never sees the 6 px that would capture the pointer
+  await page.mouse.up();
+  await page.mouse.move(x, row.y + row.height - 4, { steps: 4 });
+  await page.waitForTimeout(150);
+  assert.equal(await height(), before, 'the sheet moved with no button pressed');
+});
+
+test('meeting mode: toast is dark, map is dimmed below 0.55, and map labels have >= 4.5:1 real-pixel contrast', async () => {
+  const page = await openApp({ width: 1440, height: 900 }, 'sel=lugar:corinto&t=50.3000', { touch: false, extraClass: ['be-reunion'] });
+  await page.waitForFunction(() => window.__be?.map?.loaded(), null, { timeout: 15000 }).catch(() => {});
+  await page.evaluate(() => BE.avisar('Prueba de aviso en modo reunión', 5000));
+  await page.waitForTimeout(300);
+  await shot(page, '1440x900-reunion');
+  const m = await page.evaluate(() => {
+    const aviso = document.getElementById('aviso');
+    const bg = getComputedStyle(aviso).backgroundColor;
+    const nums = bg.match(/[\d.]+/g).map(Number);
+    const lin = (c) => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+    const lum = 0.2126 * lin(nums[0]) + 0.7152 * lin(nums[1]) + 0.0722 * lin(nums[2]);
+    const canvas = document.querySelector('.mapa-gl .maplibregl-canvas');
+    const filter = canvas ? getComputedStyle(canvas).filter : '';
+    const match = filter.match(/brightness\(([\d.]+)\)/);
+    const labels = [...document.querySelectorAll('.marca-lugar:not(.sin-etiqueta) .etiqueta')].slice(0, 5).map((el) => {
+      const r = el.getBoundingClientRect();
+      return { text: el.textContent.trim(), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) };
+    }).filter((l) => l.w > 8 && l.h > 8 && l.x >= 0 && l.y >= 60);
+    return { bg, lum, filter, brightness: match ? parseFloat(match[1]) : 1, labels };
+  });
+  assert.ok(m.lum < 0.2, `meeting mode toast background ${m.bg} (lum=${m.lum.toFixed(3)}) must be dark (< 0.2)`);
+  assert.ok(m.brightness <= 0.55, `meeting mode map brightness (${m.brightness}, filter=${m.filter}) should be <= 0.55`);
+  if (m.labels.length) {
+    // Check real rendered pixels inside the first visible map label box via PNG decode in canvas
+    const png = await page.screenshot();
+    const contrast = await page.evaluate(async ({ b64, box }) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await new Promise((ok) => { img.onload = ok; });
+      const c = document.createElement('canvas');
+      c.width = box.w; c.height = box.h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
+      const data = ctx.getImageData(0, 0, box.w, box.h).data;
+      const lin = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+      let minL = 1, maxL = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        const L = 0.2126 * lin(data[i]) + 0.7152 * lin(data[i + 1]) + 0.0722 * lin(data[i + 2]);
+        if (L < minL) minL = L;
+        if (L > maxL) maxL = L;
+      }
+      return (maxL + 0.05) / (minL + 0.05);
+    }, { b64: png.toString('base64'), box: m.labels[0] });
+    assert.ok(contrast >= 4.5, `meeting mode map label "${m.labels[0].text}" real-pixel contrast ${contrast.toFixed(2)}:1 should be >= 4.5:1`);
+  }
+});
+
+test('scale menu does not clip at 360px and map mode labels stay visible at 1440px', async () => {
+  const phone = await openApp({ width: 360, height: 740 }, 't=50.3000&v=8', { touch: true });
+  const sel = await phone.evaluate(() => {
+    const el = document.getElementById('zoom-select');
+    const cs = getComputedStyle(el);
+    const label = el.options[el.selectedIndex]?.textContent || '';
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const textW = ctx.measureText(label).width;
+    const innerW = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    return { label, textW, innerW, clientW: el.clientWidth };
+  });
+  assert.ok(sel.innerW >= sel.textW - 1, `scale menu "${sel.label}" clipped: innerW=${sel.innerW.toFixed(1)}px < textW=${sel.textW.toFixed(1)}px`);
+
+  const desk = await openApp({ width: 1440, height: 900 }, 't=50.3000', { touch: false });
+  await shot(desk, '1440x900-topbar');
+  const modes = await desk.evaluate(() => {
+    const opts = [...document.querySelectorAll('.modos .be-seg__opt')];
+    return opts.map((o) => ({ text: o.textContent.trim(), fs: parseFloat(getComputedStyle(o).fontSize) }));
+  });
+  for (const o of modes) {
+    assert.ok(o.fs >= 12, `map mode "${o.text}" at 1440px should show text, got font-size ${o.fs}px`);
+  }
+});
+
+test('date picker fits viewport and lets the user type a year with a.e.c./e.c.', async () => {
+  const page = await openApp({ width: 360, height: 740 }, 't=50.3000&v=40', { touch: true });
+  await page.tap('#fecha');
+  await page.waitForSelector('#date-picker[open]');
+  await shot(page, '360x740-datepicker');
+  const fit = await page.evaluate(() => {
+    const dlg = document.getElementById('date-picker');
+    const inner = dlg.querySelector('.date-picker__inner');
+    const r = dlg.getBoundingClientRect();
+    return {
+      left: r.left, top: r.top, right: r.right, bottom: r.bottom,
+      vw: window.innerWidth, vh: window.innerHeight,
+      overflowX: inner.scrollWidth > inner.clientWidth + 2,
+    };
+  });
+  assert.ok(fit.left >= -1 && fit.right <= fit.vw + 1, `date picker horizontal bounds [${fit.left}, ${fit.right}] overflow vw=${fit.vw}`);
+  assert.ok(fit.top >= -1 && fit.bottom <= fit.vh + 1, `date picker vertical bounds [${fit.top}, ${fit.bottom}] overflow vh=${fit.vh}`);
+  assert.equal(fit.overflowX, false, 'date picker inner should not overflow horizontally');
+
+  const input = page.locator('#date-picker [data-dp-year-input]');
+  assert.equal(await input.count(), 1, 'date picker must have a year input field');
+  await page.locator('#date-picker [data-dp-era="bce"]').click();
+  await input.fill('607');
+  await input.press('Enter');
+  await page.waitForTimeout(200);
+  const t = await page.evaluate(() => Math.floor(BE.E.t));
+  assert.equal(t, -606, 'typing 607 with a.e.c. should move cursor to 607 a.e.c. (astronomical -606)');
+});
+
+test('a year typed in the date picker goes with a click or a tap on «Ir», and its months follow while typing', async () => {
+  for (const touch of [false, true]) {
+    const page = await openApp(touch ? { width: 390, height: 844 } : { width: 1280, height: 800 }, 't=50.3000&v=40', { touch });
+    await page.locator('#fecha').click();
+    const input = page.locator('#date-picker [data-dp-year-input]'), go = page.locator('#date-picker [data-dp="go"]');
+    await input.fill('65');
+    assert.match(await page.locator('#date-picker-choice').textContent(), /65 e\.c\./);
+    assert.equal(await input.evaluate((x) => x === document.activeElement), true, 'typing took the focus out of the field');
+    // One press, like a person's: locator.click() would try again after a button that is replaced under it.
+    await go.scrollIntoViewIfNeeded();
+    const box = await go.boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+    if (touch) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+    await page.waitForTimeout(200);
+    const after = await page.evaluate(() => ({ open: document.getElementById('date-picker').open, year: Math.floor(BE.E.t) }));
+    assert.deepEqual(after, { open: false, year: 65 }, `${touch ? 'a tap' : 'a click'} on «Ir» did nothing`);
+    await page.context().close();
+  }
+});
+
+test('kings of Judah and Israel are visible together and timeline shows a cue when rows continue below', async () => {
+  const page = await openApp({ width: 1440, height: 900 }, 'sel=persona:isaias&t=-740.5', { touch: false });
+  const info = await page.evaluate(() => {
+    const cuerpo = document.getElementById('linea-cuerpo');
+    const bodyRect = cuerpo.getBoundingClientRect();
+    const headH = document.querySelector('.linea-cabeza').getBoundingClientRect().height;
+    const visTop = bodyRect.top + headH;
+    const visBottom = bodyRect.bottom;
+    const kings = [...document.querySelectorAll('#linea-filas .carril')].filter((el) => {
+      if (el.hidden) return false;
+      const txt = el.querySelector('.carril-rotulo')?.textContent || '';
+      return /Reyes\b/i.test(txt) && /(Jerusalén|Judá|Samaria|Tirsá|Israel)/i.test(txt);
+    }).map((el) => {
+      const r = el.getBoundingClientRect();
+      return {
+        label: el.querySelector('.carril-rotulo')?.textContent?.trim(),
+        top: r.top, bottom: r.bottom,
+        visible: r.bottom > visTop + 8 && r.top < visBottom - 8,
+      };
+    });
+    const hasMore = cuerpo.scrollHeight > cuerpo.clientHeight + 2 && cuerpo.scrollTop + cuerpo.clientHeight < cuerpo.scrollHeight - 2;
+    const cue = document.getElementById('linea-mas-abajo');
+    const cueVisible = cue ? !cue.hidden && getComputedStyle(cue).display !== 'none' : false;
+    return { kings, hasMore, cueVisible };
+  });
+  assert.ok(info.kings.length >= 2, `expected both Judah and Israel kings lanes, found ${JSON.stringify(info.kings)}`);
+  assert.ok(info.kings.every((k) => k.visible), `both kings lanes should be visible together: ${JSON.stringify(info.kings)}`);
+  if (info.hasMore) {
+    assert.equal(info.cueVisible, true, 'a visible scroll cue (#linea-mas-abajo) should appear when rows continue below');
+  }
+});
+
+test('axis year labels never overlap density bars at 360x740, 844x390 and 1440x900 across text sizes', async () => {
+  const cases = [
+    { name: '360x740', vp: { width: 360, height: 740 }, touch: true, cls: [] },
+    { name: '360x740-lg', vp: { width: 360, height: 740 }, touch: true, cls: ['be-letra-grande'] },
+    { name: '844x390', vp: { width: 844, height: 390 }, touch: true, cls: [] },
+    { name: '1440x900', vp: { width: 1440, height: 900 }, touch: false, cls: [] },
+    { name: '1440x900-lg', vp: { width: 1440, height: 900 }, touch: false, cls: ['be-letra-grande'] },
+  ];
+  for (const c of cases) {
+    const page = await openApp(c.vp, 'sel=persona:pablo&t=50.3000', { touch: c.touch, extraClass: c.cls });
+    const res = await page.evaluate(() => {
+      const dens = document.querySelector('#linea-svg .densidad');
+      if (!dens) return { ok: true, overlaps: [] };
+      const dr = dens.getBoundingClientRect();
+      const overlaps = [];
+      for (const t of document.querySelectorAll('#linea-svg .tick-texto')) {
+        const r = t.getBoundingClientRect();
+        if (r.width > 0 && r.bottom > dr.top + 0.5) {
+          overlaps.push({ text: t.textContent, textBottom: Math.round(r.bottom), densTop: Math.round(dr.top) });
+        }
+      }
+      return { ok: overlaps.length === 0, overlaps };
+    });
+    assert.equal(res.ok, true, `${c.name}: axis labels overlap density bars: ${JSON.stringify(res.overlaps)}`);
+    await page.context().close();
+  }
+});
+
+test('selected person own lane stays in view for Pablo, Pedro, David, Isaias and Jonas', async () => {
+  const cases = [
+    { name: 'pablo-844x390', vp: { width: 844, height: 390 }, touch: true, cls: [], hash: 'sel=persona:pablo&t=50.3000', lane: /Viajes de Pablo/i },
+    { name: 'pablo-360x740-lg', vp: { width: 360, height: 740 }, touch: true, cls: ['be-letra-grande'], hash: 'sel=persona:pablo&t=50.3000', lane: /Viajes de Pablo/i },
+    { name: 'pedro-360x740', vp: { width: 360, height: 740 }, touch: true, cls: [], hash: 'sel=persona:pedro', lane: /Pedro/i },
+    { name: 'david-360x740', vp: { width: 360, height: 740 }, touch: true, cls: [], hash: 'sel=persona:david', lane: /David/i },
+    { name: 'isaias-360x740', vp: { width: 360, height: 740 }, touch: true, cls: [], hash: 'sel=persona:isaias', lane: /Isaías/i },
+    { name: 'jonas-360x740', vp: { width: 360, height: 740 }, touch: true, cls: [], hash: 'sel=persona:jonas-profeta', lane: /Jonás/i },
+    { name: 'isaias-1440x900', vp: { width: 1440, height: 900 }, touch: false, cls: [], hash: 'sel=persona:isaias', lane: /Isaías/i, expectKings: true },
+  ];
+  for (const c of cases) {
+    const page = await openApp(c.vp, c.hash, { touch: c.touch, extraClass: c.cls });
+    if (c.name === 'isaias-1440x900' || c.name === 'david-360x740') await shot(page, c.name);
+    const info = await page.evaluate((laneReStr) => {
+      const re = new RegExp(laneReStr, 'i');
+      const cuerpo = document.getElementById('linea-cuerpo');
+      const br = cuerpo.getBoundingClientRect();
+      const headH = document.querySelector('.linea-cabeza').getBoundingClientRect().height;
+      const visTop = br.top + headH, visBottom = br.bottom;
+      const lanes = [...document.querySelectorAll('#linea-filas .carril')].filter((el) => !el.hidden).map((el) => {
+        const r = el.getBoundingClientRect();
+        const label = el.querySelector('.carril-rotulo')?.textContent?.trim() || '';
+        return { label, top: r.top, bottom: r.bottom, visible: r.bottom > visTop + 8 && r.top < visBottom - 8 };
+      });
+      const own = lanes.find((l) => re.test(l.label));
+      const kings = lanes.filter((l) => /Reyes\b/i.test(l.label) && /(Jerusalén|Judá|Samaria|Tirsá|Israel)/i.test(l.label));
+      return { own, kings, visibleLanes: lanes.filter((l) => l.visible).map((l) => l.label) };
+    }, c.lane.source);
+    assert.ok(info.own?.visible, `${c.name}: own lane ${c.lane} not visible; visible lanes: ${JSON.stringify(info.visibleLanes)}`);
+    if (c.expectKings) {
+      assert.ok(info.kings.length >= 2 && info.kings.every((k) => k.visible), `${c.name}: expected both kings lanes visible with own lane: ${JSON.stringify(info.kings)}`);
+    }
+    await page.context().close();
+  }
+});
+
+test('scroll cue never covers timeline marks or names, and >= 1 complete row is readable at 844x390 and 640x400', async () => {
+  for (const c of [
+    { name: '360x740', vp: { width: 360, height: 740 }, touch: true, hash: 'sel=persona:pablo&t=50.3000' },
+    { name: '844x390', vp: { width: 844, height: 390 }, touch: true, hash: 'sel=persona:pablo&t=50.3000' },
+    { name: '640x400', vp: { width: 640, height: 400 }, touch: false, hash: 'leer=hch-16' },
+  ]) {
+    const page = await openApp(c.vp, c.hash, { touch: c.touch });
+    const res = await page.evaluate(() => {
+      const cue = document.getElementById('linea-mas-abajo');
+      const cueRect = cue && !cue.hidden && getComputedStyle(cue).display !== 'none' ? cue.getBoundingClientRect() : null;
+      const cuerpo = document.getElementById('linea-cuerpo');
+      const br = cuerpo.getBoundingClientRect();
+      const headH = document.querySelector('.linea-cabeza').getBoundingClientRect().height;
+      const visTop = br.top + headH, visBottom = br.bottom;
+      const hits = [];
+      let completeRows = 0;
+      for (const m of document.querySelectorAll('#linea-filas .m')) {
+        const mr = m.getBoundingClientRect();
+        if (mr.height <= 0 || mr.bottom <= visTop || mr.top >= visBottom) continue;
+        const txt = m.querySelector('.m-nombre .t') || m.querySelector('.m-nombre') || m;
+        const tr = txt.getBoundingClientRect();
+        if (tr.height > 0 && tr.top >= visTop - 1 && tr.bottom <= visBottom + 1) completeRows++;
+        if (cueRect) {
+          const overlap = !(cueRect.right <= mr.left + 1 || cueRect.left >= mr.right - 1 || cueRect.bottom <= mr.top + 1 || cueRect.top >= mr.bottom - 1);
+          if (overlap) hits.push(m.textContent.trim());
+        }
+      }
+      return { hits, completeRows };
+    });
+    assert.deepEqual(res.hits, [], `${c.name}: scroll cue overlaps marks: ${JSON.stringify(res.hits)}`);
+    assert.ok(res.completeRows >= 1, `${c.name}: expected >= 1 complete readable row, got ${res.completeRows}`);
+    await page.context().close();
+  }
+});
+
+test('selection chip keeps at least 14 characters at 1280x800 and 1440x900', async () => {
+  for (const vp of [{ width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
+    const page = await openApp(vp, 'sel=viaje:segundo-viaje&t=50.3000', { touch: false });
+    await shot(page, `${vp.width}x${vp.height}-sel`);
+    const m = await page.evaluate(() => {
+      const f = document.getElementById('filtro');
+      const cs = getComputedStyle(f);
+      const q = document.getElementById('q');
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const sample14 = ctx.measureText('Segundo viaje ').width;
+      const labelSpan = f.querySelector('span') || f;
+      const avail = labelSpan.clientWidth || (f.clientWidth - 28);
+      return { text: f.textContent.trim(), filtroW: Math.round(f.getBoundingClientRect().width), avail: Math.round(avail), sample14: Math.round(sample14), searchW: Math.round(q.getBoundingClientRect().width) };
+    });
+    assert.ok(m.avail >= m.sample14 - 2, `${vp.width}px: selection chip "${m.text}" too narrow (avail=${m.avail}px < 14ch=${m.sample14}px, filtroW=${m.filtroW}px)`);
+    assert.ok(m.searchW >= 120, `${vp.width}px: search input too narrow (${m.searchW}px)`);
+    await page.context().close();
+  }
+});
+
+test('360 px: the button to a mark out of view leaves the date readable, and both timeline buttons keep their arrow', async () => {
+  for (const large of [false, true]) {
+    const page = await openApp({ width: 360, height: 740 }, 'sel=persona:david', { touch: true, extraClass: large ? ['be-letra-grande'] : [] });
+    const at = (what) => `${large ? 'large text' : 'normal text'}: ${what}`;
+    const m = await page.evaluate(() => {
+      const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
+      const button = (id) => {
+        const el = document.getElementById(id), arrow = [...el.children].find((x) => /[←→↑↓]/.test(x.textContent));
+        return { shown: el.checkVisibility(), text: el.textContent, box: box(el), arrow: arrow && box(arrow) };
+      };
+      const names = [...document.querySelectorAll('#linea-filas .carril:not([hidden]) .be-lane-label > :is(.carril-nombre, span:not(.edad))')].filter((x) => x.checkVisibility()).map((x) => ({ text: x.textContent.trim(), ...box(x) }));
+      return { names, flag: box(document.querySelector('#linea-cursor .cursor-bandera')), jump: button('linea-ir-sel'), more: button('linea-mas-abajo') };
+    });
+    assert.ok(m.jump.shown, at('the jump button is not there: this test proves nothing'));
+    const { box: j } = m.jump, f = m.flag;
+    assert.ok(j.right <= f.left || j.left >= f.right || j.bottom <= f.top || j.top >= f.bottom, at(`«${m.jump.text}» covers the date`));
+    for (const n of m.names) assert.ok(j.right <= n.left || j.left >= n.right || j.bottom <= n.top + 1 || j.top >= n.bottom - 1, at(`«${m.jump.text}» covers the lane name «${n.text}»`));
+    for (const [name, b] of [['jump', m.jump], ['more lanes', m.more]]) {
+      assert.ok(b.shown, at(`the ${name} button is not there: this test proves nothing`));
+      assert.ok(b.arrow && b.arrow.left >= b.box.left && b.arrow.right <= b.box.right, at(`«${b.text}» lost its arrow`));
+    }
+  }
+});
+
+test('360 px at the scale of days: no lane name falls on the next one', async () => {
+  for (const large of [false, true]) {
+    const page = await openApp({ width: 360, height: 740 }, 'sel=recorrido:la-ultima-semana&paso=3', { touch: true, extraClass: large ? ['be-letra-grande'] : [] });
+    const names = await page.evaluate(() => [...document.querySelectorAll('#linea-filas .carril:not([hidden]) .be-lane-label')].map((el) => {
+      const r = el.getBoundingClientRect(); return { text: el.textContent.trim(), top: r.top, bottom: r.bottom };
+    }));
+    assert.ok(names.some((n) => /Fiestas/.test(n.text)), 'no row of festivals: this test proves nothing');
+    // The names of the month rows are not sticky, so each one ends where the next begins.
+    const months = names.findIndex((n) => /Fiestas/.test(n.text));
+    for (let i = 1; i <= months + 1; i++) assert.ok(names[i].top >= names[i - 1].bottom - 1, `«${names[i].text}» falls on «${names[i - 1].text}» (${large ? 'large' : 'normal'} text)`);
+  }
+});
+
+test('an undated card: the flag of the timeline gives the date and names no place', async () => {
+  const page = await openApp({ width: 1280, height: 800 }, 't=50.3000');
+  const flag = () => page.evaluate(() => ({ text: document.querySelector('#linea-cursor .cursor-texto').textContent, undated: BE.E.sinFecha }));
+  assert.match((await flag()).text, / · Pablo (en|hacia) /, 'the date has nobody on the way: this test proves nothing');
+  const select = async (sel) => { await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel); await page.waitForTimeout(300); return flag(); };
+  const undated = await select('pasaje:pr-5');
+  assert.equal(undated.undated, true);
+  assert.doesNotMatch(undated.text, /Pablo|·/, 'the flag names a place that has nothing to do with the card');
+  assert.match(undated.text, /50 e\.c\./);
+  assert.match((await select('persona:pablo')).text, / · Pablo (en|hacia) /, 'the flag did not name the place again');
+});
+
+test('the top bar with a long date and a selection: nothing leaves it at any width, the search stays usable, and it gives way in order', async () => {
+  const widths = [1920, 1600, 1440, 1366, 1280, 1024, 901, 844, 768, 760, 430, 360];
+  const check = async ([touch, large]) => {
+    const page = await openApp({ width: widths[0], height: 800 }, 'sel=recorrido:la-ultima-semana&paso=12', { touch, extraClass: large ? ['be-letra-grande'] : [] });
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(ok)))));
+      const at = (what) => `${width} px, ${touch ? 'touch' : 'mouse'}, ${large ? 'large' : 'normal'} text: ${what}`;
+      const m = await page.evaluate(() => {
+        const bar = document.querySelector('.be-topbar'), shown = (q) => bar.querySelector(q).checkVisibility();
+        const flow = [...bar.children].filter((x) => x.checkVisibility() && getComputedStyle(x).position !== 'absolute' && !x.matches('.be-spacer'));
+        return {
+          parts: flow.map((x) => { const r = x.getBoundingClientRect(); return { q: x.id || x.className, left: r.left, right: r.right }; }),
+          search: document.getElementById('buscador').offsetWidth, chip: document.getElementById('filtro').offsetWidth,
+          modes: parseFloat(getComputedStyle(bar.querySelector('.modos .be-seg__opt')).fontSize) > 0, other: shown('.fecha-ir__texto'), months: shown('#fecha-otra'),
+        };
+      });
+      for (let i = 1; i < m.parts.length; i++) assert.ok(m.parts[i].left >= m.parts[i - 1].right - 1, at(`${m.parts[i].q} falls on ${m.parts[i - 1].q}`));
+      assert.ok(m.parts.at(-1).right <= width, at(`the bar leaves the screen by ${Math.round(m.parts.at(-1).right - width)} px`));
+      assert.ok(m.search >= (width > 760 ? 140 : 44), at(`the search box is ${m.search} px wide`));
+      if (width > 760) {
+        assert.ok(m.chip >= 84, at(`the selection is ${m.chip} px wide`));
+        assert.ok((!m.modes || m.other) && (!m.other || m.months), at(`it gave way out of order: ${JSON.stringify(m)}`));
+      } else {
+        await page.locator('#q').focus();
+        assert.ok(await page.evaluate(() => document.getElementById('buscador').offsetWidth) >= width - 24, at('the search does not open over the whole bar'));
+        await page.locator('#q').blur();
+      }
+    }
+    await page.context().close();
+  };
+  await Promise.all([[false, false], [false, true], [true, false], [true, true]].map(check));
+});
+
+test('the open search list lies over the map buttons: the first results are read and tapped whole', async () => {
+  await Promise.all([[360, 740], [430, 932], [768, 1024], [844, 390]].map(async ([width, height]) => {
+    const page = await openApp({ width, height }, 't=33.2&v=10', { touch: true });
+    await page.locator('#q').click();
+    await page.locator('#q').fill('Pedro');
+    await page.locator('#resultados [data-i]').first().waitFor();
+    const over = await page.evaluate(() => {
+      const list = document.getElementById('resultados'), box = list.getBoundingClientRect(), out = [];
+      for (let y = box.top + 12; y < Math.min(box.bottom, box.top + 160); y += 8) for (let x = box.left + 12; x < box.right - 12; x += 12) {
+        const el = document.elementFromPoint(x, y);
+        if (!list.contains(el)) out.push(el?.closest('[id], [class]')?.outerHTML.slice(0, 80));
+      }
+      return [...new Set(out)];
+    });
+    assert.deepEqual(over, [], `${width} x ${height}: something is drawn over the search list`);
+    await page.locator('#resultados [data-i]').first().click({ position: { x: 40, y: 12 } });
+    await page.waitForFunction(() => window.BE.selTexto(window.BE.E.sel) === 'persona:pedro');
+    await page.context().close();
+  }));
+});
+
+test('a window that turns into a phone while it plays gives the date buttons back', async () => {
+  const page = await openApp({ width: 901, height: 800 }, 'sel=recorrido:la-ultima-semana&paso=12', { extraClass: ['be-letra-grande'] });
+  const cede = () => page.evaluate(() => +document.querySelector('.be-topbar').dataset.cede);
+  await page.evaluate(() => window.BE.reproducir(true));
+  await page.waitForFunction(() => window.BE.E.play);
+  assert.ok(await cede() >= 3, `at 901 px the bar gave way only to ${await cede()}`);
+  await page.setViewportSize({ width: 430, height: 800 });
+  await page.waitForTimeout(400);
+  assert.equal(await page.evaluate(() => window.BE.E.play), true, 'it stopped playing');
+  assert.equal(await cede(), 0, 'the phone keeps what the desktop bar gave up');
+  await page.context().close();
+});
+
+test('in a guided tour «12 paradas» reads whole', async () => {
+  for (const [width, height] of [[1440, 900], [1280, 800]]) {
+    const page = await openApp({ width, height }, 'sel=recorrido:la-ultima-semana&paso=3');
+    await page.waitForFunction(() => window.__be?.map?.loaded(), null, { timeout: 30000 });
+    await page.waitForTimeout(800);
+    const mark = await page.evaluate(() => {
+      const el = document.querySelector('.marca-num--activa'), r = el.getBoundingClientRect(), y = r.top + r.height / 2;
+      return { text: el.textContent, over: [8, 24, r.width / 2, r.width - 24, r.width - 8].map((d) => document.elementFromPoint(r.left + d, y)).filter((x) => x !== el).map((x) => x.className) };
+    });
+    assert.match(mark.text, /^\d+ paradas$/);
+    assert.deepEqual(mark.over, [], `${width} x ${height}: something is drawn over «${mark.text}»`);
+  }
+});

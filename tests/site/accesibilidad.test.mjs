@@ -130,7 +130,7 @@ const VIEWS = [
   }) },
   // A passage nothing cites opens its chapter card with a line that says so; one that does not read gets a notice.
   { name: 'pasaje sin coincidencias', open: app('p=Snt1:5') },
-  // A place whose site is not known: its zone label and its candidates.
+  // A place whose site is not known: its «?» marks.
   { name: 'lugar incierto', open: app('sel=lugar:tarsis&t=-1000.5000') },
   { name: 'aviso de un enlace a un pasaje', open: app('p=Hch16:1,5') },
   { name: 'calendario', open: plain('calendario.html') },
@@ -546,8 +546,9 @@ const overlapSpot = (page) => page.evaluate(() => {
         const pila = document.elementsFromPoint(x, y);
         if (pila[0]?.closest('.marca-lugar') !== a.el || pila.some((n) => n.matches(drawn))) continue;
         if (!pila.some((n) => n === b.el)) continue;
-        // A traveller's zone there too (Epafras at the map's opening zoom) is a third point: the spot is not between two.
-        if (pila.some((n) => n.closest('.viajero'))) continue;
+        // A third zone there too (Epafras at the map's opening zoom, or a third place): the spot is not between two, and
+        // a finger over three zooms in instead of choosing (map-labels.test.mjs).
+        if (new Set(pila.map((n) => n.closest('.marca-lugar, .marca-hallazgo, .viajero, .cand')).filter(Boolean)).size !== 2) continue;
         return { top: a.id, near: b.id, x, y, d: Math.round(d * 10) / 10, k };
       }
     }
@@ -598,7 +599,7 @@ test('1440: a click on what is drawn wins over the zone of a nearer marker on to
     s = await page.evaluate(() => {
       const ZONA = '.marca-lugar, .marca-hallazgo, .viajero';
       const DRAWN = '.marca-lugar .punto, .marca-lugar .etiqueta, .marca-lugar .etiqueta *, .hallazgo-dibujo, .hallazgo-dibujo *, .viajero-punto, .viajero-rotulo';
-      const SOLID = '.marca-lugar:not(.marca-lugar--difuso) > .punto, .hallazgo-dibujo > span, .viajero-punto, .cand-punto';
+      const SOLID = '.marca-lugar > .punto, .hallazgo-dibujo > span, .viajero-punto, .cand-punto';
       const mid = (e) => { const r = e.querySelector('.punto, .hallazgo-dibujo > span, .viajero-punto').getBoundingClientRect(); return [(r.left + r.right) / 2, (r.top + r.bottom) / 2]; };
       for (const d of window.__be.map.getContainer().querySelectorAll('.marca-lugar .etiqueta, .hallazgo-dibujo > span')) {
         const own = d.closest(ZONA);
@@ -652,7 +653,7 @@ test('1440: a click on a region, sea or river name wins over the zone of a point
             const first = pila.find((n) => n.matches(NAME) || n.matches('.punto, .etiqueta, .etiqueta *, .hallazgo-dibujo, .hallazgo-dibujo *, .viajero-punto, .viajero-rotulo, .cand-punto, .cand-rotulo, .cand-rotulo *'));
             if (first?.closest(MARCA) !== own) continue;
             // Over a dot, the dot wins (next tests): only pixels of the name clear of every dot.
-            if (pila.some((n) => n.matches('.marca-lugar:not(.marca-lugar--difuso) > .punto, .hallazgo-dibujo > span, .viajero-punto, .cand-punto'))) continue;
+            if (pila.some((n) => n.matches('.marca-lugar > .punto, .hallazgo-dibujo > span, .viajero-punto, .cand-punto'))) continue;
             return { id: own.dataset.sel, over: top.dataset.sel, x, y };
           }
         }
@@ -713,7 +714,7 @@ test('1440: a dot under a region, sea or river name keeps its click', async () =
       if (zoom) { await page.evaluate((z) => window.__be.map.jumpTo({ zoom: z }), zoom); await settle(page); }
       s = await page.evaluate(() => {
         const NAME = '.region-texto, .region-texto *, .marca-agua .etiqueta, .marca-agua .etiqueta *';
-        for (const el of window.__be.map.getContainer().querySelectorAll('.marca-lugar:not(.marca-lugar--difuso):not(.agrupado)')) {
+        for (const el of window.__be.map.getContainer().querySelectorAll('.marca-lugar:not(.agrupado)')) {
           if (!el.checkVisibility()) continue;
           const dot = el.querySelector(':scope > .punto'), r = dot.getBoundingClientRect();
           const x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
@@ -770,7 +771,7 @@ test('1440: a hidden sea, river or region name takes no click', async () => {
 // Every marker that takes a click measures 24 x 24 px or more (WCAG 2.5.8). axe lets a small target pass when it has 24 px
 // of free space around it, so a find or a traveller that lost its zone would still pass the scan: this measures them.
 test('1440: every map marker that takes a click measures at least 24 x 24 px', async () => {
-  const KINDS = { lugar: '.marca-lugar', hallazgo: '.marca-hallazgo', viajero: '.viajero', candidato: '.cand', zona: '.rotulo-zona',
+  const KINDS = { lugar: '.marca-lugar', hallazgo: '.marca-hallazgo', viajero: '.viajero', candidato: '.cand',
     'región': '.marca-region:not(.sin-etiqueta)', agua: '.marca-agua:not(.sin-etiqueta)' };
   const seen = Object.fromEntries(Object.keys(KINDS).map((k) => [k, 0]));
   const small = [];

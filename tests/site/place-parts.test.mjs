@@ -71,7 +71,7 @@ function load(L = fixture()) {
     fechaCorta: () => '', tramo: () => null, clamp: (x) => x, pintores: [], L, PERS: {}, P: [],
     D: { eventos: [], periodos: [], viajes: [], cartas: [], hallazgos: [] },
     tipos, tipo: (n, def) => (def ? tipos.set(n, def) : tipos.get(n)), selTexto: (s) => (s ? `${s.tipo}:${s.id}` : ''),
-    nombreHoy: () => null, candidatosDe: () => null,
+    nombreHoy: () => null, candidatosDe: () => null, sinSitio: () => false,
   });
   ctx.BE = window.BE;
   ctx.current = 'en';
@@ -181,5 +181,5 @@ test('the card of a place opens with the parts right after its main card', () =>
   const html = BE.tipo('lugar').ficha('jerusalen');
   const main = html.indexOf('</section>');
   assert.ok(main > 0 && html.indexOf('Dentro de la ciudad') > main, 'after the main card');
-  assert.ok(html.indexOf('Dentro de la ciudad') < html.indexOf('Qué pasaba aquí ahora'), 'before the rest');
+  assert.ok(html.indexOf('Dentro de la ciudad') < html.indexOf('Qué pasaba aquí'), 'before the rest');
 });

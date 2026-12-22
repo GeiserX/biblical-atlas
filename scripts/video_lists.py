@@ -10,6 +10,7 @@ import datetime
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 import yaml
@@ -21,6 +22,7 @@ DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 MAX_WORDS = 40      # a title is short: anything longer is a text that should not be here
 MAX_VIDEOS = 12     # per place, person or chapter
 MIN_HITS = 2        # a place or a person named only once is not listed
+COMMUNITY = re.compile(r"testigos?\s+(?:cristian[oa]s?\s+)?de\s+jehov[aá]", re.I)   # the site names jw.org, never the community
 # folder of data/, its key, the folder with the ids, the file of the site
 NAMED = [("videos", "place", "places", "videos.json"), ("videos-people", "person", "people", "videos-personas.json")]
 PASSAGES, PASSAGES_SITE = "videos-passages", "videos-pasajes.json"
@@ -51,11 +53,15 @@ def check_video(v, keys: dict, where: str, err) -> dict | None:
         err(f"{where}: docid vacío")
     if not isinstance(v["title"], str) or not v["title"].strip() or len(v["title"].split()) > MAX_WORDS:
         err(f"{where}: el título falta o pasa de {MAX_WORDS} palabras")
+    elif COMMUNITY.search(unicodedata.normalize("NFC", v["title"])):
+        err(f"{where}: el título nombra a la comunidad religiosa, y el sitio solo nombra jw.org")
     if not isinstance(v["url"], str) or not URL.fullmatch(v["url"]):
         err(f"{where}: {v['url']!r} no es una página de https://www.jw.org/")
     if v["published"] is not None and not is_day(v["published"]):
         err(f"{where}: published no es AAAA-MM-DD")
     out = {keys[k]: x for k, x in v.items()}
+    if isinstance(v["published"], datetime.date):   # an unquoted day in the YAML; the JSON has its text
+        out["publicado"] = v["published"].isoformat()
     if "hits" in keys:
         terms = v["terms"]
         if not isinstance(terms, dict) or not all(is_count(n, 1) for n in terms.values()):
@@ -66,7 +72,7 @@ def check_video(v, keys: dict, where: str, err) -> dict | None:
             err(f"{where}: {v['hits']} mención (mínimo {MIN_HITS})")
     if "matched_by" in keys:
         by = v["matched_by"]
-        if not isinstance(by, list) or not by or not set(by) <= set(MATCHED):
+        if not isinstance(by, list) or not by or not all(isinstance(b, str) and b in MATCHED for b in by):
             err(f"{where}: matched_by es una lista de {', '.join(MATCHED)}")
         else:
             out["por"] = [MATCHED[b] for b in by]
@@ -99,7 +105,7 @@ def check(root: Path = ROOT) -> list[str]:
             where = f"data/{folder}/{path.name}"
             try:
                 d = yaml.load(path.read_text(encoding="utf-8"), LOADER)
-            except yaml.YAMLError as e:
+            except (yaml.YAMLError, ValueError) as e:   # ValueError: an unquoted day that does not exist
                 err(f"{where}: YAML roto ({str(e).splitlines()[0]})")
                 continue
             if not isinstance(d, dict) or d.get(key) != path.stem:

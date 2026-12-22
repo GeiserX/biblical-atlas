@@ -2,16 +2,16 @@
 id: pedro
 title: Pedro, de las redes de Galilea a Babilonia
 stops:
-- sel: passage:jn-1
-  t: 29.8
+- sel: event:primeros-discipulos
+  t: 29.912
   text: Otoño de 29. Andrés, discípulo de Juan el Bautista, lleva a su hermano Simón ante Jesús, que le da el nombre de Cefas,
     es decir, Pedro.
   passages:
   - Jn 1:35-42
   unknown: 'El sitio exacto: el estudio 3 habla del valle del alto Jordán y Jn 1:28 nombra una Betania al otro lado del
     Jordán de ubicación incierta.'
-- sel: place:mar-de-galilea
-  t: 30.3
+- sel: event:llamada-de-cuatro-pescadores
+  t: 30.9642
   text: En 30, junto al mar de Galilea, Pedro, Andrés, Santiago y Juan dejan su negocio de pesca para ser pescadores de hombres.
   passages:
   - Mt 4:18-22
@@ -24,25 +24,26 @@ stops:
     - Con Mateo
     answer: Con Andrés y los hijos de Zebedeo
     explanation: Lu 5:10 llama a Santiago y Juan socios de Simón; Perspicacia lo describe como un negocio grande.
-- sel: place:capernaum
-  t: 30.4
+- sel: event:curaciones-en-capernaum
+  t: 30.9697
   text: En Capernaúm, en la casa que Pedro compartía con Andrés, Jesús cura a la suegra de Pedro. Pedro estaba casado.
   passages:
   - Mr 1:29-31
-- sel: passage:mt-16
-  t: 32.4
-  text: En 32, cerca de Cesarea de Filipo, Pedro declara que Jesús es el Cristo, el Hijo del Dios vivo.
+- sel: event:llaves-del-reino
+  t: 32.4748
+  text: 'En 32, cerca de Cesarea de Filipo, Jesús quiere saber por quién lo tienen los suyos. Pedro responde sin rodeos:
+    es el Cristo, Hijo del Dios vivo.'
   passages:
   - Mt 16:13-19
 - sel: passage:mt-26
-  t: 33.2449
+  t: 33.24946
   text: Ya de noche, el 14 de nisán de 33, en el patio del sumo sacerdote, Pedro niega tres veces conocer a Jesús y después
     llora amargamente.
   passages:
   - Mt 26:69-75
   - Lu 22:54-62
 - sel: event:pentecostes-33
-  t: 33.385
+  t: 33.38965
   text: 'El 6 de siván de 33 Pedro habla a la multitud en Jerusalén. Es la primera de las llaves del Reino: se abre el camino
     a judíos y prosélitos.'
   passages:
@@ -64,20 +65,25 @@ stops:
   - Hch 4:18-20
   unknown: 'El día: Perspicacia «Herodes», núm. 2, lo pone en 33, poco después de Pentecostés, y no da fecha más precisa.'
 - sel: event:pedro-y-juan-en-samaria
-  t: 34.5
+  t: 36.013
   text: 'Pedro y Juan van a Samaria. Los bautizados por Felipe reciben espíritu santo: la segunda llave. Pedro reprende a
     Simón el mago.'
   passages:
   - Hch 8:14-25
   unknown: 'El año: poco después de la muerte de Esteban, sin fecha en las fuentes.'
+- sel: event:pablo-visita-a-cefas
+  t: 36.487
+  text: Tal vez ya en 36, Pablo viaja a Jerusalén y es huésped de Cefas, es decir, de Pedro, durante quince días.
+  passages:
+  - Gál 1:18, 19
 - sel: event:pedro-resucita-a-dorcas
-  t: 36.4
+  t: 36.858
   text: En 36 cura a Eneas en Lida y resucita a Dorcas en Jope, la primera resurrección hecha por un apóstol. Se aloja con
     Simón el curtidor.
   passages:
   - Hch 9:32-43
 - sel: event:pedro-predica-a-cornelio
-  t: 36.8
+  t: 36.9447
   text: 'Otoño de 36. Tras una visión en Jope, Pedro va a Cesarea y predica a Cornelio. El espíritu cae sobre gentiles incircuncisos:
     la tercera llave.'
   passages:
@@ -90,11 +96,6 @@ stops:
     - Era el primer bautismo en Cesarea
     answer: Eran los primeros gentiles incircuncisos
     explanation: 'Perspicacia «Cornelio»: no era prosélito; por eso los seis hermanos de Jope se asombraron.'
-- sel: event:pablo-visita-a-cefas
-  t: 36.9
-  text: Quizás en 36, Pablo sube a Jerusalén para visitar a Cefas y pasa quince días con él.
-  passages:
-  - Gál 1:18, 19
 - sel: event:pedro-liberado-de-la-carcel
   t: 44.25
   text: Pascua de 44. Herodes Agripa I ha matado a Santiago y encierra a Pedro. Un ángel lo saca; Pedro avisa en casa de
@@ -103,13 +104,13 @@ stops:
   - Hch 12:1-17
   unknown: 'Adónde fue después: Hch 12:17 no lo dice.'
 - sel: event:concilio-de-jerusalen-49
-  t: 49.5
+  t: 49.62
   text: Hacia 49, en la reunión de apóstoles y ancianos, Pedro cuenta cómo Dios aceptó a los gentiles. Habla como testigo,
     no como juez.
   passages:
   - Hch 15:6-11
 - sel: event:pablo-corrige-a-pedro-en-antioquia
-  t: 50
+  t: 49.66
   text: En Antioquía, Pedro deja de comer con los cristianos gentiles por miedo a los que venían de Jerusalén, y Pablo lo
     corrige delante de todos.
   passages:
@@ -143,5 +144,17 @@ history:
 - date: '2026-09-29'
   change: La parada de la curación del cojo decía que no se sabía el año; Perspicacia «Herodes», núm. 2, lo pone en 33.
   source: it-herodes
-checked_on: '2026-09-29'
+- date: '2026-12-22'
+  change: 'La visita de Pablo a Cefas iba detrás de Cornelio. Va antes de Lida y Jope: Hch 9:26-30 la cuenta primero, y
+    Perspicacia «Pedro» solo la sitúa hacia 36.'
+  source: it-pedro
+- date: '2026-12-22'
+  change: Ocho paradas caían fuera de su suceso en la línea de tiempo o a una hora que no era la suya. Cada una queda en su
+    sitio.
+  source: it-pedro
+- date: '2026-12-22'
+  change: Las cuatro primeras paradas nombraban un capítulo o un lugar y caían meses o días antes de lo que cuentan. Cada
+    una se ata a su suceso y toma su fecha.
+  source: it-pedro
+checked_on: '2026-12-22'
 status: verified

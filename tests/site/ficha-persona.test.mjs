@@ -10,6 +10,10 @@
 //  - Nothing is lost: over every person in the data, every person or place a relation of theirs names is still in the
 //    card, the group counts add up to the header, and only groups of more than three are folded.
 //  - On a phone (390 x 844, touch) a group's button is at least 44 px tall.
+//  - A person lights up only the places tied to them (lazosLugar), and the card of a place opened from the person says
+//    first what ties the two.
+//  - The place card (site/js/tipos/lugar.js) names the same year as the header, and a place with no date says so and
+//    leaves the date alone.
 //
 // Run from the root of the repository, one browser at a time:
 //   node --test --test-concurrency=1 tests/site/ficha-persona.test.mjs
@@ -221,4 +225,122 @@ test('big and small cards render the block and the groups; on a phone the group 
   }));
   assert.equal(d.children, 'fam-fila');
   assert.ok(d.brothers, 'many brothers fold below');
+});
+
+test('a person lights up the places tied to them, not those of an event that only names them', async () => {
+  const page = await openCard('ciro');
+  const r = await page.evaluate(() => {
+    const { BE } = window, out = { ajenos: [], cartas: [], sinLazo: [], personas: 0 };
+    for (const id of Object.keys(BE.PERS)) {
+      const { lugares, principales } = BE.implicados({ tipo: 'persona', id }), lazos = BE.lazosLugar(id);
+      if (!lugares.size) continue;
+      out.personas++;
+      const con = new Set(lazos.map((x) => x.lugar));
+      for (const l of lugares) if (!con.has(l)) out.sinLazo.push(`${id}: ${l}`);
+      for (const l of principales) if (!lugares.has(l)) out.sinLazo.push(`${id}: ${l} (principal)`);
+      // An event whose list of those present leaves the person out ties them to nothing, unless it gives them a role.
+      for (const x of lazos.filter((x) => x.sel?.startsWith('evento:'))) {
+        const e = BE.D.eventos.find((v) => `evento:${v.id}` === x.sel);
+        if (e.presentes && !e.presentes.includes(id) && !e.roles?.[id]?.place) out.ajenos.push(`${id}: ${e.id}`);
+      }
+    }
+    // Philemon gets the letter at Colossae; it was written in Rome, where he never was.
+    const f = BE.implicados({ tipo: 'persona', id: 'filemon' }).lugares;
+    out.cartas = [f.has('colosas'), f.has('roma')];
+    return out;
+  });
+  assert.ok(r.personas > 300, `only ${r.personas} people have places`);
+  assert.deepEqual(r.sinLazo, []);
+  assert.deepEqual(r.ajenos, []);
+  assert.deepEqual(r.cartas, [true, false]);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a place opened from a person says first what ties the two, and opened otherwise it does not', async () => {
+  const page = await openCard('rut');
+  const lugar = await page.evaluate(() => document.querySelector('#panel-cuerpo [data-sel^="lugar:"]')?.dataset.sel);
+  assert.ok(lugar, 'the card of Rut has a place to open');
+  await page.click(`#panel-cuerpo [data-sel="${lugar}"]`);
+  await page.waitForFunction((sel) => `lugar:${window.BE.E.sel?.id}` === sel && document.querySelector('#panel-cuerpo h2'), lugar);
+  await frames(page);
+  const r = await page.evaluate(() => {
+    const secs = [...document.querySelectorAll('#panel-cuerpo .be-card')], lazo = document.querySelector('.lazo-lugar');
+    return { orden: secs.indexOf(lazo), titulo: lazo?.querySelector('h3')?.textContent, filas: lazo?.querySelectorAll('li').length, vuelta: !!lazo?.querySelector('[data-sel="persona:rut"]') };
+  });
+  assert.equal(r.orden, 1, `right under the place's own card: ${JSON.stringify(r)}`);
+  assert.match(r.titulo, /^Rut y este lugar/);
+  assert.ok(r.filas >= 1 && r.vuelta, JSON.stringify(r));
+  await page.evaluate(() => { location.hash = 't=-600&sel=lugar:jerico'; });
+  await page.waitForFunction(() => window.BE.E.sel?.id === 'jerico');
+  await frames(page);
+  assert.equal(await page.locator('.lazo-lugar').count(), 0);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a person who ruled a place «lo gobernó»; a high priest had an office there', async () => {
+  const page = await openCard('caifas');
+  const r = await page.evaluate(() => {
+    const { BE } = window, tipo = new Map(BE.D.periodos.map((p) => [`periodo:${p.id}`, p.tipo])), out = {};
+    for (const id of Object.keys(BE.PERS)) for (const x of BE.lazosLugar(id)) if (tipo.has(x.sel)) (out[tipo.get(x.sel)] ??= {})[x.texto.split(':')[0]] = true;
+    const de = (id, l) => BE.lazosLugar(id).filter((x) => x.lugar === l && tipo.has(x.sel)).map((x) => x.texto);
+    return { palabras: Object.fromEntries(Object.entries(out).map(([k, v]) => [k, Object.keys(v)])), aaron: de('aaron', 'monte-hor'), caifas: de('caifas', 'jerusalen') };
+  });
+  assert.deepEqual(r.aaron, ['su cargo aquí: Aarón, sumo sacerdote']);
+  assert.deepEqual(r.caifas, ['su cargo aquí: Caifás, sumo sacerdote']);
+  const gobierna = ['rey', 'emperador', 'gobernador'];
+  assert.ok(r.palabras.rey && r.palabras['sumo-sacerdote'], JSON.stringify(r.palabras));
+  for (const [tipo, palabras] of Object.entries(r.palabras)) assert.deepEqual(palabras, [gobierna.includes(tipo) ? 'lo gobernó' : 'su cargo aquí'], tipo);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('what ties a place to a person goes with the click that opened it, not with the place', async () => {
+  const page = await openCard('caifas');
+  const lazo = page.locator('.lazo-lugar');
+  await page.locator('#panel-cuerpo [data-sel="lugar:jerusalen"]:visible').first().click();
+  await lazo.waitFor();
+  // The date moves and the card is painted again: it still comes from Caiaphas.
+  await page.evaluate(() => window.BE.setT(window.BE.E.t + 1));
+  await frames(page); await frames(page);
+  assert.equal(await lazo.count(), 1);
+  // Nothing chosen, and then Jerusalem on its own, from the search and from another card.
+  await page.locator('#filtro').click();
+  await page.waitForFunction(() => !window.BE.E.sel);
+  await page.locator('#q').fill('Jerusalén');
+  await page.locator('#resultados [data-i]').first().waitFor();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.BE.E.sel?.id === 'jerusalen' && /Jerusalén/.test(document.querySelector('#panel-cuerpo h2')?.textContent || ''));
+  await frames(page); await frames(page);
+  assert.equal(await lazo.count(), 0, await page.locator('#panel-cuerpo').innerText());
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the place card names the year of the header, on both sides of the change of era', async () => {
+  const page = await openCard('pablo');
+  for (const [de, a] of [[0.6, 1.2], [1.2, 0.9], [-585.4, -584.9]]) {
+    await page.evaluate(async ([de, a]) => {
+      window.BE.seleccionar({ tipo: 'lugar', id: 'roma' }, { mover: false, encuadrar: false });
+      for (const t of [de, a]) { window.BE.setT(t); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
+    }, [de, a]);
+    const r = await page.evaluate(() => ({ ficha: document.querySelector('#lugar-ahora .titulo-ahora')?.textContent, esperado: window.BE.fmtAnio(Math.floor(window.BE.E.t)) }));
+    assert.ok(r.ficha?.includes(r.esperado), `from ${de} to ${a}: ${JSON.stringify(r)}`);
+  }
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a place with no date says «sin fecha en los datos» and leaves the date alone', async () => {
+  const page = await openCard('pablo');
+  const r = await page.evaluate(async () => {
+    const { BE } = window, paint = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    const con = new Set([...BE.D.eventos.flatMap((e) => e.lugares || []), ...BE.D.viajes.flatMap((v) => v.paradas.map((p) => p.lugar)), ...BE.D.periodos.flatMap((p) => p.lugares || []),
+      ...BE.D.cartas.flatMap((c) => [...BE.origenesCarta(c), ...BE.destinosCarta(c)]), ...(BE.D.hallazgos || []).map((h) => h.lugar_hallazgo), ...Object.values(BE.PERS).flatMap((p) => [...(p.relaciones || []).map((x) => x.lugar), ...(p.offices || []).map((o) => o.place)])]);
+    const id = Object.values(BE.L).find((l) => l.lat != null && !con.has(l.id) && !(l.nombres || []).some((n) => n.desde != null || n.hasta != null))?.id;
+    BE.setT(-600); await paint();
+    BE.seleccionar({ tipo: 'lugar', id }); await paint(); await paint();
+    return { id, t: BE.E.t, texto: document.querySelector('#lugar-ahora')?.textContent.replace(/\s+/g, ' ') };
+  });
+  assert.ok(r.id, 'the data have a place with no date');
+  assert.match(r.texto, /sin fecha en los datos/);
+  assert.doesNotMatch(r.texto, /e\.c\./, `no year of the cursor: ${JSON.stringify(r)}`);
+  assert.equal(r.t, -600);
+  assert.deepEqual(page.pageErrors, []);
 });

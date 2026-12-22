@@ -289,7 +289,7 @@ function noticeHtml() {
   </div><div class="be-card__foot"><span class="be-spacer"></span><button type="button" class="be-btn be-btn--sm" data-pasaje-cerrar>Cerrar</button></div></section>`;
 }
 /** The line a chapter card opened by a passage that nothing cites carries: says so and links the passage on jw.org. */
-const noneHtml = (a) => `<p class="be-card__body pasaje-enlace" role="status">Ningún suceso, parada, carta ni viaje del atlas cita todavía <a href="${BE.urlCita(cita(a.stretch))}" ${BE.EXTERNO}>${esc(a.readable)}</a>.</p>`;
+const noneHtml = (a) => `<p class="be-card__body pasaje-enlace" role="status">Ningún suceso, parada, carta ni viaje del atlas cita <a href="${BE.urlCita(cita(a.stretch))}" ${BE.EXTERNO}>${esc(a.readable)}</a>.</p>`;
 /** A stretch in the shape BE.urlCita reads. */
 const cita = (r) => ({ libro: r.book, cap: r.c1, capFin: r.c2, verso: r.verses ? r.v1 : null, versoFin: r.verses ? r.v2 : null });
 

@@ -134,6 +134,29 @@ const waitCached = async (page, rel) => {
   for (let i = 0; i < 100 && !(await cached(page, rel)); i++) await page.waitForTimeout(200);
   assert.ok(await cached(page, rel), `${rel} never reached the cache`);
 };
+/** The notice `id` at the bottom covers no control, at any width: only what scrolls (the rows of the timeline). The arrow
+    for more lanes sits at the bottom of the column of names; at 430 the notice covered it. */
+async function coversNoControl(page, id) {
+  for (const width of [360, 430, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    const r = await page.evaluate((id) => {
+      const box = document.getElementById(id), r = box.getBoundingClientRect(), hit = new Set();
+      for (let x = r.left + 2; x < r.right; x += 6) {
+        for (let y = r.top + 2; y < r.bottom; y += 6) {
+          for (const el of document.elementsFromPoint(x, y)) {
+            const c = el.closest('button:not(#linea-filas *), a, input, select, h1');
+            if (c && !box.contains(c)) hit.add(c.id || c.className || c.textContent.trim().slice(0, 30));
+          }
+        }
+      }
+      return { covered: [...hit], inside: r.left >= 0 && r.right <= innerWidth, arrow: !document.getElementById('linea-mas-abajo').hidden };
+    }, id);
+    assert.deepEqual(r.covered, [], `at ${width} px the notice covers: ${r.covered.join(', ')}`);
+    assert.ok(r.inside, `at ${width} px the notice leaves the screen`);
+    if (width === 430) assert.ok(r.arrow, 'the arrow for more lanes is on screen');
+  }
+}
 /** The map, the timeline and a person's card with its texts from the detail. */
 async function seesTheSite(page, who = 'pablo') {
   await started(page);
@@ -310,31 +333,16 @@ test('a new deploy shows the notice and waits for the click to reload', async ()
   // page looks for it by itself, with no update() from the test.
   for (const p of [page, second]) await p.evaluate(() => { window.__same = true; });
   await offline(context);
+  await page.locator('#estado-sin-conexion').waitFor();
+  await coversNoControl(page, 'estado-sin-conexion');
   const manifest = fs.readFileSync(path.join(SITE_DIR, 'sw-manifest.js'), 'utf8');
   server.overrides.set('/sw-manifest.js', manifest.replace(/"version": "([0-9a-f]+)"/, '"version": "$1-2"'));
   await offline(context, false);
   const notice = page.locator('#nueva-version[role="status"]');
   await notice.waitFor();
   assert.match(await notice.textContent(), /Hay una versión nueva/);
-  // It covers no control of the map, on a phone or on a desktop: only what scrolls (the rows of the timeline).
-  for (const width of [430, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    const covered = await page.evaluate(() => {
-      const box = document.getElementById('nueva-version');
-      const r = box.getBoundingClientRect();
-      const hit = new Set();
-      for (let x = r.left + 2; x < r.right; x += 6) {
-        for (let y = r.top + 2; y < r.bottom; y += 6) {
-          for (const el of document.elementsFromPoint(x, y)) {
-            const c = el.closest('button:not(#linea-filas *), a, input, select, h1');
-            if (c && !box.contains(c)) hit.add(c.id || c.className || c.textContent.trim().slice(0, 30));
-          }
-        }
-      }
-      return [...hit];
-    });
-    assert.deepEqual(covered, [], `at ${width} px the notice covers: ${covered.join(', ')}`);
-  }
+  // It covers no control of the map or the timeline, on a phone or on a desktop: only what scrolls (the rows of the timeline).
+  await coversNoControl(page, 'nueva-version');
   await page.setViewportSize(DESKTOP.viewport);
   // Nothing reloads by itself: five seconds later, both pages are still the same documents, under the old worker.
   await page.waitForTimeout(5000);

@@ -73,7 +73,7 @@ after(async () => {
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-async function open(screen, { reunion = false } = {}) {
+async function open(screen, { reunion = false, data = null } = {}) {
   const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
   context.setDefaultTimeout(30000);
   if (reunion) await context.addInitScript(() => { try { localStorage.setItem('biblical-atlas:pref:reunion', '1'); } catch { /* none */ } });
@@ -81,6 +81,8 @@ async function open(screen, { reunion = false } = {}) {
   page.pageErrors = [];
   page.on('pageerror', (e) => page.pageErrors.push(e.message));
   await page.route((u) => !u.href.startsWith(base) && !u.hostname.endsWith('unpkg.com'), (r) => r.abort());
+  // The same data with a change of the test's own.
+  if (data) await page.route('**/data*.json', async (r) => { const res = await r.fetch(); if (!res.ok()) return r.fulfill({ response: res }); const D = await res.json(); data(D); await r.fulfill({ response: res, json: D }); });
   // With an address the landing does not open (portada.js): the map is in view, as after a search.
   await page.goto(`${base}index.html#t=50.3000`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 60000 });
@@ -187,13 +189,14 @@ test('a stop next to the right edge keeps its name on the inner side, and the ol
 });
 
 test('430: a name moved to the inner side keeps off a candidate point half under the map controls', async () => {
-  const page = await open(PHONE);
-  // The revolt of Edom chosen, so Zaír is on the map with its name, and the line of time over 500 years, so the Valley of
-  // Salt is in time and its candidates are drawn: «Llanura al sur del mar Salado» lies up and to the left of Zaír, with
+  // Zaír a little to the west, so that its short name reaches the candidate.
+  const page = await open(PHONE, { data: (D) => { const l = Array.isArray(D.lugares) ? D.lugares.find((x) => x.id === 'zair') : D.lugares?.zair; if (l) Object.assign(l, { lon: 35.43 }); } });
+  // The Valley of Salt chosen, so its candidates are drawn, and the line of time over 500 years, so Zaír is on the map with
+  // its name: «Llanura al sur del mar Salado» lies up and to the left of Zaír, with
   // nothing else around. A candidate point is drawn always, also when it is half under a card and so not free of it: it
   // still counts as taken, and the name of Zaír does not go over it.
-  await page.evaluate(() => { location.hash = 't=-904&v=500&sel=evento:edom-y-libna-se-rebelan-contra-jehoram-de-juda'; });
-  await page.waitForFunction(() => window.BE.E.sel?.tipo === 'evento');
+  await page.evaluate(() => { location.hash = 't=-904&v=500&sel=lugar:valle-de-la-sal'; });
+  await page.waitForFunction(() => window.BE.E.sel?.tipo === 'lugar');
   await still(page);
   await page.evaluate(() => window.__be.map.jumpTo({ zoom: 8 }));
   await still(page);
@@ -321,5 +324,128 @@ test('430: «Las cartas de Pablo» opens with its eleven stops clear of the card
   assert.equal(r.n, 11, 'the tour has eleven places');
   assert.deepEqual(r.out, [], `stops off the map or under a card at zoom ${r.zoom}`);
   assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('only the places in view plus a margin are in the page, and moving the map brings the rest', async () => {
+  const page = await open(DESKTOP);
+  const count = () => page.evaluate(() => {
+    const m = window.__be.map, b = m.getBounds(), els = [...document.querySelectorAll('.marca-lugar, .marca-region, .marca-agua')];
+    const dentro = Object.values(window.BE.L).filter((l) => l.lat != null && b.contains([l.lon, l.lat])).map((l) => `lugar:${l.id}`);
+    return { n: els.length, ids: els.map((e) => e.dataset.sel), dentro };
+  });
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [35.2, 31.8], zoom: 9 }));
+  await still(page);
+  const judea = await count();
+  assert.ok(judea.n > 5 && judea.n < 350, `${judea.n} markers in the page near Jerusalén`);
+  assert.ok(judea.ids.includes('lugar:jerusalen') && !judea.ids.includes('lugar:roma'));
+  // The selected place stays, wherever the map goes.
+  await page.evaluate(() => window.__be.seleccionar({ tipo: 'lugar', id: 'jerusalen' }, { mover: false, encuadrar: false }));
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [12.5, 41.9], zoom: 8 }));
+  await still(page);
+  const roma = await count();
+  assert.ok(roma.ids.includes('lugar:roma') && roma.ids.includes('lugar:jerusalen') && !roma.ids.includes('lugar:jope'), JSON.stringify(roma.ids));
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('the routes are not written again while nothing in them changes', async () => {
+  const page = await open(DESKTOP);
+  const n = await page.evaluate(async () => {
+    const { map, setT } = window.__be, frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    let n = 0;
+    for (const id of ['be-hecho', 'be-falta', 'be-rastro']) { const s = map.getSource(id), f = s.setData.bind(s); s.setData = (d) => { n++; return f(d); }; }
+    // Pablo's longest stay: the cursor moves 20 steps, three weeks in all, in the middle of it.
+    const w = [...window.BE.P].sort((a, b) => (b.b - b.a) - (a.b - a.a))[0], m = (w.a + w.b) / 2;
+    setT(m); await frame(); await frame();
+    n = 0;
+    for (let k = 1; k <= 20; k++) { setT(m + 0.06 * k / 20); await frame(); }
+    return n;
+  });
+  assert.equal(n, 0, 'writes in 20 steps inside one stay');
+  await page.context().close();
+});
+
+test('390: a tap over three pins or more zooms in on them and selects nothing', async () => {
+  const page = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  // A pile of pins: three or more whose 44 px touch areas share a point that is no name. In Macedonia or around Jerusalén.
+  const monton = await page.evaluate(async () => {
+    const m = window.__be.map, espera = () => new Promise((r) => setTimeout(r, 500));
+    for (const [x0, y0, zoom] of [[23.5, 39.5], [35.23, 31.2], [28, 37]].flatMap(([a, b]) => [5.5, 6.5, 7.5, 4.8].map((z) => [a, b, z]))) {
+      m.jumpTo({ center: [x0, y0], zoom }); await espera();
+      const c = m.getContainer().getBoundingClientRect(), pts = [];
+      for (let y = c.top + 90; y < c.top + 270; y += 6) for (let x = c.left + 20; x < c.right - 70; x += 6) pts.push([x, y]);
+      for (const [x, y] of pts) {
+        const pila = document.elementsFromPoint(x, y), marcas = new Set(pila.map((n) => n.closest('.marca-lugar')).filter(Boolean));
+        if (marcas.size >= 3 && pila[0]?.closest('.marca-lugar') && !pila.some((n) => n.closest('.etiqueta')) && !pila.some((n) => n.closest('.maplibregl-marker') && !n.closest('.marca-lugar'))) return { x, y, zoom, n: marcas.size, sel: window.BE.E.sel };
+      }
+    }
+    return null;
+  });
+  assert.ok(monton, 'the scene has a pile of three pins');
+  await page.touchscreen.tap(monton.x, monton.y);
+  await still(page);
+  const r = await page.evaluate(() => ({ sel: window.BE.E.sel, zoom: window.__be.map.getZoom() }));
+  assert.deepEqual(r.sel, monton.sel, `nothing is guessed: ${JSON.stringify(r)}`);
+  assert.ok(r.zoom >= monton.zoom + 0.5, `zoomed in from ${monton.zoom} to ${r.zoom}`);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('390: the list of names is whole, inside the map, and its button is not the «Aa» of large text', async () => {
+  const page = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  assert.equal(await page.evaluate(() => document.querySelector('#nombres-boton').textContent.trim()), '');
+  await page.tap('#nombres-boton');
+  await still(page);
+  const r = await page.evaluate(() => {
+    const el = document.querySelector('#nombres-encuadre'), c = el.getBoundingClientRect(), m = document.querySelector('#mapa').getBoundingClientRect();
+    const fuera = [...el.querySelectorAll('.nombres-cab *, th, .fila-nombre, .fila-nombre span, .nota-nombres')].filter((n) => n.checkVisibility() && !n.closest('.sr-only')).filter((n) => { const r = n.getBoundingClientRect(); return r.width && (r.left < c.left - 1 || r.right > c.right + 1); }).map((n) => n.className || n.tagName);
+    return { fuera, ancho: el.scrollWidth - el.clientWidth, dentro: c.left >= m.left && c.right <= m.right, filas: el.querySelectorAll('.fila-nombre').length };
+  });
+  assert.ok(r.filas > 3, JSON.stringify(r));
+  assert.deepEqual([r.fuera, r.ancho, r.dentro], [[], 0, true]);
+  await page.context().close();
+});
+
+// The boxes of the names are measured once and kept: a new letter size has to measure them again.
+test('1440: with --map-label-scale the names of places, regions and waters grow, and none touches another', async () => {
+  const page = await open({ viewport: { width: 1440, height: 900 } });
+  // The size estudio.css gives «Letra grande», said here so that the test depends only on the variable.
+  await page.addStyleTag({ content: ':root { --map-label-scale: 1 !important; } :root.be-letra-grande { --map-label-scale: 1.35 !important; }' });
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [35.2, 31.9], zoom: 7.4 }));
+  await page.evaluate(() => window.BE.ponerPreferencia('letra-grande', false));
+  await still(page);
+  const sizes = () => page.evaluate(() => Object.fromEntries(['.marca-lugar.menor .etiqueta', '.marca-lugar .nombre-b', '.region-texto', '.marca-agua .etiqueta', '.marca-agua .nombre-b']
+    .map((q) => [q, parseFloat(getComputedStyle(document.querySelector(q)).fontSize)])));
+  const before = await sizes();
+  assert.deepEqual((await audit(page)).out, []);
+  await page.evaluate(() => window.BE.ponerPreferencia('letra-grande', true));
+  await still(page);
+  const large = await sizes();
+  for (const q of Object.keys(before)) assert.ok(Math.abs(large[q] / before[q] - 1.35) < 0.01, `${q}: ${before[q]} px, then ${large[q]} px`);
+  const r = await audit(page);
+  assert.ok(r.names > 3, `only ${r.names} names are drawn`);
+  assert.deepEqual(r.out, []);
+  // Every kept box is the size of the name it stands for.
+  const old = await page.evaluate(() => [...document.querySelectorAll('.marca-lugar, .marca-agua')].map((el) => {
+    const e = el.querySelector('.etiqueta'), c = el._caja_etiqueta?.c;
+    return c && e.checkVisibility() && Math.abs(c.x1 - c.x0 - e.getBoundingClientRect().width) > 3 ? `${el.dataset.sel}: ${c.x1 - c.x0} px kept, ${Math.round(e.getBoundingClientRect().width)} drawn` : null;
+  }).filter(Boolean));
+  assert.deepEqual(old, []);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('1440: where two names of the same weight touch, the place whose site is sure keeps its name', async () => {
+  // A sure and an uncertain town side by side; the uncertain one has more facts, which alone would give it the name.
+  const page = await open({ viewport: { width: 1440, height: 900 } }, { data: (D) => { const L = D.lugares, a = L.penuel || L.find((x) => x.id === 'penuel'), b = L.ziclag || L.find((x) => x.id === 'ziclag'); if (a?.lat != null && a.lon != null && b) Object.assign(b, { lat: a.lat + 0.004, lon: a.lon + 0.01 }); } });
+  await page.evaluate(() => { location.hash = 't=-1000&v=500'; });
+  await page.waitForFunction(() => Math.abs(window.BE.E.t + 1000) < 1);
+  await still(page);
+  const l = await page.evaluate(() => { const { penuel: a, ziclag: b } = window.BE.L; window.__be.map.jumpTo({ center: [a.lon, a.lat], zoom: 9.5 }); return [a.precision, b.precision]; });
+  assert.deepEqual(l, ['punto', 'incierto']);
+  await still(page);
+  const named = await page.evaluate(() => ['penuel', 'ziclag'].map((id) => { const el = document.querySelector(`.marca-lugar[data-sel="lugar:${id}"]`); return [id, !!el?.checkVisibility(), !!el && !el.classList.contains('sin-etiqueta')]; }));
+  assert.deepEqual(named, [['penuel', true, true], ['ziclag', true, false]]);
   await page.context().close();
 });

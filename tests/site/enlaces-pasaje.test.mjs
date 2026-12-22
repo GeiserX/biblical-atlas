@@ -208,7 +208,7 @@ test('a passage cited by none opens its chapter card, with a line inside that no
   assert.equal(v.sel, 'pasaje:snt-1');
   assert.equal(v.title, 'Santiago 1');
   assert.equal(v.box?.status, 'status');
-  assert.match(v.box.text, /^Ningún suceso, parada, carta ni viaje del atlas cita todavía Santiago 1:5\.$/);
+  assert.match(v.box.text, /^Ningún suceso, parada, carta ni viaje del atlas cita Santiago 1:5\.$/);
   const where = await page.evaluate(() => {
     const line = document.querySelector('#panel-cuerpo .pasaje-enlace');
     return { inCard: line.closest('#panel-cuerpo > .be-card')?.querySelector('.be-card__title')?.textContent.trim() || null,
@@ -222,22 +222,22 @@ test('a passage cited by none opens its chapter card, with a line inside that no
   // The address it writes opens the same, line included.
   const again = await view(await openPage(DESKTOP, { hash: v.hash.slice(1) }));
   assert.equal(again.sel, 'pasaje:snt-1');
-  assert.match(again.box?.text || '', /cita todavía Santiago 1:5/);
+  assert.match(again.box?.text || '', /cita Santiago 1:5/);
   // A range across chapters that nothing cites opens its first chapter, not its last.
   assert.deepEqual((await found(page, 'Snt1:5-2:3')).list, [], 'something cites Santiago 1:5-2:3 now, so this is no test');
   const across = await view(await openPage(DESKTOP, { hash: 'p=Snt1:5-2:3' }));
   assert.equal(across.sel, 'pasaje:snt-1', 'a range across chapters did not open its first chapter');
-  assert.match(across.box?.text || '', /^Ningún suceso, parada, carta ni viaje del atlas cita todavía Santiago 1:5-2:3\.$/);
-  // A chapter with no data at all says it once: the line, not also «Todavía no hay datos de este capítulo».
+  assert.match(across.box?.text || '', /^Ningún suceso, parada, carta ni viaje del atlas cita Santiago 1:5-2:3\.$/);
+  // A chapter with no data at all says it once: the line, not also that the chapter tells no event.
   const empty = await openPage(DESKTOP, { hash: 'p=Pr3:5' });
   const e = await view(empty);
   assert.equal(e.sel, 'pasaje:pr-3');
-  assert.match(e.box?.text || '', /cita todavía Proverbios 3:5/);
-  const muted = (pg) => pg.evaluate(() => [...document.querySelectorAll('#panel-cuerpo .be-muted')].some((m) => /Todavía no hay datos de este capítulo/.test(m.textContent)));
-  assert.equal(await muted(empty), false, 'the chapter card says twice that nothing cites it');
-  // The same chapter reached without the link still says it has no data.
+  assert.match(e.box?.text || '', /cita Proverbios 3:5/);
+  const plain = (pg) => pg.evaluate(() => [...document.querySelectorAll('#panel-cuerpo .be-card__body')].some((m) => /Este capítulo no cuenta ningún suceso con lugar o fecha/.test(m.textContent)));
+  assert.equal(await plain(empty), false, 'the chapter card says twice that nothing cites it');
+  // The same chapter reached without the link still says it tells no event.
   const bare = await openPage(DESKTOP, { hash: 'sel=pasaje:pr-3' });
-  assert.equal(await muted(bare), true, 'Proverbios 3 has data now, or lost its line, so this is no test');
+  assert.equal(await plain(bare), true, 'Proverbios 3 has data now, or lost its line, so this is no test');
   assert.deepEqual([...empty.pageErrors, ...bare.pageErrors], []);
   // Choosing something else from the chapter card (its book) ends the passage.
   await page.locator('#panel-cuerpo .be-card__eyebrow [data-sel="libro:santiago"]').click();

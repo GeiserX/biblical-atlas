@@ -14,9 +14,12 @@ Todo lo que hace la aplicación, vista a vista. La regla de la casa: **una fecha
 
 - **Antiguo, actual o cortina.** El antiguo es un relieve propio en cuatro extensiones (el mundo, el Mediterráneo, la tierra de Israel y Jerusalén con sus alrededores) que se funden al acercarte. El actual usa OpenFreeMap. La cortina enseña los dos a la vez.
 - **Nombres por época.** El nombre que se ve depende de la fecha: en Hechos 23 se lee Antípatris; en Josué 12, Afec.
-- **Lo incierto se ve incierto.** Un lugar que nadie sitúa con seguridad se dibuja como una zona o con sus candidatos, cada uno con su estado. Nunca un punto inventado.
-- **Capas.** Viajes, cartas, lugares inciertos, hallazgos arqueológicos, pendientes de verificar y relieve se apagan y encienden en el menú de capas. La leyenda explica cada marca.
-- **Mientras tanto.** Con una fecha puesta, el mapa dice qué pasaba en otros lugares en ese momento.
+- **Lo incierto se ve incierto.** Un lugar con un solo sitio propuesto, pero no seguro, lleva un punto hueco a trazos. Uno que solo tiene candidatos no se dibuja hasta que lo abres, o hasta que abres un viaje, un capítulo o un recorrido que pasa por él. Entonces lleva un «?» pequeño y hueco donde lo propone la fuente. Con el lugar elegido salen también los otros sitios propuestos, y su ficha dice en qué se apoya cada uno. Nunca un punto inventado.
+- **Un viaje sin origen o sin destino conocido se desvanece** junto a la última parada que sí se conoce.
+- **Una persona enciende sus lugares.** Son los sitios donde estuvo, actuó, nació, murió, gobernó o escribió. Toca uno y la ficha te dice primero qué une a los dos.
+- **Capas.** Viajes, cartas, hallazgos arqueológicos, pendientes de verificar y relieve se apagan y encienden en el menú de capas. La leyenda explica cada marca.
+- **Mientras tanto.** Con una fecha puesta, el mapa dice qué pasaba en otros lugares en ese momento. La flecha pliega la tarjeta en su título, y se queda así mientras dure la visita. Solo salen sucesos de cinco años o menos.
+- **Muchos puntos juntos.** En un móvil, si el dedo tapa tres puntos o más, el mapa se acerca a ellos para que elijas.
 
 ## La ficha
 
@@ -33,6 +36,13 @@ Un lugar, una persona, un suceso, una carta, un viaje, un periodo, un hallazgo o
 ## La búsqueda
 
 Pulsa `/` o toca la caja de arriba. Entiende un nombre («Filipos», «Loida»), un capítulo («Hch 16», «Gé 12») y un año («607 a.e.c.»). El mapa y la línea de tiempo van a ese momento y la cronología de la entidad queda resaltada. Escape borra la búsqueda y la selección.
+
+También entiende:
+
+- **Varios capítulos.** «Eze 7, 8», «Eze 7 y 8» o «Mat 26-28» los abren juntos en el modo lectura.
+- **Un versículo.** «Hch 16:12» o «Hch 16.12» abre el capítulo en el pasaje que lo cuenta.
+- **Un enlace a jw.org.** Copia en jw.org o en wol.jw.org la dirección de un capítulo o de un versículo, pégala en la caja y se abre aquí. En jw.org, la de un versículo vale en cualquier idioma y la de un capítulo, solo en español; en wol.jw.org valen las dos en cualquier idioma.
+- **«Recorridos».** Salen todos los recorridos guiados.
 
 ## Grafo de personas y conexión entre dos
 
@@ -99,7 +109,7 @@ El libro va con su abreviatura de la Traducción del Nuevo Mundo o con su nombre
 
 El atlas busca lo que cita ese pasaje: primero los sucesos y después las paradas de los viajes, las cartas y los viajes. En cada grupo van delante los que tienen ese pasaje como principal, el primero de sus pasajes, y después los que solo lo citan más abajo, cada parte por fecha y, con la misma fecha, por el orden del relato. Así `#p=Hch13:1-14:28` abre «El espíritu aparta a Bernabé y Saulo en Antioquía», el principio del primer viaje, y no «Nace Isaac», que cita el discurso de Hechos 13. Se abre el primero: la línea de tiempo va a su fecha, el mapa encuadra su lugar y se abre su ficha. Si lo citan varios, la ficha los lista para pasar de uno a otro.
 
-Si nada lo cita, se abre la ficha del capítulo, con sus lugares, y dentro una línea dice que nada del atlas cita todavía ese pasaje. Dos tramos separados (`#p=Hch16:1,5`), un libro que no existe o un versículo que su libro no tiene no abren nada: un aviso dice por qué.
+Si nada lo cita, se abre la ficha del capítulo, con sus lugares, y dentro una línea dice que nada del atlas cita ese pasaje. Dos tramos separados (`#p=Hch16:1,5`), un libro que no existe o un versículo que su libro no tiene no abren nada: un aviso dice por qué.
 
 En la ficha de un suceso, una parada, una carta, un viaje o un capítulo, «Enlace al pasaje» copia esa dirección.
 

@@ -76,8 +76,13 @@ after(async () => {
   if (tmp) fs.rmSync(tmp, { recursive: true, force: true });
 });
 
-async function open(screen, hash = '') {
+async function open(screen, hash = '', { webgl = true } = {}) {
   const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
+  // What a browser with WebGL turned off, or with no GPU for it, answers: null.
+  if (!webgl) await context.addInitScript(() => {
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return /webgl/.test(type) ? null : real.call(this, type, ...rest); };
+  });
   context.setDefaultTimeout(30000);
   const page = await context.newPage();
   page.pageErrors = [];
@@ -264,4 +269,65 @@ test('the map opens wide enough to see the region: «Abrir el mapa», and a pers
   console.log(`1440, Pedro in 30: ${JSON.stringify(v)}`);
   assert.deepEqual(v, { damasco: true, gaza: true });
   await page.context().close();
+});
+
+// MapLibre throws while it is created when the browser has no WebGL. That error stopped the start of the whole page: the
+// timeline was drawn, but the landing, the studio's views and the history never started, over an empty map with no word.
+test('without WebGL the page says that the map could not be loaded, and the timeline, the search and the cards work', async () => {
+  for (const screen of [DESKTOP, PHONE]) {
+    const page = await open(screen, 't=50.3000', { webgl: false });
+    const at = (what) => `${screen.name}: ${what}`;
+    const E = () => page.evaluate(() => ({ sel: window.BE.E.sel ? window.BE.selTexto(window.BE.E.sel) : null, t: window.BE.E.t }));
+    assert.equal(await page.evaluate(() => window.__be.map), null, at('MapLibre found WebGL: this test proves nothing'));
+
+    const note = page.locator('#mapa .sin-mapa');
+    assert.equal(await note.count(), 1, at('one message'));
+    assert.match(await note.textContent(), /^No se pudo cargar .*La línea de tiempo y las fichas funcionan/);
+    assert.ok(await note.evaluate((el) => {
+      const b = el.getBoundingClientRect();
+      return [[b.left + 3, b.top + 3], [b.right - 3, b.top + 3], [b.left + 3, b.bottom - 3], [b.right - 3, b.bottom - 3]].every(([x, y]) => document.elementFromPoint(x, y) === el);
+    }), at('something covers the message'));
+
+    // «Leyenda» has nothing to open, and the box of the legend is not drawn empty.
+    const legend = await page.evaluate(() => {
+      const b = document.querySelector('#leyenda-boton'), box = document.querySelector('#leyenda');
+      b.click();
+      return { off: b.disabled, expanded: b.getAttribute('aria-expanded'), drawn: box.checkVisibility({ opacityProperty: true }) };
+    });
+    assert.deepEqual(legend, { off: true, expanded: 'false', drawn: false }, at('the legend without a map'));
+
+    await page.locator('#q').fill('Corinto');
+    await page.waitForFunction(() => { const r = document.querySelector('#resultados'); return !r.hidden && r.innerText.includes('Corinto'); });
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => /Corinto/.test(document.querySelector('#panel-cuerpo h2')?.textContent || ''));
+    const found = await E();
+    assert.equal(found.sel, 'lugar:corinto', at('the search opens the card'));
+
+    // A link of the card opens another card, and Back returns.
+    await page.locator('#panel-cuerpo [data-sel]:not([data-sel^="lugar:corinto"]):visible').first().click();
+    await page.waitForFunction(() => window.BE.E.sel && window.BE.selTexto(window.BE.E.sel) !== 'lugar:corinto');
+    await page.locator('[data-historia="atras"]:visible').first().click();   // waits until the button is on, as a person does
+    await page.waitForFunction(() => window.BE.E.sel && window.BE.selTexto(window.BE.E.sel) === 'lugar:corinto');
+
+    // The timeline plays, and stops.
+    const before = (await E()).t;
+    await page.locator('#reproducir').click();
+    await page.waitForFunction((t) => window.BE.E.t > t, before);
+    await page.evaluate(() => { if (window.BE.E.play) document.querySelector('#reproducir').click(); });
+
+    // The map's modes and the views that would draw on the map do nothing wrong.
+    for (const mode of ['cortina', 'actual', 'antiguo']) {
+      await page.evaluate((m) => document.querySelector(`[data-mapa="${m}"]:not(#app)`).click(), mode);
+      assert.equal(await page.locator('#cortina').isVisible(), false, at(`${mode}: a curtain over no map`));
+    }
+    for (const hash of ['sel=recorrido:de-babilonia-a-jerusalen&paso=1', 'sel=viaje:segundo-viaje', 'sel=persona:pedro']) {
+      await page.evaluate((h) => { location.hash = h; }, hash);
+      await page.waitForFunction((k) => window.BE.E.sel && window.BE.selTexto(window.BE.E.sel).startsWith(k), hash.match(/sel=(\w+)/)[1]);
+    }
+    await page.evaluate(() => { document.querySelector('#estudio-boton').click(); document.querySelector('[data-menu="grafo"]').click(); });
+    await page.locator('#vista-grafo').waitFor({ state: 'visible' });
+    await page.waitForTimeout(500);
+    assert.deepEqual(page.pageErrors, [], at('errors on the page'));
+    await page.context().close();
+  }
 });

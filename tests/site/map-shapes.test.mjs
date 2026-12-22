@@ -1,11 +1,10 @@
 // Zone shapes on the map, in a real headless browser. A place with a point and a `shape` (Canaán, Galilea) draws its
-// outline only while it is selected or highlighted, on a layer that takes no click, and the map frames the whole shape;
-// a place without one draws nothing there. A candidate zone with a shape (the desert of Judah) draws its ellipse
-// instead of its circle. The place card says what the shape is and where it comes from, and the outline takes its
+// outline only while it is selected, on a layer that takes no click, and the map frames the whole shape;
+// a place without one draws nothing there. A region its source places without a point (the desert of Judah)
+// draws the shape of that zone. The place card says what the shape is and where it comes from, and the outline takes its
 // colour from --tier1, so the meeting theme repaints it. Framing a shape zooms in on a small one and, at 1440 by 900,
 // keeps a big one on the map and clear of the legend; an uncertain place and its focused candidate frame the shape's
-// box. The shape comes back after a style reload, the curtain sits under it, a letter destination with a shape draws
-// it, and the card links the shape's sources.
+// box. The shape comes back after a style reload, the curtain sits under it, and the card links the shape's sources.
 //
 // Run from the repository root, one browser at a time:
 //   node --test --test-concurrency=1 tests/site/map-shapes.test.mjs
@@ -88,11 +87,9 @@ function shapesAt(page, sel) {
     await new Promise((r) => setTimeout(r, 900));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const formas = map.getSource('be-formas') ? (await map.getSource('be-formas').getData()).features : null;
-    const zonas = (await map.getSource('be-zonas').getData()).features;
     const b = map.getBounds();
     return {
-      formas: formas && formas.map((f) => ({ lugar: f.properties.lugar, color: f.properties.color, n: f.geometry.coordinates[0].length })),
-      zonas: zonas.map((f) => ({ lugar: f.properties.lugar, ring: f.geometry.coordinates[0] })),
+      formas: formas && formas.map((f) => ({ lugar: f.properties.lugar, color: f.properties.color, n: f.geometry.coordinates[0].length, ring: f.geometry.coordinates[0] })),
       leyenda: document.querySelector('#leyenda')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
       ficha: document.querySelector('#panel-cuerpo')?.textContent.replace(/\s+/g, ' ').trim() ?? '',
       caja: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
@@ -123,20 +120,19 @@ test('a place with a shape draws it while selected, frames all of it and its car
   }
 });
 
-test('the shape takes no click: a click inside Canaán, highlighted by an event, leaves the event selected', async () => {
-  // With the uncertain places and the journeys hidden, nothing else on the map takes the click.
-  const page = await openMap(DESKTOP, 't=-1465.5&ocultas=inciertos,viajes,cartas');
-  const sel = { tipo: 'evento', id: 'conquista-de-canaan' };
+test('the shape takes no click: a click inside Canaán leaves it selected, and an event that names it draws no shape', async () => {
+  // With the journeys and the letters hidden, nothing else on the map takes the click.
+  const page = await openMap(DESKTOP, 't=-1465.5&ocultas=viajes,cartas');
+  assert.deepEqual((await shapesAt(page, { tipo: 'evento', id: 'conquista-de-canaan' })).formas, []);
+  const sel = { tipo: 'lugar', id: 'canaan' };
   const d = await shapesAt(page, sel);
-  assert.ok(d.formas?.some((f) => f.lugar === 'canaan'), `the event highlights Canaán and draws its shape: ${JSON.stringify(d.formas)}`);
-  const capas = await page.evaluate(() => window.__be.map.getStyle().layers.map((l) => l.id));
-  assert.ok(capas.indexOf('be-formas-relleno') < capas.indexOf('be-zonas-relleno'), 'the shape sits under the candidate zones');
-  // Closer in, a pixel inside the outline with the bare map under it: no place name, no candidate zone, no route.
+  assert.deepEqual(d.formas?.map((f) => f.lugar), ['canaan']);
+  // Closer in, a pixel inside the outline with the bare map under it: no place name, no route.
   const xy = await page.evaluate(async () => {
     const { map } = window.__be;
     map.jumpTo({ center: [35.0, 32.3], zoom: 9 });
     await new Promise((r) => map.once('idle', r));
-    const clic = ['be-zonas-relleno', 'be-rastro-toque', 'be-cartas-toque', 'be-hecho', 'be-falta'].filter((id) => map.getLayer(id));
+    const clic = ['be-rastro-toque', 'be-cartas-toque', 'be-hecho', 'be-falta'].filter((id) => map.getLayer(id));
     // queryRenderedFeatures counts from the map's corner; elementFromPoint and the mouse, from the page's.
     const caja = map.getContainer().getBoundingClientRect();
     for (let y = 100; y < caja.height - 100; y += 30) for (let x = 100; x < caja.width - 100; x += 30) {
@@ -150,21 +146,21 @@ test('the shape takes no click: a click inside Canaán, highlighted by an event,
   await page.mouse.click(xy[0], xy[1]);
   await page.waitForTimeout(400);
   const ahora = await page.evaluate(() => window.__be.E.sel);
-  assert.deepEqual({ tipo: ahora?.tipo, id: ahora?.id }, sel, 'the click went through the shape: the event is still selected');
+  assert.deepEqual({ tipo: ahora?.tipo, id: ahora?.id }, sel, 'the click went through the shape: Canaán is still selected');
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
 
-test('a candidate zone with a shape draws its ellipse instead of its circle', async () => {
+test('a region its source places without a point draws the shape of that zone', async () => {
   const page = await openMap(DESKTOP, 't=29.5');
   const d = await shapesAt(page, { tipo: 'lugar', id: 'desierto-de-juda' });
-  const z = d.zonas.find((x) => x.lugar === 'desierto-de-juda');
-  assert.ok(z, 'the desert draws a zone');
+  const z = d.formas.find((x) => x.lugar === 'desierto-de-juda');
+  assert.ok(z, 'the desert draws its shape');
   const lats = z.ring.map((p) => p[1]), lons = z.ring.map((p) => p[0]);
   const alto = (Math.max(...lats) - Math.min(...lats)) * 111.2, ancho = (Math.max(...lons) - Math.min(...lons)) * 111.2 * Math.cos(31.4 * Math.PI / 180);
   // 80 km along the Dead Sea and 20 across, not a 40 km circle (80 by 80).
   assert.ok(alto > 75 && alto < 85 && ancho < 30, `ellipse of ${alto.toFixed(1)} by ${ancho.toFixed(1)} km`);
-  assert.match(d.ficha, /zona dibujada como una elipse de unos 80 × 20 km/);
+  assert.match(d.ficha, /zona: una elipse de unos 80 × 20 km/);
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
@@ -271,32 +267,6 @@ test('the shape survives a reload of the map style, and the curtain puts its ima
   const cortinas = capas.filter((id) => id.startsWith('be-cortina-'));
   assert.ok(cortinas.length, 'the curtain mounted its layers');
   for (const id of cortinas) assert.ok(capas.indexOf(id) < capas.indexOf('be-formas-relleno'), `${id} sits under the shape`);
-  assert.deepEqual(page.pageErrors, []);
-  await page.context().close();
-});
-
-test('a letter destination with a shape draws the shape instead of the fixed circle', async () => {
-  const page = await openMap(DESKTOP, 't=55.5');
-  const r = await page.evaluate(async () => {
-    const { map, seleccionar, setT, BE } = window.__be;
-    const leer = async () => (await map.getSource('be-zonas-carta').getData()).features.map((f) => f.geometry.coordinates[0].length);
-    // A fixture: every zone with a point gets a triangle around it, so a destination drawn from its shape has 4 points.
-    for (const l of Object.values(BE.L)) {
-      if (l.lat == null || l.shape || l.candidatos) continue;
-      const ring = [[l.lon - 0.3, l.lat - 0.2], [l.lon + 0.3, l.lat - 0.2], [l.lon, l.lat + 0.3], [l.lon - 0.3, l.lat - 0.2]];
-      l.shape = { type: 'polygon', vertices: ring.slice(0, 3).map(([x, y]) => [y, x]), ring, bbox: [[l.lon - 0.3, l.lat - 0.2], [l.lon + 0.3, l.lat + 0.3]] };
-    }
-    for (const t of [55.5, 50.5, 57.5, 60.5, 62.5]) {
-      setT(t);
-      seleccionar({ tipo: 'lugar', id: 'jerusalen' }, { mover: false });
-      await new Promise((res) => setTimeout(res, 700));
-      const n = await leer();
-      if (n.length) return n;
-    }
-    return [];
-  });
-  assert.ok(r.length, 'some letter destination drew a zone');
-  assert.ok(r.every((n) => n === 4), `every letter zone is the fixture's triangle: ${r}`);
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });

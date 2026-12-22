@@ -138,7 +138,7 @@ test('every node button opens the card of its own node, with verb and reference'
           const card = await page.evaluate(readCard);
           const now = await page.evaluate(() => document.querySelector('#vista-grafo .gnodo-centro .be-gnode__label')?.textContent.trim() || '');
           if (now !== s.centre) { failures.push(`${where}: the ${screen.touch ? 'tap' : 'hover'} changed the centre to «${now}» instead of opening a card`); break; }
-          if (!card) continue;
+          if (!card) break;   // one is enough: each of the others would wait for its whole time limit
           seen++;
           const expected = `${s.centre} · ${n.label}`;
           if (card.header !== expected) failures.push(`${where}: the card says «${card.header}», expected «${expected}»`);

@@ -386,6 +386,36 @@ test('sw.js precaches Mediterranean, Israel and Jerusalem ancient maps and offli
 // ---------------------------------------------------------------------------
 // 5. Installable: manifest, icons, theme-color on every page
 // ---------------------------------------------------------------------------
+test('the local copy (file://) shares the public address with the same view, and «Acerca de» says the date of its data', async () => {
+  const ctx = await newContext(PHONE);
+  await ctx.addInitScript(() => {
+    window.__sent = [];
+    navigator.share = async (data) => { window.__sent.push(data.url); };
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (txt) => { window.__sent.push(txt); } } });
+  });
+  const page = await newPage(ctx);
+  await page.goto(`${pathToFileURL(path.join(SITE, 'index.html')).href}#sel=lugar:filipos&t=50.5`);
+  await started(page);
+  await page.locator('#estudio-boton').click();
+  await page.locator('#estudio-menu [data-menu="compartir"]').waitFor({ state: 'visible' });
+  const sent = await page.evaluate(async () => {
+    window.BE.setT(55.25);
+    document.querySelector('#estudio-menu [data-menu="compartir"]').click();
+    await window.BE.copiarEnlace('x');
+    return window.__sent;
+  });
+  assert.equal(sent.length, 2);
+  for (const url of sent) assert.match(url, /^https:\/\/biblical-atlas\.geiser\.cloud\/#(?=.*sel=lugar:filipos)(?=.*t=55\.2500)/);
+  const english = await newPage(ctx);
+  await english.goto(`${pathToFileURL(path.join(SITE, 'index.html')).href}?lang=en#sel=lugar:filipos&t=50.5`);
+  await started(english);
+  assert.match(await english.evaluate(() => window.BE.direccionPublica()), /^https:\/\/biblical-atlas\.geiser\.cloud\/\?lang=en#(?=.*sel=lugar:filipos)/, 'the link lost its language');
+  await page.goto(pathToFileURL(path.join(SITE, 'acerca.html')).href);
+  await page.waitForFunction(() => /^Datos del \d{4}-\d{2}-\d{2}$/.test(document.getElementById('acerca-version').textContent));
+  assert.deepEqual(page.errors, []);
+  await ctx.close();
+});
+
 test('PWA manifest, icons (192, 512, maskable), and theme-color exist on every page', () => {
   const manifestPath = path.join(SITE, 'manifest.webmanifest');
   assert.ok(fs.existsSync(manifestPath), 'site/manifest.webmanifest missing');

@@ -37,7 +37,7 @@
     const BE = window.BE;
     document.getElementById('estudio-boton')?.focus();   // the menu that had the focus is closed now
     BE?.escribirHash?.();   // now, not in 250 ms: the link must carry this view, and share() needs the click still fresh
-    const url = location.href;
+    const url = BE?.direccionPublica?.() ?? location.href;
     const title = document.title || 'biblical-atlas';
     if (typeof navigator.share === 'function') {
       try {
