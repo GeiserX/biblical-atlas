@@ -42,7 +42,7 @@ const merged = new Set();   // trozos ya unidos
 const waiting = new Set();  // repintados que esperan al detalle
 let early = null;           // los textos que pide la dirección antes de arrancar, su ficha suelta o el detalle: start() los espera un poco
 let merges = 0;             // sube con cada unión: quien guarda algo calculado con los textos sabe que ya no vale (BE.chunks.stamp)
-const cards = new Map();    // «persona:pablo» → 'pending' mientras baja su ficha suelta, 'there' si ya tiene sus textos, o cuándo falló
+const cards = new Map();    // «persona:pablo» → 'pending' mientras baja su ficha suelta, 'there' si ya tiene sus textos, 'none' si no sirvió
 let failure = null, failedAt = 0;   // el error de la última descarga fallida y cuándo
 const RETRY_MS = 5000;      // tras un fallo, un repintado no vuelve a pedirlo antes: nada de bucles sin red
 const CARD_MS = 8000;       // una ficha suelta son pocos KB: si no llega en este tiempo, no va a llegar
@@ -146,18 +146,26 @@ function loadCard(sel) {
       for (const [id, texts] of Object.entries(records)) mergeInto(byId[id], texts);
     }
     merges++;
-    if (BE.D) await BE.idioma?.apply(D);   // llegó con el sitio ya arrancado
+    if (!BE.D) return;
+    await BE.idioma?.apply(D);   // llegó con el sitio ya arrancado
+    BE.mapa.alLlegarTextos();
   };
   cards.set(sel, 'pending');
-  return read().then(() => cards.set(sel, 'there'), () => { cards.set(sel, Date.now()); ready(); return loads.get('detail'); })   // ready: tras un fallo del detalle, no antes de RETRY_MS
+  return read().then(() => cards.set(sel, 'there'), (err) => {
+    cards.set(sel, 'none');
+    // Si el detalle acaba de fallar, nadie lo pide antes de RETRY_MS (ready), y la ficha lo dice en vez de «Cargando…».
+    if (!loads.has('detail') && Date.now() - failedAt <= RETRY_MS) failure ??= err;
+    ready();
+    return loads.get('detail');
+  })
     .finally(() => { if (BE.D) BE.pintarPanel(); });
 }
 /** ¿Tiene ya sus textos la ficha `sel` («persona:pablo»)? Mientras no ha llegado el detalle pide su ficha suelta, que son
     pocos KB: en una línea lenta, un toque en la portada esperaba diez segundos más por los textos de todas. Si no la hay,
-    o no llega en CARD_MS, hace falta el detalle (ready); elegirla otra vez pasado RETRY_MS la vuelve a pedir. */
+    o no llega en CARD_MS, hace falta el detalle (ready), que sí se vuelve a pedir. */
 function readyCard(sel, repaint) {
   if (whole || merged.has('detail') || cards.get(sel) === 'there') return true;
-  if (!cards.has(sel) || Date.now() - cards.get(sel) > RETRY_MS) {
+  if (!cards.has(sel)) {
     const coming = loadCard(sel);
     if (coming) failure = null;   // esta ficha está en camino: lo que falló antes no lo dice
     coming?.catch(() => {});

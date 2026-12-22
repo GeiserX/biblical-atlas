@@ -2437,15 +2437,21 @@ function resaltar(ids, vecinos = null) {
   sucio.etiquetas = sucio.mapa = true; programar();
 }
 function volverAlInicio() { map?.fitBounds(ENCUADRE_INICIAL, { duration: 600 }); }
-/** Lo que une a una persona con sus lugares (cargos, relaciones) y quién estuvo en cada suceso llegan con el detalle: lo que se
-    eligió antes se calcula otra vez, aquí y en la línea. Si la descarga falla, espera a la siguiente. */
+/** Lo que une a una persona con sus lugares (cargos, relaciones) llega con su ficha suelta o con el detalle: lo que se
+    eligió antes se calcula otra vez, aquí y en la línea, y se encuadra si hasta ahora no había nada que encuadrar. */
+function alLlegarTextos() {
+  if (!E.sel) return;
+  const nada = !E.resaltado?.lugares.size;
+  E.resaltado = BE.implicados(E.sel);
+  if (nada && E.resaltado.lugares.size && !marcoDeInicio) encuadrarLugares([...E.resaltado.lugares]);
+  BE.pintarLineaFija();
+  sucio.mapa = sucio.etiquetas = true; programar();
+}
+/** Si la descarga falla, espera a la siguiente. */
 function alLlegarDetalle() {
   if (!BE.chunks.whenReady(alLlegarDetalle)) return;
   if (mapaListo) pintarMientras(E.t);
-  if (!E.sel) return;
-  E.resaltado = BE.implicados(E.sel);
-  BE.pintarLineaFija();
-  sucio.mapa = sucio.etiquetas = true; programar();
+  alLlegarTextos();
 }
 /** El mapa, la primera vez que va a verse: al arrancar con una dirección o al quitar la portada (base.js, portada.js).
     Trae MapLibre y pone las marcas. Sin MapLibre o sin WebGL, la línea y las fichas siguen. */
@@ -2518,7 +2524,7 @@ function ponerMarco({ lon, lat, zoom }) {
   tSalto = E.t;
   clearTimeout(saltoTimer);
 }
-BE.mapa = { resaltar, ventanaViaje, encuadrar: encuadrarLugares, volverAlInicio, iniciar, montar, conMapa, ponerMarco, enfocarCandidato, get candidatoFoco() { return candFoco; }, get gl() { return map; },
+BE.mapa = { alLlegarTextos, resaltar, ventanaViaje, encuadrar: encuadrarLugares, volverAlInicio, iniciar, montar, conMapa, ponerMarco, enfocarCandidato, get candidatoFoco() { return candFoco; }, get gl() { return map; },
   get conFoco() { return conFoco; }, set conFoco(v) { conFoco = !!v; sucio.etiquetas = sucio.mapa = true; programar(); } };
 Object.assign(BE, {
   ponerMapa, pintarMapa, pintarEtiquetas, seguirPablo, cartaVisible, cartaEnMapa, estadoCarta, colorViaje, colorEscritor, colorPersona,
