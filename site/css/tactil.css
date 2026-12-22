@@ -150,3 +150,10 @@
   /* «Ahora mismo» no tapa los botones del mapa ni se mete bajo la hoja. */
   .vista-ahora { right: 118px; max-height: calc(100% - 72px - var(--hoja-max)); }
 }
+
+/* Pantallas bajas (844x390, 640x400): la regla cede unos píxeles para que quepa al menos una fila completa de marcas. */
+@media (max-height: 500px) {
+  .be-timeline { grid-template-rows: 44px 1fr; }
+  .linea-pista, :root.be-letra-grande .linea-pista { height: 34px; }
+  .carril-rotulo .be-lane-label, :root.be-letra-grande .carril-rotulo .be-lane-label { top: 35px; min-height: 34px; }
+}

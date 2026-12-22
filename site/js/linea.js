@@ -325,7 +325,14 @@ function elegirCarriles() {
   const ids = new Set(fijos.map((c) => c.id));
   const resto = [];
   const quien = personaDelCarril();
-  if (quien && !ids.has(quien)) { const c = carrilPersona(quien); if (c && c.id !== 'pablo') resto.push(c); }
+  if (quien && !ids.has(quien)) {
+    const c = carrilPersona(quien);
+    if (c && c.id !== 'pablo') {
+      // Si es profeta o rey bíblico, su carril va junto a los dos de reyes para ver los tres a la vez cuando caben.
+      c.orden = E.sel?.tipo === 'persona' && E.sel.id === quien && esProfetaOReyBiblico(E.sel) ? 4.5 : 19;
+      resto.push(c);
+    }
+  }
   for (const c of catalogo()) {
     if (ids.has(c.id) || (c.tipo === 'meses' && !c.hay()) || (c.tipo === 'secular' && !L.secular)) continue;
     resto.push(c);
@@ -576,25 +583,30 @@ function pintarFilas(V, med) {
     if (!desdeFranja) lastClicked = null;   // lo elegido llegó de otro sitio: ninguna marca recordada
     carrilPorVer = null;
     if (selT && !desdeFranja) {
-      if (esProfetaOReyBiblico(E.sel) && verCarrilesReyes()) {
+      const it = marcasDeSel(selT)[0];
+      const c = E.sel?.tipo === 'persona' ? carrilesVista.find((x) => personaDeCarril(x) === E.sel.id && x.alto) : null;
+      if (c) {
+        if (!(esProfetaOReyBiblico(E.sel) && verCarrilesReyes(c))) verCarril(c);
         med = null;
-      } else {
-        const it = marcasDeSel(selT)[0];
-        // Una persona no tiene marca propia: se baja hasta su carril, que va debajo de los de gobernantes y en el móvil
-        // quedaba fuera de la vista.
-        const c = !it && E.sel?.tipo === 'persona' ? carrilesVista.find((x) => personaDeCarril(x) === E.sel.id && x.alto) : null;
-        if (it) { verFila(it); med = null; } else if (c) { verCarril(c); med = null; }
-        // Un carril recién aparecido mide su nombre en el pintado siguiente y puede crecer el de encima: hasta entonces se
-        // vuelve a bajar hasta el de la persona.
-        carrilPorVer = c && otraVez ? E.sel.id : null;
+      } else if (esProfetaOReyBiblico(E.sel) && verCarrilesReyes(null)) {
+        med = null;
+      } else if (it) {
+        verFila(it); med = null;
       }
+      // Un carril recién aparecido mide su nombre en el pintado siguiente y puede crecer el de encima: hasta entonces se
+      // vuelve a bajar hasta el de la persona.
+      carrilPorVer = c && otraVez ? E.sel.id : null;
     }
     ultimaSel = selT;
   } else if (carrilPorVer) {
     const c = E.sel?.tipo === 'persona' && E.sel.id === carrilPorVer ? carrilesVista.find((x) => personaDeCarril(x) === carrilPorVer && x.alto) : null;
-    if (c) { verCarril(c); med = null; }
+    if (c) {
+      if (!(esProfetaOReyBiblico(E.sel) && verCarrilesReyes(c))) verCarril(c);
+      med = null;
+    }
     if (!c || !otraVez) carrilPorVer = null;
   }
+  if (med === null) ventanaMarcas(false, V, selT);
   desdeFranja = false;
   pintarIrSel(med);
   pintarMasAbajo();
@@ -803,12 +815,13 @@ function verFila(it) {
   else if (y + G.row + m > cuerpo.scrollTop + alto) cuerpo.scrollTop = y + G.row + m - alto;
 }
 
-/** Baja o sube los carriles lo justo para que se vea el principio de un carril y todo lo que quepa de él. */
+/** Baja o sube los carriles lo justo para que se vea el principio de un carril y todo lo que quepa de él.
+    Sin margen negativo por arriba: asomar 4 px del carril anterior hacía que anclas se agarrara a él al cambiar de letra. */
 function verCarril(c) {
   const cuerpo = $('#linea-cuerpo');
-  const alto = cuerpo.clientHeight - cabAlto, m = 4, h = Math.min(c.alto, alto - 2 * m);
-  if (c.top - m < cuerpo.scrollTop) cuerpo.scrollTop = Math.max(0, c.top - m);
-  else if (c.top + h + m > cuerpo.scrollTop + alto) cuerpo.scrollTop = c.top + h + m - alto;
+  const alto = cuerpo.clientHeight - cabAlto, h = Math.min(c.alto, alto);
+  if (c.top < cuerpo.scrollTop) cuerpo.scrollTop = Math.max(0, c.top);
+  else if (c.top + h > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.max(0, c.top + h - alto);
 }
 const esCarrilReyesBiblicos = (c) => c.id.startsWith('reyes-') && /(jerusalen|juda|samaria|tirza|israel)/i.test(`${c.id} ${c.nombre}`);
 function esProfetaOReyBiblico(sel) {
@@ -822,27 +835,32 @@ function esProfetaOReyBiblico(sel) {
   }
   return false;
 }
-/** Cuando se elige un profeta o un rey de Judá o Israel, muestra juntos los dos carriles de reyes si ambos tienen datos. */
-function verCarrilesReyes() {
+/** Cuando se elige un profeta o un rey de Judá o Israel, muestra juntos los dos carriles de reyes solo si caben sin
+    ocultar el propio carril de la persona elegida (`propio`). */
+function verCarrilesReyes(propio) {
   const reyes = carrilesVista.filter((c) => c.alto > 0 && esCarrilReyesBiblicos(c));
   if (reyes.length < 2) return false;
   const cuerpo = $('#linea-cuerpo');
-  const alto = cuerpo.clientHeight - cabAlto, m = 4;
-  const top = reyes[0].top, bottom = reyes.at(-1).top + reyes.at(-1).alto;
-  if (bottom - top <= alto - 2 * m) {
-    if (top - m < cuerpo.scrollTop) cuerpo.scrollTop = Math.max(0, top - m);
-    else if (bottom + m > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.max(0, bottom + m - alto);
+  const alto = cuerpo.clientHeight - cabAlto;
+  const grupo = propio ? [...reyes, propio] : reyes;
+  const top = Math.min(...grupo.map((c) => c.top));
+  const bottom = Math.max(...grupo.map((c) => c.top + Math.min(c.alto, G.row + 12)));
+  if (propio && bottom - top > alto) return false;   // manda el propio carril de la persona
+  if (bottom - top <= alto) {
+    if (top < cuerpo.scrollTop) cuerpo.scrollTop = Math.max(0, top);
+    else if (bottom > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.max(0, bottom - alto);
   } else {
-    cuerpo.scrollTop = Math.max(0, top - m);
+    cuerpo.scrollTop = Math.max(0, top);
   }
   return true;
 }
-/** Aviso visible abajo cuando siguen carriles debajo de la zona a la vista. */
+/** Aviso visible cuando siguen carriles debajo de la zona a la vista. */
 function pintarMasAbajo() {
-  const b = $('#linea-mas-abajo'), cuerpo = $('#linea-cuerpo');
+  const b = $('#linea-mas-abajo'), cuerpo = $('#linea-cuerpo'), linea = $('#linea');
   if (!b || !cuerpo) return;
   const hayMas = cuerpo.scrollHeight > cuerpo.clientHeight + 4 && cuerpo.scrollTop + cuerpo.clientHeight < cuerpo.scrollHeight - 4;
   b.hidden = !hayMas;
+  if (linea) linea.dataset.masAbajo = hayMas ? '1' : '0';
 }
 
 // ---------------------------------------------------------------------------
@@ -1262,7 +1280,8 @@ function marcasEje(pxAnio) {
   const [a, b] = E.vista;
   const fs = fsAxis();
   const ejeH = Math.max(EJE, cabAlto);
-  const ty = Math.round(Math.max(16, Math.min(ejeH - 5, ejeH / 2 + fs * 0.35)));
+  // Las barras de densidad ocupan los 7,5 px inferiores de ejeH: los años van siempre por encima, sin tocarlas.
+  const ty = Math.round(Math.min(ejeH - 9 - Math.ceil(fs * 0.25), Math.max(fs + 1, (ejeH - 9) / 2 + fs * 0.25)));
   // Un rótulo que pisaría al anterior («ene. 1513 a.e.c.» antes de «feb.») se queda sin texto; la marca sí se dibuja.
   let finRotulo = -Infinity;
   const mayorTick = (x, texto) => {
@@ -1323,7 +1342,7 @@ function marcasEje(pxAnio) {
       } else menorTick(x);
     }
   }
-  out.push(`<line x1="0" x2="${anchoLinea}" y1="${EJE}" y2="${EJE}" class="linea-eje"/>`);
+  out.push(`<line x1="0" x2="${anchoLinea}" y1="${ejeH}" y2="${ejeH}" class="linea-eje"/>`);
   return out.join('');
 }
 
@@ -1358,7 +1377,8 @@ function densidad() {
   const max = Math.max(...cuentas);
   if (!max) return '';
   const bw = anchoLinea / n;
-  const d = cuentas.map((c, i) => (c ? `M${(i * bw + 0.5).toFixed(1)} ${EJE}v-${(1.5 + 6 * Math.sqrt(c / max)).toFixed(1)}h${(bw - 1).toFixed(1)}v${(1.5 + 6 * Math.sqrt(c / max)).toFixed(1)}z` : '')).join('');
+  const ejeH = Math.max(EJE, cabAlto);
+  const d = cuentas.map((c, i) => (c ? `M${(i * bw + 0.5).toFixed(1)} ${ejeH}v-${(1.5 + 6 * Math.sqrt(c / max)).toFixed(1)}h${(bw - 1).toFixed(1)}v${(1.5 + 6 * Math.sqrt(c / max)).toFixed(1)}z` : '')).join('');
   return `<path d="${d}" class="densidad"><title>Densidad: cuántos hechos con fecha tenemos en cada tramo (${contarEntre(ts, E.vista[0], E.vista[1])} a la vista)</title></path>`;
 }
 function fondoMinimapa() {
@@ -2301,9 +2321,16 @@ function iniciarLinea() {
   $('#siguiente').addEventListener('click', () => saltar(1));
   new ResizeObserver(() => { sucio.linea = true; programar(); }).observe(pista);
   new ResizeObserver(() => { ventanaMarcas(false); pintarIrSel(); pintarMasAbajo(); }).observe(cuerpo);
-  new MutationObserver(() => { sucio.linea = sucio.cursor = true; programar(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => {
+    if (E.sel?.tipo === 'persona') carrilPorVer = E.sel.id;
+    sucio.linea = sucio.cursor = true; programar();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   // Con la letra ya cargada, los anchos cambian: la barra se vuelve a ajustar y los nombres se vuelven a medir.
-  document.fonts?.ready.then(() => { claveBarra = ''; ajustarBarra(); sucio.linea = true; programar(); });
+  document.fonts?.ready.then(() => {
+    claveBarra = ''; ajustarBarra();
+    if (E.sel?.tipo === 'persona') carrilPorVer = E.sel.id;
+    sucio.linea = true; programar();
+  });
   BE.pintores.push(() => vigilarReproduccion());
 }
 
