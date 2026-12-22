@@ -387,8 +387,8 @@ for (const [name, screen] of [['desktop', DESKTOP], ['phone', PHONE]]) {
     const views = [
       [null, 0.08], [null, 0.35], [null, 0.5031], [null, 0.97],
       ['persona:pablo', null], ['lugar:jerusalen', null], ['persona:abrahan', null], ['viaje:primer-viaje', null],
-      // A journey from an unknown place: its «?» and the legend row that explains it.
-      ['viaje:los-astrologos-de-oriente', null],
+      // A journey from an area nobody places, which fades out, and an unknown place with its «?» and its legend rows.
+      ['viaje:los-astrologos-de-oriente', null], ['lugar:sodoma', null],
     ];
     const seen = { sources: 0, mientras: 0, unknown: 0 };   // a comparison of two empty maps would prove nothing
     for (const [sel, f] of views) {
