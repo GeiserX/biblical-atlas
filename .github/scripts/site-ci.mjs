@@ -79,6 +79,8 @@ export const seconds = {
   'tour-dates': 1,
   'tour-focus': 427,
   'visit-history': 1,
+  'week': 60,
+  'week-rules': 1,
 };
 
 export function plan(manifest = seconds, count = 11) {
