@@ -256,10 +256,11 @@ test('on a phone the row of the week keeps its height when the data arrive', { t
   const page = await openPage('', { screen: PHONE });
   for (const [width, large] of [[430, false], [390, false], [360, false], [430, true], [390, true]]) {
     await page.setViewportSize({ width, height: 844 });
-    const [empty, full] = await page.evaluate((on) => {
+    const [empty, full] = await page.evaluate(async (on) => {
       document.documentElement.classList.toggle('be-letra-grande', on);
       const row = document.querySelector('#portada-semana'), box = row.querySelector('#portada-semana-texto'), html = box.innerHTML;
-      box.innerHTML = '';   // as index.html brings it, before the data
+      // As index.html brings it, before the data.
+      box.innerHTML = new DOMParser().parseFromString(await (await fetch('index.html')).text(), 'text/html').querySelector('#portada-semana-texto').innerHTML;
       const before = row.getBoundingClientRect().height;
       box.innerHTML = html;
       return [before, row.getBoundingClientRect().height];

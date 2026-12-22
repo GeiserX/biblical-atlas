@@ -86,11 +86,12 @@ afterEach(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function open(hash = '', { worker = false, query = '' } = {}) {
+async function open(hash = '', { worker = false, query = '', now = null } = {}) {
   const context = await browser.newContext(PHONE);
   context.setDefaultTimeout(20000);
   if (worker) await context.addInitScript(() => { try { localStorage.setItem('biblical-atlas:sin-conexion', '1'); } catch { /* none */ } });
   const page = await context.newPage();
+  if (now) await page.clock.setFixedTime(new Date(now));
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && (m.location().url || '').startsWith(base)) page.errors.push(`${m.text()} ${m.location().url}`); });
@@ -296,6 +297,31 @@ for (const [when, rel] of [['the application', () => APP], ['the data', () => 'd
     assert.deepEqual(page.errors, []);
   });
 }
+
+for (const [when, rel] of [['the application', () => APP], ['the data', () => 'data.core.json']]) {
+  test(`the reading of the week tapped before ${when} opens this week’s chapters, and Back returns to the landing`, async () => {
+    const release = keep(rel());
+    const page = await open('', { now: '2026-12-22T10:00:00Z' });
+    if (when === 'the data') await page.waitForFunction(() => window.BE?.portada);
+    const before = await page.evaluate(() => history.length);
+    await page.locator('[data-p="semana"]').tap();
+    await page.locator('#portada-aviso', { hasText: 'Abriendo el mapa' }).waitFor({ timeout: 2000 });
+    release();
+    await page.waitForFunction(() => document.querySelector('#vista-lectura .lectura-titulo')?.textContent === 'Ezequiel 7-8' && !window.BE.portada.abierta);
+    assert.equal(await page.evaluate(() => history.length), before + 1);
+    await page.waitForFunction(() => new URLSearchParams(location.hash.slice(1)).get('leer') === 'eze-7-8');
+    await page.goBack();
+    await page.waitForFunction(() => window.BE.portada.abierta);
+    assert.deepEqual(page.errors, []);
+  });
+}
+
+test('the link to the reading of the week, in a week without one, opens the landing, which says why', async () => {
+  const page = await open('leer=semana', { now: '2027-03-24T10:00:00Z' });
+  await page.locator('#portada-semana-texto', { hasText: 'Esta semana no toca lectura' }).waitFor();
+  assert.equal(await page.evaluate(() => window.BE.portada.abierta), true);
+  assert.deepEqual(page.errors, []);
+});
 
 test('in English, a tap while its texts are on their way waits for them', async () => {
   const release = keep('data.en.json');
