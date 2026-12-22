@@ -1513,7 +1513,8 @@ function pintarEtiquetas() {
     const suyo = conFocoTeclado === `lugar:${id}`;
     const puesta = suyo || (!oculto && !otraEpoca && (esSel || enZona(m.pos, zonaPuesta)));
     if (puesta) ponerMarca(m); else quitarMarca(m);
-    const principal = MAYORES.has(id) || !!deEpoca?.has(id) || visitados.has(id) || futuros.has(id) || deCartas.has(id) || enRes;
+    const suave = enRes && !resaltadoMapa && !!E.resaltado?.principales && !E.resaltado.principales.has(id);
+    const principal = MAYORES.has(id) || !!deEpoca?.has(id) || visitados.has(id) || futuros.has(id) || deCartas.has(id) || (enRes && !suave);
     if (!puesta) {
       // La agrupación no depende del encuadre: una burbuja no cambia de número al mover el mapa.
       if (!oculto && !otraEpoca && !fijo && !MAYORES.has(id) && !m.region && m.clase !== 'agua') puntos.push({ id, pos: m.pos, desde: 6.3 });
@@ -1527,7 +1528,8 @@ function pintarEtiquetas() {
     cls.toggle('visitado', visitados.has(id));
     cls.toggle('futuro', futuros.has(id));
     cls.toggle('de-carta', deCartas.has(id));
-    cls.toggle('resaltado', enRes);
+    cls.toggle('resaltado', enRes && !suave);
+    cls.toggle('resaltado-suave', suave);
     cls.toggle('atenuado', !!res && !enRes);
     cls.toggle('menor', !principal);
     if (oculto || otraEpoca) continue;
@@ -1547,15 +1549,17 @@ function pintarEtiquetas() {
     else if (esSel) prio = 95;
     else if (resaltadoMapa?.has(id)) prio = 92;             // la parada del recorrido o la fila elegida en «Nombres»
     else if (vecino) prio = 90;                              // la parada de antes y la de después (vecinosEnFoco)
-    else if (enRes) prio = 80;
+    else if (enRes && !suave) prio = 80;
     else if (visitados.has(id) || futuros.has(id)) prio = 60;
     else if (deCartas.has(id)) prio = 50;
+    // Un lugar secundario de la persona elegida espera a que haya sitio; su punto se ve siempre.
+    else if (suave) { prio = 55; desde = 5.5; }
     else if (MAYORES.has(id) || deEpoca?.has(id)) { prio = 40; desde = 4.3; }
     else { prio = 20; desde = 6.3; }
     if (MAYORES.has(id) && prio < 90) prio += 5;          // Jerusalén gana a Betania cuando las dos son de la selección
     // Una región o un mar de la selección se nombra siempre, pero por detrás de las ciudades de la selección.
-    if (m.region) { if (esSel) prio = 90; else if (enRes) prio = 75; else { prio = 10; desde = 3.6; hasta = 8; } }
-    if (m.clase === 'agua') { if (esSel) prio = 90; else if (enRes) prio = 75; else { prio = 12; desde = m.l.tipo === 'mar' ? 4 : 6.5; } }
+    if (m.region) { if (esSel) prio = 90; else if (enRes) prio = suave ? 55 : 75; else { prio = 10; desde = 3.6; hasta = 8; } }
+    if (m.clase === 'agua') { if (esSel) prio = 90; else if (enRes) prio = suave ? 55 : 75; else { prio = 12; desde = m.l.tipo === 'mar' ? 4 : 6.5; } }
     // Los nombres de lugar van por encima de los puntos de candidatos y hallazgos que los rodean; los resaltados, también
     // por encima de los candidatos resaltados (cand--del-foco, z-index 2): en la entrada en Jerusalén, Betfagué y el monte
     // de los Olivos van juntos y el nombre del monte se lee por encima del punto.

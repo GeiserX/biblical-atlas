@@ -10,6 +10,8 @@
 //  - Nothing is lost: over every person in the data, every person or place a relation of theirs names is still in the
 //    card, the group counts add up to the header, and only groups of more than three are folded.
 //  - On a phone (390 x 844, touch) a group's button is at least 44 px tall.
+//  - A person lights up only the places tied to them (lazosLugar), and the card of a place opened from the person says
+//    first what ties the two.
 //  - The place card (site/js/tipos/lugar.js) names the same year as the header, and a place with no date says so and
 //    leaves the date alone.
 //
@@ -223,6 +225,56 @@ test('big and small cards render the block and the groups; on a phone the group 
   }));
   assert.equal(d.children, 'fam-fila');
   assert.ok(d.brothers, 'many brothers fold below');
+});
+
+test('a person lights up the places tied to them, not those of an event that only names them', async () => {
+  const page = await openCard('ciro');
+  const r = await page.evaluate(() => {
+    const { BE } = window, out = { ajenos: [], cartas: [], sinLazo: [], personas: 0 };
+    for (const id of Object.keys(BE.PERS)) {
+      const { lugares, principales } = BE.implicados({ tipo: 'persona', id }), lazos = BE.lazosLugar(id);
+      if (!lugares.size) continue;
+      out.personas++;
+      const con = new Set(lazos.map((x) => x.lugar));
+      for (const l of lugares) if (!con.has(l)) out.sinLazo.push(`${id}: ${l}`);
+      for (const l of principales) if (!lugares.has(l)) out.sinLazo.push(`${id}: ${l} (principal)`);
+      // An event whose list of those present leaves the person out ties them to nothing, unless it gives them a role.
+      for (const x of lazos.filter((x) => x.sel?.startsWith('evento:'))) {
+        const e = BE.D.eventos.find((v) => `evento:${v.id}` === x.sel);
+        if (e.presentes && !e.presentes.includes(id) && !e.roles?.[id]?.place) out.ajenos.push(`${id}: ${e.id}`);
+      }
+    }
+    // Philemon gets the letter at Colossae; it was written in Rome, where he never was.
+    const f = BE.implicados({ tipo: 'persona', id: 'filemon' }).lugares;
+    out.cartas = [f.has('colosas'), f.has('roma')];
+    return out;
+  });
+  assert.ok(r.personas > 300, `only ${r.personas} people have places`);
+  assert.deepEqual(r.sinLazo, []);
+  assert.deepEqual(r.ajenos, []);
+  assert.deepEqual(r.cartas, [true, false]);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a place opened from a person says first what ties the two, and opened otherwise it does not', async () => {
+  const page = await openCard('rut');
+  const lugar = await page.evaluate(() => document.querySelector('#panel-cuerpo [data-sel^="lugar:"]')?.dataset.sel);
+  assert.ok(lugar, 'the card of Rut has a place to open');
+  await page.click(`#panel-cuerpo [data-sel="${lugar}"]`);
+  await page.waitForFunction((sel) => `lugar:${window.BE.E.sel?.id}` === sel && document.querySelector('#panel-cuerpo h2'), lugar);
+  await frames(page);
+  const r = await page.evaluate(() => {
+    const secs = [...document.querySelectorAll('#panel-cuerpo .be-card')], lazo = document.querySelector('.lazo-lugar');
+    return { orden: secs.indexOf(lazo), titulo: lazo?.querySelector('h3')?.textContent, filas: lazo?.querySelectorAll('li').length, vuelta: !!lazo?.querySelector('[data-sel="persona:rut"]') };
+  });
+  assert.equal(r.orden, 1, `right under the place's own card: ${JSON.stringify(r)}`);
+  assert.match(r.titulo, /^Rut y este lugar/);
+  assert.ok(r.filas >= 1 && r.vuelta, JSON.stringify(r));
+  await page.evaluate(() => { location.hash = 't=-600&sel=lugar:jerico'; });
+  await page.waitForFunction(() => window.BE.E.sel?.id === 'jerico');
+  await frames(page);
+  assert.equal(await page.locator('.lazo-lugar').count(), 0);
+  assert.deepEqual(page.pageErrors, []);
 });
 
 test('the place card names the year of the header, on both sides of the change of era', async () => {
