@@ -450,6 +450,12 @@ test('a double click or a double tap on «Ir» does not reach the page the panel
     await go.scrollIntoViewIfNeeded();
     const box = await go.boundingBox();
     const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    // A slow device: the frame after the panel closes takes longer than the guard lasts, so the second tap is handled late.
+    await page.evaluate(() => new MutationObserver((_, o) => {
+      if (document.querySelector('#date-picker').open) return;
+      o.disconnect();
+      requestAnimationFrame(() => { const end = performance.now() + 700; while (performance.now() < end); });
+    }).observe(document.querySelector('#date-picker'), { attributes: true, attributeFilter: ['open'] }));
     if (screen.touch) { await page.touchscreen.tap(x, y); await page.waitForTimeout(60); await page.touchscreen.tap(x, y); } else await page.mouse.dblclick(x, y);
     await page.waitForTimeout(500);
     const c = await cursor(page);
