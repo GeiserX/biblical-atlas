@@ -18,17 +18,16 @@
 //
 // Run from the repository root, one browser at a time:
 //   node --test --test-concurrency=1 tests/site/estancias-sin-punto.test.mjs
-// Needs python3 with requirements.txt (the data is built into a temporary directory), network access for MapLibre
+// Needs BE_DATA_FILE or python3 with requirements.txt, network access for MapLibre
 // (unpkg.com) and playwright-core with a Chromium: either importable, or PLAYWRIGHT_MODULE_DIR=<a node_modules directory
 // that holds it>. CHROME_PATH picks another Chromium binary. BE_ROOT=<a checkout> tests that checkout's site instead of
 // this one (the control: on a checkout where a stay at a place without a point is dropped, the first six tests fail).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
+import { fixtureData } from './fixture-data.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -96,8 +95,7 @@ async function open(prefix = '', hash = 't=50.5') {
   return p;
 }
 before(async () => {
-  tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-estancias-sin-punto-'));
-  execFileSync('python3', [path.join(ROOT, 'scripts/build.py'), '--out', tmp], { cwd: ROOT, stdio: 'pipe' });
+  tmp = fixtureData(ROOT);
   variant('sin-candidatos', (D) => { delete D.lugares.mahanaim.candidatos; });
   // The owner rule of BE.duenoViaje: a group journey (the Ark, `persona: null` with `grupo`) is not Paul's.
   variant('solo-pablo', (D) => { D.viajes = D.viajes.filter((v) => (v.persona || (v.grupo ? `grupo:${v.id}` : 'pablo')) === 'pablo'); });
