@@ -1908,8 +1908,9 @@ function clavesEnFoco() {
   return { sel: E.sel, claves: E.resaltado?.claves || new Set() };
 }
 /** El suceso más concreto de esta fecha: con cientos de sucesos, el primero de la lista suele ser uno de todo un siglo.
-    Uno que dura más de cinco años y más que el tramo a la vista no es «mientras tanto» sino el fondo: no se enseña.
-    A igual duración gana el que está en foco. `filtro` deja fuera sucesos. */
+    Uno que dura más de cinco años y más que el tramo a la vista no es de esta fecha sino el fondo. A igual duración gana el
+    que está en foco. `filtro` deja fuera sucesos. */
+const MAX_MIENTRAS = 5;
 function sucesoMientras(t, filtro = () => true, claves = clavesEnFoco().claves) {
   let ev = null, ancho = Infinity;
   for (const e of BE.D.eventos || []) {
@@ -1918,14 +1919,16 @@ function sucesoMientras(t, filtro = () => true, claves = clavesEnFoco().claves) 
     const d = v[1] - v[0];
     if (d < ancho - 1e-9 || (Math.abs(d - ancho) <= 1e-9 && claves.has(`evento:${e.id}`) && !claves.has(`evento:${ev.id}`))) { ev = e; ancho = d; }
   }
-  return ev && ancho <= Math.max(5, BE.span()) ? ev : null;
+  return ev && ancho <= Math.max(MAX_MIENTRAS, BE.span()) ? ev : null;
 }
 const nombreLugar = (id) => BE.L[id]?.nombre;
 /** Qué enseña «Mientras tanto»: { ev, lugar }. Sale de la misma fuente que la etiqueta del cursor en la línea de tiempo
     (BE.donde de la persona seleccionada o, si no, de Pablo), para que las dos digan el mismo sitio. */
 function eleccionMientras(t) {
   const { sel, claves } = clavesEnFoco();
-  const cubre = (e) => { const v = BE.ventanaEvento(e); return !!v && t >= v[0] && t < v[1]; };
+  // Ni lo que dura más de cinco años ni lo que los datos fechan con más holgura: «entre 1173 y 1117» no dice que pasara ahora.
+  const breve = (e) => [BE.ventanaEvento(e), tramo(e.fecha)].every((v) => !v || v[1] - v[0] <= MAX_MIENTRAS + 1e-6);
+  const cubre = (e) => { const v = BE.ventanaEvento(e); return !!v && t >= v[0] && t < v[1] && breve(e); };
   // Un suceso seleccionado (o la parada del recorrido) que cubre esta fecha es lo que pasa ahora, no otro del mismo día.
   if (sel?.tipo === 'evento') {
     const e = (BE.D.eventos || []).find((x) => x.id === sel.id);
@@ -1937,22 +1940,38 @@ function eleccionMientras(t) {
     // El suceso del que sale el lugar de la bandera (BE.sucesoEn). En un hueco entre dos estancias en el mismo sitio
     // no hay ninguno: el suceso anterior ya acabó.
     const propio = BE.sucesoEn(quien, t);
-    if (propio) return { ev: propio, lugar: w.en.lugar.nombre };
+    if (propio && cubre(propio)) return { ev: propio, lugar: w.en.lugar.nombre };
     const suyo = (e) => (e.personas || []).includes(quien);
     if (w.parada) {
-      const e = sucesoMientras(t, (x) => suyo(x) && (x.lugares || []).includes(w.en.lugar.id), claves);
+      const e = sucesoMientras(t, (x) => breve(x) && suyo(x) && (x.lugares || []).includes(w.en.lugar.id), claves);
       if (e) return { ev: e, lugar: w.en.lugar.nombre };
     }
     // Lo que la persona hace en otro sitio contradiría la etiqueta del cursor: solo sucesos de otros.
-    const e = sucesoMientras(t, (x) => !suyo(x), claves);
+    const e = sucesoMientras(t, (x) => breve(x) && !suyo(x), claves);
     return e ? { ev: e, lugar: (e.lugares || []).map(nombreLugar).find(Boolean) } : null;
   }
-  const e = sucesoMientras(t, undefined, claves);
+  const e = sucesoMientras(t, breve, claves);
   return e ? { ev: e, lugar: (e.lugares || []).map(nombreLugar).find(Boolean) } : null;
 }
+/** La tarjeta se pliega en su título, y lo que se elige se guarda en la pestaña, como la leyenda. Sin elección empieza
+    desplegada, salvo con un recorrido o un panel a la izquierda abiertos: entonces el mapa ya tiene poco sitio. */
+const CLAVE_MIENTRAS = 'biblical-atlas:mientras';
+const PANELES_IZQ = '#vista-recorrido, #vista-ahora, #vista-grafo, #vista-conexion, #vista-lectura';
+function mientrasPlegada() {
+  let v = null;
+  try { v = sessionStorage.getItem(CLAVE_MIENTRAS); } catch { /* sin almacenamiento */ }
+  return v ? v === 'plegada' : [...document.querySelectorAll(PANELES_IZQ)].some((x) => !x.hidden);
+}
+function plegarMientras(plegar) {
+  try { sessionStorage.setItem(CLAVE_MIENTRAS, plegar ? 'plegada' : 'abierta'); } catch { /* sin almacenamiento */ }
+  pintarMientras(E.t);
+  $('#mientras .mientras-plegar')?.focus();
+  programar();
+}
 function pintarMientras(t) {
-  const m = eleccionMientras(t);
   const el = $('#mientras'), tira = $('#tira-suceso');
+  // Con algo sin fecha elegido, la fecha de la línea no es la suya: lo que pasaba entonces no viene al caso.
+  const m = E.sinFecha ? null : eleccionMientras(t);
   // «Mientras tanto» solo cuando hay alguien situado con quien comparar (la persona elegida o, si no, Pablo) y el suceso
   // es de otro. El suceso elegido, el de esa persona o uno sin nadie situado es «Suceso».
   const quien = E.sel?.tipo === 'persona' && E.sel.id !== 'pablo' ? E.sel.id : 'pablo';
@@ -1961,21 +1980,24 @@ function pintarMientras(t) {
   const otroLugar = E.sel?.tipo === 'lugar' && !!m && !(m.ev.lugares || []).includes(E.sel.id);
   const propio = !!m && !otroLugar && ((m.ev.personas || []).includes(quien) || (E.sel?.tipo === 'evento' && E.sel.id === m.ev.id)
     || !(quien === 'pablo' ? BE.dondeEsta(t) : BE.donde(quien, t)));
-  const clave = m ? `${m.ev.id}|${m.lugar}|${propio}` : '';
+  const plegada = mientrasPlegada();
+  const clave = m ? `${m.ev.id}|${m.lugar}|${propio}|${plegada}` : '';
   if (clave === pintarMientras.clave) return;
   pintarMientras.clave = clave;
   sucio.etiquetas = true;
-  if (!m) { el.hidden = true; tira.hidden = true; return; }
+  el.hidden = tira.hidden = !m;
+  if (!m) return;
   const { ev, lugar } = m;
-  const dePablo = propio;
-  el.hidden = false;
-  tira.hidden = false;
+  const tipo = lugar ? (propio ? BE.t('Suceso · {lugar}', { lugar }) : BE.t('Mientras tanto · {lugar}', { lugar }))
+    : propio ? BE.t('Suceso') : BE.t('Mientras tanto');
   tira.dataset.sel = `evento:${ev.id}`;
-  tira.innerHTML = `<span class="tira-suceso__tipo">${dePablo ? 'Suceso' : 'Mientras tanto'}${lugar ? ` · ${esc(lugar)}` : ''}</span> ${esc(ev.titulo)}`;
-  el.innerHTML = `<div class="be-card__eyebrow">${dePablo ? 'Suceso' : 'Mientras tanto'}${lugar ? ` · ${esc(lugar)}` : ''}</div>
+  tira.innerHTML = `<span class="tira-suceso__tipo">${esc(tipo)}</span> ${esc(ev.titulo)}`;
+  el.classList.toggle('mientras--plegada', plegada);
+  const accion = esc(plegada ? BE.t('Desplegar la tarjeta del suceso') : BE.t('Plegar la tarjeta del suceso'));
+  el.innerHTML = `<div class="mientras-cab"><span class="be-card__eyebrow">${esc(tipo)}</span><button type="button" class="mientras-plegar" aria-expanded="${!plegada}" aria-label="${accion}" title="${accion}">${CHEVRON}</button></div>
     <button type="button" class="mientras-titulo" data-sel="evento:${esc(ev.id)}">${esc(ev.titulo)}</button>
-    <p>${esc(ev.resumen)}</p>
-    <div class="fila-chips">${BE.chipsCitas((ev.pasajes || []).join('; '))}<span class="be-chrono be-chrono--tnm">${esc(ev.fecha?.texto || fechaCorta(ev.fecha))}</span></div>`;
+    ${plegada ? '' : `<p>${esc(ev.resumen)}</p>
+    <div class="fila-chips">${BE.chipsCitas((ev.pasajes || []).join('; '))}<span class="be-chrono be-chrono--tnm">${esc(ev.fecha?.texto || fechaCorta(ev.fecha))}</span></div>`}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -2008,6 +2030,10 @@ function crearPanelesMapa() {
     filtrosCambiados();
     pintarNombresEncuadre();
   });
+  $('#mientras').addEventListener('click', (e) => { if (e.target.closest('.mientras-plegar')) plegarMientras(!mientrasPlegada()); });
+  // Abrir o cerrar un panel a la izquierda pliega o despliega la tarjeta cuando nadie ha elegido.
+  const vigia = new MutationObserver(() => { if (mapaListo) { pintarMientras(E.t); programar(); } });
+  for (const v of document.querySelectorAll(PANELES_IZQ)) vigia.observe(v, { attributes: true, attributeFilter: ['hidden'] });
   const nom = $('#nombres-encuadre');
   nom.addEventListener('change', (e) => { if (e.target.name === 'nombres-2') { F.nombres = e.target.value; filtrosCambiados(); pintarNombresEncuadre(); } });
   nom.addEventListener('click', (e) => {
@@ -2098,7 +2124,7 @@ function lugaresDeEpoca(t) {
   const conPuntos = (ids) => [...new Set(ids)].filter((id) => BE.L[id] && puntosDe(id).length);
   const r = BE.resumenAhora?.(t);
   const ev = sucesoMientras(t);
-  const corto = (() => { const v = ev && BE.ventanaEvento(ev); return !!v && v[1] - v[0] <= 5; })();
+  const corto = (() => { const v = ev && BE.ventanaEvento(ev); return !!v && v[1] - v[0] <= MAX_MIENTRAS; })();
   const pasos = [
     () => (r ? r.lugares.map((g) => g.lugar.id) : []),
     () => (corto ? ev.lugares || [] : []),

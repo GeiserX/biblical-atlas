@@ -18,7 +18,7 @@ Todo lo que hace la aplicación, vista a vista. La regla de la casa: **una fecha
 - **Un viaje sin origen o sin destino conocido se desvanece** junto a la última parada que sí se conoce.
 - **Una persona enciende sus lugares.** Son los sitios donde estuvo, actuó, nació, murió, gobernó o escribió. Toca uno y la ficha te dice primero qué une a los dos.
 - **Capas.** Viajes, cartas, hallazgos arqueológicos, pendientes de verificar y relieve se apagan y encienden en el menú de capas. La leyenda explica cada marca.
-- **Mientras tanto.** Con una fecha puesta, el mapa dice qué pasaba en otros lugares en ese momento.
+- **Mientras tanto.** Con una fecha puesta, el mapa dice qué pasaba en otros lugares en ese momento. La flecha pliega la tarjeta en su título, y se queda así mientras dure la visita. Solo salen sucesos de cinco años o menos.
 
 ## La ficha
 
