@@ -3,6 +3,8 @@
 //
 //  - A stop that is an event or a letter has its time inside the stretch the timeline gives that event or letter: the
 //    date bar, the card and the map then tell the same moment. The data has to be right by itself.
+//  - A stop that is a place or a chapter has no moment of its own: its time is inside an event that tells one of its
+//    passages (and, for a place, happens there). Without such an event nothing says when the stop is.
 //  - Stops never go back in time.
 //  - BE.recorridos.ajustarFechas puts a stop that falls outside inside the nearest edge, and leaves the rest alone: a
 //    later change of the calendar cannot separate a stop from its event again.
@@ -38,11 +40,12 @@ before(() => {
     ResizeObserver: class { observe() {} }, MutationObserver: class { observe() {} },
     sessionStorage: { getItem: none, setItem: none }, localStorage: { getItem: none, setItem: none }, setTimeout, clearTimeout, console };
   vm.createContext(ctx);
-  for (const f of ['base.js', 'trayectorias.js', 'recorridos.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'site/js', f), 'utf8'), ctx, { filename: f });
+  for (const f of ['base.js', 'trayectorias.js', 'tipos/libro.js', 'passage-link.js', 'recorridos.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'site/js', f), 'utf8'), ctx, { filename: f });
   BE = window.BE;
   D = JSON.parse(fs.readFileSync(file, 'utf8'));
   Object.assign(BE, { D, L: D.lugares, PERS: D.personas, avisar: none });
   BE.P = BE.prepararParadas();
+  BE.ponerLibros(D.libros);
   // base.js asks each type module whether a selection exists, and buscar.js for its record: here, the lists do both.
   const lists = { evento: D.eventos, carta: D.cartas };
   BE.parseSel = (s) => { const i = s.indexOf(':'); return { tipo: s.slice(0, i), id: s.slice(i + 1) }; };
@@ -56,16 +59,37 @@ function stretch(sel) {
   assert.ok(o, `${sel} exists`);
   return s.tipo === 'evento' ? BE.ventanaEvento(o) : BE.ventanaCarta(o);
 }
+/** The stretches a stop may be in: its own, or those of the events that tell its passages. */
+function stretches(p) {
+  const own = stretch(p.sel);
+  if (own) return [own];
+  const { parseRefs, overlaps } = BE.pasajeEnlace, place = p.sel.startsWith('lugar:') ? p.sel.slice(6) : null;
+  const read = (refs) => (refs || []).flatMap((x) => parseRefs(x)), mine = read(p.pasajes);
+  return D.eventos.filter((e) => (!place || (e.lugares || []).includes(place)) && read(e.pasajes).some((a) => mine.some((b) => overlaps(a, b)))).map((e) => BE.ventanaEvento(e)).filter(Boolean);
+}
 const outside = () => D.recorridos.flatMap((rc) => rc.paradas.map((p, i) => {
-  const w = stretch(p.sel);
-  return !w || (p.t >= w[0] && p.t < w[1]) ? null : `${rc.id}, stop ${i + 1}: ${p.sel} at ${p.t}, outside ${w.map((x) => x.toFixed(5)).join('..')}`;
+  const ws = stretches(p);
+  return ws.some((w) => p.t >= w[0] && p.t < w[1]) ? null : `${rc.id}, stop ${i + 1}: ${p.sel} at ${p.t}, outside ${ws.map((w) => w.map((x) => x.toFixed(5)).join('..')).join(', ') || 'every event: none tells its passages'}`;
 })).filter(Boolean);
 const backwards = () => D.recorridos.flatMap((rc) => rc.paradas.map((p, i, all) => (i && p.t < all[i - 1].t ? `${rc.id}, stop ${i + 1} at ${p.t} after ${all[i - 1].t}` : null))).filter(Boolean);
 
-test('every stop of every tour has its time inside its own event or letter, in order', () => {
+test('every stop of every tour has its time inside its event or letter, or one that tells its passages, in order', () => {
   assert.ok(D.recorridos.length >= 4 && D.recorridos.every((r) => r.paradas.length > 1), 'the tours are in the data');
   assert.deepEqual(outside(), []);
   assert.deepEqual(backwards(), []);
+});
+
+test('a stop on a place or a chapter is held to the events that tell its passages', () => {
+  const pedro = D.recorridos.find((r) => r.id === 'pedro'), saved = pedro.paradas[0];
+  const at = (sel, t, pasajes) => { pedro.paradas[0] = { ...saved, sel, t, pasajes }; return outside().length; };
+  try {
+    assert.equal(at('pasaje:jn-1', 29.8, ['Jn 1:35-42']), 1, 'a chapter before its event');
+    assert.equal(at('pasaje:jn-1', 29.912, ['Jn 1:35-42']), 0);
+    assert.equal(at('lugar:mar-de-galilea', 30.3, ['Mt 4:18-22']), 1, 'a place before its event');
+    assert.equal(at('lugar:mar-de-galilea', 30.964, ['Mt 4:18-22']), 0);
+    assert.equal(at('lugar:roma', 30.964, ['Mt 4:18-22']), 1, 'a place where its passages do not happen');
+    assert.equal(at('pasaje:pr-5', 29.912, ['Pr 5:1']), 1, 'a chapter no event tells');
+  } finally { pedro.paradas[0] = saved; }
 });
 
 test('a stop that falls outside its event is moved inside it, and the others stay', () => {
