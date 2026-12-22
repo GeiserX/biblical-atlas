@@ -580,7 +580,7 @@ function pintarFilas(V, med) {
   // Una selección que llega de fuera de la franja (la búsqueda, una ficha, el grafo, la dirección) baja los carriles
   // hasta su marca, una vez. Un clic en una marca nunca los mueve.
   if (selT !== ultimaSel) {
-    if (!desdeFranja) lastClicked = null;   // lo elegido llegó de otro sitio: ninguna marca recordada
+    if (!marcaPulsada()) lastClicked = null;   // Back may already have restored this selection's mark.
     carrilPorVer = null;
     if (selT && !desdeFranja) {
       const it = marcasDeSel(selT)[0];
@@ -928,8 +928,8 @@ const vivo = (texto) => { const v = $('#linea-vivo'); if (v) v.textContent = tex
     Pulsar otra vez la misma marca suelta lo elegido, como un segundo clic en el mapa, y el cursor no se mueve. Otra
     marca de lo elegido (otra estancia de la persona) lleva el cursor a ella y no suelta nada. */
 function elegirMarca(it, tSeñalado) {
-  if (FIL.nextSel(it.sel, it.id, BE.selTexto(E.sel), lastClicked) == null) { BE.limpiarSeleccion(); vivo('Nada elegido.'); return; }
-  lastClicked = it.id;
+  if (FIL.nextSel(it.sel, it.id, BE.selTexto(E.sel), marcaPulsada()) == null) { BE.limpiarSeleccion(); vivo('Nada elegido.'); return; }
+  lastClicked = { id: it.id, sel: it.sel };
   const t = it.sinCursor ? null : FIL.clickTarget(it, tSeñalado, E.t, { v0: E.vista[0], span: span() }, BE.DIA);
   if (t != null) setT(t);
   else if (!it.sinCursor) traerMarca(it, (it.shape === 'moment' ? it.w0 : it.start) >= E.vista[1] ? 'der' : 'izq');
@@ -2431,10 +2431,10 @@ BE.parametros.push(
 // Adelante la línea la recupera, y un primer clic en ella la suelta, como antes de irse. Si se pulsó en el carril de
 // una persona, la entrada guarda también de quién es: ese carril solo está mientras su persona o una de sus marcas
 // está elegida, y sin él la marca volvería sin sitio donde verse.
-const marcaPulsada = () => lastClicked;
+const marcaPulsada = () => lastClicked?.sel === BE.selTexto(E.sel) ? lastClicked.id : null;
 const carrilPulsado = () => (lastClicked ? personaSel : null);
 function ponerMarcaPulsada(id, persona = null) {
-  lastClicked = id ?? null;
+  lastClicked = id ? { id, sel: BE.selTexto(E.sel) } : null;
   if (lastClicked && persona) personaSel = persona;
 }
 

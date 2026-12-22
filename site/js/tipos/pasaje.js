@@ -131,8 +131,9 @@ function cargarVideosPasajes() {
   const ruta = d && /^_local\/[\w./-]+\.json$/.test(d) && !d.split('/').includes('..') ? d.replace(/[^/]+$/, 'videos-pasajes.json') : 'videos-pasajes.json';
   fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
     VIDEOS_PASAJES = j && typeof j === 'object' ? j : null;
-    // Después, un fotograma: los pintores devuelven lo que añaden a la ficha («Citar», la línea de un enlace a un pasaje).
-    if (VIDEOS_PASAJES && BE.E.sel?.tipo === 'pasaje') { BE.pintarPanel(true); BE.programar(); }
+    const slot = document.querySelector('#panel-cuerpo [data-chapter-videos]');
+    const chapter = slot && pasajeDeId(slot.dataset.chapterVideos);
+    if (chapter) slot.outerHTML = videosPasajeHtml(chapter.libro, chapter.cap);
     BE.lectura?.repintar?.();
   }).catch(() => { VIDEOS_PASAJES = null; });
 }
@@ -232,7 +233,7 @@ function fichaPasaje(id) {
     ${cartasHtml(cartas)}
     ${eventos.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Sucesos <b class="cuenta">${eventos.length}</b></h3><div class="be-list">${eventos.map((e) => BE.botonSel(`evento:${e.id}`, e.titulo, esc([(e.pasajes || []).join('; '), e.fecha?.texto || ''].filter(Boolean).join(' · ')))).join('')}</div></div></section>` : ''}
     ${apareceEnHtml(lib, cap, ya)}
-    ${videosPasajeHtml(lib, cap)}`;
+    ${VIDEOS_PASAJES || ES_FILE ? videosPasajeHtml(lib, cap) : `<template data-chapter-videos="${esc(id)}"></template>`}`;
 }
 
 /** Al elegir un capítulo, el cursor va al primer pasaje del relato con fecha (Génesis 12 empieza en 1943 a.e.c., aunque
