@@ -111,19 +111,21 @@ const cursor = (page) => page.evaluate(() => ({ t: BE.E.t, span: BE.span(), chip
 /** Where the data puts an event: the moment the site computes for it. */
 const momentOf = (page, id) => page.evaluate((x) => BE.momentoEvento(BE.D.eventos.find((e) => e.id === x)), id);
 
-test('touching the date opens a named dialog, and there is no text input in the page', async () => {
+test('touching the date opens a named dialog with only the year input inside it', async () => {
   const page = await openSite(DESKTOP, 't=49.05&v=0.2');
   await openPanel(page, DESKTOP);
   const d = await page.evaluate(() => {
     const dlg = document.querySelector('#date-picker[open]');
     const name = dlg && document.getElementById(dlg.getAttribute('aria-labelledby'))?.textContent.trim();
-    const text = [...document.querySelectorAll('input')].filter((i) => ['text', 'search', ''].includes(i.getAttribute('type') || '') && !i.closest('#buscador, #vista-portada')).length;
+    const text = [...document.querySelectorAll('input')].filter((i) => ['text', 'search', ''].includes(i.getAttribute('type') || '') && !i.closest('#buscador, #vista-portada, #date-picker')).length;
+    const yearInputs = dlg.querySelectorAll('[data-dp-year-input]').length;
     const parts = [...dlg.querySelectorAll('.date-picker__heading')].map((h) => h.textContent.trim());
-    return { tag: dlg.tagName, name, text, parts, expanded: document.querySelector('#fecha').getAttribute('aria-expanded'), haspopup: document.querySelector('#fecha').getAttribute('aria-haspopup') };
+    return { tag: dlg.tagName, name, text, yearInputs, parts, expanded: document.querySelector('#fecha').getAttribute('aria-expanded'), haspopup: document.querySelector('#fecha').getAttribute('aria-haspopup') };
   });
   assert.equal(d.tag, 'DIALOG');
   assert.ok(d.name, 'the dialog has a name');
-  assert.equal(d.text, 0, 'no text input outside the two search boxes (the top bar and the landing)');
+  assert.equal(d.text, 0, 'no text input outside search boxes and the date picker year field');
+  assert.equal(d.yearInputs, 1, 'date picker offers one plain year input');
   assert.equal(await page.locator('#fecha input').count(), 0, 'no input inside the date');
   assert.deepEqual(d.parts, ['Esta fecha', 'Ir a un momento', 'Elegir una fecha']);
   assert.equal(d.expanded, 'true');
@@ -256,9 +258,9 @@ test('on a phone: a sheet from the bottom, 44 px targets, a milestone moves the 
   const sheet = await page.evaluate(() => {
     const r = document.querySelector('#date-picker').getBoundingClientRect();
     const small = [...document.querySelectorAll('#date-picker button, #date-picker a')].filter((b) => { const q = b.getBoundingClientRect(); return q.width && (q.width < 44 || q.height < 44); }).map((b) => b.textContent.trim());
-    return { left: r.left, right: r.right, bottom: r.bottom, top: r.top, small, text: [...document.querySelectorAll('input:not(#q):not(#portada-q)')].filter((i) => ['text', 'search', ''].includes(i.getAttribute('type') || '')).length };
+    return { left: r.left, right: r.right, bottom: r.bottom, top: r.top, small, text: [...document.querySelectorAll('input:not(#q):not(#portada-q):not([data-dp-year-input])')].filter((i) => ['text', 'search', ''].includes(i.getAttribute('type') || '')).length };
   });
-  assert.equal(sheet.text, 0, 'no text input besides the search box');
+  assert.equal(sheet.text, 0, 'no text input besides the search boxes and the date picker year field');
   assert.ok(sheet.left <= 0.5 && sheet.right >= PHONE.width - 0.5 && Math.abs(sheet.bottom - PHONE.height) < 1, `the sheet spans the bottom: ${JSON.stringify(sheet)}`);
   assert.deepEqual(sheet.small, [], 'every target is at least 44 x 44 px');
   // A touch above the sheet closes it without moving the cursor.
