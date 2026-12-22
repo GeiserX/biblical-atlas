@@ -210,7 +210,7 @@ describe('navigation', { concurrency: 4 }, () => {
     const marks = await page.evaluate(async () => {
       const { BE } = window, made = [];
       // MapLibre is blocked here (map: false): the least that a mark needs of it. With the real map ready, painting it
-      // called what this marker has not got, and no mark was drawn.
+      // called what this stand-in has not got (fromLngLat), and no mark was drawn.
       window.maplibregl = { Marker: class { constructor({ element }) { this.el = element; } setLngLat() { return this; } addTo() { made.push(this.el); return this; } remove() {} getElement() { return this.el; } } };
       Object.defineProperty(BE.mapa, 'gl', { value: { resize() {} }, configurable: true });
       const frame = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));

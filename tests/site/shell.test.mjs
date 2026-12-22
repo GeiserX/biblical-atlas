@@ -396,6 +396,8 @@ test('the local copy (file://) shares the public address with the same view, and
   const page = await newPage(ctx);
   await page.goto(`${pathToFileURL(path.join(SITE, 'index.html')).href}#sel=lugar:filipos&t=50.5`);
   await started(page);
+  await page.locator('#estudio-boton').click();
+  await page.locator('#estudio-menu [data-menu="compartir"]').waitFor({ state: 'visible' });
   const sent = await page.evaluate(async () => {
     window.BE.setT(55.25);
     document.querySelector('#estudio-menu [data-menu="compartir"]').click();
