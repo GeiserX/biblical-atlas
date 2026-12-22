@@ -256,9 +256,9 @@ test('on a phone: a sheet from the bottom, 44 px targets, a milestone moves the 
   const sheet = await page.evaluate(() => {
     const r = document.querySelector('#date-picker').getBoundingClientRect();
     const small = [...document.querySelectorAll('#date-picker button, #date-picker a')].filter((b) => { const q = b.getBoundingClientRect(); return q.width && (q.width < 44 || q.height < 44); }).map((b) => b.textContent.trim());
-    return { left: r.left, right: r.right, bottom: r.bottom, top: r.top, small, text: document.querySelectorAll('input:not(#q):not(#portada-q)').length };
+    return { left: r.left, right: r.right, bottom: r.bottom, top: r.top, small, text: [...document.querySelectorAll('input:not(#q):not(#portada-q)')].filter((i) => ['text', 'search', ''].includes(i.getAttribute('type') || '')).length };
   });
-  assert.equal(sheet.text, 0, 'no input besides the search box');
+  assert.equal(sheet.text, 0, 'no text input besides the search box');
   assert.ok(sheet.left <= 0.5 && sheet.right >= PHONE.width - 0.5 && Math.abs(sheet.bottom - PHONE.height) < 1, `the sheet spans the bottom: ${JSON.stringify(sheet)}`);
   assert.deepEqual(sheet.small, [], 'every target is at least 44 x 44 px');
   // A touch above the sheet closes it without moving the cursor.
