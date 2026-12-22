@@ -375,7 +375,7 @@ test('Back before the data: the landing comes back without «Abriendo el mapa…
   await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
   assert.deepEqual(page.pageErrors, [], 'Back before the data applied an address with no data');
   assert.equal(await page.locator('#portada-aviso').textContent(), '');
-  assert.equal(await page.locator('[aria-busy="true"]').count(), 0);
+  assert.equal(await page.locator('#vista-portada [aria-busy="true"]').count(), 0);   // the card under it says «Cargando…» until the data
   release();
   await page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 30000 });
   await settle(page);
