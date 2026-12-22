@@ -348,3 +348,123 @@ test('kings of Judah and Israel are visible together and timeline shows a cue wh
     assert.equal(info.cueVisible, true, 'a visible scroll cue (#linea-mas-abajo) should appear when rows continue below');
   }
 });
+
+test('axis year labels never overlap density bars at 360x740, 844x390 and 1440x900 across text sizes', async () => {
+  const cases = [
+    { name: '360x740', vp: { width: 360, height: 740 }, touch: true, cls: [] },
+    { name: '360x740-lg', vp: { width: 360, height: 740 }, touch: true, cls: ['be-letra-grande'] },
+    { name: '844x390', vp: { width: 844, height: 390 }, touch: true, cls: [] },
+    { name: '1440x900', vp: { width: 1440, height: 900 }, touch: false, cls: [] },
+    { name: '1440x900-lg', vp: { width: 1440, height: 900 }, touch: false, cls: ['be-letra-grande'] },
+  ];
+  for (const c of cases) {
+    const page = await openApp(c.vp, 'sel=persona:pablo&t=50.3000', { touch: c.touch, extraClass: c.cls });
+    const res = await page.evaluate(() => {
+      const dens = document.querySelector('#linea-svg .densidad');
+      if (!dens) return { ok: true, overlaps: [] };
+      const dr = dens.getBoundingClientRect();
+      const overlaps = [];
+      for (const t of document.querySelectorAll('#linea-svg .tick-texto')) {
+        const r = t.getBoundingClientRect();
+        if (r.width > 0 && r.bottom > dr.top + 0.5) {
+          overlaps.push({ text: t.textContent, textBottom: Math.round(r.bottom), densTop: Math.round(dr.top) });
+        }
+      }
+      return { ok: overlaps.length === 0, overlaps };
+    });
+    assert.equal(res.ok, true, `${c.name}: axis labels overlap density bars: ${JSON.stringify(res.overlaps)}`);
+    await page.context().close();
+  }
+});
+
+test('selected person own lane stays in view for Pablo, Pedro, David, Isaias and Jonas', async () => {
+  const cases = [
+    { name: 'pablo-844x390', vp: { width: 844, height: 390 }, touch: true, cls: [], hash: 'sel=persona:pablo&t=50.3000', lane: /Viajes de Pablo/i },
+    { name: 'pablo-360x740-lg', vp: { width: 360, height: 740 }, touch: true, cls: ['be-letra-grande'], hash: 'sel=persona:pablo&t=50.3000', lane: /Viajes de Pablo/i },
+    { name: 'pedro-360x740', vp: { width: 360, height: 740 }, touch: true, cls: [], hash: 'sel=persona:pedro', lane: /Pedro/i },
+    { name: 'david-360x740', vp: { width: 360, height: 740 }, touch: true, cls: [], hash: 'sel=persona:david', lane: /David/i },
+    { name: 'isaias-360x740', vp: { width: 360, height: 740 }, touch: true, cls: [], hash: 'sel=persona:isaias', lane: /Isaías/i },
+    { name: 'jonas-360x740', vp: { width: 360, height: 740 }, touch: true, cls: [], hash: 'sel=persona:jonas-profeta', lane: /Jonás/i },
+    { name: 'isaias-1440x900', vp: { width: 1440, height: 900 }, touch: false, cls: [], hash: 'sel=persona:isaias', lane: /Isaías/i, expectKings: true },
+  ];
+  for (const c of cases) {
+    const page = await openApp(c.vp, c.hash, { touch: c.touch, extraClass: c.cls });
+    if (c.name === 'isaias-1440x900' || c.name === 'david-360x740') await shot(page, c.name);
+    const info = await page.evaluate((laneReStr) => {
+      const re = new RegExp(laneReStr, 'i');
+      const cuerpo = document.getElementById('linea-cuerpo');
+      const br = cuerpo.getBoundingClientRect();
+      const headH = document.querySelector('.linea-cabeza').getBoundingClientRect().height;
+      const visTop = br.top + headH, visBottom = br.bottom;
+      const lanes = [...document.querySelectorAll('#linea-filas .carril')].filter((el) => !el.hidden).map((el) => {
+        const r = el.getBoundingClientRect();
+        const label = el.querySelector('.carril-rotulo')?.textContent?.trim() || '';
+        return { label, top: r.top, bottom: r.bottom, visible: r.bottom > visTop + 8 && r.top < visBottom - 8 };
+      });
+      const own = lanes.find((l) => re.test(l.label));
+      const kings = lanes.filter((l) => /Reyes\b/i.test(l.label) && /(Jerusalén|Judá|Samaria|Tirsá|Israel)/i.test(l.label));
+      return { own, kings, visibleLanes: lanes.filter((l) => l.visible).map((l) => l.label) };
+    }, c.lane.source);
+    assert.ok(info.own?.visible, `${c.name}: own lane ${c.lane} not visible; visible lanes: ${JSON.stringify(info.visibleLanes)}`);
+    if (c.expectKings) {
+      assert.ok(info.kings.length >= 2 && info.kings.every((k) => k.visible), `${c.name}: expected both kings lanes visible with own lane: ${JSON.stringify(info.kings)}`);
+    }
+    await page.context().close();
+  }
+});
+
+test('scroll cue never covers timeline marks or names, and >= 1 complete row is readable at 844x390 and 640x400', async () => {
+  for (const c of [
+    { name: '360x740', vp: { width: 360, height: 740 }, touch: true, hash: 'sel=persona:pablo&t=50.3000' },
+    { name: '844x390', vp: { width: 844, height: 390 }, touch: true, hash: 'sel=persona:pablo&t=50.3000' },
+    { name: '640x400', vp: { width: 640, height: 400 }, touch: false, hash: 'leer=hch-16' },
+  ]) {
+    const page = await openApp(c.vp, c.hash, { touch: c.touch });
+    const res = await page.evaluate(() => {
+      const cue = document.getElementById('linea-mas-abajo');
+      const cueRect = cue && !cue.hidden && getComputedStyle(cue).display !== 'none' ? cue.getBoundingClientRect() : null;
+      const cuerpo = document.getElementById('linea-cuerpo');
+      const br = cuerpo.getBoundingClientRect();
+      const headH = document.querySelector('.linea-cabeza').getBoundingClientRect().height;
+      const visTop = br.top + headH, visBottom = br.bottom;
+      const hits = [];
+      let completeRows = 0;
+      for (const m of document.querySelectorAll('#linea-filas .m')) {
+        const mr = m.getBoundingClientRect();
+        if (mr.height <= 0 || mr.bottom <= visTop || mr.top >= visBottom) continue;
+        const txt = m.querySelector('.m-nombre .t') || m.querySelector('.m-nombre') || m;
+        const tr = txt.getBoundingClientRect();
+        if (tr.height > 0 && tr.top >= visTop - 1 && tr.bottom <= visBottom + 1) completeRows++;
+        if (cueRect) {
+          const overlap = !(cueRect.right <= mr.left + 1 || cueRect.left >= mr.right - 1 || cueRect.bottom <= mr.top + 1 || cueRect.top >= mr.bottom - 1);
+          if (overlap) hits.push(m.textContent.trim());
+        }
+      }
+      return { hits, completeRows };
+    });
+    assert.deepEqual(res.hits, [], `${c.name}: scroll cue overlaps marks: ${JSON.stringify(res.hits)}`);
+    assert.ok(res.completeRows >= 1, `${c.name}: expected >= 1 complete readable row, got ${res.completeRows}`);
+    await page.context().close();
+  }
+});
+
+test('selection chip keeps at least 14 characters at 1280x800 and 1440x900', async () => {
+  for (const vp of [{ width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
+    const page = await openApp(vp, 'sel=viaje:segundo-viaje&t=50.3000', { touch: false });
+    await shot(page, `${vp.width}x${vp.height}-sel`);
+    const m = await page.evaluate(() => {
+      const f = document.getElementById('filtro');
+      const cs = getComputedStyle(f);
+      const q = document.getElementById('q');
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      const sample14 = ctx.measureText('Segundo viaje ').width;
+      const labelSpan = f.querySelector('span') || f;
+      const avail = labelSpan.clientWidth || (f.clientWidth - 28);
+      return { text: f.textContent.trim(), filtroW: Math.round(f.getBoundingClientRect().width), avail: Math.round(avail), sample14: Math.round(sample14), searchW: Math.round(q.getBoundingClientRect().width) };
+    });
+    assert.ok(m.avail >= m.sample14 - 2, `${vp.width}px: selection chip "${m.text}" too narrow (avail=${m.avail}px < 14ch=${m.sample14}px, filtroW=${m.filtroW}px)`);
+    assert.ok(m.searchW >= 120, `${vp.width}px: search input too narrow (${m.searchW}px)`);
+    await page.context().close();
+  }
+});
