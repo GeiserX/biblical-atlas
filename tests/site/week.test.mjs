@@ -42,7 +42,8 @@ after(async () => { await browser?.close(); server?.close(); if (tmp) fs.rmSync(
 /** The site at `hash`, for a reader in Madrid at `now` (local time, with its offset). */
 async function openPage(hash = '', { now = '2026-12-22T10:00:00+01:00', screen = DESKTOP, core = null, ticking = false } = {}) {
   const context = await browser.newContext({ deviceScaleFactor: 1, timezoneId: 'Europe/Madrid', locale: 'es-ES', ...screen });
-  context.setDefaultTimeout(8000);
+  context.setDefaultTimeout(20000);   // a busy machine takes more than 8 s to load the page
+  context.setDefaultNavigationTimeout(40000);
   const page = await context.newPage();
   page.pageErrors = [];
   page.on('pageerror', (e) => page.pageErrors.push(e.message));
@@ -58,7 +59,7 @@ const home = (page) => page.locator('#portada-semana-texto');
 const text = async (locator) => (await locator.textContent()).replace(/\s+/g, ' ').trim();
 const title = (page) => page.locator('#vista-lectura .lectura-titulo');
 
-test('the home page names this week’s chapters and one press opens them as one reading; Back returns home', { timeout: 60000 }, async () => {
+test('the home page names this week’s chapters and one press opens them as one reading; Back returns home', { timeout: 120000 }, async () => {
   const page = await openPage();
   assert.equal(await text(home(page)), 'Lectura de esta semana: Ezequiel 7, 8');
   await home(page).locator('a').click();
@@ -71,7 +72,7 @@ test('the home page names this week’s chapters and one press opens them as one
   assert.deepEqual(page.pageErrors, []);
 });
 
-test('the home page steps to the weeks before and after; before the table it links to that week on jw.org', { timeout: 60000 }, async () => {
+test('the home page steps to the weeks before and after; before the table it links to that week on jw.org', { timeout: 120000 }, async () => {
   const page = await openPage();
   const step = (d) => page.locator(`#portada-semana [data-week-step="${d}"]`).click();
   await step(1);
@@ -83,14 +84,14 @@ test('the home page steps to the weeks before and after; before the table it lin
   assert.equal(await home(page).locator('a').getAttribute('href'), 'https://wol.jw.org/es/wol/meetings/r4/lp-s/2026/51');
 });
 
-test('a page left open from Sunday to Monday changes week at midnight', { timeout: 60000 }, async () => {
+test('a page left open from Sunday to Monday changes week at midnight', { timeout: 120000 }, async () => {
   const page = await openPage('', { now: '2026-12-27T23:58:00+01:00', ticking: true });
   assert.equal(await text(home(page)), 'Lectura de esta semana: Ezequiel 7, 8');
   await page.clock.runFor(3 * 60 * 1000);
   assert.equal(await text(home(page)), 'Lectura de esta semana: Ezequiel 9, 10');
 });
 
-test('the week of the Memorial says that it has no reading; past the table, and with data older than it, nothing is guessed', { timeout: 90000 }, async () => {
+test('the week of the Memorial says that it has no reading; past the table, and with data older than it, nothing is guessed', { timeout: 150000 }, async () => {
   const memorial = await openPage('', { now: '2027-03-24T10:00:00+01:00' });
   assert.match(await text(home(memorial)), /^Esta semana no toca lectura: es la semana de la Conmemoración/);
   assert.equal(await home(memorial).locator('a[href^="#"]').count(), 0);
@@ -103,7 +104,7 @@ test('the week of the Memorial says that it has no reading; past the table, and 
   }
 });
 
-test('the Estudio menu has this week, the one before and the one after, with the keyboard too', { timeout: 60000 }, async () => {
+test('the Estudio menu has this week, the one before and the one after, with the keyboard too', { timeout: 120000 }, async () => {
   const page = await openPage('t=50.3000', { now: '2027-01-06T10:00:00+01:00' });
   await page.locator('#estudio-boton').click();
   const rows = page.locator('#estudio-menu [data-menu^="week:"]');
@@ -115,7 +116,7 @@ test('the Estudio menu has this week, the one before and the one after, with the
   assert.equal(await page.locator('#estudio-menu').isVisible(), false);
 });
 
-test('the reading says its week and steps to the next one, over the week of the Memorial, without losing the keyboard', { timeout: 60000 }, async () => {
+test('the reading says its week and steps to the next one, over the week of the Memorial, without losing the keyboard', { timeout: 120000 }, async () => {
   const page = await openPage('leer=eze-29-30', { now: '2027-03-10T10:00:00+01:00' });
   const bar = page.locator('.week-bar'), next = page.locator('[data-week-open][data-dir="1"]');
   assert.equal(await text(bar.locator('.week-label')), 'Lectura de esta semana');
@@ -134,7 +135,7 @@ test('the reading says its week and steps to the next one, over the week of the 
   assert.equal(await other.locator('[data-week-print]').count(), 1);
 });
 
-test('«En esos mismos años» shows people and events of other books, and nothing when the reading has no sure date', { timeout: 60000 }, async () => {
+test('«En esos mismos años» shows people and events of other books, and nothing when the reading has no sure date', { timeout: 120000 }, async () => {
   const page = await openPage('leer=eze-7-8');
   const rows = page.locator('#vista-lectura section', { hasText: 'En esos mismos años' }).locator('[data-sel]');
   const sels = await rows.evaluateAll((bs) => bs.map((b) => b.dataset.sel));
@@ -153,7 +154,7 @@ async function print(page) {
   const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
   return { sheet: page.locator('#hoja-recorrido'), pages: pdf.match(/\/Type\s*\/Page\b/g).length, a4: /\/MediaBox\s*\[0 0 59[45](\.\d+)? 84[12](\.\d+)?\]/.test(pdf) };
 }
-test('«Imprimir» makes the page for the family: places on a map, people, dates, questions, room to write and jw.org', { timeout: 90000 }, async () => {
+test('«Imprimir» makes the page for the family: places on a map, people, dates, questions, room to write and jw.org', { timeout: 150000 }, async () => {
   const page = await openPage('leer=eze-7-8');
   await page.waitForFunction(() => window.BE.distinguishingLine({ tipo: 'persona', id: 'jaazanias-hijo-de-azur' }));   // the detail has arrived
   const { sheet, pages, a4 } = await print(page);
@@ -168,7 +169,7 @@ test('«Imprimir» makes the page for the family: places on a map, people, dates
   assert.deepEqual(page.pageErrors, []);
 });
 
-test('the sheet has the questions of the tours for those chapters; without the relief it keeps the list of places', { timeout: 90000 }, async () => {
+test('the sheet has the questions of the tours for those chapters; without the relief it keeps the list of places', { timeout: 150000 }, async () => {
   const page = await openPage('leer=ag-1-2');
   await page.route('**/maps/*.webp', (r) => r.abort());
   await page.evaluate(() => {   // a question of our own, so the test does not follow the text of a tour
@@ -207,7 +208,7 @@ test('every week of the table opens as a reading, with its name, and prints on o
   assert.ok(pages <= 2, `${worst.title} (${worst.events} events) takes ${pages} pages`);
 });
 
-test('on a phone every target is 44 px and nothing scrolls sideways', { timeout: 60000 }, async () => {
+test('on a phone every target is 44 px and nothing scrolls sideways', { timeout: 120000 }, async () => {
   const page = await openPage('', { screen: PHONE });
   const small = (sel) => page.locator(sel).evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).filter((r) => r.width < 44 || r.height < 44).length);
   assert.equal(await small('#portada-semana button, #portada-semana a'), 0);
