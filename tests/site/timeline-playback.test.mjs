@@ -311,3 +311,33 @@ test('stable playback ticks move the ruler and grid without rebuilding their SVG
   assert.ok(Math.abs(result.shift - result.expected) < 0.05, JSON.stringify(result));
   assert.equal(result.rebuilt, 0);
 });
+
+test('dragging the date leaves the summary alone until release and then paints the final stop', async () => {
+  const p = await open('t=50.3&v=8');
+  await p.waitForFunction(() => window.BE.chunks.loaded.length);
+  await frames(p);
+  const result = await p.evaluate(async () => {
+    const b = window.BE, frame = () => new Promise(requestAnimationFrame);
+    const track = document.querySelector('#pista'), box = track.getBoundingClientRect();
+    const move = (type, x) => track.dispatchEvent(new PointerEvent(type, {
+      pointerId: 3, pointerType: 'touch', bubbles: true, clientX: box.left + box.width * x,
+    }));
+    const summary = b.fichaAhora;
+    let paints = 0;
+    b.fichaAhora = () => { paints++; return summary(); };
+    const start = b.E.t;
+    move('pointerdown', 0.3);
+    // A busy machine can take longer than the idle delay to deliver a frame.
+    // Hold timers only while dispatching the move, so this tests release, not a pause.
+    const later = window.setTimeout;
+    window.setTimeout = () => 0;
+    try { move('pointermove', 0.8); } finally { window.setTimeout = later; }
+    await frame();
+    const during = paints, changed = b.E.scrubbing && b.E.t !== start;
+    move('pointerup', 0.8);
+    await frame();
+    return { during, changed, paints, settled: !b.sucio.panel && !b.E.scrubbing };
+  });
+  await p.context().close();
+  assert.deepEqual(result, { during: 0, changed: true, paints: 1, settled: true });
+});

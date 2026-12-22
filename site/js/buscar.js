@@ -919,7 +919,8 @@ function textoCita(sel) {
 }
 function accionesFicha() {
   const cuerpo = $('#panel-cuerpo');
-  if (!E.sel || !cuerpo || cuerpo.querySelector('.acciones-estudio')) return;
+  // The share button looks up passages. Wait for the rest of the card.
+  if (!E.sel || !cuerpo || cuerpo.hasAttribute('aria-busy') || cuerpo.querySelector('.acciones-estudio')) return;
   const primera = cuerpo.querySelector('.be-card');
   if (!primera) return;
   const s = BE.selTexto(E.sel);

@@ -456,7 +456,9 @@ function pintar() {
   if (sucio.linea || (BE.pintarLineaFija.claveV !== BE.viajeActual(BE.dondeEsta(E.t))?.id)) { sucio.linea = false; BE.pintarLineaFija(); }
   if (sucio.cursor) { sucio.cursor = false; BE.pintarCursor(); }
   if (sucio.mapa) { sucio.mapa = false; BE.pintarMapa(); }
-  if (sucio.panel) { sucio.panel = false; pintarPanel(false); }
+  // Keep the date and map live. Lay out the unselected summary at a pause or release.
+  if (E.scrubbing && !E.sel) cambios.panel = false;
+  if (cambios.panel) { sucio.panel = false; pintarPanel(false); }
   if (sucio.etiquetas) {
     if (E.play || E.scrubbing) pintarEtiquetasDiferido();
     else {

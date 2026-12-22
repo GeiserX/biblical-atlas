@@ -402,10 +402,10 @@ test('the first frame keeps the selected heading while details arrive and Back c
     await frame();
     const heading = body.querySelector('h2');
     const top = heading.getBoundingClientRect().top;
-    const early = !body.querySelector('#lugar-ahora') && body.getAttribute('aria-busy') === 'true';
+    const early = !body.querySelector('#lugar-ahora, .acciones-estudio') && body.getAttribute('aria-busy') === 'true';
     body.focus({ preventScroll: true });
     await frame();
-    return { early, complete: !!body.querySelector('#lugar-ahora') && !body.hasAttribute('aria-busy'),
+    return { early, complete: !!body.querySelector('#lugar-ahora') && !!body.querySelector('.acciones-estudio') && !body.hasAttribute('aria-busy'),
       heading: heading.textContent, stable: heading.isConnected && top === heading.getBoundingClientRect().top,
       focused: document.activeElement === body };
   });
