@@ -2402,7 +2402,10 @@ function encuadrarLugares(ids, { duracion = 700 } = {}) {
 /** Resalta en el mapa estos lugares por encima de lo que implique la selección. resaltar(null) vuelve a la selección.
     vecinos: en un recorrido, los lugares de la parada de antes y la de después, que se nombran detrás de estos. */
 function resaltar(ids, vecinos = null) {
-  resaltadoMapa = ids ? new Set(ids) : null;
+  const next = ids ? new Set(ids) : null;
+  if (!vecinos && !vecinosMapa && (next === resaltadoMapa ||
+      (next && next.size === resaltadoMapa?.size && ids.every(id => resaltadoMapa.has(id))))) return;
+  resaltadoMapa = next;
   vecinosMapa = vecinos ? new Set(vecinos.filter((id) => !resaltadoMapa?.has(id))) : null;
   sucio.etiquetas = sucio.mapa = true; programar();
 }
