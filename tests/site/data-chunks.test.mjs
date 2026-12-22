@@ -233,6 +233,25 @@ test('a card waits for the detail, says so, and paints when it arrives; the sear
   assert.deepEqual([...page.pageErrors, ...page.consoleErrors], []);
 });
 
+test('a person chosen before the detail arrives gets the places that only the detail ties to them', async () => {
+  let release;
+  const held = new Promise((ok) => { release = ok; });
+  const page = await openPage({ hash: 't=-900', detail: held });
+  await settle(page);
+  // Ethbaal: that he was king of Sidon (offices) is in the detail.
+  await page.evaluate(() => { window.location.hash = 'sel=persona:etbaal&t=-900'; });
+  await page.waitForFunction(() => window.BE.E.sel?.id === 'etbaal');
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [35.4, 33.5], zoom: 8 }));
+  await frames(page, 6);
+  const lit = () => page.evaluate(() => ({ places: [...window.BE.E.resaltado.lugares], drawn: !!document.querySelector('.marca-lugar.resaltado[data-sel="lugar:sidon"]')?.checkVisibility() }));
+  assert.deepEqual(await lit(), { places: [], drawn: false }, 'the core already ties him to Sidon: this test proves nothing');
+  release();
+  await page.waitForFunction(() => window.BE.chunks.loaded.length);
+  await page.waitForFunction(() => document.querySelector('.marca-lugar.resaltado[data-sel="lugar:sidon"]'), null, { timeout: 5000 }).catch(() => {});
+  assert.deepEqual(await lit(), { places: ['sidon'], drawn: true });
+  assert.deepEqual([...page.pageErrors, ...page.consoleErrors], []);
+});
+
 test('with nothing chosen, «Ahora mismo» paints with the core and again when the detail arrives', async () => {
   // #t=50.3000 is where «Explorar» on the landing leads: the stop at Samotracia, whose card reads the summary of the
   // place, of each companion and the reason of the stop, all in the detail. Painted with the core alone, it has to be
