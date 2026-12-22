@@ -25,6 +25,7 @@ passages:
 - 2Re 18:13-19:36
 - Is 36:1-37:37
 - 2Cr 32:1-22
+- Miq 1:9
 summary: En el año 14 de Ezequías, Senaquerib toma ciudades de Judá y desde Lakís exige la rendición de Jerusalén. Isaías
   anima al rey; un ángel mata a 185.000 asirios.
 reason: El estudio 3 fecha la invasión en 732; Perspicacia «Ezequías», párr. 11, 14 y 16, y «Lakís», párr. 5.
@@ -39,6 +40,8 @@ sources:
 - isaias-37
 - it-libna
 - 2-cronicas-32
+- miqueas-1
+- gwt-miqueas
 links:
 - title: 'Perspicacia: «Ezequías»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Ezequ%C3%ADas/
@@ -61,8 +64,12 @@ history:
   change: 'Salen 2Re 19:37 e Is 37:38: el asesinato de Senaquerib ocurrió años después de 732 (Perspicacia «Senaquerib»; «Las
     profecías de Isaías I», cap. 29, párr. 22) y es otro suceso, de Reyes.'
   source: isaias-37
+- date: '2026-12-22'
+  change: 'Entra Miq 1:9, el golpe que llega hasta la puerta de Jerusalén: «Tu palabra es la verdad» (2026) lo ve cumplido
+    en este ataque asirio.'
+  source: gwt-miqueas
 narrative_order:
   series: 2-reyes
   order: 18013
-checked_on: '2026-10-13'
+checked_on: '2026-12-22'
 status: verified

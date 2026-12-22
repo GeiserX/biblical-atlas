@@ -67,6 +67,9 @@ passages:
 - Ne 12:1-9
 - Eze 36:8-11
 - Os 1:11
+- Am 9:13-15
+- Abd 17, 18
+- Miq 2:12
 summary: Unas 42.360 personas, más esclavos y cantores, dejaron Babilonia guiadas por Zorobabel y estaban en sus ciudades
   para el séptimo mes. Así terminaron los setenta años de desolación.
 reason: 'Estudio 3 (párr. 5, 6) y Perspicacia «Ciro»: vuelta para tisri de 537; cifras de Esd 2:64, 65. Según «la buena tierra»,
@@ -86,6 +89,12 @@ sources:
 - gwt-ezequiel
 - gwt-oseas
 - gwt-daniel
+- amos-9
+- abdias-1
+- miqueas-2
+- gwt-amos
+- gwt-abdias
+- gwt-miqueas
 links:
 - title: 'Perspicacia: «Ciro»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Ciro/
@@ -101,5 +110,9 @@ history:
   change: 'Entra en la serie de Esdras con el orden 2068: su fecha es la llegada a las ciudades, posterior a la entrega de
     los utensilios (Esd 1:7-11) y al registro de Esd 2.'
   source: esdras-2
-checked_on: '2026-10-28'
+- date: '2026-12-22'
+  change: 'Entran las promesas de volver que dieron Amós, Abdías y Miqueas: «Tu palabra es la verdad» (2026) las ve cumplidas
+    con este regreso, en 537.'
+  source: gwt-abdias
+checked_on: '2026-12-22'
 status: verified
