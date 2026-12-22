@@ -72,7 +72,7 @@ async function on(screen, hash, body, { detail = true } = {}) {
   context.setDefaultTimeout(8000);
   await context.addInitScript(() => {
     window.__copied = [];
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (s) => { window.__copied.push(s); } } });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (s) => { window.__copied.push(s); } } });
   });
   try {
     const page = await context.newPage(), errors = [];
@@ -369,6 +369,11 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.doesNotMatch(await page.evaluate(() => window.BE.textoHash()), /deducciones|compartidos/, 'the usual state is not written');
     await page.locator('[data-conexion-opcion="lugares"]').click();
     assert.match(await page.evaluate(() => window.BE.textoHash()), /compartidos=1/);
+  }));
+  test('without access to the clipboard, copying a connection says what to do and nothing breaks', () => on(DESKTOP, `${START}&conexion=persona:rut~persona:jesus`, async (page) => {
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }));
+    await page.locator('[data-conexion-copiar]').click();
+    await page.waitForFunction(() => { const a = document.getElementById('aviso'); return !a.hidden && /Copia la dirección de la barra/.test(a.textContent); }, null, { timeout: 3000 });
   }));
   test('a copied link is the view of this very moment', () => on(DESKTOP, START, async (page) => {
     const url = await page.evaluate(async () => { window.BE.setT(-606.5); document.getElementById('compartir').click(); await null; return window.__copied[0] || ''; });

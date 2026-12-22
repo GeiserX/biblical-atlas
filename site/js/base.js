@@ -342,6 +342,13 @@ function leerHash() {
   if (['antiguo', 'actual', 'cortina'].includes(m)) r.mapa = m;
   return r;
 }
+/** Copia el enlace de la vista de ahora y lo dice. Sin acceso al portapapeles (una página sin https, un permiso negado),
+    dice de dónde copiarlo. */
+async function copiarEnlace(copiado) {
+  escribirHash();   // ya, sin esperar: lo que se copia es la vista de ahora
+  try { await navigator.clipboard.writeText(location.href); avisar(copiado); }
+  catch { avisar(BE.t('Copia la dirección de la barra del navegador: guarda la fecha, la selección y el mapa.')); }
+}
 function aplicarHash(inicial) {
   const h = leerHash();
   const tAntes = E.t;
@@ -493,11 +500,7 @@ function iniciarEventos() {
     if (destino && !destino.checkVisibility() && E.hojaPlegada) $('#hoja-asa').click();
     destino?.focus();
   }));
-  $('#compartir').addEventListener('click', async () => {
-    escribirHash();   // ya, sin esperar: lo que se copia es la vista de ahora
-    try { await navigator.clipboard.writeText(location.href); avisar('Enlace copiado: abre esta misma vista.'); }
-    catch { avisar('Copia la dirección de la barra del navegador: guarda la fecha, la selección y el mapa.'); }
-  });
+  $('#compartir').addEventListener('click', () => copiarEnlace(BE.t('Enlace copiado: abre esta misma vista.')));
   $('#inicio').addEventListener('click', (e) => { e.preventDefault(); limpiarSeleccion(); setT(T_INICIAL); E.vista = [...VISTA_INICIAL]; sucio.linea = true; BE.mapa.volverAlInicio(); });
   $('#leyenda-boton').addEventListener('click', () => {
     const abierta = $('#leyenda').classList.toggle('abierta');
@@ -786,7 +789,7 @@ Object.assign(BE, {
   // estado, registro y selección
   E, tipo, tipos: TIPOS, existe, parseSel, selTexto, implicados, momentoDe, nombreSel, seleccionar, limpiarSeleccion,
   // cursor, reproducción, dirección y pintado
-  sucio, programar, setT, span, asegurarVisible, reproducir, saltar, guardarHash, escribirHash, textoHash, aplicarHash, parametros,
+  sucio, programar, setT, span, asegurarVisible, reproducir, saltar, guardarHash, escribirHash, copiarEnlace, textoHash, aplicarHash, parametros,
   pintarPanel, pintores, inicios, avisar, ponerPreferencia,
 });
 // Con defer, DOMContentLoaded llega cuando ya se han ejecutado todos los scripts de site/js/: todos los tipos están registrados.

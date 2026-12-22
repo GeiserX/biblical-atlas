@@ -1518,10 +1518,7 @@ function iniciar() {
       if (ps.length) abrirGrafo(ps[ps.length - 1], { ruta: ps });
       return;
     }
-    if (t.closest('[data-conexion-copiar]')) {
-      BE.escribirHash();
-      navigator.clipboard.writeText(location.href).then(() => BE.avisar('Enlace copiado: abre esta misma conexión.'), () => BE.avisar('Copia la dirección de la barra del navegador.'));
-    }
+    if (t.closest('[data-conexion-copiar]')) BE.copiarEnlace(BE.t('Enlace copiado: abre esta misma conexión.'));
   });
   vc.addEventListener('change', (e) => {
     const t = e.target;
