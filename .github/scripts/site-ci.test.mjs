@@ -24,7 +24,7 @@ test('all workflow actions are pinned and checks have minimal privileges', () =>
   }
   assert.match(workflow('validar'), /permissions:\n  contents: read\n\n/);
   assert.match(workflow('validar'), /persist-credentials: false/);
-  assert.match(workflow('stale'), /permissions:\n  issues: write\n\n/);
+  assert.match(workflow('stale'), /permissions:\n  actions: write\n  issues: write\n\n/);
   assert.match(workflow('sitio'), /npm install .*--ignore-scripts/);
 });
 
@@ -153,4 +153,8 @@ test('a modified fixture cannot overwrite the shared build', t => {
   assert.deepEqual(fs.readdirSync(copy).sort(), fs.readdirSync(dir).sort());
   fs.writeFileSync(path.join(copy, 'data.json'), 'modified');
   assert.equal(read(process.env.BE_DATA_FILE), 'data.json');
+});
+
+test('a dependency change that leaves the built site identical still runs the full suite', () => {
+  assert.match(read('.github/scripts/site-ci.mjs'), /fingerprint\(\[[^\]]*'requirements\.txt'/);
 });

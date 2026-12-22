@@ -172,7 +172,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   } else if (command === 'prepare') {
     // Both the Playwright browser revision and axe version are pinned in sitio.yml.
     const name = 'site-' + fingerprint(['site', 'cdn', 'tests', '.github/scripts', '.github/workflows/sitio.yml',
-      'data', 'scripts/homonyms.py', 'scripts/validate.py', 'scripts/bible_coverage.py', 'scripts/formas.py', 'scripts/languages.py', 'README.md', 'zensical.toml',
+      'requirements.txt', 'data', 'scripts/homonyms.py', 'scripts/validate.py', 'scripts/bible_coverage.py', 'scripts/formas.py', 'scripts/languages.py', 'README.md', 'zensical.toml',
       'docs/index.md', 'docs/getting-started.md', 'docs/usage.md', 'docs/how-it-works.md']);
     const reuse = matches(name, endpoint => JSON.parse(execFileSync('gh', ['api',
       `repos/${process.env.GITHUB_REPOSITORY}/actions/${endpoint}`], { encoding: 'utf8', timeout: 10000 })));
