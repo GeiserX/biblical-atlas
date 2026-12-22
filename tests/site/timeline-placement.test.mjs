@@ -35,6 +35,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { sourceIndex } from './source-index.mjs';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -133,6 +134,7 @@ function serve(siteDir, dataDir) {
     const v = variants[name];
     if (v) url = url.slice(name.length + 1);
     const rel = url === '/' ? 'index.html' : url.slice(1);
+    if (v?.code && rel === 'index.html') { res.writeHead(200, { 'content-type': 'text/html' }).end(sourceIndex(siteDir)); return; }
     if (v?.code && rel === 'js/trayectorias.js') {
       res.writeHead(200, { 'content-type': 'text/javascript' }).end(v.code);
       return;

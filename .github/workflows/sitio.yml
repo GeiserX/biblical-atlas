@@ -42,6 +42,12 @@ jobs:
       - run: node --test .github/scripts/site-ci.test.mjs
       - run: pip install -r requirements.txt
       - run: python3 scripts/build.py
+      # What gets published: index.html with one style file and one script (scripts/publish.py). The tests run on it.
+      - run: npm install --ignore-scripts --no-save --no-package-lock --prefix "$RUNNER_TEMP/esbuild" "esbuild@0.28.2"
+      - run: |
+          python3 scripts/publish.py --esbuild "$RUNNER_TEMP/esbuild/node_modules/.bin/esbuild" --out "$RUNNER_TEMP/site"
+          rm -rf site
+          mv "$RUNNER_TEMP/site" site
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
