@@ -18,7 +18,6 @@
 <meta property="og:url" content="https://biblical-atlas.geiser.cloud/">
 <meta property="og:image" content="https://biblical-atlas.geiser.cloud/social.png">
 <link rel="stylesheet" href="vendor/maplibre-gl/maplibre-gl.css">
-<link rel="stylesheet" href="kit/fonts.css">
 <link rel="stylesheet" href="kit/tokens.css">
 <link rel="stylesheet" href="kit/components.css">
 <link rel="stylesheet" href="css/base.css">
@@ -31,6 +30,8 @@
 <link rel="stylesheet" href="css/tactil.css">
 <link rel="stylesheet" href="css/language.css">
 <link rel="stylesheet" href="css/offline.css">
+<!-- Primero de todos: vuelve a cargar la página, una vez, si se juntan ficheros de dos versiones. -->
+<script src="js/fresh.js"></script>
 <!-- Primero de los que leen el almacenamiento: junta las claves guardadas con el prefijo anterior. fundir-claves.js es la
      regla para juntar. -->
 <script src="js/fundir-claves.js"></script>
@@ -39,6 +40,9 @@
 <!-- MapLibre GL JS 6.11.2, alojado en vendor/maplibre-gl/: se pide cuando va a verse el mapa, no antes. -->
 <script src="js/maplibre-load.js"></script>
 <script src="js/data-preload.js"></script>
+<script src="js/fonts.js"></script>
+<!-- La portada contesta desde aquí hasta que llega portada.js: necesita la clase que pone pref-init.js. -->
+<script src="js/early.js"></script>
 <!-- La aplicación: scripts clásicos con defer que se ejecutan en este orden y comparten window.BE. base.js va primero. -->
 <script defer src="js/base.js"></script>
 <script defer src="js/data-chunks.js"></script>
@@ -130,7 +134,7 @@
       <button type="button" class="be-chip leyenda-boton" id="leyenda-boton" aria-expanded="false" aria-controls="leyenda">Leyenda</button>
     </div>
     <button class="hoja-asa" id="hoja-asa" type="button" aria-expanded="true" aria-controls="panel-cuerpo"><span class="be-sheet__grip"></span><span class="sr-only">Plegar o desplegar la ficha</span></button>
-    <div class="panel-cuerpo" id="panel-cuerpo" tabindex="-1"></div>
+    <div class="panel-cuerpo" id="panel-cuerpo" tabindex="-1"><div class="be-card__pad"><p class="be-muted" role="status" aria-busy="true">Cargando…</p></div></div>
   </aside>
 
   <section class="be-timeline linea" id="linea" aria-label="Línea de tiempo">

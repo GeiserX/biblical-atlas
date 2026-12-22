@@ -297,11 +297,10 @@ test('without WebGL the page says that the map could not be loaded, and the time
     const page = await open(screen, 't=50.3000', { webgl: false });
     const at = (what) => `${screen.name}: ${what}`;
     const E = () => page.evaluate(() => ({ sel: window.BE.E.sel ? window.BE.selTexto(window.BE.E.sel) : null, t: window.BE.E.t }));
-    const note = page.locator('#mapa .sin-mapa');
-    // The map is created after the data arrive: until then there is neither a map nor a message.
-    await page.waitForFunction(() => window.__be.map || document.querySelector('#mapa .sin-mapa'));
     assert.equal(await page.evaluate(() => window.__be.map), null, at('MapLibre found WebGL: this test proves nothing'));
 
+    const note = page.locator('#mapa .sin-mapa');
+    await note.first().waitFor();   // the library of the map comes after the page
     assert.equal(await note.count(), 1, at('one message'));
     assert.match(await note.textContent(), /^No se pudo cargar .*La línea de tiempo y las fichas funcionan/);
     assert.ok(await note.evaluate((el) => {

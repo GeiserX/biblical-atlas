@@ -23,7 +23,7 @@ BE.ajustarAyuda = (input, ...cortos) => {
     input.placeholder = textos.find((t) => lienzoAyuda.measureText(t).width <= input.clientWidth - 4) || '';
   };
   if (window.ResizeObserver) new ResizeObserver(poner).observe(input);
-  document.fonts?.ready.then(poner);
+  BE.conLetra(poner);
 };
 BE.ajustarAyuda(document.getElementById('q'), 'Persona, lugar o año', 'Buscar');
 const TIPO_TEXTO = { persona: 'persona', lugar: 'lugar', carta: 'carta', viaje: 'viaje', evento: 'suceso', periodo: 'periodo', pasaje: 'capítulo', libro: 'libro', hallazgo: 'hallazgo', recorrido: 'recorrido', parada: 'parada' };

@@ -76,16 +76,20 @@ class Publish(unittest.TestCase):
     def test_the_page_loads_one_style_file_and_two_scripts_in_the_same_order(self):
         self.run_it()
         head, body = self.read("index.html").split("</head>")
-        self.assertEqual(re.findall(r'(?:href|src)="([^"]+)"', head),
-                         ["favicon.svg", "css/app.css", "js/head.js", "js/app.js"])
+        icon, first, css, app = re.findall(r'(?:href|src)="([^"]+)"', head)
+        self.assertEqual(icon, "favicon.svg")
+        self.assertRegex(first, r"^js/head\.js\?v=[0-9a-f]{12}$")       # antes que nadie: ve fallar a los otros dos
+        self.assertRegex(css, r"^css/app\.[0-9a-f]{12}\.css$")
+        self.assertRegex(app, r"^js/app\.[0-9a-f]{12}\.js$")
+        self.assertIn('fetchpriority="high"', head)
         self.assertEqual(self.read("js/head.js"), "pre()")
-        self.assertEqual(self.read("js/app.js"), "one()\n;\n(() => { two() })()")
+        self.assertEqual(self.read(app), "one()\n;\n(() => { two() })()")
         self.assertNotIn("una nota", head)
         self.assertIn("se queda", body)
 
     def test_the_addresses_inside_the_styles_still_lead_to_the_same_files(self):
         self.run_it()
-        css = self.read("css/app.css")
+        css = self.read(next((self.out / "css").glob("app.*.css")).relative_to(self.out))
         self.assertIn("url(../kit/fonts/a.woff2)", css)
         self.assertIn("url(../maps/m.webp), url(data:image/png;base64,AA), url(#g)", css)
 
@@ -119,8 +123,22 @@ class Publish(unittest.TestCase):
     def test_the_worker_installs_the_joined_files(self):
         self.run_it()
         data = json.loads(self.read("sw-manifest.js").split("self.SW_MANIFEST = ")[1].rstrip(";\n"))
-        self.assertEqual(data["app"], ["css/app.css", "js/head.js", "js/app.js"])
+        self.assertEqual([re.sub(r"\.[0-9a-f]{12}\.", ".", f) for f in data["app"]], ["js/head.js", "css/app.css", "js/app.js"])
         self.assertLessEqual(set(data["app"]), set(data["files"]))
+
+    def test_a_change_gives_the_file_another_address(self):
+        def names(out):
+            self.out = self.root / out
+            self.run_it()
+            return re.findall(r'(?:href|src)="((?:css|js)/[^"]+)"', self.read("index.html"))
+        before = names("before")
+        self.assertEqual(names("same"), before)
+        self.put("js/one.js", "uno()")
+        after = names("after")
+        self.assertEqual(after[:2], before[:2])
+        self.assertNotEqual(after[2], before[2])
+        self.put("js/pre.js", "otro()")
+        self.assertNotEqual(names("head")[0], before[0])
 
     def test_it_refuses_what_it_would_break(self):
         for rel, text, said in [

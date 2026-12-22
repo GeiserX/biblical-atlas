@@ -621,7 +621,7 @@ test('when the browser refuses to save, «Listo» keeps the editor open and offe
 test('every one of the 11 kinds of card keys its pencil by its own sel, and every chapter of the reading by its book and chapter', { timeout: 240000 }, async () => {
   const context = await newContext();
   try {
-    const page = await openSite(context);
+    const page = await openSite(context, 't=50.3000');   // not the landing page, which has no map
     const sels = await page.evaluate(() => {
       const { BE } = window, D = BE.D;
       const first = (tipo, ids) => { const id = ids.find((x) => BE.existe(tipo, x)); return id ? `${tipo}:${id}` : `${tipo}: none found`; };

@@ -1560,7 +1560,7 @@ function iniciar() {
   }, true);
   new ResizeObserver(() => { if (abierto() && G.modo === 'grafo') pintarGrafo(true); }).observe(document.getElementById('mapa'));
   // Las cajas se miden con la letra que haya: cuando llega la definitiva, se vuelven a medir.
-  document.fonts?.ready.then(() => { if (abierto() && G.modoVisto === 'grafo') pintarGrafo(true); });
+  BE.conLetra(() => { if (abierto() && G.modoVisto === 'grafo') pintarGrafo(true); });
 }
 BE.inicios.push(iniciar);
 // Un cambio de escala (c.linea con otro ancho) cambia la banda de los sucesos cercanos: también repinta, sin mover nada.
