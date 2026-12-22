@@ -42,7 +42,7 @@ Abre <http://localhost:8080>. `scripts/build.py` escribe `site/data.json`, `site
 
 `site/index.html` también abre con doble clic, desde `file://`, con tres límites: el relieve antiguo va como imagen bajo el mapa (el navegador no deja a MapLibre leer ficheros locales), la cortina no está disponible y las fichas no muestran vídeos.
 
-En los dos casos hace falta conexión: MapLibre GL JS 6.11.2 llega desde unpkg.com con su huella SRI, y el mapa actual usa las teselas de [OpenFreeMap](https://openfreemap.org/) con el estilo Positron, sin clave. Si ese estilo no responde, el mapa actual pasa a una imagen propia.
+MapLibre GL JS 6.11.2 está alojado en `site/vendor/maplibre-gl/`, así que el mapa antiguo funciona sin conexión. Solo el mapa actual usa las teselas de [OpenFreeMap](https://openfreemap.org/) con el estilo Positron, sin clave; si ese estilo no responde, pasa a una imagen propia.
 
 ## Qué hacer después
 

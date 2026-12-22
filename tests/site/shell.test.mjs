@@ -1,0 +1,546 @@
+// Shell lane checks: privacy (Umami), notes persistence & export reminder, self-hosted MapLibre + file://,
+// offline precache & notice, PWA manifest & icons, Estudio menu share + OG/canonical, independence notice,
+// referral/ShinyProxy removal, robots.txt & sitemap.xml, referrer policy + meta CSP + https URLs,
+// deployed date in acerca.html, and #fecha without aria-live.
+//
+// Run from the repository root, one browser at a time:
+//   PLAYWRIGHT_CORE=/Volumes/Data/scratch/ba/shell/pw/node_modules/playwright-core \
+//     node --test --test-concurrency=1 tests/site/shell.test.mjs
+import { test, before, after, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const SITE = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
+const DESKTOP = { viewport: { width: 1440, height: 900 } };
+const PHONE = { viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true };
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+};
+
+function loadChromium() {
+  const req = createRequire(import.meta.url);
+  const tries = [
+    process.env.PLAYWRIGHT_MODULE_DIR && path.join(process.env.PLAYWRIGHT_MODULE_DIR, 'playwright-core'),
+    process.env.PLAYWRIGHT_CORE,
+    'playwright-core',
+    'playwright',
+  ].filter(Boolean);
+  for (const t of tries) {
+    try { const m = req(t); if (m.chromium) return m.chromium; } catch { /* next */ }
+  }
+  throw new Error('playwright-core not found: set PLAYWRIGHT_CORE or PLAYWRIGHT_MODULE_DIR.');
+}
+
+function serve(dir) {
+  const s = http.createServer((req, res) => {
+    const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const file = path.join(dir, rel.endsWith('/') ? `${rel}index.html` : rel);
+    if (!file.startsWith(dir) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      res.writeHead(404); res.end(); return;
+    }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    res.end(fs.readFileSync(file));
+  });
+  return new Promise((ok) => s.listen(0, '127.0.0.1', () => ok(s)));
+}
+
+function sha384(filePath) {
+  return 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(filePath)).digest('base64');
+}
+
+function pngDimensions(filePath) {
+  const buf = fs.readFileSync(filePath);
+  assert.equal(buf.toString('hex', 0, 8), '89504e470d0a1a0a', `${filePath} is not a PNG`);
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+let browser, server, base;
+before(async () => {
+  server = await serve(SITE);
+  base = `http://127.0.0.1:${server.address().port}/`;
+  const chromium = loadChromium();
+  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files'];
+  try { browser = await chromium.launch({ headless: true, args }); }
+  catch { browser = await chromium.launch({ headless: true, args, channel: 'chrome' }); }
+});
+
+afterEach(async () => {
+  for (const c of browser?.contexts() || []) await c.close().catch(() => {});
+});
+
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+const STYLE = 'https://tiles.openfreemap.org/styles/positron';
+const FAKE_STYLE = { version: 8, sources: {}, layers: [{ id: 'fondo', type: 'background', paint: { 'background-color': '#dfe8ec' } }] };
+
+async function newContext(opts = DESKTOP) {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, acceptDownloads: true, ...opts });
+  ctx.setDefaultTimeout(15000);
+  // Always abort external requests (including umami.geiser.cloud); fulfill OpenFreeMap style with a tiny stand-in.
+  await ctx.route((u) => !u.href.startsWith(base) && u.protocol !== 'file:' && u.protocol !== 'data:' && u.protocol !== 'blob:', (r) => {
+    if (r.request().url() === STYLE) {
+      return r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FAKE_STYLE) });
+    }
+    return r.abort();
+  });
+  return ctx;
+}
+
+async function newPage(ctx) {
+  const page = await ctx.newPage();
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') page.errors.push(`${m.text()} (${m.location().url})`);
+  });
+  return page;
+}
+
+const started = (page) => page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 30000 });
+
+// ---------------------------------------------------------------------------
+// 1. Privacy (Umami)
+// ---------------------------------------------------------------------------
+test('Umami beforeSend sends a constant title, strips hash/query, and honours Do Not Track', async () => {
+  const umamiScript = path.join(SITE, 'js/umami.js');
+  assert.ok(fs.existsSync(umamiScript), 'site/js/umami.js is missing');
+
+  // Capture and abort a simulated Umami load on the published domain.
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const requested = [];
+  await ctx.route('**/*', (r) => {
+    const url = r.request().url();
+    if (url.startsWith('https://biblical-atlas.geiser.cloud/')) {
+      const rel = decodeURIComponent(new URL(url).pathname).replace(/^\/+/, '') || 'index.html';
+      const file = path.join(SITE, rel);
+      if (fs.existsSync(file) && fs.statSync(file).isFile()) {
+        return r.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
+      }
+      return r.fulfill({ status: 404, body: '' });
+    }
+    if (url.startsWith('https://umami.geiser.cloud/')) {
+      requested.push(url);
+      return r.abort();
+    }
+    return r.abort();
+  });
+  const page = await newPage(ctx);
+  await page.goto('https://biblical-atlas.geiser.cloud/acerca.html?desde=sel%3Apersona%3Apablo#privacidad');
+  await page.waitForTimeout(300);
+
+  // Script tag was injected with data-before-send, data-do-not-track, data-exclude-search, data-exclude-hash.
+  const tag = await page.evaluate(() => {
+    const s = document.querySelector('script[src="https://umami.geiser.cloud/script.js"]');
+    return s ? { ...s.dataset } : null;
+  });
+  assert.ok(tag, 'Umami script tag was not injected on published domain');
+  assert.equal(tag.doNotTrack, 'true');
+  assert.equal(tag.excludeSearch, 'true');
+  assert.equal(tag.excludeHash, 'true');
+  assert.ok(tag.beforeSend, 'data-before-send missing');
+  assert.ok(requested.some((u) => u.startsWith('https://umami.geiser.cloud/script.js')), 'Umami script request was not captured');
+
+  // Verify beforeSend hook strips title, query and hash.
+  const sanitized = await page.evaluate((fnName) => {
+    const fn = window[fnName];
+    return fn('event', {
+      title: 'Pablo · Hechos 16 · biblical-atlas',
+      url: '/index.html?lang=es#sel=persona:pablo&t=50.3',
+      website: '6bd73384-068e-46b3-9c1b-3f3aa887edbe',
+    });
+  }, tag.beforeSend);
+  assert.equal(sanitized.title, 'biblical-atlas');
+  assert.equal(sanitized.url, '/index.html');
+
+  // With Do Not Track enabled, Umami must not load or send.
+  const ctxDnt = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  await ctxDnt.addInitScript(() => {
+    Object.defineProperty(navigator, 'doNotTrack', { get: () => '1', configurable: true });
+  });
+  const dntRequests = [];
+  await ctxDnt.route('**/*', (r) => {
+    const url = r.request().url();
+    if (url.startsWith('https://biblical-atlas.geiser.cloud/')) {
+      const rel = decodeURIComponent(new URL(url).pathname).replace(/^\/+/, '') || 'index.html';
+      const file = path.join(SITE, rel);
+      if (fs.existsSync(file) && fs.statSync(file).isFile()) {
+        return r.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
+      }
+      return r.fulfill({ status: 404, body: '' });
+    }
+    if (url.startsWith('https://umami.geiser.cloud/')) dntRequests.push(url);
+    return r.abort();
+  });
+  const pageDnt = await newPage(ctxDnt);
+  await pageDnt.goto('https://biblical-atlas.geiser.cloud/acerca.html');
+  await pageDnt.waitForTimeout(300);
+  assert.deepEqual(dntRequests, [], 'Umami was requested despite Do Not Track');
+  const blockedByHook = await pageDnt.evaluate(() => window.beUmamiBeforeSend?.('event', { title: 'x', url: '/' }));
+  assert.equal(blockedByHook, false, 'beforeSend must return false when DNT is enabled');
+
+  // acerca.html explains what is counted, no cookies, and how to switch it off; docs/how-it-works.md is accurate.
+  const acerca = fs.readFileSync(path.join(SITE, 'acerca.html'), 'utf8');
+  assert.match(acerca, /Umami/i);
+  assert.match(acerca, /cookies/i);
+  assert.match(acerca, /Do Not Track|No rastrear/i);
+  const how = fs.readFileSync(path.join(ROOT, 'docs/how-it-works.md'), 'utf8');
+  assert.doesNotMatch(how, /No hay analítica/i);
+  assert.match(how, /Umami/i);
+});
+
+// ---------------------------------------------------------------------------
+// 2. Notes: navigator.storage.persist() and gentle export reminder
+// ---------------------------------------------------------------------------
+test('notes calls navigator.storage.persist() on first save and shows a gentle export reminder', async () => {
+  const ctx = await newContext();
+  await ctx.addInitScript(() => {
+    window.__persistCalls = 0;
+    const orig = navigator.storage;
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: {
+        persist: async () => { window.__persistCalls++; return true; },
+        persisted: async () => false,
+        estimate: orig?.estimate?.bind(orig),
+      },
+    });
+  });
+  const page = await newPage(ctx);
+  await page.goto(`${base}index.html#sel=lugar:filipos&t=50.5`);
+  await started(page);
+  await page.locator('#panel-cuerpo .note-pencil').first().click();
+  await page.locator('#note-text').fill('Nota de prueba sobre Filipos.');
+  await page.getByRole('button', { name: 'Listo' }).click();
+
+  assert.equal(await page.evaluate(() => window.__persistCalls), 1, 'navigator.storage.persist() must be called on first saved note');
+
+  // Open «Mis notas» and check plain persistence sentence + gentle reminder (never exported).
+  await page.locator('#estudio-boton').click();
+  await page.locator('#estudio-menu [data-menu="notas"]').click();
+  const listText = await page.locator('#notes-list').textContent();
+  assert.match(listText, /Safari|semana/i, 'plain persistence sentence missing');
+  const reminder = page.locator('#notes-list .note-reminder');
+  await reminder.waitFor({ state: 'visible' });
+
+  // Export clears the reminder.
+  const [dl] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('#notes-list [data-notes-export]').click(),
+  ]);
+  assert.ok(dl.suggestedFilename().endsWith('.json'));
+  assert.equal(await reminder.count(), 0, 'reminder must clear immediately after export');
+
+  // Simulate last export 31 days ago and a note updated since: reminder comes back gently.
+  await page.evaluate(() => {
+    const old = new Date(Date.now() - 31 * 86400 * 1000).toISOString();
+    localStorage.setItem('biblical-atlas:notes:exported', old);
+  });
+  await page.locator('#notes-list [data-notes-close]').click();
+  await page.locator('#estudio-boton').click();
+  await page.locator('#estudio-menu [data-menu="notas"]').click();
+  assert.equal(await reminder.count(), 1, 'reminder must appear when notes changed and last export was >30 days ago');
+});
+
+// ---------------------------------------------------------------------------
+// 3. Self-hosted MapLibre 6.11.2 + file://
+// ---------------------------------------------------------------------------
+test('MapLibre 6.11.2 is self-hosted with verified hashes, no unpkg, and file:// opens the map', async () => {
+  const vendor = path.join(SITE, 'vendor/maplibre-gl');
+  const expected = {
+    'maplibre-gl.css': 'sha384-ntw3zEt6rcVML7jDK0ULmHa5hxLB23afsPqzqfY+gLgMfAkbFCnCgPpkZvV5mmZX',
+    'maplibre-gl.mjs': 'sha384-KQzExYlfg1SnYNpLaXHTnaCTjr5wmiZ6X3sasvPb94caZfH+3+T1Sl4eJziXUtmN',
+    'maplibre-gl-shared.mjs': 'sha384-V59ofCEPEqpSk5Mswc19DtDYbZWJtne210dFzS328Il6O31eLwTV7v57+Z3NjW/7',
+    'maplibre-gl-worker.mjs': 'sha384-BfIf+4jO28q62q2VTXccpqCPJDpfdf/laFAz1VjwenAq0+Mxw7Mlx4Uf/UZxIY6U',
+  };
+  for (const [name, hash] of Object.entries(expected)) {
+    const p = path.join(vendor, name);
+    assert.ok(fs.existsSync(p), `missing ${p}`);
+    assert.equal(sha384(p), hash, `hash mismatch for ${name}`);
+  }
+  assert.ok(fs.existsSync(path.join(vendor, 'LICENSE.txt')), 'missing MapLibre LICENSE.txt');
+
+  for (const f of ['index.html', 'acerca.html', 'calendario.html', '404.html', 'sw.js']) {
+    const txt = fs.readFileSync(path.join(SITE, f), 'utf8');
+    assert.doesNotMatch(txt, /unpkg\.com/i, `${f} still references unpkg.com`);
+  }
+
+  // Test file:// opens the map cleanly with no console errors.
+  const ctx = await newContext();
+  const page = await newPage(ctx);
+  await page.goto(`${pathToFileURL(path.join(SITE, 'index.html')).href}#sel=persona:pablo&t=50.3000`);
+  await started(page);
+  await page.waitForFunction(() => window.__be?.map && document.querySelector('#mapa-gl canvas'), null, { timeout: 30000 });
+  assert.equal(await page.locator('#mapa-gl canvas').count() > 0, true, 'file:// did not render map canvas');
+  assert.deepEqual(page.errors, [], `file:// console errors: ${page.errors.join('\n')}`);
+});
+
+// ---------------------------------------------------------------------------
+// 4. Offline: precache ancient maps + offline status line + acerca.html
+// ---------------------------------------------------------------------------
+test('sw.js precaches Mediterranean, Israel and Jerusalem ancient maps and offline banner appears', async () => {
+  const src = fs.readFileSync(path.join(SITE, 'sw.js'), 'utf8');
+  const selfObj = { location: 'http://x/sw.js', addEventListener() {} };
+  const box = { self: selfObj, importScripts() { selfObj.SW_MANIFEST = { version: 't', files: {} }; }, URL, Response, console };
+  vm.runInNewContext(`${src}\n;globalThis.__lists = { PRECACHE, LIBS };`, box);
+  for (const m of ['maps/mediterraneo-antiguo.webp', 'maps/israel-antiguo.webp', 'maps/jerusalen-antiguo.webp']) {
+    assert.ok(box.__lists.PRECACHE.includes(m), `${m} missing from sw.js PRECACHE`);
+  }
+
+  const acerca = fs.readFileSync(path.join(SITE, 'acerca.html'), 'utf8');
+  assert.match(acerca, /sin conexión/i, 'acerca.html must state the atlas works offline');
+
+  const ctx = await newContext();
+  const page = await newPage(ctx);
+  await page.goto(`${base}index.html#t=50.3000`);
+  await started(page);
+  assert.equal(await page.locator('#estado-sin-conexion').count(), 0, 'offline line should not show while online');
+
+  await ctx.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  const banner = page.locator('#estado-sin-conexion');
+  await banner.waitFor({ state: 'visible' });
+  const text = await banner.textContent();
+  assert.match(text, /mapa actual/i);
+  assert.match(text, /jw\.org/i);
+
+  await ctx.setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  assert.equal(await banner.count(), 0, 'offline line should disappear when back online');
+});
+
+// ---------------------------------------------------------------------------
+// 5. Installable: manifest, icons, theme-color on every page
+// ---------------------------------------------------------------------------
+test('PWA manifest, icons (192, 512, maskable), and theme-color exist on every page', () => {
+  const manifestPath = path.join(SITE, 'manifest.webmanifest');
+  assert.ok(fs.existsSync(manifestPath), 'site/manifest.webmanifest missing');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  assert.equal(manifest.name, 'biblical-atlas');
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(manifest.theme_color);
+
+  assert.deepEqual(pngDimensions(path.join(SITE, 'icon-192.png')), { width: 192, height: 192 });
+  assert.deepEqual(pngDimensions(path.join(SITE, 'icon-512.png')), { width: 512, height: 512 });
+  assert.deepEqual(pngDimensions(path.join(SITE, 'icon-maskable-512.png')), { width: 512, height: 512 });
+  assert.ok(manifest.icons.some((i) => i.purpose === 'maskable' && i.src === 'icon-maskable-512.png'));
+
+  for (const f of ['index.html', 'acerca.html', 'calendario.html', '404.html']) {
+    const html = fs.readFileSync(path.join(SITE, f), 'utf8');
+    assert.match(html, /<link[^>]+rel="manifest"[^>]+manifest\.webmanifest/, `${f} missing manifest link`);
+    assert.match(html, /<meta[^>]+name="theme-color"/, `${f} missing theme-color`);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 6. Sharing: Estudio menu item (navigator.share + clipboard fallback) + OG/canonical
+// ---------------------------------------------------------------------------
+test('Estudio menu has Compartir esta vista on phone with navigator.share and clipboard fallback', async () => {
+  const ctx = await newContext(PHONE);
+  await ctx.addInitScript(() => {
+    window.__shared = null;
+    navigator.share = async (data) => { window.__shared = data; };
+  });
+  const page = await newPage(ctx);
+  await page.goto(`${base}index.html#sel=lugar:filipos&t=50.5`);
+  await started(page);
+  await page.locator('#estudio-boton').click();
+  const shareBtn = page.locator('#estudio-menu [data-menu="compartir"]');
+  await shareBtn.waitFor({ state: 'visible' });
+  assert.equal((await shareBtn.textContent()).trim(), 'Compartir esta vista');
+  await shareBtn.click();
+  await page.waitForFunction(() => window.__shared !== null);
+  const shared = await page.evaluate(() => window.__shared);
+  assert.ok(shared.url.includes('sel=lugar:filipos'));
+
+  // Fallback to clipboard when navigator.share is absent.
+  const ctx2 = await newContext(PHONE);
+  await ctx2.addInitScript(() => {
+    delete navigator.share;
+    Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+    window.__copied = null;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (txt) => { window.__copied = txt; } },
+    });
+  });
+  const page2 = await newPage(ctx2);
+  await page2.goto(`${base}index.html#sel=lugar:filipos&t=50.5`);
+  await started(page2);
+  await page2.locator('#estudio-boton').click();
+  await page2.locator('#estudio-menu [data-menu="compartir"]').click();
+  await page2.waitForFunction(() => window.__copied !== null);
+  assert.ok((await page2.evaluate(() => window.__copied)).includes('sel=lugar:filipos'));
+});
+
+test('all pages have og:image (our own social.png), og:url, description, and canonical', () => {
+  assert.ok(fs.existsSync(path.join(SITE, 'social.png')), 'site/social.png missing');
+  for (const f of ['index.html', 'acerca.html', 'calendario.html', '404.html']) {
+    const html = fs.readFileSync(path.join(SITE, f), 'utf8');
+    assert.match(html, /<meta[^>]+name="description"/, `${f} missing description`);
+    assert.match(html, /<meta[^>]+property="og:image"[^>]+https:\/\/biblical-atlas\.geiser\.cloud\/social\.png/, `${f} missing og:image`);
+    assert.match(html, /<meta[^>]+property="og:url"/, `${f} missing og:url`);
+    assert.doesNotMatch(html, /og:image[^>]+jw\.org/i, `${f} must not use jw.org og:image`);
+    if (f !== '404.html') {
+      assert.match(html, /<link[^>]+rel="canonical"[^>]+https:\/\/biblical-atlas\.geiser\.cloud\//, `${f} missing canonical`);
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// 7, 8, 9, 11, 12. Independence notice, referrals/ShinyProxy removal, robots/sitemap, acerca date, #fecha
+// ---------------------------------------------------------------------------
+test('independence notice, referral/ShinyProxy removal, robots.txt, sitemap.xml, and #fecha aria-live', () => {
+  const notice = /Proyecto independiente, sin relación con jw\.org/;
+  for (const p of [path.join(SITE, 'index.html'), path.join(SITE, 'calendario.html'), path.join(ROOT, 'README.md')]) {
+    assert.match(fs.readFileSync(p, 'utf8'), notice, `${p} missing independence notice`);
+  }
+
+  assert.ok(!fs.existsSync(path.join(ROOT, 'docs/tools.md')), 'docs/tools.md must be removed');
+  assert.ok(!fs.existsSync(path.join(ROOT, 'ShinyProxy')), 'ShinyProxy/ must be removed');
+  for (const p of [path.join(SITE, 'acerca.html'), path.join(ROOT, 'README.md'), path.join(ROOT, 'zensical.toml'), path.join(ROOT, 'docs/index.md')]) {
+    const txt = fs.readFileSync(p, 'utf8');
+    assert.doesNotMatch(txt, /hostinger|railway\.com|buymeacoffee|sponsors\/geiserx|geiserx\.github\.io\/referrals|Herramientas y descuentos|tools\.md/i, `${p} still has referral/tools text`);
+  }
+
+  const robots = fs.readFileSync(path.join(SITE, 'robots.txt'), 'utf8');
+  assert.match(robots, /Sitemap:\s*https:\/\/biblical-atlas\.geiser\.cloud\/sitemap\.xml/);
+  assert.match(robots, /Sitemap:\s*https:\/\/biblical-atlas\.geiser\.cloud\/docs\/sitemap\.xml/);
+
+  const sitemap = fs.readFileSync(path.join(SITE, 'sitemap.xml'), 'utf8');
+  for (const u of ['https://biblical-atlas.geiser.cloud/', 'https://biblical-atlas.geiser.cloud/acerca.html', 'https://biblical-atlas.geiser.cloud/calendario.html']) {
+    assert.ok(sitemap.includes(`<loc>${u}</loc>`), `sitemap.xml missing ${u}`);
+  }
+
+  // #fecha must not have aria-live.
+  const indexHtml = fs.readFileSync(path.join(SITE, 'index.html'), 'utf8');
+  const fechaTag = indexHtml.match(/<div[^>]+id="fecha"[^>]*>/)?.[0] || '';
+  assert.ok(fechaTag, '#fecha not found');
+  assert.doesNotMatch(fechaTag, /aria-live/, '#fecha must not have aria-live');
+});
+
+// ---------------------------------------------------------------------------
+// 10 & 11. Security (CSP, referrer, no inline scripts, console clean on all pages, videos https, acerca date)
+// ---------------------------------------------------------------------------
+test('referrer policy, strict meta CSP (no unsafe-inline scripts), no inline scripts, clean console on every page, and acerca date', async () => {
+  for (const f of ['index.html', 'acerca.html', 'calendario.html', '404.html']) {
+    const html = fs.readFileSync(path.join(SITE, f), 'utf8');
+    assert.match(html, /<meta[^>]+name="referrer"/, `${f} missing referrer policy`);
+    const csp = html.match(/<meta[^>]+http-equiv="Content-Security-Policy"[^>]+content="([^"]+)"/)?.[1];
+    assert.ok(csp, `${f} missing meta CSP`);
+    const scriptSrc = csp.match(/script-src\s+([^;]+)/)?.[1] || '';
+    assert.doesNotMatch(scriptSrc, /unsafe-inline/, `${f} script-src must not allow unsafe-inline`);
+    assert.doesNotMatch(csp, /unpkg\.com/, `${f} CSP must not allow unpkg.com`);
+    // No inline <script> blocks (every <script> must have src=).
+    const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)];
+    for (const m of scripts) {
+      assert.match(m[1], /\bsrc=/i, `${f} has an inline <script> without src`);
+    }
+  }
+
+  // Validate all videos*.json URLs are https://
+  for (const vf of ['videos.json', 'videos-personas.json', 'videos-pasajes.json']) {
+    const data = JSON.parse(fs.readFileSync(path.join(SITE, vf), 'utf8'));
+    const bad = [];
+    const walk = (x) => {
+      if (Array.isArray(x)) x.forEach(walk);
+      else if (x && typeof x === 'object') {
+        if ('url' in x && !String(x.url).startsWith('https://')) bad.push(x.url);
+        Object.values(x).forEach(walk);
+      }
+    };
+    walk(data);
+    assert.deepEqual(bad, [], `${vf} has non-https URLs: ${bad.slice(0, 5).join(', ')}`);
+  }
+
+  // Check every page over HTTP for zero console/CSP errors.
+  const ctx = await newContext();
+  for (const rel of ['index.html', 'acerca.html', 'calendario.html', '404.html']) {
+    const page = await newPage(ctx);
+    await page.goto(base + rel);
+    if (rel === 'index.html') await started(page);
+    else if (rel === 'calendario.html') await page.locator('#los-meses').waitFor();
+    else if (rel === 'acerca.html') await page.locator('#acerca-version').waitFor();
+    await page.waitForTimeout(300);
+    assert.deepEqual(page.errors, [], `${rel} had console errors: ${page.errors.join('\n')}`);
+    if (rel === 'acerca.html') {
+      const ver = (await page.locator('#acerca-version').textContent()).trim();
+      assert.match(ver, /\d{4}-\d{2}-\d{2}/, `acerca.html version/date missing: ${ver}`);
+    }
+    await page.close();
+  }
+});
+
+test('BE.t supports stable keys with Spanish default alongside old calls, and every i18n/en.js key appears in site/js', async () => {
+  // Dead-key check matching language.test.mjs
+  const ctxVm = { window: {} };
+  vm.createContext(ctxVm);
+  vm.runInContext(fs.readFileSync(path.join(SITE, 'i18n/en.js'), 'utf8'), ctxVm);
+  const keys = Object.keys(ctxVm.window.BE_I18N.en);
+  const code = [];
+  const walk = (d) => {
+    for (const f of fs.readdirSync(d)) {
+      const p = path.join(d, f);
+      if (fs.statSync(p).isDirectory()) walk(p);
+      else if (f.endsWith('.js')) code.push(fs.readFileSync(p, 'utf8'));
+    }
+  };
+  walk(path.join(SITE, 'js'));
+  const all = code.join('\n');
+  const dead = keys.filter((k) => !all.includes(`'${k}'`));
+  assert.deepEqual(dead, [], `dead keys in site/i18n/en.js: ${dead.join(', ')}`);
+
+  // Runtime check in Spanish and English
+  const ctxEs = await newContext();
+  const pEs = await newPage(ctxEs);
+  await pEs.goto(`${base}index.html#t=50.3000`);
+  await started(pEs);
+  const resEs = await pEs.evaluate(() => ({
+    oldCall: BE.t('Suceso'),
+    oldVars: BE.t('Leer {cita} en jw.org', { cita: 'Hch 16:1' }),
+    newKey: BE.t('shell.shareView', 'Compartir esta vista'),
+    newKeyVars: BE.t('shell.example', 'Hola {n}', { n: 3 }),
+  }));
+  assert.deepEqual(resEs, {
+    oldCall: 'Suceso',
+    oldVars: 'Leer Hch 16:1 en jw.org',
+    newKey: 'Compartir esta vista',
+    newKeyVars: 'Hola 3',
+  });
+
+  const ctxEn = await newContext();
+  const pEn = await newPage(ctxEn);
+  await pEn.goto(`${base}index.html?lang=en#t=50.3000`);
+  await started(pEn);
+  const resEn = await pEn.evaluate(() => ({
+    oldCall: BE.t('Suceso'),
+    newKey: BE.t('shell.shareView', 'Compartir esta vista'),
+    fallbackKey: BE.t('shell.untranslatedKey', 'Texto en español'),
+  }));
+  assert.deepEqual(resEn, {
+    oldCall: 'Event',
+    newKey: 'Share this view',
+    fallbackKey: 'Texto en español',
+  });
+});

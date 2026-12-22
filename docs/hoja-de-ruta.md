@@ -52,33 +52,24 @@ Las cifras cambian con cada compilación, así que no se copian aquí. La portad
 
 ## Qué queda
 
-**Lo primero que se ve.** Al seleccionar a Jesús (o Jerusalén) el encuadre abarca hasta Egipto y Arabia, y los rótulos de Judea se apilan; en el móvil algunos se salen por la derecha. A la vez, con el cursor en el 33 e.c. la línea de tiempo dice «Galilea» mientras la tarjeta «Mientras tanto» dice Perea, y la leyenda sigue titulada «Viajes de Pablo». Son tres arreglos del sitio, no de datos.
-
-
 ### Ideas que dejamos fuera, y por qué
 
-Del [catálogo de ideas](https://github.com/GeiserX/biblical-atlas/blob/main/docs/ideas/catalogo-de-ideas.md), 50 ideas quedaron fuera de esta tanda. Los motivos son estos:
+Del [catálogo de ideas](https://github.com/GeiserX/biblical-atlas/blob/main/docs/ideas/catalogo-de-ideas.md), quedaron fuera de esta tanda las que dependen de datos o licencias que no tenemos:
 
-- **jw.org no da el dato.** Fronteras y tinte de imperio (M-04, M-05) y costas antiguas (M-06). Un polígono inventado rompe la regla de no dibujar lo que no sabemos, y la pregunta de las fronteras sigue abierta en [ideas](https://github.com/GeiserX/biblical-atlas/blob/main/docs/ideas/README.md#preguntas-abiertas).
-- **Dependen de ritmos supuestos o de datos que no tenemos.** Distancias y días de viaje (M-18, M-19, A-13), temporada de navegación (M-21), perfil de altitud (M-22) y vista inclinada (M-24).
+- **jw.org no da el dato.** Fronteras y tinte de imperio (M-04, M-05) y costas antiguas (M-06). Un polígono inventado rompe la regla de no dibujar lo que no sabemos.
+- **Dependen de ritmos supuestos o de datos que no tenemos.** Distancias y días de viaje (M-18, M-19, A-13), temporada de navegación (M-21), perfil de altitud (M-22), vista inclinada (M-24) y la lectura semanal (A-03).
 - **Licencia sin confirmar.** Las calzadas de Itiner-e (M-08) y las imágenes con crédito (F-13), que piden revisar foto a foto.
-- **Piden un tipo o una relación nueva con fuentes delicadas.** Genealogías en árbol (G-08), profecía y cumplimiento (G-13), y congregaciones como nodos (G-15, G-18, G-19). La ficha de lugar ya cubre en parte G-19 con su bloque de congregación.
+- **Piden un tipo o una relación nueva con fuentes delicadas.** Genealogías en árbol (G-08), profecía y cumplimiento (G-13) y congregaciones como nodos (G-15, G-18, G-19).
 - **Riesgo de copiar.** El glosario (F-12) son definiciones de texto.
 - **GitHub Pages no enruta rutas.** Direcciones y páginas por entidad (B-09, B-13). El `#` ya comparte la vista.
-- **Solo español.** Otros idiomas y el trabajo sin conexión (D-03, D-04, D-06, D-12, D-13).
-- **Necesitan un dato que no tenemos.** La lectura semanal (A-03) pide el programa semanal.
-- **Van después de la presentación.** Juegos y modos para niños y para grupos (A-06, A-07, A-08, A-10, A-14, A-15, A-17).
-- **Lo urgente ya está cubierto.** Plegar tramos vacíos (T-21) y la línea vertical en el móvil (T-22), porque el minimapa y la densidad resuelven lo más urgente.
-- **Aplazadas sin otro motivo.** Fichas apiladas y comparación (F-15, F-16), QR (B-14, que añade una dependencia), paleta de órdenes (B-16), búsqueda por rango y región (B-17), presupuesto de carga (D-05, que solo medimos) y D-14, D-15 y D-16.
-- **Falta que el sitio lo lea.** Los discursos en su lugar (A-18) necesitan que un suceso diga que es un discurso. El esquema ya lo dice con `type: speech` y el papel `spoke`; falta tipar esos sucesos y que el sitio los lea.
-- **Son del proceso, no del producto.** P-03, P-05, P-07, P-08, P-09, P-10 y P-11. P-10 ya está en [CONTRIBUTING.md](https://github.com/GeiserX/biblical-atlas/blob/main/CONTRIBUTING.md).
+- **Van después.** Juegos y modos para niños y para grupos (A-06, A-07, A-08, A-10, A-14, A-15, A-17), fichas apiladas y comparación (F-15, F-16), QR (B-14), paleta de órdenes (B-16) y búsqueda por rango y región (B-17).
 
-### Trabajo sin terminar
+### Trabajo abierto
 
-- **El modelo de relaciones.** El núcleo está en inglés y cada relación tiene su vocabulario, su clave con fecha y su `checked_on`. Quedan avisos de dos códigos de `validate.py`: 62 relaciones sin pasaje (`no_reference`) y 2 compañías sin palabra ni fecha (`bare_company`: Itiel y Ucal, decisión T2). Cada uno se resuelve leyendo, con las decisiones de la sección 16 de [`modelo.md`](https://github.com/GeiserX/biblical-atlas/blob/main/docs/investigacion/modelo.md#16-decisiones-que-necesita-la-migración). Los demás códigos están a 0 y pueden pasar a error, porque un código pasa a error cuando `main` llega a 0.
-- **Después del modelo.** La tabla de afirmaciones, el núcleo y el detalle a demanda, el índice por capítulo, el foco único y el capítulo por tramos, en el orden de [`grafo-y-relaciones.md`](https://github.com/GeiserX/biblical-atlas/blob/main/docs/ideas/grafo-y-relaciones.md).
-- La ficha de hallazgo no enseña `kept_at`. El esquema y la validación lo aceptan, pero ningún hallazgo lo usa todavía.
-- La base SQLite no guarda todavía los nombres de los meses por época ni los hechos de «El calendario». Están en `data.json` y en el registro.
+- **El modelo de relaciones.** El núcleo está en inglés y cada relación tiene su vocabulario, su clave con fecha y su `checked_on`. Quedan avisos en [`scripts/avisos-presupuesto.txt`](https://github.com/GeiserX/biblical-atlas/blob/main/scripts/avisos-presupuesto.txt): 26 relaciones sin pasaje (`no_reference`), 2 compañías sin palabra ni fecha (`bare_company`), 3 `unlisted_caption`, 1 `kin_without_word` y 1 `shared_point`. Los demás códigos están a 0.
+- **Idiomas.** El sitio ya tiene la capa de traducción (`js/language.js`, `data.en.json`, `i18n/en.js`), en prototipo; falta completar la traducción de las fichas y de la interfaz antes del lanzamiento.
+- **Discursos en su lugar (A-18).** Los discursos ya están tipados en los datos (`type: speech`, papel `spoke`); falta que el sitio los muestre como vista propia.
+- **Hallazgos y SQLite.** La ficha de hallazgo aún no enseña `kept_at` (ningún hallazgo lo usa todavía). La base SQLite no guarda todavía los nombres de los meses por época ni los hechos de «El calendario».
 
 ### Hechos pendientes
 
@@ -86,61 +77,6 @@ Del [catálogo de ideas](https://github.com/GeiserX/biblical-atlas/blob/main/doc
 - La fecha de la inscripción de Poncio Pilato, sacada de su gobierno.
 - Perea: Perspicacia no tiene artículo y la zona es un cálculo nuestro.
 - Dos paradas de los últimos años de Pablo, Creta y Nicópolis, cuyo orden no es seguro.
-
-### Preguntas que decide el dueño
-
-**Fechas y épocas**
-
-- Egipto no tiene fecha de final ni Asiria de comienzo, porque ninguna fuente de jw.org las da. El sitio las funde y rotula el paso «cambio sin fechar». En ese tramo, la sincronía de un rey como Josías se abre en Egipto porque va primero en los datos. ¿Lo dejamos así?
-- Grecia empieza en 332 a.e.c. y Medopersia acaba en 331, así que se solapan un año. El motivo está en la ficha. ¿Vale?
-- Roma termina en 476 e.c., según Perspicacia «Roma». ¿Es el final que queremos?
-- Los partos entran solo con lo que dice Perspicacia «Babilonia» y «Partos». Cualquier otro rey o suceso parto necesita otra fuente de jw.org.
-- Los sucesos de Hechos 3 a 8 van como tramos del relato, verificados, anclados en Pentecostés de 33, la conversión de Saulo y Cornelio. ¿Los dejamos así o los pasamos a fechas derivadas pendientes?
-- Los últimos años de Pablo tienen un orden probable con dos paradas pendientes. ¿Lo mantenemos, o quitamos el viaje y dejamos esos años sin trayectoria?
-- Cada rey lleva la misma fecha en su ficha de persona y en su periodo. ¿La quitamos de la persona?
-- El kislev de Nehemías 1:1 lo unimos al 456 a.e.c. en que la Tabla de los libros empieza el libro. Es el único enlace de este tipo.
-
-**Personas**
-
-- Adán, Noé, Abrahán, Isaac, Jacob, José, Moisés y Josué no tienen ficha de persona, y sus sucesos van sin personas. ¿Los hacemos en otra rebanada?
-- ¿Hacemos fichas para Salomé y para los otros cinco de «los siete»?
-- Juan en Éfeso va como deducido, porque las fuentes dicen «según se cree». ¿Lo dejamos o lo pasamos a lo que no afirmamos?
-- La relación de Herodes Antipas con Herodes el Grande va como deducida, porque sale de la historia y de las notas. ¿Es el criterio que queremos?
-- Los ids de reyes llevan sufijo solo donde hay un homónimo («jehoram-de-juda»). ¿Vale, o sufijo en todos?
-
-**Lugares**
-
-- El esquema no tiene tipo para estanque, jardín ni campo, ni uno neutro para Gólgota o Enón. ¿Añadimos tipos?
-- Ecbátana, Media y Persia comparten el mismo punto de OpenBible, y Elam comparte el de Susa. Cada ficha lo explica. ¿Aceptamos el punto representativo?
-- Jericó está en la ciudad antigua. La del siglo I, 2 km al sur, va en los nombres. ¿Queremos el punto del siglo I?
-- Betsaida lleva sus dos candidatos como alternativas, porque Perspicacia no elige.
-- Ofir lleva Arabia, África e India como alternativas, siguiendo a La Atalaya de 2010, que es más reciente que Perspicacia.
-- El cruce del mar Rojo es un lugar propio. ¿Creamos también `mar-rojo` y colgamos de él los candidatos?
-- Los estados de los candidatos: `rejected_level_1` cuando la fuente dice que no encaja, `alternative` cuando solo duda. ¿Es el criterio?
-- La inscripción de Galión está anclada en Acaya porque OpenBible no tiene Delfos.
-- Usamos «Lakís», como la TNM y Perspicacia, no «Laquis».
-
-**Textos y esquema**
-
-- Nueve títulos de sucesos coinciden en exactamente 8 palabras con la fila de la tabla A7 o del libro «Jesús». ¿Los aceptamos como etiquetas cortas o los reescribimos?
-- El campo nuevo de las cartas con las personas que nombran se llama `people`. ¿O preferimos otro nombre, como `mentioned`?
-- El capítulo 69 del libro «Jesús» no tiene página en wol.jw.org. Da 404.
-
-**Vídeos**
-
-- La herramienta de descarga no pide los subtítulos de 50 medios sin número de pista, entre ellos las lecturas dramatizadas y los relatos bíblicos. ¿La cambiamos?
-- «Pablo», «Pedro» o «Esteban» también son nombres de personas de hoy, y «Jesús» sale en casi cualquier vídeo. ¿Aceptamos ese ruido o limitamos esas formas?
-
-**Sitio**
-
-- Sin nada en la dirección, el sitio abre en la portada y no en el mapa del año 50. ¿Vale?
-- La línea de tiempo llega hasta 4026 a.e.c., pero sin `t` en la dirección la vista abre en 30-70 e.c. ¿Abrimos en toda la historia?
-- En escritorio, el grafo y la conexión tapan el 64 % izquierdo del mapa.
-- «Babilonia en tiempos de Jesús» abre en el punto medio de su vida. ¿Preferimos su ministerio, de 29 a 33?
-- El mapa antiguo enseña por defecto el nombre moderno al lado («hoy Salónica»). ¿Lo queremos limpio, como en v0?
-- Un rótulo que el borde del mapa cortaría ahora se oculta. ¿Vale?
-- Los meses hebreos de la línea son un cálculo nuestro: lunas nuevas medias, Nisán con la luna nueva más cercana a mediados de marzo y el día desde las 18:00. Con él, el 14 de nisán de 33 cae hacia el 2 de abril y los 81 sucesos con mes hebreo se mueven hasta unas dos semanas respecto a la regla fija de antes, sin cambiar de año ni de orden. ¿Lo dejamos así?
-- Con t = 36,0, `donde('pedro')` da Lida, que es lo que dicen los datos (Hch 9:32). La comprobación que esperaba Jope o Cesarea debería usar 36,5 o 36,8.
 
 ### Revisión anual
 
