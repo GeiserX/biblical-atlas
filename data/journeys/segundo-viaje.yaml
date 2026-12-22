@@ -41,13 +41,15 @@ history:
     y Grecia, 52 a la vuelta. Siria y Galacia van en las notas de Cilicia y Frigia.'
   source: si-3
 - date: '2026-09-30'
-  change: 'Áquila y Priscila salen de companions: solo van de Corinto a Éfeso, tramo que ya cuenta su viaje viajes-de-aquila-y-priscila.'
+  change: 'Áquila y Priscila dejan de figurar como acompañantes: solo van de Corinto a Éfeso, tramo que ya cuenta su viaje
+    viajes-de-aquila-y-priscila.'
   source: hch-18
 - date: '2026-10-02'
   change: 'Silas, Timoteo y Lucas pasan de ir en todo el viaje a ir solo en sus paradas: Pablo llega solo a Atenas y Lucas va de Troas a Filipos.'
   source: hch-17
 - date: '2026-10-02'
-  change: 'Áquila y Priscila vuelven a companions con su tramo, de Corinto a Éfeso (paradas 16 a 18): el esquema ya admite un acompañante en parte del viaje.'
+  change: 'Áquila y Priscila vuelven a figurar como acompañantes en su tramo, de Corinto a Éfeso (paradas 16 a 18): el atlas
+    ya admite un acompañante en parte del viaje.'
   source: hch-18
 checked_on: '2026-10-02'
 status: verified
@@ -421,8 +423,8 @@ stops:
     chronology: tnm
     text: c. 52 e.c.
   note: El texto no nombra la ciudad donde saluda a la congregación; Perspicacia lo entiende como Jerusalén.
-  reason: 'Hch 18:22: sube a saludar a la congregación, al parecer la de Jerusalén. El estudio 3 (párr. 24 y 25) pone la salida
-    de Corinto en la primavera de 52 y la llegada a Antioquía en el verano.'
+  reason: 'Hch 18:22: saluda a la congregación, probablemente en Jerusalén. El estudio 3 (párr. 24 y 25) pone la salida de Corinto
+    en la primavera de 52 y la llegada a Antioquía en el verano.'
   sources:
   - hch-18
   - it-pablo
