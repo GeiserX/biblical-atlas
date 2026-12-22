@@ -1,7 +1,7 @@
-# Generado por scripts/videos/index.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org que nombran a esta persona; ver docs/investigacion/videos-jw.md.
 person: ageo
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 videos:
   - docid: "pub-jwb-141_1_VIDEO"
     title: "JW Broadcasting: Septiembre de 2026"
@@ -49,6 +49,20 @@ videos:
     title: "David Splane: Haz de Jehová tu mayor alegría"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-co-r20_148_VIDEO&appLanguage=S"
     published: "2020-12-01"
+    hits: 2
+    terms:
+      "Ageo": 2
+  - docid: "pub-jwb-142_1_VIDEO"
+    title: "JW Broadcasting: Octubre de 2026"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-142_1_VIDEO&appLanguage=S"
+    published: "2026-10-05"
+    hits: 2
+    terms:
+      "Ageo": 2
+  - docid: "pub-jwb-142_7_VIDEO"
+    title: "Descubramos más tesoros: Zacarías"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-142_7_VIDEO&appLanguage=S"
+    published: "2026-10-06"
     hits: 2
     terms:
       "Ageo": 2

@@ -1494,6 +1494,17 @@
    }
   },
   {
+   "docid": "pub-jwbvod26_50_VIDEO",
+   "titulo": "Michael Banks: Entender las profecías fortalece nuestra fe (Dan. 2:31-33)",
+   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwbvod26_50_VIDEO&appLanguage=S",
+   "publicado": "2026-11-20",
+   "menciones": 7,
+   "terminos": {
+    "Babilonia": 3,
+    "babilonios": 4
+   }
+  },
+  {
    "docid": "pub-wpc_1_VIDEO",
    "titulo": "Jehová nos guía por el camino de la paz (parte 1)",
    "url": "https://www.jw.org/es/biblioteca/videos/jehova-nos-guia-camino-de-paz/parte-1/",
@@ -1502,17 +1513,6 @@
    "terminos": {
     "Babilonia": 5,
     "babilonios": 2
-   }
-  },
-  {
-   "docid": "pub-co-r22_11_VIDEO",
-   "titulo": "Domingo tarde (parte 1) | Asamblea regional del 2022 \"Busquen la paz\"",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-co-r22_11_VIDEO&appLanguage=S",
-   "publicado": "2022-08-15",
-   "menciones": 6,
-   "terminos": {
-    "Babilonia": 5,
-    "babilonios": 1
    }
   }
  ],
@@ -2342,6 +2342,16 @@
    }
   },
   {
+   "docid": "pub-ivwf_1_VIDEO",
+   "titulo": "“Andamos por fe y no por vista”",
+   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-ivwf_1_VIDEO&appLanguage=S",
+   "publicado": "2013-06-27",
+   "menciones": 4,
+   "terminos": {
+    "Roma": 4
+   }
+  },
+  {
    "docid": "pub-jwb_201711_2_VIDEO",
    "titulo": "David Splane: La exactitud de nuestras publicaciones",
    "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb_201711_2_VIDEO&appLanguage=S",
@@ -2396,16 +2406,6 @@
    "titulo": "Domingo tarde (parte 2) | Asamblea regional del 2021 “Poderosos gracias a la fe”",
    "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-co-r21_12_VIDEO&appLanguage=S",
    "publicado": "2021-08-16",
-   "menciones": 2,
-   "terminos": {
-    "Roma": 2
-   }
-  },
-  {
-   "docid": "pub-co-r21_149_VIDEO",
-   "titulo": "Stephen Lett: Podemos ser poderosos gracias a la fe",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-co-r21_149_VIDEO&appLanguage=S",
-   "publicado": "2021-09-13",
    "menciones": 2,
    "terminos": {
     "Roma": 2
@@ -2764,6 +2764,16 @@
  ],
  "jerusalen": [
   {
+   "docid": "pub-ivwf_1_VIDEO",
+   "titulo": "“Andamos por fe y no por vista”",
+   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-ivwf_1_VIDEO&appLanguage=S",
+   "publicado": "2013-06-27",
+   "menciones": 44,
+   "terminos": {
+    "Jerusalén": 44
+   }
+  },
+  {
    "docid": "pub-jwb-100_1_VIDEO",
    "titulo": "JW Broadcasting: Enero de 2023 (reunión anual del 2022, parte 1)",
    "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-100_1_VIDEO&appLanguage=S",
@@ -2864,23 +2874,13 @@
    }
   },
   {
-   "docid": "pub-jwbcov24_9_VIDEO",
-   "titulo": "Lecciones sobre la tierra en la que vivió Jesús",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwbcov24_9_VIDEO&appLanguage=S",
-   "publicado": "2025-01-20",
-   "menciones": 12,
+   "docid": "pub-jwb-144_1_VIDEO",
+   "titulo": "JW Broadcasting: Diciembre de 2026 (graduación de la clase 160 de la Escuela de Galaad)",
+   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-144_1_VIDEO&appLanguage=S",
+   "publicado": "2026-12-07",
+   "menciones": 14,
    "terminos": {
-    "Jerusalén": 12
-   }
-  },
-  {
-   "docid": "pub-jwb_202102_11_VIDEO",
-   "titulo": "Mark Noumair: “Esdras había preparado su corazón” (Esd. 7:10)",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb_202102_11_VIDEO&appLanguage=S",
-   "publicado": "2021-02-15",
-   "menciones": 11,
-   "terminos": {
-    "Jerusalén": 11
+    "Jerusalén": 14
    }
   }
  ],
@@ -2932,6 +2932,26 @@
   }
  ],
  "damasco": [
+  {
+   "docid": "pub-jwb-144_1_VIDEO",
+   "titulo": "JW Broadcasting: Diciembre de 2026 (graduación de la clase 160 de la Escuela de Galaad)",
+   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-144_1_VIDEO&appLanguage=S",
+   "publicado": "2026-12-07",
+   "menciones": 3,
+   "terminos": {
+    "Damasco": 3
+   }
+  },
+  {
+   "docid": "pub-jwb-144_8_VIDEO",
+   "titulo": "Geoffrey Jackson: ¿Deberían preocuparse? (graduación de la clase 160 de la Escuela de Galaad)",
+   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-144_8_VIDEO&appLanguage=S",
+   "publicado": "2026-12-08",
+   "menciones": 3,
+   "terminos": {
+    "Damasco": 3
+   }
+  },
   {
    "docid": "pub-jwbvod25_37_VIDEO",
    "titulo": "Nicholas Ahladis: ¿Por qué fue Pablo un “instrumento escogido”? (Hech. 9:15)",
@@ -4091,13 +4111,14 @@
    }
   },
   {
-   "docid": "pub-jwb_201706_3_VIDEO",
-   "titulo": "Adoración en familia: Aprendamos de la misericordia de Jehová (Jonás)",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb_201706_3_VIDEO&appLanguage=S",
-   "publicado": "2017-06-19",
+   "docid": "pub-ivwf_1_VIDEO",
+   "titulo": "“Andamos por fe y no por vista”",
+   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-ivwf_1_VIDEO&appLanguage=S",
+   "publicado": "2013-06-27",
    "menciones": 2,
    "terminos": {
-    "Nínive": 2
+    "Nínive": 1,
+    "ninivitas": 1
    }
   }
  ],
@@ -4120,128 +4141,6 @@
    "menciones": 2,
    "terminos": {
     "Siquem": 2
-   }
-  }
- ],
- "betel": [
-  {
-   "docid": "pub-jwb-134_1_VIDEO",
-   "titulo": "JW Broadcasting: Enero de 2026 (reunión anual del 2025, parte 1)",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-134_1_VIDEO&appLanguage=S",
-   "publicado": "2026-01-05",
-   "menciones": 58,
-   "terminos": {
-    "Betel": 58
-   }
-  },
-  {
-   "docid": "pub-jwb-120_1_VIDEO",
-   "titulo": "JW Broadcasting: Diciembre de 2024 (reunión anual del 2024, parte 1)",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-120_1_VIDEO&appLanguage=S",
-   "publicado": "2024-12-02",
-   "menciones": 36,
-   "terminos": {
-    "Betel": 36
-   }
-  },
-  {
-   "docid": "pub-jwb_201905_3_VIDEO",
-   "titulo": "¿Qué tienes que hacer para servir en Betel?",
-   "url": "https://www.jw.org/es/biblioteca/videos/videos-varios/como-servir-betel/",
-   "publicado": "2019-05-20",
-   "menciones": 32,
-   "terminos": {
-    "Betel": 32
-   }
-  },
-  {
-   "docid": "pub-jwb-120_8_VIDEO",
-   "titulo": "Jeffrey Winder: Más oportunidades de darle gloria a Jehová en Betel y en la construcción",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-120_8_VIDEO&appLanguage=S",
-   "publicado": "2024-12-03",
-   "menciones": 26,
-   "terminos": {
-    "Betel": 26
-   }
-  },
-  {
-   "docid": "pub-jwb-107_2_VIDEO",
-   "titulo": "Graduación de la clase 154 de la Escuela de Galaad: De primera mano",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-107_2_VIDEO&appLanguage=S",
-   "publicado": "2023-12-18",
-   "menciones": 24,
-   "terminos": {
-    "Betel": 24
-   }
-  },
-  {
-   "docid": "702021067",
-   "titulo": "2021 | Informe 2 del Cuerpo Gobernante",
-   "url": "https://www.jw.org/es/noticias/region/internacionales/2021-Informe-2-del-Cuerpo-Gobernante/",
-   "publicado": "2021-03-12",
-   "menciones": 18,
-   "terminos": {
-    "Betel": 18
-   }
-  },
-  {
-   "docid": "pub-jwbam_201610_1_VIDEO",
-   "titulo": "Reunión anual del 2016: Parte 1. Central mundial (Warwick, Nueva York)",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwbam_201610_1_VIDEO&appLanguage=S",
-   "publicado": "2017-06-09",
-   "menciones": 17,
-   "terminos": {
-    "Betel": 17
-   }
-  },
-  {
-   "docid": "pub-jwb-081_3_VIDEO",
-   "titulo": "Graduación de la clase 149 de la Escuela de Galaad: De primera mano",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-081_3_VIDEO&appLanguage=S",
-   "publicado": "2021-06-21",
-   "menciones": 15,
-   "terminos": {
-    "Betel": 15
-   }
-  },
-  {
-   "docid": "pub-jwb-100_9_VIDEO",
-   "titulo": "JW Broadcasting: Febrero de 2023 (reunión anual del 2022, parte 2)",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-100_9_VIDEO&appLanguage=S",
-   "publicado": "2023-02-06",
-   "menciones": 15,
-   "terminos": {
-    "Betel": 15
-   }
-  },
-  {
-   "docid": "pub-jwb-105_11_VIDEO",
-   "titulo": "Informe de las sucursales de Brasil y Paraguay",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-105_11_VIDEO&appLanguage=S",
-   "publicado": "2023-07-31",
-   "menciones": 15,
-   "terminos": {
-    "Betel": 15
-   }
-  },
-  {
-   "docid": "pub-jwb_202101_10_VIDEO",
-   "titulo": "Hermanas que son un ejemplo de fidelidad",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb_202101_10_VIDEO&appLanguage=S",
-   "publicado": "2021-01-18",
-   "menciones": 15,
-   "terminos": {
-    "Betel": 15
-   }
-  },
-  {
-   "docid": "pub-jwb_202101_9_VIDEO",
-   "titulo": "Reunión anual del 2020: Entrevista y discurso (parte 2)",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb_202101_9_VIDEO&appLanguage=S",
-   "publicado": "2021-01-18",
-   "menciones": 15,
-   "terminos": {
-    "Betel": 15
    }
   }
  ],

@@ -1,7 +1,7 @@
-# Generado por scripts/videos/index.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org que nombran a esta persona; ver docs/investigacion/videos-jw.md.
 person: nabucodonosor-ii
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 videos:
   - docid: "pub-co-r22_7_VIDEO"
     title: "Sábado tarde (parte 1) | Asamblea regional del 2022 \"Busquen la paz\""
@@ -45,6 +45,13 @@ videos:
     hits: 5
     terms:
       "Nabucodonosor": 5
+  - docid: "pub-jwbvod26_48_VIDEO"
+    title: "Gage Fleegle: Busquemos con empeño la justicia de Jehová (Prov. 15:9)"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwbvod26_48_VIDEO&appLanguage=S"
+    published: "2026-11-20"
+    hits: 5
+    terms:
+      "Nabucodonosor": 5
   - docid: "pub-co-r21_11_VIDEO"
     title: "Domingo tarde (parte 1) | Asamblea regional del 2021 “Poderosos gracias a la fe”"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-co-r21_11_VIDEO&appLanguage=S"
@@ -77,13 +84,6 @@ videos:
     title: "JW Broadcasting: Noviembre de 2024 (graduación de la clase 156 de la Escuela de Galaad)"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-119_1_VIDEO&appLanguage=S"
     published: "2024-11-04"
-    hits: 4
-    terms:
-      "Nabucodonosor": 4
-  - docid: "pub-jwb-119_2_VIDEO"
-    title: "Graduación de la clase 156 de la Escuela de Galaad: De primera mano"
-    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-119_2_VIDEO&appLanguage=S"
-    published: "2024-11-05"
     hits: 4
     terms:
       "Nabucodonosor": 4

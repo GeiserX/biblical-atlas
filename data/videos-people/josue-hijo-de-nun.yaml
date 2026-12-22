@@ -1,7 +1,7 @@
-# Generado por scripts/videos/index.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org que nombran a esta persona; ver docs/investigacion/videos-jw.md.
 person: josue-hijo-de-nun
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 videos:
   - docid: "pub-jwb-138_3_VIDEO"
     title: "Per Christensen: ¿Están preocupados? (graduación de la clase 159 de la Escuela de Galaad)"
@@ -17,6 +17,13 @@ videos:
     hits: 13
     terms:
       "Josué": 13
+  - docid: "pub-jwb-144_5_VIDEO"
+    title: "Tracy Figlinski: Jehová es mi poste, mi señal (graduación de la clase 160 de la Escuela de Galaad)"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-144_5_VIDEO&appLanguage=S"
+    published: "2026-12-21"
+    hits: 8
+    terms:
+      "Josué": 8
   - docid: "pub-ljf_6_VIDEO"
     title: "Aprende de los amigos de Jehová: Josué y Caleb"
     url: "https://www.jw.org/es/biblioteca/videos/aprende-amigos-jehova/Josu%C3%A9-y-Caleb/"
@@ -77,13 +84,6 @@ videos:
     title: "David Splane: Vayamos por el camino de la humildad"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-091_12_VIDEO&appLanguage=S"
     published: "2022-06-28"
-    hits: 4
-    terms:
-      "Josué": 4
-  - docid: "pub-jwb-091_4_VIDEO"
-    title: "Graduación de la clase 151 de la Escuela de Galaad: Discurso de conclusión y entrega de asignaciones"
-    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-091_4_VIDEO&appLanguage=S"
-    published: "2022-06-27"
     hits: 4
     terms:
       "Josué": 4

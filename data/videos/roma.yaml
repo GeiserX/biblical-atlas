@@ -1,7 +1,7 @@
-# Generado por scripts/videos/index.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org que nombran este lugar; ver docs/investigacion/videos-jw.md.
 place: roma
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 videos:
   - docid: "pub-jwb-119_1_VIDEO"
     title: "JW Broadcasting: Noviembre de 2024 (graduación de la clase 156 de la Escuela de Galaad)"
@@ -38,6 +38,13 @@ videos:
     hits: 5
     terms:
       "Roma": 5
+  - docid: "pub-ivwf_1_VIDEO"
+    title: "“Andamos por fe y no por vista”"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-ivwf_1_VIDEO&appLanguage=S"
+    published: "2013-06-27"
+    hits: 4
+    terms:
+      "Roma": 4
   - docid: "pub-jwb_201711_2_VIDEO"
     title: "David Splane: La exactitud de nuestras publicaciones"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb_201711_2_VIDEO&appLanguage=S"
@@ -77,13 +84,6 @@ videos:
     title: "Domingo tarde (parte 2) | Asamblea regional del 2021 “Poderosos gracias a la fe”"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-co-r21_12_VIDEO&appLanguage=S"
     published: "2021-08-16"
-    hits: 2
-    terms:
-      "Roma": 2
-  - docid: "pub-co-r21_149_VIDEO"
-    title: "Stephen Lett: Podemos ser poderosos gracias a la fe"
-    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-co-r21_149_VIDEO&appLanguage=S"
-    published: "2021-09-13"
     hits: 2
     terms:
       "Roma": 2

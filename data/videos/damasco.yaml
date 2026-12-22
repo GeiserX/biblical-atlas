@@ -1,8 +1,22 @@
-# Generado por scripts/videos/index.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org que nombran este lugar; ver docs/investigacion/videos-jw.md.
 place: damasco
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 videos:
+  - docid: "pub-jwb-144_1_VIDEO"
+    title: "JW Broadcasting: Diciembre de 2026 (graduación de la clase 160 de la Escuela de Galaad)"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-144_1_VIDEO&appLanguage=S"
+    published: "2026-12-07"
+    hits: 3
+    terms:
+      "Damasco": 3
+  - docid: "pub-jwb-144_8_VIDEO"
+    title: "Geoffrey Jackson: ¿Deberían preocuparse? (graduación de la clase 160 de la Escuela de Galaad)"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-144_8_VIDEO&appLanguage=S"
+    published: "2026-12-08"
+    hits: 3
+    terms:
+      "Damasco": 3
   - docid: "pub-jwbvod25_37_VIDEO"
     title: "Nicholas Ahladis: ¿Por qué fue Pablo un “instrumento escogido”? (Hech. 9:15)"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwbvod25_37_VIDEO&appLanguage=S"
