@@ -14,8 +14,8 @@ date:
 companions: []
 summary: Nekó sube desde Egipto hacia el Éufrates para ayudar al rey de Asiria. En Meguidó mata a Josías; después encarcela
   a Jehoacaz en Riblá, pone a Jehoiaquim en el trono y se lleva a Jehoacaz a Egipto.
-reason: 2Re 23:29-35 y 2Cr 35:20-36:4 dan las paradas. Fechas de los sucesos muerte-de-josias, 629, y neko-destrona-a-jehoacaz,
-  628, unos tres meses después (Perspicacia «Nekó»).
+reason: 2Re 23:29-35 y 2Cr 35:20-36:4 dan las paradas. Fechas de «Josías cae herido de muerte en Meguidó», 629, y «Nekó destrona
+  a Jehoacaz y pone a Jehoiaquim», 628, unos tres meses después (Perspicacia «Nekó»).
 sources:
 - 2-reyes-23
 - 2-cronicas-35
@@ -47,7 +47,7 @@ stops:
     chronology: tnm
     text: 629 a.e.c.
   note: Salida.
-  reason: 2Re 23:29 lo llama rey de Egipto y 2Cr 35:20 dice que subió. Fecha del suceso muerte-de-josias.
+  reason: 2Re 23:29 lo llama rey de Egipto y 2Cr 35:20 dice que subió. Fecha de «Josías cae herido de muerte en Meguidó».
   sources:
   - 2-reyes-23
   - 2-cronicas-35
@@ -67,7 +67,7 @@ stops:
     text: 629 a.e.c.
   note: Iba hacia Carquemis, junto al Éufrates (2Cr 35:20), pero el texto no dice que llegara. Antes de la batalla manda
     mensajeros a Josías.
-  reason: '2Re 23:29 y 2Cr 35:22: se enfrenta a Josías en Meguidó. Suceso muerte-de-josias.'
+  reason: '2Re 23:29 y 2Cr 35:22: se enfrenta a Josías en Meguidó. Suceso «Josías cae herido de muerte en Meguidó».'
   sources:
   - 2-reyes-23
   - 2-cronicas-35
@@ -87,7 +87,7 @@ stops:
     text: 628 a.e.c.
   note: En la tierra de Hamat; allí encarcela a Jehoacaz.
   reason: '2Re 23:33: mete en prisión a Jehoacaz en Riblá; Perspicacia «Nekó» lo pone unos tres meses después de Meguidó.
-    Suceso neko-destrona-a-jehoacaz.'
+    Suceso «Nekó destrona a Jehoacaz y pone a Jehoiaquim».'
   sources:
   - 2-reyes-23
   - it-ribla
@@ -106,7 +106,7 @@ stops:
     chronology: tnm
     text: 628 a.e.c.
   note: Se lleva preso a Jehoacaz.
-  reason: '2Re 23:34 y 2Cr 36:4: se lleva a Jehoacaz a Egipto. Suceso neko-destrona-a-jehoacaz.'
+  reason: '2Re 23:34 y 2Cr 36:4: se lleva a Jehoacaz a Egipto. Suceso «Nekó destrona a Jehoacaz y pone a Jehoiaquim».'
   sources:
   - 2-reyes-23
   - 2-cronicas-36
