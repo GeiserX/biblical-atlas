@@ -469,7 +469,7 @@ test('a name typed before the data fills in when the data arrives, without typin
 
 test('without the data the landing stays, says so and offers to try again', async () => {
   const page = await openPage(DESKTOP, { wait: false, route: (r) => r.abort() });
-  const retry = page.locator('#portada-aviso [data-p="reintentar"]');
+  const retry = page.locator('#portada-aviso [data-atlas-reload]');
   await retry.waitFor({ timeout: 15000 });
   assert.match(await page.locator('#portada-aviso').textContent(), /No se ha podido abrir el mapa\./);
   assert.ok((await retry.boundingBox()).height >= 44);

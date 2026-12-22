@@ -101,7 +101,12 @@ window.BE_I18N.en = {
   'desde aquí llevó {carta}': 'carried {carta} from here',
   'hasta aquí llevó {carta}': 'carried {carta} to here',
   'aquí recibió {carta}': 'received {carta} here',
+  // Before the data, and when they do not come (js/early.js, js/fresh.js)
+  'start.opening': 'Opening the map…',
+  'start.failed': 'The map could not be opened.',
+  'start.retry': 'Try again',
   // The map without its library (js/mapa.js)
+  'map.retry': 'Try again',
   'map.engineMissing': 'The map could not be loaded. The timeline and the cards work without it.',
   // Shell: offline notice and Estudio menu share (js/shell.js)
   'shell.offlineNotice': 'Offline: the current map and jw.org links are not available.',

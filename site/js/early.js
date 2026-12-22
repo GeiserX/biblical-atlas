@@ -1,37 +1,73 @@
-/* biblical-atlas · the landing page before the application (js/portada.js) is there: seconds on a slow phone. It writes the
-   landing page's own history entry, so Back returns to it, and keeps the last thing asked for (a link, a button, the
-   search) and says at once that it was heard. portada.js takes it with window.atlasEarly() and does it again, as if it
-   were pressed then. What is typed stays in its box; typing drops what was asked before. */
+/* biblical-atlas · the landing page until the data are there: seconds on a slow phone. A link does what a link does: the
+   address changes to where it leads at once, in one history entry after the landing page's own (#portada=1), and the
+   application opens that address when it starts, as it opens a shared link. So Back, Forward and a reload work by themselves,
+   and nothing is kept to do again later. A search does the same with #q=… (portada.js). The notice «Abriendo el mapa…» and
+   the busy control only say what the address is. «Aa» and the moon act at once. */
 'use strict';
 if (document.documentElement.classList.contains('be-con-portada')) {
-  if (!location.hash || location.hash === '#') history.replaceState(history.state, '', '#portada=1');
-  let last = null, busy = null;
-  const hear = (el, action, opens = true) => {
-    busy?.removeAttribute('aria-busy');
-    busy = el;
-    last = action;
-    el?.setAttribute('aria-busy', 'true');
-    document.getElementById('portada-aviso').textContent = el && opens ? 'Abriendo el mapa…' : '';
+  const atCover = () => !location.hash || location.hash === '#' || /[#&]portada=1(&|$)/.test(location.hash);
+  // The entry of the landing page, numbered as BE.historia does (js/visit-history.js), or the one it already has.
+  history.replaceState(history.state?.visit ? history.state : { visit: Date.now().toString(36), step: 0, name: 'la portada' }, '',
+    /portada=1/.test(location.hash) ? location.href : '#portada=1');
+  const $ = (q) => document.querySelector(q);
+
+  const paint = () => {
+    const note = $('#portada-aviso'), to = atCover() ? null : location.hash;
+    const failed = note.querySelector('[data-atlas-reload]');   // js/fresh.js: it stays until a load works
+    $('#vista-portada [aria-busy]')?.removeAttribute('aria-busy');
+    if (failed) return;
+    note.textContent = to ? window.BE?.t?.('start.opening', 'Abriendo el mapa…') ?? 'Abriendo el mapa…' : '';
+    if (to) (to.startsWith('#q=') ? $('[data-p="ir"]') : [...document.querySelectorAll('#vista-portada a')].find((a) => a.hash === to))?.setAttribute('aria-busy', 'true');
   };
+  let leaving = false, next = null;
+  /** The address asked for, in the entry after the landing page's: a second one takes the place of the first. */
+  const open = (href) => {
+    if (leaving) { next = href; return; }
+    if (atCover()) {
+      if (window.BE?.historia) BE.historia.empujar();
+      else history.pushState({ visit: history.state.visit, step: history.state.step + 1, name: null }, '');
+    }
+    history.replaceState(history.state, '', href);
+    paint();
+  };
+  /** Back to the landing page: something is typed, or Escape. */
+  const leave = () => { if (!atCover() && !leaving) { leaving = true; history.back(); } };
+  const SETTINGS = { letra: 'letra-grande', reunion: 'reunion' };
   const listeners = {
     click(e) {
-      const el = e.target.closest?.('#vista-portada :is(a[href^="#"], button:not([type="submit"], [data-atlas-reload]))');
-      if (!el || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      e.preventDefault();
-      hear(el, () => el.click(), el.localName === 'a');
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = e.target.closest?.('#vista-portada a[href^="#"]'), b = e.target.closest?.('#vista-portada button');
+      if (a) { e.preventDefault(); open(a.hash); }
+      const name = !window.BE?.portada && SETTINGS[b?.dataset.p];
+      if (!name) return;
+      const on = document.documentElement.classList.toggle(`be-${name}`);
+      b.setAttribute('aria-pressed', on);
+      try { localStorage.setItem(`biblical-atlas:pref:${name}`, on ? '1' : '0'); } catch { /* no storage */ }
     },
     submit(e) {
       e.preventDefault();
-      hear(e.submitter || e.target.querySelector('[type="submit"]'), () => e.target.requestSubmit());
+      const q = $('#portada-q').value.trim();
+      open(q ? `#q=${encodeURIComponent(q)}` : $('.portada-abrir').hash);
     },
-    input() { hear(null, null); },
+    input: leave,
+    keydown(e) { if (e.key === 'Escape' && !atCover()) { e.preventDefault(); e.stopPropagation(); leave(); } },
+    popstate() {
+      leaving = false;
+      const href = next;
+      next = null;
+      if (href) setTimeout(() => open(href)); else paint();   // after BE.historia has read this entry
+    },
   };
-  for (const [type, f] of Object.entries(listeners)) document.addEventListener(type, f, true);
-  /** The last thing asked for, or null. From here on portada.js answers. */
-  window.atlasEarly = () => {
-    for (const [type, f] of Object.entries(listeners)) document.removeEventListener(type, f, true);
-    const action = last;
-    hear(null, null);
-    return action;
+  for (const [type, f] of Object.entries(listeners)) window.addEventListener(type, f, true);
+  window.atlasEarly = {
+    open, paint,
+    /** The data are there: portada.js answers from here on. Gives the control that was pressed (its data-p). */
+    stop() {
+      for (const [type, f] of Object.entries(listeners)) window.removeEventListener(type, f, true);
+      const pressed = $('#vista-portada [aria-busy]')?.dataset.p;
+      $('#vista-portada [aria-busy]')?.removeAttribute('aria-busy');
+      $('#portada-aviso').textContent = '';
+      return pressed;
+    },
   };
 }
