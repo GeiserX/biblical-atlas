@@ -2,7 +2,8 @@
    Dueño durante el reparto: app-tiempo. */
 
 /* ---------- Línea de tiempo ---------- */
-.linea { grid-template-columns: 150px 1fr; --carril-w: 150px; }
+:root { --carril-w: 150px; }   /* la columna de nombres; en :root porque también la esquiva el aviso de abajo (offline.css) */
+.linea { grid-template-columns: var(--carril-w) 1fr; }
 .app.linea-grande, .app.con-sincronia { --timeline-h: min(62vh, 600px); }
 /* La línea abre alta en la pantalla ancha; con el grafo o la conexión encima del mapa les deja su sitio (alto de siempre),
    salvo que se haya pedido alta con la T, el botón o el menú (linea-pedida). */
@@ -382,8 +383,8 @@
 @media (max-width: 760px) {
   .linea-estado, .linea-barra .velocidad, .cronologia, .minimapa { display: none !important; }
   .carril-rotulo .be-lane-label .be-i { display: none; }
-  .linea { grid-template-columns: 92px 1fr; --carril-w: 92px; }
-  :root.be-letra-grande .linea { grid-template-columns: 112px 1fr; --carril-w: 112px; }
+  :root { --carril-w: 92px; }
+  :root.be-letra-grande { --carril-w: 112px; }
   .linea-barra { gap: 4px; padding: 0 6px; }
   .linea-barra > .be-spacer { flex: 1 1 0; min-width: 0; }
   .linea-barra .be-play { gap: 2px; }
