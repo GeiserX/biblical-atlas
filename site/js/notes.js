@@ -14,7 +14,8 @@ const BE = window.BE;
 const { esc } = BE;
 
 const STORAGE_KEY = 'biblical-atlas:notes';
-const EXPORTED_KEY = 'biblical-atlas:notes:exported';
+const EXPORTED_KEY = 'biblical-atlas:notes:exported';   // when the last export started to download
+const CHANGED_KEY = 'biblical-atlas:notes:changed';     // when a note was last written or imported
 const UNREADABLE_PREFIX = 'biblical-atlas:notes:unreadable';
 const REMIND_MS = 30 * 24 * 60 * 60 * 1000;
 const t = (key, es, vars) => (BE.t ? BE.t(key, es, vars) : es);
@@ -163,11 +164,15 @@ function put(key, text, label) {
   const now = new Date().toISOString();
   notes[key] = { text: String(text), label: label || notes[key]?.label || '', created: notes[key]?.created || now, updated: now };
   if (!write(notes)) return null;
-  if (!persistAsked) {
-    persistAsked = true;
-    try { navigator.storage?.persist?.().catch?.(() => {}); } catch { /* not supported */ }
-  }
+  changed();
   return notes[key];
+}
+/** After notes were written or imported: the backup is behind, and the browser is asked once to keep the storage. */
+function changed() {
+  try { localStorage.setItem(CHANGED_KEY, new Date().toISOString()); } catch { /* no room: the notes are safe */ }
+  if (persistAsked) return;
+  persistAsked = true;
+  try { navigator.storage?.persist?.().catch?.(() => {}); } catch { /* not supported */ }
 }
 /** Deletes the note of key. Only «Sí, borrar la nota» calls it. */
 function remove(key) {
@@ -546,20 +551,18 @@ function unreadableHtml() {
     <div class="notes-tools">${copies.map((c) => `<button type="button" class="be-btn be-btn--sm" data-notes-raw="${esc(c.key)}">Descargar la copia${fmtWhen(c.when) ? ` del ${esc(fmtWhen(c.when))}` : ''}</button>`).join('')}</div>
   </div>`;
 }
-function lastExported() {
+function storedTime(key) {
   try {
-    const raw = localStorage.getItem(EXPORTED_KEY);
+    const raw = localStorage.getItem(key);
     const ms = raw ? Date.parse(raw) : NaN;
     return Number.isNaN(ms) ? null : ms;
   } catch { return null; }
 }
 function exportReminderHtml(notes) {
-  const vals = Object.values(notes);
-  if (!vals.length) return '';
-  const exp = lastExported();
+  if (!Object.keys(notes).length) return '';
+  const exp = storedTime(EXPORTED_KEY);
   if (!exp) return `<p class="be-muted note-reminder">${esc(t('notes.exportReminderNever', 'Aún no has exportado tus notas: guárdalas en un fichero para no perderlas.'))}</p>`;
-  const latest = Math.max(...vals.map((n) => Date.parse(n.updated) || 0));
-  if (latest > exp && (Date.now() - exp) >= REMIND_MS) {
+  if (storedTime(CHANGED_KEY) > exp && (Date.now() - exp) >= REMIND_MS) {
     return `<p class="be-muted note-reminder">${esc(t('notes.exportReminderStale', 'Has cambiado notas desde tu última copia de hace más de 30 días: conviene exportarlas.'))}</p>`;
   }
   return '';
@@ -585,28 +588,36 @@ function openList() {
   d.querySelector('[data-notes-close]').focus();
 }
 
+/** Starts a download. False when it did not start; whether the file was saved in the end, a page cannot know. */
 function download(name, text) {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  try { a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); } catch { return false; }
   a.download = name;
-  document.body.appendChild(a); a.click(); a.remove();
+  document.body.appendChild(a);
+  const started = a.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window }));
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  return started;
 }
+const notStarted = () => t('notes.downloadFailed', 'La descarga no ha empezado: tus notas siguen solo en este navegador. Vuelve a probar.');
 function exportNotes() {
   const notes = all();
   const day = new Date().toISOString().slice(0, 10);
   const name = `biblical-atlas-notas-${day}.json`;
   if (blockedRaw) {
     // Notes this version cannot write (a newer version, or unreadable with no room for a copy) go out exactly as stored.
-    download(name, blockedRaw);
-    IMP.message = `Tus notas guardadas se han descargado tal cual, al fichero ${name}.`;
+    IMP.message = download(name, blockedRaw)
+      ? t('notes.rawStarted', 'Ha empezado la descarga de tus notas tal cual, en el fichero {name}. Comprueba que se ha guardado.', { name }) : notStarted();
     paintList();
     return;
   }
   if (!Object.keys(notes).length) return;
-  download(name, JSON.stringify({ format: FORMAT, version: VERSION, exported: new Date().toISOString(), notes: { ...kept, ...notes } }, null, 2) + '\n');
-  try { localStorage.setItem(EXPORTED_KEY, new Date().toISOString()); } catch { /* ignore */ }
-  IMP.message = `${Object.keys(notes).length === 1 ? 'Exportada 1 nota' : `Exportadas ${Object.keys(notes).length} notas`} al fichero ${name}.`;
+  const started = download(name, JSON.stringify({ format: FORMAT, version: VERSION, exported: new Date().toISOString(), notes: { ...kept, ...notes } }, null, 2) + '\n');
+  if (started) { try { localStorage.setItem(EXPORTED_KEY, new Date().toISOString()); } catch { /* the reminder stays */ } }
+  const n = Object.keys(notes).length;
+  IMP.message = !started ? notStarted()
+    : n === 1 ? t('notes.exportStartedOne', 'Ha empezado la descarga de 1 nota en el fichero {name}. Comprueba que se ha guardado.', { name })
+      : t('notes.exportStartedMany', 'Ha empezado la descarga de {n} notas en el fichero {name}. Comprueba que se ha guardado.', { n, name });
   paintList();
 }
 function downloadRaw(key) {
@@ -614,8 +625,8 @@ function downloadRaw(key) {
   try { raw = localStorage.getItem(key); } catch { raw = null; }
   if (raw == null) return;
   const name = `biblical-atlas-notas-sin-leer-${(key.slice(UNREADABLE_PREFIX.length + 1) || 'copia').slice(0, 10)}.json`;
-  download(name, raw);
-  IMP.message = `Copia descargada al fichero ${name}.`;
+  IMP.message = download(name, raw)
+    ? t('notes.copyStarted', 'Ha empezado la descarga de la copia en el fichero {name}. Comprueba que se ha guardado.', { name }) : notStarted();
   paintList();
 }
 /** Reads an export file. A file that is not notes changes nothing and says why; clashes wait for the person to choose. */
@@ -666,6 +677,7 @@ function applyImport() {
   });
   IMP.pending = null;
   if (!write(notes)) { IMP.message = blocked || 'No se pudo guardar: este navegador no deja guardar aquí. No ha cambiado nada.'; paintList(); return; }
+  if (p.added.length || counts.file || counts.both) changed();
   const parts = [];
   if (p.added.length) parts.push(`${p.added.length} ${p.added.length === 1 ? 'nota nueva' : 'notas nuevas'}`);
   if (p.same) parts.push(`${p.same} ${p.same === 1 ? 'ya estaba igual' : 'ya estaban iguales'}`);

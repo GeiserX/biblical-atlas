@@ -72,6 +72,11 @@ window.BE_I18N.en = {
   'shell.copyAddressFallback': 'Copy the address from the browser bar: it saves the date, selection and map.',
   // Notes persistence and export reminder (js/notes.js)
   'notes.storageNotice': 'Some browsers, such as Safari, clear local data after a week without a visit: export your notes from time to time.',
+  'notes.downloadFailed': 'The download did not start: your notes are still only in this browser. Try again.',
+  'notes.rawStarted': 'The download of your notes as they are has started, in the file {name}. Check that it was saved.',
+  'notes.exportStartedOne': 'The download of 1 note has started, in the file {name}. Check that it was saved.',
+  'notes.exportStartedMany': 'The download of {n} notes has started, in the file {name}. Check that it was saved.',
+  'notes.copyStarted': 'The download of the copy has started, in the file {name}. Check that it was saved.',
   'notes.exportReminderNever': 'You have not exported your notes yet: save them to a file so you do not lose them.',
   'notes.exportReminderStale': 'You have changed notes since your last backup more than 30 days ago: consider exporting them.',
 };
