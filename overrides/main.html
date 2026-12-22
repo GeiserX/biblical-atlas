@@ -1,6 +1,19 @@
 {% extends "base.html" %}
 
 {% block extrahead %}
-  <!-- El contador de visitas (Umami) solo se carga en el dominio publicado, como en las páginas del atlas: en local y desde file:// no pide nada fuera. -->
-  <script>if (location.hostname === 'biblical-atlas.geiser.cloud') { const s = document.createElement('script'); s.src = 'https://umami.geiser.cloud/script.js'; Object.assign(s.dataset, { websiteId: '6bd73384-068e-46b3-9c1b-3f3aa887edbe', domains: 'biblical-atlas.geiser.cloud', excludeSearch: 'true', excludeHash: 'true' }); document.head.appendChild(s); }</script>
+  <!-- El contador de visitas (Umami) solo se carga en el dominio publicado, como en las páginas del atlas: en local y desde file:// no pide nada fuera. Respeta Do Not Track, envía título fijo y nunca envía consulta ni hash. -->
+  <script>(() => {
+    const dnt = () => navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.msDoNotTrack === '1' || navigator.globalPrivacyControl === true;
+    window.beUmamiBeforeSend = (_type, payload) => {
+      if (dnt()) return false;
+      if (!payload || typeof payload !== 'object') return payload;
+      return { ...payload, title: 'biblical-atlas', url: String(payload.url || location.pathname || '/').split('#')[0].split('?')[0] || '/' };
+    };
+    if (location.hostname !== 'biblical-atlas.geiser.cloud' || dnt()) return;
+    const s = document.createElement('script');
+    s.src = 'https://umami.geiser.cloud/script.js';
+    s.defer = true;
+    Object.assign(s.dataset, { websiteId: '6bd73384-068e-46b3-9c1b-3f3aa887edbe', domains: 'biblical-atlas.geiser.cloud', doNotTrack: 'true', excludeSearch: 'true', excludeHash: 'true', beforeSend: 'beUmamiBeforeSend' });
+    document.head.appendChild(s);
+  })();</script>
 {% endblock %}
