@@ -15,5 +15,6 @@ const worker = buildSync({ ...common, entryPoints: [dir + 'maplibre-gl-worker.mj
 buildSync({ ...common, outfile: dir + 'maplibre-gl-file.js',
   banner: { js: '/* MapLibre GL JS, 3-Clause BSD (LICENSE.txt). Written by scripts/bundle-maplibre.mjs. */' },
   stdin: { resolveDir: dir, contents: `import * as maplibregl from './maplibre-gl.mjs';
-    maplibregl.setWorkerUrl(URL.createObjectURL(new Blob([${JSON.stringify(worker)}], { type: 'text/javascript' })));
+    // «.cjs» makes MapLibre start a classic worker: from file:// the module worker of a blob is blocked.
+    maplibregl.setWorkerUrl(URL.createObjectURL(new Blob([${JSON.stringify(worker)}], { type: 'text/javascript' })) + '#.cjs');
     window.maplibregl = maplibregl;` } });
