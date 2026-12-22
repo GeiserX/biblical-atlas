@@ -145,6 +145,7 @@ function pintar() {
       ${BE.historia?.pareja() || ''}<button type="button" class="be-btn be-btn--sm be-btn--ghost vista-cerrar" data-lectura-cerrar aria-label="Cerrar el modo lectura">Cerrar <span aria-hidden="true">×</span></button>
     </header>
     <div class="lectura-cuerpo">
+    ${BE.week?.readingTop(p, ps) ?? ''}
     <nav class="capitulos capitulos--lectura" aria-label="Capítulos de ${esc(lib.nombre)}">${Array.from({ length: lib.capitulos || cap }, (_, i) => i + 1).map((c) => `<button type="button" class="cap${conDatos[c] ? ' cap--datos' : ''}${lds.has(`${lib.num}-${c}`) ? ' cap--leido' : ''}${c >= cap && c <= fin ? ' cap--actual' : ''}" data-lectura-cap="${c}"${c >= cap && c <= fin ? ' aria-current="page"' : ''} aria-label="Capítulo ${c}${lds.has(`${lib.num}-${c}`) ? ', leído' : ''}">${c}</button>`).join('')}</nav>
     ${caps.map((c) => `<a class="be-btn be-btn--primary lectura-wol" href="${BE.urlCapitulo(lib, c)}" ${EXTERNO} data-lectura-wol="${c}">Leer ${esc(lib.nombre)} ${c} en jw.org <span aria-hidden="true">↗</span></a>`).join('\n    ')}
     <p class="be-muted lectura-nota">El texto y las notas de estudio se leen en jw.org. Aquí van el mapa, la fecha y el orden.</p>
@@ -166,6 +167,7 @@ function pintar() {
         ${x.personas.length ? `<div class="fila-chips"><span class="be-muted">Personas</span>${x.personas.map((pp) => `<button type="button" class="be-chip" data-sel="persona:${esc(pp)}">${esc(BE.PERS[pp].nombre)}</button>`).join('')}</div>` : ''}
         <div class="fila-chips">${BE.chipsCitas(x.ref)}</div></div>` : ''}</li>`).join('')}</ol>`
     : `<div class="be-card"><div class="be-card__pad"><p class="lectura-sin-fecha"><b>${esc(BE.t(fin > cap ? 'Estos capítulos no cuentan ningún suceso con lugar o fecha.' : BE.SIN_SUCESOS))}</b></p><h3 class="be-card__eyebrow">${esc(BE.t('Sobre el libro de {libro}', { libro: lib.nombre }))}</h3>${BE.hechosLibroHtml(lib)}</div></div>`}
+    ${BE.week?.sameYearsHtml(p, ps) ?? ''}
     ${sigCap ? `<button type="button" class="siguiente-cap" data-lectura-cap="${sigCap}" data-lectura-terminar><span class="be-caps">Siguiente capítulo</span><span class="siguiente-cap__tit">${esc(lib.nombre)} ${sigCap}</span>${sigLugares.length ? `<span class="siguiente-cap__lug">${esc(sigLugares.slice(0, 6).join(' · '))}</span>` : ''}</button>` : ''}
     <div class="lectura-extra">${caps.map((c) => { const h = BE.videosPasajeHtml(lib, c); return h && fin > cap ? `<h3 class="be-caps">${esc(lib.nombre)} ${c}</h3>${h}` : h; }).join('')}</div>
     </div>`;

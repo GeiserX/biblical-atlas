@@ -56,6 +56,12 @@ La conexión entre dos encuentra hasta tres caminos entre dos personas, por ejem
 
 Cualquier capítulo con datos se lee tramo a tramo: el mapa sigue el relato, cada persona y cada lugar que nombra el texto abren su ficha, y los vídeos que citan el capítulo van al final. Los capítulos leídos se recuerdan en tu navegador.
 
+### La lectura de la semana
+
+La portada y el menú «Estudio» dicen qué capítulos tocan esta semana, por ejemplo «Lectura de esta semana: Ezequiel 7, 8», y los abren juntos con el mapa y la línea de tiempo. Las flechas pasan a la semana anterior y a la siguiente. La semana cambia el lunes. Si una semana no tiene lectura, lo dice; si no la tenemos apuntada, enlaza a esa semana en jw.org.
+
+En la lectura, «En esos mismos años» enseña hasta cinco personas o sucesos de otros libros con la misma fecha. Solo sale cuando las fechas son seguras. «Imprimir» prepara una o dos hojas para la familia: un mapa pequeño con los lugares, las personas, las fechas, las preguntas de los recorridos sobre esos capítulos y sitio para escribir.
+
 ## Recorridos guiados
 
 Cuatro: «De Babilonia a Jerusalén», «La última semana», «Pedro» y «Cartas y ciudades». Cada parada tiene su texto corto, sus pasajes y, cuando no sabemos algo, lo dice. Al final hay preguntas de repaso y una hoja para imprimir.

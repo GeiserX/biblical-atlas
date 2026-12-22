@@ -42,7 +42,7 @@
 - Cubre de Adán a Juan en Patmos: los reyes de Judá e Israel, Judá bajo los medos y los persas, Babilonia a lo largo de los siglos, la vida de Jesús con los cuatro evangelios en armonía, todo Hechos y los viajes y las cartas de Pablo y de Pedro.
 - Grafo de personas en el que cada arista lleva su verbo y el pasaje que la sostiene, y una vista que conecta a dos personas cualesquiera.
 - Un lugar de sitio desconocido no se dibuja. Al abrirlo, o al abrir un viaje, un capítulo o un suceso que pasa por él, sale un «?» pequeño donde lo propone la fuente, nunca un punto seguro.
-- Cuatro recorridos guiados, modo lectura, modo presentación y una página con el calendario de la Biblia y sus meses.
+- Cuatro recorridos guiados, modo lectura, la lectura de cada semana con su hoja para imprimir, modo presentación y una página con el calendario de la Biblia y sus meses.
 - Cada hecho lleva su fuente enlazada, su razón y su fecha de consulta.
 - Sitio estático con MapLibre GL, sin servidor ni paso de compilación: abre incluso desde `file://`.
 - Los mismos datos salen en SQLite (`dist/biblical-atlas.sqlite`) para consultarlos fuera del sitio.
