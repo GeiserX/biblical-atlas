@@ -6,6 +6,7 @@ Qué son las listas: docs/investigacion/videos-jw.md. Sin red. `check(root)` dev
 
 from __future__ import annotations
 
+import datetime
 import json
 import re
 import sys
@@ -19,6 +20,7 @@ URL = re.compile(r"https://www\.jw\.org/[^\s\"'<>\\]+")
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 MAX_WORDS = 40      # a title is short: anything longer is a text that should not be here
 MAX_VIDEOS = 12     # per place, person or chapter
+MIN_HITS = 2        # a place or a person named only once is not listed
 # folder of data/, its key, the folder with the ids, the file of the site
 NAMED = [("videos", "place", "places", "videos.json"), ("videos-people", "person", "people", "videos-personas.json")]
 PASSAGES, PASSAGES_SITE = "videos-passages", "videos-pasajes.json"
@@ -26,6 +28,13 @@ BASE = {"docid": "docid", "title": "titulo", "url": "url", "published": "publica
 MENTIONS = {**BASE, "hits": "menciones", "terms": "terminos"}
 CITED = {**BASE, "matched_by": "por", "citations": "citas"}
 MATCHED = {"title": "titulo", "subtitles": "subtitulos"}
+
+
+def is_day(v) -> bool:
+    try:
+        return bool(DAY.fullmatch(str(v)) and datetime.date.fromisoformat(str(v)))
+    except ValueError:
+        return False
 
 
 def is_count(v, least: int) -> bool:
@@ -44,7 +53,7 @@ def check_video(v, keys: dict, where: str, err) -> dict | None:
         err(f"{where}: el título falta o pasa de {MAX_WORDS} palabras")
     if not isinstance(v["url"], str) or not URL.fullmatch(v["url"]):
         err(f"{where}: {v['url']!r} no es una página de https://www.jw.org/")
-    if v["published"] is not None and not DAY.fullmatch(str(v["published"])):
+    if v["published"] is not None and not is_day(v["published"]):
         err(f"{where}: published no es AAAA-MM-DD")
     out = {keys[k]: x for k, x in v.items()}
     if "hits" in keys:
@@ -53,6 +62,8 @@ def check_video(v, keys: dict, where: str, err) -> dict | None:
             err(f"{where}: terms es un mapa forma: veces")
         elif not is_count(v["hits"], 1) or v["hits"] != sum(terms.values()):
             err(f"{where}: hits no es la suma de terms")
+        elif v["hits"] < MIN_HITS:
+            err(f"{where}: {v['hits']} mención (mínimo {MIN_HITS})")
     if "matched_by" in keys:
         by = v["matched_by"]
         if not isinstance(by, list) or not by or not set(by) <= set(MATCHED):
@@ -61,6 +72,8 @@ def check_video(v, keys: dict, where: str, err) -> dict | None:
             out["por"] = [MATCHED[b] for b in by]
         if not is_count(v["citations"], 0):
             err(f"{where}: citations es un número")
+        elif isinstance(by, list) and ("subtitles" in by) != (v["citations"] > 0):
+            err(f"{where}: citations cuenta las citas de los subtítulos, y es 0 solo si no está por ellos")
     return out
 
 
@@ -92,7 +105,7 @@ def check(root: Path = ROOT) -> list[str]:
             if not isinstance(d, dict) or d.get(key) != path.stem:
                 err(f"{where}: '{key}' tiene que ser {path.stem}")
                 continue
-            if not DAY.fullmatch(str(d.get("generated_on"))):
+            if not is_day(d.get("generated_on")):
                 err(f"{where}: generated_on no es AAAA-MM-DD")
             yield path.stem, where, d
 

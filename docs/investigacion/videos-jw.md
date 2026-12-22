@@ -47,7 +47,7 @@ En los capítulos, además:
 
 - un enlace no va a `https://www.jw.org/`;
 - un vídeo lleva un campo de más o de menos, o un título de más de 40 palabras;
-- una fecha, un recuento o un capítulo no puede ser;
+- una fecha no existe, un capítulo no puede ser o un recuento no cuadra: menos de dos menciones, o un vídeo que está por sus subtítulos sin ninguna cita;
 - la lista es de un lugar, una persona o un libro que no existe;
 - el YAML y el JSON del sitio no dicen lo mismo.
 
