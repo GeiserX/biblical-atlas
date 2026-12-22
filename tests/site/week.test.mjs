@@ -17,7 +17,7 @@ import { createRequire } from 'node:module';
 import { fixtureData } from './fixture-data.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
-const SITE = path.join(ROOT, 'site');
+const SITE = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript', '.css': 'text/css; charset=utf-8',
@@ -166,6 +166,9 @@ test('«Imprimir» makes the page for the family: places on a map, people, dates
   assert.equal(await sheet.locator('a[href*="jw.org"]').count(), 2, 'one link for each chapter');
   assert.ok(await sheet.locator('.week-map img').evaluate((i) => i.naturalWidth > 0), 'the map has no relief');
   assert.ok(await sheet.locator('.week-map span').count() > 0, 'the map has no places');
+  await page.emulateMedia({ media: 'print' });
+  const [map, whole] = await sheet.evaluate((s) => ['.week-map', '.week-sheet'].map((q) => s.querySelector(q).getBoundingClientRect().width));
+  assert.ok(Math.abs(map - whole) < 1, `the map is ${map} px wide and the text ${whole}`);
   assert.deepEqual(page.pageErrors, []);
 });
 
@@ -206,6 +209,34 @@ test('every week of the table opens as a reading, with its name, and prints on o
   await page.evaluate((m) => { window.BE.week.open(m); window.printed = 0; }, worst.monday);
   const { pages } = await print(page);
   assert.ok(pages <= 2, `${worst.title} (${worst.events} events) takes ${pages} pages`);
+});
+
+test('the pencils of a reading of two chapters show which chapter each is for, also after a note is saved', { timeout: 120000 }, async () => {
+  const page = await openPage('leer=eze-7-8');
+  const pencils = page.locator('#vista-lectura .lectura-controles .note-pencil');
+  const read = () => pencils.evaluateAll((bs) => bs.map((b) => [b.querySelector('.note-pencil__mark')?.textContent, b.getAttribute('aria-label')]));
+  assert.deepEqual(await read(), [['7', 'Escribir una nota sobre Ezequiel 7'], ['8', 'Escribir una nota sobre Ezequiel 8']]);
+  const tops = await pencils.evaluateAll((bs) => bs.map((b) => b.getBoundingClientRect().top));
+  assert.equal(tops[0], tops[1], 'the two pencils are on different lines');
+  await pencils.nth(1).click();
+  await page.locator('#note-text').fill('Una nota');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelectorAll('.lectura-controles .note-pencil--has').length === 1);
+  assert.deepEqual(await read(), [['7', 'Escribir una nota sobre Ezequiel 7'], ['8', 'Ver o cambiar tu nota sobre Ezequiel 8']]);
+  const one = await openPage('leer=hch-16');
+  assert.equal(await one.locator('.note-pencil__mark').count(), 0, 'one chapter alone needs no number');
+});
+
+test('on the phone the credits of the relief leave a gap above the first line of the home page', { timeout: 120000 }, async () => {
+  const page = await openPage('', { screen: PHONE });
+  for (const width of [430, 390, 360, 320]) for (const large of [false, true]) {
+    await page.setViewportSize({ width, height: 844 });
+    const gap = await page.evaluate((on) => {
+      document.documentElement.classList.toggle('be-letra-grande', on);
+      return document.querySelector('.portada-lema').getBoundingClientRect().top - document.querySelector('.portada-credito').getBoundingClientRect().bottom;
+    }, large);
+    assert.ok(gap >= 7, `${width} px, ${large ? 'large' : 'normal'} text: ${gap} px between them`);
+  }
 });
 
 test('on a phone every target is 44 px and nothing scrolls sideways', { timeout: 120000 }, async () => {
