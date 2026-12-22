@@ -22,8 +22,8 @@ function dataPath() {
 /** data.json → data.core.json, data.detail.json: los trozos viven junto a su data.json. */
 const chunkPath = (name) => dataPath().replace(/\.json$/, `.${name}.json`);
 
-async function fetchJson(path, priority = 'auto') {
-  const r = await fetch(path, { cache: 'no-cache', priority });
+async function fetchJson(path, { priority = 'auto', signal } = {}) {
+  const r = await fetch(path, { cache: 'no-cache', priority, signal });
   if (!r.ok) throw Object.assign(new Error(`${path} respondió ${r.status}`), { status: r.status });
   return r.json();
 }
@@ -42,9 +42,10 @@ const merged = new Set();   // trozos ya unidos
 const waiting = new Set();  // repintados que esperan al detalle
 let early = null;           // los textos que pide la dirección antes de arrancar, su ficha suelta o el detalle: start() los espera un poco
 let merges = 0;             // sube con cada unión: quien guarda algo calculado con los textos sabe que ya no vale (BE.chunks.stamp)
-const cards = new Map();    // «persona:pablo» → 'pending' mientras baja su ficha suelta, 'there' si ya tiene sus textos, 'none' si no sirvió
+const cards = new Map();    // «persona:pablo» → 'pending' mientras baja su ficha suelta, 'there' si ya tiene sus textos, o cuándo falló
 let failure = null, failedAt = 0;   // el error de la última descarga fallida y cuándo
 const RETRY_MS = 5000;      // tras un fallo, un repintado no vuelve a pedirlo antes: nada de bucles sin red
+const CARD_MS = 8000;       // una ficha suelta son pocos KB: si no llega en este tiempo, no va a llegar
 
 /** El núcleo, o los datos enteros si no hay núcleo. base.js lo pone en BE.D al arrancar. */
 function loadCore() {
@@ -97,7 +98,7 @@ function load(name = 'detail') {
   if (!loads.has(name)) {
     failure = null;
     // Pedido antes de que llegue el núcleo (una dirección que abre una ficha), baja a la vez que él.
-    const pending = FILE ? null : fetchJson(chunkPath(name), 'low');
+    const pending = FILE ? null : fetchJson(chunkPath(name), { priority: 'low' });
     pending?.catch(() => {});   // si el núcleo resulta ser data.json entero, el detalle sobra
     const p = loadCore().then(async (D) => {
       if (!whole) {
@@ -134,7 +135,7 @@ function loadCard(sel) {
   if (FILE || whole || !m || dataPath() !== 'data.json' || !document.querySelector('meta[name="atlas-cards"]')) return null;
   const read = async () => {
     if (navigator.serviceWorker?.controller && await caches.match(new URL(chunkPath('detail'), location.href).href)) throw new Error('el detalle ya está guardado');
-    const file = fetchJson(`cards/${m[1]}-${m[2]}.json`);
+    const file = fetchJson(`cards/${m[1]}-${m[2]}.json`, { signal: AbortSignal.timeout(CARD_MS) });
     file.catch(() => {});
     const D = await loadCore(), { version, ...card } = await file;
     if (!version || version !== D.version) throw new Error('la ficha suelta es de otra versión de los datos');
@@ -147,15 +148,19 @@ function loadCard(sel) {
     if (BE.D) await BE.idioma?.apply(D);   // llegó con el sitio ya arrancado
   };
   cards.set(sel, 'pending');
-  return read().then(() => cards.set(sel, 'there'), () => { cards.set(sel, 'none'); return load(); })
+  return read().then(() => cards.set(sel, 'there'), () => { cards.set(sel, Date.now()); return load(); })
     .finally(() => { if (BE.D) BE.pintarPanel(); });
 }
 /** ¿Tiene ya sus textos la ficha `sel` («persona:pablo»)? Mientras no ha llegado el detalle pide su ficha suelta, que son
     pocos KB: en una línea lenta, un toque en la portada esperaba diez segundos más por los textos de todas. Si no la hay,
-    o no sirve, hace falta el detalle (ready). */
+    o no llega en CARD_MS, hace falta el detalle (ready); elegirla otra vez pasado RETRY_MS la vuelve a pedir. */
 function readyCard(sel, repaint) {
   if (whole || merged.has('detail') || cards.get(sel) === 'there') return true;
-  if (!cards.has(sel)) loadCard(sel)?.catch(() => {});
+  if (!cards.has(sel) || Date.now() - cards.get(sel) > RETRY_MS) {
+    const coming = loadCard(sel);
+    if (coming) failure = null;   // esta ficha está en camino: lo que falló antes no lo dice
+    coming?.catch(() => {});
+  }
   return cards.get(sel) === 'pending' ? whenReady(repaint) : ready(repaint);
 }
 /** ¿Está el detalle? Si no, lo pide y llama a `repaint` cuando llegue, o cuando falle, para que lo diga: una ficha,
