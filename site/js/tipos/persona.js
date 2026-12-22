@@ -90,8 +90,7 @@ function calcularAristas(id) {
     if (s.viaje?.persona !== id) continue;
     poner({ sel: `lugar:${s.lugar.id}`, grupo: 'Lugares', verbo: s.b - s.a > 0.4 ? 'se queda aquí' : 'pasa por aquí', tr: [s.a, s.b], textoFecha: s.p.fecha?.texto || fechaCorta(s.p.fecha), ref: s.p.referencia, fuentes: s.p.fuentes || s.viaje.fuentes, razon: s.p.razon, estado: s.p.estado, origen: 'parada', incierto: !!s.narrativa, fuerte: s.b - s.a > 0.4 });
   }
-  for (const e of BE.D.eventos || []) {
-    if (!(e.personas || []).includes(id)) continue;
+  for (const e of BE.eventsForPerson(id)) {
     const ref = (e.pasajes || []).join('; ');
     const base = { fecha: e.fecha, ref, fuentes: e.fuentes, razon: e.razon, estado: e.estado, origen: 'evento', incierto: e.fecha?.tipo === 'narrativa' || e.fecha?.tipo === 'derivada' };
     poner({ ...base, sel: `evento:${e.id}`, grupo: 'Hechos', verbo: 'está en este suceso' });
@@ -431,8 +430,7 @@ function lazosLugar(id) {
       if (BE.duenoViaje(v) === id || BE.acompanantes(v, p.orden).includes(id)) poner(p.lugar, { texto: BE.t('parada de un viaje: {viaje}', { viaje: v.nombre }), fecha: p.fecha || v.fecha, ref: p.referencia, fuentes: p.fuentes || v.fuentes, sel: `viaje:${v.id}` });
     }
   }
-  for (const e of BE.D.eventos || []) {
-    if (!(e.personas || []).includes(id)) continue;
+  for (const e of BE.eventsForPerson(id)) {
     // Solo el primer lugar: es donde ocurre lo principal. Quien nace o muere en otro sitio lo dice en su papel.
     const papel = e.roles?.[id], l = papel?.place || (estuvo(e, id) ? e.lugares?.[0] : null);
     poner(l, { texto: e.titulo, fecha: papel?.date || e.fecha, ref: (e.pasajes || []).join('; '), fuentes: e.fuentes, sel: `evento:${e.id}`, fuerte: papel?.role === 'born' || papel?.role === 'died' });
@@ -461,9 +459,10 @@ function implicadosPersona(id, r) {
   viajes.forEach((v) => { r.claves.add(`viaje:${v.id}`); BE.P.filter((s) => s.viaje === v && (BE.duenoViaje(v) === id || BE.acompanantes(v, s.p.orden).includes(id))).forEach((s) => r.claves.add(`parada:${s.key}`)); });
   BE.D.cartas.filter((c) => c.escritor === id || (!c.escritor && id === 'pablo') || (c.portadores || []).includes(id) || (c.destinatarios?.personas || []).includes(id)).forEach((c) => r.claves.add(`carta:${c.id}`));
   (BE.D.periodos || []).filter((p) => p.persona === id).forEach((p) => r.claves.add(`periodo:${p.id}`));
-  const eventos = (BE.D.eventos || []).filter((e) => suyo(e, id));
+  const mentions = BE.eventsForPerson(id);
+  const eventos = mentions.filter((e) => suyo(e, id));
   // De quien solo se habla (nadie dice que estuviera en nada), los sucesos que la nombran: es todo lo que hay.
-  (eventos.length || r.claves.size ? eventos : (BE.D.eventos || []).filter((e) => (e.personas || []).includes(id))).forEach((e) => r.claves.add(`evento:${e.id}`));
+  (eventos.length || r.claves.size ? eventos : mentions).forEach((e) => r.claves.add(`evento:${e.id}`));
   const lazos = lazosLugar(id);
   lazos.forEach((x) => r.lugares.add(x.lugar));
   r.principales = lugaresPrincipales(lazos);

@@ -36,6 +36,7 @@ export const seconds = {
   'graph-shapes': 42,
   'graph-touch': 115,
   'historia': 271,
+  'interaction-work': 4,
   'landing': 192,
   'language': 40,
   'lectura-foco': 13,
