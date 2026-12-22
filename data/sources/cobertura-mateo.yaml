@@ -181,3 +181,17 @@ it-joses:
   level: 1
   published: null
   checked_on: '2026-09-29'
+w16-tentacion-en-el-templo:
+  title: 'Preguntas de los lectores: ¿llevó el Diablo a Jesús literalmente al templo?'
+  work: La Atalaya, edición de estudio (marzo de 2016)
+  url: https://www.jw.org/es/biblioteca/revistas/atalaya-estudio-marzo-2016/preguntas-de-lectores/
+  level: 1
+  published: 2016
+  checked_on: '2026-12-22'
+w16-recuerda-usted-junio:
+  title: ¿Recuerda usted?
+  work: La Atalaya, edición de estudio (junio de 2016)
+  url: https://www.jw.org/es/biblioteca/revistas/atalaya-estudio-junio-2016/recuerda-usted/
+  level: 1
+  published: 2016
+  checked_on: '2026-12-22'

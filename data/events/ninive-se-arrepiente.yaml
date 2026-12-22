@@ -19,8 +19,9 @@ passages:
 - Jon 3:5-10
 summary: Los ninivitas creen a Dios, ayunan y se visten de saco; su rey, sentado en ceniza, manda que hombres y animales ayunen
   y dejen la violencia. Dios ve el cambio y no los destruye.
-reason: Jon 3:5-10. El rey no tiene nombre; Perspicacia «Asiria» ve posible, sin certeza, que fuera Adad-nirari III. Mismo
-  año que la predicación, c. 844; «Jonás, Libro de», párr. 1, solo da el reinado de Jeroboán II (c. 844-804).
+reason: 'Jon 3:5-10. El rey no tiene nombre; Perspicacia «Asiria» ve posible que fuera Adad-nirari III. «Tu palabra es la
+  verdad» (2026): quizá Nínive incluía a Cálah, la capital de entonces según muchos historiadores. Mismo año que la predicación,
+  c. 844.'
 sources:
 - jonas-3
 - it-asiria
@@ -29,6 +30,7 @@ sources:
 - it-jonas-libro
 - si-3
 - si-jonas
+- gwt-jonas
 links:
 - title: Jonás 3 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Jon%C3%A1s/3/
@@ -39,5 +41,10 @@ links:
 - title: 'Perspicacia: «Asiria»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Asiria/
   type: perspicacia
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-22'
+  change: 'La razón explica por qué Jonás habla de un rey en Nínive cuando la capital era quizá Cálah: «Tu palabra es la verdad»
+    (2026) cree que el nombre abarcaba también las poblaciones vecinas.'
+  source: gwt-jonas
+checked_on: '2026-12-22'
 status: verified

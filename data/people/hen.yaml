@@ -6,18 +6,19 @@ names:
 perspicacia: '1200001984'
 date:
   from: -518
-  to: -517
-  precision: range
-  approx: true
-  type: narrative
+  to: -518
+  precision: year
+  approx: false
+  type: anchored
   chronology: tnm
-  text: 'entre 519 y 518 a.e.c. (tiempo narrativo: tras las visiones del 24 de sebat de 519)'
+  text: 519 a.e.c.
 summary: Hijo de un Sofonías que no es el profeta. La corona de Josué quedó en el templo como recuerdo de él y de otros tres
   hombres. Perspicacia lo ve probablemente como el Josías de Zac 6:10.
 reason: Perspicacia «Hen»; Zac 6:14.
 sources:
 - it-hen
 - zacarias-6
+- gwt-zacarias
 links:
 - title: 'Perspicacia: «Hen»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Hen/
@@ -49,5 +50,10 @@ relations:
   reason: Perspicacia «Hen» y «Josías», núm. 2, lo dan como probablemente el Josías hijo de Sofonías de Zac 6:10.
   checked_on: '2026-09-29'
   status: verified
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-22'
+  change: 'La fecha pasa de entre 519 y 518 a 519: «Tu palabra es la verdad» (2026) pone la corona de Josué el mismo 24 de
+    sebat de 519 en que Zacarías tuvo las visiones.'
+  source: gwt-zacarias
+checked_on: '2026-12-22'
 status: verified

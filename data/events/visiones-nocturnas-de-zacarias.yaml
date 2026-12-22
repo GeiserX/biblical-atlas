@@ -8,7 +8,7 @@ date:
   approx: false
   type: anchored
   chronology: tnm
-  text: 24 de sebat de 519 a.e.c. (la primera visión)
+  text: 24 de sebat de 519 a.e.c.
   detail:
     month: sebat
     day: 24
@@ -25,8 +25,8 @@ passages:
 - Zac 1:7-6:8
 summary: 'Un ángel muestra y explica a Zacarías ocho visiones, de los jinetes entre los mirtos a los cuatro carros. Josué
   recibe ropa limpia frente a Satanás y Zorobabel acabará el templo: Jehová respalda la obra.'
-reason: Zac 1:7 fecha la primera el 24 de sebat del año segundo de Darío, 519 según Perspicacia «Zacarías, Libro de», y no
-  da otra fecha hasta 7:1; las ocho llegan a 6:8. Jerusalén se deduce de Esd 5:1.
+reason: Zac 1:7 da el 24 de sebat del año segundo de Darío, 519 según Perspicacia «Zacarías, Libro de»; «Tu palabra es la
+  verdad» (2026) pone ese día las ocho visiones, que llegan a 6:8. Jerusalén se deduce de Esd 5:1.
 sources:
 - zacarias-1
 - it-zacarias-libro
@@ -48,6 +48,7 @@ sources:
 - it-rama-brote
 - it-zacarias
 - esdras-5
+- gwt-zacarias
 links:
 - title: 'Perspicacia: «Zacarías, Libro de»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Zacar%C3%ADas-Libro-de/
@@ -55,5 +56,10 @@ links:
 - title: Zacarías 1 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Zacar%C3%ADas/1/
   type: bible
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-22'
+  change: El 24 de sebat valía solo para la primera visión, la única que fecha Zac 1:7. «Tu palabra es la verdad» (2026) pone
+    las ocho ese mismo día, en febrero de 519.
+  source: gwt-zacarias
+checked_on: '2026-12-22'
 status: verified

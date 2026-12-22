@@ -25,6 +25,7 @@ roles:
   rezin-rey-de-siria: died
 passages:
 - 2Re 16:9
+- Am 1:5
 summary: Atendiendo a Acaz, el rey de Asiria sube contra Damasco, la conquista, destierra a sus habitantes a Quir y mata a
   Rezín. Siria queda bajo el dominio asirio.
 reason: 2Re 16:9; Perspicacia «Damasco», «Rezín», núm. 1, y «Quir». Asiria atacó en cuanto recibió el soborno, y antes de
@@ -35,6 +36,8 @@ sources:
 - it-rezin
 - it-quir
 - tnm-a6-b
+- amos-1
+- gwt-amos
 links:
 - title: 2 Reyes 16 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/2-reyes/16/
@@ -42,5 +45,10 @@ links:
 - title: 'Perspicacia: «Damasco»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Damasco/
   type: perspicacia
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-22'
+  change: 'Entra Am 1:5, el destierro de los sirios a Quir: 2Re 16:9 cuenta que se cumplió, y «Tu palabra es la verdad» (2026)
+    invita a comparar los dos textos.'
+  source: gwt-amos
+checked_on: '2026-12-22'
 status: verified

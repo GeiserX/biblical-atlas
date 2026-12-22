@@ -3,12 +3,15 @@ id: zacarias-corona-a-josue
 title: Zacarías corona al sumo sacerdote Josué
 date:
   from: -518
-  to: -517
-  precision: range
-  approx: true
-  type: narrative
+  to: -518
+  precision: day
+  approx: false
+  type: anchored
   chronology: tnm
-  text: 'entre 519 y 518 a.e.c. (tiempo narrativo: tras las visiones del 24 de sebat de 519)'
+  text: 24 de sebat de 519 a.e.c.
+  detail:
+    month: sebat
+    day: 24
 narrative_order:
   series: zacarias
   order: 6009
@@ -33,8 +36,8 @@ passages:
 - Zac 6:9-15
 summary: Con la plata y el oro que Heldái, Tobiya y Jedayá traen de los desterrados, Zacarías hace una corona y la pone a
   Josué. Anuncia al Brote, rey y sacerdote, que construirá el templo.
-reason: Va tras las visiones de 519 y antes del mensaje de 518. La Atalaya de 2017 dice que se le coronó a la vista de otros;
-  la de 2007, que no fue rey y prefiguraba al Mesías.
+reason: '«Tu palabra es la verdad» (2026): ocurre el 24 de sebat de 519, el día de las ocho visiones. La Atalaya de 2017 dice
+  que se le coronó a la vista de otros; la de 2007, que no fue rey.'
 sources:
 - zacarias-6
 - it-zacarias-libro
@@ -43,9 +46,20 @@ sources:
 - w17-cuatro-carros-y-una-corona
 - it-heldai
 - it-josias
+- gwt-zacarias
+- zacarias-1
 links:
 - title: Zacarías 6 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Zacar%C3%ADas/6/
   type: bible
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-22'
+  change: 'La fecha pasa de entre 519 y 518 a 519: «Tu palabra es la verdad» (2026) pone la corona de Josué el mismo 24 de
+    sebat de 519 en que Zacarías tuvo las visiones.'
+  source: gwt-zacarias
+- date: '2026-12-22'
+  change: 'La razón ya no dice que Josué prefiguraba al Mesías, lectura de 2007: desde 2015 jw.org solo da por figura lo que
+    la Biblia presenta así, y el resumen de 2026 no lo hace.'
+  source: gwt-zacarias
+checked_on: '2026-12-22'
 status: verified
