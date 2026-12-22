@@ -16,7 +16,7 @@ python3 scripts/test_build.py                # sus pruebas: lo que compila de un
 
 Lee [`data/`](../data/) (las fuentes de `data/sources/*.yaml`, `data/books.yaml`, `data/calendar.yaml` y una carpeta por tipo; `data/_proposals/` no) y escribe:
 
-- `dist/data.json`: todos los datos en un fichero, con el formato `biblical-atlas/v0`. Además de las entidades lleva `libros` (la lista de `data/books.yaml`) y `calendario`.
+- `dist/data.json`: todos los datos en un fichero, con el formato `biblical-atlas/v0`. Además de las entidades lleva `libros` (la lista de `data/books.yaml`), `calendario` y `weekly_reading` (los bloques de `data/weekly-reading.yaml`).
 - `site/data.json`: el mismo contenido. La web no lo descarga entero: lee `site/data.core.json` al abrir y `site/data.detail.json` cuando lo necesita, los dos trozos que `build.py` saca de él y comprueba que, unidos, dan `data.json` ([Desarrollo](../docs/development.md#los-trozos-de-los-datos)).
 - `site/stats.json`: cuántas fichas hay de cada tipo y la fecha de compilación. `fuentes` cuenta solo las escritas que algún dato cita, y `capitulos`, los capítulos de la Biblia que la compilación añade; la portada del sitio cuenta lo mismo. Lo leen las insignias del README, así que los números de la portada del repositorio nunca se quedan atrás.
 - `site/data.js`: el mismo objeto envuelto en `window.BIBLICAL_ATLAS_DATA = …;`, para abrir la web desde `file://`.
