@@ -3991,6 +3991,9 @@ Las fuentes de `data/sources/*.yaml`. Los capítulos de la Biblia que nadie escr
 | lbt-pais-de-los-judios | [Jesús “en el país de los judíos”](https://www.jw.org/es/biblioteca/folletos/Veamos-la-buena-tierra/Jes%C3%BAs-en-el-pa%C3%ADs-de-los-jud%C3%ADos/) | Veamos “la buena tierra” | 1 | sin dato | 2026-09-28 |
 | lbt-patriarcas | [El mundo de los patriarcas](https://www.jw.org/es/biblioteca/folletos/Veamos-la-buena-tierra/El-mundo-de-los-patriarcas/) | Veamos “la buena tierra” | 1 | sin dato | 2026-09-28 |
 | lbt-regreso | [El pueblo de Dios regresa a su tierra](https://www.jw.org/es/biblioteca/folletos/Veamos-la-buena-tierra/El-pueblo-de-Dios-regresa-a-su-tierra/) | Veamos “la buena tierra” | 1 | sin dato | 2026-09-28 |
+| lectura-semanal-2026-12-21 | [Lectura de la Biblia del 21 al 27 de diciembre de 2026](https://www.jw.org/finder?wtlocale=S&docid=202026408) | Guía de actividades (noviembre y diciembre de 2026) | 1 | sin dato | 2026-12-22 |
+| lectura-semanal-2026-12-28 | [Lectura de la Biblia del 28 de diciembre de 2026 al 3 de enero de 2027](https://www.jw.org/finder?wtlocale=S&docid=202026409) | Guía de actividades (noviembre y diciembre de 2026) | 1 | sin dato | 2026-12-22 |
+| lectura-semanal-2027 | [Lectura de la Biblia de cada semana de 2027](https://wol.jw.org/es/wol/d/r4/lp-s/1102027214) | Biblioteca en línea | 1 | sin dato | 2026-12-22 |
 | levitico-1 | [Levítico 1](https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Lev%C3%ADtico/1/) | La Biblia. Traducción del Nuevo Mundo (edición de estudio) | 1 | sin dato | implícita |
 | levitico-10 | [Levítico 10](https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Lev%C3%ADtico/10/) | La Biblia. Traducción del Nuevo Mundo (edición de estudio) | 1 | sin dato | implícita |
 | levitico-11 | [Levítico 11](https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Lev%C3%ADtico/11/) | La Biblia. Traducción del Nuevo Mundo (edición de estudio) | 1 | sin dato | implícita |
