@@ -1,7 +1,7 @@
-# Generado por scripts/videos/index.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org que nombran a esta persona; ver docs/investigacion/videos-jw.md.
 person: juan-el-bautista
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 videos:
   - docid: "pub-jwb-133_6_VIDEO"
     title: "Trent Lippold: El hombre imperfecto más grande de todos los tiempos (graduación de la clase 158 de la Escuela de Galaad)"
@@ -35,6 +35,20 @@ videos:
     title: "Aprendamos de ellos: Juan el Bautista"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-099_3_VIDEO&appLanguage=S"
     published: "2024-02-19"
+    hits: 2
+    terms:
+      "Juan el Bautista": 2
+  - docid: "pub-jwb-143_1_VIDEO"
+    title: "JW Broadcasting: Noviembre de 2026"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-143_1_VIDEO&appLanguage=S"
+    published: "2026-11-02"
+    hits: 2
+    terms:
+      "Juan el Bautista": 2
+  - docid: "pub-jwb-143_3_VIDEO"
+    title: "Descubramos más tesoros: Malaquías"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-143_3_VIDEO&appLanguage=S"
+    published: "2026-11-03"
     hits: 2
     terms:
       "Juan el Bautista": 2
