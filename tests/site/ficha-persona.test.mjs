@@ -728,6 +728,23 @@ test('the videos of a chapter say whose chapter number a title has, and where th
   assert.deepEqual(page.pageErrors, []);
 });
 
+test('the videos of a chapter are asked again from the reading, with an event in the card (F-076)', async () => {
+  const context = await browser.newContext(DESKTOP);
+  context.setDefaultTimeout(15000);
+  const page = await context.newPage();
+  let asked = 0;
+  await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
+  await page.route('**/videos-pasajes.json*', (r) => { asked += 1; return asked === 1 ? r.fulfill({ status: 500, body: '' }) : r.fulfill({ json: { ezequiel: { serie: [], capitulos: { 7: [{ titulo: 'Un vídeo', url: 'https://example.org/' }] } } } }); });
+  await page.goto(`${base}index.html#leer=eze-7`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.BE?.D && window.__be);
+  await page.evaluate(() => { const s = BE.D.eventos.find((e) => (e.pasajes || []).some((p) => /^Eze/.test(p))); BE.seleccionar({ tipo: 'evento', id: s.id }); });
+  const again = page.locator('#vista-lectura [data-reintentar="videos-pasaje"]');
+  await again.click();
+  await page.waitForFunction(() => document.querySelector('#vista-lectura .videos') && !document.querySelector('#vista-lectura [data-reintentar]'));
+  assert.equal(asked, 2);
+  await context.close();
+});
+
 test('a find says its role, and the mark stands at the date when only the date is unchecked (F-148)', async () => {
   const page = await openCard('hallazgo:inscripcion-de-poncio-pilato', DESKTOP, 30);
   const finds = await page.evaluate(() => BE.D.hallazgos.map((h) => {
