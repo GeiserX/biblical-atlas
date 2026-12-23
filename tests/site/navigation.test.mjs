@@ -509,7 +509,7 @@ describe('navigation', { concurrency: 4 }, () => {
     for (const screen of [DESKTOP, PHONE]) {
       await on(screen, 'sel=viaje:primer-viaje', async (page) => {
         assert.equal(await page.evaluate(() => document.getElementById('filtro')?.checkVisibility() ?? false), false);
-        if (screen === DESKTOP) assert.match(await page.locator('[data-mapa="antiguo"]').innerText(), /Mapa antiguo/);
+        if (screen === DESKTOP) assert.match(await page.locator('button[data-mapa="antiguo"]').innerText(), /Mapa antiguo/);
       }, { map: false });
     }
   });
@@ -527,5 +527,8 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.locator('#panel [data-accion="cerrar"]').first().click();
     await frames(page);
     assert.deepEqual(await tables(), ['panel']);
+  }, { map: false }));
+  test('the heading of «Ahora mismo» has the month at any scale', () => on(DESKTOP, 't=-606.45&v=40', async (page) => {
+    assert.match(await page.locator('#panel .be-card__title').first().textContent(), /^[a-z]{3,4}\.? (de )?607 a\.e\.c\./);
   }, { map: false }));
 });

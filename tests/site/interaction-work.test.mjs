@@ -15,6 +15,8 @@ function atlas() {
     load(window, document, { protocol: 'file:', hash: '' }, class { observe() {} }, () => {});
   }
   const b = window.BE, D = JSON.parse(data);
+  // The words of language.js in Spanish: the text with its {names} filled in.
+  b.t = (key, es, vars = {}) => es.replace(/\{(\w+)\}/g, (all, k) => vars[k] ?? all);
   Object.assign(b, { D, PERS: D.personas, L: D.lugares });
   b.ponerLibros(D.libros);
   b.P = b.prepararParadas();
@@ -67,7 +69,7 @@ test('the cursor agrees with the full summary on both sides of date boundaries w
   const short = p => p.nombre.split(',')[0];
   function expected(t) {
     const r = b.resumenAhora(t), w = b.dondeEsta(t);
-    const heading = r.potencias.length > 1 ? r.potencias.map(short).join(' o ') + ' (cambio sin fechar)'
+    const heading = r.potencias.length > 1 ? `entre ${short(r.potencias[0])} y ${short(r.potencias.at(-1))}`
       : r.potencia?.nombre || r.era?.nombre;
     const paul = w ? `Pablo ${w.parada ? 'en' : 'hacia'} ${(w.parada ? w.en : w.sig).lugar.nombre}`
       : t >= b.P[0].a && t < b.P.at(-1).b + 5 ? 'Sin datos de Pablo' : '';
@@ -110,4 +112,21 @@ test('«Gobierno» names who reigns at that moment, or says who begins and who e
     }
   }
   assert.deepEqual(mute, []);
+});
+
+test('the rows of «Ahora mismo» tell namesakes and prophets apart, point from the secular date to 607, and say a handover in words', () => {
+  const b = atlas();
+  b.chipsCitas = () => '';
+  b.distinguishingLine = ({ id }) => `El de ${id}`;   // buscar.js; search-namesakes.test.mjs has its own test
+  const rows = (t) => Object.fromEntries(b.filasAhora(b.resumenAhora(t), { max: 99 }).map(([k, v]) => [k, v.replace(/<br>/g, ' / ').replace(/<[^>]*>/g, '')]));
+  const all = (t) => Object.values(rows(t)).join(' | ');
+  const [stay] = b.estancias('nergal-sarezer-rabmag'), both = all((stay.a + stay.b) / 2);
+  assert.match(both, /Nergal-Sarézer \(el de nergal-sarezer-rabmag\)/);
+  assert.match(both, /Nergal-Sarézer \(el de nergal-sarezer-samgar\)/);
+  assert.match(all(-518.5), /Ageo \(profeta\)/);
+  assert.match(all(-518.5), /Zacarías \(profeta\)/);
+  assert.doesNotMatch(all(-518.5), /\(profeta\) \(profeta\)/);
+  for (const t of [-585.5, -584.5]) assert.equal(rows(t)['Otra fecha'], 'Fecha secular de «Babilonia destruye Jerusalén»; aquí va en 607 a.e.c.');
+  for (const t of [-606.5, -583.5]) assert.equal(rows(t)['Otra fecha'], undefined);
+  assert.match(rows(-842.5)['Época'], /^entre Egipto y Asiria: no se sabe cuándo pasó el poder/);
 });
