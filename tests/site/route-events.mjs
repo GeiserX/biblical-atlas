@@ -6,4 +6,5 @@ export const ROUTES = {
   'david-manda-censar-a-israel-y-a-juda': '2Sa 24:4-8: Joab goes round the whole country',
   'abias-toma-betel-jesana-y-efren': '2Cr 13:19: he pursues Jeroboán and takes one city after another',
   'hijo-del-funcionario-y-sinagoga-de-nazaret': 'Jn 4:46; Lu 4:16, 31: from Caná to Nazaret and Capernaúm',
+  'tormenta-y-naufragio': 'Hch 27:8, 13-16, 27; 28:1: from Bellos Puertos past Cauda and across the sea of Adria to Malta',
 };

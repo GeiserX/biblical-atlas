@@ -15,16 +15,22 @@ narrative_order:
   series: pedro
   order: 1
 companions:
-- andres
+- {person: andres, from: 1, to: 1}
+- {person: andres, from: 3, to: 5}
 - santiago-hijo-de-zebedeo
 - juan-apostol
-- felipe-apostol
+- {person: felipe-apostol, from: 1, to: 1}
+- {person: felipe-apostol, from: 3, to: 5}
 - bartolome
 - tomas
-- mateo
-- santiago-hijo-de-alfeo
-- tadeo
-- simon-el-cananita
+- {person: mateo, from: 1, to: 1}
+- {person: mateo, from: 3, to: 5}
+- {person: santiago-hijo-de-alfeo, from: 1, to: 1}
+- {person: santiago-hijo-de-alfeo, from: 3, to: 5}
+- {person: tadeo, from: 1, to: 1}
+- {person: tadeo, from: 3, to: 5}
+- {person: simon-el-cananita, from: 1, to: 1}
+- {person: simon-el-cananita, from: 3, to: 5}
 summary: Jesús manda a los once a Galilea. Siete de ellos lo ven en la orilla del lago tras una noche de pesca, y en un monte
   reciben el encargo de hacer discípulos. Ya en Jerusalén, lo ven subir al cielo.
 reason: Mateo 28, Juan 21, Lucas 24 y Hechos 1 dan las paradas. Pedro va como persona porque encabeza Jn 21:3. Fechas de los
@@ -40,7 +46,11 @@ sources:
 - jy-cap-135
 - jy-cap-136
 - jy-cap-137
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-23'
+  change: 'Los once iban juntos en todas las paradas. Jn 21:2 no dice que Andrés, Felipe, Mateo, Santiago hijo de Alfeo, Tadeo y Simón estuvieran en la orilla del lago.'
+  source: juan-21
+checked_on: '2026-12-23'
 status: verified
 stops:
 - order: 1
