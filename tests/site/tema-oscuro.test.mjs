@@ -644,3 +644,17 @@ test('F-091/F-076c: calendario.html fits 320 px with large text, and detail 500 
     await context.close();
   }
 });
+
+test('calendar: be-letra-grande is set by tema.js before deferred calendario.js runs (no small-text flash)', { timeout: 60000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem('biblical-atlas:pref:letra-grande', '1'));
+    await page.route((u) => !u.href.startsWith(base) || /\/js\/calendario\.js$/.test(u.pathname), (r) => r.abort());
+    await page.goto(`${base}calendario.html`, { waitUntil: 'domcontentloaded' });
+    const hasClass = await page.evaluate(() => document.documentElement.classList.contains('be-letra-grande'));
+    assert.equal(hasClass, true, 'tema.js must add be-letra-grande before first paint / before calendario.js runs');
+  } finally {
+    await context.close();
+  }
+});
