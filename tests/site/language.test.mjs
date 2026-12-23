@@ -114,6 +114,44 @@ test('every key of the English catalog still appears in the site code', () => {
   assert.deepEqual(dead, [], 'keys of site/i18n/en.js that no longer appear in site/js');
 });
 
+/** The keys that a script asks with BE.t, tr or t: the text itself, or the two of a choice (`many ? 'a' : 'b'`). A key in
+    a variable cannot be read here. */
+function askedKeys(code) {
+  const text = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/y, keys = [];
+  for (const call of code.matchAll(/(?:\bBE\??\.t|(?<![\w.$])tr?|\bBE_T)\(\s*/g)) {
+    if (/function\s+$/.test(code.slice(0, call.index))) continue;
+    let i = call.index + call[0].length, depth = 0, before = '';
+    while (i < code.length) {
+      text.lastIndex = i;
+      const s = text.exec(code);
+      if (s) {
+        if (!depth && (before === '' || before === '?' || before === ':')) keys.push(vm.runInNewContext(s[0]));
+        i += s[0].length; before = 'text'; continue;
+      }
+      const c = code[i++];
+      if ('([{'.includes(c)) depth++;
+      else if (')]}'.includes(c)) { if (!depth--) break; } else if (c === ',' && !depth) break;
+      if (/\S/.test(c)) before = c;
+    }
+  }
+  return keys;
+}
+test('every text that the site asks in the language of the reader has its English', () => {
+  assert.deepEqual(askedKeys("BE.t('a', 'b') tr(n === 1 ? 'c' : 'd', { n }) BE.t(x['no'] ? 'e' : y) at('f') BE.t('it\\'s')"), ['a', 'c', 'd', 'e', "it's"]);
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(SITE, 'i18n/en.js'), 'utf8'), ctx);
+  const asked = new Map();
+  for (const f of fs.readdirSync(path.join(SITE, 'js'), { recursive: true }).map(String).filter((x) => x.endsWith('.js'))) {
+    for (const k of askedKeys(fs.readFileSync(path.join(SITE, 'js', f), 'utf8'))) if (!asked.has(k)) asked.set(k, f);
+  }
+  assert.ok(asked.size > 250, `only ${asked.size} keys`);
+  // The three of the picker of dates come with the change that translates it. Take them out of here then.
+  const coming = ['Año', 'Escribir el año', 'Elegido'];
+  const missing = [...asked].filter(([k]) => !Object.hasOwn(ctx.window.BE_I18N.en, k) && !coming.includes(k)).map(([k, f]) => `${f}: ${k}`);
+  assert.deepEqual(missing, [], 'texts of site/js without English in site/i18n/en.js');
+});
+
 test('without lang and before launch, an English browser gets the Spanish site of always', async () => {
   const p = await open('', 'sel=lugar:filipos&t=50.5');
   const c = await card(p);
