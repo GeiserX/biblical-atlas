@@ -804,3 +804,13 @@ test('Manasés is taken to Babilonia, comes back and builds the wall at differen
   const [wall, temple] = Object.values(events);
   assert.ok(back[0] <= wall[0] && wall[1] <= temple[0] && temple[1] <= -659, `${back} | ${wall} | ${temple}`);
 });
+
+test('Salomón sees his two ports in one trip, and is in Jerusalén when the queen of Sabá comes', async () => {
+  const { stops, events } = await placed(['salomon-va-a-ezion-gueber'], ['la-reina-de-saba-visita-a-salomon']);
+  const [port, next] = [2, 3].map((n) => stops[`salomon-va-a-ezion-gueber/${n}`]);
+  assert.ok(next && Math.floor(port[0]) === Math.floor(next[0]) && next[1] < -998, `${port} | ${next}`);
+  const visit = events['la-reina-de-saba-visita-a-salomon'];
+  const seen = await page.evaluate((t) => ({ at: BE.donde('salomon', t)?.en.lugar.id, rules: BE.resumenAhora(t).gobierno.map((p) => p.persona) }), (visit[0] + visit[1]) / 2);
+  assert.equal(seen.at, 'jerusalen');
+  assert.ok(!seen.rules.includes('rehoboam'), `${seen.rules}`);
+});
