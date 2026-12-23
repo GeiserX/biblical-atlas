@@ -115,7 +115,8 @@ test('a block too long for its stretch falls back to exactly the even spread, an
   const S = sitio((D) => { D.eventos.find((e) => e.id === 'samuel-exhorta-a-israel-a-servir-solo-a-jehova').orden_relato.elapsed.years = 200; });
   const L = sitio((D) => { for (const e of D.eventos) if (e.orden_relato?.serie === '1-samuel') delete e.orden_relato.elapsed; });
   enOrden(S, '1-samuel');
-  const roto = serie(S.D, '1-samuel').filter((e) => JSON.stringify(S.BE.ventanaEvento(e)) !== JSON.stringify(L.BE.ventanaEvento(L.ev(e.id))));
+  // Up to the twenty years at Kiriath-jearim (1Sa 7): the book has other blocks after them, and they are not broken.
+  const roto = serie(S.D, '1-samuel').filter((e) => e.orden_relato.orden < 8000 && JSON.stringify(S.BE.ventanaEvento(e)) !== JSON.stringify(L.BE.ventanaEvento(L.ev(e.id))));
   // Only the presentation and the song (a block of their own that fits) differ from the spread without elapsed.
   assert.deepEqual(roto.map((e) => e.id), ['ana-lleva-a-samuel-a-silo', 'cantico-de-ana'], 'the Ark\'s block falls back to the spread');
   assert.deepEqual([...S.BE.bloquesSinSitio()], ['los-filisteos-derrotan-a-israel-junto-a-ebenezer'], 'the block that did not fit is reported');
@@ -143,7 +144,9 @@ test('a block sits in the middle of its stretch, and nothing outside a block mov
       for (let k = i; k <= j; k++) dentro.add(ys[k].id);
     });
   }
-  const fuera = S.D.eventos.filter((e) => !dentro.has(e.id) && JSON.stringify(S.BE.ventanaEvento(e)) !== JSON.stringify(L.BE.ventanaEvento(L.ev(e.id))));
+  // A series with a «tras» that points at an event of a block goes with it: the Gadites cross the Jordan after En-Guedí.
+  const siguen = new Set(S.D.eventos.filter((e) => dentro.has(e.orden_relato?.tras) && !dentro.has(e.id)).map((e) => e.orden_relato.serie));
+  const fuera = S.D.eventos.filter((e) => !dentro.has(e.id) && !siguen.has(e.orden_relato?.serie) && JSON.stringify(S.BE.ventanaEvento(e)) !== JSON.stringify(L.BE.ventanaEvento(L.ev(e.id))));
   assert.deepEqual(fuera.map((e) => e.id), [], 'no event outside a block moves');
 });
 
@@ -171,4 +174,34 @@ test('a stop with an anchored date is not stretched by an event placed only by t
   const santiago = S.w('muerte-de-santiago-hijo-de-zebedeo');
   assert.ok(santiago[0] < S.BE.ventanaFecha(h1.p.fecha)[0] - 0.05, 'the death of James starts well before the Passover of 44');
   assert.ok(h1.a <= santiago[0] + 1e-9, `a stop stretched by an anchored event is not cut (${h1.a.toFixed(3)})`);
+});
+
+/** The stops the account reaches days or weeks after the one before, and that the site put years later. */
+const SOON = `abrahan-a-moria/2 juda-a-timna/2 abimelec-va-a-ver-a-isaac/2 noemi-vuelve-a-belen/2 finehas-va-a-galaad/2 ehud-libra-a-israel-de-moab/5
+    barac-contra-sisara/7 huida-de-sisara/3 campana-de-gedeon/4 campana-de-gedeon/7 guerra-de-abimelec/4 sanson-en-timna/4 campana-de-kedorlaomer/8`.split(/\s+/);
+const stopsOf = (S, id) => S.BE.estancias(S.BE.duenoViaje(S.D.viajes.find((v) => v.id === id))).filter((x) => x.viaje?.id === id);
+/** Those of SOON for which `far(before, stop)` holds. */
+const which = (S, far) => SOON.filter((key) => {
+  const [id, n] = key.split('/'), stops = stopsOf(S, id), k = stops.findIndex((x) => x.p.orden === +n);
+  assert.ok(k > 0, `${key} has a stop before it`);
+  return far(stops[k - 1], stops[k]);
+});
+
+test('a trip the account tells in days is not spread over years, and the long ones keep their years', () => {
+  const S = sitio();
+  assert.deepEqual(which(S, (x, y) => y.a - x.b >= 1), [], 'a year or more on the road');
+  // From one start to the next: more than a year only where the stop before was a long stay.
+  const years = (x, y) => y.a - x.a > 1.2, long = which(S, years);
+  assert.deepEqual(long, ['sanson-en-timna/4']);
+  assert.deepEqual([...S.BE.bloquesSinSitio()], [], 'every block fits in the dates of its events');
+  // The control: without the times of the account, some of them are years late again.
+  const without = which(sitio((D) => D.eventos.forEach((e) => { delete e.orden_relato?.elapsed; })), years);
+  assert.ok(without.length > long.length + 2, `${without}`);
+  // Abrahán leaves for Moria and gets there in one year; Noemí's family lives ten years in Moab.
+  const [out, there] = stopsOf(S, 'abrahan-a-moria');
+  assert.equal(Math.floor(out.a), Math.floor(there.a));
+  const moab = stopsOf(S, 'viaje-de-elimelec-a-moab')[1];
+  assert.ok(moab.b - moab.a > 9.9 && moab.b - moab.a < 10.1, `${moab.b - moab.a} years in Moab`);
+  const desert = stopsOf(S, 'treinta-y-ocho-anos-en-el-desierto');
+  assert.ok(desert.at(-1).a - desert[0].b > 35, 'the years in the desert keep their length');
 });

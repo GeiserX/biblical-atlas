@@ -2,13 +2,15 @@
 id: abrahan-ofrece-a-isaac
 title: Abrahán ofrece a Isaac en Moria
 date:
-  from: -1912
-  to: -1880
-  precision: range
+  from: -1892
+  to: -1892
+  precision: year
   approx: true
-  type: narrative
+  type: derived
   chronology: tnm
-  text: 'entre 1913 y 1881 a.e.c. (tiempo narrativo: después del despido de Ismael y antes de la muerte de Sara)'
+  text: c. 1893 a.e.c.
+  note: 'Cuenta nuestra: Ismael sale en 1913 a.e.c., con Isaac de cinco años (nació en 1918), y Perspicacia «Abrahán» cuenta desde
+    entonces unos veinte años.'
 narrative_order:
   series: genesis
   order: 22001
@@ -42,5 +44,9 @@ links:
 - title: Génesis 22 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/22/
   type: bible
-checked_on: '2026-10-14'
-status: verified
+checked_on: '2026-12-23'
+status: pending
+history:
+- date: '2026-12-23'
+  change: 'Pasa de un tramo de treinta y dos años a c. 1893 a.e.c.: Perspicacia «Abrahán» lo pone unos veinte años después de 1913, e «Isaac» recoge que tenía 25 años.'
+  source: it-abrahan

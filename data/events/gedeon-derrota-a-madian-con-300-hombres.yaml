@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: jueces
   order: 7016
+  elapsed:
+    days: 0
+    reason: 'Jue 7:15, 19: vuelve de oír el sueño y ataca hacia la medianoche.'
 places:
 - colina-de-more
 - valle-de-jezreel
@@ -51,5 +54,9 @@ links:
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Gede%C3%B3n/
   type: perspicacia
 search: Gedeón cuernos jarrones antorchas victoria Madián
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: jueces-7

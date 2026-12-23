@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: jueces
   order: 4012
+  elapsed:
+    reason: 'Jue 4:12-14: Sísara sale al saber que Barac subió al Tabor. El texto no da el plazo.'
 places:
 - cison
 - monte-tabor
@@ -51,5 +53,9 @@ links:
 - title: Jueces 5 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/jueces/5/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: jueces-4

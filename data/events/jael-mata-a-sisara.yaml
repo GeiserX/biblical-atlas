@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: jueces
   order: 4017
+  elapsed:
+    days: 0
+    reason: 'Jue 4:16, 17: Sísara huye a pie de esa misma batalla.'
 places:
 - zaananim
 people:
@@ -44,5 +47,9 @@ links:
 - title: Jueces 5 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/jueces/5/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: jueces-4

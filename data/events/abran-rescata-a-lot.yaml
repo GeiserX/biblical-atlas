@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: genesis
   order: 14013
+  elapsed:
+    reason: 'Gé 14:13-15: un huido avisa a Abrán, que sale enseguida. El texto no da los días.'
 places:
 - dan
 - hoba
@@ -42,5 +44,9 @@ links:
 - title: Génesis 14 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/14/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: genesis-14
