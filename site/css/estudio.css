@@ -780,7 +780,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .be-presentando .buscador, .be-presentando .modos, .be-presentando .filtro { display: none !important; }
 /* La parada entera cabe en 1440 × 900: el texto manda, y el título, la fecha y los pasajes van más pequeños que antes. */
 .be-presentando .recorrido { --fs-3xl: 28px; }
-.be-presentando .recorrido .recorrido-texto { font-size: 22px; line-height: 1.4; }
+.be-presentando .recorrido .recorrido-texto { font-size: 21px; line-height: 1.4; }
 .be-presentando .recorrido :is(.be-chrono, .fila-chips, .be-ref, .be-wol) { font-size: 18px; }
 @media (min-width: 1200px) { :root.be-presentando { --panel-w: 500px; } }
 .be-presentando .recorrido :is(.be-ref, .be-wol) { height: auto; line-height: 1.3; white-space: normal; }
