@@ -159,3 +159,15 @@
   .linea-pista, :root.be-letra-grande .linea-pista { height: 34px; }
   .carril-rotulo .be-lane-label, :root.be-letra-grande .carril-rotulo .be-lane-label { top: 35px; min-height: 34px; }
 }
+
+/* On the narrowest touch screens, leave room for all three map modes, the moon and both columns of map buttons. */
+@media (pointer: coarse) and (max-width: 319px) {
+  .modos { inset-inline-start: 2px; padding-inline: 1px; gap: 0; }
+  #reunion-boton { inset-inline-start: 143px; }
+}
+@media (pointer: coarse) and (max-width: 349px) {
+  .linea-barra, .linea-barra .be-play, .linea-botones { gap: 0; }
+  .linea-barra { padding-inline: 2px; }
+  .linea-alto, .be-play__btn, #ahora-boton, #linea-menu-boton { inline-size: 30px; }
+  .zoom-select { min-inline-size: 0; flex: 0 1 auto; padding-inline: 6px 18px; background-position: right 3px center; font-size: var(--fs-xs); }
+}

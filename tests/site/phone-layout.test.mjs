@@ -631,3 +631,17 @@ test('in a guided tour «12 paradas» reads whole', async () => {
     assert.deepEqual(mark.over, [], `${width} x ${height}: something is drawn over «${mark.text}»`);
   }
 });
+
+test('narrow touch screens keep the timeline menu and layers reachable', async () => {
+  for (const width of [300, 320, 360]) {
+    const page = await openApp({ width, height: 650 }, 'leer=hch-16', { touch: true });
+    const menu = page.locator('#linea-menu-boton'), r = await menu.boundingBox();
+    assert.ok(r.x + r.width <= width, `menu ends at ${r.x + r.width} of ${width}`);
+    const moon = await page.locator('#reunion-boton').boundingBox();
+    const layers = await page.locator('.control-capas').boundingBox();
+    assert.ok(moon.x + moon.width < layers.x || moon.y + moon.height < layers.y, `layers at ${width}`);
+    await menu.tap();
+    assert.equal(await menu.getAttribute('aria-expanded'), 'true');
+    await page.context().close();
+  }
+});
