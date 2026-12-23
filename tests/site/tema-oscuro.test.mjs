@@ -539,12 +539,22 @@ test('F-049: calendario.html keeps large text and its Aa button toggles it with 
       const note = document.querySelector('.cal-tabla small');
       const td = document.querySelector('.cal-tabla td[data-t]');
       const btn = document.querySelector('#letra-boton');
+      const tw = document.createTreeWalker(document.querySelector('.cal-tabla tbody'), NodeFilter.SHOW_TEXT);
+      const rg = document.createRange();
+      let cardOverflow = 0;
+      while (tw.nextNode()) {
+        const n = tw.currentNode, edge = n.parentElement?.closest('tr')?.getBoundingClientRect().right;
+        if (!edge) continue;
+        rg.selectNodeContents(n);
+        for (const rc of rg.getClientRects()) if (rc.right > edge + 0.5) cardOverflow++;
+      }
       return {
         on: document.documentElement.classList.contains('be-letra-grande'),
         pressed: btn?.getAttribute('aria-pressed') ?? null,
         note: parseFloat(getComputedStyle(note).fontSize),
         label: parseFloat(getComputedStyle(td, '::before').fontSize),
         overflow: document.documentElement.scrollWidth > window.innerWidth,
+        cardOverflow,
       };
     });
     const off = await sizes();
@@ -557,6 +567,7 @@ test('F-049: calendario.html keeps large text and its Aa button toggles it with 
     assert.ok(on.note > 12.5 && on.note > off.note, `note size with large text: ${on.note} px (was ${off.note} px)`);
     assert.ok(on.label > 11.5 && on.label > off.label, `label size with large text: ${on.label} px (was ${off.label} px)`);
     assert.equal(on.overflow, false, 'no horizontal overflow at 390 px with large text');
+    assert.equal(on.cardOverflow, 0, `${on.cardOverflow} text pieces left their month cards at 390 px with large text`);
     // Persists to the start page and back off.
     await page.goto(`${base}index.html`, { waitUntil: 'domcontentloaded' });
     assert.equal(await page.evaluate(() => document.documentElement.classList.contains('be-letra-grande')), true, 'start page kept large text');

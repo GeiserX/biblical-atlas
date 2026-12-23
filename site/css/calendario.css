@@ -91,6 +91,7 @@ a { color: var(--link); }
   .cal-tabla td:empty, .cal-tabla td:has(> .cal-nada:only-child) { display: none; }
   .cal-tabla td:nth-child(n+3) { grid-column: 1 / -1; }
   .cal-tabla td.cal-nombres { grid-column: 3; grid-row: 1; }
+  .be-letra-grande .cal-tabla td.cal-nombres { grid-column: 1 / -1; grid-row: 2; }
   .cal-num { text-align: left; }
   .cal-anadido { border-style: dashed !important; }
   .cal-anadido td { border-top: 0; }
