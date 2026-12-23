@@ -91,7 +91,7 @@ let cortina = null;                  // [{ base, canvas, ctx, img, fuente }]
 // ---------------------------------------------------------------------------
 const CAPAS = [
   ['viajes', 'Viajes'], ['cartas', 'Cartas'], ['hallazgos', 'Hallazgos'],
-  ['pendientes', 'Datos sin verificar'], ['relieve', 'Relieve'],
+  ['pendientes', 'Pendiente de verificar'], ['relieve', 'Relieve'],
 ];
 const NOMBRES = [['ambos', 'Los dos donde ayuda'], ['antiguos', 'Solo antiguos'], ['actuales', 'Solo actuales']];
 const FILTRO_CARTAS = [['cerca', 'Cerca de esta fecha'], ['hasta', 'Escritas hasta esta fecha'], ['todas', 'Todas'], ['personas', 'Solo a personas']];
@@ -281,8 +281,7 @@ function crearMapa() {
     if (attrib) new ResizeObserver(subirLeyenda).observe(attrib);
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-  map.addControl(new ControlCapas(), 'top-right');
-  // En pantallas estrechas la atribución se pliega en un botón (i) y va arriba, bajo los botones del mapa: abajo la
+  // En pantallas estrechas la atribución se pliega en un botón «Créditos» y va arriba, bajo los botones del mapa: abajo la
   // taparía la hoja de la ficha, y las licencias piden que se vea.
   map.addControl(new maplibregl.AttributionControl({ compact: estrecha(), customAttribution: ATRIBUCION }), estrecha() ? 'top-right' : 'bottom-right');
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-right');
@@ -2038,7 +2037,7 @@ function pintarLeyenda(V, w, g) {
     if (faltaVis) filas.push(`<div class="be-legend__row"><span class="be-legend__line be-legend__line--todo"></span>${BE.t('map.legend.remaining', 'Lo que falta')}</div>`);
   }
   if (S && S !== V && rastroVis) {
-    filas.push(`<div class="be-legend__row"><span class="be-legend__line"></span>${BE.t('map.legend.onlyJourney', 'Solo este viaje')}</div>`);
+    filas.push(`<div class="be-legend__row"><span class="be-legend__line"></span>${BE.t('map.legend.onlyJourney', 'Solo este viaje, completo')}</div>`);
   } else if (!S && rastroVis && rastro.length) {
     // Solo si hay algún rastro apagado: un viaje en curso va en su color y esta fila no lo describe.
     if (apagado) filas.push('<div class="be-legend__row"><span class="leyenda-rastro"></span>Otros viajes ya hechos</div>');
@@ -2058,14 +2057,15 @@ function pintarLeyenda(V, w, g) {
     filas.push(`<div class="be-legend__row"><span class="leyenda-viajero" style="--viajero:${colorPersona(p)}"></span>Recorrido de ${esc(nombrePersona(p))}</div>`);
   }
   if (flechas) filas.push(`<div class="be-legend__row"><span class="leyenda-flecha" aria-hidden="true"></span>${BE.t('map.legend.arrow', 'Sentido')}</div>`);
+  if (flechas && S) filas.push(`<div class="be-legend__row"><span class="leyenda-recta" aria-hidden="true"></span>${BE.t('map.legend.straightLine', 'Línea recta: une dos paradas, no es el camino')}</div>`);
   if (hayParadaVisitada) filas.push(`<div class="be-legend__row"><span class="leyenda-visitado" aria-hidden="true"></span>${BE.t('map.legend.visitedStop', 'Parada visitada')}</div>`);
   if (hayParadaFutura) filas.push(`<div class="be-legend__row"><span class="leyenda-parada" aria-hidden="true"></span>${BE.t('map.legend.upcomingStop', 'Parada futura')}</div>`);
   if (hayLugar) filas.push(`<div class="be-legend__row"><span class="leyenda-lugar" aria-hidden="true"></span>${BE.t('map.legend.placeDot', 'Lugar')}</div>`);
   if (persona) filas.push(`<div class="be-legend__row"><span class="leyenda-persona" aria-hidden="true"></span>${BE.t('map.legend.personDot', 'Persona')}</div>`);
   if (hayGrupos) filas.push(`<div class="be-legend__row"><span class="leyenda-grupo" aria-hidden="true">3</span>${BE.t('map.legend.cluster', 'Varios lugares')}</div>`);
-  if (deducidos) filas.push('<div class="be-legend__row"><span class="be-legend__line be-legend__line--deducida"></span>Tramo pendiente de verificar</div>');
+  if (deducidos) filas.push('<div class="be-legend__row"><span class="be-legend__line be-legend__line--deducida"></span>De puntos: tramo hacia una parada pendiente de verificar</div>');
   if (abanico) filas.push('<div class="be-legend__row"><svg class="leyenda-abanico" viewBox="0 0 22 12" aria-hidden="true"><path d="M2 6 20 1M2 6h18M2 6l18 5"/></svg>Destinos a la vez, sin orden</div>');
-  if (repiten.length) filas.push(`<div class="be-legend__row"><span class="leyenda-repite" aria-hidden="true">↻</span>Cada año: ${repiten.map((v) => esc(v.nombre)).join(', ')}</div>`);
+  if (repiten.length) filas.push(`<div class="be-legend__row"><span class="leyenda-repite" aria-hidden="true">↻</span>Se repite cada año: ${repiten.map((v) => esc(v.nombre)).join(', ')}</div>`);
   if (escritores.length) {
     filas.push(`<div class="be-legend__row"><span class="be-legend__line be-legend__line--letter" style="--carta:${colorEscritor(escritores[0])}"></span>Carta ${escritores.length > 1 ? `de ${esc(nombrePersona(escritores[0]))}` : 'de esta fecha'}</div>`);
     for (const e of escritores.slice(1)) filas.push(`<div class="be-legend__row"><span class="be-legend__line be-legend__line--letter" style="--carta:${colorEscritor(e)}"></span>Carta de ${esc(nombrePersona(e))}</div>`);
@@ -2076,11 +2076,11 @@ function pintarLeyenda(V, w, g) {
   if (hayInciertos) filas.push(`<div class="be-legend__row"><span class="leyenda-incierto"></span>${BE.t('Punto aproximado: ubicación incierta')}</div>`);
   if (formas) filas.push('<div class="be-legend__row"><span class="leyenda-forma"></span>Región aproximada</div>');
   if (hallazgos) filas.push('<div class="be-legend__row"><span class="leyenda-hallazgo"></span>Hallazgo arqueológico</div>');
-  if (estimada) filas.push(`<div class="be-legend__row"><span class="leyenda-estimada"></span>${BE.t('map.legend.estimatedPos', 'Posición estimada')}</div>`);
+  if (estimada) filas.push(`<div class="be-legend__row"><span class="leyenda-estimada"></span>${BE.t('map.legend.estimatedPos', 'Posición estimada (orden cierto, fecha aproximada, o lugar incierto)')}</div>`);
   if (F.capas.viajes && !S && !dePablo && !rastro.length && !viajeros) filas.push('<div class="be-legend__row be-muted">Ningún viaje cerca de esta fecha</div>');
   if (F.nivel1) filas.push('<div class="be-legend__row"><span class="be-tier be-tier--1" data-n="1">Solo fuentes principales</span></div>');
-  const cabecera = titulo ? `${esc(titulo.nombre)} · ${esc(fechaCorta(titulo.fecha))}` : dePablo ? 'Viajes de Pablo' : rastro.length ? 'Viajes' : 'Leyenda';
-  ponerLeyenda(cabecera, filas);
+  const sub = titulo ? `<div class="leyenda-sub">${esc(titulo.nombre)} · ${esc(fechaCorta(titulo.fecha))}</div>` : '';
+  ponerLeyenda(BE.t('map.legend.title', 'Leyenda'), filas, sub);
   $('#leyenda').style.setProperty('--accent', titulo ? colorViaje(titulo.id) : '');
   if (marcaPablo) marcaPablo.getElement().style.setProperty('--accent', V ? colorViaje(V.id) : '');
   sucio.etiquetas = true;
@@ -2095,12 +2095,38 @@ const FILAS_CORTA = 3;
 const CHEVRON = '<svg class="leyenda-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
 function leyendaGuardada() { try { return sessionStorage.getItem(CLAVE_LEYENDA); } catch { return null; } }
 function guardarLeyenda(v) { try { sessionStorage.setItem(CLAVE_LEYENDA, v); } catch { /* sin almacenamiento */ } }
-let filasLeyenda = 0;
+let filasLeyenda = 0, tabLeyenda = 'signos';
+function ponerTabLeyenda(tab) {
+  tabLeyenda = tab;
+  const ley = $('#leyenda');
+  if (!ley) return;
+  for (const b of ley.querySelectorAll('[data-leyenda-tab]')) {
+    const on = b.dataset.leyendaTab === tab;
+    b.classList.toggle('be-seg__opt--on', on);
+    b.setAttribute('aria-selected', String(on));
+  }
+  const cuerpo = ley.querySelector('.leyenda-cuerpo');
+  const capas = $('#capas-menu'), nombres = $('#nombres-encuadre');
+  if (cuerpo) cuerpo.hidden = tab !== 'signos';
+  if (capas) capas.hidden = tab !== 'capas';
+  if (nombres) nombres.hidden = tab !== 'nombres';
+  if (tab !== 'nombres' && resaltadoMapa) resaltar(null);
+  if (tab === 'nombres') pintarNombresEncuadre();
+}
 function montarLeyenda() {
   const ley = $('#leyenda');
   if (ley.querySelector('.leyenda-cabecera')) return ley;
-  ley.innerHTML = `<button type="button" class="leyenda-cabecera" aria-controls="leyenda-filas" aria-expanded="false"><span class="be-card__eyebrow"></span>${CHEVRON}</button>`
-    + `<div class="leyenda-filas" id="leyenda-filas"><div class="leyenda-cuerpo"></div><button type="button" class="leyenda-plegar" aria-controls="leyenda-filas" aria-label="Plegar la leyenda" title="Plegar la leyenda">${CHEVRON}</button></div>`;
+  ley.innerHTML = `<button type="button" class="leyenda-cabecera" aria-controls="leyenda-filas" aria-expanded="false"><span class="be-card__eyebrow">Leyenda</span>${CHEVRON}</button>`
+    + `<div class="leyenda-filas" id="leyenda-filas">`
+    + `<div class="be-seg leyenda-tabs" role="tablist" aria-label="Secciones de la leyenda">`
+    + `<button type="button" class="be-seg__opt be-seg__opt--on" role="tab" aria-selected="true" data-leyenda-tab="signos">${BE.t('map.legend.tabSigns', 'Signos')}</button>`
+    + `<button type="button" class="be-seg__opt" role="tab" aria-selected="false" data-leyenda-tab="capas">${BE.t('map.legend.tabLayers', 'Capas')}</button>`
+    + `<button type="button" class="be-seg__opt" role="tab" aria-selected="false" data-leyenda-tab="nombres">${BE.t('map.legend.tabNames', 'Nombres')}</button>`
+    + `</div>`
+    + `<div class="leyenda-cuerpo"></div>`
+    + `<div class="capas-menu" id="capas-menu" hidden></div>`
+    + `<div class="nombres-encuadre" id="nombres-encuadre" hidden></div>`
+    + `<button type="button" class="leyenda-plegar" aria-controls="leyenda-filas" aria-label="Plegar la leyenda" title="Plegar la leyenda">${CHEVRON}</button></div>`;
   const alternar = (abrir) => {
     // En el teléfono la leyenda abierta es la que abrió su botón: plegarla es cerrarla con él.
     if (estrecha()) { if (ley.classList.contains('abierta')) $('#leyenda-boton')?.click(); return; }
@@ -2110,14 +2136,24 @@ function montarLeyenda() {
   };
   ley.querySelector('.leyenda-cabecera').addEventListener('click', () => alternar(!leyendaDesplegada()));
   ley.querySelector('.leyenda-plegar').addEventListener('click', () => alternar(false));
+  for (const b of ley.querySelectorAll('[data-leyenda-tab]')) b.addEventListener('click', () => ponerTabLeyenda(b.dataset.leyendaTab));
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const abierta = estrecha() ? ley.classList.contains('abierta') : leyendaDesplegada();
+    if (!abierta) return;
+    if (!ley.contains(document.activeElement) && tabLeyenda === 'signos' && !estrecha()) return;
+    e.preventDefault(); e.stopPropagation();
+    alternar(false);
+    if (estrecha()) $('#leyenda-boton')?.focus();
+  }, true);
   matchMedia('(max-width: 760px)').addEventListener('change', aplicarLeyenda);
   return ley;
 }
-/** ¿Se ve desplegada? En el teléfono, siempre que esté abierta; si no, lo que se eligió o, sin elección, si es corta. */
+/** ¿Se ve desplegada? En el teléfono, siempre que esté abierta; en escritorio, lo elegido o cerrada si está vacía o tiene una sola fila (I-13b). */
 function leyendaDesplegada() {
   if (estrecha()) return true;
   const v = leyendaGuardada();
-  return v ? v === 'abierta' : filasLeyenda <= FILAS_CORTA;
+  return v ? v === 'abierta' : filasLeyenda >= 2 && filasLeyenda <= FILAS_CORTA;
 }
 function aplicarLeyenda() {
   const ley = montarLeyenda(), abierta = leyendaDesplegada();
@@ -2129,10 +2165,10 @@ function aplicarLeyenda() {
   // La leyenda tapa menos o más del mapa: los rótulos y lo que se encuadre después lo miden de nuevo.
   sucio.etiquetas = true; programar();
 }
-function ponerLeyenda(cabecera, filas) {
+function ponerLeyenda(cabecera, filas, sub = '') {
   const ley = montarLeyenda();
   ley.querySelector('.leyenda-cabecera .be-card__eyebrow').innerHTML = cabecera;
-  ley.querySelector('.leyenda-cuerpo').innerHTML = filas.join('');
+  ley.querySelector('.leyenda-cuerpo').innerHTML = sub + filas.join('');
   filasLeyenda = filas.length;
   aplicarLeyenda();
 }
@@ -2242,25 +2278,13 @@ function pintarMientras(t) {
 }
 
 // ---------------------------------------------------------------------------
-// Menú de capas y filtros (M-20) y «Nombres de este encuadre» (pantalla 02)
+// Menú de capas y filtros (M-20) y «Nombres de este encuadre» (pantalla 02),
+// ambos integrados como pestañas dentro de #leyenda (I-13b).
 // ---------------------------------------------------------------------------
-class ControlCapas {
-  onAdd() {
-    const d = document.createElement('div');
-    d.className = 'maplibregl-ctrl maplibregl-ctrl-group control-capas';
-    d.innerHTML = `<button type="button" id="capas-boton" aria-expanded="false" aria-controls="capas-menu" title="Capas y filtros" aria-label="Capas y filtros"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 9 5-9 5-9-5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m3 13.5 9 5 9-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
-      <button type="button" id="nombres-boton" aria-expanded="false" aria-controls="nombres-encuadre" title="Nombres de este encuadre: antiguo y de hoy" aria-label="Nombres de este encuadre"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19c-2.4-3-3.6-5.2-3.6-7a3.6 3.6 0 0 1 7.2 0c0 1.8-1.2 4-3.6 7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7" cy="12" r="1.1" fill="currentColor"/><path d="M13.5 7H21M14.5 12H21M12.5 17H21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>`;
-    d.querySelector('#capas-boton').addEventListener('click', () => abrirPanelMapa('capas'));
-    d.querySelector('#nombres-boton').addEventListener('click', () => abrirPanelMapa('nombres'));
-    return d;
-  }
-  onRemove() {}
-}
 function crearPanelesMapa() {
+  montarLeyenda();
   const mapa = $('#mapa');
-  mapa.insertAdjacentHTML('beforeend', `<div class="be-float panel-mapa capas-menu" id="capas-menu" role="dialog" aria-label="Capas y filtros" hidden></div>
-    <div class="be-float panel-mapa nombres-encuadre" id="nombres-encuadre" role="dialog" aria-label="Nombres de este encuadre" hidden></div>
-    <button type="button" class="be-float situacion" id="situacion" aria-label="Mapa de situación: pulsa para ir a ese punto" title="Dónde estás en el mundo bíblico" hidden><img src="maps/mundo-mini.webp" alt=""><span class="situacion-recuadro"></span></button>`);
+  mapa.insertAdjacentHTML('beforeend', `<button type="button" class="be-float situacion" id="situacion" aria-label="Mapa de situación: pulsa para ir a ese punto" title="Dónde estás en el mundo bíblico" hidden><img src="maps/mundo-mini.webp" alt=""><span class="situacion-recuadro"></span></button>`);
   const menu = $('#capas-menu');
   menu.addEventListener('change', (e) => {
     const x = e.target;
@@ -2301,10 +2325,6 @@ function crearPanelesMapa() {
     encuadrarLugares([id]);
     nom.querySelectorAll('[data-lugar]').forEach((x) => x.classList.toggle('fila--foco', x === f));
   });
-  for (const p of [menu, nom]) p.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); abrirPanelMapa(null, { devolverFoco: true }); } });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && panelAbierto) { e.preventDefault(); e.stopPropagation(); abrirPanelMapa(null, { devolverFoco: true }); }
-  }, true);
   $('#situacion').addEventListener('click', (e) => {
     if (e.detail === 0) return;   // Intro con el teclado da clientX/clientY = 0 y mandaba el mapa a la esquina noroeste
     const r = e.currentTarget.getBoundingClientRect();
@@ -2314,19 +2334,6 @@ function crearPanelesMapa() {
     map.easeTo({ center: [lon, lat], duration: 700 });
   });
   pintarMenuCapas();
-}
-let panelAbierto = null;
-function abrirPanelMapa(cual, { devolverFoco = false } = {}) {
-  const antes = panelAbierto;
-  panelAbierto = panelAbierto === cual ? null : cual;
-  $('#capas-menu').hidden = panelAbierto !== 'capas';
-  $('#nombres-encuadre').hidden = panelAbierto !== 'nombres';
-  $('#capas-boton')?.setAttribute('aria-expanded', String(panelAbierto === 'capas'));
-  $('#nombres-boton')?.setAttribute('aria-expanded', String(panelAbierto === 'nombres'));
-  if (panelAbierto !== 'nombres' && resaltadoMapa) resaltar(null);
-  pintarNombresEncuadre();
-  if (panelAbierto) (panelAbierto === 'capas' ? $('#capas-menu') : $('#nombres-encuadre')).querySelector('input, button')?.focus();
-  else if (devolverFoco && antes) (antes === 'capas' ? $('#capas-boton') : $('#nombres-boton'))?.focus();
 }
 function pintarMenuCapas() {
   const menu = $('#capas-menu');
@@ -2339,7 +2346,7 @@ function pintarMenuCapas() {
     <fieldset><legend class="be-card__eyebrow">Nombres en el mapa</legend>${NOMBRES.map((o) => radio('nombres', o, F.nombres)).join('')}</fieldset>
     <fieldset><legend class="be-card__eyebrow">Cartas</legend>${FILTRO_CARTAS.map((o) => radio('cartas', o, F.cartas)).join('')}</fieldset>`;
   if (foco) (menu.querySelector(`input[name="${CSS.escape(foco.name)}"][value="${CSS.escape(foco.value)}"]`) || menu.querySelector(`input[name="${CSS.escape(foco.name)}"]`))?.focus();
-  document.querySelector('#capas-boton')?.classList.toggle('con-filtros', CAPAS.some(([k]) => !F.capas[k]) || F.nivel1 || F.cartas !== 'cerca');
+  document.querySelector('#leyenda [data-leyenda-tab="capas"]')?.classList.toggle('con-filtros', CAPAS.some(([k]) => !F.capas[k]) || F.nivel1 || F.cartas !== 'cerca');
 }
 function pintarNombresEncuadre() {
   const el = $('#nombres-encuadre');
@@ -2744,11 +2751,6 @@ function iniciar() {
   BE.pintores.push((c) => { if (c.linea && !c.mapa && mapaListo) { pintarMientras(E.t); sucio.mapa = true; programar(); } });
   // Al cambiar de selección, el candidato marcado deja de valer.
   BE.pintores.push(() => { if (candFoco && !(E.sel?.tipo === 'lugar' && E.sel.id === candFoco.lugar)) { candFoco = null; sucio.mapa = true; } });
-  document.addEventListener('click', (e) => {
-    if (!panelAbierto) return;
-    if (e.target.closest('#capas-menu, #nombres-encuadre, .control-capas')) return;
-    abrirPanelMapa(null);
-  });
 }
 
 /** Primer encuadre, al arrancar, con la dirección ya leída y el alto de la línea ya puesto. Con selección (un enlace

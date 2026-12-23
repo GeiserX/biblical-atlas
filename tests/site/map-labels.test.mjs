@@ -392,10 +392,10 @@ test('390: a tap over three pins or more zooms in on them and selects nothing', 
   await page.context().close();
 });
 
-test('390: the list of names is whole, inside the map, and its button is not the «Aa» of large text', async () => {
+test('390: the list of names is whole, inside the map, and lives in the legend tabs', async () => {
   const page = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  assert.equal(await page.evaluate(() => document.querySelector('#nombres-boton').textContent.trim()), '');
-  await page.tap('#nombres-boton');
+  await page.tap('#leyenda-boton');
+  await page.tap('#leyenda [data-leyenda-tab="nombres"]');
   await still(page);
   const r = await page.evaluate(() => {
     const el = document.querySelector('#nombres-encuadre'), c = el.getBoundingClientRect(), m = document.querySelector('#mapa').getBoundingClientRect();

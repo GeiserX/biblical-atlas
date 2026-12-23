@@ -118,14 +118,14 @@ test('1440: a long legend opens folded; the title unfolds it, the arrow folds it
   await context.close();
 });
 
-test('1440: a short legend opens unfolded', async () => {
+test('1440: an empty or one-row legend stays closed (I-13b)', async () => {
   const context = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
-  // 3000 a.e.c., before the Flood: no journey near, one row or two.
+  // 3000 a.e.c., before the Flood: no journey near, one row at most.
   const page = await open(context, 't=-3000.0000');
   const a = await state(page);
   console.log(`short: ${a.rows} rows, «${a.text}»`);
-  assert.ok(a.rows <= 3, `${a.rows} rows`);
-  assert.deepEqual([a.expanded, a.shown], ['true', true]);
+  assert.ok(a.rows <= 1, `${a.rows} rows`);
+  assert.deepEqual([a.expanded, a.shown], ['false', false]);
   assert.deepEqual(page.pageErrors, []);
   await context.close();
 });
@@ -292,10 +292,11 @@ test('I-01c/F-083b/F-088a: no event box for the same open event, folded for anot
   await pCtx.close();
 });
 
-test('I-08b/F-169b: ticking a layer keeps focus, and Escape closes the panel and returns focus to its button without closing the card', async () => {
+test('I-08b/F-169b: ticking a layer keeps focus, and Escape closes the legend and returns focus to its button without closing the card', async () => {
   const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
   const page = await open(ctx, 'sel=lugar:corinto&t=50.3000');
-  await page.locator('#capas-boton').click();
+  if (await page.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await page.click('#leyenda .leyenda-cabecera');
+  await page.click('#leyenda [data-leyenda-tab="capas"]');
   await page.waitForSelector('#capas-menu:not([hidden])');
   const cb = page.locator('#capas-menu input[name="capa"][value="viajes"]');
   await cb.focus();
@@ -307,10 +308,27 @@ test('I-08b/F-169b: ticking a layer keeps focus, and Escape closes the panel and
   assert.deepEqual(afterTick, { focused: true, checked: false }, 'ticking a layer keeps keyboard focus on that checkbox');
   await page.keyboard.press('Escape');
   const afterEsc = await page.evaluate(() => ({
-    panelHidden: document.querySelector('#capas-menu').hidden,
-    focusOnBtn: document.activeElement?.id === 'capas-boton',
+    legendExpanded: document.querySelector('#leyenda .leyenda-cabecera')?.getAttribute('aria-expanded'),
+    focusOnBtn: document.activeElement === document.querySelector('#leyenda .leyenda-cabecera'),
     cardStillOpen: window.BE.selTexto(window.BE.E.sel) === 'lugar:corinto',
   }));
-  assert.deepEqual(afterEsc, { panelHidden: true, focusOnBtn: true, cardStillOpen: true });
+  assert.deepEqual(afterEsc, { legendExpanded: 'false', focusOnBtn: true, cardStillOpen: true });
+  await ctx.close();
+});
+
+test('I-13b/I-19c/F-086: legend owns Signos/Capas/Nombres tabs with stable title, no floating capas/nombres buttons, and straight-line note on journeys', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await open(ctx, 'sel=viaje:viaje-de-jonas');
+  if (await page.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await page.click('#leyenda .leyenda-cabecera');
+  const info = await page.evaluate(() => ({
+    title: document.querySelector('#leyenda .leyenda-cabecera .be-card__eyebrow')?.textContent?.trim(),
+    tabs: [...document.querySelectorAll('#leyenda [data-leyenda-tab]')].map((b) => b.dataset.leyendaTab),
+    oldButtons: document.querySelectorAll('#capas-boton, #nombres-boton').length,
+    straightLine: document.querySelector('#leyenda')?.textContent?.includes('Línea recta: une dos paradas, no es el camino'),
+  }));
+  assert.equal(info.title, 'Leyenda');
+  assert.deepEqual(info.tabs, ['signos', 'capas', 'nombres']);
+  assert.equal(info.oldButtons, 0);
+  assert.equal(info.straightLine, true, 'journey legend explains straight line');
   await ctx.close();
 });

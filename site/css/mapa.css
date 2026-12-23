@@ -118,7 +118,13 @@
 .leyenda-cabecera[aria-expanded="true"] .leyenda-chevron, .leyenda-plegar .leyenda-chevron { transform: rotate(180deg); }
 .leyenda-filas { display: grid; gap: 6px; }
 .leyenda-filas[hidden] { display: none; }
+.leyenda-tabs { width: fit-content; max-width: 100%; }
+.leyenda-tabs .be-seg__opt { height: 24px; padding: 0 9px; font-size: var(--fs-2xs); border: 0; background: transparent; cursor: pointer; }
+.leyenda-tabs .be-seg__opt--on { background: var(--surface); }
+.leyenda-sub { font-size: var(--fs-xs); font-weight: 600; color: var(--ink); margin-bottom: 2px; }
 .leyenda-cuerpo { display: grid; gap: 6px; }
+.leyenda-cuerpo[hidden], #capas-menu[hidden], #nombres-encuadre[hidden] { display: none; }
+.leyenda-recta { width: 26px; height: 0; border-top: 2px solid var(--ink-3); flex: none; }
 .leyenda--plegada { padding-block: 4px; }
 @media (prefers-reduced-motion: reduce) { .leyenda-chevron { transition: none; } }
 .leyenda-rastro { width: 26px; border-top: 2px solid var(--ink-3); opacity: .5; }
@@ -212,6 +218,8 @@ ol.paradas li:first-child .be-row { border-top: 0; }
   .be-ends { grid-template-columns: 1fr; }
   .be-ends__arrow { transform: rotate(90deg); padding: 4px 0; }
   .maplibregl-ctrl-attrib { font-size: 9px; }
+  .maplibregl-ctrl-attrib-button { width: auto !important; padding: 0 8px !important; background-image: none !important; display: inline-flex; align-items: center; }
+  .maplibregl-ctrl-attrib-button::after { content: "Créditos"; font: 600 10.5px/1 var(--font-sans); color: var(--ink-2); }
   /* Abierta, la atribución queda por encima de las píldoras y los rótulos del mapa, que si no la tapan. */
   .maplibregl-ctrl-top-right:has(.maplibregl-compact-show) { z-index: 6; }
   .maplibregl-ctrl-scale { display: none; }
