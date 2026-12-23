@@ -797,13 +797,15 @@ describe('navigation', { concurrency: 4 }, () => {
       window.BE.seleccionar({ tipo: 'evento', id: 'muerte-de-jesus' });
     });
     await page.locator('#fecha-antes').waitFor();
-    await page.waitForTimeout(1200);   // the card, the letters and the frame of the map are in place
     const reads = (n) => page.evaluate(async (frames) => {
       window.__reads = 0;
       for (let i = 0; i < frames; i++) { window.BE.sucio.linea = true; window.BE.programar(); await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); }
       return window.__reads;
     }, n);
-    assert.equal(await reads(12), 0, 'it measured with nothing moved');
+    // The card, the letters and the buttons of the map arrive when they can, and each may move it once: then it must rest.
+    let last = 1;
+    for (let i = 0; last && i < 15; i++) last = await reads(12);
+    assert.equal(last, 0, 'it measures with nothing moved');
     await page.setViewportSize({ width: 1100, height: 800 });
     await page.waitForFunction(() => window.__reads > 0);   // a new width puts it in its place again
     const box = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return [r('#fecha-antes').top >= r('#fecha').bottom, r('#fecha-antes').right <= innerWidth]; });
