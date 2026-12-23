@@ -75,6 +75,7 @@ const BOOT = 60000;
 // 8: the account says how much time passes since the event before (narrative_order.elapsed), or one more event shares
 // its years.
 // Only events and letters that existed at REFERENCE_REV are listed: the record compares no other.
+// 8: the account says how much time passes since the event before (narrative_order.elapsed), or one more event shares its years.
 const EXPECTED_CHANGES = {
   'evento:creacion-de-eva': 1, 'evento:pecado-de-adan-y-eva': 1, 'evento:juicio-en-eden': 1, 'evento:expulsion-del-eden': 1,
   'evento:nacimiento-de-cain': 1, 'evento:ofrendas-de-cain-y-abel': 1, 'evento:cain-mata-a-abel': 1, 'evento:cain-edifica-enoc': 1,
@@ -137,7 +138,7 @@ const EXPECTED_CHANGES = {
     hamor-pide-a-dina-para-siquem jehova-se-aparece-a-isaac-en-beer-seba kedorlaomer-arrasa-la-region
     melquisedec-bendice-a-abran muere-raquel-al-dar-a-luz-a-benjamin noemi-y-rut-llegan-a-belen
     orpa-vuelve-y-rut-se-queda pacto-de-isaac-con-abimelec rut-en-la-era-de-boaz rut-espiga-en-el-campo-de-boaz
-    simeon-y-levi-matan-a-los-hombres-de-siquem`.trim().split(/\s+/).map((id) => [`evento:${id}`, 8])),
+    simeon-y-levi-matan-a-los-hombres-de-siquem elias-en-el-carmelo muerte-de-josias pacto-con-david`.trim().split(/\s+/).map((id) => [`evento:${id}`, 8])),
 };
 // Deaths named by the id of their event, not by the rule of the code: the person dies in that event.
 const DEATHS = {
