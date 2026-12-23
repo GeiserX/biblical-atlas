@@ -122,7 +122,6 @@ const SURFACES = [
   { name: 'ficha de lugar incierto', open: app('sel=lugar:abel-mehola') },
   { name: 'ficha de persona', open: app(`sel=persona:pablo&${T}`) },
   { name: 'ficha de suceso', open: app('sel=evento:lidia-se-bautiza') },
-  { name: 'ficha de capítulo', open: app('sel=pasaje:hch-16') },
   { name: 'ficha de carta', open: app('sel=carta:1-tesalonicenses&cartas=todas') },
   { name: 'ficha de periodo', open: app('sel=periodo:los-patriarcas') },
   { name: 'ficha de hallazgo', open: app('sel=hallazgo:cilindro-de-ciro') },

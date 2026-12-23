@@ -120,7 +120,7 @@ test('a link with foco=1 opens the reading with only the reading and the map', {
 });
 
 test('the switch hides and brings back the panels, gives their room to the map, and moves neither the cursor nor the selection', { timeout: 120000 }, async () => {
-  const page = await openPage(DESKTOP, 'leer=hch-16');
+  const page = await openPage(DESKTOP, 'leer=hch-16&pas=1');
   const before = await view(page);
   assert.equal(before.checked, false);
   assert.equal(before.panels['#linea-cuerpo'], true, 'without the switch the timeline is shown');
@@ -327,19 +327,63 @@ test('the reading row of the menu opens the chapter in view, and «Cerrar» retu
   assert.deepEqual([...page.pageErrors, ...empty.pageErrors], []);
 });
 
-test('the reading has one name, «El capítulo en el mapa»: on the cards, in the menu, in the view and in «Acerca de»', async () => {
+test('a chapter has one screen: an old link to its card, a link in a card and a passage nothing cites open the reading (I-10)', async () => {
+  const at = (page) => page.evaluate(() => ({ title: document.querySelector('.lectura-titulo')?.textContent ?? null, sel: BE.E.sel && BE.selTexto(BE.E.sel), leer: new URLSearchParams(location.hash.slice(1)).get('leer'),
+    cards: [...document.querySelectorAll('#panel-cuerpo .be-card')].filter((c) => c.checkVisibility()).length, inert: document.querySelector('#panel').inert }));
+  const page = await openPage(DESKTOP, 'sel=pasaje:hch-16');
+  await page.waitForFunction(() => document.querySelector('.lectura-resto .ficha-sec'));
+  assert.deepEqual(await at(page), { title: 'Hechos 16', sel: 'pasaje:hch-16', leer: 'hch-16', cards: 0, inert: true });
+  // The map takes the room of the card until something of the chapter is chosen.
+  const width = () => page.evaluate(() => document.querySelector('#mapa').clientWidth);
+  assert.equal(await width(), 1440);
+  assert.equal(await page.locator('.separador--panel').isVisible(), false);
+  // «Aparece en» is at its end, without what its passages already tell.
+  const end = await page.evaluate(() => {
+    const told = new Set(BE.lectura.pasajes(BE.libro('Hechos'), 16).map((p) => p.sel));
+    const rows = [...document.querySelectorAll('.lectura-resto .be-list [data-sel]')].map((b) => b.dataset.sel);
+    return { last: document.querySelector('.lectura-cuerpo').lastElementChild.className, n: rows.length, twice: rows.filter((s) => told.has(s)) };
+  });
+  assert.equal(end.last, 'lectura-resto');
+  assert.ok(end.n > 5, `${end.n} rows`);
+  assert.deepEqual(end.twice, []);
+  // «Ir a la ficha» goes to what is read, never to a card that is not there.
+  await page.locator('.salto[data-salto="#panel-cuerpo"]').press('Enter');
+  assert.ok(await page.evaluate(() => document.activeElement.matches('.lectura-titulo')));
+  await page.locator('[data-lectura-pasaje="0"]').click();
+  await frames(page);
+  const open = await at(page);
+  assert.deepEqual([open.title, open.inert, open.cards > 0, await width() < 1440], ['Hechos 16', false, true, true]);
+  // Closing it leaves no chapter chosen with nothing to show for it.
+  await page.evaluate(() => { BE.limpiarSeleccion(); BE.lectura.cerrar(); location.hash = 'sel=pasaje:gal-2'; });
+  await page.waitForFunction(() => document.querySelector('.lectura-titulo')?.textContent === 'Gálatas 2');
+  await page.locator('[data-lectura-cerrar]').click();
+  await frames(page);
+  const closed = await at(page);
+  assert.deepEqual([closed.title, closed.sel, closed.inert], [null, null, false]);
+  // From a card, the reading opens over it, and closing it or Back gives the card back.
+  await page.evaluate(() => BE.seleccionar({ tipo: 'persona', id: 'lidia' }));
+  await frames(page);
+  for (const back of ['close', 'browser']) {
+    await page.locator('body').press('Shift');   // a key of the reader: what comes after is a view of its own
+    await page.evaluate(() => BE.seleccionar({ tipo: 'pasaje', id: 'hch-16' }));
+    await frames(page);
+    assert.deepEqual([(await at(page)).title, (await at(page)).sel], ['Hechos 16', 'pasaje:hch-16'], back);
+    if (back === 'close') await page.locator('[data-lectura-cerrar]').click(); else await page.goBack();
+    await page.waitForFunction(() => BE.selTexto(BE.E.sel) === 'persona:lidia' && !BE.lectura.abierta);
+  }
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the reading has one name, «El capítulo en el mapa»: in the menu, in the view and in «Acerca de»', async () => {
   const NAME = 'El capítulo en el mapa', OLD = /modo (de )?lectura/i;
   const said = () => page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label], [title]')].flatMap((e) => [e.getAttribute('aria-label'), e.title])].join('\n'));
-  const page = await openPage(DESKTOP, 'sel=pasaje:hch-16');
-  assert.equal(await page.locator('#panel-cuerpo [data-leer="hch-16"]').first().textContent(), NAME);
+  const page = await openPage(DESKTOP, 'sel=evento:lidia-se-bautiza');
   await page.locator('#estudio-boton').click();
   assert.equal((await page.locator('[data-menu="lectura"]').textContent()).trim(), NAME);
   assert.doesNotMatch(await said(), OLD);
   await page.locator('[data-menu="lectura"]').click();
   await frames(page);
   assert.equal(await page.locator('#vista-lectura').getAttribute('aria-label'), NAME);
-  // The card of the open chapter says where it is open.
-  await page.waitForFunction((n) => document.querySelector('#panel-cuerpo').textContent.includes(`Abierto en «${n}»`), NAME);
   assert.doesNotMatch(await said(), OLD);
   const about = fs.readFileSync(path.join(SITE_DIR, 'acerca.html'), 'utf8');
   assert.ok(about.includes(`«${NAME}»`) && !OLD.test(about));

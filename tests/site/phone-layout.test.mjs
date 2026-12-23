@@ -787,7 +787,7 @@ test('390 px: long dates, buttons and words stay inside their card, in both text
   };
   const search = (text) => async (page) => { await page.locator('#portada-q').fill(text); await page.waitForTimeout(300); };
   await Promise.all([['leer=hch-27', '.pasaje-item'], ['sel=recorrido:de-babilonia-a-jerusalen&paso=2', '#panel-cuerpo .be-card'], ['sel=recorrido:de-babilonia-a-jerusalen&paso=8', '#panel-cuerpo .be-card'],
-    ['sel=carta:filipenses', '#panel-cuerpo .be-card'], ['sel=pasaje:hch-16', '#panel-cuerpo .be-card'], ['portada=1', '.portada-tarjeta'], ['portada=1', '#portada-lista', search('david y goliat')], ['portada=1', '#portada-lista', search('x'.repeat(3000))]].map(check));
+    ['sel=carta:filipenses', '#panel-cuerpo .be-card'], ['leer=hch-16', '#vista-lectura .be-card'], ['portada=1', '.portada-tarjeta'], ['portada=1', '#portada-lista', search('david y goliat')], ['portada=1', '#portada-lista', search('x'.repeat(3000))]].map(check));
 });
 
 test('390 px: with large letters the headline and the hint of the start page do not shrink', async () => {

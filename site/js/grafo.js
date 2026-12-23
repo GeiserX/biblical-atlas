@@ -187,6 +187,8 @@ function desplegarHoja() {
   if (plegadaPorVista && BE.E.hojaPlegada) BE.plegarFicha(false);
   plegadaPorVista = false;
 }
+/** Con un capítulo elegido (se leía al abrir la vista), al cerrarla vuelve su lectura. */
+const leerCapitulo = () => { if (BE.E.sel?.tipo === 'pasaje') BE.seleccionar(BE.E.sel, { mover: false }); };
 BE.foldSheet = plegarHoja; BE.unfoldSheet = desplegarHoja;   // «Ahora mismo» does the same on a phone (ahora.js)
 const inicial = (sel) => { const n = nombreDe(sel) || '?'; return sel.startsWith('carta:') ? (BE.abrCarta?.(BE.D.cartas.find((c) => `carta:${c.id}` === sel)) || n[0]) : n[0]; };
 
@@ -1135,6 +1137,7 @@ function centrarEn(x, { seleccionar = true } = {}) {
   const sel = aSel(x);
   const s = BE.parseSel(sel);
   if (!s) return;
+  if (s.tipo === 'pasaje') { BE.lectura.abrir(s.id); return; }   // un capítulo se lee: Atrás vuelve al grafo
   const i = G.ruta.indexOf(sel);
   if (i >= 0) G.ruta = G.ruta.slice(0, i + 1);
   else G.ruta = [...G.ruta, sel].slice(-8);
@@ -1181,7 +1184,7 @@ function cerrarGrafo(silencioso) {
   pintarGrafo(true);
   desplegarHoja();
   estudio.relleno();
-  if (!silencioso) BE.guardarHash();
+  if (!silencioso) { leerCapitulo(); BE.guardarHash(); }
 }
 
 // ---------------------------------------------------------------------------
@@ -1530,7 +1533,7 @@ function cerrarConexion(silencioso) {
   pintarConexion();
   desplegarHoja();
   estudio.relleno();
-  if (!silencioso) BE.guardarHash();
+  if (!silencioso) { leerCapitulo(); BE.guardarHash(); }
 }
 /** Lleva la fecha y el mapa a un paso: a su comienzo, y a los lugares que nombra o donde está cada persona entonces. */
 function ensenarPaso(p) {

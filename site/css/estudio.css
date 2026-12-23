@@ -274,6 +274,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .lectura-nota { margin: 0; font-size: var(--fs-sm); }
 .lectura-foco { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .lectura-extra:focus { outline: none; }
+.lectura-resto .be-caps { margin-block: 14px 6px; }
 .lectura-controles { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
 .lectura-cuerpo { scroll-padding-block-start: 8px; }
 .indice-pasajes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

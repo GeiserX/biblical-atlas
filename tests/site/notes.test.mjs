@@ -612,7 +612,7 @@ test('when the browser refuses to save, «Listo» keeps the editor open and offe
   } finally { await context.close(); }
 });
 
-test('every one of the 11 kinds of card keys its pencil by its own sel, and every chapter of the reading by its book and chapter', { timeout: 240000 }, async () => {
+test('every one of the 10 kinds of card keys its pencil by its own sel, and every chapter of the reading by its book and chapter', { timeout: 240000 }, async () => {
   const context = await newContext();
   try {
     const page = await openSite(context, 't=50.3000');   // not the landing page, which has no map
@@ -623,16 +623,16 @@ test('every one of the 11 kinds of card keys its pencil by its own sel, and ever
         first('persona', Object.keys(BE.PERS)), first('lugar', Object.keys(BE.L)), first('evento', D.eventos.map((x) => x.id)),
         first('carta', D.cartas.map((x) => x.id)), first('viaje', D.viajes.map((x) => x.id)), first('parada', BE.P.map((x) => x.key)),
         first('periodo', D.periodos.map((x) => x.id)), first('hallazgo', (D.hallazgos || []).map((x) => x.id)),
-        first('libro', (BE.LIBROS || []).map((x) => x.slug).filter(Boolean)), 'pasaje:hch-16', first('recorrido', (D.recorridos || []).map((x) => x.id)),
+        first('libro', (BE.LIBROS || []).map((x) => x.slug).filter(Boolean)), first('recorrido', (D.recorridos || []).map((x) => x.id)),
       ];
     });
     assert.deepEqual(sels.filter((s) => s.endsWith('none found')), [], 'a kind of card has nothing to test');
-    assert.equal(new Set(sels.map((s) => s.split(':')[0])).size, 11);
+    assert.equal(new Set(sels.map((s) => s.split(':')[0])).size, 10);
     for (const s of sels) {
       await page.evaluate((x) => window.BE.seleccionar(window.BE.parseSel(x)), s);
       const key = await page.locator('#panel-cuerpo .note-pencil').first().getAttribute('data-note-key', { timeout: WAIT }).catch(() => null);
       assert.ok(key, `no pencil on the card of ${s}`);
-      if (!s.startsWith('pasaje:')) assert.equal(key, s, `the pencil of ${s} keeps its note under ${key}`);
+      assert.equal(key, s, `the pencil of ${s} keeps its note under ${key}`);
     }
     const chapters = await page.evaluate(() => {
       const { BE } = window, other = BE.LIBROS.find((l) => l.slug && l.num !== 44 && BE.idPasaje(l, 1) && BE.pasajeDeId(BE.idPasaje(l, 1)));
@@ -642,8 +642,6 @@ test('every one of the 11 kinds of card keys its pencil by its own sel, and ever
       await page.goto(url(`leer=${id}`), { waitUntil: 'commit' });
       await ready(page);
       assert.equal(await page.locator('#vista-lectura .note-pencil').getAttribute('data-note-key').catch(() => null), expected, `no pencil, or another key, in the reading of ${id}`);
-      await page.evaluate((x) => window.BE.seleccionar({ tipo: 'pasaje', id: x }), id);
-      assert.equal(await page.locator('#panel-cuerpo .note-pencil').first().getAttribute('data-note-key'), expected, `the chapter card of ${id} keeps another note`);
     }
   } finally { await context.close(); }
 });

@@ -118,7 +118,7 @@ test('the example chips are what typing them gives: a person, a chapter and a ye
   const chips = controles.filter((c) => c.clase === 'portada-chip');
   const pedro = chips.find((c) => c.texto === 'Pedro'), cap = chips.find((c) => c.texto === 'Hechos 16'), anio = chips.find((c) => c.texto === '607 a.e.c.');
   assert.equal(pedro.href, '#sel=persona:pedro');
-  assert.equal(cap.href, '#sel=pasaje:hch-16');
+  assert.equal(cap.href, '#leer=hch-16');
   assert.equal(anio.href, '#t=-605.5000');
 });
 

@@ -60,6 +60,8 @@ Cualquier capítulo con datos se lee tramo a tramo: el mapa sigue el relato, cad
 
 La portada y el menú «Estudio» dicen qué capítulos tocan esta semana, por ejemplo «Lectura de esta semana: Ezequiel 7, 8», y los abren juntos con el mapa y la línea de tiempo. Las flechas de la lectura pasan a la semana anterior y a la siguiente. La semana cambia el lunes. Si una semana no tiene lectura, lo dice; si no la tenemos apuntada, enlaza a esa semana en jw.org.
 
+Un capítulo tiene una sola pantalla: todo enlace a un capítulo abre su lectura. Al final está «Aparece en», con las demás fichas del atlas que lo citan.
+
 En la lectura, «En esos mismos años» enseña hasta cinco personas o sucesos de otros libros con la misma fecha. Solo sale cuando las fechas son seguras. «Compartir o imprimir» copia el enlace o una cita, o prepara una o dos hojas para la familia: un mapa pequeño con los lugares, las personas, las fechas, las preguntas de los recorridos sobre esos capítulos y sitio para escribir.
 
 ## La barra de lo que sigues
@@ -90,7 +92,7 @@ https://biblical-atlas.geiser.cloud/#t=50.3000&v=40&sel=carta:1-tesalonicenses&m
 |---|---|
 | `t` | El año con decimales, en numeración astronómica (1 a.e.c. es 0). Cuatro decimales, para volver al mismo día. |
 | `v` | Los años que abarca la línea de tiempo. |
-| `sel` | Lo seleccionado: `lugar:<id>`, `persona:<id>`, `carta:<id>`, `viaje:<id>`, `evento:<id>`, `periodo:<id>`, `hallazgo:<id>`, `recorrido:<id>`, `libro:<slug>` o `pasaje:<libro>-<capítulo>` (`pasaje:hch-16`). |
+| `sel` | Lo seleccionado: `lugar:<id>`, `persona:<id>`, `carta:<id>`, `viaje:<id>`, `evento:<id>`, `periodo:<id>`, `hallazgo:<id>`, `recorrido:<id>`, `libro:<slug>` o `pasaje:<libro>-<capítulo>` (`pasaje:hch-16`), que abre la lectura del capítulo. |
 | `mapa` | `antiguo`, `actual` o `cortina`. |
 
 Un enlace a un pasaje (`p`) tiene su apartado, más abajo. Los demás parámetros (capas apagadas, carriles fijados, el grafo, la lectura, la parada de un recorrido, la velocidad) solo aparecen cuando no valen lo de siempre. La lista entera está en [`site/README.md`](https://github.com/GeiserX/biblical-atlas/blob/main/site/README.md#dirección-de-la-página).
@@ -119,7 +121,7 @@ El libro va con su abreviatura de la Traducción del Nuevo Mundo o con su nombre
 
 El atlas busca lo que cita ese pasaje: primero los sucesos y después las paradas de los viajes, las cartas y los viajes. En cada grupo van delante los que tienen ese pasaje como principal, el primero de sus pasajes, y después los que solo lo citan más abajo, cada parte por fecha y, con la misma fecha, por el orden del relato. Así `#p=Hch13:1-14:28` abre «El espíritu aparta a Bernabé y Saulo en Antioquía», el principio del primer viaje, y no «Nace Isaac», que cita el discurso de Hechos 13. Se abre el primero: la línea de tiempo va a su fecha, el mapa encuadra su lugar y se abre su ficha. Si lo citan varios, la ficha los lista para pasar de uno a otro.
 
-Si nada lo cita, se abre la ficha del capítulo, con sus lugares, y dentro una línea dice que nada del atlas cita ese pasaje. Dos tramos separados (`#p=Hch16:1,5`), un libro que no existe o un versículo que su libro no tiene no abren nada: un aviso dice por qué.
+Si nada lo cita, se abre la lectura del capítulo, y al principio una línea dice que nada del atlas cita ese pasaje. Dos tramos separados (`#p=Hch16:1,5`), un libro que no existe o un versículo que su libro no tiene no abren nada: un aviso dice por qué.
 
 «Compartir o imprimir», al pie de cada ficha, abre un menú con el enlace a esa ficha, su cita y, en un recorrido, la hoja para imprimir. Si la ficha se abrió con un enlace a un pasaje, el enlace que se copia es ese mismo.
 

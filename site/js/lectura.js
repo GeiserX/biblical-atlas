@@ -239,7 +239,7 @@ function pintar(reset = false) {
   }
   const p = tramoDeId(idTramo());
   if (!p) { cerrar(); return; }
-  BE.chunks.whenReady(alLlegarDetalle);
+  const whole = BE.chunks.whenReady(alLlegarDetalle);   // «Aparece en» lee todos los textos: sale cuando están
   const { libro: lib, cap, fin } = p, caps = capitulosDe(p), nombre = nombreTramo(p);
   const ps = pasajesTramo(p);
   if (L.pas >= ps.length) L.pas = ps.length - 1;
@@ -267,7 +267,7 @@ function pintar(reset = false) {
     ${ps.length && ps.every((x) => x.narrativa) ? `<p class="be-muted lectura-nota">${esc(BE.t('reading.orderOnly', 'El orden es cierto; las fechas son aproximadas.'))}</p>` : ''}
     ${ps.length ? `<ol class="indice-pasajes">${ps.map((x, i) => { const date = passageDate(x); return `<li class="pasaje-item">
       <button type="button" class="pasaje-boton" data-lectura-pasaje="${i}"><span class="pasaje-num">${i + 1}</span><span class="pasaje-texto"><span class="pasaje-ref">${esc(x.ref)}</span><span class="pasaje-tit">${esc(x.titulo)}</span>${date ? `<span class="be-chrono be-chrono--${x.narrativa ? 'approx' : 'tnm'}">${esc(date)}</span>` : ''}</span></button></li>`; }).join('')}</ol>`
-    : `<div class="be-card"><div class="be-card__pad"><p class="lectura-sin-fecha"><b>${esc(BE.t(fin > cap ? 'Estos capítulos no cuentan ningún suceso con lugar o fecha.' : BE.SIN_SUCESOS))}</b>${BE.momentoDe(selTramo(p)) == null ? ` ${esc(BE.t('reading.notItsMap', 'Este mapa y esta fecha no son del capítulo.'))}` : ''}</p><h3 class="be-card__eyebrow">${esc(BE.t('Sobre el libro de {libro}', { libro: lib.nombre }))}</h3>${BE.hechosLibroHtml(lib)}</div></div>`}
+    : `<div class="be-card"><div class="be-card__pad"><p class="lectura-sin-fecha"><b>${fin === cap && BE.lineaDeEnlace(L.id) ? '' : esc(BE.t(fin > cap ? 'Estos capítulos no cuentan ningún suceso con lugar o fecha.' : BE.SIN_SUCESOS))}</b>${BE.momentoDe(selTramo(p)) == null ? ` ${esc(BE.t('reading.notItsMap', 'Este mapa y esta fecha no son del capítulo.'))}` : ''}</p><h3 class="be-card__eyebrow">${esc(BE.t('Sobre el libro de {libro}', { libro: lib.nombre }))}</h3>${BE.hechosLibroHtml(lib)}</div></div>`}
     <div class="lectura-controles">
       <label class="interruptor"><input type="checkbox" data-lectura-leido ${leido ? 'checked' : ''}> Leído</label>
       <span class="lectura-lapices">${caps.map((c) => BE.notes?.pencilForChapter(lib, c, caps.length > 1) || '').join('')}</span>
@@ -278,6 +278,7 @@ function pintar(reset = false) {
     ${BE.week?.sameYearsHtml(p, ps) ?? ''}
     ${sigCap ? `<button type="button" class="siguiente-cap" data-lectura-cap="${sigCap}" data-lectura-terminar><span class="be-caps">Siguiente capítulo</span><span class="siguiente-cap__tit">${esc(lib.nombre)} ${sigCap}</span>${sigLugares.length ? `<span class="siguiente-cap__lug">${esc(sigLugares.slice(0, 6).join(' · '))}</span>` : ''}</button>` : ''}
     <div class="lectura-extra" tabindex="-1">${caps.map((c) => { const h = BE.videosPasajeHtml(lib, c); return h && fin > cap ? `<div class="be-caps">${esc(lib.nombre)} ${c}</div>${h}` : h; }).join('')}</div>
+    <div class="lectura-resto">${whole ? restHtml(lib, caps, ps) : ''}<p><button type="button" class="enlace-texto" data-sel="libro:${esc(lib.slug)}">${esc(BE.t('Ficha de {libro}', { libro: lib.nombre }))}</button></p></div>
     </div>`;
   L.ps = ps;
   L.notKept = false;
@@ -289,6 +290,14 @@ function pintar(reset = false) {
     const same = v.querySelector(`${conFoco}:not([disabled])`), target = same?.checkVisibility() ? same : v.querySelector('.lectura-titulo');
     target.focus({ preventScroll: !reset });
   }
+}
+
+/** Lo demás del atlas que cita lo que se lee, al final. De varios capítulos, cada uno con su nombre. */
+function restHtml(lib, caps, ps) {
+  return caps.map((c) => {
+    const html = BE.restoHtml(lib, c, ps.filter((p) => citaEnCap(p.ref, lib, c)).map((p) => p.sel)).trim();
+    return html && caps.length > 1 ? `<div class="be-caps">${esc(lib.nombre)} ${c}</div>${html}` : html;
+  }).join('');
 }
 
 function abrirPasaje(i, { encuadrar } = {}) {
@@ -391,9 +400,8 @@ function cerrar(silencioso) {
   L.id = null; L.fin = 0; L.pas = -1; L.choosing = false; L.ask = null;
   pintar();
   BE.estudio.relleno?.();
-  // Con la lectura abierta la ficha del capítulo es más corta (tipos/pasaje.js): al cerrarla vuelve entera.
   if (back) { BE.seleccionar(back.sel, { mover: false }); BE.setT(back.t); BE.asegurarVisible(back.t, false); }
-  else if (E.sel?.tipo === 'pasaje') { BE.pintarPanel(true); BE.programar(); }
+  else if (!silencioso && E.sel?.tipo === 'pasaje') BE.seleccionar(null, { mover: false, encuadrar: false });   // un capítulo elegido es un capítulo que se lee
   if (!silencioso) {
     BE.guardarHash();
     const card = $('#panel-cuerpo');
@@ -491,8 +499,8 @@ BE.lectura = { get choosing() { return L.choosing; }, closeChooser(inside) { cho
   get place() { return abierta() ? `${idTramo()}/${L.pas}/${L.ps?.length}` : ''; },
   /** Lo que se está leyendo: el pasaje abierto o, si ninguno lo está, el capítulo. */
   get current() { const x = L.ps?.[L.pas]; return x ? BE.parseSel(x.sel) : selTramo(tramoDeId(idTramo())); },
-  /** ¿Se está leyendo este capítulo? */
-  abarca: (lib, cap) => { const x = tramoDeId(idTramo()); return !!x && x.libro.num === lib.num && cap >= x.cap && cap <= x.fin; },
+  /** ¿Se está leyendo este capítulo («hch-16»)? */
+  reads: (id) => { const x = tramoDeId(idTramo()), p = BE.pasajeDeId(id); return !!x && !!p && x.libro.num === p.libro.num && p.cap >= x.cap && p.cap <= x.fin; },
   repintar: () => { if (abierta()) pintar(); }, get abierta() { return abierta(); } };
 Object.assign(BE, { leidos, marcarLeido });
 })();

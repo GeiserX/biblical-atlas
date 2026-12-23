@@ -560,8 +560,7 @@ test('a card opened from the landing, and the next one from it, do not wait for 
   assert.deepEqual(page.errors, []);
 });
 
-for (const [sel, file, slot] of [['persona:pedro', 'videos-personas.json', 'data-person-videos'], ['lugar:jerusalen', 'videos.json', 'data-place-videos'],
-  ['pasaje:hch-16', 'videos-pasajes.json', 'data-chapter-videos']]) {
+for (const [sel, file, slot] of [['persona:pedro', 'videos-personas.json', 'data-person-videos'], ['lugar:jerusalen', 'videos.json', 'data-place-videos']]) {
   test(`a list of videos that comes last leaves the card of ${sel} and its buttons there, and so does any other repaint`, async () => {
     const release = keep(file);
     broken.add('vendor/maplibre-gl/maplibre-gl.mjs');   // the frames of the map would put them back

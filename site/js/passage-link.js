@@ -17,7 +17,7 @@
    lookup_passage; then journey stops, letters and journeys by their `referencia`. Inside each group, the records whose
    principal passage (the first of `pasajes`, the first part of `referencia`) cites it come first, then by the date the
    timeline gives them, and on the same date by the narrative order and the id. The first match opens; the card lists
-   every match so the reader can switch. With no match the chapter card opens, with a line that nothing cites the
+   every match so the reader can switch. With no match the reading of the chapter opens, with a line that nothing cites the
    passage. A book alone («#p=Rut») opens the book card. What does not read as one passage (an unknown book, a verse
    its book lacks, «Hch16:1, 5») gets a notice and selects nothing.
 
@@ -216,13 +216,13 @@ function matches(r) {
   return found.sort((a, b) => rank.get(kind(a.s)) - rank.get(kind(b.s)) || a.side - b.side || a.t - b.t
     || cmp(a.rel[0], b.rel[0]) || a.rel[1] - b.rel[1] || cmp(a.s, b.s)).map((x) => x.s);
 }
-/** The chapter card of a stretch: its first chapter. */
+/** The chapter of a stretch, to read it: its first one. */
 function chapterSel(r) {
   const id = BE.idPasaje?.(r.book, r.c1);
   return id && BE.existe('pasaje', id) ? `pasaje:${id}` : null;
 }
 /** A passage of a link → { text, readable, stretch, found, opens } or { text, error }. `opens` is what the link selects,
-    first the one it opens: the records that cite it; with none, the card of its chapter; for a book alone, the card of
+    first the one it opens: the records that cite it; with none, the reading of its chapter; for a book alone, the card of
     the book. */
 function resolve(text) {
   const p = parsePassage(text);
@@ -249,8 +249,8 @@ BE.parametros.push({
   escribir: () => (showing() ? active.text : null),
   leer(v) { active = v ? resolve(v) : null; },
 });
-/** base.js, reading the address: with a passage and no selection, the first record that cites it, or the card of its
-    chapter or its book. */
+/** base.js, reading the address: with a passage and no selection, the first record that cites it, or the reading of its
+    chapter or the card of its book. */
 BE.selDePasaje = () => (opens().length ? BE.parseSel(opens()[0]) : null);
 
 const label = (sel) => GROUPS.find(([k]) => k === kind(sel))?.[1] || '';
@@ -295,7 +295,7 @@ function noticeHtml() {
     <div class="be-card__eyebrow">Enlace al pasaje</div><p class="be-card__body">${what} Se escribe el libro y el capítulo, con el versículo si hace falta: <code>#p=Hch16:1</code> o <code>#p=Génesis12</code>.</p>
   </div><div class="be-card__foot"><span class="be-spacer"></span><button type="button" class="be-btn be-btn--sm" data-pasaje-cerrar>Cerrar</button></div></section>`;
 }
-/** The line a chapter card opened by a passage that nothing cites carries: says so and links the passage on jw.org. */
+/** The line the reading of a chapter carries when a passage that nothing cites opened it: says so and links the passage on jw.org. */
 const noneHtml = (a) => `<p class="be-card__body pasaje-enlace" role="status">Ningún suceso, parada, carta ni viaje del atlas cita <a href="${BE.urlCita(cita(a.stretch))}" ${BE.EXTERNO}>${esc(a.readable)}</a>.</p>`;
 /** A stretch in the shape BE.urlCita reads. */
 const cita = (r) => ({ libro: r.book, cap: r.c1, capFin: r.c2, verso: r.verses ? r.v1 : null, versoFin: r.verses ? r.v2 : null });
@@ -305,14 +305,16 @@ function paint() {
   const body = BE.$('#panel-cuerpo');
   if (!body) return;
   if (active && !showing()) { active = null; BE.guardarHash(); }
-  const old = body.querySelector('.pasaje-enlace');
+  // A chapter has no card but its reading, so its line is there.
+  const reading = E.sel?.tipo === 'pasaje' && BE.$('#vista-lectura .lectura-cuerpo');
+  const old = document.querySelector(':is(#panel-cuerpo, #vista-lectura) .pasaje-enlace');
   const key = active ? `${active.text}|${BE.selTexto(E.sel)}` : '';
   if (!active) { old?.remove(); painted = ''; return; }
-  if (old && key === painted) return;
+  if (old && key === painted && !!old.closest('#vista-lectura') === !!reading) return;
   old?.remove();
   painted = key;
-  // The list goes over the card it opened, and a passage that only this card cites, under it (and its row of actions); the line that nothing cites the passage, inside the
-  // chapter card it opened; a book card goes as it is; the notice, with nothing selected, above «Ahora mismo».
+  // The list goes over the card it opened, and a passage that only this card cites, under it (and its row of actions); the line that nothing cites the passage, first in
+  // the reading of its chapter; a book card goes as it is; the notice, with nothing selected, above «Ahora mismo».
   if (active.found?.length > 1) {
     const first = body.querySelector(':scope > .be-card');
     if (first) first.insertAdjacentHTML('beforebegin', listHtml()); else body.insertAdjacentHTML('beforeend', listHtml());
@@ -320,7 +322,7 @@ function paint() {
   } else if (active.found?.length) {
     const after = body.querySelector(':scope > .acciones-estudio') || body.querySelector(':scope > .be-card');
     if (after) after.insertAdjacentHTML('afterend', listHtml()); else body.insertAdjacentHTML('afterbegin', listHtml());
-  } else if (E.sel?.tipo === 'pasaje') body.querySelector(':scope > .be-card .be-card__pad')?.insertAdjacentHTML('beforeend', noneHtml(active));
+  } else if (reading) reading.insertAdjacentHTML('afterbegin', noneHtml(active));
   else if (!E.sel) body.insertAdjacentHTML('afterbegin', noticeHtml());
 }
 BE.pintores.push(paint);

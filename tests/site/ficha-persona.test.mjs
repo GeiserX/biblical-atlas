@@ -454,30 +454,10 @@ test('a card half painted is finished before printing, and never moves the map f
   assert.deepEqual(page.pageErrors, []);
 });
 
-test('the videos of a chapter that come late fill their place without painting the card again', async () => {
-  const page = await openCard('nabucodonosor-ii', PHONE);
-  let release;
-  const gate = new Promise((resolve) => { release = resolve; });
-  await page.route('**/videos-pasajes.json', async (route) => {
-    await gate;
-    await route.fulfill({ json: { hechos: { capitulos: { 16: [{ titulo: 'Un vídeo', url: 'https://example.org/' }] } } } });
-  });
-  await page.goto(`${base}index.html#sel=pasaje:hch-16`);
-  await page.waitForSelector('#panel-cuerpo [data-chapter-videos]', { state: 'attached' });
-  await page.waitForFunction(() => BE.chunks.loaded.length && document.querySelector('#panel-cuerpo .acciones-estudio'));
-  await frames(page);
-  await page.evaluate(() => { window.cardHeading = document.querySelector('#panel-cuerpo h2'); });
-  release();
-  await page.waitForSelector('#panel-cuerpo .videos', { state: 'attached' });
-  await frames(page);
-  assert.equal(await page.evaluate(() => window.cardHeading === document.querySelector('#panel-cuerpo h2')), true);
-  assert.deepEqual(page.pageErrors, []);
-});
-
-test('a list of videos that fails leaves no empty slot in the card of a person or of a chapter', async () => {
+test('a list of videos that fails leaves no empty slot in the card of a person', async () => {
   const page = await openCard('nabucodonosor-ii', PHONE);
   await page.route('**/videos-p*.json', (route) => route.abort());
-  for (const sel of ['persona:pablo', 'pasaje:hch-16']) {
+  for (const sel of ['persona:pablo']) {
     await page.goto(`${base}index.html?${sel.length}#sel=${sel}`);
     await page.waitForFunction(() => BE.chunks.loaded.length && document.querySelector('#panel-cuerpo h2'));
     await page.waitForFunction(() => !document.querySelector('#panel-cuerpo template'), null, { timeout: 10000 });
@@ -529,7 +509,7 @@ test('the path stands on stops only, where it opens the journey, and «Cerrar fi
     const tools = (pc.querySelector('.card-tools') || pc.querySelector('.cerrar-ficha')).getBoundingClientRect(), card = pc.querySelector('.be-card').getBoundingClientRect();
     return { row: !!row, text: row?.textContent.trim() ?? null, nav: row?.tagName === 'NAV', links: [...(row?.querySelectorAll('[data-sel]') || [])].map((b) => b.dataset.sel), covers: tools.bottom > card.top + 0.5 };
   }, sel);
-  for (const sel of ['persona:pedro', 'lugar:corinto', 'evento:caida-de-babilonia', 'periodo:potencia-babilonica', 'viaje:viaje-a-roma', 'carta:romanos', 'libro:hechos', 'pasaje:hch-16', 'hallazgo:inscripcion-de-poncio-pilato']) {
+  for (const sel of ['persona:pedro', 'lugar:corinto', 'evento:caida-de-babilonia', 'periodo:potencia-babilonica', 'viaje:viaje-a-roma', 'carta:romanos', 'libro:hechos', 'hallazgo:inscripcion-de-poncio-pilato']) {
     assert.deepEqual(await read(sel), { row: true, text: '', nav: false, links: [], covers: false }, sel);
   }
   // A story has its own head instead of the row: its name in the bar and, over the card, the way out.
@@ -783,8 +763,8 @@ test('the videos of a chapter say whose chapter number a title has, and where th
   await page.route('**/videos-pasajes.json', (r) => r.fulfill({ json: { ezequiel: { serie: [], capitulos: { 7: [{ titulo: 'Presentación del capítulo 6', url: 'https://example.org/' }], 8: [{ titulo: 'Un vídeo sin número', url: 'https://example.org/' }] } } } }));
   for (const [id, number] of [['eze-7', true], ['eze-8', false]]) {
     await page.evaluate((id) => BE.seleccionar({ tipo: 'pasaje', id }), id);
-    await page.waitForFunction((id) => BE.E.sel?.id === id && document.querySelector('#panel-cuerpo .videos'), id);
-    const text = await page.evaluate(() => document.querySelector('#panel-cuerpo .videos').closest('.ficha-sec').textContent);
+    await page.waitForFunction((id) => BE.E.sel?.id === id && document.querySelector('#vista-lectura .videos')?.closest('.ficha-sec').textContent.includes(id === 'eze-7' ? 'capítulo 6' : 'sin número'), id);
+    const text = await page.evaluate(() => document.querySelector('#vista-lectura .videos').closest('.ficha-sec').textContent);
     assert.match(text, /el reproductor está más abajo en ella/, id);
     assert.equal(/es el del libro del que trata el vídeo/.test(text), number, id);
   }

@@ -94,6 +94,7 @@ a { color: var(--link); }
 /* ---------- Separadores: la ficha y la línea de tiempo cambian de tamaño (base.js, marcos) ---------- */
 .separador { position: absolute; z-index: 6; touch-action: none; outline: none; }
 .separador--panel { top: var(--topbar-h); bottom: var(--timeline-h); right: calc(var(--panel-w) - 5px); width: 10px; cursor: col-resize; }
+.app[data-card="pasaje"] .separador--panel { display: none; }   /* al leer un capítulo no hay ficha al lado (base.js, fichaFuera) */
 .separador--linea { left: 0; right: 0; bottom: calc(var(--timeline-h) - 5px); height: 10px; cursor: row-resize; }
 /* La raya que se marca al pasar, al arrastrar y con el foco. */
 .separador::before { content: ""; position: absolute; background: var(--focus); opacity: 0; transition: opacity .12s; }

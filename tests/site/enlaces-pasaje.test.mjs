@@ -118,10 +118,10 @@ async function settle(page) {
 /** The list of records over the card is one line until it is opened. */
 const openList = async (page) => { if (!await page.evaluate(() => document.querySelector('#panel-cuerpo [data-pasaje-lista]').open)) await page.locator('#panel-cuerpo [data-pasaje-lista] > summary').click(); };
 const view = (page) => page.evaluate(() => {
-  const BE = window.BE, box = document.querySelector('#panel-cuerpo .pasaje-enlace');
+  const BE = window.BE, box = document.querySelector('.pasaje-enlace');
   return {
     hash: decodeURIComponent(location.hash), sel: BE.E.sel ? BE.selTexto(BE.E.sel) : null, t: BE.E.t,
-    title: document.querySelector('#panel-cuerpo .be-card__title')?.textContent.trim() || null,
+    title: document.querySelector(BE.E.sel?.tipo === 'pasaje' ? '.lectura-titulo' : '#panel-cuerpo .be-card__title')?.textContent.trim() || null,
     box: box ? { text: box.innerText, status: box.getAttribute('role'), rows: [...box.querySelectorAll('[data-sel]')].map((b) => b.dataset.sel),
       current: box.querySelector('[aria-current="true"] .be-row__title')?.textContent || null } : null,
     places: BE.E.resaltado ? [...BE.E.resaltado.lugares] : [],
@@ -203,22 +203,21 @@ test('a passage cited by none opens its chapter card, with a line inside that no
     window.fetch = (u, o) => (String(u).includes('videos-pasajes.json') ? window.__videos.then(() => f(u, o)) : f(u, o));
   } });
   assert.deepEqual((await found(page, 'Snt1:5')).list, []);
-  await page.evaluate(() => { document.querySelector('#panel-cuerpo > .be-card').dataset.antes = '1'; window.__soltarVideos(); });
-  await page.waitForFunction(() => !document.querySelector('#panel-cuerpo [data-chapter-videos]'), null, { timeout: 15000 });
+  // The list of videos comes last and paints the reading again: the line stays.
+  await page.evaluate(() => window.__soltarVideos());
+  await page.waitForFunction(() => document.querySelector('#vista-lectura .videos'), null, { timeout: 15000 });
   await settle(page);
-  assert.ok(await page.evaluate(() => !!document.querySelector('#panel-cuerpo > [data-antes]')), 'the videos painted the card again');
-  assert.ok(await page.evaluate(() => !!document.querySelector('#panel-cuerpo .acciones-estudio')), 'the card lost its row of actions when it painted again');
   const v = await view(page);
   assert.equal(v.sel, 'pasaje:snt-1');
   assert.equal(v.title, 'Santiago 1');
   assert.equal(v.box?.status, 'status');
   assert.match(v.box.text, /^Ningún suceso, parada, carta ni viaje del atlas cita Santiago 1:5\.$/);
   const where = await page.evaluate(() => {
-    const line = document.querySelector('#panel-cuerpo .pasaje-enlace');
-    return { inCard: line.closest('#panel-cuerpo > .be-card')?.querySelector('.be-card__title')?.textContent.trim() || null,
-      cards: document.querySelectorAll('#panel-cuerpo .pasaje-enlace').length, href: line.querySelector('a')?.href || '' };
+    const line = document.querySelector('.pasaje-enlace');
+    return { inCard: line.closest('#vista-lectura')?.querySelector('.lectura-titulo').textContent.trim() || null,
+      cards: document.querySelectorAll('.pasaje-enlace').length, href: line.querySelector('a')?.href || '' };
   });
-  assert.equal(where.inCard, 'Santiago 1', 'the line is not inside the chapter card');
+  assert.equal(where.inCard, 'Santiago 1', 'the line is not in the reading of the chapter');
   assert.equal(where.cards, 1);
   assert.match(where.href, /jw\.org\/.*santiago\/1\/#v59001005$/i, 'the line does not link the verse on jw.org');
   assert.match(v.hash, /[#&]p=Snt1:5(&|$)/);
@@ -237,14 +236,14 @@ test('a passage cited by none opens its chapter card, with a line inside that no
   const e = await view(empty);
   assert.equal(e.sel, 'pasaje:pr-3');
   assert.match(e.box?.text || '', /cita Proverbios 3:5/);
-  const plain = (pg) => pg.evaluate(() => [...document.querySelectorAll('#panel-cuerpo .be-card__body')].some((m) => /Este capítulo no cuenta ningún suceso con lugar o fecha/.test(m.textContent)));
-  assert.equal(await plain(empty), false, 'the chapter card says twice that nothing cites it');
+  const plain = (pg) => pg.evaluate(() => [...document.querySelectorAll('#vista-lectura p')].some((m) => /Este capítulo no cuenta ningún suceso con lugar o fecha/.test(m.textContent)));
+  assert.equal(await plain(empty), false, 'the reading says twice that nothing cites it');
   // The same chapter reached without the link still says it tells no event.
   const bare = await openPage(DESKTOP, { hash: 'sel=pasaje:pr-3' });
   assert.equal(await plain(bare), true, 'Proverbios 3 has data now, or lost its line, so this is no test');
   assert.deepEqual([...empty.pageErrors, ...bare.pageErrors], []);
-  // Choosing something else from the chapter card (its book) ends the passage.
-  await page.locator('#panel-cuerpo .be-card__eyebrow [data-sel="libro:santiago"]').click();
+  // Choosing something else from the reading (the book) ends the passage.
+  await page.locator('#vista-lectura .lectura-resto [data-sel="libro:santiago"]').click();
   await settle(page);
   const x = await view(page);
   assert.equal(x.sel, 'libro:santiago');
@@ -476,7 +475,7 @@ test('«Compartir o imprimir» on every card: whole on a phone, one address that
   await share(page, 'quote');
   await page.waitForFunction(() => window.__copied.length === 2);
   assert.match(await page.evaluate(() => window.__copied[1]), /^Filipenses.*\n(?:.*\n)*Vista en biblical-atlas: .*sel=carta:filipenses/);
-  for (const sel of ['evento:caida-de-babilonia', 'viaje:viaje-a-roma', 'parada:viaje-a-roma/6', 'periodo:potencia-babilonica', 'libro:hechos', 'pasaje:hch-16', 'hallazgo:inscripcion-de-poncio-pilato', 'recorrido:pedro']) {
+  for (const sel of ['evento:caida-de-babilonia', 'viaje:viaje-a-roma', 'parada:viaje-a-roma/6', 'periodo:potencia-babilonica', 'libro:hechos', 'hallazgo:inscripcion-de-poncio-pilato', 'recorrido:pedro']) {
     await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel);
     await page.waitForFunction((s) => BE.selTexto(BE.E.sel) === s && (s.startsWith('recorrido:') ? document.querySelector('#panel-cuerpo .recorrido ~ .acciones-estudio [data-share-view]') : document.querySelector('#panel-cuerpo [data-compartir-ficha]')?.dataset.compartirFicha === s), sel);
     assert.deepEqual(await row(), ['Ver en el grafo', sel === 'recorrido:pedro' ? 'Compartir o imprimir' : 'Compartir'].map((text) => ({ text, whole: true })), sel);

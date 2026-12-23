@@ -250,7 +250,7 @@ test('a card of each kind offers a correction, of a file that exists, and says t
   const page = await openCard('viaje:segundo-viaje');
   const FILES = [
     ['viaje:segundo-viaje', 'data/journeys/segundo-viaje.yaml', /Segundo viaje/], ['parada:segundo-viaje/9', 'data/journeys/segundo-viaje.yaml', /parada 9/],
-    ['libro:hechos', 'data/books.yaml', /Hechos/], ['pasaje:hch-16', 'data/coverage/hechos.yaml', /Hechos 16/],
+    ['libro:hechos', 'data/books.yaml', /Hechos/], 
     ['lugar:filipos', 'data/places/filipos.yaml', /Filipos/], ['persona:lidia', 'data/people/lidia.yaml', /Lidia/], ['evento:exodo', 'data/events/exodo.yaml', /xodo/],
     ['periodo:potencia-romana', 'data/periods/potencia-romana.yaml', /Roma/],
   ];
@@ -265,12 +265,18 @@ test('a card of each kind offers a correction, of a file that exists, and says t
   // The line about the account is under the link: beside it, it broke in the middle.
   const place = await page.evaluate(() => { const a = document.querySelector('#panel-cuerpo a.proponer'); return { link: a.getBoundingClientRect().bottom, hint: a.nextElementSibling.getBoundingClientRect().top }; });
   assert.ok(place.hint >= place.link - 1, `the line starts at ${place.hint}, the link ends at ${place.link}`);
-  // A chapter the atlas says nothing about has nothing to correct.
+  // The end of the reading of a chapter offers it too, and a chapter the atlas says nothing about has nothing to correct.
+  await page.evaluate(() => BE.lectura.abrir('hch-16'));
+  const chapter = await page.locator('#vista-lectura a.proponer').evaluateAll((as) => as.map((a) => new URL(a.href).searchParams.get('body')));
+  assert.equal(chapter.length, 1);
+  assert.match(chapter[0], /`data\/coverage\/hechos\.yaml`/);
+  assert.match(chapter[0], /Hechos 16/);
   const empty = await page.evaluate(() => {
     const box = document.createElement('div'), r = { linked: [], plain: [] };
     for (const l of BE.LIBROS || BE.D.libros) for (let c = 1; c <= l.capitulos; c++) {
-      box.innerHTML = BE.tipo('pasaje').ficha(BE.idPasaje(l, c)) || '';
-      if (box.querySelector('.pasaje-sin-fecha') && !box.querySelector('.ficha-sec .be-list')) (box.querySelector('.proponer') ? r.linked : r.plain).push(`${l.slug} ${c}`);
+      const told = BE.lectura.pasajes(l, c).map((p) => p.sel);
+      box.innerHTML = BE.restoHtml(l, c, told);
+      if (!told.length && !box.querySelector('.ficha-sec .be-list')) (box.querySelector('.proponer') ? r.linked : r.plain).push(`${l.slug} ${c}`);
     }
     return r;
   });

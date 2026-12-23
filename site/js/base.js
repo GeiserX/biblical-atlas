@@ -214,12 +214,20 @@ function nombreSel(sel) {
 }
 
 function seleccionar(sel, { mover = true, encuadrar = true, fromHash = false } = {}) {
+  const vistas = BE.estudio?.vistas || {};
+  // Un capítulo no tiene ficha: elegirlo es leerlo. La lectura lo elige al abrirse. Un grafo o una conexión que ya están a la
+  // vista se quedan; al cerrarlos se abre (grafo.js).
+  if (sel?.tipo === 'pasaje' && !BE.lectura.reads(sel.id) && !vistas.grafo?.abierta() && !vistas.conexion?.abierta()) {
+    BE.lectura.abrir(sel.id, { desdeHash: fromHash });
+    if (!fromHash) return;
+  }
   const cerrada = E.sel && !sel;
   E.sel = sel;
   E.resaltado = sel ? implicados(sel) : null;
+  if ($('#panel').inert !== fichaFuera()) { aplicarMarco('panel'); BE.mapa.gl?.resize(); }
   // Lo elegido abre la ficha plegada, salvo sobre el grafo o la conexión, que la pliegan para tener sitio; la ficha que se
   // cierra en el teléfono o la tableta deja su sitio al mapa.
-  const { grafo, conexion } = BE.estudio?.vistas || {};
+  const { grafo, conexion } = vistas;
   if (sel ? E.hojaPlegada && !grafo?.abierta() && !conexion?.abierta() && !(fromHash && BE.nowOpen()) : cerrada && !fromHash && BE.D && conPliegue()) plegarFicha(!sel);
   // Elegir algo desde fuera de la línea (la búsqueda, una ficha, el grafo, un recorrido) lleva el cursor a su momento,
   // pero la escala no cambia y la vista solo se mueve si ese momento queda fuera. Una marca de la línea no pasa por
@@ -465,7 +473,7 @@ function aplicarHash(inicial) {
   for (const x of parametros) x.leer(h.p.get(x.nombre), inicial);
   // Un enlace a un pasaje sin selección (#p=Hch16:1, passage-link.js) abre lo primero que lo cita.
   const s = h.sel ?? BE.selDePasaje?.() ?? null;
-  const otraSel = inicial || selTexto(s) !== selTexto(E.sel);
+  const otraSel = inicial || selTexto(s) !== selTexto(E.sel) || (s?.tipo === 'pasaje' && !BE.lectura.reads(s.id));
   // Al arrancar, la selección la encuadra encuadreDeInicio, con el mapa ya a su tamaño: si no, un enlace compartido la
   // dejaba en el borde de abajo del mapa en vez de donde la pone un clic en la línea.
   if (otraSel) seleccionar(s, { fromHash: true, mover: h.t == null, encuadrar: !inicial && !encuadreGuardado });
@@ -703,6 +711,7 @@ function iniciarEventos() {
   document.querySelectorAll('.modos [data-mapa]').forEach((b) => b.addEventListener('click', () => BE.ponerMapa(b.dataset.mapa)));
   document.querySelectorAll('[data-salto]').forEach((b) => b.addEventListener('click', () => {
     const destino = $(b.dataset.salto);
+    if ($('#panel').inert && E.sel?.tipo === 'pasaje' && $('#panel').contains(destino)) { BE.lectura.focusTitle(); return; }   // lo que se lee es el capítulo
     // En el teléfono, con la hoja plegada, la ficha no se ve y no toma el foco: primero se despliega, como con el asa.
     if (destino && E.hojaPlegada && $('#panel').contains(destino)) plegarFicha(false);
     destino?.focus();
@@ -775,7 +784,7 @@ function aplicarMarco(k) {
   else app.style.setProperty(m.var, `${Math.round(clamp(v, m.min(), m.max()))}px`);
   if (k === 'hoja') nombrarAsa();
   if (k === 'panel') {
-    const fuera = fichaPlegada() && !estrechaMarco();
+    const fuera = fichaFuera();
     if (fuera) app.style.setProperty(m.var, '0px');
     $('#panel').inert = fuera;
   }
@@ -791,6 +800,9 @@ function aplicarMarco(k) {
 /** La ficha se pliega en el teléfono (queda su asa) y en la tableta en vertical (el mapa toma su ancho). */
 const conPliegue = () => matchMedia('(max-width: 900px)').matches;
 const fichaPlegada = () => E.hojaPlegada && conPliegue();
+/** ¿Está la ficha fuera de la pantalla, con su ancho para el mapa? Plegada en la tableta, o en lo ancho cuando se lee un
+    capítulo y todavía no se ha pulsado nada de él: no hay ficha que enseñar. */
+const fichaFuera = () => (conPliegue() ? E.hojaPlegada && !estrechaMarco() : E.sel?.tipo === 'pasaje');
 const hojaAlta = () => (leerMarco('hoja') ?? 0) > (innerHeight * 0.36 + MARCOS.hoja.max()) / 2;
 function plegarFicha(on) {
   E.hojaPlegada = on;

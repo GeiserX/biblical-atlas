@@ -312,16 +312,9 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.equal(Math.floor(v.t), -606);
     assert.deepEqual([v.reading, v.leer], [null, null], 'a year left the reading open');
   }));
-  test('with a chapter open in the reading, its card is not repeated beside it, and comes back on closing', () => on(DESKTOP, 'leer=hch-16', async (page) => {
-    const card = () => page.evaluate(() => { const p = document.getElementById('panel-cuerpo'); return { title: [...p.querySelectorAll('.be-card__title')].some((x) => x.textContent === 'Hechos 16'), cite: !!p.querySelector('[data-compartir-ficha]') }; });
-    assert.deepEqual(await card(), { title: false, cite: true });
-    await page.locator('[data-lectura-cerrar]').click();
-    await frames(page);
-    assert.deepEqual(await card(), { title: true, cite: true });
-  }));
 
   test('a chapter that tells no event says so, and E.sinFecha says its date is not its own', () => on(DESKTOP, 'sel=pasaje:pr-5', async (page) => {
-    const text = () => page.evaluate(() => document.getElementById('panel-cuerpo').innerText);
+    const text = () => page.evaluate(() => document.getElementById('vista-lectura').innerText);
     assert.match(await text(), /Este capítulo no cuenta ningún suceso con lugar o fecha\./);
     assert.doesNotMatch(await text(), /Todavía no hay datos|queda resaltado/);
     assert.equal((await view(page)).noDate, true);
@@ -337,7 +330,7 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.equal((await view(page)).noDate, false);
   }));
 
-  test('the videos that cite a chapter are on its card and in the reading, from the file the repository ships', () => on(DESKTOP, 'sel=pasaje:ec-1', async (page) => {
+  test('the videos that cite a chapter are in its reading, from the file the repository ships', () => on(DESKTOP, 'sel=pasaje:ec-1', async (page) => {
     // The repository's own file, read here by its real shape: if the shape changes, this fails before the reader misses them.
     const books = JSON.parse(fs.readFileSync(path.join(ROOT, 'site/videos-pasajes.json'), 'utf8'));
     const want = Object.entries(books).flatMap(([slug, b]) => Object.entries(b.capitulos).map(([c, vs]) => [`${slug} ${c}`, vs.length]));
@@ -346,19 +339,15 @@ describe('navigation', { concurrency: 4 }, () => {
       const s = [...document.querySelectorAll(`${root} section`)].find((x) => x.querySelector('.videos')), more = s?.querySelector('details');
       return s && { count: s.querySelector('.cuenta').textContent, seen: [...s.querySelectorAll('.videos a')].filter((x) => x.checkVisibility()).map((x) => x.href), more: more?.querySelector('summary').textContent ?? null };
     }, root);
-    await page.locator('#panel-cuerpo .videos').first().waitFor();
+    await page.locator('#vista-lectura .videos').first().waitFor();
     const got = await page.evaluate(() => window.BE.LIBROS.flatMap((l) => Array.from({ length: l.capitulos }, (_, i) => [`${l.slug} ${i + 1}`, window.BE.videosDe(l, i + 1).length])).filter((x) => x[1]));
     assert.deepEqual(got.sort(), want.filter((x) => x[1]).sort());
     const vs = books.eclesiastes.capitulos[1];
     assert.ok(vs.length > 6, 'Ecclesiastes 1 no longer has a long list: choose another chapter');
-    const card = await section('#panel-cuerpo');
+    const card = await section('#vista-lectura');
     assert.deepEqual(card, { count: String(vs.length), seen: vs.slice(0, 6).map((v) => v.url), more: `Ver ${vs.length - 6} más` });
-    await page.locator('#panel-cuerpo .videos-mas summary').click();
-    assert.deepEqual((await section('#panel-cuerpo')).seen, vs.map((v) => v.url));
-    await page.evaluate(() => window.BE.lectura.abrir('ec-1'));
-    await page.locator('#vista-lectura .videos').first().waitFor();
-    assert.deepEqual(await section('#vista-lectura'), card);
-    assert.equal(await section('#panel-cuerpo'), undefined, 'the same list twice on the screen');
+    await page.locator('#vista-lectura .videos-mas summary').click();
+    assert.deepEqual((await section('#vista-lectura')).seen, vs.map((v) => v.url));
   }));
   test('what has dates keeps them when the cursor is already inside them: only what has none is E.sinFecha', () => on(DESKTOP, START, async (page) => {
     for (const hash of ['t=33.3897&v=40&sel=lugar:jerusalen', 't=-1075.9900&v=40&sel=periodo:david', 't=51.5000&v=40&sel=lugar:corinto']) {
