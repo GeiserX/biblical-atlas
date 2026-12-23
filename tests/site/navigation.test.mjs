@@ -397,7 +397,7 @@ describe('navigation', { concurrency: 4 }, () => {
     await type(page, 'Hch 16:12');
     assert.equal((await titles(page))[0], 'Hechos 16:12');
     await type(page, 'Eze 47-49');
-    assert.deepEqual(await titles(page), [], 'Ezequiel has 48 chapters');
+    assert.deepEqual(await titles(page), ['Ezequiel'], 'Ezequiel has 48 chapters: the book, as for one chapter too many');
   }));
   test('a Bible link of jw.org or wol.jw.org opens its passage', () => on(DESKTOP, START, async (page) => {
     for (const [link, title, leer] of [
