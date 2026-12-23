@@ -1,6 +1,6 @@
 // «Solo lectura y mapa» in reading mode (site/js/lectura.js, the .be-lectura-foco rules in site/css/estudio.css), in a
-// real headless browser. The switch hides the timeline, the card, «Mientras tanto» and the map legend, and gives their
-// room to the map; it never moves the cursor or the selection. The link keeps it as foco=1 while the reading is open,
+// real headless browser. The switch hides the timeline (but not the bar with the steps of the chapter, follow.js), the
+// card, «Mientras tanto» and the map legend, and gives their room to the map; it never moves the cursor or the selection. The link keeps it as foco=1 while the reading is open,
 // a reload keeps it, and closing the reading brings the panels back and drops it from the link. On a phone the switch
 // can be reached and pressed at 390 and at 320 wide, and the page never scrolls sideways.
 //
@@ -24,7 +24,8 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SITE_DIR = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
 const phone = (width) => ({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
-const PANELS = ['#linea', '#panel', '#mientras', '#leyenda'];
+// Of the time line only the drawing goes: the bar of what you follow (follow.js) stays.
+const PANELS = ['#linea-cuerpo', '#panel', '#mientras', '#leyenda'];
 
 function loadChromium() {
   const req = createRequire(import.meta.url);
@@ -122,7 +123,7 @@ test('the switch hides and brings back the panels, gives their room to the map, 
   const page = await openPage(DESKTOP, 'leer=hch-16');
   const before = await view(page);
   assert.equal(before.checked, false);
-  assert.equal(before.panels['#linea'], true, 'without the switch the timeline is shown');
+  assert.equal(before.panels['#linea-cuerpo'], true, 'without the switch the timeline is shown');
   assert.equal(before.panels['#panel'], true, 'without the switch the card is shown');
   assert.equal(before.panels['#leyenda'], true, 'without the switch the legend is shown');
   assert.equal(await focoInLink(page), null);
@@ -158,7 +159,7 @@ test('a reload keeps the choice; closing the reading brings the panels back and 
   await ready(page);
   const v = await view(page);
   assert.equal(v.checked, true, 'the reload lost the switch');
-  assert.equal(v.panels['#linea'], false, 'the reload brought the timeline back');
+  assert.equal(v.panels['#linea-cuerpo'], false, 'the reload brought the timeline back');
 
   await page.locator('[data-lectura-cerrar]').click();
   await waitFocoInLink(page, null);
@@ -166,7 +167,7 @@ test('a reload keeps the choice; closing the reading brings the panels back and 
   const closed = await view(page);
   assert.equal(closed.foco, false, 'the page is still in focus mode');
   assert.equal(closed.reading, false);
-  assert.equal(closed.panels['#linea'], true, 'closing the reading did not bring the timeline back');
+  assert.equal(closed.panels['#linea-cuerpo'], true, 'closing the reading did not bring the timeline back');
   assert.equal(closed.panels['#leyenda'], true, 'closing the reading did not bring the legend back');
   assert.deepEqual(page.pageErrors, []);
 });
@@ -183,7 +184,7 @@ for (const width of [390, 320]) {
     await waitFocoInLink(page, '1');
     await frames(page);
     const v = await view(page);
-    assert.equal(v.panels['#linea'], false, 'the timeline is still shown');
+    assert.equal(v.panels['#linea-cuerpo'], false, 'the timeline is still shown');
     assert.equal(v.reading, true);
     assert.equal(v.map, true);
     assert.equal(v.sideways, false, 'focus mode scrolls sideways');
@@ -217,9 +218,10 @@ test('following Hechos 27 keeps the current passage and pause together through f
   await play.tap();
   await page.clock.fastForward(20000);
   assert.equal(await current.getAttribute('data-lectura-pasaje'), '3');
-  await page.locator('[data-lectura-pasaje]').last().tap();
+  await page.locator('[data-lectura-pasaje]').nth(-2).tap();
+  await page.clock.fastForward(100);
   await play.tap();
-  await page.clock.fastForward(6100);
+  for (let i = 0; i < 2; i++) await page.clock.fastForward(6100);
   assert.match(await page.locator('#aviso').textContent(), /Has llegado al final/);
 });
 
@@ -430,7 +432,7 @@ test('two people of one name can be told apart, and an order without a date neve
     assert.doesNotMatch(await page.locator('#vista-lectura').innerText(), /tiempo narrativo/i, id);
   }
   // Ezequiel 7: the list and the card of its passage give one date.
-  await page.evaluate(() => { BE.lectura.abrir('eze-7'); BE.lectura.mover(1); });
+  await page.evaluate(() => { BE.lectura.abrir('eze-7'); BE.follow.go(0); });
   await frames(page);
   const date = (await page.locator('.pasaje-item .be-chrono').first().textContent()).trim();
   assert.match(date, /^c\. .*a\.e\.c\.$/);
