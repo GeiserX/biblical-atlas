@@ -111,7 +111,8 @@ function fichaRecorrido(id) {
   const cita0 = BE.citas((p.pasajes || []).join('; '))[0];
   const sig = rc.paradas[i + 1], ant = rc.paradas[i - 1];
   const nombreDe = (x) => { const y = BE.parseSel(x.sel); return y ? BE.nombreSel(y) : x.sel; };
-  const eyebrow = [`Recorrido guiado · parada ${i + 1} de ${n}`, librosDe(p).join(', '), i === 0 ? reviewNote(rc) : ''].filter(Boolean).join(' · ');
+  // En el teléfono la barra sobre el mapa ya dice la historia y «3 de 11», y los libros van en sus pasajes, debajo.
+  const count = [`Recorrido guiado · parada ${i + 1} de ${n}`, librosDe(p).join(', ')].filter(Boolean).join(' · '), note = i === 0 ? reviewNote(rc) : '';
   return `<div class="card-tools recorrido-tools">
       <button type="button" class="be-btn be-btn--sm" data-recorrido-play>${esc(playLabel())}</button>
       ${BE.notes?.pencilForSel({ tipo: 'recorrido', id }) || ''}
@@ -119,7 +120,7 @@ function fichaRecorrido(id) {
     </div>
     <section class="be-card recorrido"><div class="be-card__pad">
       <p class="recorrido-nombre" title="${esc(rc.titulo)}">${esc(rc.titulo)}</p>
-      <div class="be-card__eyebrow">${esc(eyebrow)}</div>
+      <div class="be-card__eyebrow${note ? '' : ' recorrido-cuenta'}"><span class="recorrido-cuenta">${esc(count)}${note ? ' · ' : ''}</span>${esc(note)}</div>
       <ol class="progreso" role="list" aria-label="Paradas del recorrido">${rc.paradas.map((x, k) => `<li><button type="button" class="progreso-tramo${k < i ? ' progreso-tramo--visto' : ''}${k === i ? ' progreso-tramo--actual' : ''}" data-recorrido-ir="${k}" aria-label="Parada ${k + 1}: ${esc(nombreDe(x))}"${k === i ? ' aria-current="step"' : ''}><span class="progreso-barra"></span><span class="progreso-anio">${esc(fmtAnio(Math.floor(x.t)))}</span></button></li>`).join('')}</ol>
       <div class="parada-cab"><span class="be-num parada-num">${i + 1}</span><div><h2 class="be-card__title">${s ? `<button type="button" class="enlace-titulo" data-foco="titulo" data-sel="${esc(p.sel)}" title="Abrir su ficha">${esc(titulo)}</button>` : esc(titulo)}</h2>
         <span class="be-chrono be-chrono--tnm">${esc(fechaParada(p))}</span></div></div>

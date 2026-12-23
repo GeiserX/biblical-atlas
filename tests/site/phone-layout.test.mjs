@@ -683,6 +683,41 @@ test('390 px: a reading and a story start with their text and their tools, in bo
   }
 });
 
+test('390 px: the name and the date of every stop of every story are read without moving the sheet', async () => {
+  const page = await openApp({ width: 390, height: 844 }, 'sel=recorrido:pedro&paso=1', { touch: true });
+  const out = await page.evaluate(async () => {
+    const body = document.querySelector('#panel-cuerpo'), out = [], frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    for (const story of BE.D.recorridos) {
+      window.__be.seleccionar(BE.parseSel(`recorrido:${story.id}`)); await frame();
+      for (let i = 0; i < story.paradas.length; i++) {
+        BE.recorridos.irA(i); await frame();
+        body.scrollTop = 0;
+        const foot = body.getBoundingClientRect().bottom, date = body.querySelector('.parada-cab .be-chrono').getBoundingClientRect();
+        if (date.bottom > foot || body.querySelector('.parada-cab h2').getBoundingClientRect().bottom > foot) out.push(`${story.id} ${i + 1}: ${Math.round(date.bottom - foot)} px`);
+      }
+    }
+    return out;
+  });
+  assert.deepEqual(out, []);
+  await page.context().close();
+});
+
+test('320 px and large text: the buttons over a stop fit on one row, whole', async () => {
+  for (const extraClass of [[], ['be-letra-grande']]) {
+    const page = await openApp({ width: 320, height: 700 }, 'sel=recorrido:pedro&paso=5', { touch: true, extraClass });
+    const row = await page.evaluate(() => {
+      const kids = [...document.querySelector('.recorrido-tools').children].filter((b) => b.checkVisibility());
+      return kids.map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), left: r.left, right: r.right, top: r.top, bottom: r.bottom, cut: b.scrollWidth > b.clientWidth + 1 }; });
+    });
+    assert.ok(row.length >= 2);
+    row.forEach((b, i) => {
+      assert.ok(!b.cut && b.left >= 0 && b.right <= 320 && b.bottom - b.top >= 44, `${extraClass}: ${JSON.stringify(b)}`);
+      if (i) assert.ok(b.left >= row[i - 1].right && b.top < row[i - 1].bottom, `${extraClass}: «${b.text}» is under or over «${row[i - 1].text}»`);
+    });
+    await page.context().close();
+  }
+});
+
 test('390 px: leaf and book have a word, the moon is a row of «Estudio» that is kept, and the menu fits', async () => {
   const page = await openApp({ width: 390, height: 844 }, 't=50.3000', { touch: true });
   assert.equal((await page.locator('#inicio .bar-word').innerText()).trim(), 'Inicio');

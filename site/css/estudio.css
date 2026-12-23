@@ -833,7 +833,13 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .recorrido-resumen[aria-expanded="true"]::after { margin-top: 4px; transform: rotate(-135deg); }
   .recorrido-flecha:focus-visible, .recorrido-resumen:focus-visible { outline-offset: -3px; }
   .recorrido-texto { font-size: var(--fs-lg); }
-  .recorrido-nombre { display: none; }
+  /* La cabeza de la parada, ligera: el nombre y la fecha se leen sin mover la hoja. */
+  .recorrido-nombre, .recorrido-cuenta { display: none; }
+  .panel-cuerpo:has(> .recorrido-tools) { padding-block-start: 4px; row-gap: 6px; }
+  .recorrido .be-card__pad { padding-block-start: 8px; }
+  .recorrido .progreso { margin-block: 4px 8px; }
+  .recorrido .be-card__title { margin-block-end: 3px; font-size: var(--fs-2xl); }
+  .recorrido-tools .note-pencil { flex-shrink: 0; }
 }
 
 /* ---------- Marca del tipo de fuente, sin jerga ---------- */
