@@ -209,6 +209,7 @@ function pintarAvisoActual() {
     if (el) {
       const teniaFoco = el.contains(document.activeElement);
       el.hidden = true;
+      if (E.mapa === 'cortina') pintarCortina();
       if (teniaFoco) map?.getCanvas?.()?.focus?.();
     }
     pintarAvisoRelieve();

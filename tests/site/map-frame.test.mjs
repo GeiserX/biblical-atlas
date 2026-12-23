@@ -475,6 +475,15 @@ test('F-052: offline notice leaves zoom-out, credits and curtain handle clear on
     return { ok: top === tag || tag.contains(top), topId: top?.id || top?.className || '' };
   });
   assert.equal(curtainHit?.ok, true, `phone curtain «Mapa antiguo» covered: ${JSON.stringify(curtainHit)}`);
+  // Once the notice clears, the phone curtain returns up from where the notice pushed it down.
+  await page.evaluate(() => { window.BE.E.cortinaX = 0.2; window.__be.map.fire('move'); });
+  await page.waitForTimeout(150);
+  const yWithNotice = await page.evaluate(() => parseFloat(document.querySelector('#cortina').style.getPropertyValue('--y')));
+  allowStyle = true;
+  await page.locator('#aviso-actual [data-reintentar-actual]').click();
+  await page.waitForSelector('#aviso-actual', { state: 'hidden', timeout: 5000 });
+  const yAfter = await page.evaluate(() => parseFloat(document.querySelector('#cortina').style.getPropertyValue('--y')));
+  assert.ok(yAfter < yWithNotice - 10, `phone curtain stayed pushed down after notice hid (${yWithNotice} -> ${yAfter})`);
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
   // On desktop, closed legend heading must remain clickable when #aviso-actual is visible.
