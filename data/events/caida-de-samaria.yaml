@@ -19,10 +19,11 @@ passages:
 - 2Re 17:5, 6
 - 2Re 18:9, 10
 - Os 8:8, 9
-summary: Tras un sitio de tres años que empezó en 742, Asiria toma Samaria. Con su caída acaba el reino de diez tribus, que
-  había durado 257 años.
-reason: Estudio 3 (740); Perspicacia «Ezequías», párr. 10 (sitio desde 742) y «Salmanasar», párr. 15 (257 años). Sitió Salmanasar
-  V (2Re 18:9); «Sargón» ve probable que la toma fuera suya. A6-B da el mismo año.
+- Miq 1:6
+summary: Tras un sitio de tres años que empezó en 742, Asiria toma Samaria. Así desaparece, al cabo de 257 años, el reino
+  de diez tribus.
+reason: «Toda Escritura» (cronología) (740); Perspicacia «Ezequías», párr. 10 (sitio desde 742) y «Salmanasar», párr. 15 (257
+  años). Sitió Salmanasar V (2Re 18:9); «Sargón» ve probable que la toma fuera suya. A6-B da el mismo año.
 sources:
 - si-3
 - it-samaria
@@ -35,6 +36,8 @@ sources:
 - it-hosea
 - oseas-8
 - gwt-oseas
+- miqueas-1
+- gwt-miqueas
 links:
 - title: 'Perspicacia: «Samaria»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Samaria/
@@ -68,8 +71,12 @@ history:
   change: Hosea sale de quienes actúan. Salmanasar lo encerró antes de sitiar Samaria (2Re 17:4, 5; Perspicacia «Hosea»),
     y 2Re 17:6 y 18:10 solo fechan la toma por sus años de reinado.
   source: it-hosea
+- date: '2026-12-22'
+  change: 'Entra Miq 1:6, Samaria hecha un montón de ruinas: «Tu palabra es la verdad» (2026) lo da por cumplido en 740, cuando
+    Asiria la tomó.'
+  source: gwt-miqueas
 narrative_order:
   series: 2-reyes
   order: 17005
-checked_on: '2026-10-28'
+checked_on: '2026-12-22'
 status: verified

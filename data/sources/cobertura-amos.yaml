@@ -162,7 +162,7 @@ it-araba:
   checked_on: '2026-09-29'
 ip-araba-valle-torrencial:
   title: Arabá (valle torrencial)
-  work: Índice de las publicaciones Watch Tower 1986-2026
+  work: Índice de publicaciones de jw.org
   url: https://wol.jw.org/es/wol/d/r4/lp-s/1200270440
   level: 1
   published: null
@@ -237,3 +237,10 @@ it-aven:
   level: 1
   published: null
   checked_on: '2026-09-29'
+gwt-amos:
+  title: Amós
+  work: '“Tu palabra es la verdad”. La Biblia libro a libro'
+  url: https://www.jw.org/es/biblioteca/libros/tu-palabra-es-verdad/amos/
+  level: 1
+  published: 2026
+  checked_on: '2026-12-22'

@@ -12,7 +12,7 @@ date:
   approx: true
   type: narrative
   chronology: tnm
-  text: 'entre 659 y 648 a.e.c. (tiempo narrativo: al principio del reinado de Josías, antes de sus reformas)'
+  text: 'entre 659 y 648 a.e.c. (tiempo narrativo: primeros años de Josías, antes de sus reformas)'
 summary: Profeta de Judá, hijo de Cusí; su nombre significa «Jehová ha ocultado». Profetizó al principio del reinado de Josías,
   antes de 648 a.e.c. Al parecer era tataranieto del rey Ezequías.
 reason: Perspicacia «Sofonías», núm. 2, y «Sofonías, Libro de»; «Toda Escritura», libro 36, párr. 1 y 3; Sof 1:1 y su nota.
@@ -27,6 +27,7 @@ sources:
 - si-3
 - w07-nahum-habacuc-y-sofonias
 - it-cusi
+- gwt-sofonias
 links:
 - title: 'Perspicacia: «Sofonías»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Sofon%C3%ADas/
@@ -53,7 +54,7 @@ history:
   change: 'La fecha pasa de anclada a narrativa: nadie da ese rango; queda entre dos años anclados, 659 (Josías, A6-B) y 648
     (estudio 3), como el evento del libro.'
   source: sofonias-1
-checked_on: '2026-10-12'
+checked_on: '2026-12-22'
 status: verified
 relations:
 - type: kin
