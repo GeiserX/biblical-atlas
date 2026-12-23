@@ -781,7 +781,7 @@ test('each stay of Paul in a city says its year (F-142)', async () => {
   const page = await openCard('lugar:corinto', DESKTOP, 50.5);
   const rows = await page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo [data-sel^="parada:"] .be-row__meta')].map((x) => x.textContent.trim()));
   assert.ok(rows.some((x) => /tres meses de invierno, .*55-56 e\.c\./.test(x)), rows.join(' | '));
-  const bare = await page.evaluate(() => { const box = document.createElement('div'); return Object.keys(BE.L).flatMap((id) => { box.innerHTML = BE.tipo('lugar').ficha(id); return [...box.querySelectorAll('.be-list [data-sel^="parada:"] .be-row__meta')].filter((x) => !/\d{2}/.test(x.textContent.split(' · ').slice(1).join(' '))).map((x) => `${id}: ${x.textContent}`); }); });
+  const bare = await page.evaluate(() => { const box = document.createElement('div'); return Object.keys(BE.L).flatMap((id) => { box.innerHTML = BE.tipo('lugar').ficha(id); return [...box.querySelectorAll('.ficha-sec')].filter((s) => /^Pablo estuvo aquí/.test(s.querySelector('h3')?.textContent || '')).flatMap((s) => [...s.querySelectorAll('[data-sel^="parada:"] .be-row__meta')]).filter((x) => !/\d{2}/.test(x.textContent.split(' · ').slice(1).join(' '))).map((x) => `${id}: ${x.textContent}`); }); });
   assert.deepEqual(bare, []);
   assert.deepEqual(page.pageErrors, []);
 });
