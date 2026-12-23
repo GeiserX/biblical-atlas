@@ -37,6 +37,9 @@ window.BE_I18N.en = {
   'Suceso': 'Event',
   ' · fecha estimada': ' · estimated date',
   'Cuándo': 'When',
+  // Stop card (js/tipos/parada.js)
+  'Anterior: {lugar}': 'Previous: {lugar}',
+  'Siguiente: {lugar}': 'Next: {lugar}',
   // Place card (js/tipos/lugar.js)
   'Ciudad': 'City', 'Región': 'Region', 'Isla': 'Island', 'Provincia': 'Province', 'Puerto': 'Port', 'Cabo': 'Cape',
   'Monte': 'Mountain', 'Río': 'River', 'Mar': 'Sea', 'Lago': 'Lake', 'Desierto': 'Desert', 'Valle': 'Valley',

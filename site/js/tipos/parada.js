@@ -29,6 +29,16 @@ const momentoParada = (id) => {
 /** Cuántas paradas con lugar tiene un viaje: las que numeran «parada 1 de N». Un área no cuenta. */
 const paradasConLugar = (v) => (v.paradas || []).filter((p) => !p.unknown_area).length;
 
+/** El botón que lleva a la parada de antes o a la de después. */
+const botonVecina = (s, despues) => BE.botonSel(`parada:${s.key}`, BE.t(despues ? 'Siguiente: {lugar}' : 'Anterior: {lugar}', { lugar: s.lugar.nombre }), esc(s.p.referencia));
+/** Las paradas entre las que está esta en su viaje: { antes, despues }. Un destino en paralelo viene de la parada de la
+    que sale, y de esa se va a todos sus destinos. La que no tiene sitio en la línea de tiempo se salta. */
+function vecinasParada(s) {
+  const ant = BE.anterioresParada(s.viaje), en = new Map(BE.paradasDe(s.viaje).map((x) => [x.p.orden, x]));
+  const previa = (orden) => { let o = ant.get(orden); while (o != null && !en.has(o)) o = ant.get(o); return o ?? null; };
+  return { antes: en.get(previa(s.p.orden)) || null, despues: [...ant.keys()].filter((o) => en.has(o) && previa(o) === s.p.orden).map((o) => en.get(o)) };
+}
+
 /** Rumbo de un área desconocida, en palabras: el que da la fuente (`direction`). */
 const RUMBOS = { north: 'norte', northeast: 'nordeste', east: 'este', southeast: 'sudeste', south: 'sur', southwest: 'suroeste', west: 'oeste', northwest: 'noroeste' };
 /** Qué hace en el mapa la línea de un viaje que viene de un área desconocida o va a ella: se desvanece hacia el rumbo de
@@ -53,14 +63,14 @@ function dudaSitio(l) {
 function fichaArea(s) {
   const v = s.viaje, f = s.p.fecha || {}, a = s.lugar.area, k = s.vecina;
   const llega = k && s.i < k.i;
-  return `${BE.migas(BE.nombreDueno(v, true), v.nombre, s.lugar.nombre)}${E.sel ? BE.cerrarHtml() : ''}
+  return `${BE.migas(BE.nombreDueno(v, true), { texto: v.nombre, sel: `viaje:${v.id}` }, s.lugar.nombre)}${E.sel ? BE.cerrarHtml() : ''}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="icono-lugar icono-lugar--area" aria-hidden="true"></span>${llega ? 'Origen del viaje' : 'Destino del viaje'}</div>
       <h2 class="be-card__title">${esc(s.lugar.nombre)}</h2>
       <p class="be-card__body"><b>La fuente no dice dónde.</b> ${a.rumbo ? `Solo da el rumbo: el ${esc(RUMBOS[a.rumbo] || a.rumbo)}. ` : ''}${esc(lineaArea(a, llega))}</p>
       ${s.p.nota ? `<p class="be-card__body">${esc(s.p.nota)}</p>` : ''}
       <div class="fila-chips">${BE.chipsCitas(s.p.referencia)}<span class="be-chrono be-chrono--tnm">${esc(fechaCorta(f))}</span><span class="be-chrono be-chrono--approx">orden seguro, fecha aproximada</span></div>
-      ${k ? `<div class="be-list">${BE.botonSel(`parada:${k.key}`, `${llega ? 'Siguiente' : 'Anterior'}: ${k.lugar.nombre}`, esc(k.p.referencia))}</div>` : ''}
+      ${k ? `<div class="be-list">${botonVecina(k, llega)}</div>` : ''}
     </div><div class="be-card__foot">${BE.estadoHtml(s.p.estado)}<span class="be-spacer"></span>${citas(s.p.referencia)[0] ? `<a class="be-wol" href="${BE.urlCita(citas(s.p.referencia)[0])}" ${EXTERNO}>Leer en jw.org</a>` : ''}</div></section>
     ${a.zonas?.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Dónde pudo estar: una conjetura</h3>
       ${a.zonas.map((z, i) => `<div class="zona-probable"><p class="be-card__body"><b>${esc(i ? `Otra ${BE.textoZona(z)}` : BE.textoZona(z).replace(/^z/, 'Z'))}.</b> ${esc(z.razon || '')}</p>
@@ -79,7 +89,10 @@ function fichaParada(s, w) {
   // Solo quienes van en esta parada: un acompañante puede unirse o separarse a mitad del viaje.
   const comp = BE.acompanantes(v, s.p.orden).map((id) => BE.PERS[id]).filter(Boolean);
   const quien = BE.nombreDueno(v, true);
-  return `${BE.migas(quien, v.nombre, s.lugar.nombre)}${E.sel ? BE.cerrarHtml() : ''}
+  // De camino, la siguiente puede ser la primera de otro viaje: entonces no está entre las vecinas de esta.
+  const { antes, despues } = vecinasParada(s);
+  if (enCamino && !despues.some((x) => x.key === w.sig.key)) despues.push(w.sig);
+  return `${BE.migas(quien, { texto: v.nombre, sel: `viaje:${v.id}` }, s.lugar.nombre)}${E.sel ? BE.cerrarHtml() : ''}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="icono-lugar" aria-hidden="true"></span>${esc(eyebrow)}${duda ? ` <span class="insignia-incierta">${esc(duda)}</span>` : ''}</div>
       <h2 class="be-card__title"><button type="button" class="enlace-titulo" data-sel="lugar:${esc(s.lugar.id)}">${esc(s.lugar.nombre)}</button></h2>
@@ -89,7 +102,7 @@ function fichaParada(s, w) {
       ${s.lugar.resumen ? `<p class="be-card__body be-muted">${esc(s.lugar.resumen)}</p>` : ''}
       <div class="fila-chips">${BE.chipsCitas(s.p.referencia)}<span class="be-chrono be-chrono--tnm">${esc(s.narrativa ? fechaCorta(f) : (f.texto || fechaCorta(f)))}</span>
       ${s.narrativa ? '<span class="be-chrono be-chrono--approx">orden seguro, fecha aproximada</span>' : ''}</div>
-      ${enCamino ? `<div class="be-list">${BE.botonSel(`parada:${w.sig.key}`, `Siguiente: ${w.sig.lugar.nombre}`, esc(w.sig.p.referencia))}</div>` : ''}
+      ${antes || despues.length ? `<div class="be-list">${antes ? botonVecina(antes, false) : ''}${despues.map((x) => botonVecina(x, true)).join('')}</div>` : ''}
     </div><div class="be-card__foot">${BE.estadoHtml(s.p.estado)}<span class="be-spacer"></span>${citas(s.p.referencia)[0] ? `<a class="be-wol" href="${BE.urlCita(citas(s.p.referencia)[0])}" ${EXTERNO}>Leer en jw.org</a>` : ''}</div></section>
     ${comp.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Con ${esc(BE.nombreDueno(v))} en esta parada</h3>
       <div class="companeros">${comp.map((p) => `<button type="button" class="companero" data-sel="persona:${esc(p.id)}"><span class="be-node be-node--persona be-node--sm">${esc(p.nombre[0])}</span><span><b>${esc(p.nombre)}</b><span class="be-row__meta">${esc(p.resumen)}</span></span></button>`).join('')}</div></div></section>` : ''}
