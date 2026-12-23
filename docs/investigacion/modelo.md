@@ -56,7 +56,7 @@ Cada clave vale lo mismo en cualquier fichero de `data/` donde aparezca. La list
 | `cronologia` | `chronology` | De qué cronología sale. |
 | `texto` | `text` | La fecha escrita como se lee. En otros sitios, un texto para quien lee. |
 | `detalle` | `detail` | Mes y día, o estación, de una fecha de un solo año. Con varios días seguidos, `to_day` es el último. |
-| `mes`, `dia`, `estacion` | `month`, `day`, `season` | El mes (id del calendario), el día y la estación. |
+| `mes`, `dia`, `hasta_dia`, `estacion` | `month`, `day`, `to_day`, `season` | El mes (id del calendario), el día, el último día si son varios seguidos y la estación. |
 
 Un objeto fecha vive bajo tres claves, que el mapa lista en `date_keys`: `fecha`, `fecha_objeto` y `abarca`.
 
