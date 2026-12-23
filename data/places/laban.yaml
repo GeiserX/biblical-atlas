@@ -10,7 +10,7 @@ precision: uncertain
 coord_source: null
 coord_url: null
 candidates:
-- name: Uadi el-Beidha, en el Sinaí
+- name: Wadi el-Beidha, en el Sinaí
   geometry:
     type: point
     lat: 29.99321

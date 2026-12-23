@@ -6,8 +6,8 @@ names:
 - name: Jesucristo
   note: Nombre con el título Cristo, «Ungido», que le corresponde desde su bautismo (Perspicacia).
 - name: la Palabra
-  note: Título que Juan da a Jesús (Jn 1:1, 14; Ap 19:13). Según la nota de estudio, lo llevó como portavoz de Dios en el
-    cielo, en la tierra y tras volver al cielo.
+  note: Título que Juan da a Jesús (Jn 1:1, 14; Ap 19:13). Según la nota de estudio, lo llevó por ser portavoz de Dios, antes
+    de venir a la tierra, aquí y después de regresar al cielo.
 - name: Emmanuel
   note: Título profético de Is 7:14 y 8:8, «con nosotros está Dios», que Mt 1:23 aplica a Jesús (Perspicacia «Emmanuel»).
 - name: Agente Principal
@@ -241,8 +241,8 @@ relations:
   - jy-cap-65
   - it-santiago
   - galatas-1
-  reason: Mt 13:55 nombra a Santiago entre sus hermanos y Gál 1:19 lo llama hermano del Señor. Perspicacia «Santiago» lo hace
-    hijo de José y María, medio hermano de Jesús.
+  reason: Mt 13:55 nombra a Santiago entre sus hermanos y Gál 1:19 lo llama hermano del Señor. Perspicacia «Santiago» explica
+    que era medio hermano suyo, por ser hijo de José y María.
   checked_on: '2026-09-29'
   status: verified
 - type: kin
@@ -295,8 +295,8 @@ relations:
   sources:
   - hch-9
   - it-ananias
-  reason: En Hch 9:10-16 el Señor le habla en una visión y lo manda a buscar a Saulo; en 9:17 Ananías dice que ese Señor es
-    Jesús, el que se le apareció a Saulo en el camino.
+  reason: En Hch 9:10-16 el Señor le habla en una visión y lo manda a buscar a Saulo; en 9:17 Ananías aclara que es Jesús, el
+    mismo que Saulo vio durante su viaje.
   checked_on: '2026-09-29'
   status: verified
 - type: appears_to
@@ -518,11 +518,11 @@ links:
 perspicacia: '1200002451'
 history:
 - date: '2026-09-29'
-  change: La razón de vivio_en capernaum citaba Mt 9:1 como «su propia ciudad»; la TNM de estudio dice «su ciudad».
+  change: La razón de su residencia en Capernaum citaba Mt 9:1 como «su propia ciudad»; la TNM de estudio dice «su ciudad».
   source: mateo-9
 - date: '2026-10-14'
   change: Con el nombre Miguel (Perspicacia «Miguel», núm. 1) comparte nombre con los demás Miguel; la desambiguación los
-    nombra, y también a Jesús Justo, que ya estaba en distinct_from.
+    nombra, y también a Jesús Justo, que ya figuraba como persona distinta.
   source: it-miguel
 disambiguation: Jesucristo, llamado Miguel en el cielo; no Jesús hijo de Eliezer, antepasado suyo en la genealogía de Lucas,
   ni Jesús Justo, ni ninguno de los demás Miguel.

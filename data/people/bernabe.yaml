@@ -8,8 +8,8 @@ names:
   note: Sobrenombre que significa «hijo del consuelo» (Hch 4:36); la nota de estudio lo liga a su don para animar a otros.
 disambiguation: José, el levita de Chipre al que los apóstoles pusieron el sobrenombre de Bernabé (Hch 4:36); no es ninguno
   de los demás José de la Biblia.
-summary: Levita nacido en Chipre, llamado José; los apóstoles le pusieron Bernabé. En Jerusalén vendió un terreno y dio el
-  dinero a los apóstoles. Acompañó a Pablo en el primer viaje y a la reunión de Jerusalén de 49.
+summary: Levita natural de Chipre. Se llamaba José, y los apóstoles, a quienes entregó en Jerusalén lo que sacó de un terreno,
+  lo apodaron Bernabé. Acompañó a Pablo en el primer viaje y a la reunión de Jerusalén de 49.
 reason: Perspicacia «Bernabé» lo presenta como levita chipriota y compañero de Pablo; Hechos 13 a 15 narra los viajes
   juntos.
 sources:
@@ -51,7 +51,8 @@ history:
     mano y Bernabé sigue a su lado en Antioquía.'
   source: galatas-2
 - date: '2026-10-15'
-  change: Recibe `congregation_apostle`, el cargo nuevo para el sentido amplio de apóstol que Perspicacia «Apóstol» le da (Hch 14:4, 14).
+  change: Recibe el cargo nuevo de apóstol de una congregación, para el sentido amplio de apóstol que Perspicacia «Apóstol»
+    le da (Hch 14:4, 14).
   source: it-apostol
 checked_on: '2026-10-15'
 status: verified
@@ -146,8 +147,8 @@ relations:
   sources:
   - it-maria
   - colosenses-4
-  reason: Col 4:10 llama a Marcos primo de Bernabé; Perspicacia «María», núm. 5, deduce que la madre de Marcos era tía de
-    Bernabé.
+  reason: Col 4:10 llama a Marcos primo de Bernabé; Perspicacia «María», núm. 5, saca de ahí que Bernabé era sobrino de María,
+    la madre de Marcos.
   checked_on: '2026-09-29'
   status: verified
 - type: holds_office

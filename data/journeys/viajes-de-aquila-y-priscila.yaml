@@ -16,7 +16,7 @@ companions:
 summary: Expulsados de Roma por Claudio, se instalan en Corinto y acogen a Pablo. Con él cruzan a Éfeso, donde enseñan a Apolos
   y reúnen a la congregación en su casa.
 reason: Hechos 18 da las cuatro paradas y 1Co 16:19 los deja en Éfeso hacia 55. La vuelta a Roma y otra vez a Éfeso, que solo
-  dejan ver Ro 16 y 2Ti 4, va en relaciones lived_in.
+  dejan ver Ro 16 y 2Ti 4, va en sus fichas como residencia.
 sources:
 - hch-18
 - 1-corintios-16
@@ -81,7 +81,7 @@ stops:
     detail:
       season: spring
   note: Se embarcan con Pablo hacia Siria.
-  reason: 'Hch 18:18: Pablo se embarca con Priscila y Áquila y en Cencreas se corta el pelo. Fecha del suceso voto-en-cencreas.'
+  reason: 'Hch 18:18: Priscila y Áquila navegan con Pablo, que se había cortado el pelo en Cencreas. Fecha del suceso voto-en-cencreas.'
   sources:
   - hch-18
   - si-3
@@ -109,6 +109,6 @@ stops:
   status: verified
 history:
 - date: '2026-10-02'
-  change: 'Se corta en Éfeso: las paradas de Roma hacia 56 y de Éfeso hacia 65 pasan a relaciones lived_in con fecha de Áquila
+  change: 'Se corta en Éfeso: las paradas de Roma hacia 56 y de Éfeso hacia 65 pasan a ser residencias con fecha de Áquila
     y Priscila, porque un saludo dice dónde vivían, no que viajaran.'
   source: romanos-16

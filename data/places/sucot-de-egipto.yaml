@@ -22,11 +22,11 @@ candidates:
   sources:
   - it-sucot
   - it-exodo
-  reason: Perspicacia solo dice que estaba a un día de marcha, entre 32 y 48 km, del desierto de Ezam. «Éxodo» prefiere una
-    salida cerca de Menfis hacia el golfo de Suez.
+  reason: 'Perspicacia solo da la distancia al desierto de Ezam: una jornada a pie, de 32 a 48 km. «Éxodo» prefiere una salida
+    cerca de Menfis hacia el golfo de Suez.'
   coord_source: calculation
   note: 'Centro: unos 40 km al oeste del centro de la zona de Ezam (30,12; 32,48), hacia Menfis. Radio nuestro.'
-- name: Tell el-Maskhuta, en el uadi Tumilat
+- name: Tell el-Maskhuta, en Wadi Tumilat
   geometry:
     type: point
     lat: 30.5527
@@ -36,7 +36,7 @@ candidates:
   sources:
   - it-exodo
   - openbible-geo
-  reason: 'Es el punto de OpenBible. Perspicacia «Éxodo» descarta la ruta del uadi Tumilat: queda demasiado al norte de Menfis
+  reason: 'Es el punto de OpenBible. Perspicacia «Éxodo» descarta la ruta de Wadi Tumilat: queda demasiado al norte de Menfis
     para lo que pasó la noche de la salida.'
   coord_source: openbible:aa28709
   coord_url: https://www.openbible.info/geo/ancient/aa28709/succoth-2
