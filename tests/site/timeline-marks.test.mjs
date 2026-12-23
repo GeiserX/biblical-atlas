@@ -1881,6 +1881,26 @@ test('a measure left half done, with Escape from elsewhere or with «Quitar la m
   await p.context().close();
 });
 
+test('the mouse over a mark measures the page once when it enters a joined mark, never over another, and a joined mark still names the stay under it', async () => {
+  const p = await open(DESKTOP, 't=-575.5&v=400&carriles=daniel');
+  const s = await p.evaluate(() => {
+    const track = document.querySelector('#pista'), read = Element.prototype.getBoundingClientRect;
+    const marks = window.BE.lineaMarcas().filter((m) => m.visible).map((m) => ({ stays: m.estancias, b: document.querySelector(`#linea-filas .m[data-id="${CSS.escape(m.id)}"]`) })).filter((m) => m.b);
+    let reads = 0;
+    Element.prototype.getBoundingClientRect = function () { if (this === track) reads++; return read.call(this); };
+    const over = (b, n) => { const r = read.call(b), titles = new Set(); reads = 0; const t0 = performance.now(); for (let k = 0; k < n; k++) { b.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: r.left + ((k + 0.5) / n) * r.width, clientY: r.top + 5 })); titles.add(b.title); } return { reads, titles: titles.size, usPerMove: Math.round((performance.now() - t0) / n * 1000) }; };
+    const joined = marks.filter((m) => m.stays > 1).sort((a, b) => read.call(b.b).width - read.call(a.b).width)[0], plain = marks.find((m) => m.stays === 1);
+    const out = { joined: over(joined.b, 400), plain: over(plain.b, 400) };
+    Element.prototype.getBoundingClientRect = read;
+    return out;
+  });
+  note(`mouse over marks: ${JSON.stringify(s)}`);
+  assert.equal(s.plain.reads, 0);
+  assert.equal(s.joined.reads, 1);
+  assert.ok(s.joined.titles > 1, 'the joined mark always says the same stay');
+  await p.context().close();
+});
+
 test('with a journey chosen, playback rests at its stops, also when it is not one of Paul: Jonah at Jope and at Nineveh', async () => {
   const p = await open(DESKTOP, 't=-842.95&v=8&sel=viaje:viaje-de-jonas');
   const stops = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => [s.lugar.nombre, s.a]));

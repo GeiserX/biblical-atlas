@@ -777,6 +777,7 @@ function crearMarca(it) {
   b.dataset.id = it.id;
   b.tabIndex = -1;
   it.el = b;
+  b._it = it;
   it.txtEl = document.createElement('span');
   it.txtEl.className = 't';
   rotular(it);
@@ -2797,10 +2798,13 @@ function iniciarLinea() {
     if (it) elegirMarca(it, e.detail === 0 ? null : tDe(e.clientX - pista.getBoundingClientRect().left));
   });
   // Una marca unida («Babilonia · 15») dice la estancia que hay debajo del puntero.
+  // Pasa con cada movimiento del ratón: no busca la marca ni mide la página más que al entrar en ella.
+  let bajoRaton = null, izqPista = 0;
   filas.addEventListener('mousemove', (e) => {
-    const b = !arrastre && e.target.closest('.m'), it = b && marcasVisibles().find(({ it: x }) => x.el === b)?.it;
-    if (!it?.members) return;
-    const m = FIL.memberAt(it, tDe(e.clientX - pista.getBoundingClientRect().left), (4 / anchoLinea) * span());
+    const b = arrastre ? null : e.target.closest('.m'), it = b?._it;
+    if (!it?.members) { bajoRaton = null; return; }
+    if (b !== bajoRaton) { bajoRaton = b; izqPista = pista.getBoundingClientRect().left; }
+    const m = FIL.memberAt(it, tDe(e.clientX - izqPista), (4 / anchoLinea) * span());
     const texto = textoSuceso(m) || `${m.name}${m.fecha ? ` · ${m.fecha}` : ''}`;
     if (b.title !== texto) { b.title = texto; it._sigue = undefined; }
   });
