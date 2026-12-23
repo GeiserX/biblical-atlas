@@ -15,7 +15,9 @@
   if (!verEl) return;
   const showDate = (iso) => {
     if (typeof iso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(iso)) {
-      verEl.textContent = `Datos del ${iso}`;
+      // «23 dic. 2026», como el pie del mapa.
+      const [y, m, d] = iso.split('-');
+      verEl.textContent = `Datos del ${+d} ${'ene. feb. mar. abr. may. jun. jul. ago. sept. oct. nov. dic.'.split(' ')[m - 1]} ${y}`;
     }
   };
   if (location.protocol === 'file:') {

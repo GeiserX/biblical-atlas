@@ -101,3 +101,17 @@ test('what the data says of the wreck, of Ezekiel 7, of two journeys and of two 
   assert.match(resumen('periods/potencia-babilonica'), /con capital en Babilonia/);
   assert.match(resumen('places/belen'), /a unos 9 km de Jerusalén/);
 });
+
+test('«Acerca de» and the 404 page in plain words (F-143, F-164, F-165, F-193, F-195)', () => {
+  const acerca = fs.readFileSync(`${ROOT}site/acerca.html`, 'utf8').replace(/\s+/g, ' ');
+  assert.match(acerca, /cuando cita versículos, los verás allí resaltados/);
+  assert.doesNotMatch(acerca, /fragmento/);
+  assert.match(acerca, /No sabemos qué pasaje ni qué persona/);
+  const lineas = /<ul class="atribucion">(.*?)<\/ul>/.exec(acerca)?.[1].match(/<li>.*?<\/li>/g) || [];
+  assert.deepEqual(lineas.map((x) => /<li>(Mapa antiguo|Mapa actual): «biblical-atlas · /.exec(x)?.[1]), ['Mapa antiguo', 'Mapa actual']);
+  assert.match(lineas[0], /Natural Earth/); assert.match(lineas[1], /OpenStreetMap/);
+  assert.match(acerca, /Código en GitHub \(se abre en otra pestaña\)/);
+  const no = fs.readFileSync(`${ROOT}site/404.html`, 'utf8');
+  assert.match(no, /biblical-atlas/); assert.doesNotMatch(no, /Atlas Bíblico/); assert.match(no, /tokens\.css/);
+  for (const url of ['/', '/calendario.html', '/acerca.html']) assert.ok(no.includes(`href="${url}"`), url);
+});

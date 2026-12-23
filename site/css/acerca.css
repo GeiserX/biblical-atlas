@@ -75,3 +75,11 @@ a { color: var(--link); }
   /* Los nombres de «Gracias» y su licencia: la zona de toque crece sin mover el texto. */
   .acerca h3 > a, .licencia > a:only-child { position: relative; display: inline-block; padding: 12px 0; margin: -12px 0; }
 }
+
+/* En papel: tinta sobre blanco también desde el modo oscuro, sin los botones de la pantalla. */
+@media print {
+  html, html.be-reunion, .be-reunion { color-scheme: light; --paper: #fff; --paper-2: #fff; --surface: #fff; --ink: #000; --ink-2: #1a1a1a; --ink-3: #333; --line: #bbb; --line-2: #999; --link: #000; --tier1: #000; --tier1-soft: #fff; --gold-soft: #fff; --gold-line: #999; --gold-ink: #000; }
+  .acerca-cab { position: static; }
+  .acerca-cab .be-btn, .acerca .acerca-indice, .acerca-pie [data-volver] { display: none; }
+  .tarjeta, .gracias > li, .pasos li { box-shadow: none; break-inside: avoid; }
+}
