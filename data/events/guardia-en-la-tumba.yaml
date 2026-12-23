@@ -17,6 +17,8 @@ places:
 people:
 - jesus
 - poncio-pilato
+present:
+- poncio-pilato
 passages:
 - Mt 27:62-66
 summary: Ese sábado, sacerdotes principales y fariseos consiguen de Pilato una guardia. Sellan la piedra de la tumba
@@ -32,5 +34,9 @@ narrative_order:
   series: a7
   order: 123
 search: Sellan la tumba y ponen guardia
-checked_on: '2026-09-28'
+history:
+- date: '2026-12-23'
+  change: 'Se añade quién estaba: Pilato, a quien piden la guardia. Jesús seguía en la tumba y el mapa lo llevaba a la ciudad.'
+  source: mateo-27
+checked_on: '2026-12-23'
 status: verified

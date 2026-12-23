@@ -2,13 +2,15 @@
 id: ciro-devuelve-los-utensilios-del-templo
 title: Ciro devuelve los utensilios del templo
 date:
-  from: -537
+  from: -536
   to: -536
-  precision: range
+  precision: season
   approx: true
   type: narrative
   chronology: tnm
-  text: 'entre 538 y 537 a.e.c. (tiempo narrativo: tras el decreto de Ciro y antes de la salida de los desterrados)'
+  text: 'c. primavera de 537 a.e.c. (tiempo narrativo: tras el decreto de Ciro y antes de la salida de los desterrados)'
+  detail:
+    season: spring
 narrative_order:
   series: esdras
   order: 1007
@@ -32,5 +34,9 @@ sources:
 - si-3
 - it-mitridates
 - it-sesbazar
-checked_on: '2026-10-13'
+history:
+- date: '2026-12-23'
+  change: 'La fecha pasa de 538-537 a la primavera de 537: va después del decreto, y los desterrados ya están en Judá en tisri.'
+  source: esdras-1
+checked_on: '2026-12-23'
 status: verified

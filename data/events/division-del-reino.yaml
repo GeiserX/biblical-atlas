@@ -9,6 +9,9 @@ date:
   type: anchored
   chronology: tnm
   text: 997 a.e.c.
+narrative_order:
+  series: 1-reyes
+  order: 12001
 places:
 - siquem
 - jerusalen
@@ -37,5 +40,9 @@ links:
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/1-reyes/12/
   type: bible
 search: división del reino Rehoboam Jeroboán
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-23'
+  change: 'Entra en el orden del relato: ocupaba todo 997 y dejaba a Rehoboam en Siquem mientras fortificaba Judá.'
+  source: 1-reyes-12
+checked_on: '2026-12-23'
 status: verified

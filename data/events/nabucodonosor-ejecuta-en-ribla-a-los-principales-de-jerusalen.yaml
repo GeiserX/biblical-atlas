@@ -12,6 +12,7 @@ date:
 narrative_order:
   series: 2-reyes
   order: 25018
+  after: nebuzaradan-libera-a-jeremias-en-rama
 places:
 - ribla
 people:
@@ -43,5 +44,9 @@ links:
 - title: 2 Reyes 25 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/2-reyes/25/
   type: bible
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-23'
+  change: 'Va después de Ramá, donde Nebuzaradán reunió a los cautivos camino de Babilonia (Jer 40:1): estaba en Riblá mientras sacaba a Jeremías del Patio de la Guardia.'
+  source: 2-reyes-25
+checked_on: '2026-12-23'
 status: verified

@@ -68,7 +68,10 @@ history:
   change: 'Cada acompañante pasa de ir en todo el viaje a ir solo en sus paradas. Los siete de Hch 20:4 se adelantan a Troas:
     no van en Filipos, donde Pablo embarca con Lucas.'
   source: hch-20
-checked_on: '2026-10-02'
+- date: '2026-12-23'
+  change: 'De Filipos a Jerusalén cada parada lleva su mes, contado con los días de Hch 20:6-16 y 21:1-17: solo con el año, el final del viaje caía en tisri, cuatro meses después de Pentecostés.'
+  source: hch-20
+checked_on: '2026-12-23'
 status: verified
 stops:
 - order: 1
@@ -212,17 +215,20 @@ stops:
   date:
     from: 56
     to: 56
-    precision: season
+    precision: day
     approx: true
     type: anchored
     chronology: tnm
     text: Pascua de 56
+    detail:
+      month: nisan
+      day: 14
   note: null
-  reason: 'Hch 20:3-6 nombra Filipos en el recorrido. El estudio 3 da la fecha: Pascua de 56.'
+  reason: 'Hch 20:3-6 nombra Filipos en el recorrido. El estudio 3 da la fecha: Pascua de 56. La Pascua es el 14 de nisán.'
   sources:
   - hch-20
   - si-3
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 9
   place: troas
@@ -230,19 +236,22 @@ stops:
   date:
     from: 56
     to: 56
-    precision: season
+    precision: day
     approx: true
     type: anchored
     chronology: tnm
     text: primavera de 56
+    detail:
+      month: nisan
+      day: 27
   note: Eutico.
   reason: Hch 20:6-12. Perspicacia «Troas» pone esta visita en la primavera de 56, entre la Pascua en Filipos y el Pentecostés
-    en Jerusalén (estudio 3, párr. 26).
+    en Jerusalén (estudio 3, párr. 26). Llega cinco días después de los Panes sin Levadura (Hch 20:6).
   sources:
   - hch-20
   - it-troas
   - si-3
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 10
   place: ason
@@ -250,19 +259,21 @@ stops:
   date:
     from: 56
     to: 56
-    precision: season
+    precision: month
     approx: true
     type: anchored
     chronology: tnm
     text: primavera de 56
+    detail:
+      month: iyar
   note: Pablo va a pie; los demás en barco.
-  reason: Hch 20:13, 14. Después de la Pascua de 56 y antes del Pentecostés (estudio 3, párr. 26); Perspicacia «Quíos» fecha
-    el viaje en primavera.
+  reason: 'Hch 20:13, 14. Después de la Pascua de 56 y antes del Pentecostés (estudio 3, párr. 26); Perspicacia «Quíos» fecha
+    el viaje en primavera. Cae en iyar: deja Troas una semana después de llegar a finales de nisán (Hch 20:6).'
   sources:
   - hch-20
   - si-3
   - it-quios
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 11
   place: mitilene
@@ -270,18 +281,21 @@ stops:
   date:
     from: 56
     to: 56
-    precision: season
+    precision: month
     approx: true
     type: anchored
     chronology: tnm
     text: primavera de 56
+    detail:
+      month: iyar
   note: null
-  reason: Hch 20:14. Perspicacia «Mitilene» pone la escala hacia 56, y «Quíos», en la primavera de ese año.
+  reason: 'Hch 20:14. Perspicacia «Mitilene» pone la escala hacia 56, y «Quíos», en la primavera de ese año. Cae en iyar:
+    deja Troas una semana después de llegar a finales de nisán (Hch 20:6).'
   sources:
   - hch-20
   - it-mitilene
   - it-quios
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 12
   place: quios
@@ -289,17 +303,20 @@ stops:
   date:
     from: 56
     to: 56
-    precision: season
+    precision: month
     approx: true
     type: anchored
     chronology: tnm
     text: primavera de 56
+    detail:
+      month: iyar
   note: Pasan frente a la isla.
-  reason: Hch 20:15. Perspicacia «Quíos» fecha el paso frente a la isla en la primavera de 56.
+  reason: 'Hch 20:15. Perspicacia «Quíos» fecha el paso frente a la isla en la primavera de 56. Cae en iyar: deja Troas una
+    semana después de llegar a finales de nisán (Hch 20:6).'
   sources:
   - hch-20
   - it-quios
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 13
   place: samos
@@ -307,18 +324,21 @@ stops:
   date:
     from: 56
     to: 56
-    precision: season
+    precision: month
     approx: true
     type: anchored
     chronology: tnm
     text: primavera de 56
+    detail:
+      month: iyar
   note: null
-  reason: Hch 20:15. Un día después de pasar frente a Quíos, que Perspicacia fecha en la primavera de 56.
+  reason: 'Hch 20:15. Un día después de pasar frente a Quíos, que Perspicacia fecha en la primavera de 56. Cae en iyar: deja
+    Troas una semana después de llegar a finales de nisán (Hch 20:6).'
   sources:
   - hch-20
   - it-quios
   - it-samos
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 14
   place: mileto
@@ -326,18 +346,21 @@ stops:
   date:
     from: 56
     to: 56
-    precision: season
+    precision: month
     approx: true
     type: anchored
     chronology: tnm
     text: primavera de 56
+    detail:
+      month: iyar
   note: Discurso a los ancianos de Éfeso.
-  reason: Hch 20:15-38. Perspicacia «Mileto» pone la visita probablemente en 56, y «Quíos», en primavera.
+  reason: 'Hch 20:15-38. Perspicacia «Mileto» pone la visita probablemente en 56, y «Quíos», en primavera. Cae en iyar: deja
+    Troas una semana después de llegar a finales de nisán (Hch 20:6).'
   sources:
   - hch-20
   - it-mileto
   - it-quios
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 15
   place: cos
@@ -345,17 +368,20 @@ stops:
   date:
     from: 56
     to: 56
-    precision: season
+    precision: month
     approx: true
     type: anchored
     chronology: tnm
     text: primavera de 56
+    detail:
+      month: iyar
   note: null
-  reason: 'Hch 21:1: el viaje va de la Pascua de 56 en Filipos al Pentecostés en Jerusalén (estudio 3, párr. 26).'
+  reason: 'Hch 21:1: el viaje va de la Pascua de 56 en Filipos al Pentecostés en Jerusalén (estudio 3, párr. 26). Cae en iyar:
+    deja Troas una semana después de llegar a finales de nisán (Hch 20:6).'
   sources:
   - hch-21
   - si-3
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 16
   place: rodas
@@ -363,17 +389,20 @@ stops:
   date:
     from: 56
     to: 56
-    precision: season
+    precision: month
     approx: true
     type: anchored
     chronology: tnm
     text: primavera de 56
+    detail:
+      month: iyar
   note: null
-  reason: 'Hch 21:1: el viaje va de la Pascua de 56 en Filipos al Pentecostés en Jerusalén (estudio 3, párr. 26).'
+  reason: 'Hch 21:1: el viaje va de la Pascua de 56 en Filipos al Pentecostés en Jerusalén (estudio 3, párr. 26). Cae en iyar:
+    deja Troas una semana después de llegar a finales de nisán (Hch 20:6).'
   sources:
   - hch-21
   - si-3
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 17
   place: patara
@@ -381,17 +410,20 @@ stops:
   date:
     from: 56
     to: 56
-    precision: season
+    precision: month
     approx: true
     type: anchored
     chronology: tnm
     text: primavera de 56
+    detail:
+      month: iyar
   note: null
-  reason: 'Hch 21:1, 2: el viaje va de la Pascua de 56 en Filipos al Pentecostés en Jerusalén (estudio 3, párr. 26).'
+  reason: 'Hch 21:1, 2: el viaje va de la Pascua de 56 en Filipos al Pentecostés en Jerusalén (estudio 3, párr. 26). Cae en
+    iyar: deja Troas una semana después de llegar a finales de nisán (Hch 20:6).'
   sources:
   - hch-21
   - si-3
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 18
   place: tiro
@@ -399,17 +431,20 @@ stops:
   date:
     from: 56
     to: 56
-    precision: season
+    precision: month
     approx: true
     type: anchored
     chronology: tnm
     text: primavera de 56
+    detail:
+      month: iyar
   note: null
-  reason: 'Hch 21:3-6: el viaje va de la Pascua de 56 en Filipos al Pentecostés en Jerusalén (estudio 3, párr. 26).'
+  reason: 'Hch 21:3-6: el viaje va de la Pascua de 56 en Filipos al Pentecostés en Jerusalén (estudio 3, párr. 26). Cae en
+    iyar: deja Troas una semana después de llegar a finales de nisán (Hch 20:6).'
   sources:
   - hch-21
   - si-3
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 19
   place: tolemaida
@@ -417,17 +452,20 @@ stops:
   date:
     from: 56
     to: 56
-    precision: season
+    precision: month
     approx: true
     type: anchored
     chronology: tnm
     text: primavera de 56
+    detail:
+      month: iyar
   note: null
-  reason: 'Hch 21:7: el viaje va de la Pascua de 56 en Filipos al Pentecostés en Jerusalén (estudio 3, párr. 26).'
+  reason: 'Hch 21:7: el viaje va de la Pascua de 56 en Filipos al Pentecostés en Jerusalén (estudio 3, párr. 26). Cae en iyar:
+    deja Troas una semana después de llegar a finales de nisán (Hch 20:6).'
   sources:
   - hch-21
   - si-3
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 20
   place: cesarea
@@ -435,17 +473,20 @@ stops:
   date:
     from: 56
     to: 56
-    precision: season
+    precision: month
     approx: true
     type: anchored
     chronology: tnm
     text: primavera de 56
+    detail:
+      month: iyar
   note: Casa de Felipe el evangelizador; Ágabo.
-  reason: 'Hch 21:8-14: el viaje va de la Pascua de 56 en Filipos al Pentecostés en Jerusalén (estudio 3, párr. 26).'
+  reason: 'Hch 21:8-14: el viaje va de la Pascua de 56 en Filipos al Pentecostés en Jerusalén (estudio 3, párr. 26). Se queda
+    varios días y sale para estar en Jerusalén el 6 de siván (Hch 20:16; 21:10).'
   sources:
   - hch-21
   - si-3
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 21
   place: jerusalen
@@ -453,15 +494,18 @@ stops:
   date:
     from: 56
     to: 56
-    precision: season
+    precision: day
     approx: true
     type: anchored
     chronology: tnm
     text: Pentecostés de 56
+    detail:
+      month: sivan
+      day: 6
   note: Poco después lo arrestan en el templo.
-  reason: 'Hch 21:15-17 nombra Jerusalén en el recorrido. El estudio 3 da la fecha: Pentecostés de 56.'
+  reason: 'Hch 21:15-17 nombra Jerusalén en el recorrido. El estudio 3 da la fecha: Pentecostés de 56. Es el 6 de siván.'
   sources:
   - hch-21
   - si-3
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified

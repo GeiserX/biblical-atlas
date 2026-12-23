@@ -12,6 +12,7 @@ date:
 narrative_order:
   series: 2-cronicas
   order: 11005
+  after: semaya-impide-la-guerra-contra-israel
 places:
 - belen
 - etam-de-juda
@@ -41,5 +42,9 @@ sources:
 - 2-cronicas-11
 - it-rehoboam
 - tnm-a6-a
-checked_on: '2026-10-13'
+history:
+- date: '2026-12-23'
+  change: 'Va después del aviso de Semaya, que 2 Crónicas 11 cuenta justo antes.'
+  source: 2-cronicas-11
+checked_on: '2026-12-23'
 status: verified

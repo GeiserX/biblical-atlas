@@ -12,7 +12,8 @@ date:
   chronology: tnm
   text: c. 34-47 e.c. (de la conversión al primer viaje)
 companions:
-- bernabe
+- {person: bernabe, from: 5, to: 5}
+- {person: bernabe, from: 8, to: 10}
 summary: Tras convertirse cerca de Damasco va a Arabia, vuelve a Damasco y huye a Jerusalén hacia 36. De allí pasa
   a Tarso; Bernabé lo trae a Antioquía y llevan juntos el socorro de 46.
 reason: 'Perspicacia «Pablo» (párr. 6 a 10) y el estudio 3 (párr. 21 y 22). Entre 36 y 46 las fechas son aproximadas:
@@ -34,7 +35,11 @@ history:
   change: 'Paradas 1 y 6: llevaban una fecha narrativa de un solo año. Salen de años que dan las fuentes (34 y 36), así que
     pasan a ancladas.'
   source: hch-9
-checked_on: '2026-09-29'
+- date: '2026-12-23'
+  change: 'Bernabé pasa de ir en todo el viaje a ir solo donde Hechos lo pone con Pablo: en Jerusalén (parada 5, Hch 9:27) y
+    desde Antioquía (paradas 8 a 10, Hch 11:25-30; 12:25).'
+  source: hechos-11
+checked_on: '2026-12-23'
 status: verified
 stops:
 - order: 1

@@ -413,6 +413,43 @@ test('a new deploy shows the notice and waits for the click to reload', async ()
   assert.deepEqual(page.errors, []);
 });
 
+test('a file kept while the new version waited, and changed, is still fetched after a visit cut short', async () => {
+  const context = await newContext();
+  const page = await newPage(context);
+  await page.goto(`${base}index.html#${CARD}`);
+  await started(page);
+  await controlled(page);
+  await waitFilled(page);
+  deploy('i18n/en.js', fs.readFileSync(path.join(SITE_DIR, 'i18n/en.js'), 'utf8') + '\n// new\n');
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+  const notice = page.locator('#nueva-version');
+  await notice.waitFor();
+  // The old version keeps the English of before while the new one waits, and the server stops giving the new one.
+  server.overrides.delete('/i18n/en.js');
+  await page.evaluate(() => fetch('i18n/en.js').then((r) => r.text()));
+  await waitCached(page, 'i18n/en.js');
+  const body = fs.readFileSync(path.join(SITE_DIR, 'i18n/en.js'), 'utf8') + '\n// new\n';
+  server.refused.add('/i18n/en.js');
+  await Promise.all([page.waitForEvent('load'), notice.getByRole('button', { name: 'Recargar' }).click()]);
+  await controlled(page);
+  for (let i = 0; i < 100 && server.asked.filter((x) => x === '/i18n/en.js').length < 2; i++) await page.waitForTimeout(100);
+  await page.waitForTimeout(500);
+  assert.equal(await cached(page, 'i18n/en.js'), false, 'it came after all: this proves nothing');
+  // The browser stops the worker between two visits: what it had in memory is gone.
+  const cdp = await browser.newBrowserCDPSession();
+  for (const x of (await cdp.send('Target.getTargets')).targetInfos) if (x.type === 'service_worker') await cdp.send('Target.closeTarget', { targetId: x.targetId });
+  server.refused.clear();
+  server.overrides.set('/i18n/en.js', body);
+  await page.goto('about:blank');
+  await page.goto(`${base}index.html#${CARD}`);
+  await started(page);
+  await waitCached(page, 'i18n/en.js');
+  // The worker looks at the rest of its files before it deletes the list, so the list goes a little after the file comes.
+  const listed = () => page.evaluate(async () => { for (const k of await caches.keys()) if ((await (await caches.open(k)).keys()).some((r) => r.url.endsWith('/.late'))) return true; return false; });
+  for (let i = 0; i < 100 && await listed(); i++) await page.waitForTimeout(100);
+  assert.equal(await listed(), false, 'the list is still there');
+});
+
 /** A deploy that changes `rel`: the new file, and a manifest with its fingerprint and another version. */
 function deploy(rel, body) {
   const box = { self: {} };
@@ -490,7 +527,11 @@ test('every file the three pages ask for when they open is in the lists of the w
   const page = await newPage(context);
   for (const url of ['index.html', `index.html#${CARD}`, 'acerca.html', 'calendario.html']) {
     await page.goto(base + url);
-    if (url.startsWith('index')) await started(page);
+    if (url.startsWith('index')) {
+      await started(page);
+      // The map comes after the page: a slow machine can be idle before it is asked for, and leaving would cancel it.
+      for (let i = 0; i < 100 && !context.requests.some((u) => u.includes('/maplibre-gl.mjs')); i++) await page.waitForTimeout(100);
+    }
     await page.waitForLoadState('networkidle');
   }
   const asked = new Set(context.requests.map((u) => (u.startsWith(base) ? decodeURIComponent(new URL(u).pathname.slice(1)) || 'index.html' : u.split('?')[0])));

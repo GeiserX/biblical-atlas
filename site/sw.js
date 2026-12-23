@@ -31,6 +31,9 @@ const SHA = 'x-sha256';          // cabecera con la huella de lo que se guarda: 
 const BASE = new URL('./', self.location).href;
 // Una caché con esta entrada aún no ha servido el sitio: se está instalando, espera o se quedó a medias.
 const PENDING = `${BASE}.pending`;
+// Lista de lo que la versión anterior guardó mientras esta esperaba y cambió: está aquí hasta que se baja. En memoria se
+// perdía si el navegador paraba el worker, o si no había red, antes de bajarlo.
+const LATE = `${BASE}.late`;
 // Lo que se guarda cuando el sitio lo pide (el inglés, los otros mapas): quien lo tenía lo sigue teniendo al actualizar.
 const ON_DEMAND = /^(data\.|i18n\/|maps\/)/;
 
@@ -111,6 +114,7 @@ async function inherit(cache) {
   const changed = [];
   for (const name of await others()) {
     const old = await caches.open(name);
+    changed.push(...(await readLate(old)).filter((rel) => FILES[rel]));   // lo que a ella le quedó sin bajar
     await each(await old.keys(), 8, async (req) => {
       const rel = relPath(req.url);
       if (!rel || !FILES[rel] || await cache.match(req)) return;
@@ -120,6 +124,13 @@ async function inherit(cache) {
     });
   }
   return changed;
+}
+const readLate = async (cache) => (await cache.match(LATE))?.json() ?? [];
+/** Apunta de `list` lo que aún no está en la caché; sin nada, borra la lista. */
+async function writeLate(cache, list) {
+  const left = [];
+  for (const rel of new Set(list)) if (!(await cache.match(BASE + rel))) left.push(rel);
+  if (left.length) await cache.put(LATE, new Response(JSON.stringify(left))); else await cache.delete(LATE);
 }
 async function collect(cache) {
   // Lo de las versiones anteriores que sigue igual pasa a esta: los mapas ya vistos, el detalle si no cambió, MapLibre.
@@ -133,13 +144,15 @@ async function collect(cache) {
 
 /** Guarda lo que falte de REST, dos a la vez para dejar sitio a lo que pida quien lee. Lo que falle se intenta en la
     próxima visita; la página lo pide cada vez que abre. */
-let filling = null, late = [];   // late: lo que la versión anterior guardó mientras esta esperaba, y cambió
+let filling = null;
 function fill() {
   return (filling ??= (async () => {
     const cache = await caches.open(CACHE);
+    const late = await readLate(cache);
     await each([...late, ...REST], 2, async (rel) => {
       try { if (!(await cache.match(BASE + rel))) await fetchOwn(cache, rel); } catch { /* sin red: la próxima vez */ }
     });
+    if (late.length) await writeLate(cache, late);
   })().finally(() => { filling = null; }));
 }
 
@@ -148,7 +161,7 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   // Mientras esta versión esperaba, la anterior pudo guardar más (el inglés, un mapa): se copia antes de borrarla. Lo que
   // cambió se baja con «fill», que la página pide al recargar: aquí la dejaría esperando a la red.
   const cache = await caches.open(CACHE);
-  late = await inherit(cache);
+  await writeLate(cache, await inherit(cache));
   for (const k of await others()) await caches.delete(k);
   await cache.delete(PENDING);
   await self.clients.claim();

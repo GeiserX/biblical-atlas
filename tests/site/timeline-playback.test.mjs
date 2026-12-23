@@ -376,6 +376,51 @@ test('dragging the date leaves the summary alone until release and then paints t
   assert.deepEqual(result, { during: 0, changed: true, paints: 1, settled: true });
 });
 
+test('a frame that ends one day and starts the next tells both events; a slow scale does not pause twice in one day', async () => {
+  const p = await open('sel=recorrido:la-ultima-semana&paso=12');
+  const seen = await p.evaluate(async () => {
+    const b = window.BE, ev = (id) => b.D.eventos.find((e) => e.id === id), at = (id) => b.momentoEvento(ev(id)), said = [];
+    const frame = () => new Promise(requestAnimationFrame), avisar = b.avisar;
+    b.avisar = (texto, ...rest) => { said.push(texto); return avisar(texto, ...rest); };
+    const tick = async (t) => { b.E.play = true; b.setT(t); await frame(); return !b.E.play; };
+    const start = async (t) => { b.setT(t); b.E.play = false; await frame(); await frame(); said.length = 0; await tick(t); };
+    // One frame from before the burial (14 nisan, the day it starts in) to after the guard at the tomb (15 nisan).
+    await start(at('entierro-de-jesus') - 1e-4);
+    const both = { stopped: await tick(at('guardia-en-la-tumba') + 1e-5), times: said.length, said: said.join(' | ') };
+    // At the slowest scale the afternoon of 14 nisan takes more than the 3 s after which a coarse scale stops again.
+    const zoom = at('arresto-en-getsemani'); b.E.vista = [zoom - 0.01, zoom + 0.01]; b.sucio.linea = true; b.programar();
+    await frame(); await frame();
+    await start(at('arresto-en-getsemani') - 1e-5);
+    const end = at('entierro-de-jesus') + 1e-5, stops = [];
+    const seconds = (end - b.E.t) / b.velocidad();
+    for (let t = b.E.t; t < end; t += b.DIA / 40) if (await tick(t)) stops.push(t);
+    return { both, seconds, stops, all: ['arresto-en-getsemani', 'muerte-de-jesus'].map((id) => said.some((s) => s.includes(ev(id).titulo))),
+      titles: ['entierro-de-jesus', 'guardia-en-la-tumba'].map((id) => ev(id).titulo) };
+  });
+  await p.context().close();
+  // The mark of an event of the 14th passed in a frame that ends on the 15th. The lane folds the burial away with so many
+  // events in one week; the washing of the feet, the same day, has a mark on the page when nothing is selected.
+  const q = await open('t=33.2480');
+  const mark = await q.evaluate(async () => {
+    const b = window.BE, at = (id) => b.momentoEvento(b.D.eventos.find((e) => e.id === id)), feet = at('lava-los-pies-a-los-apostoles');
+    const frame = () => new Promise(requestAnimationFrame);
+    b.setT(feet - 1e-5); b.E.vista = [feet - 0.004, feet + 0.005]; b.sucio.linea = true; b.programar();
+    await frame(); await frame();
+    for (const t of [feet - 1e-5, at('guardia-en-la-tumba') + 1e-5]) { b.E.play = true; b.setT(t); await frame(); }
+    await frame();
+    return document.querySelector('.m[data-sel="evento:lava-los-pies-a-los-apostoles"]')?.className ?? null;
+  });
+  await q.context().close();
+  assert.ok(mark, 'the mark is not on the page: this proves nothing');
+  assert.match(mark, /\bde-paso\b/, 'the event of the day before is not marked');
+  assert.ok(seen.both.stopped, 'the first event of the next day did not stop it');
+  assert.equal(seen.both.times, 1, `one frame, one message: ${seen.both.said}`);
+  for (const title of seen.titles) assert.ok(seen.both.said.includes(title), `«${title}» passed unsaid: ${seen.both.said}`);
+  assert.ok(seen.seconds > 3, `the day lasts ${seen.seconds} s: this proves nothing`);
+  assert.deepEqual(seen.stops, []);
+  assert.deepEqual(seen.all, [true, true]);
+});
+
 test('the events of one day are one pause, wherever in the day it starts; the next day is another', async () => {
   const p = await open('sel=recorrido:la-ultima-semana&paso=12');
   const stops = await p.evaluate(async () => {

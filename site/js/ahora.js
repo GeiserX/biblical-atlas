@@ -57,7 +57,7 @@ function resumen(t) {
   const despues = evs.filter((x) => x.v[0] > t).sort((a, b) => a.v[0] - b.v[0])[0] || null;
   const presentes = new Set(context.lugares.flatMap(g => g.xs).concat(camino).map((x) => x.persona));
   // Personas activas en esta fecha a las que los datos no ponen en ningún lugar: se dicen, no se sitúan.
-  const sinLugar = Object.values(BE.PERS).filter((p) => p.fecha && !presentes.has(p.id) && cubre(p.fecha, t)).slice(0, 6);
+  const sinLugar = Object.values(BE.PERS).filter((p) => p.fecha && !presentes.has(p.id) && cubre(p.fecha, t) && !BE.haMuerto(p.id, t)).slice(0, 6);
   return { ...context, camino, ahora, antes, despues, sinLugar };
 }
 /** ¿Tiene sentido decir que no sabemos dónde estaba Pablo? Solo entre su primera parada y unos años después de la
@@ -137,6 +137,12 @@ function claveFecha(r) {
 function claveResumen(r) {
   return [r.era?.id, r.potencias.map((p) => p.id), r.gobierno.map((p) => p.id), r.lugares.map((g) => `${g.lugar.id}:${g.xs.map((x) => x.persona)}`), r.camino.map((x) => x.persona), r.ahora.map((e) => e.id), r.antes?.e.id, r.despues?.e.id].join('|');
 }
+/** El margen de un suceso que cae en un tramo de años y no en este: «entre 647 y 607 a.e.c.». Lo de entre paréntesis, que
+    explica el tramo, queda para su ficha. */
+const margen = (e) => {
+  const f = e.fecha;
+  return f?.desde != null && f.hasta != null && f.hasta > f.desde ? ` <span class="be-muted">· ${esc((f.texto || fechaCorta(f)).replace(/\s*\([^)]*\)\s*$/, ''))}</span>` : '';
+};
 const boton = (sel, texto, clase = '') => `<button type="button" class="enlace-titulo ${clase}" data-sel="${esc(sel)}">${esc(texto)}</button>`;
 /** Filas de «Ahora mismo»: imperio, gobierno, quién está dónde, qué pasa, qué pasó y qué viene, de quién no sabemos. */
 function filasResumen(r, { max = 5 } = {}) {
@@ -155,7 +161,7 @@ function filasResumen(r, { max = 5 } = {}) {
   }
   if (r.lugares.length > max) filas.push(['Y más', `${r.lugares.length - max} lugares con personas en esta fecha`]);
   if (r.camino.length) filas.push(['De camino', r.camino.slice(0, 4).map((x) => `${boton(`persona:${x.persona}`, BE.PERS[x.persona].nombre)} <span class="be-muted">de ${esc(x.w.en.lugar.nombre)} a ${esc(x.w.sig.lugar.nombre)} (c.)</span>`).join('<br>')]);
-  if (r.ahora.length) filas.push(['Qué pasa', r.ahora.slice(0, 3).map((e) => `${boton(`evento:${e.id}`, e.titulo)}${BE.chipsCitas((e.pasajes || []).slice(0, 1).join('; '))}`).join('<br>')]);
+  if (r.ahora.length) filas.push(['Qué pasa', r.ahora.slice(0, 3).map((e) => `${boton(`evento:${e.id}`, e.titulo)}${margen(e)}${BE.chipsCitas((e.pasajes || []).slice(0, 1).join('; '))}`).join('<br>')]);
   if (r.antes && !r.ahora.includes(r.antes.e)) filas.push(['Antes', `${boton(`evento:${r.antes.e.id}`, r.antes.e.titulo)} <span class="be-muted">· ${conDistancia(r.antes.e, r.t)}</span>`]);
   if (r.despues) filas.push(['Qué viene', `${boton(`evento:${r.despues.e.id}`, r.despues.e.titulo)} <span class="be-muted">· ${conDistancia(r.despues.e, r.t, { falta: true })}</span>`]);
   if (r.sinLugar.length) filas.push(['Sin lugar', `${r.sinLugar.map((p) => boton(`persona:${p.id}`, p.nombre)).join(', ')} <span class="be-muted">· activos en esta fecha; los datos no dicen dónde</span>`]);

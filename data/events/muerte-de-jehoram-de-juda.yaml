@@ -10,8 +10,8 @@ date:
   chronology: tnm
   text: c. 906 a.e.c.
 narrative_order:
-  series: 2-cronicas
-  order: 21018
+  series: 2-reyes
+  order: 8024
 places:
 - jerusalen
 people:
@@ -33,5 +33,9 @@ links:
 - title: 'Perspicacia: «Jehoram»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Jehoram/
   type: perspicacia
-checked_on: '2026-10-13'
+history:
+- date: '2026-12-23'
+  change: 'Entra en el orden de 2 Reyes 8:20-24, después de la rebelión de Edom y Libná: el sitio lo daba por muerto antes.'
+  source: 2-cronicas-21
+checked_on: '2026-12-23'
 status: verified

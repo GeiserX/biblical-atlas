@@ -4,13 +4,13 @@ title: Rahab esconde a los dos espías en Jericó
 date:
   from: -1472
   to: -1472
-  precision: season
-  approx: false
+  precision: month
+  approx: true
   type: anchored
   chronology: tnm
-  text: primavera de 1473 a.e.c.
+  text: c. nisán de 1473 a.e.c.
   detail:
-    season: spring
+    month: nisan
 narrative_order:
   series: numeros
   order: 202001
@@ -47,5 +47,9 @@ links:
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Esp%C3%ADas/
   type: perspicacia
 search: Rahab espías Jericó cordón escarlata
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-23'
+  change: 'La primavera se acota a nisán: los espías pasan tres días en los montes y el pueblo cruza el día 10 (Jos 2:22; 3:2; 4:19).'
+  source: josue-2
+checked_on: '2026-12-23'
 status: verified

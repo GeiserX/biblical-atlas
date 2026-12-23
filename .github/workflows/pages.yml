@@ -50,7 +50,8 @@ jobs:
       - run: pip install -r requirements.txt -r docs/requirements-docs.txt
       - run: python3 scripts/build.py   # the register of the research, for the documentation
       # The site is the very files sitio.yml tested, not another build of them. So esbuild never runs in this job, which
-      # may write to Pages. The artifact lasts 14 days: after that, run sitio.yml again on main's last push.
+      # may write to Pages. The artifact lasts 14 days: after that, press «Re-run all jobs» in the sitio run of main's
+      # last push. A run started by hand does not do: the step above only looks for the runs of a push.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           run-id: ${{ steps.sitio.outputs.run }}

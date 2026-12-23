@@ -1993,21 +1993,27 @@ function vigilarReproduccion() {
     const hits = momentosFoco().filter((m) => m.t > tAnterior && m.t <= E.t).sort((a, b) => a.t - b.t);
     const gruesa = escalaGruesa();
     // Los sucesos de un día van en su orden, a unas horas uno de otro: parar en cada uno del 14 de nisán era ir a tirones.
-    // Los del día en que ya se paró, o en que se pulsó reproducir, pasan como a escala gruesa: avisan y siguen marcados.
-    const deOtroDia = hits.filter((m) => !(m.dia && tParada >= m.dia[0] && tParada < m.dia[1]));
-    const r = FIL.playStop(desdeParada, (E.t - tAnterior) / BE.velocidad(), deOtroDia.length ? deOtroDia : hits, gruesa || !deOtroDia.length);
+    // Los del día en que ya se paró, o en que se pulsó reproducir, no paran, por despacio que vaya: avisan y siguen
+    // marcados. Un fotograma puede pasar los últimos de un día y el primero del siguiente: se cuentan todos.
+    const mismoDia = [], deOtroDia = [];
+    for (const m of hits) (m.dia && tParada >= m.dia[0] && tParada < m.dia[1] ? mismoDia : deOtroDia).push(m);
+    const r = FIL.playStop(desdeParada, (E.t - tAnterior) / BE.velocidad(), deOtroDia, gruesa);
     desdeParada = r.since;
-    if (r.passed.length) {
+    // Los que pasan a la vez que el que para (dos sucesos del mismo momento) tampoco se callan.
+    const dePaso = [...mismoDia, ...(r.stop ? deOtroDia.slice(1) : r.passed)];
+    if (dePaso.length) {
       // De paso: el aviso de abajo va diciendo cada suceso y su marca se queda señalada, sin parar.
       if (deDiana) { pasados.clear(); deDiana = false; }
-      for (const m of r.passed) pasados.add(m.sel);
-      BE.avisar(r.passed[r.passed.length - 1].texto);
+      for (const m of dePaso) pasados.add(m.sel);
+      // Si a la vez otro para, su aviso de abajo los nombra a todos: dos seguidos se pisaban.
+      if (!r.stop) BE.avisar(dePaso[dePaso.length - 1].texto);
       marcarPasados();
     }
     if (r.stop) {
       reproducir(false);
-      BE.avisar(r.stop.texto);
-      if (gruesa) { pasados.add(r.stop.sel); deDiana = true; marcarPasados(); } else if (pasados.size) { pasados.clear(); marcarPasados(); }
+      const todos = [...mismoDia, ...deOtroDia].map((m) => m.texto);
+      BE.avisar(todos.slice(0, 3).join(' / ') + (todos.length > 3 ? ' …' : ''));
+      if (gruesa) { pasados.add(r.stop.sel); deDiana = true; marcarPasados(); } else if (pasados.size && !dePaso.length) { pasados.clear(); marcarPasados(); }
       clearTimeout(reanudar);
       const t = E.t;
       enParada = true;

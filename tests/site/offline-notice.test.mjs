@@ -53,22 +53,35 @@ test('a page that is quiet at once leaves no 30-second timer behind', async () =
 });
 
 // site/sw.js alone, with a stand-in for the caches: what the old version keeps while the new one waits goes on.
-test('a version that takes over keeps what the one before stored while it waited, and brings anew what changed', async () => {
+test('a version that takes over keeps what the one before stored while it waited, and brings anew what changed, also after the browser stops it', async () => {
   const BASE = 'https://x.org/', sha = (s) => createHash('sha256').update(s).digest('hex');
   const names = new Map();
   const cache = () => { const m = new Map(); const at = (k) => k.url ?? k; return { m, match: async (k) => m.get(at(k))?.clone(), put: async (k, r) => { m.set(at(k), r); }, delete: async (k) => m.delete(at(k)), keys: async () => [...m.keys()].map((url) => ({ url })) }; };
   const caches = { open: async (n) => { if (!names.has(n)) names.set(n, cache()); return names.get(n); }, has: async (n) => names.has(n), keys: async () => [...names.keys()], delete: async (n) => names.delete(n) };
-  const on = {}, asked = [];
-  const self = { location: `${BASE}sw.js`, addEventListener: (t, f) => { on[t] = f; }, clients: { claim: async () => {} }, registration: { active: {} } };
-  const box = { self, caches, URL, Response, crypto, console, importScripts() { self.SW_MANIFEST = { version: 'new', files: { 'i18n/en.js': sha('same'), 'data.en.json': sha('new text') } }; },
-    fetch: async (url) => { asked.push(url.slice(BASE.length)); return new Response(url.endsWith('data.en.json') ? 'new text' : '', { status: url.endsWith('data.en.json') ? 200 : 404 }); } };
-  vm.runInNewContext(fs.readFileSync(new URL('../../site/sw.js', import.meta.url), 'utf8'), box);
+  const asked = [];
+  let on, online = true;
+  /** sw.js started afresh, as after the browser stopped it: its memory is empty, the caches are not. */
+  const start = () => {
+    on = {};
+    const self = { location: `${BASE}sw.js`, addEventListener: (t, f) => { on[t] = f; }, clients: { claim: async () => {} }, registration: { active: {} } };
+    const box = { self, caches, URL, Response, crypto, console, importScripts() { self.SW_MANIFEST = { version: 'new', files: { 'i18n/en.js': sha('same'), 'data.en.json': sha('new text') } }; },
+      fetch: async (url) => { asked.push(url.slice(BASE.length)); if (!online) throw new TypeError('offline'); return new Response(url.endsWith('data.en.json') ? 'new text' : '', { status: url.endsWith('data.en.json') ? 200 : 404 }); } };
+    vm.runInNewContext(fs.readFileSync(new URL('../../site/sw.js', import.meta.url), 'utf8'), box);
+  };
+  start();
   const old = await caches.open('biblical-atlas-v-old');
   for (const [rel, text] of [['i18n/en.js', 'same'], ['data.en.json', 'old text']]) await old.put(BASE + rel, new Response(text, { headers: { 'x-sha256': sha(text) } }));
   const run = (type, data) => { let done; on[type]({ data, waitUntil: (p) => { done = p; } }); return done; };
   await run('activate');
   const now = names.get('biblical-atlas-v-new').m;
-  assert.deepEqual([[...names.keys()], [...now.keys()], asked], [['biblical-atlas-v-new'], [`${BASE}i18n/en.js`], []], 'what is the same is copied, and nothing is asked of the network before the page');
+  assert.deepEqual([[...names.keys()], [...now.keys()].filter((k) => !k.endsWith('/.late')), asked], [['biblical-atlas-v-new'], [`${BASE}i18n/en.js`], []], 'what is the same is copied, and nothing is asked of the network before the page');
+  online = false;
+  start();
+  await run('message', { type: 'fill' });
+  assert.ok(asked.includes('data.en.json') && !now.has(`${BASE}data.en.json`), 'it asks for what changed, and there is no network');
+  online = true;
+  start();
   await run('message', { type: 'fill' });
   assert.equal(await now.get(`${BASE}data.en.json`)?.clone().text(), 'new text');
+  assert.ok(![...now.keys()].some((k) => k.endsWith('/.late')), 'once it is stored, the list is gone');
 });

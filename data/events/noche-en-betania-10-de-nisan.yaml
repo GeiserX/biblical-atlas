@@ -12,6 +12,10 @@ date:
   detail:
     month: nisan
     day: 10
+narrative_order:
+  series: a7
+  order: 94
+  after: entrada-triunfal-en-jerusalen
 places:
 - betania
 people:
@@ -35,5 +39,9 @@ sources:
 - jy-cap-111
 - tnm-a7-g
 search: Vuelve a Betania para pasar la noche
-checked_on: '2026-09-28'
+history:
+- date: '2026-12-23'
+  change: 'Abre el 10 de nisán, al caer la tarde de la entrada en Jerusalén (Mr 11:11, 12): el sitio la mezclaba con lo del día siguiente.'
+  source: marcos-11
+checked_on: '2026-12-23'
 status: verified
