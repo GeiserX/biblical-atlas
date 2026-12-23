@@ -30,7 +30,7 @@ stops:
   passages:
   - Mr 1:29-31
 - sel: event:llaves-del-reino
-  t: 32.4882
+  t: 32.4748
   text: 'En 32, cerca de Cesarea de Filipo, Jesús quiere saber por quién lo tienen los suyos. Pedro responde sin rodeos:
     es el Cristo, Hijo del Dios vivo.'
   passages:
@@ -157,7 +157,7 @@ history:
     una se ata a su suceso y toma su fecha.
   source: it-pedro
 - date: '2026-12-23'
-  change: Las paradas de Capernaúm, las llaves y el concilio toman la hora nueva de su suceso, que deja tiempo para el camino.
+  change: Las paradas de Capernaúm y del concilio toman la hora nueva de su suceso, que deja tiempo para el camino.
   source: it-pedro
 checked_on: '2026-12-23'
 status: verified
