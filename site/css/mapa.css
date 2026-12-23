@@ -314,7 +314,7 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .viajero-rotulo small { display: none; font: italic 500 11.5px var(--font-serif); letter-spacing: 0; text-transform: none; color: var(--ink-2); margin-top: 2px; }
 /* La persona elegida va encima del marcador de Pablo (z-index 4), con su nombre algo mayor y, mientras viaja con él,
    «con Pablo» debajo: así se ve a quién se sigue aunque los dos estén en el mismo sitio. */
-.viajero.atenuado, .marca-hallazgo.atenuado { opacity: .28; }
+.viajero.atenuado, .marca-hallazgo.atenuado { opacity: .28 !important; }
 .viajero--elegido { z-index: 5; }
 /* Debajo del punto, centrado: a la derecha va el nombre del lugar y arriba a la izquierda el de Pablo. */
 .viajero--elegido .viajero-rotulo { font-size: 12.5px; left: 50%; top: 22px; transform: translateX(-50%); text-align: center; }

@@ -463,9 +463,31 @@ test('I-09: selected event place wins over traveller label, and unrelated travel
   await still(page);
   const epafras = await page.evaluate(() => {
     const el = document.querySelector('.viajero[data-sel="persona:epafras"]');
-    return el ? { pale: el.classList.contains('atenuado'), nameless: el.classList.contains('sin-etiqueta') } : null;
+    return el ? { op: parseFloat(getComputedStyle(el).opacity), nameless: el.classList.contains('sin-etiqueta') } : null;
   });
-  if (epafras) assert.deepEqual(epafras, { pale: true, nameless: true }, 'unrelated traveller turns pale and nameless during primer-viaje');
+  assert.ok(epafras, 'Epafras marker must exist during primer-viaje');
+  assert.ok(epafras.op < 0.5, `unrelated traveller opacity ${epafras.op} must be pale (< 0.5)`);
+  assert.equal(epafras.nameless, true, 'unrelated traveller loses its name during primer-viaje');
+  // In Pedro's guided story, Pedro stays full opacity (1) and keeps his name.
+  await choose(page, 'recorrido:pedro');
+  await still(page);
+  const pedro = await page.evaluate(() => {
+    const el = document.querySelector('.viajero[data-sel="persona:pedro"]');
+    return el ? { op: parseFloat(getComputedStyle(el).opacity), pale: el.classList.contains('atenuado') } : null;
+  });
+  assert.ok(pedro, 'Pedro marker must exist in recorrido:pedro');
+  assert.equal(pedro.op, 1, 'Pedro stays full opacity in his own story');
+  assert.equal(pedro.pale, false, 'Pedro is not atenuado in his own story');
+  // In Mateo 4 reading mode, Jesús stays full opacity (1).
+  await page.evaluate(() => { window.BE.lectura.abrir('40-4'); });
+  await still(page);
+  const jesus = await page.evaluate(() => {
+    const el = document.querySelector('.viajero[data-sel="persona:jesus"]');
+    return el ? { op: parseFloat(getComputedStyle(el).opacity), pale: el.classList.contains('atenuado') } : null;
+  });
+  assert.ok(jesus, 'Jesús marker must exist in Mateo 4');
+  assert.equal(jesus.op, 1, 'Jesús stays full opacity in Mateo 4');
+  assert.equal(jesus.pale, false, 'Jesús is not atenuado in Mateo 4');
   await page.context().close();
 });
 

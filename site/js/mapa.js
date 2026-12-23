@@ -1220,6 +1220,36 @@ function personasDelFoco() {
     const v = BE.D.viajes?.find((x) => x.id === vid);
     if (v) { s.add(BE.duenoViaje(v)); for (const c of BE.acompanantes(v)) s.add(c); }
   }
+  if (E.sel?.tipo === 'recorrido') {
+    const rc = (BE.D.recorridos || []).find((r) => r.id === E.sel.id);
+    const p = rc?.paradas?.[BE.recorridos?.pasoDe?.(E.sel.id) ?? 0];
+    const selP = p && BE.parseSel(p.sel);
+    if (selP?.tipo === 'persona') s.add(selP.id);
+    else if (selP?.tipo === 'evento') {
+      const ev = (BE.D.eventos || []).find((x) => x.id === selP.id);
+      for (const id of ev?.personas || []) s.add(id);
+    } else if (selP?.tipo === 'viaje' || selP?.tipo === 'parada') {
+      const svid = selP.tipo === 'viaje' ? selP.id : selP.id.split('/')[0];
+      const sv = (BE.D.viajes || []).find((x) => x.id === svid);
+      if (sv) { s.add(BE.duenoViaje(sv)); for (const c of BE.acompanantes(sv)) s.add(c); }
+    } else if (selP?.tipo === 'carta') {
+      const ct = (BE.D.cartas || []).find((x) => x.id === selP.id);
+      if (ct?.escritor) s.add(ct.escritor);
+    }
+    if (BE.PERS?.[E.sel.id]) s.add(E.sel.id);
+  }
+  const lec = document.getElementById('vista-lectura');
+  if (lec && !lec.hidden && BE.lectura?.tramoDeId) {
+    const leerId = new URLSearchParams(location.hash.slice(1)).get('leer');
+    const tr = leerId && BE.lectura.tramoDeId(leerId);
+    if (tr) {
+      for (let c = tr.cap; c <= tr.fin; c++) {
+        for (const x of BE.lectura.pasajes(tr.libro, c) || []) {
+          for (const id of x.personas || []) s.add(id);
+        }
+      }
+    }
+  }
   return s;
 }
 function pintarHallazgos() {
