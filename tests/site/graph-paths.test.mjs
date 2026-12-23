@@ -391,12 +391,22 @@ test('a relation entered by hand moves the map and the date like one asked in th
   await page.locator(`[data-conexion-camino="${k}"]`).click();
   const { t } = await now();
   assert.ok(t >= tr[0] && t < Math.max(tr[1], tr[0] + 1), `${t} is not in ${tr}`);
-  // Lidia changed by hand for somebody the data tie to nobody: no path, and no place of the old question stays lit.
+  // Lidia changed by hand for somebody with no path from Timoteo: no place of the old question stays lit. The data say who,
+  // so a new relation of one person does not break this; those with the fewest relations are asked first.
   assert.ok((await now()).lit?.length, 'nothing is lit: what follows proves nothing');
-  await page.locator('#conexion-b').fill('Adlái');
+  const alone = await page.evaluate(() => {
+    const from = BE.conexion.extremos[0], people = Object.values(BE.PERS), names = {};
+    for (const x of [...people, ...Object.values(BE.L)]) names[BE.norm(x.nombre)] = (names[BE.norm(x.nombre)] || 0) + 1;
+    const ties = new Map(people.map((p) => [p.id, BE.aristas(p.id).length]));
+    const p = people.filter((x) => names[BE.norm(x.nombre)] === 1 && `persona:${x.id}` !== from).sort((x, y) => ties.get(x.id) - ties.get(y.id))
+      .find((x) => !BE.conexion.caminos(from, `persona:${x.id}`).length);
+    return p && { id: p.id, name: p.nombre };
+  });
+  assert.ok(alone, 'everybody has a path from Timoteo: this test proves nothing');
+  await page.locator('#conexion-b').fill(alone.name);
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => BE.conexion.extremos[1] === 'persona:adlai');
-  assert.equal(await page.evaluate(() => BE.conexion.caminos(...BE.conexion.extremos).length), 0, 'there is a path: this test proves nothing');
+  await page.waitForFunction((id) => BE.conexion.extremos[1] === `persona:${id}`, alone.id);
+  assert.equal(await page.locator('#vista-conexion .paso-tarjeta').count(), 0, `${alone.name} has a path on screen`);
   assert.equal((await now()).lit, null, 'the place of the old question stays lit');
   // And closing puts out the places of a step.
   await page.locator('#conexion-b').fill('Lidia');
