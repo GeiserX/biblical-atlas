@@ -174,10 +174,13 @@ function leerAnio(s) {
   return n < 1 ? null : m[2] ? 1 - n : n;   // no hubo año 0
 }
 const enRango = (y) => y >= BE.T_MIN && y <= BE.T_MAX;
-/** El libro y el capítulo de «hechos 29» cuando el libro no llega a ese capítulo: { lib, cap }, o null. */
+/** El libro y el capítulo de «hechos 29» o «Eze 47-49» cuando el libro no llega a ese capítulo: { lib, cap }, o null. */
 function capituloDeMas(q) {
-  const m = norm(q).trim().match(/^(.+?)\.?\s+(\d{1,3})(?:\s*[:.,]\s*\d.*)?$/), lib = m && BE.libro(m[1]);
-  return lib && (+m[2] > lib.capitulos || +m[2] === 0) ? { lib, cap: +m[2] } : null;
+  const m = norm(q).trim().match(/^(.+?)\.?\s+(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?:\s*[:.,]\s*\d.*)?$/), lib = m && BE.libro(m[1]);
+  // En un libro de un solo capítulo, «Jud 3-5» son versículos.
+  if (!lib || (m[3] && lib.capitulos === 1)) return null;
+  const cap = +m[2] && Math.max(+m[2], +(m[3] || 0));   // «Eze 47-49»: el último del tramo
+  return cap > lib.capitulos || cap === 0 ? { lib, cap } : null;
 }
 const ANIO_CERO = new RegExp(`^(?:(?:el|en|ano)\\s+)*0+\\s*(?:${ANTES_DE_CRISTO}|${DESPUES_DE_CRISTO})?$`);
 const esAnioCero = (q) => ANIO_CERO.test(norm(q).trim());

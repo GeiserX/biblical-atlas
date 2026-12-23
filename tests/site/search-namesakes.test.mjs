@@ -463,7 +463,6 @@ test('a popular word leads to its event, and no other name says what the Bible d
     ['semana santa', 'recorrido:la-ultima-semana'], ['matanza de los inocentes', 'evento:matanza-de-los-ninos-de-belen'], ['jonas y la ballena', 'evento:un-gran-pez-se-traga-a-jonas'],
     // One main event for a name that fits several, or the earlier one first.
     ['las diez plagas', 'evento:primera-plaga-el-agua-se-convierte-en-sangre'], ['la última cena', 'evento:cena-del-senor'], ['el arca de Noé', 'evento:dios-manda-construir-el-arca'],
-    ['David y Betsabé', 'evento:david-comete-adulterio-con-bat-seba'], ['el arca de la alianza', 'evento:los-filisteos-capturan-el-arca'],
     ['Nehemías reconstruye las murallas', 'evento:muros-de-jerusalen-455'], ['caída de Jerusalén', 'evento:destruccion-de-jerusalen-607'],
   ];
   const got = await page.evaluate((qs) => qs.map((q) => { const r = BE.buscar(q).find((x) => x.sel && !x.accion); return r ? BE.selTexto(r.sel) : null; }), FIRST.map((x) => x[0]));
@@ -520,6 +519,10 @@ test('the search never ends in a bare no: the words that fit, both wrong names, 
   assert.equal(await why('hechos 29'), 'Hechos tiene 28 capítulos.');
   assert.equal(await why('filemon 2'), 'Filemón tiene 1 capítulo.');
   assert.equal(await why('hechos 28'), '');
+  // A range that ends past the book says the same; the verses of a book of one chapter are no chapters.
+  assert.deepEqual((await rows('Eze 47-49')).map((r) => r.sel), ['libro:ezequiel']);
+  assert.equal(await why('Eze 47-49'), 'Ezequiel tiene 48 capítulos.');
+  for (const q of ['Eze 47-48', 'Jud 3-5', 'Hch 16:12-40']) assert.equal(await why(q), '', q);
   for (const q of ['año 0', '0', '0 a.e.c.']) {
     assert.deepEqual(await rows(q), [], q);
     assert.equal(await why(q), 'No hay año 0: después de 1 a.e.c. viene 1 e.c.');
@@ -633,4 +636,26 @@ test('«repaso» and «preguntas» find the tours that have questions (I-20)', a
   const page = await openPage(DESKTOP, 't=50.5');
   const r = await page.evaluate(() => ['repaso', 'preguntas'].map((q) => { const rs = BE.buscar(q).filter((x) => x.grupo === 'Recorridos'); return { q, first: BE.buscar(q)[0]?.grupo, n: rs.length, own: rs.every((x) => BE.D.recorridos.find((y) => y.id === x.sel.id).paradas.some((p) => p.pregunta)) }; }));
   assert.ok(r.every((x) => x.first === 'Recorridos' && x.n > 0 && x.own), JSON.stringify(r));
+});
+
+// `other_names` holds only what jw.org itself could call an entry; every other word people type is a loose word of `search`.
+// Typed whole, each phrase still has its entry among the first three rows.
+const firstThree = (page, qs) => page.evaluate((list) => list.map((q) => BE.buscar(q).filter((r) => r.sel && !r.accion).slice(0, 3).map((r) => BE.selTexto(r.sel))), qs);
+const LOOSE = [
+  ['Moisés abre el mar', 'evento:israel-cruza-el-mar-rojo'], ['cruce del mar Rojo', 'evento:israel-cruza-el-mar-rojo'],
+  ['el pecado original', 'evento:pecado-de-adan-y-eva'], ['el carro de fuego de Elías', 'evento:elias-llevado-en-la-tempestad'],
+  ['la venida del espíritu santo', 'evento:pentecostes-33'], ['las lenguas de fuego', 'evento:pentecostes-33'],
+  ['la serpiente de bronce', 'evento:moises-hace-la-serpiente-de-cobre'], ['las trompetas de Jericó', 'evento:caida-de-jerico'],
+  // No entry means exactly the seventy years: they lead to the period that holds them.
+  ['los setenta años', 'periodo:destierro-y-regreso'], ['los 70 años', 'periodo:destierro-y-regreso'],
+  ['el arca de la alianza', 'evento:los-filisteos-capturan-el-arca'], ['David y Betsabé', 'evento:david-comete-adulterio-con-bat-seba'],
+  ['las bienaventuranzas', 'evento:sermon-del-monte'],
+];
+test('a phrase that is no name of an entry still finds it among the first three, and is not one of its names', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  const rows = await firstThree(page, LOOSE.map(([q]) => q));
+  assert.deepEqual(LOOSE.filter(([, sel], i) => !rows[i].includes(sel)).map(([q]) => `${q} -> ${rows[LOOSE.findIndex((x) => x[0] === q)]}`), []);
+  const names = await page.evaluate(() => [...BE.D.eventos, ...BE.D.periodos].flatMap((x) => x.otros_nombres || []));
+  assert.deepEqual([...LOOSE.map(([q]) => q), 'separación de las aguas'].filter((q) => names.includes(q)), []);
+  assert.deepEqual(page.pageErrors, []);
 });

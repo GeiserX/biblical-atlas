@@ -315,9 +315,23 @@ class TerminoDeRevision(unittest.TestCase):
     """Las palabras sueltas de search son para la búsqueda del sitio: el registro no las enseña ni las busca en wol."""
 
     def test_sin_las_palabras_sueltas(self):
-        self.assertEqual(build.termino("eventos", {"id": "x", "title": "T", "search": "Muerte de Jesús | cruz"}), "Muerte de Jesús")
-        self.assertEqual(build.termino("eventos", {"id": "x", "title": "Los astrólogos", "search": "| magos"}), "Los astrólogos")
-        self.assertEqual(build.termino("eventos", {"id": "x", "title": "T", "search": "Lidia Filipos"}), "Lidia Filipos")
+        self.assertEqual(build.termino({"id": "x", "title": "T", "search": "Muerte de Jesús | cruz"}), "Muerte de Jesús")
+        self.assertEqual(build.termino({"id": "x", "title": "Los astrólogos", "search": "| magos"}), "Los astrólogos")
+        self.assertEqual(build.termino({"id": "x", "title": "T", "search": "Lidia Filipos"}), "Lidia Filipos")
+
+    def test_el_registro_no_ensena_las_palabras_sueltas(self):
+        # Las fichas del registro llegan ya compuestas, con las claves del sitio.
+        out = []
+        build._revisar(out, "eventos", [
+            {"id": "a", "titulo": "Muere Jesús", "buscar": "Muerte de Jesús | cruz"},
+            {"id": "b", "titulo": "Los astrólogos", "buscar": "| magos"},
+            {"id": "c", "nombre": "Lidia", "buscar": "Lidia Filipos"},
+            {"id": "d", "libro": "Filipenses"},
+        ])
+        filas = [x for x in out if x.startswith("- ")]
+        self.assertEqual([f.split("«")[1].split("»")[0] for f in filas], ["Muerte de Jesús", "Los astrólogos", "Lidia Filipos", "Filipenses"])
+        for palabra in ("|", "%7C", "cruz", "magos"):
+            self.assertNotIn(palabra, "\n".join(filas))
 
 
 class SqliteRepite(unittest.TestCase):

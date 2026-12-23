@@ -2,7 +2,6 @@
 id: pecado-de-adan-y-eva
 title: Adán y Eva comen del fruto prohibido
 other_names:
-- el pecado original
 - el árbol del conocimiento
 date:
   from: -4025
@@ -43,5 +42,6 @@ links:
 - title: Génesis 3 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/3/
   type: bible
+search: '| pecado original'
 checked_on: '2026-10-13'
 status: verified

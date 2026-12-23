@@ -1,9 +1,6 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: pentecostes-33
 title: 'Pentecostés de 33: se derrama el espíritu santo'
-other_names:
-- la venida del espíritu santo
-- las lenguas de fuego
 date:
   from: 33
   to: 33
@@ -50,6 +47,6 @@ sources:
 - bt-3
 - joel-2
 - gwt-joel
-search: Pentecostés de 33
+search: 'Pentecostés de 33 | venida lenguas fuego'
 checked_on: '2026-10-28'
 status: verified

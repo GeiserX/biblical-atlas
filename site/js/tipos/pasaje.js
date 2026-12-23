@@ -138,7 +138,7 @@ function cargarVideosPasajes() {
     BE.lectura?.repintar?.();
   });
 }
-BE.reintentos['videos-pasaje'] = () => { VIDEOS_PASAJES = undefined; BE.pintarPanel(true); };
+(BE.reintentos ||= {})['videos-pasaje'] = () => { VIDEOS_PASAJES = undefined; BE.pintarPanel(true); };
 /** Los vídeos que citan un capítulo. El fichero es { <libro>: { serie: [...], capitulos: { "16": [...] } } } y cada vídeo,
     { titulo, url, publicado? }. */
 function videosDe(lib, cap) {
