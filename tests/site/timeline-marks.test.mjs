@@ -2094,12 +2094,10 @@ test('a place opened has a stay in it in view, by its address and from another d
     await p.evaluate(() => { const B = window.BE; B.seleccionar(null); B.setT(-606.5); B.seleccionar(B.parseSel('evento:destruccion-de-jerusalen-607')); });
     await frames(p, 20);
     await p.evaluate(() => window.BE.seleccionar(window.BE.parseSel('lugar:corinto')));
-    // The date goes to the start of the period of the place, where nothing of Corinto lies: the line says so, and its
-    // button leads to a stay in Corinto and not to an event that only touches it.
-    await p.waitForFunction(() => /^Nada de Corinto a la vista/.test(document.querySelector('#linea-ir-sel').getAttribute('aria-label')) && !document.querySelector('#linea-ir-sel').hidden, null, { timeout: 15000 });
-    await p.evaluate(() => document.querySelector('#linea-ir-sel').click());
+    // The date goes to a date in which Corinto has something (e9e62614), so there is nothing to lead to.
     s = await settled();
-    assert.ok(s.place, `${screen.name}: after the button, Corinto is not in view`);
+    assert.ok(s.place, `${screen.name}: opened from another date, Corinto is not in view`);
+    assert.equal(await p.locator('#linea-ir-sel').isVisible(), false, `${screen.name}: the line says that nothing of Corinto is in view`);
     await p.context().close();
   }
 });
