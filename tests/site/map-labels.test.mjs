@@ -363,6 +363,18 @@ test('the routes are not written again while nothing in them changes', async () 
     return n;
   });
   assert.equal(n, 0, 'writes in 20 steps inside one stay');
+  // At a stop, pintarMapa does not call BE.resumenAhora.
+  const resumenCalls = await page.evaluate(async () => {
+    const { setT } = window.__be, frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    let calls = 0;
+    const orig = window.BE.resumenAhora;
+    if (orig) window.BE.resumenAhora = (...a) => { calls++; return orig(...a); };
+    const w = window.BE.P.find((s) => s.lugar.id === 'filipos');
+    setT((w.a + w.b) / 2); await frame(); await frame();
+    if (orig) window.BE.resumenAhora = orig;
+    return calls;
+  });
+  assert.equal(resumenCalls, 0, 'pintarMapa must not call BE.resumenAhora at a stop');
   await page.context().close();
 });
 

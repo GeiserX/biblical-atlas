@@ -1478,10 +1478,6 @@ function pintarMapa() {
     const stopEst = w.parada ? !!(w.en?.p?.fecha?.aprox || w.en?.p?.estado === 'pendiente' || w.incierto) : !!(w.estimada || w.incierto);
     marcaPablo.getElement().classList.toggle('estimada', stopEst);
     const compIds = new Set(conPablo(t));
-    if (w.parada && w.en?.lugar?.id) {
-      const gLugar = BE.resumenAhora?.(t)?.lugares?.find((x) => x.lugar?.id === w.en.lugar.id);
-      for (const p of gLugar?.personas || []) if (p !== 'pablo') compIds.add(p);
-    }
     const compNombres = [...compIds].map((id) => nombrePersona(id)).filter(Boolean);
     const pabloRot = marcaPablo.getElement().querySelector('.pablo-rotulo');
     if (pabloRot) {
