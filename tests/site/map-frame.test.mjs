@@ -402,3 +402,23 @@ test('F-052: an online event after a failed present-day style asks for the style
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('F-057: keyboard Enter (detail === 0) on the overview map does not jump to a corner, while pointer click still moves', async () => {
+  const page = await open(DESKTOP, 'sel=lugar:corinto');
+  await still(page);
+  await page.waitForSelector('#situacion:not([hidden])', { timeout: 10000 });
+  const before = await page.evaluate(() => window.__be.map.getCenter().toArray());
+  await page.locator('#situacion').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(900);
+  const afterKey = await page.evaluate(() => window.__be.map.getCenter().toArray());
+  assert.ok(Math.hypot(afterKey[0] - before[0], afterKey[1] - before[1]) < 0.05, `Enter moved map from ${before} to ${afterKey}`);
+  // A mouse click on the right side of the overview map still moves the map east.
+  const box = await page.locator('#situacion').boundingBox();
+  await page.mouse.click(box.x + box.width * 0.75, box.y + box.height * 0.5);
+  await page.waitForTimeout(900);
+  const afterClick = await page.evaluate(() => window.__be.map.getCenter().toArray());
+  assert.ok(afterClick[0] > before[0] + 10, `pointer click did not move map east: ${before} -> ${afterClick}`);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});

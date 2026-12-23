@@ -2178,6 +2178,7 @@ function crearPanelesMapa() {
   });
   for (const p of [menu, nom]) p.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); abrirPanelMapa(null); } });
   $('#situacion').addEventListener('click', (e) => {
+    if (e.detail === 0) return;   // Intro con el teclado da clientX/clientY = 0 y mandaba el mapa a la esquina noroeste
     const r = e.currentTarget.getBoundingClientRect();
     const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
     const lon = MINI.oeste + fx * (MINI.este - MINI.oeste);
