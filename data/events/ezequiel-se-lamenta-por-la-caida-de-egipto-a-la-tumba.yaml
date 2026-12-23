@@ -7,10 +7,9 @@ date:
   to: -604
   precision: year
   approx: false
-  type: derived
+  type: anchored
   chronology: tnm
   text: 605 a.e.c.
-  note: 'Eze 32:17: año 12, día 15, sin mes. «Tu palabra es la verdad» (2026) pone el año 12 en 605, igual que Eze 32:1.'
 places:
 - tel-abib
 - caldea
@@ -25,8 +24,8 @@ passages:
 - Eze 32:17-32
 summary: 'En el mismo año 12 del destierro, Ezequiel se lamenta por Egipto: bajará a la Tumba, donde ya yacen Asiria, Elam,
   Mesec y Tubal, Edom y los sidonios, y allí el faraón se consolará al verlos.'
-reason: Eze 32:17-32. Perspicacia «Egipto, egipcio» lee el capítulo como juicio en lenguaje simbólico, y «Elam» cuenta a Elam
-  entre las naciones que bajan al Seol. Sin narrative_order, como Eze 32:1. Lugar deducido de Perspicacia «Ezequiel».
+reason: 'Eze 32:17: año 12, día 15, sin mes; «Tu palabra es la verdad» (2026) da 605. Perspicacia «Egipto, egipcio» y «Elam»
+  explican el lenguaje simbólico. Va por fecha, como Eze 32:1. Lugar deducido de Perspicacia «Ezequiel».'
 sources:
 - ezequiel-32
 - it-egipto
@@ -45,5 +44,8 @@ history:
 - date: '2026-10-29'
   change: 'Pasa de 606 a 605. «Toda Escritura» (1990) daba 606 contando desde el año 9 en 609; «Tu palabra es la verdad» (2026) pone el año 12 en 605.'
   source: gwt-ezequiel
-checked_on: '2026-10-29'
-status: pending
+- date: '2026-12-22'
+  change: 'Deja de ser un cálculo pendiente: «Tu palabra es la verdad» (2026) da el año 605 para este mismo mensaje (Eze 32:17).'
+  source: gwt-ezequiel
+checked_on: '2026-12-22'
+status: verified

@@ -21,8 +21,8 @@ people:
 passages:
 - Ag 1:12-15
 - Esd 5:1, 2
-summary: El día 24 del sexto mes del segundo año de Darío I, movidos por los mensajes de Ageo, Zorobabel, el sumo sacerdote
-  Josué y el resto del pueblo empezaron a trabajar en el templo, aunque la prohibición seguía vigente.
+summary: Los mensajes de Ageo mueven a Zorobabel, al sumo sacerdote Josué y al pueblo a volver al trabajo en el templo el
+  24 del sexto mes, año segundo de Darío I, aunque la prohibición seguía vigente.
 reason: Perspicacia «Ageo», «Zorobabel» y «Darío», núm. 2 (520); Ag 1:15 fecha el comienzo de la obra el día 24 del sexto mes.
   Zacarías empezó en el mes octavo (Zac 1:1; Perspicacia «Ageo»), así que no va en este día.
 sources:
@@ -31,6 +31,7 @@ sources:
 - it-dario
 - ageo-1
 - esdras-5
+- gwt-ageo
 links:
 - title: 'Perspicacia: «Ageo»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Ageo/
@@ -61,5 +62,5 @@ history:
 narrative_order:
   series: esdras
   order: 5001
-checked_on: '2026-10-13'
+checked_on: '2026-12-22'
 status: verified
