@@ -117,8 +117,9 @@ test('a block too long for its stretch falls back to exactly the even spread, an
   enOrden(S, '1-samuel');
   // Up to the twenty years at Kiriath-jearim (1Sa 7): the book has other blocks after them, and they are not broken.
   const roto = serie(S.D, '1-samuel').filter((e) => e.orden_relato.orden < 8000 && JSON.stringify(S.BE.ventanaEvento(e)) !== JSON.stringify(L.BE.ventanaEvento(L.ev(e.id))));
-  // Only the presentation and the song (a block of their own that fits) differ from the spread without elapsed.
-  assert.deepEqual(roto.map((e) => e.id), ['ana-lleva-a-samuel-a-silo', 'cantico-de-ana'], 'the Ark\'s block falls back to the spread');
+  // Only the presentation and the song (a block of their own that fits) differ from the spread without elapsed, and the
+  // birth, whose end follows the presentation: it leaves the walk to Silo.
+  assert.deepEqual(roto.map((e) => e.id), ['nacimiento-de-samuel', 'ana-lleva-a-samuel-a-silo', 'cantico-de-ana'], 'the Ark\'s block falls back to the spread');
   assert.deepEqual([...S.BE.bloquesSinSitio()], ['los-filisteos-derrotan-a-israel-junto-a-ebenezer'], 'the block that did not fit is reported');
   assert.deepEqual([...sitio().BE.bloquesSinSitio()], [], 'every block of the real data has its place');
   // A member with a narrower date than the stretch: the middle of the stretch would take it out of its date.
@@ -151,9 +152,18 @@ test('a block sits in the middle of its stretch, and nothing outside a block mov
   const siguen = new Set(S.D.eventos.filter((e) => dentro.has(e.orden_relato?.tras) && !dentro.has(e.id)).map((e) => e.orden_relato.serie));
   for (const s of apretadas) siguen.add(s);
   assert.ok(apretadas.size < 6, `${[...apretadas]}`);
-  // One of its ends may give way for the walk to a block or from it: then one of the two windows is part of the other.
-  const parte = ([a, b], [c, d]) => (a >= c - 1e-9 && b <= d + 1e-9) || (c >= a - 1e-9 && d <= b + 1e-9);
-  const fuera = S.D.eventos.filter((e) => { const v = S.BE.ventanaEvento(e), w = L.BE.ventanaEvento(L.ev(e.id)); return !dentro.has(e.id) && !siguen.has(e.orden_relato?.serie) && v !== w && !(v && w && parte(v, w)); });
+  // One of its ends may give way for a walk, and only then: somebody who was there is in another place just before that
+  // start, or just after that end, no more than the walk away. The other end stays.
+  const km = (B, a, b) => { const x = B.puntoLugar(a)?.c, y = B.puntoLugar(b)?.c; return x && y ? Math.hypot(x[1] - y[1], (x[0] - y[0]) * Math.cos(y[1] * Math.PI / 180)) * 111.2 : 0; };
+  const camina = ({ BE: B, ev }, id, k) => {
+    const e = ev(id), w = B.ventanaEvento(e), t = w[k], aqui = B.L[e.lugares?.[0]];
+    // A group is not in the people of an event: its journey stops there.
+    const grupos = B.D.viajes.filter((v) => B.esGrupo(B.duenoViaje(v))).map(B.duenoViaje).filter((g) => aqui && B.estancias(g).some((x) => x.lugar === aqui && x.a < w[1] && x.b > w[0]));
+    return !!aqui && [...(e.presentes || e.personas || []), ...grupos].some((p) => B.estancias(p).some((x) => (x.viaje || x.origen === 'evento') && x.sel !== `evento:${id}` && km(B, aqui, x.lugar) > 0
+      && (k ? x.a - t : t - x.b) >= -1e-9 && (k ? x.a - t : t - x.b) <= km(B, aqui, x.lugar) / 30 * DIA + 2e-3));
+  };
+  const cede = (e, v, w) => { const k = [0, 1].filter((n) => Math.abs(v[n] - w[n]) > 1e-9); return !k.length || (k.length === 1 && (camina(S, e.id, k[0]) || camina(L, e.id, k[0]))); };
+  const fuera = S.D.eventos.filter((e) => { const v = S.BE.ventanaEvento(e), w = L.BE.ventanaEvento(L.ev(e.id)); return !dentro.has(e.id) && !siguen.has(e.orden_relato?.serie) && v !== w && !(v && w && cede(e, v, w)); });
   assert.deepEqual(fuera.map((e) => e.id), [], 'no event outside a block moves');
 });
 
