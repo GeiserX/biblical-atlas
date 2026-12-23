@@ -259,6 +259,15 @@ test('«Imprimir una hoja» makes the page for the family: places on a map, peop
   assert.deepEqual([...page.pageErrors, ...next.pageErrors], []);
 });
 
+test('a sheet asked for in the dark theme is white to its edges: the page takes the light scheme', { timeout: 120000 }, async () => {
+  const page = await openPage('leer=eze-7-8');
+  await page.evaluate(() => document.documentElement.classList.add('be-reunion'));
+  await prepareSheet(page);
+  await page.emulateMedia({ media: 'print' });
+  // The browser paints the margins of the paper in the colour of the scheme of the root.
+  assert.deepEqual(await page.evaluate(() => { const c = getComputedStyle(document.documentElement); return [c.colorScheme, c.backgroundColor]; }), ['light', 'rgb(255, 255, 255)']);
+});
+
 test('a sheet asked for before the detail waits for it and, if it never comes, names nobody it cannot check', { timeout: 120000 }, async () => {
   for (const arrives of [true, false]) {
     const page = await openPage('t=50.3000', { screen: { ...DESKTOP, serviceWorkers: 'block' } });
