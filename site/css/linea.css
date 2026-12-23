@@ -295,6 +295,11 @@
 
 /* ---------- «Ahora mismo» (T-09) ---------- */
 .ahora-kv { grid-template-columns: minmax(70px, auto) 1fr; }
+/* Con ratón, 24 px: el botón de los carriles y, de un nombre al de la línea siguiente, «Ahora mismo». */
+@media (pointer: fine) {
+  .carriles-boton { min-height: 24px; }
+  .ahora-kv { line-height: max(24px, 1.5em); }
+}
 .ahora-kv dt .enlace-titulo { color: var(--ink-3); font-weight: 500; }
 .ahora-kv dd .enlace-titulo { font-weight: 600; }
 .ahora-kv dd .be-ref { margin-left: 6px; }

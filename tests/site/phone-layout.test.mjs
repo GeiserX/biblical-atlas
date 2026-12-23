@@ -763,6 +763,12 @@ test('the scale buttons show a whole frame, the bars of a place read at 4.5:1, a
   await page.keyboard.press('Tab');
   const frame = await scale.evaluate((b) => { const c = getComputedStyle(b), clip = getComputedStyle(b.closest('.zoom')).overflow; return { focus: b === document.activeElement, style: c.outlineStyle, offset: parseFloat(c.outlineOffset), width: parseFloat(c.outlineWidth), clip }; });
   assert.ok(frame.focus && frame.style !== 'none' && (frame.clip === 'visible' || frame.offset <= -frame.width), JSON.stringify(frame));
+  const now = await openApp({ width: 1440, height: 900 }, 't=-518.5');
+  await now.locator('#panel-cuerpo .ahora-kv').waitFor();
+  const mouse = await now.evaluate(() => ({ lanes: document.querySelector('.carriles-boton').getBoundingClientRect().height,
+    line: parseFloat(getComputedStyle(document.querySelector('.ahora-kv dd')).lineHeight) }));
+  assert.ok(mouse.lanes >= 24 && mouse.line >= 24, JSON.stringify(mouse));
+  await now.context().close();
   for (const extraClass of [[], ['be-reunion']]) {
     const p = await openApp({ width: 1440, height: 900 }, 'sinc=jerusalen~potencia-medopersa&t=-518.5', { extraClass });
     const low = await p.evaluate(() => {
