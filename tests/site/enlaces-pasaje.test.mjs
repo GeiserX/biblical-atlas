@@ -478,11 +478,11 @@ test('«Compartir o imprimir» on every card: whole on a phone, one address that
   assert.match(await page.evaluate(() => window.__copied[1]), /^Filipenses.*\n(?:.*\n)*Vista en biblical-atlas: .*sel=carta:filipenses/);
   for (const sel of ['evento:caida-de-babilonia', 'viaje:viaje-a-roma', 'parada:viaje-a-roma/6', 'periodo:potencia-babilonica', 'libro:hechos', 'pasaje:hch-16', 'hallazgo:inscripcion-de-poncio-pilato', 'recorrido:pedro']) {
     await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel);
-    await page.waitForFunction((s) => document.querySelector('#panel-cuerpo [data-compartir-ficha]')?.dataset.compartirFicha === s, sel);
+    await page.waitForFunction((s) => BE.selTexto(BE.E.sel) === s && (s.startsWith('recorrido:') ? document.querySelector('#panel-cuerpo .recorrido ~ .acciones-estudio [data-share-view]') : document.querySelector('#panel-cuerpo [data-compartir-ficha]')?.dataset.compartirFicha === s), sel);
     assert.deepEqual(await row(), ['Ver en el grafo', sel === 'recorrido:pedro' ? 'Compartir o imprimir' : 'Compartir'].map((text) => ({ text, whole: true })), sel);
   }
-  await page.locator('#panel-cuerpo [data-compartir-ficha]').click();
-  assert.deepEqual(await page.locator('#be-share-menu button').allTextContents(), ['Copiar enlace', 'Copiar cita', 'Imprimir una hoja'], 'a tour has its sheet');
+  await page.locator('#panel-cuerpo [data-share-view]').click();
+  assert.deepEqual(await page.locator('#be-share-menu button').allTextContents(), ['Copiar enlace', 'Copiar cita', 'Imprimir una hoja', 'Presentar'], 'a story has its sheet and its presentation');
   assert.equal(await page.locator('#be-share-menu').getAttribute('aria-label'), 'Compartir o imprimir');
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
@@ -492,7 +492,7 @@ test('on a desktop the actions of a card stand in one row at the normal width (I
   const page = await openPage({ viewport: { width: 1440, height: 900 } }, { hash: 'sel=lugar:corinto' });
   for (const sel of ['lugar:corinto', 'persona:pablo', 'carta:romanos', 'recorrido:pedro']) {
     await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel);
-    await page.waitForFunction((s) => document.querySelector('#panel-cuerpo [data-compartir-ficha]')?.dataset.compartirFicha === s, sel);
+    await page.waitForFunction((s) => BE.selTexto(BE.E.sel) === s && (s.startsWith('recorrido:') ? document.querySelector('#panel-cuerpo .recorrido ~ .acciones-estudio [data-share-view]') : document.querySelector('#panel-cuerpo [data-compartir-ficha]')?.dataset.compartirFicha === s), sel);
     const row = await page.evaluate(() => { const box = document.querySelector('#panel-cuerpo .acciones-estudio').getBoundingClientRect(); return [...document.querySelectorAll('#panel-cuerpo .acciones-estudio button')].map((b) => { const r = b.getBoundingClientRect(); return { top: Math.round(r.top), inside: r.left >= box.left - 1 && r.right <= box.right + 1, cut: b.scrollWidth > b.clientWidth + 1 }; }); });
     assert.equal(new Set(row.map((b) => b.top)).size, 1, `${sel}: ${JSON.stringify(row)}`);
     assert.ok(row.every((b) => b.inside && !b.cut), `${sel}: ${JSON.stringify(row)}`);
