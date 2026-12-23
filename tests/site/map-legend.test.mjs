@@ -446,3 +446,23 @@ test('legend hides letters, regions, yearly repeat, and companion route when pan
   assert.equal(await pDan.evaluate(() => /Ningún viaje cerca de esta fecha/i.test(document.querySelector('#leyenda')?.textContent || '')), false, 'panning to sea does not add Ningún viaje cerca de esta fecha when a traveller is on that date');
   await ctx.close();
 });
+
+test('toggling Cartas off then on at t=50.8 does not show false «No hay ninguna a la vista»', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const p = await open(ctx, 't=50.8000');
+  if (await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await p.click('#leyenda .leyenda-cabecera');
+  await p.click('#leyenda [data-leyenda-tab="capas"]');
+  await p.waitForSelector('#capas-menu:not([hidden])');
+  const cb = p.locator('#capas-menu input[name="capa"][value="cartas"]');
+  await cb.click(); // off
+  await p.waitForTimeout(250);
+  await cb.click(); // on again
+  await p.waitForTimeout(300);
+  const res = await p.evaluate(() => ({
+    marks: document.querySelectorAll('.pildora-carta').length,
+    msg: document.querySelector('#aviso')?.textContent?.trim() || '',
+  }));
+  assert.ok(res.marks > 0, `expected letters on map at t=50.8, got ${res.marks}`);
+  assert.doesNotMatch(res.msg, /No hay ninguna a la vista/i, `false empty-layer notice: "${res.msg}"`);
+  await ctx.close();
+});

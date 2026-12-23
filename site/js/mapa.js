@@ -2575,19 +2575,25 @@ function crearPanelesMapa() {
   const menu = $('#capas-menu');
   menu.addEventListener('change', (e) => {
     const x = e.target;
+    let avisoCapa = null;
     if (x.name === 'capa') {
       F.capas[x.value] = x.checked;
-      // Si la capa tocada no tiene nada a la vista en zonaLibre(), se avisa (I-09).
-      const tiene = x.value === 'cartas' ? [...marcasCarta.values()].some((m) => enZonaLibre(m.marker.getLngLat()))
-        : x.value === 'hallazgos' ? [...marcasHallazgo.values()].some((m) => enZonaLibre(m.marker.getLngLat()))
-          : true;
-      if (!tiene) avisar(BE.t('map.layerEmpty', 'No hay ninguna a la vista'));
+      if (x.checked && (x.value === 'cartas' || x.value === 'hallazgos')) avisoCapa = x.value;
     }
     else if (x.name === 'nombres') { F.nombres = x.value; if (E.mapa === 'antiguo') nombresEnAntiguo = true; }
     else if (x.name === 'cartas') F.cartas = x.value;
     else if (x.name === 'nivel1') F.nivel1 = x.checked;
     filtrosCambiados();
     pintarNombresEncuadre();
+    // Contamos después del repintado y solo al marcar la casilla (I-09).
+    if (avisoCapa) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (!F.capas[avisoCapa]) return;
+        const tiene = avisoCapa === 'cartas' ? [...marcasCarta.values()].some((m) => enZonaLibre(m.marker.getLngLat()))
+          : [...marcasHallazgo.values()].some((m) => enZonaLibre(m.marker.getLngLat()));
+        if (!tiene) avisar(BE.t('map.layerEmpty', 'No hay ninguna a la vista'));
+      }));
+    }
   });
   $('#mientras').addEventListener('click', (e) => { if (e.target.closest('.mientras-plegar')) plegarMientras(!mientrasPlegada()); });
   // Abrir o cerrar un panel a la izquierda pliega o despliega la tarjeta cuando nadie ha elegido; «Ahora mismo» cierra la leyenda.
