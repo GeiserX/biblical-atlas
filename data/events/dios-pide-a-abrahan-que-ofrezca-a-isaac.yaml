@@ -1,0 +1,47 @@
+# biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
+id: dios-pide-a-abrahan-que-ofrezca-a-isaac
+title: Dios pide a Abrahán que ofrezca a Isaac
+date:
+  from: -1892
+  to: -1892
+  precision: year
+  approx: true
+  type: derived
+  chronology: tnm
+  text: c. 1893 a.e.c.
+  note: 'Cuenta nuestra: Ismael sale en 1913 a.e.c., con Isaac de cinco años (nació en 1918), y Perspicacia «Abrahán» cuenta desde
+    entonces unos veinte años.'
+narrative_order:
+  series: genesis
+  order: 22001
+places:
+- beer-seba
+people:
+- abrahan
+- isaac
+present:
+- abrahan
+- isaac
+passages:
+- Gé 22:1-3
+summary: Dios pone a prueba a Abrahán y le pide ofrecer a Isaac en una montaña de Moria. De madrugada Abrahán parte la leña,
+  carga el burro y sale con su hijo y dos siervos.
+reason: 'Gé 21:33, 34 y 22:19 dejan a Abrahán en Beer-Seba antes y después, y Perspicacia «Abrahán» hace salir de allí el
+  viaje a Moria. Fecha del suceso «Abrahán ofrece a Isaac en Moria».'
+sources:
+- genesis-22
+- genesis-21
+- it-abrahan
+- it-isaac
+- it-beer-seba
+- si-3
+links:
+- title: Génesis 22 (TNM)
+  url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/22/
+  type: bible
+checked_on: '2026-12-23'
+status: pending
+history:
+- date: '2026-12-23'
+  change: 'Suceso nuevo: sale de «Abrahán ofrece a Isaac en Moria», para que el sitio ponga entre los dos los días de camino que da Gé 22:4.'
+  source: genesis-22

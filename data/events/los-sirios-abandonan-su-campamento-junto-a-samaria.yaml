@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: 2-reyes
   order: 7003
+  elapsed:
+    days: 0
+    reason: '2Re 7:1, 5-9: huyen al anochecer, antes del día que había anunciado Eliseo.'
 places:
 - samaria
 - rio-jordan
@@ -42,5 +45,9 @@ links:
 - title: 'Perspicacia: «Hititas»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Hititas/
   type: perspicacia
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-reyes-7

@@ -16,8 +16,8 @@ narrative_order:
   series: 2-reyes
   order: 25003
 places:
-- llanuras-deserticas-de-jerico
 - jerusalen
+- llanuras-deserticas-de-jerico
 - araba
 people:
 - sedequias
@@ -47,5 +47,9 @@ links:
 - title: 2 Reyes 25 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/2-reyes/25/
   type: bible
-checked_on: '2026-10-13'
+history:
+- date: '2026-12-23'
+  change: 'El primer lugar es Jerusalén, donde el día 9 se abre la brecha. La huida es de noche (2Re 25:4) y la captura, después: antes estaba a la vez junto a Jericó.'
+  source: 2-reyes-25
+checked_on: '2026-12-23'
 status: verified

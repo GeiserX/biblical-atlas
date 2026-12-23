@@ -11,16 +11,15 @@ date:
   text: 'antes de c. 46 e.c.: un año entero en Antioquía (Hch 11:26)'
 narrative_order:
   series: hechos
-  order: 1125
+  order: 1126
 places:
 - antioquia-de-siria
-- tarso
 people:
 - pablo
 - bernabe
 passages:
-- Hch 11:25, 26
-summary: Bernabé va a Tarso a buscar a Saulo y trabajan un año en Antioquía de Siria. Allí, por guía divina, a los
+- Hch 11:26
+summary: Bernabé llega con Saulo a Antioquía de Siria y trabajan allí un año. En esa ciudad, por guía divina, a los
   discípulos se les llama cristianos por primera vez.
 reason: Perspicacia «Pablo» (párr. 10) y «Siria» (sobre Hch 11:19-26). El año de trabajo termina hacia 46, cuando
   llevan el socorro.
@@ -35,5 +34,9 @@ history:
   change: 'Antioquía pasa a ser el primer lugar: allí trabajan un año y nace el nombre de cristianos; Tarso solo es donde
     Bernabé busca a Saulo (Hch 11:25, 26).'
   source: hechos-11
-checked_on: '2026-09-29'
+- date: '2026-12-23'
+  change: 'Se queda con Hch 11:26: la ida a Tarso (11:25) pasa a bernabe-busca-a-saulo-en-tarso, porque va antes del año en
+    Antioquía y el sitio la ponía al final.'
+  source: hechos-11
+checked_on: '2026-12-23'
 status: verified

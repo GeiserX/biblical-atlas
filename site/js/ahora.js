@@ -47,7 +47,7 @@ function cursorContext(t) {
 function resumen(t) {
   const context = cursorContext(t);
   const camino = [];
-  for (const id of BE.personasConEstancias()) {
+  for (const id of BE.personasCerca(t)) {
     const w = BE.donde(id, t);
     if (w && !w.parada) camino.push({ persona: id, w });
   }
@@ -241,7 +241,7 @@ function rangoEpoca(p) {
 /** Estancias de todas las personas dentro de [a, b], por lugar: Map(lugar → Map(persona → [estancias])). */
 function estanciasEn(a, b) {
   const m = new Map();
-  for (const id of BE.personasConEstancias()) {
+  for (const id of BE.personasCerca(a, b)) {
     for (const s of BE.estancias(id)) {
       if (s.b <= a || s.a >= b) continue;
       const l = s.lugar.id;

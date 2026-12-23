@@ -12,6 +12,7 @@ date:
 narrative_order:
   series: daniel
   order: 1008
+  after: daniel-llevado-a-babilonia
 places:
 - babilonia
 people:
@@ -40,5 +41,9 @@ links:
 - title: 'Perspicacia: «Daniel»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Daniel/
   type: perspicacia
-checked_on: '2026-10-28'
+history:
+- date: '2026-12-23'
+  change: 'Va después del viaje a Babilonia, que ahora sigue el orden de 2 Reyes.'
+  source: daniel-1
+checked_on: '2026-12-23'
 status: verified

@@ -44,5 +44,9 @@ links:
 - title: 'Perspicacia: «Nekó, Nekoh»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Nek%C3%B3-Nekoh/
   type: perspicacia
-checked_on: '2026-10-13'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Se queda en su año, 628, sin contar los tres meses desde la muerte de Josías, que ahora va en 629: las fuentes no dicen en qué mes murió.'
+  source: 2-reyes-23

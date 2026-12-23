@@ -10,9 +10,8 @@ date:
   chronology: tnm
   text: 'entre 716 y 661 a.e.c. (tiempo narrativo: durante el reinado de Manasés, después de los avisos de los profetas)'
 narrative_order:
-  series: 2-cronicas
-  order: 33011
-  after: jehova-anuncia-por-sus-profetas-la-ruina-de-jerusalen
+  series: 2-reyes
+  order: 21011
 places:
 - babilonia
 - jerusalen
@@ -34,5 +33,9 @@ links:
 - title: 'Perspicacia: «Manasés»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Manas%C3%A9s/
   type: perspicacia
-checked_on: '2026-10-13'
+history:
+- date: '2026-12-23'
+  change: 'Entra en el orden de 2 Reyes, tras los avisos de los profetas: el sitio lo ponía en los últimos días del reinado.'
+  source: 2-cronicas-33
+checked_on: '2026-12-23'
 status: verified

@@ -9,6 +9,9 @@ date:
   type: anchored
   chronology: tnm
   text: c. 1450 a.e.c.
+narrative_order:
+  series: josue
+  order: 24029
 places:
 - timnat-serah
 people:
@@ -37,5 +40,8 @@ history:
 - date: '2026-09-29'
   change: La razón dice de dónde sale el lugar del entierro, Perspicacia «Timnat-sérah» y Jos 24:30.
   source: josue-24
-checked_on: '2026-09-29'
+- date: '2026-12-23'
+  change: 'Entra en el orden de Josué, después del pacto en Siquem: el sitio lo ponía en los dos sitios a la vez.'
+  source: josue-24
+checked_on: '2026-12-23'
 status: verified

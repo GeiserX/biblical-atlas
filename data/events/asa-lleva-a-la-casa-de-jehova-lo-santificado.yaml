@@ -10,8 +10,8 @@ date:
   chronology: tnm
   text: 'entre 978 y 963 a.e.c. (tiempo narrativo: hasta la asamblea del año 15 de Asá)'
 narrative_order:
-  series: 1-reyes
-  order: 15015
+  series: 2-cronicas
+  order: 15018
 places:
 - jerusalen
 people:
@@ -33,5 +33,9 @@ links:
 - title: 'Perspicacia: «Asá»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/As%C3%A1/
   type: perspicacia
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-23'
+  change: 'Entra en el orden de 2 Crónicas, después del pacto del año 15 (2Cr 15:18): el sitio lo mezclaba con la guerra de Zérah.'
+  source: 2-cronicas-15
+checked_on: '2026-12-23'
 status: verified

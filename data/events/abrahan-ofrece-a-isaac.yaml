@@ -2,20 +2,25 @@
 id: abrahan-ofrece-a-isaac
 title: Abrahán ofrece a Isaac en Moria
 date:
-  from: -1912
-  to: -1880
-  precision: range
+  from: -1892
+  to: -1892
+  precision: year
   approx: true
-  type: narrative
+  type: derived
   chronology: tnm
-  text: 'entre 1913 y 1881 a.e.c. (tiempo narrativo: después del despido de Ismael y antes de la muerte de Sara)'
+  text: c. 1893 a.e.c.
+  note: 'Cuenta nuestra: Ismael sale en 1913 a.e.c., con Isaac de cinco años (nació en 1918), y Perspicacia «Abrahán» cuenta desde
+    entonces unos veinte años.'
 narrative_order:
   series: genesis
-  order: 22001
+  order: 22004
+  elapsed:
+    days: 2
+    travel: true
+    reason: 'Gé 22:3, 4: Abrahán sale de madrugada y ve el lugar al tercer día, dos días después.'
 places:
 - monte-moria
 - jehova-yire
-- beer-seba
 people:
 - abrahan
 - isaac
@@ -23,12 +28,12 @@ present:
 - abrahan
 - isaac
 passages:
-- Gé 22:1-19
+- Gé 22:4-19
 - Heb 6:13-15
 - Heb 11:17-19
 - Snt 2:21, 22
-summary: Dios pone a prueba a Abrahán y le pide ofrecer a Isaac en una montaña de Moria. Al tercer día ata a su hijo sobre
-  el altar; un ángel lo detiene, Abrahán ofrece un carnero y Dios le jura bendecirlo.
+summary: Al tercer día de camino Abrahán ve el lugar, en la tierra de Moria. Ata a su hijo sobre el altar; un ángel lo detiene,
+  Abrahán ofrece un carnero y Dios le jura bendecirlo.
 reason: Perspicacia «Abrahán», párr. 17, lo pone unos veinte años después del despido de Ismael (1913 a.e.c.) y en el monte
   Moria; «Isaac» cree que tenía quizá 25 años. Sara muere después, en 1881 (estudio 3).
 sources:
@@ -42,5 +47,12 @@ links:
 - title: Génesis 22 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/22/
   type: bible
-checked_on: '2026-10-14'
-status: verified
+checked_on: '2026-12-23'
+status: pending
+history:
+- date: '2026-12-23'
+  change: 'Pasa de un tramo de treinta y dos años a c. 1893 a.e.c.: Perspicacia «Abrahán» lo pone unos veinte años después de 1913, e «Isaac» recoge que tenía 25 años.'
+  source: it-abrahan
+- date: '2026-12-23'
+  change: 'Empieza en Gé 22:4 y lleva el plazo del texto: la orden y la salida de Beer-Seba (22:1-3) pasan a un suceso propio, porque el sitio daba unas horas al camino.'
+  source: genesis-22

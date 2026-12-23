@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: 1-samuel
   order: 17012
+  elapsed:
+    days: 40
+    reason: '1Sa 17:16: Goliat los desafía durante cuarenta días.'
 places:
 - valle-de-ela
 - belen
@@ -57,5 +60,9 @@ links:
 - title: 'Perspicacia: «Goliat»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Goliat/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-samuel-17

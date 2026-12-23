@@ -8,10 +8,11 @@ date:
   approx: false
   type: anchored
   chronology: tnm
-  text: 1513 a.e.c.
+  text: 14 y 15 de nisán de 1513 a.e.c.
   detail:
     month: nisan
     day: 14
+    to_day: 15
 places:
 - egipto
 - rameses
@@ -31,7 +32,6 @@ passages:
 - Sl 136:11, 12
 - Hch 7:36
 - Hch 13:17
-- Nú 33:3-5
 - Os 2:15
 - Os 11:1
 - Os 12:13
@@ -57,11 +57,13 @@ passages:
 - Jud 5
 summary: Tras la décima plaga, el faraón deja ir a Israel. El pueblo sale de Ramesés hacia Sucot con su ganado y con lo que
   le dieron los egipcios. Ese día se cumplen los 430 años contados desde Abrahán.
-reason: Perspicacia «Pacto» da 1513 a.e.c., un 14 de nisán, como día de la liberación; el estudio 3 (párr. 8 a 10) cuadra
-  ese año con 1 Reyes 6:1.
+reason: 'Perspicacia pone la liberación el 14 de nisán («Pacto») y la marcha, antes de que acabara («Éxodo»); Nú 33:3, la salida
+  de Ramesés el 15: abarca los dos días. El estudio 3 cuadra 1513 a.e.c. con 1 Reyes 6:1.'
 sources:
 - it-pacto
 - it-exodo
+- it-pascua
+- numeros-33
 - si-3
 - exodo-12
 - salmos-105
@@ -95,8 +97,12 @@ history:
 - date: '2026-09-30'
   change: Se quita el pasaje «Nú 33:3-5», que estaba repetido en la lista.
   source: numeros-33
+- date: '2026-12-23'
+  change: 'La fecha dice los dos días. La noche de la Pascua abre el 14, que va de una puesta de sol a la otra; la marcha empieza al
+    final de ese día y sigue en el 15.'
+  source: numeros-33
 narrative_order:
   series: exodo
   order: 12031
-checked_on: '2026-10-14'
+checked_on: '2026-12-23'
 status: verified

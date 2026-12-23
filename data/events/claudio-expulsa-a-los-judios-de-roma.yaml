@@ -11,7 +11,7 @@ date:
   text: 49 o principios de 50 e.c.
 narrative_order:
   series: hechos
-  order: 1800
+  order: 1605
 places:
 - roma
 people:
@@ -23,7 +23,7 @@ passages:
 summary: Un decreto del emperador Claudio obliga a todos los judíos a salir de Roma. Por eso Áquila y Priscila dejan Italia
   y se instalan en Corinto, donde poco después los encuentra Pablo.
 reason: 'Estudio 3, párr. 25, y Perspicacia «Claudio», párr. 3: el decreto es del noveno año de Claudio. Lucas lo cuenta de
-  pasada en 18:2; fue antes de que Pablo llegara a Corinto.'
+  pasada en 18:2; fue antes de que Pablo llegara a Corinto, y no después de principios de 50.'
 sources:
 - si-3
 - it-claudio
@@ -33,5 +33,10 @@ links:
 - title: Hechos 18 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/hechos/18/
   type: bible
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-23'
+  change: 'Se ordenaba justo antes de Corinto y caía solo en otoño de 50. La fecha dice 49 o principios de 50, así que va antes de que
+    Pablo pase a Europa en primavera.'
+  source: si-3
+checked_on: '2026-12-23'
 status: verified
