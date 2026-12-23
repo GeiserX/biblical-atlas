@@ -186,7 +186,7 @@ function sucesosDeParadas(persona, P) {
         // Si la nombran varios, manda el que pasa en otra parada del viaje: Haróset sale en la opresión de Jabín, que se
         // cuenta en Hazor, y en la batalla del Cisón, adonde va Sísara desde allí.
         const delViaje = P.some((q) => q.viaje === s.viaje && q.lugar.id === x.e.lugares[0]);
-        if (v && (!nombra || (delViaje && !nombra.delViaje))) nombra = { v, lugar: x.e.lugares[0], entera: contiene(x.vs, vs), delViaje };
+        if (v && (!nombra || (delViaje && !nombra.delViaje))) nombra = { v, atado: atados.has(x.e), lugar: x.e.lugares[0], entera: contiene(x.vs, vs), delViaje };
         continue;
       }
       if (v && !contiene(x.vs, vs)) parte = true;
@@ -213,11 +213,19 @@ function sucesosDeParadas(persona, P) {
     const i = P.indexOf(s), j = nombra ? P.findIndex((q) => q.viaje === s.viaje && q.lugar.id === nombra.lugar) : -1;
     if (j >= 0 && !(s.p.fecha?.tipo === 'anclada' && s.p.fecha.detalle)) {
       const { v } = nombra;
+      // Junto a un suceso atado por su plazo, los días cuentan: sale o llega con el tiempo de ir a pie (camino).
+      const pie = nombra.atado ? camino(s.lugar, BE.L[nombra.lugar]) : 0;
+      // Si no llega antes de lo siguiente que lo pone en otro sitio, se queda como sin plazo.
+      if (j < i && pie && evs.every((x) => !x.presente || ventana(x)[0] < v[1] - 1e-9 || v[1] + pie <= ventana(x)[0] - camino(s.lugar, BE.L[x.e.lugares?.[0]]))) {
+        m.set(s, { w: [v[0], v[1] + pie + DIA / 4], exacta: true, en: v[1] + pie });
+        continue;
+      }
       if (j < i) { m.set(s, { w: v, exacta: true, en: v[1] - Math.min(1e-3, (v[1] - v[0]) / 10) }); continue; }
       // Si está a un día de camino, sale el mismo día en que empieza (el Arca, de Siló al campamento).
       if (kmEntre(s.lugar, BE.L[nombra.lugar]) < 40) { m.set(s, { w: v, exacta: true, en: v[0] }); continue; }
       const antes = Math.max(ts ? ts[0] : -Infinity, ...evs.map((x) => (x.presente && ventana(x)[1] <= v[0] + 1e-9 ? ventana(x)[1] : -Infinity)));
-      const en = Math.min(v[0], Math.max(v[0] - TRAMO, (Math.max(antes, v[0] - 2 * TRAMO) + v[0]) / 2));
+      let en = Math.min(v[0], Math.max(v[0] - TRAMO, (Math.max(antes, v[0] - 2 * TRAMO) + v[0]) / 2));
+      if (pie) en = Math.min(en, Math.max(antes, v[0] - pie));
       m.set(s, { w: [en, v[1]], exacta: true, en, sale: true });
       continue;
     }
@@ -696,10 +704,13 @@ const ANCLA_MAX = 40 * DIA;
 const delMismoDia = new Map();
 let relatoCache = null;
 const sinSitio = new Set();   // cabezas de las cadenas que no cupieron en su trozo (relato-cadenas.test.mjs pide que no haya)
+/** Los sucesos que van en el bloque de su cadena, con los plazos del texto. */
+const atados = new Set();
 const enParadas = (e) => itinerarios().quien.has(e);
 function repartoRelato() {
   if (relatoCache && relatoCache.D === BE.D) return relatoCache.m;
   sinSitio.clear();
+  atados.clear();
   delMismoDia.clear();
   const porId = new Map((BE.D.eventos || []).map((e) => [e.id, e]));
   const series = new Map();
@@ -875,11 +886,26 @@ function sueltos() {
 const PLAZO = { days: DIA, months: MES_LUNAR, years: 1 };
 /** Años que el relato dice que pasan (orden_relato.elapsed), o null si el texto no da la cifra. */
 const plazo = (el) => { for (const k in PLAZO) if (typeof el[k] === 'number') return el[k] * PLAZO[k]; return null; };
+/** Lo que se tarda a pie de un lugar a otro, en años: unos 30 km por día, en línea recta. Cero si uno no tiene dónde. */
+function camino(x, y) {
+  const a = puntoLugar(x), b = puntoLugar(y);
+  return a && b ? kmEntre({ lat: a.c[1], lon: a.c[0] }, { lat: b.c[1], lon: b.c[0] }) / 30 * DIA : 0;
+}
+/** Quien está en el suceso x y antes en alguno de xs, los de su cadena, viene del último de ellos: [[índice en xs, camino hasta x]].
+    Un suceso pone a la persona en su primer lugar (estancias); con `presentes` vacío y un solo lugar, basta su viaje (sucesosDeParadas). */
+function viajesHasta(xs, x) {
+  const sitio = (y) => BE.L[(y.e.lugares || [])[0]], estan = (y) => (y.e.personas || []).filter((p) => !y.e.presentes || y.e.presentes.includes(p) || (!y.e.presentes.length && y.e.lugares.length === 1));
+  if (!sitio(x)) return [];
+  const de = new Set(estan(x).map((p) => xs.findLastIndex((y) => sitio(y) && estan(y).includes(p))));
+  return [...de].filter((n) => n >= 0).map((n) => [n, camino(sitio(xs[n]), sitio(x))]).filter(([, c]) => c > 0);
+}
 /** Cadenas de una tanda (be-64b.15). Un suceso con orden_relato.elapsed se ata al suceso anterior de su serie, o al de
     `since` (la cabeza de la cadena o uno atado de ella), y con él forma un bloque del largo que dice el texto: empieza a ese plazo del suceso al que se ata; sin cifra
-    en el texto, un día después, lo mínimo que se dibuja. Dos del mismo día van con seis horas entre uno y otro, para
+    en el texto, un día después, lo mínimo que se dibuja, o lo que tarda en llegar a pie quien está en los dos (camino).
+    Dos del mismo día van con seis horas entre uno y otro, para
     que se vea su orden. Los que no llevan elapsed entre dos atados se reparten por igual entre ellos (el Arca pasa por
-    Asdod, Gat y Ecrón dentro de los siete meses). Cada uno dura hasta que empieza el siguiente, y el último, un día.
+    Asdod, Gat y Ecrón dentro de los siete meses). Cada uno dura hasta que empieza el siguiente, y el último, un día;
+    si alguien suyo tiene que ir después a otro sitio, acaba a tiempo para que le quede el camino.
     Devuelve [{ xs, ini, dur, largo }]: los sucesos de la tanda, dónde empieza cada uno (años desde el primero), cuánto
     dura y el largo del bloque. Un `since` que no está en la cadena, o fechas que no se tocan, la cortan ahí;
     validate.py no deja escribir ninguno de los dos. */
@@ -889,7 +915,9 @@ function cadenas(tanda) {
   const soltar = () => {
     if (C && C.xs.length > 1) {
       const xs = C.xs, ini = xs.map((y) => C.off.get(y)), largo = ini.at(-1) + DIA;
-      out.push({ xs, ini, dur: ini.map((a, k) => (k + 1 < ini.length ? ini[k + 1] : largo) - a), largo });
+      const dur = ini.map((a, k) => (k + 1 < ini.length ? ini[k + 1] : largo) - a);
+      xs.forEach((x, k) => { for (const [n, c] of viajesHasta(xs.slice(0, k), x)) dur[n] = Math.min(dur[n], Math.max(DIA / 4, ini[k] - c - ini[n])); });
+      out.push({ xs, ini, dur, largo });
     }
     C = null;
   };
@@ -909,8 +937,14 @@ function cadenas(tanda) {
     const ult = C.off.get(C.xs.at(-1));
     let o = C.off.get(ref) + (plazo(el) ?? DIA);
     if (o <= ult) o = ult + DIA / 4;   // el orden del relato manda
-    C.pend.forEach((y, n) => { C.off.set(y, ult + (o - ult) * (n + 1) / (C.pend.length + 1)); C.xs.push(y); });
+    // Sin cifra, cada uno de los que faltan espera a que lleguen los suyos.
+    const llegan = (y, a) => Math.max(a, ...viajesHasta(C.xs, y).map(([n, c]) => C.off.get(C.xs[n]) + DIA / 4 + c));
+    C.pend.forEach((y, n) => {
+      const a = ult + (o - ult) * (n + 1) / (C.pend.length + 1);
+      C.off.set(y, plazo(el) == null ? llegan(y, Math.max(a, C.off.get(C.xs.at(-1)) + DIA / 4)) : a); C.xs.push(y);
+    });
     C.pend = [];
+    if (plazo(el) == null) o = llegan(x, Math.max(o, C.off.get(C.xs.at(-1)) + DIA / 4));
     C.xs.push(x); C.off.set(x, o); C.v = v;
   });
   soltar();
@@ -976,6 +1010,7 @@ function colocar(tanda, lo, hi, m, cads = []) {
     // Cada suceso dentro de su propia fecha, o la cadena no va.
     if (nuevas.some((w, k) => w[0] < c.xs[k].v[0] - 1e-9 || w[1] > c.xs[k].v[1] + 1e-9)) { sinSitio.add(c.xs[0].e.id); continue; }
     c.xs.forEach((x, k) => {
+      atados.add(x.e);
       const w = nuevas[k], corte = Math.min(1e-3, c.dur[k] / 10);
       if (w[0] > x.v[0] + 1e-6 || w[1] < x.v[1] - corte - 1e-6) m.set(x.e, w); else m.delete(x.e);
     });
