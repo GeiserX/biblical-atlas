@@ -281,10 +281,31 @@ test('with nothing chosen, «Ahora mismo» paints with the core and again when t
 
 test('a detail that fails is said in the card, with no page error, and the map keeps working', async () => {
   const page = await openPage({ hash: 'sel=lugar:corinto&t=50.3000', detail: 'abort' });
-  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudo cargar la ficha' }).waitFor();
+  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudieron cargar los textos de esta ficha' }).waitFor();
   await page.evaluate(() => window.BE.setT(60));
   await frames(page);
   assert.ok(await page.locator('#linea-filas .m').count() > 0);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a detail that fails is said without file names, in the card and in the graph, and the button brings it', async () => {
+  let broken = true;
+  const page = await openPage({ hash: 'sel=persona:pablo&t=50.3000', routes: (p) =>
+    p.route('**/data.detail.json', (r) => (broken ? r.fulfill({ status: 500, body: '' }) : r.continue())) });
+  const card = page.locator('#panel-cuerpo'), graph = page.locator('#vista-grafo');
+  await card.locator('[data-detail-retry]').waitFor();
+  assert.equal((await card.locator('[role="status"]').textContent()).trim(), 'No se pudieron cargar los textos de esta ficha.');
+  await page.evaluate(() => window.BE.grafo.abrir('pablo'));
+  await graph.locator('[data-detail-retry]').waitFor();
+  assert.equal((await graph.locator('[role="status"]').textContent()).trim(), 'No se pudo cargar el grafo.');
+  // Pressed while it still fails, the words and the button come back; then it brings the graph and the card.
+  await graph.locator('[data-detail-retry]').click();
+  await page.waitForFunction(() => window.BE.chunks.failed);
+  await graph.locator('[data-detail-retry]').waitFor();
+  broken = false;
+  await graph.locator('[data-detail-retry]').click();
+  await graph.locator('[data-gnodo-sel], [data-grafo-centro]').first().waitFor();
+  await card.locator('.razon', { hasText: D.personas.pablo.razon.slice(0, 40) }).first().waitFor({ state: 'attached' });
   assert.deepEqual(page.pageErrors, []);
 });
 
@@ -313,7 +334,7 @@ test('after a failed detail, nobody asks again for RETRY_MS (5 s); the next card
     p.route('**/data.detail.json', (r) => (++asked === 1 ? r.abort() : r.continue())) });
   await page.waitForFunction(() => window.BE.chunks.failed, null, { timeout: 30000 });
   await page.evaluate(() => window.BE.seleccionar(window.BE.parseSel('lugar:filipos')));
-  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudo cargar la ficha' }).waitFor();
+  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudieron cargar los textos de esta ficha' }).waitFor();
   assert.equal(count(page, 'data.detail.json'), 1, 'a card asked again before RETRY_MS');
   await page.waitForTimeout(5500);
   await page.evaluate(() => window.BE.seleccionar(window.BE.parseSel('lugar:corinto')));

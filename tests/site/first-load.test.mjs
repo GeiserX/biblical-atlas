@@ -488,7 +488,7 @@ test('a card file that never comes leaves the map and a notice; if the detail fa
   await page.locator('#panel-cuerpo', { hasText: 'Cargando' }).waitFor({ state: 'attached' });
   await page.waitForFunction(() => document.querySelectorAll('#mapa-gl .maplibregl-marker').length > 0);
   // The card is given up and the detail answers 503: the panel says so.
-  await page.locator('#panel-cuerpo', { hasText: 'No se pudo cargar la ficha' }).waitFor({ state: 'attached' });
+  await page.locator('#panel-cuerpo', { hasText: 'No se pudieron cargar los textos de esta ficha' }).waitFor({ state: 'attached' });
   broken.clear();
   await page.waitForTimeout(9000);   // past the limit of the card and the wait after a failure
   await page.evaluate(() => { window.BE.seleccionar(null); window.BE.seleccionar({ tipo: 'persona', id: 'pedro' }); });
@@ -587,7 +587,7 @@ test('a detail of another version is never merged: the page loads again once, an
   hold.set('cards/persona-pablo.json', Promise.resolve());
   swap.set('cards/persona-pablo.json', '{}');
   const page = await open('sel=persona:pablo&t=50.3000');
-  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudo cargar la ficha' }).waitFor();
+  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudieron cargar los textos de esta ficha' }).waitFor();
   await page.waitForTimeout(6000);
   assert.equal(sent.filter((x) => x.rel === 'index.html').length, 2, 'one reload, never a loop');
   assert.ok(!(await page.locator('#panel-cuerpo').textContent()).includes('otra versión.'), 'two versions were merged');
@@ -610,6 +610,12 @@ test('without the application, after one reload, the button stays whatever is do
   await page.locator(PEDRO).tap();
   assert.equal(await button.isVisible(), true, 'the only way out went away');
   assert.deepEqual([await page.locator('#vista-portada [aria-busy]').count(), await page.locator('#portada-aviso', { hasText: 'Abriendo' }).count()], [0, 0]);
+  // With the line cut, the press does not trade the page for the browser's own error.
+  await page.context().setOffline(true);
+  await button.click();
+  await page.locator('#portada-aviso [data-atlas-offline]', { hasText: 'Sigue sin conexión.' }).waitFor();
+  assert.equal(await button.isVisible(), true, 'the button went away without a connection');
+  await page.context().setOffline(false);
   swap.clear();
   await button.click();
   await selected(page, 'persona:pedro');

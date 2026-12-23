@@ -314,7 +314,7 @@ test('the detail works offline once it was fetched online, and not before', asyn
   const cut = await newPage(context);
   await cut.goto(`${base}index.html#${CARD}`);
   await started(cut);
-  await cut.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudo cargar la ficha' }).waitFor();
+  await cut.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudieron cargar los textos de esta ficha' }).waitFor();
   // Online it is fetched once, through the worker, and kept; offline again, the card opens.
   await offline(context, false);
   const online = await newPage(context);
@@ -366,7 +366,7 @@ test('a detail from another version is refused, not merged with the core of this
   await context.route('**/cards/**', (r) => r.abort());   // the published site would paint the card from its own file
   await next.goto(`${base}index.html#${CARD}`);
   await started(next);
-  await next.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudo cargar la ficha' }).waitFor();
+  await next.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudieron cargar los textos de esta ficha' }).waitFor();
   assert.ok(!(await next.locator('#panel-cuerpo').textContent()).includes('otra versión'), 'the detail of another version was merged');
   assert.equal(await cached(next, 'data.detail.json'), false);
 });
