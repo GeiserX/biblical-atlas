@@ -35,8 +35,7 @@ links:
   type: bible
 history:
 - date: '2026-09-29'
-  change: 'Se quita tras: apolos-en-efeso. El orden 1827 del relato ya lo pone después de su llegada a Éfeso (Hch
-    18:24).'
+  change: 'Se quita el enlace con apolos-en-efeso: el orden del relato ya lo pone después de su llegada a Éfeso (Hch 18:24).'
   source: hch-18
 checked_on: '2026-09-29'
 status: verified

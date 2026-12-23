@@ -23,8 +23,8 @@ people:
 - josue-sumo-sacerdote
 passages:
 - Ag 1:1-11
-summary: Por medio de Ageo, Jehová reprocha al gobernador Zorobabel, al sumo sacerdote Josué y al pueblo que cuiden sus casas
-  mientras el templo sigue en ruinas, y les manda traer madera para edificarlo.
+summary: El templo sigue en ruinas mientras cada uno cuida su casa. Así lo reprocha Jehová, por boca de Ageo, al pueblo, al
+  sumo sacerdote Josué y al gobernador Zorobabel, y les manda traer madera para edificarlo.
 reason: 'Perspicacia «Ageo, Libro de»: los cuatro mensajes se dieron en Jerusalén en 520 a.e.c., año segundo de Darío Histaspes.
   Ag 1:1 fecha este el día 1 del sexto mes, elul.'
 sources:
@@ -33,6 +33,7 @@ sources:
 - it-ageo
 - si-ageo
 - it-dario
+- gwt-ageo
 links:
 - title: 'Perspicacia: «Ageo, Libro de»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Ageo-Libro-de/
@@ -40,5 +41,5 @@ links:
 - title: Ageo 1 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/ageo/1/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-22'
 status: verified

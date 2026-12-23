@@ -864,13 +864,13 @@ books:
     approx: true
     type: anchored
     chronology: tnm
-    text: c. 820 a.e.c.
+    text: c. 820 a.e.c. (?)
   note: La tabla pone la fecha con un signo de interrogación.
   sources:
   - tnm-tabla
   - gwt-joel
   reason: 'Fila de «Joel» en la tabla de libros de la Biblia de estudio: escritor, lugar y fecha. «Tu palabra es la verdad» da los mismos datos.'
-  checked_on: '2026-10-28'
+  checked_on: '2026-12-22'
   status: verified
 - slug: amos
   num: 30
@@ -892,8 +892,9 @@ books:
     text: c. 804 a.e.c.
   sources:
   - tnm-tabla
-  reason: 'Fila de «Amós» en la tabla de libros de la Biblia de estudio: escritor, lugar y fecha.'
-  checked_on: '2026-09-28'
+  - gwt-amos
+  reason: 'Fila de «Amós» en la tabla de libros de la Biblia de estudio: escritor, lugar y fecha. «Tu palabra es la verdad» da los mismos datos.'
+  checked_on: '2026-12-22'
   status: verified
 - slug: abdias
   num: 31
@@ -914,8 +915,9 @@ books:
     text: c. 607 a.e.c.
   sources:
   - tnm-tabla
-  reason: 'Fila de «Abdías» en la tabla de libros de la Biblia de estudio: escritor y fecha.'
-  checked_on: '2026-09-28'
+  - gwt-abdias
+  reason: 'Fila de «Abdías» en la tabla de libros de la Biblia de estudio: escritor y fecha. «Tu palabra es la verdad» da los mismos datos.'
+  checked_on: '2026-12-22'
   status: verified
 - slug: jonas
   num: 32
@@ -936,8 +938,9 @@ books:
     text: c. 844 a.e.c.
   sources:
   - tnm-tabla
-  reason: 'Fila de «Jonás» en la tabla de libros de la Biblia de estudio: escritor y fecha.'
-  checked_on: '2026-09-28'
+  - gwt-jonas
+  reason: 'Fila de «Jonás» en la tabla de libros de la Biblia de estudio: escritor y fecha. «Tu palabra es la verdad» da los mismos datos.'
+  checked_on: '2026-12-22'
   status: verified
 - slug: miqueas
   num: 33
@@ -967,8 +970,9 @@ books:
     text: c. 777-717 a.e.c.
   sources:
   - tnm-tabla
-  reason: 'Fila de «Miqueas» en la tabla de libros de la Biblia de estudio: escritor, lugar, fecha y tiempo abarcado.'
-  checked_on: '2026-09-28'
+  - gwt-miqueas
+  reason: 'Fila de «Miqueas» en la tabla de libros de la Biblia de estudio: escritor, lugar, fecha y tiempo abarcado. «Tu palabra es la verdad» da los mismos datos.'
+  checked_on: '2026-12-22'
   status: verified
 - slug: nahum
   num: 34
@@ -990,8 +994,9 @@ books:
     text: antes de 632 a.e.c.
   sources:
   - tnm-tabla
-  reason: 'Fila de «Nahúm» en la tabla de libros de la Biblia de estudio: escritor, lugar y fecha.'
-  checked_on: '2026-09-28'
+  - gwt-nahum
+  reason: 'Fila de «Nahúm» en la tabla de libros de la Biblia de estudio: escritor, lugar y fecha. «Tu palabra es la verdad» da los mismos datos.'
+  checked_on: '2026-12-22'
   status: verified
 - slug: habacuc
   num: 35
@@ -1010,12 +1015,13 @@ books:
     approx: true
     type: anchored
     chronology: tnm
-    text: c. 628 a.e.c.
+    text: c. 628 a.e.c. (?)
   note: La tabla pone la fecha con un signo de interrogación.
   sources:
   - tnm-tabla
-  reason: 'Fila de «Habacuc» en la tabla de libros de la Biblia de estudio: escritor, lugar y fecha.'
-  checked_on: '2026-09-28'
+  - gwt-habacuc
+  reason: 'Fila de «Habacuc» en la tabla de libros de la Biblia de estudio: escritor, lugar y fecha. «Tu palabra es la verdad» da los mismos datos.'
+  checked_on: '2026-12-22'
   status: verified
 - slug: sofonias
   num: 36
@@ -1037,8 +1043,9 @@ books:
     text: antes de 648 a.e.c.
   sources:
   - tnm-tabla
-  reason: 'Fila de «Sofonías» en la tabla de libros de la Biblia de estudio: escritor, lugar y fecha.'
-  checked_on: '2026-09-28'
+  - gwt-sofonias
+  reason: 'Fila de «Sofonías» en la tabla de libros de la Biblia de estudio: escritor, lugar y fecha. «Tu palabra es la verdad» da los mismos datos.'
+  checked_on: '2026-12-22'
   status: verified
 - slug: ageo
   num: 37
@@ -1068,8 +1075,9 @@ books:
     text: 112 días (520 a.e.c.)
   sources:
   - tnm-tabla
-  reason: 'Fila de «Ageo» en la tabla de libros de la Biblia de estudio: escritor, lugar, fecha y tiempo abarcado.'
-  checked_on: '2026-09-28'
+  - gwt-ageo
+  reason: 'Fila de «Ageo» en la tabla de libros de la Biblia de estudio: escritor, lugar, fecha y tiempo abarcado. «Tu palabra es la verdad» da los mismos datos.'
+  checked_on: '2026-12-22'
   status: verified
 - slug: zacarias
   num: 38
@@ -1099,8 +1107,9 @@ books:
     text: 520-518 a.e.c.
   sources:
   - tnm-tabla
-  reason: 'Fila de «Zacarías» en la tabla de libros de la Biblia de estudio: escritor, lugar, fecha y tiempo abarcado.'
-  checked_on: '2026-09-28'
+  - gwt-zacarias
+  reason: 'Fila de «Zacarías» en la tabla de libros de la Biblia de estudio: escritor, lugar, fecha y tiempo abarcado. «Tu palabra es la verdad» da los mismos datos.'
+  checked_on: '2026-12-22'
   status: verified
 - slug: malaquias
   num: 39
@@ -1122,8 +1131,9 @@ books:
     text: después de 443 a.e.c.
   sources:
   - tnm-tabla
-  reason: 'Fila de «Malaquías» en la tabla de libros de la Biblia de estudio: escritor, lugar y fecha.'
-  checked_on: '2026-09-28'
+  - gwt-malaquias
+  reason: 'Fila de «Malaquías» en la tabla de libros de la Biblia de estudio: escritor, lugar y fecha. «Tu palabra es la verdad» da los mismos datos.'
+  checked_on: '2026-12-22'
   status: verified
 - slug: mateo
   num: 40

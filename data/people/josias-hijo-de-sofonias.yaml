@@ -4,23 +4,25 @@ name: Josías (hijo de Sofonías)
 names:
 - name: Josías
 perspicacia: 1200002525#2
-disambiguation: El hijo de Sofonías que vivía en Jerusalén después del destierro; no el rey Josías de Judá, hijo de Amón.
+disambiguation: Hijo de Sofonías y vecino de Jerusalén cuando ya habían vuelto los desterrados; no el rey Josías de Judá,
+  hijo de Amón.
 distinct_from:
 - josias
 date:
   from: -518
-  to: -517
-  precision: range
-  approx: true
-  type: narrative
+  to: -518
+  precision: year
+  approx: false
+  type: anchored
   chronology: tnm
-  text: 'entre 519 y 518 a.e.c. (tiempo narrativo: tras las visiones del 24 de sebat de 519)'
+  text: 519 a.e.c.
 summary: Hijo de Sofonías que vivía en Jerusalén tras el destierro. Zacarías tenía que entrar en su casa con los que llegaban
   de Babilonia. Perspicacia lo da como probablemente el mismo Hen.
 reason: Perspicacia «Josías», núm. 2; Zac 6:10.
 sources:
 - it-josias
 - zacarias-6
+- gwt-zacarias
 links:
 - title: 'Perspicacia: «Josías»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Jos%C3%ADas/
@@ -48,5 +50,10 @@ relations:
   reason: 'Perspicacia «Josías», núm. 2: residía en Jerusalén después del exilio. Zac 6:10 solo nombra su casa.'
   checked_on: '2026-09-29'
   status: verified
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-22'
+  change: 'La fecha pasa de entre 519 y 518 a 519: «Tu palabra es la verdad» (2026) pone la corona de Josué el mismo 24 de
+    sebat de 519 en que Zacarías tuvo las visiones.'
+  source: gwt-zacarias
+checked_on: '2026-12-22'
 status: verified

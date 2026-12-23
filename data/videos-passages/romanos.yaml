@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: romanos
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_450_VIDEO"
     title: "Información sobre Romanos"
@@ -193,6 +193,12 @@ chapters:
       matched_by: [subtitles]
       citations: 1
   5:
+    - docid: "pub-jwbvod26_38_VIDEO"
+      title: "Mark Scott: “La esperanza no decepciona” (Rom. 5:5)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_38_VIDEO"
+      published: "2026-10-30"
+      matched_by: [title, subtitles]
+      citations: 1
     - docid: "pub-jwb_201803_9_VIDEO"
       title: "Ralph Walls: Perdonemos a los demás (Rom. 5:12)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201803_9_VIDEO"
@@ -257,12 +263,6 @@ chapters:
       title: "Kenneth Cook: Discurso público: ¿Cómo puede hacerse amigo de Dios?"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-co-r22_144_VIDEO"
       published: "2022-08-08"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-jwb-104_10_VIDEO"
-      title: "Alex Reinmueller: ¡Sigamos luchando contra el pecado! (Rom. 7:22, 23)"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-104_10_VIDEO"
-      published: "2023-06-16"
       matched_by: [subtitles]
       citations: 1
   6:

@@ -9,14 +9,14 @@ names:
   note: Otra grafía que da la nota de 1Sa 17:2; Perspicacia lo trata en «Elah», núm. 6.
 - name: Wadi es-Sant
   modern: true
-  note: Uadi con el que Perspicacia suele relacionar la llanura, entre Azecá y Socó, unos 25 km al suroeste de Jerusalén.
+  note: Valle torrencial con el que Perspicacia suele relacionar la llanura, entre Azecá y Socó, unos 25 km al suroeste de Jerusalén.
 type: valley
 lat: 31.67542
 lon: 34.99802
 precision: zone
 coord_source: openbible:ab183f8
 coord_url: https://www.openbible.info/geo/ancient/ab183f8/valley-of-elah
-coord_note: Punto representativo de OpenBible para el valle. Perspicacia lo suele relacionar con el uadi es-Sant, que pasa
+coord_note: Punto representativo de OpenBible para el valle. Perspicacia lo suele relacionar con Wadi es-Sant, que pasa
   entre Azecá y Socó.
 summary: Llanura baja y fértil de la Sefelá, unos 25 km al suroeste de Jerusalén. Israel y los filisteos acamparon en laderas
   opuestas, y allí David venció a Goliat.

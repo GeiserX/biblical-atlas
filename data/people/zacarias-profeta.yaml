@@ -46,8 +46,8 @@ distinct_from:
 - zacarias-trompetista-de-la-inauguracion
 summary: Profeta posterior al destierro, hijo de Berekías y nieto de Idó. Se unió a Ageo unos dos meses después para animar
   a terminar el templo; sus mensajes abarcan dos años y un mes.
-reason: Perspicacia «Zacarías», núm. 20, y «Ageo»; Zac 1:1 lo fecha en el octavo mes del segundo año de Darío. La Tabla de
-  los libros da 520-518 para su libro.
+reason: Perspicacia «Zacarías», núm. 20, y «Ageo»; según Zac 1:1, empieza en el mes octavo de 520, año segundo de Darío. La
+  Tabla de los libros da 520-518 para su libro.
 sources:
 - it-zacarias
 - it-ageo
@@ -68,6 +68,7 @@ sources:
 - esdras-6
 - it-ido
 - nehemias-12
+- gwt-zacarias
 links:
 - title: 'Perspicacia: «Zacarías»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Zacar%C3%ADas/
@@ -76,7 +77,8 @@ links:
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Zacar%C3%ADas/1/
   type: bible
 not_claimed:
-- 'Que naciera en Babilonia: Perspicacia lo da como probable.'
+- 'Que naciera en Babilonia: Perspicacia y «Tu palabra es la verdad» (2026) lo dan como probable.'
+- 'Que fuera sacerdote: «Tu palabra es la verdad» (2026) lo deduce de su familia, sin asegurarlo.'
 relations:
 - type: lived_in
   place: jerusalen
@@ -106,7 +108,7 @@ relations:
   - zacarias-1
   - it-zacarias
   - it-berekias
-  reason: 'Zac 1:1, 7: el profeta se presenta como hijo de Berekías, hijo de Idó.'
+  reason: 'Zac 1:1, 7 da su ascendencia: Berekías es su padre, e Idó, su abuelo.'
   inferred: false
   checked_on: '2026-09-29'
   status: verified
@@ -157,8 +159,7 @@ relations:
 perspicacia: 1200004681#20
 history:
 - date: '2026-09-29'
-  change: 'La residencia en Jerusalén pasa a deducida (inferred: true): ningún versículo la afirma. La razón cita ahora Esd
-    5:1 y Zac 7:1-5.'
+  change: 'La residencia en Jerusalén pasa a deducida: ningún versículo la afirma. La razón cita ahora Esd 5:1 y Zac 7:1-5.'
   source: zacarias-7
-checked_on: '2026-10-14'
+checked_on: '2026-12-22'
 status: verified

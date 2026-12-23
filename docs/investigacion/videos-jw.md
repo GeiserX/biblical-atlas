@@ -57,4 +57,5 @@ En los capítulos, además:
 - **Nombrar no es tratar.** Un vídeo de noticias puede nombrar Atenas o Roma sin hablar de la Biblia. El título y los recuentos ayudan a distinguirlo.
 - **Los nombres de persona se repiten.** «Pablo» o «Esteban» también son personas de hoy que cuentan su experiencia. Las personas de la Biblia que comparten nombre, como Juan, solo se buscan con su apellido: «Juan el Bautista».
 - **Las dos Antioquías.** Cuando el vídeo dice «Antioquía» sin más, se reparte por lo que se dice alrededor y puede fallar.
+- **Un título puede llevar el nombre de quien presenta el vídeo.** Así es el título oficial en jw.org, y se copia tal cual. No añadimos nombres de personas de hoy.
 - **No están todos.** Falta el vídeo que no tiene subtítulos en español, salvo en su capítulo si el título lo cita, y falta el lugar o la persona que aún no se ha buscado.

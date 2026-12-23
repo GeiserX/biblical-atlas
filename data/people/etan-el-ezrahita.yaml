@@ -46,7 +46,7 @@ relations:
   status: verified
 history:
 - date: '2026-09-30'
-  change: 'La descendencia de Zérah es deducción de Perspicacia, que solo la da por probable: inferred pasa a true.'
+  change: 'La descendencia de Zérah es deducción de Perspicacia, que solo la da por probable: ahora consta como deducida.'
   source: 1-reyes-4
 checked_on: '2026-10-12'
 status: verified

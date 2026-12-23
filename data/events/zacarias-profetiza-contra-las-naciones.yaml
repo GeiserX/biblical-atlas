@@ -9,7 +9,7 @@ date:
   approx: true
   type: anchored
   chronology: tnm
-  text: c. 518 a.e.c.
+  text: c. 518 a.e.c. (después del 4 de kislev)
 narrative_order:
   series: zacarias
   order: 9001
@@ -25,8 +25,8 @@ passages:
 - Zac 9:1-11:17
 summary: 'Primera declaración de la segunda parte del libro: juicio sobre las ciudades vecinas, un rey humilde que entra en
   Jerusalén, reproche a los malos pastores y un profeta que pastorea un rebaño vendido para la matanza.'
-reason: 'Perspicacia «Hadrac», «Damasco» y «Asquelón» la ponen hacia 518; «Toda Escritura», libro 38, párr. 19, la lleva de
-  9:1 a 11:17. Dónde habló no se dice; Jerusalén: Esd 5:1, la consulta de Betel y la tabla de los libros.'
+reason: '«Tu palabra es la verdad» (2026): después del 4 de kislev de 518; Perspicacia «Hadrac», hacia ese año. «Toda Escritura»,
+  libro 38, párr. 19, une 9:1-11:17. No dice dónde habló; Jerusalén: Esd 5:1 y la tabla de libros.'
 sources:
 - zacarias-9
 - zacarias-10
@@ -45,6 +45,7 @@ sources:
 - it-libano
 - it-efrain
 - esdras-5
+- gwt-zacarias
 links:
 - title: Zacarías 9 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Zacar%C3%ADas/9/
@@ -55,5 +56,10 @@ links:
 - title: 'Perspicacia: «Zacarías, Libro de»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Zacar%C3%ADas-Libro-de/
   type: perspicacia
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-22'
+  change: 'La fecha precisa que fue después del 4 de kislev, el día de la consulta de Betel: así ordena «Tu palabra es la
+    verdad» (2026) los dos últimos mensajes del libro.'
+  source: gwt-zacarias
+checked_on: '2026-12-22'
 status: verified

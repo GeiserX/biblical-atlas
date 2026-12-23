@@ -702,5 +702,120 @@ class CapaIngles(unittest.TestCase):
         self.assertNotIn('"en"', json.dumps(languages.strip(o)))
 
 
+class ExpandReferences(unittest.TestCase):
+    TITLES = {
+        "david-se-refugia-con-akis": "David se refugia con Akís en Gat",
+        "pablo-apela-a-cesar": "«¡Apelo a César!»",
+        "cristianos-en-antioquia": "Bernabé trae a Saulo a Antioquía, donde nace el nombre «cristianos»",
+        "guezer": "Guézer",
+    }
+
+    def test_expands_entity_ids_and_quotes_cleanly(self):
+        out = build.expand_references(
+            "Suceso ancla: david-se-refugia-con-akis. Suceso pablo-apela-a-cesar y cristianos-en-antioquia.",
+            self.TITLES,
+        )
+        self.assertEqual(
+            out,
+            "Enlaza con «David se refugia con Akís en Gat». Suceso «¡Apelo a César!» y «Bernabé trae a Saulo a Antioquía, donde nace el nombre “cristianos”».",
+        )
+
+    def test_strips_order_clauses_and_openbible_hashes(self):
+        out = build.expand_references(
+            "Orden 5020 en genesis, nuestro: antes de david-se-refugia-con-akis (5021).",
+            self.TITLES,
+        )
+        self.assertEqual(out, "Antes de «David se refugia con Akís en Gat».")
+        out2 = build.expand_references(
+            "Centro en el punto de la ficha guezer (Tel Gezer, OpenBible aed6538); radio nuestro.",
+            self.TITLES,
+        )
+        self.assertEqual(out2, "Centro en el punto de la ficha «Guézer» (Tel Gezer, OpenBible); radio nuestro.")
+
+    def test_expands_publication_codes_without_nested_parens(self):
+        out = build.expand_references(
+            "El estudio 3 y las tablas A7-G, A7-H y B12-A; el libro jy (cap. 40) y B15 «El calendario hebreo».",
+            self.TITLES,
+        )
+        self.assertEqual(
+            out,
+            "El estudio 3 de «Toda Escritura» y las tablas A7-G, A7-H «La vida de Jesús» y B12-A «La última semana de Jesús»; el libro «Jesús» (cap. 40) y B15 «El calendario hebreo».",
+        )
+        self.assertNotIn("((", out)
+        self.assertNotIn("))", out)
+
+    def test_study_and_codes_read_well_inside_a_sentence(self):
+        for raw, want in (
+            ("El cuadro del estudio 3 pone el pacto.", "El cuadro del estudio 3 de «Toda Escritura» pone el pacto."),
+            ("«Toda Escritura», estudio 3, párr. 13.", "«Toda Escritura», estudio 3, párr. 13."),
+            ("La tabla A7-E da el mes (B3).", "La tabla A7-E «La vida de Jesús» da el mes (B3 «El éxodo de Egipto»)."),
+        ):
+            self.assertEqual(build.expand_references(raw, self.TITLES), want)
+
+    def test_every_form_of_the_order_clause_goes_and_years_stay(self):
+        for raw, want in (
+            ("Acabado en 455. Orden 113015.", "Acabado en 455."),
+            ("Tras el muro. Orden 106015, tras Ne 6:1-14.", "Tras el muro. Tras Ne 6:1-14."),
+            ("En Babilonia. Orden 113006 en la serie de Nehemías.", "En Babilonia."),
+            ("Orden 2980 de hechos, nuestro, tras 2 Timoteo (c. 65).", "Tras 2 Timoteo (c. 65)."),
+            ("Orden 2960 de hechos, nuestro: antes de 1 Juan (2980, c. 98).", "Antes de 1 Juan (c. 98)."),
+            ("Orden 2844, deducción nuestra: tras las cartas (2840).", "Tras las cartas."),
+            ("Orden 64, tras pablo-apela-a-cesar por el id.", "Tras «¡Apelo a César!»."),
+            ("Orden 12001 de la serie apocalipsis, elegido por nosotros: capítulo por mil más el primer versículo, como en "
+             "Daniel. Las visiones no van en orden (cap. 3).", "Las visiones no van en orden (cap. 3)."),
+        ):
+            with self.subTest(raw=raw):
+                self.assertEqual(build.expand_references(raw, self.TITLES), want)
+
+    def test_order_numbers_inside_a_change_go_and_series_names_its_book(self):
+        for raw, want in (
+            ("Sale de la serie jeremias (orden 16001): el libro va por temas.", "Sale de la serie de Jeremías: el libro va por temas."),
+            ("Sale de la serie jeremias (orden 47001, tras pablo-apela-a-cesar): no nombra rey.",
+             "Sale de la serie de Jeremías (tras «¡Apelo a César!»): no nombra rey."),
+            ("El orden del relato pasa de 22001 a 122001: la serie sigue las fechas.", "Cambia el orden del relato: la serie sigue las fechas."),
+            ("Pasa a la serie de 2 Reyes, con el orden 20011, para seguir a 2Re 19.", "Pasa a la serie de 2 Reyes, para seguir a 2Re 19."),
+            ("Pasa de la serie 2-corintios a la serie hechos.", "Pasa de la serie de 2 Corintios a la serie de Hechos."),
+            ("Serie nehemias: los capítulos 1 a 7 van en orden.", "Serie de Nehemías: los capítulos 1 a 7 van en orden."),
+            ("Pasa de la serie jueces a jueces-apendice. Va aparte.",
+             "Pasa de la serie de Jueces a la de los capítulos finales de ese libro. Va aparte."),
+            # Los años entre paréntesis y la palabra «orden» corriente no cambian.
+            ("El orden de los sucesos es dudoso (1070). La serie sigue a Jeremías.",
+             "El orden de los sucesos es dudoso (1070). La serie sigue a Jeremías."),
+        ):
+            with self.subTest(raw=raw):
+                self.assertEqual(build.expand_references(raw, self.TITLES), want)
+        self.assertTrue(build.check_published_text({"eventos": [{"id": "e1", "titulo": "T", "historial": [{"cambio": "orden 125 pasa a 130."}]}]}))
+
+    def test_ficha_para_is_a_preposition_not_the_place(self):
+        titles = {"para": "Pará", "libia": "Libia"}
+        self.assertEqual(build.expand_references("No hay ficha para esa región; el punto es el de la ficha libia.", titles),
+                         "No hay ficha para esa región; el punto es el de la ficha «Libia».")
+
+    def test_mistyped_single_hyphen_id_stops_build(self):
+        titles = {"monte-moria": "Monte Moria"}
+        with self.assertRaises(ValueError):
+            build.expand_references("La puerta va en monte-moira.", titles)
+        for words in ("sur-sureste", "marzo-abril", "ciudad-estado", "lucas-24"):
+            self.assertEqual(build.expand_references(words, titles), words)
+
+    def test_leaves_lookalike_spanish_words_and_urls_untouched(self):
+        s = "Su ruta de 7 km acababa si decían sh en Maher-salal-has-baz (https://www.jw.org/es/a-b-c/)."
+        self.assertEqual(build.expand_references(s, self.TITLES), s)
+
+    def test_unknown_id_or_code_stops_build(self):
+        with self.assertRaises(ValueError):
+            build.expand_references("Suceso ancla: suceso-que-no-existe", self.TITLES)
+        with self.assertRaises(ValueError):
+            build.expand_references("Ver tabla A99.", self.TITLES)
+        with self.assertRaises(ValueError):
+            build.expand_references("Ver estudio 99.", self.TITLES)
+
+    def test_check_published_text_catches_unexpanded_and_passes_expanded(self):
+        raw = {"eventos": [{"id": "e1", "titulo": "T", "razon": "Ver A7-G y estudio 3."}], "lugares": {}, "personas": {}, "fuentes": {}}
+        self.assertTrue(build.check_published_text(raw))
+        self.assertEqual(build.expand_output(raw), [])
+        self.assertEqual(build.check_published_text(raw), [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

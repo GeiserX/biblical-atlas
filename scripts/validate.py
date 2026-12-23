@@ -21,6 +21,7 @@ import re
 import string
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -29,6 +30,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bible_coverage  # noqa: E402
+import build  # noqa: E402
 import formas  # noqa: E402
 import languages  # noqa: E402
 import video_lists  # noqa: E402
@@ -54,10 +56,30 @@ ESTADOS_CANDIDATO = {"certain", "favored_level_1", "tradition", "alternative", "
 TIPOS_ENLACE = {"perspicacia", "bible", "video", "external"}
 TIPOS_PERIODO = {"emperor", "governor", "power", "king", "era", "high_priest"}
 CAMPOS_TEXTO = {"summary", "reason", "note", "change", "text", "explanation", "disambiguation", "unknown",
-                "weather", "harvest", "kept_at", "caption", "inverse_caption", "group"}
+                "weather", "harvest", "kept_at", "caption", "inverse_caption", "group",
+                "coord_note", "context_origin", "context_destination", "title", "question", "answer"}
+RE_CUENTA_NUESTRA = re.compile(
+    r"\b(?:cuenta nuestra|c[áa]lculo nuestro|calculado por nosotros|c[áa]lculo propio)\b",
+    re.I,
+)
+RE_URL_TEXTO = re.compile(r"https?://\S+")
+RE_SUCESO_ANCLA = re.compile(r"\b(?:Suceso ancla:|(?:Fecha|Año)(?::\s*la)?\s+del\s+suceso)\s*([a-z0-9-]+)")
+# Nombres de campo del esquema: quien lee la ficha no los conoce. Una palabra con guion bajo nunca es español; «roles» sí lo es,
+# y solo es el campo en «en roles.», «campo roles», «sin roles:» o «roles va vacío».
+RE_NOMBRE_DE_CAMPO = re.compile(
+    r"(?<![\w/.:-])(\w*[^\W_]_\w+|\w+\.(?:py|yaml|json)|date\.\w+"
+    r"|present|inferred|people|reason|places|mentions|companions|accompanies|after|kin|tie|ancestor|names|sources|certainty|possible"
+    r"|(?<=en )roles(?=[.,;:)]|$)|(?<=campo )roles|(?<=sin )roles(?=[.,;:)]|$)|roles(?=:| (?:va |queda |está )?vacío))(?![\w-])", re.I
+)
+RE_CODIGO_AB = re.compile(r"\b([AB]\d+(?:-[A-Z])?)\b")
+RE_CODIGO_ESTUDIO = re.compile(r"\b([Ee]studio\s+\d+)\b")
+RE_COMUNIDAD = re.compile(
+    r"\b(?:testigos\s+de\s+jehov[áa]|jehovah['’]s\s+witnesses|watch\s*tower|watchtower)\b",
+    re.I,
+)
 IDENTIFICACIONES = {"certain", "uncertain"}
-# Un año con su era: «537 a.e.c.», «c. 49-52 e.c.», «33 E.C.».
-RE_ANIO = re.compile(r"(?<![\d-])(\d{1,4})(?:\s*[-–]\s*(\d{1,4}))?\s*(a\.\s*e\.\s*c\.|e\.\s*c\.)", re.I)
+# Un año con su era: «537 a.e.c.», «c. 49-52 e.c.», «33 E.C.», «31 a.e.c.-14 e.c.».
+RE_ANIO = re.compile(r"(?<!\d)(\d{1,4})(?:\s*[-–]\s*(\d{1,4}))?\s*(a\.\s*e\.\s*c\.|e\.\s*c\.)", re.I)
 
 REQUERIDOS = {
     "places": ["id", "name", "names", "type", "lat", "lon", "precision", "coord_source", "coord_url",
@@ -492,6 +514,17 @@ def _entero(v):
     return isinstance(v, int) and not isinstance(v, bool)
 
 
+def _es_dia_valido(v):
+    s = str(v)
+    if not DIA.match(s):
+        return False
+    try:
+        datetime.date.fromisoformat(s)
+        return True
+    except ValueError:
+        return False
+
+
 def _numero(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
@@ -538,21 +571,29 @@ def validar_fecha(f, donde, err, meses=(), estado=None):
             err(f"{donde}: fecha derivada sin 'note' con la cuenta que la sostiene")
         if estado != "pending":
             err(f"{donde}: una fecha derivada es un cálculo nuestro; el hecho tiene que ir con status: pending")
+    nota_fecha = str(f.get("note") or "")
+    if estado == "verified" and RE_CUENTA_NUESTRA.search(nota_fecha):
+        err(f"{donde}: date.note indica un cálculo nuestro; no puede ir con status: verified (usa type: derived y status: pending)")
     if f.get("chronology") not in ("tnm", "secular"):
         err(f"{donde}: date.chronology debe ser tnm o secular")
     texto = str(f.get("text") or "").strip()
     if not texto:
         err(f"{donde}: date.text vacío")
-    # Comprobación año/texto: el primer año con era del texto tiene que ser from o to (537 a.e.c. = −536).
-    m = RE_ANIO.search(texto)
-    if m and (_entero(d) or _entero(h)):
+    # Comprobación año/texto: cada año con era del texto (incluidos ambos extremos de tramos mixtos)
+    # no puede ser 0 y tiene que coincidir con from o to (537 a.e.c. = −536).
+    for m in RE_ANIO.finditer(texto):
         for n in (m.group(1), m.group(2)):
             if n is None:
                 continue
-            a = _astronomico(int(n), m.group(3))
-            if a not in (d, h):
-                err(f"{donde}: date.text dice «{m.group(0)}», que en años astronómicos es {a}, "
-                    f"pero from/to son {d}/{h} (1 a.e.c. = 0, 537 a.e.c. = -536)")
+            ni = int(n)
+            if ni == 0:
+                err(f"{donde}: date.text dice «{m.group(0)}», pero no existe el año 0 (del 1 a.e.c. se pasa al 1 e.c.)")
+                continue
+            if _entero(d) or _entero(h):
+                a = _astronomico(ni, m.group(3))
+                if a not in (d, h):
+                    err(f"{donde}: date.text dice «{m.group(0)}», que en años astronómicos es {a}, "
+                        f"pero from/to son {d}/{h} (1 a.e.c. = 0, 537 a.e.c. = -536)")
     # Un texto de un solo año («c. 56 e.c.», «14 de nisán de 33 e.c.») exige from == to, o approx: true.
     if _entero(d) and _entero(h) and d != h and f.get("approx") is not True and _un_solo_anio(texto):
         err(f"{donde}: date.text «{texto}» da un solo año, pero from/to son {d}/{h}; "
@@ -584,8 +625,8 @@ def validar_comun(o, donde, err, fuentes):
         err(f"{donde}: 'reason' vacía")
     if "status" in o and o["status"] not in ESTADOS:
         err(f"{donde}: status '{o['status']}' no es verified ni pending")
-    if "checked_on" in o and not DIA.match(str(o["checked_on"])):
-        err(f"{donde}: checked_on '{o['checked_on']}' no es AAAA-MM-DD")
+    if "checked_on" in o and not _es_dia_valido(o["checked_on"]):
+        err(f"{donde}: checked_on '{o['checked_on']}' no es una fecha válida AAAA-MM-DD")
     for i, e in enumerate(o.get("links") or []):
         if e.get("type") not in TIPOS_ENLACE:
             err(f"{donde}: links[{i}].type '{e.get('type')}' no válido")
@@ -595,8 +636,8 @@ def validar_comun(o, donde, err, fuentes):
         for k in ("date", "change", "source"):
             if not h.get(k):
                 err(f"{donde}: history[{i}] sin '{k}'")
-        if h.get("date") and not DIA.match(str(h["date"])):
-            err(f"{donde}: history[{i}].date no es AAAA-MM-DD")
+        if h.get("date") and not _es_dia_valido(h["date"]):
+            err(f"{donde}: history[{i}].date '{h['date']}' no es una fecha válida AAAA-MM-DD")
 
 
 def validar_hecho(o, donde, err, estados=ESTADOS, estado_obligatorio=True):
@@ -608,11 +649,75 @@ def validar_hecho(o, donde, err, estados=ESTADOS, estado_obligatorio=True):
         err(f"{donde}: 'reason' vacía")
     if "checked_on" not in o:
         err(f"{donde}: falta 'checked_on', el día en que se leyó la fuente de este hecho")
-    elif not DIA.match(str(o["checked_on"])):
-        err(f"{donde}: checked_on '{o['checked_on']}' no es AAAA-MM-DD")
+    elif not _es_dia_valido(o["checked_on"]):
+        err(f"{donde}: checked_on '{o['checked_on']}' no es una fecha válida AAAA-MM-DD")
     if estado_obligatorio or "status" in o:
         if o.get("status") not in estados:
             err(f"{donde}: status '{o.get('status')}' no es uno de {sorted(estados)}")
+
+
+def _sin_tildes(s):
+    return "".join(c for c in unicodedata.normalize("NFD", str(s).lower()) if unicodedata.category(c) != "Mn")
+
+
+def ids_de_codigo(datos):
+    """Todos los ids conocidos de entidades y fuentes: build.py los expande al publicar y validate.py rechaza los desconocidos."""
+    todos = {o["id"] for t in TYPES for o in datos.get(t) or [] if isinstance(o.get("id"), str)}
+    todos |= set((datos.get("sources") or {}).keys())
+    return todos
+
+
+def validar_texto_visible(x, camino, err, ids_conocidos):
+    """Acepta ids de entidad y códigos de publicación conocidos (build.py los expande); rechaza los desconocidos."""
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k in ("en", "id", "sel", "place", "person", "sources", "coord_source", "coord_url", "url"):
+                continue
+            if k in CAMPOS_TEXTO and isinstance(v, str):
+                referencias_conocidas(v, f"{camino}.{k}", err, ids_conocidos)
+            elif k == "not_claimed" and isinstance(v, list):
+                for i, s in enumerate(v):
+                    if isinstance(s, str):
+                        referencias_conocidas(s, f"{camino}.{k}[{i}]", err, ids_conocidos)
+            else:
+                validar_texto_visible(v, f"{camino}.{k}", err, ids_conocidos)
+    elif isinstance(x, list):
+        for i, v in enumerate(x):
+            validar_texto_visible(v, f"{camino}[{i}]", err, ids_conocidos)
+
+
+def referencias_conocidas(texto, camino, err, ids_conocidos):
+    limpio = RE_URL_TEXTO.sub("", texto)
+    # Las notas de la cobertura no se publican: son el cuaderno de lectura y nombran los campos a propósito.
+    for tok in () if camino.startswith("data/coverage/") else dict.fromkeys(RE_NOMBRE_DE_CAMPO.findall(limpio)):
+        err(f"{camino}: enseña el nombre del campo «{tok}»; dilo en español corriente")
+    malos = [m.group(1) for m in RE_SUCESO_ANCLA.finditer(limpio) if m.group(1).rstrip("-") not in ids_conocidos]
+    malos += [m.group(1) for m in build._RE_BARE_ID.finditer(limpio) if build.unknown_id(m.group(1), ids_conocidos)]
+    for tok in dict.fromkeys(malos):
+        err(f"{camino}: id desconocido «{tok}»")
+    for rx in (RE_CODIGO_AB, RE_CODIGO_ESTUDIO):
+        for m in rx.finditer(limpio):
+            if m.group(1).lower() not in build.PUBLICATION_CODES and m.group(1) not in build.PUBLICATION_CODES:
+                err(f"{camino}: código de publicación desconocido «{m.group(1)}»")
+
+
+def validar_sin_comunidad(x, camino, err):
+    """Ningún texto público nombra a la comunidad religiosa, salvo el título oficial de un vídeo en su enlace."""
+    if isinstance(x, dict):
+        for k, v in x.items():
+            if k in ("url", "coord_url", "id", "sel"):
+                continue
+            if isinstance(v, str):
+                if k == "title" and x.get("type") == "video":
+                    continue
+                m = RE_COMUNIDAD.search(v)
+                if m:
+                    err(f"{camino}.{k}: nombra a la comunidad («{m.group(0)}»); solo jw.org puede nombrarse como fuente")
+            else:
+                validar_sin_comunidad(v, f"{camino}.{k}", err)
+    elif isinstance(x, list):
+        for i, v in enumerate(x):
+            validar_sin_comunidad(v, f"{camino}[{i}]", err)
 
 
 def textos_largos(x, camino, err):
@@ -769,9 +874,10 @@ def validar_fuentes(datos, err):
             err(f"{donde}: {fid}.level debe ser 1 o 2")
         if not str((f or {}).get("url", "")).startswith("https://"):
             err(f"{donde}: {fid}.url debe ser https")
-        if (f or {}).get("checked_on") and not DIA.match(str(f["checked_on"])):
-            err(f"{donde}: {fid}.checked_on no es AAAA-MM-DD")
+        if (f or {}).get("checked_on") and not _es_dia_valido(f["checked_on"]):
+            err(f"{donde}: {fid}.checked_on '{f['checked_on']}' no es una fecha válida AAAA-MM-DD")
         textos_largos(f or {}, f"{donde} ({fid})", err)
+        validar_sin_comunidad(f or {}, f"{donde} ({fid})", err)
 
 
 def validar_libros(datos, err, meses):
@@ -1993,6 +2099,7 @@ def validar(datos):
     puntos = formas.puntos_de_vertices(datos["places"])
     nombres_lugares = {o.get("id"): o.get("name") for o in datos["places"]}
     alias_lugares = {o.get("id"): {n.get("name") for n in o.get("names") or [] if isinstance(n, dict)} for o in datos["places"]}
+    ids_codigo = ids_de_codigo(datos)
 
     for tipo in TYPES:
         vistos = set()
@@ -2022,6 +2129,8 @@ def validar(datos):
             if isinstance(orden, dict) and isinstance(orden.get("after"), str) and not ID.match(orden["after"]):
                 err(f"{donde}: narrative_order.after debe ser el id de un suceso")
             textos_largos(limpio_, donde, err)
+            validar_texto_visible(limpio_, donde, err, ids_codigo)
+            validar_sin_comunidad(limpio_, donde, err)
             if tipo == "places":
                 validar_lugar(limpio_, donde, err, fuentes, puntos)
                 validar_partes(limpio_, donde, err, nombres_lugares, alias_lugares)
@@ -2110,7 +2219,12 @@ def validar(datos):
     errores.extend(meses_en_su_anio(datos))
     errores.extend(bible_coverage.comprobar(datos))
     for slug, obj in (datos.get("coverage") or {}).items():
-        textos_largos(clean(obj), obj["_fichero"], err)
+        limpio_cov = clean(obj)
+        textos_largos(limpio_cov, obj["_fichero"], err)
+        validar_texto_visible(limpio_cov, obj["_fichero"], err, ids_codigo)
+        validar_sin_comunidad(limpio_cov, obj["_fichero"], err)
+    validar_sin_comunidad(datos.get("books") or [], "data/books.yaml", err)
+    validar_sin_comunidad(datos.get("calendar") or {}, "data/calendar.yaml", err)
     return errores, avisos
 
 
@@ -2332,11 +2446,11 @@ def validar_bloque(obj, block, lang, donde, err, primer_nivel=False, claves_extr
         elif not isinstance(v, str) or not v.strip():
             err(f"{donde}.{lang}.{k}: debe ser un texto no vacío")
     if primer_nivel and not sello:
-        if "checked_on" in block and not DIA.match(str(block["checked_on"])):
-            err(f"{donde}.{lang}.checked_on: '{block['checked_on']}' no es AAAA-MM-DD")
+        if "checked_on" in block and not _es_dia_valido(block["checked_on"]):
+            err(f"{donde}.{lang}.checked_on: '{block['checked_on']}' no es una fecha válida AAAA-MM-DD")
     elif primer_nivel:
-        if not DIA.match(str(block.get("checked_on") or "")):
-            err(f"{donde}.{lang}: falta checked_on (AAAA-MM-DD), el día en que se cotejó con la fuente en ese idioma")
+        if not _es_dia_valido(block.get("checked_on") or ""):
+            err(f"{donde}.{lang}: falta checked_on válido (AAAA-MM-DD), el día en que se cotejó con la fuente en ese idioma")
         if block.get("status") not in ESTADOS:
             err(f"{donde}.{lang}: status debe ser uno de {sorted(ESTADOS)}")
 

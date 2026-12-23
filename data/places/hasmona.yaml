@@ -25,7 +25,7 @@ candidates:
   coord_source: calculation
   note: 'Centro: punto medio de las tres flechas con que el mapa B3 señala ese tramo, calculado ajustando la imagen a dieciséis
     lugares con punto de OpenBible. Radio nuestro.'
-- name: Uadi Hashim, cerca de Cadés
+- name: Wadi Hashim, cerca de Cadés
   geometry:
     type: point
     lat: 30.640556
@@ -34,10 +34,10 @@ candidates:
   status: alternative
   sources:
   - it-hasmona
-  reason: Perspicacia recoge que se ha vinculado con el uadi Hashim, cerca de donde se supone que estuvo Cadés-Barnea.
+  reason: Perspicacia recoge la propuesta de Wadi Hashim, en la zona donde habría estado Cadés-Barnea.
   coord_source: openbible:aaa8a88
   coord_url: https://www.openbible.info/geo/ancient/aaa8a88/hashmonah
-  note: Punto del uadi Umm Hashim, la última resolución de la ficha «Hashmonah» de OpenBible.
+  note: Punto de Wadi Umm Hashim, la última resolución de la ficha «Hashmonah» de OpenBible.
 - name: El mismo sitio que Azmón
   geometry:
     type: point
@@ -53,7 +53,7 @@ candidates:
   coord_url: https://www.openbible.info/geo/ancient/a8f6a28/azmon
   note: Punto de ʽAin Qoseimeh en la ficha «Azmon» de OpenBible, el sitio que Perspicacia propone para Azmón.
 summary: 'Campamento de Israel en el desierto, al parecer entre Mitcá y Moserot. No se sabe dónde estaba: se ha relacionado
-  con el uadi Hashim, cerca de Cadés, o con Azmón.'
+  con Wadi Hashim, cerca de Cadés, o con Azmón.'
 reason: Perspicacia «Hasmoná»; Nú 33:29, 30.
 sources:
 - it-hasmona

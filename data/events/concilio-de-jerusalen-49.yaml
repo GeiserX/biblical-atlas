@@ -26,6 +26,7 @@ people:
 passages:
 - Hch 15:4-29
 - Gál 2:1-10
+- Am 9:12
 summary: Fariseos creyentes exigen circuncidar a los de las naciones. Tras mucho debate hablan Pedro, Bernabé, Pablo y Santiago;
   apóstoles y ancianos deciden no imponerla y mandan una carta con Judas y Silas.
 reason: 'Estudio 3: c. 49, entre la primera y la segunda gira (párr. 23). Perspicacia «Pedro» (párr. 22), «Santiago»
@@ -39,6 +40,8 @@ sources:
 - it-santiago
 - it-juan
 - galatas-2
+- amos-9
+- gwt-amos
 search: cuestión de la circuncisión
 history:
 - date: '2026-09-29'
@@ -50,7 +53,11 @@ history:
     reunión, y la entrega va en su propio suceso.
   source: hch-15
 - date: '2026-09-29'
-  change: Pasa a Hch 15:4, tras el debate de Antioquía (1501) y el camino por Fenicia y Samaria (1503).
+  change: Pasa a Hch 15:4, tras el debate de Antioquía y el camino por Fenicia y Samaria.
   source: hch-15
-checked_on: '2026-09-29'
+- date: '2026-12-22'
+  change: Entra Am 9:12, la profecía sobre gente de todas las naciones que Santiago citó en la reunión (Hch 15:15-18), como
+    recuerda «Tu palabra es la verdad» (2026).
+  source: gwt-amos
+checked_on: '2026-12-22'
 status: verified
