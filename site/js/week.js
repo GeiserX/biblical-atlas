@@ -197,7 +197,8 @@ function peopleOf(p, x) {
   if (spans.every((c) => c.cap >= x.cap && c.capFin <= x.fin)) return p.personas;
   return p.personas.filter((id) => {
     const person = BE.PERS[id];
-    const told = [...BE.citas(person.razon || '').filter((c) => c.libro.num === x.libro.num).map((c) => c.cap),
+    if (!person.razon && !person.fuentes) return false;   // the detail did not come: nobody goes on the sheet unchecked
+    const told = [...BE.citas(person.razon || '').filter((c) => c.libro.num === x.libro.num).flatMap((c) => Array.from({ length: c.capFin - c.cap + 1 }, (_, i) => c.cap + i)),
       ...(person.fuentes || []).filter((f) => f.startsWith(`${slug}-`)).map((f) => +f.slice(slug.length + 1))]
       .filter((n) => spans.some((c) => n >= c.cap && n <= c.capFin));
     return !told.length || told.some((n) => n >= x.cap && n <= x.fin);
@@ -230,15 +231,24 @@ function sheetHtml(x, ps) {
     ${map ? `<p class="hoja-meta week-credit">${esc(t('week.mapCredit', 'Mapa: Natural Earth, USGS, NOAA, Copernicus, Mapzen. Puntos: OpenBible.info (CC BY 4.0).'))}</p>` : ''}</div>`;
 }
 let reading = null;   // the last reading painted: { x, ps }
+const DETAIL_MS = 4000;   // what a press waits for the detail; without it the sheet comes out with less
+let turn = 0;
 async function printReading() {
+  const asked = reading, mine = ++turn, { chunks } = BE;
+  if (!chunks.loaded.some((n) => n === 'whole' || n === 'detail')) {
+    await Promise.race([chunks.load('detail').catch(() => {}), new Promise((go) => setTimeout(go, DETAIL_MS))]);
+    if (mine !== turn) return;   // pressed again meanwhile: that press prints
+  }
+  // The reading is painted again with the detail; if another one is open by now, the sheet is still the one asked for.
+  const { x, ps } = reading.x.libro === asked.x.libro && reading.x.cap === asked.x.cap && reading.x.fin === asked.x.fin ? reading : asked;
   let sheet = $('#hoja-recorrido');
   if (!sheet) { sheet = document.createElement('div'); sheet.id = 'hoja-recorrido'; sheet.className = 'hoja-impresion'; document.body.appendChild(sheet); }
   sheet.classList.remove('print-ready');
-  sheet.innerHTML = sheetHtml(reading.x, reading.ps);
+  sheet.innerHTML = sheetHtml(x, ps);
   // Without its relief the map is only loose numbers: it goes with its credit, and the list of places stays.
-  const mine = sheet.firstElementChild, img = mine.querySelector('.week-map img');
-  if (img) await Promise.race([img.decode(), new Promise((_, no) => setTimeout(no, 5000))]).catch(() => { for (const e of mine.querySelectorAll('.week-map, .week-credit')) e.remove(); });
-  if (sheet.firstElementChild !== mine) return;   // another sheet took its place while the relief came, and prints itself
+  const page = sheet.firstElementChild, img = page.querySelector('.week-map img');
+  if (img) await Promise.race([img.decode(), new Promise((_, no) => setTimeout(no, 5000))]).catch(() => { for (const e of page.querySelectorAll('.week-map, .week-credit')) e.remove(); });
+  if (sheet.firstElementChild !== page) return;   // another sheet took its place while the relief came, and prints itself
   BE.printSheet(sheet);
 }
 

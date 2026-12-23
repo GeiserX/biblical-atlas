@@ -251,8 +251,32 @@ test('«Imprimir una hoja» makes the page for the family: places on a map, peop
   assert.deepEqual([...page.pageErrors, ...next.pageErrors], []);
 });
 
+test('a sheet asked for before the detail waits for it and, if it never comes, names nobody it cannot check', { timeout: 120000 }, async () => {
+  for (const arrives of [true, false]) {
+    const page = await openPage('t=50.3000', { screen: { ...DESKTOP, serviceWorkers: 'block' } });
+    const held = [];
+    await page.route(/data\.detail\.json/, (r) => { held.push(r); });
+    await page.goto('about:blank');
+    await page.goto(`${base}index.html#leer=eze-7-8`);
+    await page.locator('#vista-lectura .lectura-titulo').waitFor();
+    assert.deepEqual(await page.evaluate(() => window.BE.chunks.loaded.filter((n) => n === 'whole' || n === 'detail')), [], 'the detail was not held');
+    await page.evaluate(() => { BE.week.print(); });
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => window.printed), 0, 'printed without waiting');
+    for (const r of held.splice(0)) await (arrives ? r.continue() : r.abort());
+    await page.waitForFunction(() => window.printed === 1);
+    const all = await text(page.locator('#hoja-recorrido'));
+    assert.ok(all.includes('Jerusalén') && all.includes('Ezequiel'), all.slice(0, 200));
+    assert.ok(!all.includes('Azur'), `a person of another week, ${arrives ? 'with' : 'without'} the detail`);
+    if (arrives) assert.ok(all.includes('Jaazanías'));
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
 test('a sheet whose map never comes does not touch the next one, nor print it again', { timeout: 120000 }, async () => {
   const page = await openPage('leer=eze-7-8');
+  await page.evaluate(() => window.BE.chunks.load('detail'));
   const r = await page.evaluate(async () => {
     window.print = () => { window.printed = (window.printed || 0) + 1; };
     const fails = [], press = () => { BE.week.print(); };
