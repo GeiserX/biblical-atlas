@@ -452,6 +452,21 @@ test('F-085/F-177/F-187: stops keep fill when another place opens, return legs c
   await drawnAt(page, 50.0, { tipo: 'evento', id: 'lidia-se-bautiza' });
   const pabloText = await page.evaluate(() => document.querySelector('.pablo')?.title || document.querySelector('.pablo-rotulo')?.textContent || '');
   assert.match(pabloText, /Timoteo/i, `Timoteo appears with Pablo at Filipos: "${pabloText}"`);
+  // F-085: Mileto opened from its own card lands at the same stop state (visitado, solid) as from tercer-viaje/14.
+  await page.evaluate(() => { window.__be.setT(50.3); window.__be.seleccionar({ tipo: 'lugar', id: 'mileto' }); });
+  await page.waitForTimeout(300);
+  const milLugar = await page.evaluate(() => {
+    const el = document.querySelector('.marca-lugar[data-sel="lugar:mileto"]');
+    return { visitado: !!el?.classList.contains('visitado'), futuro: !!el?.classList.contains('futuro') };
+  });
+  await page.evaluate(() => { window.__be.seleccionar({ tipo: 'parada', id: 'tercer-viaje/14' }); });
+  await page.waitForTimeout(300);
+  const milParada = await page.evaluate(() => {
+    const el = document.querySelector('.marca-lugar[data-sel="lugar:mileto"]');
+    return { visitado: !!el?.classList.contains('visitado'), futuro: !!el?.classList.contains('futuro') };
+  });
+  assert.deepEqual(milLugar, milParada, `Mileto state differs between place card (${JSON.stringify(milLugar)}) and stop (${JSON.stringify(milParada)})`);
+  assert.equal(milLugar.visitado, true, 'Mileto is solid (visitado) from its own card');
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
