@@ -328,6 +328,26 @@ test('the detail works offline once it was fetched online, and not before', asyn
   assert.deepEqual([...page.errors, ...online.errors, ...again.errors], []);
 });
 
+test('a link to the map whose data fail says it in plain words, and its button opens the map at the same address', async () => {
+  const core = fs.readFileSync(path.join(SITE_DIR, 'data.core.json'), 'utf8');
+  const failures = { 'an error of the server': { status: 500, body: 'Internal Server Error' }, 'a page in place of the data': { contentType: 'text/html', body: '<!doctype html><title>x</title>' },
+    'data cut short': { contentType: 'application/json', body: core.slice(0, core.length >> 1) } };
+  for (const [name, answer] of Object.entries(failures)) {
+    const context = await newContext({ worker: false }), page = await newPage(context);
+    let broken = true;
+    await context.route('**/data.core.json*', (r) => (broken ? r.fulfill(answer) : r.continue()));
+    await page.goto(`${base}index.html#t=50.3`);
+    const card = page.locator('#panel-cuerpo');
+    await card.locator('[data-atlas-reload]').waitFor();
+    assert.equal((await card.innerText()).replace(/\s+/g, ' ').trim(), 'No se ha podido abrir el mapa. Volver a intentarlo', name);
+    broken = false;
+    await card.locator('[data-atlas-reload]').click();
+    await started(page);
+    assert.ok(Math.abs(await page.evaluate(() => window.__be.E.t) - 50.3) < 1e-6, `${name}: the same address`);
+    await context.close();
+  }
+});
+
 test('a detail from another version is refused, not merged with the core of this one', async () => {
   const context = await newContext();
   const page = await newPage(context);

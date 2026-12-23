@@ -769,7 +769,9 @@ async function arrancar() {
     BE.D = datos;
     BE.VIDEOS = ES_FILE ? null : undefined;   // la lista llega con la primera ficha que la lee (pedirVideos)
   } catch (err) {
-    $('#panel-cuerpo').innerHTML = `<section class="be-card"><div class="be-card__pad"><h2 class="be-card__title">No se pudieron cargar los datos</h2><p class="be-card__body">${esc(err.message)} Mira site/README.md para abrir el sitio en local.</p></div></section>`;
+// Las mismas palabras y el mismo botón que la portada (fresh.js). Solo quien lo abre desde su ordenador lee cómo hacerlo.
+    const local = ES_FILE ? `<p class="be-card__body">${esc(err.message)} Mira site/README.md para abrir el sitio en local.</p>` : '';
+    $('#panel-cuerpo').innerHTML = `<section class="be-card"><div class="be-card__pad"><p role="alert">${BE.t('start.failed', 'No se ha podido abrir el mapa.')}</p>${local}<button type="button" class="be-btn" data-atlas-reload>${BE.t('start.retry', 'Volver a intentarlo')}</button></div></section>`;
     // La portada, si está puesta, lo dice en su sitio y ofrece volver a intentarlo (portada.js).
     BE.fallo = err;
     BE.alFallar?.(err);
