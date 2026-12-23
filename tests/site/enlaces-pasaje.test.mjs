@@ -488,6 +488,18 @@ test('«Compartir o imprimir» on every card: whole on a phone, one address that
   await page.context().close();
 });
 
+test('on a desktop the actions of a card stand in one row at the normal width (I-12)', async () => {
+  const page = await openPage({ viewport: { width: 1440, height: 900 } }, { hash: 'sel=lugar:corinto' });
+  for (const sel of ['lugar:corinto', 'persona:pablo', 'carta:romanos', 'recorrido:pedro']) {
+    await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel);
+    await page.waitForFunction((s) => document.querySelector('#panel-cuerpo [data-compartir-ficha]')?.dataset.compartirFicha === s, sel);
+    const row = await page.evaluate(() => { const box = document.querySelector('#panel-cuerpo .acciones-estudio').getBoundingClientRect(); return [...document.querySelectorAll('#panel-cuerpo .acciones-estudio button')].map((b) => { const r = b.getBoundingClientRect(); return { top: Math.round(r.top), inside: r.left >= box.left - 1 && r.right <= box.right + 1, cut: b.scrollWidth > b.clientWidth + 1 }; }); });
+    assert.equal(new Set(row.map((b) => b.top)).size, 1, `${sel}: ${JSON.stringify(row)}`);
+    assert.ok(row.every((b) => b.inside && !b.cut), `${sel}: ${JSON.stringify(row)}`);
+  }
+  await page.context().close();
+});
+
 test('«Copiar enlace» on a card that a passage opened gives the link of the passage; for another match it carries the selection', async () => {
   const page = await openPage(DESKTOP, { hash: 'p=2Re17:6', init: CLIPBOARD });
   await share(page, 'link');
