@@ -1166,9 +1166,12 @@ function nadaALaVista(b, m) {
   const enEl = suyas.filter((it) => it.place === E.sel.id);   // antes una estancia en él que un suceso que solo lo toca
   const it = (enEl.length ? enEl : suyas).reduce((a, x) => (lejos(x) < lejos(a) ? x : a)), lado = hi(it) <= E.vista[0] ? 'izq' : 'der';
   const texto = tr('Nada de {lugar} a la vista', { lugar: BE.nombreSel(E.sel) });
+  // En el teléfono no cabe la frase y se cortaba el nombre: ahí va solo el nombre, en las líneas que pida (linea.css).
+  const visible = estrecha() ? BE.nombreSel(E.sel) : texto;
+  b.classList.toggle('entero', estrecha());
   b.hidden = false;
   b.dataset.lado = lado;
-  b.innerHTML = lado === 'izq' ? `<span>← </span><span class="boton-nombre">${esc(texto)}</span>` : `<span class="boton-nombre">${esc(texto)}</span><span> →</span>`;
+  b.innerHTML = lado === 'izq' ? `<span>← </span><span class="boton-nombre">${esc(visible)}</span>` : `<span class="boton-nombre">${esc(visible)}</span><span> →</span>`;
   b.setAttribute('aria-label', `${texto}. ${tr('Ir a lo más cercano')}: ${it.name}${it.fecha ? `, ${it.fecha}` : ''}`);
   b.style.left = b.style.right = b.style.top = b.style.bottom = '';
   b.dataset.cab = m.cab; b.dataset.car = m.wCar;
@@ -1186,6 +1189,7 @@ function pintarIrSel(med) {
     if (todas.length === 1) [it, c] = todas[0];
   }
   b.hidden = true;
+  b.classList.remove('entero');
   if (E.sel?.tipo === 'lugar') { nadaALaVista(b, med || medidasPanel()); return; }
   if (!it) return;
   const lo = it.shape === 'moment' ? it.w0 : it.start, hi = it.shape === 'moment' ? it.w1 : it.end;

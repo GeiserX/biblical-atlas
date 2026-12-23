@@ -1950,6 +1950,27 @@ test('the button to what lies out of view is measured when it changes place, not
   await p.context().close();
 });
 
+test('on a phone, the button of a place with nothing in view shows its whole name, also in large text, and does not cover the date', async () => {
+  for (const [place, large] of [['cesarea', false], ['cesarea', true], ['antioquia-de-pisidia', false], ['antioquia-de-pisidia', true], ['tesalonica', true]]) {
+    const p = await open({ name: '390', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, `t=-1500.5&v=40&sel=lugar:${place}`);
+    if (large) await p.evaluate(() => window.BE.ponerPreferencia('letra-grande', true));
+    await frames(p, 20);
+    const s = await p.evaluate(() => {
+      const b = document.querySelector('#linea-ir-sel'), n = b.querySelector('.boton-nombre'), r = b.getBoundingClientRect(), f = document.querySelector('#linea-cursor .cursor-bandera').getBoundingClientRect(), box = document.querySelector('#linea').getBoundingClientRect();
+      const range = document.createRange(); range.selectNodeContents(n);
+      const words = [...range.getClientRects()];
+      return { hidden: b.hidden, name: n.textContent, want: window.BE.nombreSel(window.BE.E.sel), label: b.getAttribute('aria-label'), arrow: /[←→]/.test(b.textContent),
+        cut: words.some((w) => w.left < r.left || w.right > r.right || w.top < r.top - 1 || w.bottom > r.bottom + 1) || n.scrollWidth > n.clientWidth + 1 || r.bottom > box.bottom + 1,
+        onDate: r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top };
+    });
+    const why = `${place}${large ? ', large text' : ''}: ${JSON.stringify(s)}`;
+    assert.ok(!s.hidden && s.arrow && !s.cut && !s.onDate, why);
+    assert.ok(s.name.includes(s.want), why);
+    assert.match(s.label, /^Nada de .+ a la vista\. /, why);
+    await p.context().close();
+  }
+});
+
 test('the page calls the rows «filas», as their menu does, and no title or name says «carriles» or «Sincronía»', () => {
   const html = fs.readFileSync(path.join(ROOT, 'site/index.html'), 'utf8');
   const said = [...html.matchAll(/(?:title|aria-label|placeholder)="([^"]*)"/g)].map((m) => m[1]);
@@ -2009,7 +2030,7 @@ test('a place opened has a stay in it in view, by its address and from another d
     await p.evaluate(() => window.BE.seleccionar(window.BE.parseSel('lugar:corinto')));
     // The date goes to the start of the period of the place, where nothing of Corinto lies: the line says so, and its
     // button leads to a stay in Corinto and not to an event that only touches it.
-    await p.waitForFunction(() => /^Nada de Corinto a la vista/.test(document.querySelector('#linea-ir-sel').textContent) && !document.querySelector('#linea-ir-sel').hidden, null, { timeout: 15000 });
+    await p.waitForFunction(() => /^Nada de Corinto a la vista/.test(document.querySelector('#linea-ir-sel').getAttribute('aria-label')) && !document.querySelector('#linea-ir-sel').hidden, null, { timeout: 15000 });
     await p.evaluate(() => document.querySelector('#linea-ir-sel').click());
     s = await settled();
     assert.ok(s.place, `${screen.name}: after the button, Corinto is not in view`);
