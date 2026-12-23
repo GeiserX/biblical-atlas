@@ -761,7 +761,7 @@ function iniciarBusqueda() {
     const o = e.target.closest('[data-i]');
     if (o) elegir(+o.dataset.i);
   });
-  $('#filtro').addEventListener('click', limpiarSeleccion);
+  $('#filtro')?.addEventListener('click', limpiarSeleccion);   // la pastilla puede no estar en la página
 }
 /** Escribe en la caja y abre la lista, como si lo hubiera tecleado el usuario (portada, ejemplos). */
 function buscarTexto(texto) {

@@ -473,3 +473,23 @@ test('a popular word leads to its event, and no other name says what the Bible d
   assert.deepEqual(names.filter((n) => /magos|crucifi|calvario|caballo|manzana|ramos|santa|inocentes|ballena|El[ií]as sube/i.test(n.split(': ')[1])), []);
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('the search starts without the pill of the open card (I-01)', async () => {
+  const context = await browser.newContext({ ...DESKTOP });
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', (e) => { if (/buscar\.js/.test(e.stack)) errors.push(e.message); });
+  await page.route((u) => !u.href.startsWith(base), (r) => r.abort());
+  await page.route(/index\.html/, async (r) => {
+    const res = await r.fetch(), html = await res.text(), without = html.replace(/<button[^>]*id="filtro"[^>]*><\/button>/, '');
+    await r.fulfill({ response: res, body: without });
+  });
+  await page.goto(`${base}index.html#t=50.3000`);
+  await page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 30000 });
+  assert.equal(await page.locator('#filtro').count(), 0);
+  await page.locator('#q').fill('Pedro');
+  await page.waitForFunction(() => document.querySelector('#resultados .be-result__title')?.textContent.trim() === 'Pedro', null, { timeout: 10000 });
+  await page.locator('#resultados [data-i="0"]').click();
+  await page.waitForFunction(() => window.BE.E.sel?.id === 'pedro', null, { timeout: 10000 });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
