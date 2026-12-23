@@ -64,7 +64,7 @@ async function open(hash) {
   return p;
 }
 
-/** Records every frame (time, cursor, playing), every bottom message and every play/stop switch of the play button,
+/** Records every frame (time, cursor, playing), every bottom message and every switch of playback,
     then presses play and lets it run `ms`. With `untilStops`, it runs instead until that many stops have ended (playback
     stopped, then went on by itself), however long a slow machine takes: a fixed window sees none when frames are slow,
     because each frame advances playback by at most 0.1 s. */
@@ -75,14 +75,11 @@ async function run(p, ms, { untilStops = 0 } = {}) {
     BE.avisar = (texto, d) => { msgs.push({ now: performance.now(), texto, play: BE.E.play }); return avisar(texto, d); };
     const f = () => { log.push({ now: performance.now(), t: BE.E.t, play: BE.E.play, v: BE.velocidad() }); if (!window.__stop) requestAnimationFrame(f); };
     requestAnimationFrame(f);
-    // The button's class flips in the same call that starts or stops playback, so these times are exact, not sampled.
-    const btn = document.querySelector('#reproducir');
-    let on = btn.classList.contains('en-marcha');
-    window.__obs = new MutationObserver(() => {
-      const now = btn.classList.contains('en-marcha');
-      if (now !== on) { on = now; sw.push({ now: performance.now(), play: now }); }
-    });
-    window.__obs.observe(btn, { attributes: true, attributeFilter: ['class'] });
+    // Playback itself, not the button: at a rest the button still says «Pausar», because playback goes on by itself.
+    // The setter runs in the call that starts or stops playback, so these times are exact, not sampled.
+    let on = BE.E.play;
+    Object.defineProperty(BE.E, 'play', { configurable: true, enumerable: true, get: () => on,
+      set: (v) => { if (!!v !== on) { on = !!v; sw.push({ now: performance.now(), play: on }); } } });
   });
   await p.click('#reproducir');
   if (untilStops) {
@@ -93,7 +90,7 @@ async function run(p, ms, { untilStops = 0 } = {}) {
   }
   return p.evaluate(async () => {
     window.__stop = true;
-    window.__obs.disconnect();
+    Object.defineProperty(window.BE.E, 'play', { configurable: true, enumerable: true, writable: true, value: window.BE.E.play });
     if (window.BE.E.play) document.querySelector('#reproducir').click();
     // Only the marks near the visible rows are in the page: walk the lanes top to bottom to see every highlighted one.
     const cuerpo = document.querySelector('#linea-cuerpo'), dePaso = new Set();
@@ -121,7 +118,7 @@ function stops({ frames }) {
   return out;
 }
 
-/** The stops of a run, read from the play button's switches: how long each stop lasted, from the moment playback
+/** The stops of a run, read from the switches of playback: how long each stop lasted, from the moment playback
     stopped to the moment it went on by itself. */
 function switchStops({ switches }) {
   const out = [];
