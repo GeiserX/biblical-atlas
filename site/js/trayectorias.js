@@ -1294,6 +1294,6 @@ function inicioPeriodo(p) {
 
 Object.assign(BE, {
   prepararParadas: () => itinerario('pablo').P, dondeEsta, puntoLugar, viajeActual, ventanaPablo, ventanaCarta, ventanaEvento, momentoCarta, momentoEvento, sucesoVecino,
-  bloquesSinSitio: () => (repartoRelato(), [...sinSitio]), relatoEn, donde, sucesoEn, ventana, eventsForPerson, estancias, presentes, personasConEstancias, haMuerto, edad, tramoPotencia, tramoPeriodo, inicioPeriodo, ventanaFecha, inicioMes, diaHebreo, anioHebreo, nombreMes, eventoEstimado, calendario, DIA, MES_LUNAR,
+  bloquesSinSitio: () => (repartoRelato(), [...sinSitio]), relatoEn, donde, sucesoEn, ventana, eventsForPerson, estancias, presentes, personasConEstancias, haMuerto, finDeVida: (persona) => finDeVida(muerteDe(persona), persona), edad, tramoPotencia, tramoPeriodo, inicioPeriodo, ventanaFecha, inicioMes, diaHebreo, anioHebreo, nombreMes, eventoEstimado, calendario, DIA, MES_LUNAR,
 });
 })();

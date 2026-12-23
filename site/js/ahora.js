@@ -24,6 +24,35 @@ function potenciasEn(ps, t) {
   if (fijas.length) return [fijas[0]];
   return xs.sort((a, b) => BE.tramoPotencia(a)[0] - BE.tramoPotencia(b)[0] || (BE.tramoPotencia(a).abierto === 'd' ? -1 : 1));
 }
+/** Los mandatos (rey, emperador, gobernador, sumo sacerdote) con el momento en que cambian de manos, una vez por carga de
+    datos: Map(periodo → { a, b, empieza, acaba }). Sus fechas van por años, y el que acaba y el que empieza salían juntos
+    todo ese año: Salomón reinaba ya cuando Adonías intentó hacerse rey. Si un suceso cuenta la muerte del anterior, el
+    cambio es ahí. Si no, el año del cambio lleva a los dos, y `empieza` y `acaba` son ese año, para decirlo. */
+let mandatosCache = null;
+function mandatos() {
+  if (mandatosCache?.D === BE.D) return mandatosCache.m;
+  const ps = (BE.D.periodos || []).filter((p) => GOBIERNO.includes(p.tipo) && tramo(p.fecha));
+  const m = new Map(ps.map((p) => { const [a, b] = BE.ventanaFecha(p.fecha) || tramo(p.fecha); return [p, { a, b }]; }));
+  const cargo = (p) => (p.tipo === 'emperador' || p.tipo === 'sumo-sacerdote' ? null : p.lugares || []);
+  const mismo = (p, q) => p.tipo === q.tipo && (!cargo(p) || cargo(p).some((l) => cargo(q).includes(l)));
+  const orden = [...ps].sort((p, q) => m.get(p).a - m.get(q).a || m.get(p).b - m.get(q).b);
+  orden.forEach((p, i) => {
+    const x = m.get(p), muere = p.persona ? BE.finDeVida(p.persona) : null;
+    const desde = x.a;
+    for (const q of orden.slice(0, i)) {
+      const y = m.get(q), hasta = y.fin ?? y.b;
+      if (!mismo(p, q) || q.persona && q.persona === p.persona || hasta < desde || hasta > desde + 1) continue;
+      const t = q.persona ? BE.finDeVida(q.persona) : null;
+      if (t != null && t >= hasta - 1 && t < desde + 1) { y.b = t; x.a = Math.max(x.a, t); delete y.acaba; continue; }
+      x.a = Math.max(x.a, y.a);
+      if (hasta > desde) { x.empieza = [desde, desde + 1]; y.acaba = [desde, desde + 1]; }
+    }
+    x.fin = x.b;
+    if (muere != null && muere > x.a && muere < x.b) x.b = muere;
+  });
+  mandatosCache = { D: BE.D, m };
+  return m;
+}
 const nombreCorto = (p) => p.nombre.split(',')[0];
 /** «Egipto o Asiria (cambio sin fechar)» cuando hay más de una. */
 const textoPotencias = (r) => (r.potencias.length > 1 ? `${r.potencias.map(nombreCorto).join(' o ')} (cambio sin fechar)` : r.potencia?.nombre || '');
@@ -33,7 +62,8 @@ function cursorContext(t) {
   const era = ultimo(ps.filter((p) => p.tipo === 'era' && cubre(p.fecha, t)));
   const potencias = potenciasEn(ps, t);
   const potencia = potencias[0] || null;
-  const gobierno = ps.filter((p) => GOBIERNO.includes(p.tipo) && cubre(p.fecha, t))
+  const mandan = mandatos(), dentro = (v) => !!v && t >= v[0] && t < v[1];
+  const gobierno = ps.filter((p) => { const x = mandan.get(p); return x && t >= x.a && t < x.b; })
     .sort((a, b) => GOBIERNO.indexOf(a.tipo) - GOBIERNO.indexOf(b.tipo) || tramo(a.fecha)[0] - tramo(b.fecha)[0]);
   const porLugar = new Map();
   for (const x of BE.presentes(t)) {
@@ -42,7 +72,9 @@ function cursorContext(t) {
     porLugar.get(id).push(x);
   }
   const lugares = [...porLugar.entries()].map(([id, xs]) => ({ lugar: BE.L[id], xs })).sort((a, b) => b.xs.length - a.xs.length || a.lugar.nombre.localeCompare(b.lugar.nombre, 'es'));
-  return { t, era, potencia, potencias, gobierno, lugares };
+  // Los que cambian de manos ese año sin que sepamos cuándo: periodo → 'empieza' o 'acaba'.
+  const cambios = new Map(gobierno.map((p) => [p, dentro(mandan.get(p).empieza) ? 'empieza' : dentro(mandan.get(p).acaba) ? 'acaba' : null]).filter(([, x]) => x));
+  return { t, era, potencia, potencias, gobierno, cambios, lugares };
 }
 function resumen(t) {
   const context = cursorContext(t);
@@ -135,7 +167,7 @@ function claveFecha(r) {
   return [BE.fmtMes(E.t, BE.span() < 4), distancia(E.t, r.antes?.e.fecha), distancia(E.t, r.despues?.e.fecha, { falta: true })].join('|');
 }
 function claveResumen(r) {
-  return [r.era?.id, r.potencias.map((p) => p.id), r.gobierno.map((p) => p.id), r.lugares.map((g) => `${g.lugar.id}:${g.xs.map((x) => x.persona)}`), r.camino.map((x) => x.persona), r.ahora.map((e) => e.id), r.antes?.e.id, r.despues?.e.id].join('|');
+  return [r.era?.id, r.potencias.map((p) => p.id), r.gobierno.map((p) => `${p.id}${r.cambios.get(p) || ''}`), r.lugares.map((g) => `${g.lugar.id}:${g.xs.map((x) => x.persona)}`), r.camino.map((x) => x.persona), r.ahora.map((e) => e.id), r.antes?.e.id, r.despues?.e.id].join('|');
 }
 /** El margen de un suceso que cae en un tramo de años y no en este: «entre 647 y 607 a.e.c.». Lo de entre paréntesis, que
     explica el tramo, queda para su ficha. */
@@ -144,6 +176,8 @@ const margen = (e) => {
   return f?.desde != null && f.hasta != null && f.hasta > f.desde ? ` <span class="be-muted">· ${esc((f.texto || fechaCorta(f)).replace(/\s*\([^)]*\)\s*$/, ''))}</span>` : '';
 };
 const boton = (sel, texto, clase = '') => `<button type="button" class="enlace-titulo ${clase}" data-sel="${esc(sel)}">${esc(texto)}</button>`;
+/** Junto a quien empieza o acaba de mandar un año sin fecha de relevo: así dos reyes de un mismo trono no parecen a la vez. */
+const cambioHtml = (c) => (c ? ` <span class="be-muted">(${esc(c === 'empieza' ? BE.t('now.reignStarts', 'empieza este año') : BE.t('now.reignEnds', 'acaba este año'))})</span>` : '');
 /** Filas de «Ahora mismo»: imperio, gobierno, quién está dónde, qué pasa, qué pasó y qué viene, de quién no sabemos. */
 function filasResumen(r, { max = 5 } = {}) {
   const filas = [];
@@ -151,7 +185,7 @@ function filasResumen(r, { max = 5 } = {}) {
     const pot = r.potencias.length > 1 ? `${r.potencias.map((p) => boton(`periodo:${p.id}`, nombreCorto(p))).join(' o ')} <span class="be-muted" title="Las fuentes no fechan cuándo pasó el poder de una a otra">(cambio sin fechar)</span>` : r.potencia ? boton(`periodo:${r.potencia.id}`, r.potencia.nombre) : '';
     filas.push(['Época', [pot, r.era && boton(`periodo:${r.era.id}`, r.era.nombre)].filter(Boolean).join(' · ')]);
   }
-  if (r.gobierno.length) filas.push(['Gobierno', r.gobierno.map((p) => `${boton(`periodo:${p.id}`, p.nombre)}${p.tipo !== 'rey' && p.tipo !== 'emperador' && !BE.norm(p.nombre).includes(BE.norm(NOMBRE_TIPO[p.tipo])) ? ` <span class="be-muted">(${esc(NOMBRE_TIPO[p.tipo].toLowerCase())})</span>` : ''}`).join(', ')]);
+  if (r.gobierno.length) filas.push(['Gobierno', r.gobierno.map((p) => `${boton(`periodo:${p.id}`, p.nombre)}${p.tipo !== 'rey' && p.tipo !== 'emperador' && !BE.norm(p.nombre).includes(BE.norm(NOMBRE_TIPO[p.tipo])) ? ` <span class="be-muted">(${esc(NOMBRE_TIPO[p.tipo].toLowerCase())})</span>` : ''}${cambioHtml(r.cambios.get(p))}`).join(', ')]);
   for (const g of r.lugares.slice(0, max)) {
     filas.push([esc(g.lugar.nombre), g.xs.map((x) => {
       const p = BE.PERS[x.persona];
