@@ -24,7 +24,7 @@ relations:
   sources:
   - esdras-2
   - nehemias-7
-  reason: 'Esd 2:40: los hijos de Jesúa y de Cadmiel son de los hijos de Hodavías.'
+  reason: 'Esd 2:40: la lista pone a Jesúa y a Cadmiel en la casa de Hodavías.'
   checked_on: '2026-10-14'
   status: verified
 - type: same_as
@@ -62,8 +62,8 @@ relations:
   status: verified
 history:
 - date: '2026-10-15'
-  change: 'Sale la relación kin ancestor con cadmiel: pasa a jesua-hijo-de-cadmiel, ficha propia del Jesúa de Ne 12:24,
-    que Perspicacia «Jesúa», núm. 5, da como probablemente el firmante hijo de Azanías.'
+  change: 'Cadmiel ya no figura aquí como antepasado: pasa a jesua-hijo-de-cadmiel, ficha propia del Jesúa de Ne 12:24, que
+    Perspicacia «Jesúa», núm. 5, da como probablemente el firmante hijo de Azanías.'
   source: nehemias-12
 checked_on: '2026-10-15'
 status: verified

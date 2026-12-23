@@ -10,13 +10,12 @@ lon: 45.230833
 precision: uncertain
 coord_source: openbible:a3d2f0a
 coord_url: https://www.openbible.info/geo/ancient/a3d2f0a/chebar
-coord_note: Punto representativo de OpenBible para el Shatt en-Nil, su primera identificación. Perspicacia dice que la mayoría
-  de los geógrafos lo identifica con ese canal, junto a Nippur, pero que no es seguro. Tel-harsá y Tel-mélah (Esd 2:59)
-  llevan el punto vecino de OpenBible, también junto a Nippur, porque ninguna fuente los sitúa con más precisión.
-summary: Río o gran canal de la tierra de los caldeos, cerca de Tel-Abib, donde vivían judíos desterrados. Allí empezó Ezequiel
-  a tener visiones en 613 a.e.c.
-reason: 'Perspicacia «Kebar»: su nombre babilonio significa «Gran Canal», y «río» abarcaría los canales entre el Éufrates
-  y el Tigris; su sitio exacto se desconoce. Eze 1:1-3; 3:15. OpenBible: solo el punto.'
+coord_note: Punto de OpenBible en el Shatt en-Nil, canal junto a Nippur que la mayoría de los geógrafos propone sin certeza.
+  Comparte zona con Tel-harsá y Tel-mélah (Esd 2:59), cuyas fuentes no precisan más.
+summary: Cauce o canal principal en Caldea, próximo a Tel-Abib, localidad donde residían deportados judíos. Junto a sus aguas recibió
+  Ezequiel sus primeras visiones en 613 a.e.c.
+reason: 'Perspicacia («Kebar») explica que su nombre babilonio equivale a «Gran Canal» y abarcaría canales entre el Éufrates
+  y el Tigris; no consta su ubicación precisa (Eze 1:1-3; 3:15). OpenBible: solo el punto.'
 sources:
 - it-kebar
 - it-ezequiel

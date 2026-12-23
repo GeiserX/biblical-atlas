@@ -83,8 +83,8 @@ history:
   change: La razón cita los párrafos y versículos del nuevo resumen.
   source: 1-samuel-2
 - date: '2026-09-29'
-  change: 'Sale accompanies samuel: el trato va en la ficha de Samuel, como tie con la palabra custodian. died_in silo pasa
-    a inferred: false (1Sa 4:12-18). Entran Aarón como ancestor y 1Sa 1 y 3 en lived_in silo.'
+  change: 'Samuel ya no figura como compañero: el trato va en su ficha, donde Elí es su custodio. La muerte en Siló deja de
+    ser deducción (1Sa 4:12-18). Entran Aarón, antepasado, y 1Sa 1 y 3 en la residencia en Siló.'
   source: 1-samuel-3
 checked_on: '2026-09-29'
 status: verified

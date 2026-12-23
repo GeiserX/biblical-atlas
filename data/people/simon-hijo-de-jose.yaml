@@ -5,7 +5,7 @@ names:
 - name: Simón
 perspicacia: 1200004131#4
 disambiguation: Medio hermano de Jesús, menor que él. No es Simón Pedro ni el apóstol Simón el cananita, ni los demás Simón
-  del Nuevo Testamento.
+  de las Escrituras Griegas.
 distinct_from:
 - pedro
 - simon-el-cananita
@@ -40,8 +40,8 @@ relations:
   - mateo-13
   - it-jose
   - marcos-6
-  reason: La nota de Mt 13:55 llama a los hermanos de Jesús hijos menores de José y María. Perspicacia «José», núm. 8, lo cuenta
-    entre ellos.
+  reason: Según la nota de Mt 13:55, los hermanos de Jesús nacieron después que él, de José y María. Perspicacia «José», núm.
+    8, lo cuenta entre ellos.
   checked_on: '2026-09-29'
   status: verified
 - type: kin

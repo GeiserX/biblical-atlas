@@ -219,7 +219,7 @@ relations:
   - it-pedro-cartas
   - 1-pedro-5
   - it-silas
-  reason: Perspicacia («Pedro, Cartas de», párr. 1) dice que se valió de Silvano para escribir la primera carta (1Pe 5:12).
+  reason: Perspicacia («Pedro, Cartas de», párr. 1) cuenta que Silvano lo ayudó a escribir la primera carta (1Pe 5:12).
   checked_on: '2026-10-14'
   status: verified
 - type: lived_in
@@ -356,8 +356,8 @@ history:
     sin fecha ni lugar en las fuentes leídas.'
   source: 2-pedro-1
 - date: '2026-10-14'
-  change: 'La relación lived_in con Babilonia (c. 62-64) dice ahora por qué es residencia y no un viaje: Perspicacia «Pedro»
-    habla de su estancia allí sin ruta. Suma «Pedro» y «Babilonia» a sus fuentes; las demás relaciones no cambian.'
+  change: 'La residencia en Babilonia (c. 62-64) dice ahora por qué es residencia y no un viaje: Perspicacia «Pedro» habla
+    de su estancia allí sin ruta. Suma «Pedro» y «Babilonia» a sus fuentes; las demás relaciones no cambian.'
   source: 1-pedro-5
 checked_on: '2026-10-15'
 status: verified
