@@ -7,8 +7,8 @@
 //
 // The moment comes from the data: of the stays and events of Jesús, the first one where the two heights differ by more than
 // a row (or the one where they differ most) and the height between them is one the line can take. A fixed moment stopped
-// working when a journey added rows that belong there. Nobody is selected: a person brings a lane, and that of Jesús
-// leaves no moment that fits.
+// working when a journey added rows that belong there. Nobody is selected: a person brings a lane, and a journey more
+// makes it taller.
 //
 // Run from the repository root, one browser at a time:
 //   node --test --test-concurrency=1 tests/site/timeline-scrollbar.test.mjs
@@ -79,7 +79,8 @@ async function scale(p, s, n = 6) {
     return { bar: c.offsetWidth - c.clientWidth, content: c.scrollHeight, view: c.clientHeight, track: document.querySelector('#pista').clientWidth, line: document.querySelector('#linea').offsetHeight };
   });
 }
-/** The moment to test: { t, years, months }, with the height of the lanes at both scales. `room` is the tallest panel. */
+/** The moment to test: { t, years, months }, with the height of the lanes at both scales. `room` is the tallest panel. The page
+    has the shortest line: the height of the lanes never reads less than that of their panel. */
 async function chooseMoment(p, room) {
   const moments = await p.evaluate((id) => {
     const windows = [...BE.estancias(id).map((s) => [s.a, s.b]), ...BE.eventsForPerson(id).filter((e) => e.fecha).map((e) => BE.ventanaEvento(e))];
@@ -88,8 +89,8 @@ async function chooseMoment(p, room) {
   let best = null;
   for (const t of moments) {
     await p.evaluate((v) => BE.setT(v), t);
-    const years = (await scale(p, YEARS, 2)).content, months = (await scale(p, MONTHS, 2)).content;
-    if (years > months + 4 && (years + months) / 2 <= room && years - months > (best ? best.years - best.months : 0)) best = { t, years, months };
+    const { content: years } = await scale(p, YEARS, 2), { content: months, view } = await scale(p, MONTHS, 2);
+    if (months > view && years > months + 4 && (years + months) / 2 <= room && years - months > (best ? best.years - best.months : 0)) best = { t, years, months };
     if (best && best.years - best.months >= 30) break;   // more than a row: enough, and the rest of his life takes minutes to measure
   }
   assert.ok(best, `at none of the ${moments.length} moments are the lanes shorter at «Meses» than at «Años» with a height between them that the line can take (${room} px)`);
@@ -115,6 +116,8 @@ test('«Años» -> «Meses» -> «Años» with the lanes fitting only at «Meses
   // 1. The tallest panel the line can have, and a moment whose lanes fit it at «Meses» and not at «Años».
   let p = await open(5000);
   const room = (await scale(p, YEARS)).view;
+  await p.context().close();
+  p = await open(1);
   const { t } = await chooseMoment(p, room);
   await p.context().close();
 
