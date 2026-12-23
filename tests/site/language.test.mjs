@@ -119,6 +119,7 @@ test('every text that the time line and the date panel hand to the translator ha
     const used = [...fs.readFileSync(path.join(SITE, 'js', file), 'utf8').matchAll(/\btr\('((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);
     assert.ok(used.length >= 4, `${file}: only ${used.length} texts found`);
     assert.deepEqual(used.filter((k) => !(k in en)), [], `${file}: no English for these`);
+    assert.deepEqual(used.map((k) => en[k]).filter((s) => /[«»]/.test(s)), [], `${file}: English with Spanish quotes`);
   }
 });
 
@@ -138,6 +139,7 @@ test('in English, the clock, «Nada de … a la vista», the year field and the 
   const help = await p.evaluate(() => [...document.querySelectorAll('#fechas-ayuda :is(h2, h3, dt, dd, p, li > span, a)')].map((x) => x.textContent.trim()));
   assert.ok(help.length > 30, `only ${help.length} texts`);
   assert.deepEqual(help.filter((x) => /\b(la|el|los|las|una?|fecha|con|del?)\b/i.test(x)), [], 'still in Spanish');
+  assert.deepEqual(help.filter((x) => /[«»]/.test(x)), [], 'Spanish quotes in English');
   await p.context().close();
 });
 
