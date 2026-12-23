@@ -31,7 +31,6 @@ const grupoDe = (sel) => ({ persona: 'Personas', lugar: 'Lugares', carta: 'Carta
 const aSel = (x) => (!x ? null : x.includes(':') ? x : `persona:${x}`);
 const ORDEN_ESTADO = { ahora: 0, siempre: 1, pasado: 2, futuro: 3 };
 const estrecha = () => matchMedia('(max-width: 760px)').matches;
-const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Cómo llegó un clic: «teclado» (Intro o espacio: sin puntero y detail 0), «raton», o «toque» (dedo o lápiz). Si el
     navegador no dice el puntero en el clic, vale el del último pointerdown en el grafo. */
 const comoPulsa = (e) => (e.detail === 0 && !e.pointerType ? 'teclado' : (e.pointerType || G.puntero || 'mouse') === 'mouse' ? 'raton' : 'toque');
@@ -737,7 +736,7 @@ function lienzoHtml(id, visibles, todos) {
   // El ancho de un suceso: su título entero en varias líneas, más estrecho cuanto más estrecho es el lienzo.
   const anchoSuceso = Math.round(Math.max(120, Math.min(230, (vg.clientWidth || 800) * 0.22)));
   let nodosHtml = '', burbujas = '', rotulos = '';
-  const nuevos = G.previos.size > 0 && !reducido();
+  const nuevos = G.previos.size > 0 && !BE.reducido();
   for (const s of SECTORES) {
     // Lo fuerte y vigente («está aquí ahora») va primero en su sector y luego los sucesos cercanos: no deben plegarse.
     const todos = visibles.filter((n) => n.grupo === s.grupo);
@@ -1560,7 +1559,7 @@ function recorrerCamino() {
     const { p, i } = pasos[k];
     ensenarPaso(p);
     document.querySelectorAll('.paso-tarjeta').forEach((el, j) => el.classList.toggle('paso-tarjeta--activo', j === i));
-    document.getElementById(`paso-${i}`)?.scrollIntoView({ block: 'nearest', behavior: reducido() ? 'auto' : 'smooth' });
+    document.getElementById(`paso-${i}`)?.scrollIntoView({ block: 'nearest', behavior: BE.reducido() ? 'auto' : 'smooth' });
     k++;
     C.recorrer = k < pasos.length ? setTimeout(uno, 2600) : setTimeout(() => BE.mapa.resaltar(null), 2600);
   };

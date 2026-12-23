@@ -473,39 +473,6 @@ test('a popular word leads to its event, and no other name says what the Bible d
   assert.deepEqual(page.pageErrors, []);
 });
 
-test('the search starts without the pill of the open card (I-01)', async () => {
-  const context = await browser.newContext({ ...DESKTOP });
-  const page = await context.newPage(), errors = [];
-  page.on('pageerror', (e) => errors.push(e.message));
-  await page.route((u) => !u.href.startsWith(base), (r) => r.abort());
-  await page.route(/index\.html/, async (r) => {
-    const res = await r.fetch(), html = await res.text(), without = html.replace(/<button[^>]*id="filtro"[^>]*><\/button>/, '');
-    await r.fulfill({ response: res, body: without });
-  });
-  await page.goto(`${base}index.html#t=50.3000`);
-  await page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 30000 });
-  assert.equal(await page.locator('#filtro').count(), 0);
-  await page.locator('#q').fill('Pedro');
-  await page.waitForFunction(() => document.querySelector('#resultados .be-result__title')?.textContent.trim() === 'Pedro', null, { timeout: 10000 });
-  await page.locator('#resultados [data-i="0"]').click();
-  await page.waitForFunction(() => window.BE.E.sel?.id === 'pedro', null, { timeout: 10000 });
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
-test('a card opens and closes in a page without the pill (I-01)', async () => {
-  const page = await openPage(DESKTOP, 't=50.3000');
-  const sel = await page.evaluate(() => {
-    document.getElementById('filtro').remove();
-    window.BE.seleccionar({ tipo: 'persona', id: 'timoteo' });
-    const open = window.BE.E.sel?.id;
-    window.BE.limpiarSeleccion();
-    return [open, window.BE.E.sel];
-  });
-  assert.deepEqual(sel, ['timoteo', null]);
-  await page.context().close();
-});
-
 test('the search never ends in a bare no: the words that fit, both wrong names, the reason (I-20)', async () => {
   const page = await openPage(DESKTOP, 't=50.3000');
   const rows = (q) => page.evaluate((x) => BE.buscar(x).map((r) => ({ sel: r.sel && !r.accion ? BE.selTexto(r.sel) : null, title: r.titulo })), q);

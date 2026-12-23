@@ -553,6 +553,27 @@ test('in a presentation the arrows and Escape are for the menu or the help that 
   await page.context().close();
 });
 
+test('with the dark background the map of a story goes to its stop at once, and every script asks the same BE.reducido()', async () => {
+  const site = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site')), read = (f) => fs.readFileSync(path.join(site, f), 'utf8');
+  const js = fs.readdirSync(path.join(site, 'js'), { recursive: true }).map(String).filter((f) => f.endsWith('.js')).map((f) => path.join('js', f));
+  assert.deepEqual(js.filter((f) => read(f).includes('prefers-reduced-motion')), ['js/base.js']);
+  // Controls that left the page: no script or style looks for them.
+  const all = [...js, ...fs.readdirSync(path.join(site, 'css')).filter((f) => f.endsWith('.css')).map((f) => path.join('css', f))];
+  assert.deepEqual(all.filter((f) => /#filtro\b|\.filtro\b|#compartir\b/.test(read(f))), []);
+  const page = await open(DESKTOP, 'sel=recorrido:pedro&paso=1');
+  const go = (dark, stop) => page.evaluate(([d, i]) => {
+    document.documentElement.classList.toggle('be-reunion', d);
+    const { map } = window.__be, from = map.getCenter().toArray().join();
+    BE.recorridos.irA(i);
+    return { moving: map.isMoving(), moved: map.getCenter().toArray().join() !== from };
+  }, [dark, stop]);
+  assert.equal((await go(false, 5)).moving, true, 'without it the map flies');
+  await still(page);
+  assert.deepEqual(await go(true, 0), { moving: false, moved: true });
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
 test('a presentation shows every stop of every story whole at 1440 × 900', { timeout: 240000 }, async () => {
   const page = await open(DESKTOP, 'sel=recorrido:pedro&paso=1');
   await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; BE.recorridos.presentar(true); });

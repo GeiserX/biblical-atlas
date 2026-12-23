@@ -426,7 +426,7 @@ function reproducir() {
       return;
     }
     BE.historia.seguir(() => abrirPasaje(sig));
-    L.play = setTimeout(paso, BE.reducido?.() ? 6000 : 4500);
+    L.play = setTimeout(paso, BE.reducido() ? 6000 : 4500);
   };
   L.play = setTimeout(paso, 10);
   updatePlay();

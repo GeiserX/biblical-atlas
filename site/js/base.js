@@ -575,7 +575,6 @@ function iniciarEventos() {
     if (destino && !destino.checkVisibility() && E.hojaPlegada) $('#hoja-asa').click();
     destino?.focus();
   }));
-  $('#compartir')?.addEventListener('click', () => copiarEnlace(BE.t('Enlace copiado: abre esta misma vista.')));
   $('#inicio').addEventListener('click', (e) => { e.preventDefault(); limpiarSeleccion(); setT(T_INICIAL); E.vista = [...VISTA_INICIAL]; sucio.linea = true; BE.mapa.volverAlInicio(); });
   $('#leyenda-boton').addEventListener('click', () => {
     const abierta = $('#leyenda').classList.toggle('abierta');
@@ -869,8 +868,11 @@ function frasesParalelos(v) {
     texto: `Desde ${nombre(desde)} se llega a la vez a ${lista(destinos.map(nombre))}: el grupo se reparte y el texto no da orden entre esos destinos.` }));
 }
 
+/** Less movement: the system asks for it, or the dark background of a meeting is on. */
+const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('be-reunion');
 Object.assign(BE, {
   // utilidades
+  reducido,
   MESES, ES_FILE, T_INICIAL, VISTA_INICIAL, EXTERNO, ponerLibros, norm, esc, $, clamp, fmtAnio, fmtCursor, fmtDia, tramo, fechaCorta,
   libro, citas, mercY, latDeY, interpolar, duenoViaje, esGrupo, nombreDueno, nombreDeDueno, acompanantes,
   conRamas, anterioresParada, destinosParalelos, frasesParalelos,

@@ -1016,15 +1016,14 @@ function paintDimming(m) {
     aparecer y desaparecer los nombres. En el teléfono la barra es otra y no cede nada. */
 let claveBarraAlta = '';
 function ajustarBarraAlta() {
-  const barra = $('.be-topbar'), chip = $('#filtro'), caja = $('#buscador');
-  const clave = [anchoVentana, document.documentElement.className, !chip || chip.hidden ? '' : chip.textContent, $('#fecha').textContent.length, E.play].join('|');
+  const barra = $('.be-topbar'), caja = $('#buscador');
+  const clave = [anchoVentana, document.documentElement.className, $('#fecha').textContent.length, E.play].join('|');
   if (clave === claveBarraAlta) return;
   claveBarraAlta = clave;
   const cabe = (n) => {
     const fin = barra.getBoundingClientRect().right;
     if ([...barra.children].some((x) => x.getBoundingClientRect().right > fin)) return false;
-    if (caja.checkVisibility() && caja.offsetWidth < (n < 3 ? 215 : 140)) return false;
-    return n < 3 || !chip?.checkVisibility() || chip.offsetWidth >= 100;
+    return !caja.checkVisibility() || caja.offsetWidth >= (n < 3 ? 215 : 140);
   };
   let n = E.play && !estrecha() ? +barra.dataset.cede || 0 : 0;
   for (barra.dataset.cede = n; !estrecha() && n < 4 && !cabe(n);) barra.dataset.cede = ++n;
@@ -2392,8 +2391,7 @@ function iniciarLinea() {
   $('#linea').appendChild(masAbajo);
   masAbajo.addEventListener('click', () => {
     const paso = Math.max(48, Math.round((cuerpo.clientHeight - cabAlto) * 0.7));
-    const suave = !document.documentElement.classList.contains('be-reunion') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    cuerpo.scrollBy({ top: paso, behavior: suave ? 'smooth' : 'auto' });
+    cuerpo.scrollBy({ top: paso, behavior: BE.reducido() ? 'auto' : 'smooth' });
   });
   // En pantallas estrechas, toda la fila superior de la hoja (.sobre-hoja) permite arrastrar su altura, no solo la barra gris.
   const sobreHoja = $('.sobre-hoja');

@@ -6,7 +6,7 @@
 'use strict';
 (() => {
 const BE = window.BE;
-const { E, norm, esc, $, seleccionar, limpiarSeleccion, fechaCorta, fmtAnio, fmtCursor } = BE;
+const { E, norm, esc, $, seleccionar, fechaCorta, fmtAnio, fmtCursor } = BE;
 
 // Orden de los grupos en la lista. Un grupo que no está aquí va al final.
 const GRUPO_OTROS = 'También lo nombran';
@@ -987,7 +987,6 @@ function iniciarBusqueda() {
     const o = e.target.closest('[data-i]');
     if (o) elegir(+o.dataset.i);
   });
-  $('#filtro')?.addEventListener('click', limpiarSeleccion);   // la pastilla puede no estar en la página
 }
 /** Escribe en la caja y abre la lista, como si lo hubiera tecleado el usuario (portada, ejemplos). */
 function buscarTexto(texto) {

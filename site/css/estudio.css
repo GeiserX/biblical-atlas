@@ -777,7 +777,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 
 /* ---------- Presentación (A-11): pantalla completa, letra grande, se avanza con flechas o mando ---------- */
 :root.be-presentando { --fs-sm: 16px; --fs-md: 18px; --fs-lg: 20px; --fs-xl: 25px; --fs-2xl: 30px; --fs-3xl: 40px; --map-label-scale: 1.45; }
-.be-presentando .buscador, .be-presentando .modos, .be-presentando .filtro { display: none !important; }
+.be-presentando .buscador, .be-presentando .modos { display: none !important; }
 /* La parada entera cabe en 1440 × 900: el texto manda, y el título, la fecha y los pasajes van más pequeños que antes. */
 .be-presentando .recorrido { --fs-3xl: 28px; }
 .be-presentando .recorrido .recorrido-texto { font-size: 21px; line-height: 1.4; }
@@ -798,7 +798,6 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 
 /* ---------- Pantallas estrechas ---------- */
 @media (max-width: 760px) {
-  .filtro { display: none !important; }
   .buscador { flex: 1; }
   /* La letra del dedo es mayor y «hijo de…» se cortaba antes de decir de quién: esa línea puede ocupar dos. */
   .res-texto .be-row__meta, .portada-op__meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }

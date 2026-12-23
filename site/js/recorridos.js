@@ -8,7 +8,6 @@
 const BE = window.BE;
 const { E, esc, $, EXTERNO, fmtAnio, fechaCorta } = BE;
 
-const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('be-reunion');
 const busca = (id) => (BE.D.recorridos || []).find((r) => r.id === id);
 const CLAVE_PASO = 'biblical-atlas:recorrido:';
 // marcoLlegada: el encuadre guardado de la entrada a la que se acaba de llegar (Atrás, Adelante, una recarga), solo
@@ -227,10 +226,15 @@ function irA(i, { historia = true, encuadrar = true, fecha = true } = {}) {
   // La parada de antes y la de después se nombran siempre, detrás de esta (mapa.js, vecinosEnFoco).
   const vecinos = [i - 1, i + 1].flatMap((k) => (rc.paradas[k] ? lugaresParada(rc.paradas[k]) : []));
   BE.mapa.resaltar(ls.length ? ls : null, vecinos);
-  if (encuadrar) { const caja = encuadreParada(rc, i); if (caja.length) BE.mapa.encuadrar(caja); }
+  if (encuadrar) frameStop(rc, i);
   BE.pintarPanel(true);
   marcas();
   BE.guardarHash();
+}
+/** With less movement, the map goes to the stop at once. */
+function frameStop(tour, i) {
+  const places = encuadreParada(tour, i);
+  if (places.length) BE.mapa.encuadrar(places, BE.reducido() ? { duracion: 0 } : {});
 }
 /** Se llama en cada fotograma: entra o sale del recorrido según la selección. */
 function seguirSeleccion() {
@@ -392,8 +396,7 @@ function reframe() {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     if (busca(R.id) !== rc) return;
     BE.mapa.gl?.resize();
-    const caja = encuadreParada(rc, R.paso);
-    if (caja.length) BE.mapa.encuadrar(caja);
+    frameStop(rc, R.paso);
   }));
 }
 /** The menu or the dialog that is open («Estudio», «Compartir o imprimir», «Ayuda», a note): the keys are for it. */
@@ -602,5 +605,4 @@ BE.parametros.push({ nombre: 'paso', historia: true, escribir: pasoEscrito,
 BE.printSheet = printSheet;
 BE.shareButton = shareButton;
 BE.recorridos = { focusNext, get playing() { return !!R.play; }, stop: parar, reviewNote, ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas, withOurMonth };
-BE.reducido = reducido;
 })();
