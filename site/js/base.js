@@ -173,7 +173,7 @@ function parseSel(s) {
   if (!existe(tipo, id)) return null;
   return { tipo, id };
 }
-function existe(tipo, id) { return !!TIPOS.get(tipo)?.existe(id); }
+function existe(tipo, id) { return !(id in Object.prototype) && !!TIPOS.get(tipo)?.existe(id); }   // «constructor» está en todos los objetos
 const selTexto = (sel) => (sel ? `${sel.tipo}:${sel.id}` : '');
 
 /** Todo lo que implica una selección: claves de la línea de tiempo y lugares del mapa. */
@@ -393,6 +393,12 @@ function leerHash() {
   if (['antiguo', 'actual', 'cortina'].includes(m)) r.mapa = m;
   return r;
 }
+/** Lo que nombra una dirección y el atlas no tiene: un enlace mal copiado, o de algo que cambió de nombre. */
+function desconocidos(p) {
+  const sels = [p.get('sel'), ...(p.get('grafo') || '').split('.').map((x) => (x && !x.includes(':') ? `persona:${x}` : x)), ...(p.get('conexion') || '').split('~')];
+  const leer = p.get('leer');
+  return [...new Set([...sels.filter((s) => s && !parseSel(s)), ...(leer && !BE.lectura?.tramoDeId(leer) ? [leer] : [])])];
+}
 /** La dirección que se comparte: la de ahora o, desde la copia local (file://), la pública con el mismo «#…». La local solo
     sirve en este equipo y enseña sus carpetas. El idioma («?lang=en») va con ella. */
 function direccionPublica() {
@@ -444,6 +450,8 @@ function aplicarHash(inicial) {
     if (extras() !== extrasAntes) clavePanel = '';   // el fotograma la repinta sin mover su desplazamiento
   }
   if (encuadreGuardado) BE.mapa.ponerMarco(encuadreGuardado);
+  const faltan = desconocidos(h.p);
+  if (faltan.length) avisar(BE.t('link.unknown', 'El atlas no tiene {what}.', { what: faltan.map((x) => `«${x}»`).join(', ') }), 8000);
   if (h.v != null) {
     const v0 = clamp(E.t - h.v * 0.4, BE.T_MIN, BE.T_MAX - h.v);
     E.vista = [v0, v0 + h.v];
@@ -457,6 +465,8 @@ function aplicarHash(inicial) {
 // Ficha: sin selección la pinta ahora.js; con selección, el tipo registrado
 // ---------------------------------------------------------------------------
 let clavePanel = '', fichaDe = '', pendingCard = null;
+// Dónde se leía la ficha al salir de la página (al calendario, a «Acerca de», una recarga): va en la entrada del historial, y al volver se pone.
+let alVolver = null;
 const repintarPanel = () => { sucio.panel = true; programar(); };
 function pintarPanel(forzar, preview = false) {
   // Una ficha lee los textos del detalle (js/data-chunks.js): mientras llega, un aviso; al llegar, la ficha. «Ahora
@@ -488,6 +498,7 @@ function pintarPanel(forzar, preview = false) {
   const de = E.sel ? `${selTexto(E.sel)}|${E.sel.tipo === 'recorrido' ? BE.recorridos?.pasoDe(E.sel.id) : ''}` : '';
   if (forzar) cuerpo.scrollTop = de && de === fichaDe ? altura : 0;
   fichaDe = de;
+  if (alVolver && listo) { if (alVolver.de === de) cuerpo.scrollTop = alVolver.top; alVolver = null; }
   programar();   // los pintores ponen «Citar» y los demás botones en la ficha nueva, la pinte quien la pinte
 }
 
@@ -579,6 +590,9 @@ function cerrarLoDeEncima(e) {
 }
 function iniciarEventos() {
   window.addEventListener('keydown', cerrarLoDeEncima, true);
+  window.addEventListener('pagehide', () => {
+    try { history.replaceState({ ...history.state, cardTop: { de: fichaDe, top: $('#panel-cuerpo').scrollTop } }, ''); } catch { /* sin historial */ }
+  });
   document.addEventListener('click', (e) => {
     const cerrar = e.target.closest('[data-accion="cerrar"]');
     if (cerrar) { limpiarSeleccion(); return; }
@@ -630,7 +644,7 @@ function iniciarEventos() {
     if (destino && E.hojaPlegada && $('#panel').contains(destino)) plegarFicha(false);
     destino?.focus();
   }));
-  $('#compartir')?.addEventListener('click', () => copiarEnlace(BE.t('Enlace copiado: abre esta misma vista.')));
+  $('#compartir')?.addEventListener('click', () => copiarEnlace(BE.t('shell.linkCopied', 'Enlace copiado: abre este tema, esta fecha y esta escala.')));
   $('#inicio').addEventListener('click', (e) => { e.preventDefault(); limpiarSeleccion(); plegarFicha(false); setT(T_INICIAL); E.vista = [...VISTA_INICIAL]; sucio.linea = true; BE.mapa.volverAlInicio(); });
   $('#leyenda-boton').addEventListener('click', () => {
     const abierta = $('#leyenda').classList.toggle('abierta');
@@ -872,6 +886,7 @@ async function arrancar() {
   BE.mapa.iniciar();
   for (const f of inicios) f();
   if (matchMedia('(max-width: 760px)').matches) E.vista = [E.t - 5, E.t + 7];
+  alVolver = history.state?.cardTop ?? null;
   aplicarHash(true);
   BE.historia?.llegar();   // una recarga o la vuelta desde otra página: la marca pulsada de esta entrada
   if (!BE.portada?.abierta) BE.mapa.montar();   // con la portada puesta, el mapa espera a que se quite (portada.js)

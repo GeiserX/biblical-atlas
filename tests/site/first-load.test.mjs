@@ -329,6 +329,19 @@ for (const [when, rel] of [['the application', () => APP], ['the data', () => 'd
   });
 }
 
+test('a link to something the atlas does not have says so and keeps the rest', { timeout: 240000 }, async () => {
+  const wrong = { 'sel=persona:noexiste': 'persona:noexiste', 'sel=persona:constructor': 'persona:constructor', 'sel=nada:pablo': 'nada:pablo', 'sel=evento:toString': 'evento:toString',
+    'leer=hch-99': 'hch-99', 'grafo=persona:nadie': 'persona:nadie', 'grafo=nadie': 'persona:nadie', 'conexion=persona:rut~persona:nadie': 'persona:nadie' };
+  for (const [link, what] of Object.entries(wrong)) {
+    const page = await open(`t=30.0000&${link}`);
+    await started(page);
+    await page.locator('#aviso', { hasText: `El atlas no tiene «${what}».` }).waitFor();
+    assert.ok(Math.abs(await page.evaluate(() => window.BE.E.t) - 30) < 1e-6, `${link}: the date was lost`);
+    assert.equal(await page.locator('#panel-cuerpo [aria-busy="true"]').count(), 0, `${link}: it waits for ever`);
+    await page.context().close();
+  }
+});
+
 test('the link to the reading of the week, in a week without one, opens the landing, which says why', async () => {
   const page = await open('leer=semana', { now: '2027-03-24T10:00:00Z' });
   await page.locator('#portada-semana-texto', { hasText: 'Esta semana no toca lectura' }).waitFor();

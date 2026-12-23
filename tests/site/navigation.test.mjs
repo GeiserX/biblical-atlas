@@ -669,4 +669,21 @@ describe('navigation', { concurrency: 4 }, () => {
   test('the heading of «Ahora mismo» has the month at any scale', () => on(DESKTOP, 't=-606.45&v=40', async (page) => {
     assert.match(await page.locator('#panel .be-card__title').first().textContent(), /^[a-z]{3,4}\.? (de )?607 a\.e\.c\./);
   }, { map: false }));
+  test('from «Acerca de», «Volver al mapa» brings back the frame of the map and the place of the card; a link of the start page leads to the map', () => on(DESKTOP, 'sel=viaje:primer-viaje', async (page) => {
+    await page.waitForFunction(() => window.BE.mapa.gl?.loaded() && !window.BE.mapa.gl.isMoving(), null, { timeout: 30000 });
+    const frame = () => page.evaluate(() => { const m = window.BE.mapa.gl, c = m.getCenter(); return [c.lng, c.lat, m.getZoom()].map((x) => +x.toFixed(2)); });
+    await page.evaluate(() => window.BE.mapa.gl.jumpTo({ center: [33, 29], zoom: 5.5 }));
+    await page.evaluate(() => { document.getElementById('panel-cuerpo').scrollTop = 500; });
+    const was = await frame();
+    await page.waitForTimeout(400);
+    await Promise.all([page.waitForURL(/acerca/), page.locator('#acerca').click()]);
+    await Promise.all([page.waitForURL(/index\.html/), page.locator('a.be-btn[data-volver]').click()]);
+    await page.waitForFunction(() => window.BE?.mapa?.gl?.loaded() && document.getElementById('panel-cuerpo').scrollTop > 0, null, { timeout: 30000 });
+    assert.deepEqual(await frame(), was);
+    assert.equal(await page.evaluate(() => document.getElementById('panel-cuerpo').scrollTop), 500);
+    await page.goto(`${base}calendario.html#desde=${encodeURIComponent('t=50.3000&sel=lugar:corinto&portada=1')}`);
+    await Promise.all([page.waitForURL(/index\.html/), page.locator('a.be-btn[data-volver]').click()]);
+    await page.waitForFunction(() => window.BE?.E.sel);
+    assert.equal(await page.evaluate(() => window.BE.portada.abierta), false, 'the way back to the map led to the start page');
+  }));
 });
