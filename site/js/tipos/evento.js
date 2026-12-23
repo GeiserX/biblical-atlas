@@ -170,6 +170,8 @@ document.addEventListener('click', (ev) => {
     BE.historia.marcar();
     BE.limpiarSeleccion();
     BE.setT(+mas.dataset.queMas); BE.asegurarVisible(+mas.dataset.queMas, true);
+    BE.E.panorama = BE.E.t;
+    BE.pintarPanel(true);
     return;
   }
   const sec = ev.target.closest('[data-ir-secular]');
