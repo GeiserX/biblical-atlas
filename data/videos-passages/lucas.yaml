@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: lucas
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_420_VIDEO"
     title: "Información sobre Lucas"
@@ -424,6 +424,12 @@ chapters:
       published: "2022-04-18"
       matched_by: [subtitles]
       citations: 1
+    - docid: "pub-jwb_201810_2_VIDEO"
+      title: "Geoffrey Jackson: “Padre, glorifica tu nombre”"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201810_2_VIDEO"
+      published: "2018-10-15"
+      matched_by: [subtitles]
+      citations: 1
     - docid: "pub-jwbcov24_13_VIDEO"
       title: "“Tengo que anunciarles las buenas noticias del Reino”"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbcov24_13_VIDEO"
@@ -589,6 +595,12 @@ chapters:
       published: "2017-05-25"
       matched_by: [title]
       citations: 0
+    - docid: "pub-jwb-144_3_VIDEO"
+      title: "David Schafer: Él vino para dar (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_3_VIDEO"
+      published: "2026-12-21"
+      matched_by: [subtitles]
+      citations: 2
     - docid: "pub-jwb_201905_9_VIDEO"
       title: "William Turner: Lo que nos hace felices de verdad (Mat. 5:8)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201905_9_VIDEO"
@@ -1079,6 +1091,12 @@ chapters:
       matched_by: [subtitles]
       citations: 1
   21:
+    - docid: "pub-jwbvod26_39_VIDEO"
+      title: "Mark Sanderson: Su liberación se acerca (Luc. 21:28)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_39_VIDEO"
+      published: "2026-10-30"
+      matched_by: [title]
+      citations: 0
     - docid: "pub-jwb-086_1_VIDEO"
       title: "JW Broadcasting: Enero de 2022 (reunión anual del 2021, parte 1)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-086_1_VIDEO"
@@ -1143,12 +1161,6 @@ chapters:
       title: "2020 | Informe 8 del Cuerpo Gobernante"
       url: "https://www.jw.org/finder?wtlocale=S&docid=702020465"
       published: "2020-11-20"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "702022003"
-      title: "2022 | Informe 1 del Cuerpo Gobernante"
-      url: "https://www.jw.org/finder?wtlocale=S&docid=702022003"
-      published: "2022-01-28"
       matched_by: [subtitles]
       citations: 1
   22:

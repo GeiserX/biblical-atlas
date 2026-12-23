@@ -369,6 +369,16 @@
  ],
  "timoteo": [
   {
+   "docid": "pub-jwbvod26_54_VIDEO",
+   "titulo": "Nicholas Ahladis: Principios que nos ayudan a capacitar a otros (2 Tim. 2:24)",
+   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwbvod26_54_VIDEO&appLanguage=S",
+   "publicado": "2026-12-18",
+   "menciones": 34,
+   "terminos": {
+    "Timoteo": 34
+   }
+  },
+  {
    "docid": "pub-co-r21_6_VIDEO",
    "titulo": "Sábado mañana (parte 2) | Asamblea regional del 2021 “Poderosos gracias a la fe”",
    "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-co-r21_6_VIDEO&appLanguage=S",
@@ -429,6 +439,16 @@
    }
   },
   {
+   "docid": "pub-jwb-144_4_VIDEO",
+   "titulo": "Joel Dellinger: Una actitud como la de ellos (graduación de la clase 160 de la Escuela de Galaad)",
+   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-144_4_VIDEO&appLanguage=S",
+   "publicado": "2026-12-21",
+   "menciones": 12,
+   "terminos": {
+    "Timoteo": 12
+   }
+  },
+  {
    "docid": "pub-jwb-104_1_VIDEO",
    "titulo": "JW Broadcasting: Junio de 2023 (graduación de la clase 153 de la Escuela de Galaad)",
    "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-104_1_VIDEO&appLanguage=S",
@@ -466,26 +486,6 @@
    "menciones": 6,
    "terminos": {
     "Timoteo": 6
-   }
-  },
-  {
-   "docid": "pub-jwb-100_9_VIDEO",
-   "titulo": "JW Broadcasting: Febrero de 2023 (reunión anual del 2022, parte 2)",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-100_9_VIDEO&appLanguage=S",
-   "publicado": "2023-02-06",
-   "menciones": 6,
-   "terminos": {
-    "Timoteo": 6
-   }
-  },
-  {
-   "docid": "pub-co-r21_126_VIDEO",
-   "titulo": "William Malenfant: Luchan con éxito por la fe. Los que están casados con no creyentes",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-co-r21_126_VIDEO&appLanguage=S",
-   "publicado": "2021-09-13",
-   "menciones": 5,
-   "terminos": {
-    "Timoteo": 5
    }
   }
  ],
@@ -2430,16 +2430,6 @@
   }
  ],
  "jafet": [
-  {
-   "docid": "pub-ivwf_1_VIDEO",
-   "titulo": "“Andamos por fe y no por vista”",
-   "url": "https://www.jw.org/es/biblioteca/videos/?item=pub-ivwf_1_VIDEO&appLanguage=S",
-   "publicado": "2013-06-27",
-   "menciones": 10,
-   "terminos": {
-    "Jafet": 10
-   }
-  },
   {
    "docid": "pub-co-r21_2_VIDEO",
    "titulo": "Viernes mañana (parte 2) | Asamblea regional del 2021 “Poderosos gracias a la fe”",

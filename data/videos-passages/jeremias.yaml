@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: jeremias
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_240_VIDEO"
     title: "Información sobre Jeremías"
@@ -371,16 +371,16 @@ chapters:
       published: "2023-11-07"
       matched_by: [subtitles]
       citations: 1
-    - docid: "pub-jwb_202102_10_VIDEO"
-      title: "Alex Reinmueller: \"Jehová nuestro Dios es un solo Jehová\" (Deut. 6:4, 5)"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_202102_10_VIDEO"
-      published: "2021-02-08"
+    - docid: "pub-jwb-142_1_VIDEO"
+      title: "JW Broadcasting: Octubre de 2026"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-142_1_VIDEO"
+      published: "2026-10-05"
       matched_by: [subtitles]
       citations: 1
-    - docid: "pub-jwbcov23_13_VIDEO"
-      title: "“Nos recomendamos como ministros de Dios […] siendo pacientes”"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbcov23_13_VIDEO"
-      published: "2024-01-01"
+    - docid: "pub-jwb-142_5_VIDEO"
+      title: "Kenneth Godburn: Fortalezcamos nuestra confianza en el amor leal de Jehová (Dan. 9:4)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-142_5_VIDEO"
+      published: "2026-10-06"
       matched_by: [subtitles]
       citations: 1
   31:

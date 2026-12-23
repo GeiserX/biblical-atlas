@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: proverbios
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_200_VIDEO"
     title: "Información sobre Proverbios"
@@ -468,6 +468,12 @@ chapters:
       published: "2021-01-18"
       matched_by: [subtitles]
       citations: 1
+    - docid: "pub-jwbvod26_48_VIDEO"
+      title: "Gage Fleegle: Busquemos con empeño la justicia de Jehová (Prov. 15:9)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_48_VIDEO"
+      published: "2026-11-20"
+      matched_by: [subtitles]
+      citations: 1
   11:
     - docid: "pub-jwbvod25_48_VIDEO"
       title: "Gajus Glockentin: Seamos confiables y respetemos la confidencialidad (Prov. 11:12, 13)"
@@ -724,6 +730,12 @@ chapters:
       published: "2024-07-19"
       matched_by: [subtitles]
       citations: 2
+    - docid: "pub-jwbvod26_45_VIDEO"
+      title: "Christopher Mavor: Esperemos con paciencia el día de Jehová (Mat. 24:13)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_45_VIDEO"
+      published: "2026-10-23"
+      matched_by: [subtitles]
+      citations: 2
     - docid: "1112024036"
       title: "2025 | Informe 5 del Cuerpo Gobernante"
       url: "https://www.jw.org/finder?wtlocale=S&docid=1112024036"
@@ -754,17 +766,17 @@ chapters:
       published: "2021-09-13"
       matched_by: [subtitles]
       citations: 1
-    - docid: "pub-co-r21_8_VIDEO"
-      title: "Sábado tarde (parte 2) | Asamblea regional del 2021 “Poderosos gracias a la fe”"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-co-r21_8_VIDEO"
-      published: "2021-07-26"
-      matched_by: [subtitles]
-      citations: 1
   15:
     - docid: "pub-jwbvod24_52_VIDEO"
       title: "Robert Ciranko: Alabemos a Jehová con nuestros comentarios (Prov. 15:23)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod24_52_VIDEO"
       published: "2024-12-27"
+      matched_by: [title, subtitles]
+      citations: 2
+    - docid: "pub-jwbvod26_48_VIDEO"
+      title: "Gage Fleegle: Busquemos con empeño la justicia de Jehová (Prov. 15:9)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_48_VIDEO"
+      published: "2026-11-20"
       matched_by: [title, subtitles]
       citations: 2
     - docid: "pub-jwb-129_5_VIDEO"
@@ -825,12 +837,6 @@ chapters:
       title: "Mark Sanderson: Palabras de apertura de la reunión anual"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-086_3_VIDEO"
       published: "2022-01-04"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-jwb-090_12_VIDEO"
-      title: "Izak Marais: Aceptemos de buena gana la disciplina de Jehová (Heb. 12:6)"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-090_12_VIDEO"
-      published: "2022-09-16"
       matched_by: [subtitles]
       citations: 1
   16:
@@ -1223,6 +1229,12 @@ chapters:
       published: "2017-09-18"
       matched_by: [subtitles]
       citations: 2
+    - docid: "pub-jwbvod26_50_VIDEO"
+      title: "Michael Banks: Entender las profecías fortalece nuestra fe (Dan. 2:31-33)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_50_VIDEO"
+      published: "2026-11-20"
+      matched_by: [subtitles]
+      citations: 2
     - docid: "502100016"
       title: "Cuando dices la verdad, sales ganando"
       url: "https://www.jw.org/finder?wtlocale=S&docid=502100016"
@@ -1239,6 +1251,12 @@ chapters:
       title: "Stephen Lett: ¡La mano de Jehová es impresionante! (Sal. 145:16)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-112_6_VIDEO"
       published: "2024-05-20"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwbvod26_48_VIDEO"
+      title: "Gage Fleegle: Busquemos con empeño la justicia de Jehová (Prov. 15:9)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_48_VIDEO"
+      published: "2026-11-20"
       matched_by: [subtitles]
       citations: 1
   22:
@@ -1648,6 +1666,18 @@ chapters:
       title: "M. Stephen Lett: Jóvenes, construyan su futuro con Jehová"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201703_2_VIDEO"
       published: "2017-03-20"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwbvod26_48_VIDEO"
+      title: "Gage Fleegle: Busquemos con empeño la justicia de Jehová (Prov. 15:9)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_48_VIDEO"
+      published: "2026-11-20"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwbvod26_52_VIDEO"
+      title: "Alex Reinmueller: Jehová nos cubre con su aprobación como con un escudo (Sal. 5:12)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_52_VIDEO"
+      published: "2026-11-28"
       matched_by: [subtitles]
       citations: 1
   31:

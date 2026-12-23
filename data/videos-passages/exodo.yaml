@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: exodo
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_20_VIDEO"
     title: "Información sobre Éxodo"
@@ -111,6 +111,12 @@ chapters:
       title: "Mark Sanderson: ¿Te ves a ti mismo como Jehová te ve?"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-104_4_VIDEO"
       published: "2023-06-06"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb-144_1_VIDEO"
+      title: "JW Broadcasting: Diciembre de 2026 (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_1_VIDEO"
+      published: "2026-12-07"
       matched_by: [subtitles]
       citations: 1
     - docid: "pub-jwb_202003_6_VIDEO"
@@ -357,6 +363,12 @@ chapters:
       published: "2021-06-08"
       matched_by: [subtitles]
       citations: 1
+    - docid: "pub-jwb-144_5_VIDEO"
+      title: "Tracy Figlinski: Jehová es mi poste, mi señal (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_5_VIDEO"
+      published: "2026-12-21"
+      matched_by: [subtitles]
+      citations: 1
     - docid: "pub-jwb_201705_2_VIDEO"
       title: "Geoffrey W. Jackson: Atesoremos los recordatorios de Jehová"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201705_2_VIDEO"
@@ -520,6 +532,12 @@ chapters:
       title: "Alex Reinmueller: Fortalecemos nuestra fe cuando conocemos mejor a Jehová (Heb. 11:6)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod24_23_VIDEO"
       published: "2024-05-24"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwbvod26_51_VIDEO"
+      title: "Jacob Rumph: Jehová seguirá apoyándote (Heb. 13:5)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_51_VIDEO"
+      published: "2026-11-28"
       matched_by: [subtitles]
       citations: 1
   34:

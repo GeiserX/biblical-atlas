@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: 2-timoteo
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_550_VIDEO"
     title: "Información sobre 2 Timoteo"
@@ -33,7 +33,19 @@ chapters:
       published: "2021-02-01"
       matched_by: [subtitles]
       citations: 1
+    - docid: "pub-jwbvod26_54_VIDEO"
+      title: "Nicholas Ahladis: Principios que nos ayudan a capacitar a otros (2 Tim. 2:24)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_54_VIDEO"
+      published: "2026-12-18"
+      matched_by: [subtitles]
+      citations: 1
   2:
+    - docid: "pub-jwbvod26_54_VIDEO"
+      title: "Nicholas Ahladis: Principios que nos ayudan a capacitar a otros (2 Tim. 2:24)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_54_VIDEO"
+      published: "2026-12-18"
+      matched_by: [title, subtitles]
+      citations: 2
     - docid: "1112024005"
       title: "2024 | Informe 2 del Cuerpo Gobernante"
       url: "https://www.jw.org/finder?wtlocale=S&docid=1112024005"
@@ -98,12 +110,6 @@ chapters:
       title: "Gage Fleegle: El espíritu santo, un valioso regalo de Jehová (Juan 3:34)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-102_11_VIDEO"
       published: "2023-09-22"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-jwb-107_10_VIDEO"
-      title: "Gage Fleegle: ¿A quién le pertenecemos?"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-107_10_VIDEO"
-      published: "2023-12-27"
       matched_by: [subtitles]
       citations: 1
   3:

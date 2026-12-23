@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: 2-reyes
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_120_VIDEO"
     title: "Información sobre 2 Reyes"
@@ -244,5 +244,12 @@ chapters:
       title: "JW Broadcasting: enero de 2018 (reunión anual del 2017)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201801_1_VIDEO"
       published: "2018-01-01"
+      matched_by: [subtitles]
+      citations: 1
+  24:
+    - docid: "pub-jwbvod26_48_VIDEO"
+      title: "Gage Fleegle: Busquemos con empeño la justicia de Jehová (Prov. 15:9)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_48_VIDEO"
+      published: "2026-11-20"
       matched_by: [subtitles]
       citations: 1

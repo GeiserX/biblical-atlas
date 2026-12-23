@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: marcos
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_410_VIDEO"
     title: "Información sobre Marcos"
@@ -25,6 +25,12 @@ chapters:
       title: "William Turner: Discurso público: “Tengan fe en las buenas noticias”"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-co-r21_146_VIDEO"
       published: "2021-09-13"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb-144_3_VIDEO"
+      title: "David Schafer: Él vino para dar (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_3_VIDEO"
+      published: "2026-12-21"
       matched_by: [subtitles]
       citations: 1
     - docid: "pub-jwbvod24_5_VIDEO"
@@ -53,6 +59,18 @@ chapters:
       matched_by: [subtitles]
       citations: 2
   3:
+    - docid: "pub-jwb-143_1_VIDEO"
+      title: "JW Broadcasting: Noviembre de 2026"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-143_1_VIDEO"
+      published: "2026-11-02"
+      matched_by: [subtitles]
+      citations: 2
+    - docid: "pub-jwb-143_5_VIDEO"
+      title: "John Ekrann: “Todos tropezamos muchas veces” (Sant. 3:2)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-143_5_VIDEO"
+      published: "2026-11-03"
+      matched_by: [subtitles]
+      citations: 2
     - docid: "pub-co-r21_122_VIDEO"
       title: "Mark Sanderson: Recuerde: los que no tienen fe pueden obtenerla. Los hermanos carnales de Jesús"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-co-r21_122_VIDEO"
@@ -145,6 +163,12 @@ chapters:
       published: "2025-06-16"
       matched_by: [subtitles]
       citations: 2
+    - docid: "pub-jwb_201810_2_VIDEO"
+      title: "Geoffrey Jackson: “Padre, glorifica tu nombre”"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201810_2_VIDEO"
+      published: "2018-10-15"
+      matched_by: [subtitles]
+      citations: 2
     - docid: "pub-jwb-100_14_VIDEO"
       title: "Stephen Lett: ¿Por qué deben besar todos al Hijo de Dios?"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-100_14_VIDEO"
@@ -155,6 +179,12 @@ chapters:
       title: "JW Broadcasting: Febrero de 2023 (reunión anual del 2022, parte 2)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-100_9_VIDEO"
       published: "2023-02-06"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb-144_7_VIDEO"
+      title: "Trent Lippold: Alaben a los demás (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_7_VIDEO"
+      published: "2026-12-21"
       matched_by: [subtitles]
       citations: 1
     - docid: "pub-jwb_201704_2_VIDEO"
@@ -173,6 +203,12 @@ chapters:
       title: "JW Broadcasting: Junio de 2019 (graduación de la clase 146 de la Escuela de Galaad)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201906_1_VIDEO"
       published: "2019-06-03"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwbvod26_39_VIDEO"
+      title: "Mark Sanderson: Su liberación se acerca (Luc. 21:28)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_39_VIDEO"
+      published: "2026-10-30"
       matched_by: [subtitles]
       citations: 1
   6:
@@ -584,5 +620,18 @@ chapters:
       title: "Adoración matutina para el día de la Conmemoración. Stephen Lett: “El espíritu mismo da testimonio con nuestro espíritu” (Rom. 8:16)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_202103_13_VIDEO"
       published: "2021-03-19"
+      matched_by: [subtitles]
+      citations: 1
+  16:
+    - docid: "pub-jwb-143_1_VIDEO"
+      title: "JW Broadcasting: Noviembre de 2026"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-143_1_VIDEO"
+      published: "2026-11-02"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb-143_2_VIDEO"
+      title: "William Turner: Elige qué recordar"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-143_2_VIDEO"
+      published: "2026-11-03"
       matched_by: [subtitles]
       citations: 1

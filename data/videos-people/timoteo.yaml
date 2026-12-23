@@ -1,8 +1,15 @@
-# Generado por scripts/videos/index.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org que nombran a esta persona; ver docs/investigacion/videos-jw.md.
 person: timoteo
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 videos:
+  - docid: "pub-jwbvod26_54_VIDEO"
+    title: "Nicholas Ahladis: Principios que nos ayudan a capacitar a otros (2 Tim. 2:24)"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwbvod26_54_VIDEO&appLanguage=S"
+    published: "2026-12-18"
+    hits: 34
+    terms:
+      "Timoteo": 34
   - docid: "pub-co-r21_6_VIDEO"
     title: "Sábado mañana (parte 2) | Asamblea regional del 2021 “Poderosos gracias a la fe”"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-co-r21_6_VIDEO&appLanguage=S"
@@ -45,6 +52,13 @@ videos:
     hits: 12
     terms:
       "Timoteo": 12
+  - docid: "pub-jwb-144_4_VIDEO"
+    title: "Joel Dellinger: Una actitud como la de ellos (graduación de la clase 160 de la Escuela de Galaad)"
+    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-144_4_VIDEO&appLanguage=S"
+    published: "2026-12-21"
+    hits: 12
+    terms:
+      "Timoteo": 12
   - docid: "pub-jwb-104_1_VIDEO"
     title: "JW Broadcasting: Junio de 2023 (graduación de la clase 153 de la Escuela de Galaad)"
     url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-104_1_VIDEO&appLanguage=S"
@@ -73,17 +87,3 @@ videos:
     hits: 6
     terms:
       "Timoteo": 6
-  - docid: "pub-jwb-100_9_VIDEO"
-    title: "JW Broadcasting: Febrero de 2023 (reunión anual del 2022, parte 2)"
-    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-jwb-100_9_VIDEO&appLanguage=S"
-    published: "2023-02-06"
-    hits: 6
-    terms:
-      "Timoteo": 6
-  - docid: "pub-co-r21_126_VIDEO"
-    title: "William Malenfant: Luchan con éxito por la fe. Los que están casados con no creyentes"
-    url: "https://www.jw.org/es/biblioteca/videos/?item=pub-co-r21_126_VIDEO&appLanguage=S"
-    published: "2021-09-13"
-    hits: 5
-    terms:
-      "Timoteo": 5

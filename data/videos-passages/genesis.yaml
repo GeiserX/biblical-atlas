@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: genesis
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_10_VIDEO"
     title: "Información sobre Génesis"
@@ -112,6 +112,12 @@ chapters:
       published: "2023-02-06"
       matched_by: [subtitles]
       citations: 2
+    - docid: "pub-jwb-144_7_VIDEO"
+      title: "Trent Lippold: Alaben a los demás (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_7_VIDEO"
+      published: "2026-12-21"
+      matched_by: [subtitles]
+      citations: 2
     - docid: "pub-jwb_201911_10_VIDEO"
       title: "James Mantz: Jehová es nuestro Alfarero (Is. 64:8)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201911_10_VIDEO"
@@ -146,12 +152,6 @@ chapters:
       title: "Christopher Mavor: Jehová ama a su pueblo (Is. 54:5)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-091_6_VIDEO"
       published: "2022-06-17"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-jwb-101_10_VIDEO"
-      title: "Seth Hyatt: Veamos el matrimonio como lo ve Jehová (Mat. 19:9)"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-101_10_VIDEO"
-      published: "2023-08-18"
       matched_by: [subtitles]
       citations: 1
   3:
@@ -197,6 +197,12 @@ chapters:
       published: "2022-04-08"
       matched_by: [subtitles]
       citations: 2
+    - docid: "pub-jwb-144_1_VIDEO"
+      title: "JW Broadcasting: Diciembre de 2026 (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_1_VIDEO"
+      published: "2026-12-07"
+      matched_by: [subtitles]
+      citations: 2
     - docid: "pub-jwb_202010_9_VIDEO"
       title: "Stephen Lett: “Acérquense a Dios” (Sant. 4:8)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_202010_9_VIDEO"
@@ -219,12 +225,6 @@ chapters:
       title: "JW Broadcasting: Febrero de 2024"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-099_1_VIDEO"
       published: "2024-02-06"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-jwb-099_7_VIDEO"
-      title: "Seth Hyatt: Nos ven como farsantes, aunque decimos la verdad (2 Cor. 6:8)"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-099_7_VIDEO"
-      published: "2024-02-19"
       matched_by: [subtitles]
       citations: 1
   4:
@@ -320,6 +320,12 @@ chapters:
       published: "2023-02-06"
       matched_by: [subtitles]
       citations: 2
+    - docid: "pub-jwb-144_1_VIDEO"
+      title: "JW Broadcasting: Diciembre de 2026 (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_1_VIDEO"
+      published: "2026-12-07"
+      matched_by: [subtitles]
+      citations: 2
     - docid: "pub-jwb-104_1_VIDEO"
       title: "JW Broadcasting: Junio de 2023 (graduación de la clase 153 de la Escuela de Galaad)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-104_1_VIDEO"
@@ -342,12 +348,6 @@ chapters:
       title: "Michael Lemoine: Llevé la verdad a juicio"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvs_201507_2_VIDEO"
       published: "2015-07-20"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-lffv_122_VIDEO"
-      title: "Llevé la verdad a juicio"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-lffv_122_VIDEO"
-      published: "2021-01-13"
       matched_by: [subtitles]
       citations: 1
   7:
@@ -878,6 +878,12 @@ chapters:
       title: "Seth Hyatt: Jehová oye mis ruegos (Sal. 116:1)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod25_7_VIDEO"
       published: "2025-01-31"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwbvod26_44_VIDEO"
+      title: "Disfruta del ministerio: Esforzarse por hacer más"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_44_VIDEO"
+      published: "2026-10-12"
       matched_by: [subtitles]
       citations: 1
   33:
