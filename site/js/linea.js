@@ -2763,7 +2763,15 @@ function iniciarLinea() {
 
 /** Momentos a los que saltan «anterior» y «siguiente» (T-13): con algo seleccionado, lo suyo; sin selección, las paradas,
     las cartas, los sucesos y el comienzo de cada periodo. */
+/** Los sucesos de la persona abierta, uno a uno y en el orden de su ficha. Los cambios de estancia no: no enseñaban nada.
+    Dos del mismo momento quedan a unas horas uno de otro, un poco más de lo que `saltar` (base.js) toma por el mismo. */
+function hitosDePersona(id) {
+  const ms = BE.eventsForPerson(id).map((e) => ({ t: BE.momentoEvento(e), n: e.orden_relato?.orden ?? 0 })).filter((m) => m.t != null).sort((a, b) => a.t - b.t || a.n - b.n);
+  let antes = -Infinity;
+  return ms.map(({ t }) => (antes = Math.max(t, antes + 0.0012)));
+}
 BE.hitos = () => {
+  if (E.sel?.tipo === 'persona') { const suyos = hitosDePersona(E.sel.id); if (suyos.length) return suyos; }
   let ts = [];
   const r = E.resaltado;
   if (r) {

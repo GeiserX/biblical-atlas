@@ -1725,3 +1725,21 @@ test('the wheel over the rows moves the rows, with Ctrl it changes the scale, an
   }
   await p.context().close();
 });
+
+test('with a person open, «Suceso siguiente» goes through their events in the order of the card, one press each', async () => {
+  const p = await open(DESKTOP, 't=-455.5&v=8&sel=persona:nehemias');
+  const list = await p.evaluate(() => window.BE.eventsForPerson('nehemias').filter((e) => window.BE.momentoEvento(e) != null).map((e) => ({ id: e.id, n: e.orden_relato.orden, w: window.BE.ventanaEvento(e) })).sort((a, b) => a.n - b.n));
+  assert.ok(list.findIndex((e) => e.id === 'nehemias-entrega-las-cartas-a-los-gobernadores') < 4, 'Ne 2:9, 10 is not among the first four');
+  const eps = 0.02;
+  let last = -Infinity;
+  for (const e of list) {
+    await p.click('#siguiente');
+    const t = await p.evaluate(() => window.BE.E.t);
+    assert.ok(t > last, `${e.id}: the cursor did not move`);
+    assert.ok(t >= e.w[0] - eps && t <= e.w[1] + eps, `${e.id}: the cursor is at ${t}, the event at ${e.w}`);
+    last = t;
+  }
+  await p.click('#anterior');
+  assert.ok(await p.evaluate((x) => window.BE.E.t < x, last), '«Suceso anterior» does not go back');
+  await p.context().close();
+});
