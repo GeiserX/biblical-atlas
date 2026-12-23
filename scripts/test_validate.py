@@ -1206,6 +1206,8 @@ class Transcurrido(unittest.TestCase):
         # «Nueve meses y veinte días» (2Sa 24:8): los meses y los días van juntos y se suman.
         self.assertEqual(self.errores(a, self.suceso("b", 2, {"months": 9, "days": 20, "reason": "x"})), [])
         self.assertEqual(len(self.errores(self.suceso("a", 1, desde=-100, hasta=-100), self.suceso("b", 2, {"months": 12, "days": 20, "reason": "x"}, desde=-100, hasta=-100))), 1)
+        self.assertEqual(self.errores(a, self.suceso("b", 2, {"days": 40, "travel": True, "reason": "1Re 19:8."})), [])
+        self.assertEqual(self.errores(a, self.suceso("b", 2, {"days": 4, "estimated": True, "reason": "2Sa 20:5."})), [])
         # since a la cabeza, con sucesos sin elapsed en medio: se reparten entre los dos (Asdod, Gat y Ecrón).
         self.assertEqual(self.errores(a, self.suceso("b", 2, {"reason": "x"}), self.suceso("c", 3),
                                       self.suceso("d", 4, {"since": "a", "months": 4, "reason": "x"})), [])
@@ -1223,6 +1225,9 @@ class Transcurrido(unittest.TestCase):
             "nan": {"days": float("nan"), "reason": "x"},
             "infinita": {"years": float("inf"), "reason": "x"},
             "clave de más": {"days": 1, "reason": "x", "note": "y"},
+            "camino sin cifra": {"travel": True, "reason": "x"},
+            "estimado sin cifra": {"estimated": True, "reason": "x"},
+            "camino que no es true": {"days": 1, "travel": "sí", "reason": "x"},
             "since posterior": {"since": "c", "reason": "x"},
             "since que no existe": {"since": "z", "reason": "x"},
         }

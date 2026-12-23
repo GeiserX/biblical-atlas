@@ -8,7 +8,7 @@
 //  - The drawing conventions: six hours between two events of one day, one day for a step the text gives no figure
 //    for, one day for the last event of a block.
 //  - Without elapsed the same events spread over decades again (the control that proves the first test can fail),
-//    and a block too long for its stretch falls back to exactly that spread and is reported (validate.py rejects it).
+//    and a block too long for its stretch falls back to exactly that spread and is reported. No block of the real data does: this is the only check.
 //  - A stop with an anchored date is not stretched by an event that only the order of the account places: Epaphras
 //    leaves Colossae c. 59-61, not from 33. A stop with a narrative date, or one stretched by an anchored event, is not
 //    cut.
