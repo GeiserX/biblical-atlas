@@ -2171,7 +2171,7 @@ const PANELES_IZQ = '#vista-recorrido, #vista-ahora, #vista-grafo, #vista-conexi
 function mientrasPlegada() {
   let v = null;
   try { v = sessionStorage.getItem(CLAVE_MIENTRAS); } catch { /* sin almacenamiento */ }
-  return v ? v === 'plegada' : [...document.querySelectorAll(PANELES_IZQ)].some((x) => !x.hidden);
+  return v ? v === 'plegada' : !!E.sel || [...document.querySelectorAll(PANELES_IZQ)].some((x) => !x.hidden);
 }
 function plegarMientras(plegar) {
   try { sessionStorage.setItem(CLAVE_MIENTRAS, plegar ? 'plegada' : 'abierta'); } catch { /* sin almacenamiento */ }
@@ -2181,8 +2181,9 @@ function plegarMientras(plegar) {
 }
 function pintarMientras(t) {
   const el = $('#mientras'), tira = $('#tira-suceso');
-  // Con algo sin fecha elegido, la fecha de la línea no es la suya: lo que pasaba entonces no viene al caso.
-  const m = E.sinFecha ? null : eleccionMientras(t);
+  // Con algo sin fecha elegido, o cuando ya está abierta la ficha de ese mismo suceso, no se repite sobre el mapa.
+  const cand = E.sinFecha ? null : eleccionMientras(t);
+  const m = cand && E.sel?.tipo === 'evento' && E.sel.id === cand.ev.id ? null : cand;
   // «Mientras tanto» solo cuando hay alguien situado con quien comparar (la persona elegida o, si no, Pablo) y el suceso
   // es de otro. El suceso elegido, el de esa persona o uno sin nadie situado es «Suceso».
   const quien = E.sel?.tipo === 'persona' && E.sel.id !== 'pablo' ? E.sel.id : 'pablo';
@@ -2202,7 +2203,8 @@ function pintarMientras(t) {
   const tipo = lugar ? (propio ? BE.t('Suceso · {lugar}', { lugar }) : BE.t('Mientras tanto · {lugar}', { lugar }))
     : propio ? BE.t('Suceso') : BE.t('Mientras tanto');
   tira.dataset.sel = `evento:${ev.id}`;
-  tira.innerHTML = `<span class="tira-suceso__tipo">${esc(tipo)}</span> ${esc(ev.titulo)}`;
+  tira.textContent = ev.titulo;
+  tira.setAttribute('aria-label', `${tipo}: ${ev.titulo}`);
   el.classList.toggle('mientras--plegada', plegada);
   const accion = esc(plegada ? BE.t('Desplegar la tarjeta del suceso') : BE.t('Plegar la tarjeta del suceso'));
   el.innerHTML = `<div class="mientras-cab"><span class="be-card__eyebrow">${esc(tipo)}</span><button type="button" class="mientras-plegar" aria-expanded="${!plegada}" aria-label="${accion}" title="${accion}">${CHEVRON}</button></div>
@@ -2242,8 +2244,17 @@ function crearPanelesMapa() {
     pintarNombresEncuadre();
   });
   $('#mientras').addEventListener('click', (e) => { if (e.target.closest('.mientras-plegar')) plegarMientras(!mientrasPlegada()); });
-  // Abrir o cerrar un panel a la izquierda pliega o despliega la tarjeta cuando nadie ha elegido.
-  const vigia = new MutationObserver(() => { if (mapaListo) { pintarMientras(E.t); programar(); } });
+  // Abrir o cerrar un panel a la izquierda pliega o despliega la tarjeta cuando nadie ha elegido; «Ahora mismo» cierra la leyenda.
+  const vigia = new MutationObserver(() => {
+    if (!mapaListo) return;
+    const ahora = $('#vista-ahora');
+    if (ahora && !ahora.hidden) {
+      const ley = $('#leyenda');
+      if (estrecha() && ley?.classList.contains('abierta')) $('#leyenda-boton')?.click();
+      else if (!estrecha() && leyendaDesplegada()) { guardarLeyenda('plegada'); aplicarLeyenda(); }
+    }
+    pintarMientras(E.t); programar();
+  });
   for (const v of document.querySelectorAll(PANELES_IZQ)) vigia.observe(v, { attributes: true, attributeFilter: ['hidden'] });
   const nom = $('#nombres-encuadre');
   nom.addEventListener('change', (e) => { if (e.target.name === 'nombres-2') { F.nombres = e.target.value; filtrosCambiados(); pintarNombresEncuadre(); } });

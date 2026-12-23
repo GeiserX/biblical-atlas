@@ -273,3 +273,21 @@ test('F-047: legend explains active journey signs (ring, visited dot, cluster di
   assert.deepEqual(page.pageErrors, []);
   await context.close();
 });
+
+test('I-01c/F-083b/F-088a: no event box for the same open event, folded for another card, phone strip shows title without prefix', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const same = await open(ctx, 'sel=evento:destruccion-de-jerusalen-607');
+  assert.equal(await same.evaluate(() => document.querySelector('#mientras').hidden), true, 'same event hides #mientras');
+  const other = await open(ctx, 'sel=lugar:babilonia&t=-606.5');
+  const otherState = await card(other);
+  if (otherState.shown) assert.equal(otherState.expanded, 'false', 'another card keeps #mientras folded');
+  await ctx.close();
+  const pCtx = await browser.newContext({ deviceScaleFactor: 1, ...PHONE });
+  const phone = await open(pCtx, 'sel=lugar:mileto&t=56.3');
+  const strip = await phone.evaluate(() => {
+    const el = document.querySelector('#tira-suceso');
+    return { hidden: el.hidden, text: el.textContent.trim() };
+  });
+  if (!strip.hidden) assert.doesNotMatch(strip.text, /^Suceso ·|^Mientras tanto ·/i, `strip has prefix: ${strip.text}`);
+  await pCtx.close();
+});
