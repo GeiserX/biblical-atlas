@@ -12,8 +12,13 @@ date:
 narrative_order:
   series: josue
   order: 22013
+  elapsed:
+    days: 4
+    estimated: true
+    reason: 'Jos 22:12, 13: la noticia llega a Siló y Finehás va de allí a Galaad. Contamos unos cuatro días a pie; el texto no da el plazo.'
 places:
 - galaad
+- silo
 people:
 - finehas-hijo-de-eleazar
 passages:
@@ -32,5 +37,12 @@ links:
 - title: Josué 22 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Josu%C3%A9/22/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años. Añade Silo a los lugares: Israel estaba reunido allí cuando lo mandó (22:12).'
+  source: josue-22
+- date: '2026-12-23'
+  change: 'El plazo cuenta el aviso a Siló y el viaje de Finehás a Galaad; antes era de un día.'
+  source: josue-22

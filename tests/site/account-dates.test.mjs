@@ -249,6 +249,15 @@ test('the card of a tied event says whose figure it is', () => {
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site/js/tipos/evento.js'), 'utf8'), { window: { BE: M }, document: { addEventListener: none }, console });
   const line = (id) => card(id).match(/plazo-relato">([^<]*)/)?.[1];
   assert.match(line('abrahan-ofrece-a-isaac'), /^Plazo que da el texto\. Gé 22:3, 4/);
+  assert.match(line('rut-en-la-era-de-boaz'), /cálculo nuestro\. Rut 2:23/, 'the two months of the harvests are ours');
+  assert.match(line('noemi-y-rut-llegan-a-belen'), /la separación en la línea es una estimación/, 'no figure');
+  assert.doesNotMatch(line('noemi-y-rut-llegan-a-belen'), /un día después/);
+});
+
+test('Elías walks for the forty days to Horeb, and does not wait in Beer-Seba', () => {
+  const s = stops('elias-profeta', 'elias-huye-al-horeb'), from = [...s.values()].find((x) => x.lugar.id === 'beer-seba'), to = [...s.values()].find((x) => x.lugar.id === 'monte-sinai');
+  assert.ok((to.a - from.b) / BE.DIA > 38.9, `${(to.a - from.b) / BE.DIA} days on the road (1Re 19:8), and a night in the cave (19:9)`);
+  assert.equal(BE.donde('elias-profeta', to.a - 20 * BE.DIA).parada, false, 'halfway he is on the way');
 });
 
 test('the events after Urías is called, the three days of Amasá and the census keep the days of the text', () => {
@@ -279,6 +288,11 @@ test('Bernabé looks for Saulo in Tarso before their year in Antioquía, not aft
 test('Nabal dies ten days after Abigaíl goes out to meet David', () => {
   const days = (win('muerte-de-nabal')[0] - win('abigail-sale-al-encuentro-de-david')[0]) * 365.2425;
   assert.ok(Math.abs(days - 10) < 0.01, `${days} days (1Sa 25:37, 38)`);
+});
+
+test('Rut goes to the threshing floor when the two harvests are over', () => {
+  const days = (win('rut-en-la-era-de-boaz')[0] - win('rut-espiga-en-el-campo-de-boaz')[0]) * 365.2425;
+  assert.ok(Math.abs(days - 59.06) < 0.1, `${days} days after she starts to glean`);
 });
 
 test('months and days of one figure add up', () => {
@@ -395,10 +409,11 @@ test('a king is at his seat only in the years that the source counts as his reig
   const reign = (id) => D.personas[id].offices.map((o) => o.date?.texto).filter(Boolean)[0];
   const kept = Object.keys(D.personas).filter((id) => id !== 'pablo' && BE.estancias(id).some((s) => s.key.startsWith('cargo:'))).sort();
   assert.deepEqual(kept.filter((id) => /desde|hacia|oficial|proba/.test(reign(id) || '')), []);
-  // Abías and Acaz reign in Jerusalén (2Ch 13:2; 2Ki 16:2), and the war of one and the trip of the other take days.
-  assert.deepEqual(kept, ['abias-de-juda', 'acaz', 'amasias', 'amon-de-juda', 'ananias-sumo-sacerdote', 'asa', 'caifas', 'jehoacaz-de-israel', 'jehoas-de-israel',
-    'jehoas-de-juda', 'jehoiaquim', 'jehoram-de-juda', 'jehosafat', 'jehu-de-israel', 'jeroboan-ii', 'josias', 'jotan', 'manases-de-juda', 'nabucodonosor-ii',
-    'ocozias-de-israel', 'pecah', 'pecahias', 'rehoboam', 'salomon', 'saul', 'sedequias', 'uzias']);
+  // Abías and Acaz reign in Jerusalén (2Ch 13:2; 2Ki 16:2), and the war of one and the trip of the other take days. Elá
+  // reigns in Tirzá (1Ki 16:8) until Zimrí kills him, a week before his own end. Asá reigns in Jerusalén (1Ki 15:9, 10).
+  assert.deepEqual(kept, ['abias-de-juda', 'acaz', 'amasias', 'amon-de-juda', 'ananias-sumo-sacerdote', 'asa', 'caifas', 'ela-de-israel', 'jehoacaz-de-israel', 'jehoas-de-israel', 'jehoas-de-juda', 'jehoiaquim',
+    'jehoram-de-juda', 'jehosafat', 'jehu-de-israel', 'jeroboan-ii', 'josias', 'jotan', 'manases-de-juda', 'nabucodonosor-ii', 'ocozias-de-israel', 'pecah', 'pecahias',
+    'rehoboam', 'salomon', 'saul', 'sedequias', 'uzias']);
 });
 
 test('who dies in an event of many years lives until its end, or until the date of the death', () => {
@@ -414,7 +429,8 @@ test('who dies in an event of many years lives until its end, or until the date 
 test('Sísara is in Haróset until he goes to the Cisón, and nobody puts him in Hazor', () => {
   const s = stops('sisara-de-haroset', 'huida-de-sisara'), out = win('barac-derrota-a-sisara-junto-al-cison')[0] - s.get(1).b;
   assert.ok(out >= 0 && out < 0.1, `he leaves ${out.toFixed(1)} years before the battle`);
-  assert.ok(s.get(1).b >= win('jabin-oprime-a-israel')[1], 'in the years of the oppression, not before');
+  const [from, to] = win('jabin-oprime-a-israel');
+  assert.ok(to - from > 19.9 && s.get(1).b > to - 0.1, 'at the end of the twenty years of the oppression (Jg 4:3), not before');
   assert.ok(!BE.estancias('sisara-de-haroset').some((x) => x.lugar.id === 'hazor'), 'Jabín reigned in Hazor; Sísara lived in Haróset (Jg 4:2)');
 });
 

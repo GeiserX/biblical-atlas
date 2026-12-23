@@ -12,6 +12,10 @@ date:
 narrative_order:
   series: 1-reyes
   order: 16017
+  elapsed:
+    days: 7
+    since: zimri-mata-a-ela
+    reason: '1Re 16:15, 18: Zimrí reina siete días en Tirzá y muere al caer la ciudad.'
 type: death
 places:
 - tirza
@@ -41,5 +45,9 @@ links:
 - title: 'Perspicacia: «Omrí»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Omr%C3%AD/
   type: perspicacia
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso «zimri-mata-a-ela»: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-reyes-16

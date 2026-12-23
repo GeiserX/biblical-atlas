@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: jueces
   order: 7001
+  elapsed:
+    days: 2
+    reason: 'Jue 6:38-40 y 7:1: las dos señales ocupan dos noches, y Gedeón madruga para acampar en Harod.'
 places:
 - harod
 - colina-de-more
@@ -42,5 +45,9 @@ links:
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Harod/
   type: perspicacia
 search: Gedeón 300 hombres manantial de Harod
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: jueces-7

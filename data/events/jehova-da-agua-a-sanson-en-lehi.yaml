@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: jueces
   order: 15018
+  elapsed:
+    days: 0
+    reason: 'Jue 15:17, 18: tiene mucha sed al acabar esa misma lucha.'
 places:
 - lehi
 people:
@@ -37,5 +40,9 @@ links:
 - title: 'Perspicacia: «Sansón»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Sans%C3%B3n/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: jueces-15

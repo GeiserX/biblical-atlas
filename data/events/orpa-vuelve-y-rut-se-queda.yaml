@@ -12,9 +12,11 @@ date:
 narrative_order:
   series: rut
   order: 1006
+  elapsed:
+    years: 10
+    reason: 'Rut 1:4, 5: la familia vive en Moab unos diez años antes de que Noemí vuelva.'
 places:
 - moab
-- juda
 people:
 - noemi
 - rut
@@ -36,5 +38,9 @@ links:
 - title: Rut 1 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/rut/1/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años. Quita Judá de los lugares: es adonde van, y no llegan hasta 1:19.'
+  source: rut-1

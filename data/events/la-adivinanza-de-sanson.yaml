@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: jueces
   order: 14010
+  elapsed:
+    reason: 'Jue 14:8-10: el banquete viene tras la miel, en la visita para casarse; el texto no dice cuántos días pasan.'
 places:
 - timna-de-dan
 people:
@@ -38,5 +40,9 @@ links:
 - title: 'Perspicacia: «Sansón»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Sans%C3%B3n/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
+  source: jueces-14

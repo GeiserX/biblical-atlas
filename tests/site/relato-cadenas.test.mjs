@@ -192,3 +192,35 @@ test('a stop with an anchored date is not stretched by an event placed only by t
   assert.ok(santiago[0] < S.BE.ventanaFecha(h1.p.fecha)[0] - 0.05, 'the death of James starts well before the Passover of 44');
   assert.ok(h1.a <= santiago[0] + 1e-9, `a stop stretched by an anchored event is not cut (${h1.a.toFixed(3)})`);
 });
+
+/** The stops the account reaches days or weeks after the one before, and that the site put years later. */
+const SOON = `abrahan-a-moria/2 juda-a-timna/2 abimelec-va-a-ver-a-isaac/2 noemi-vuelve-a-belen/2 finehas-va-a-galaad/2 ehud-libra-a-israel-de-moab/5
+    barac-contra-sisara/7 huida-de-sisara/3 campana-de-gedeon/4 campana-de-gedeon/7 guerra-de-abimelec/4 sanson-en-timna/4 campana-de-kedorlaomer/8
+    saul-contra-los-filisteos-en-micmash/7 saul-contra-amalec/7 david-va-al-valle-de-ela/2 jonatan-y-ahimaaz-avisan-a-david/3
+    huida-de-david-de-absalon/5 urias-va-a-jerusalen/2 elias-vuelve-ante-acab/5 campana-contra-moab/2 recab-y-baana-van-a-hebron/2`.split(/\s+/);
+const stopsOf = (S, id) => S.BE.estancias(S.BE.duenoViaje(S.D.viajes.find((v) => v.id === id))).filter((x) => x.viaje?.id === id);
+/** Those of SOON for which `far(before, stop)` holds. */
+const which = (S, far) => SOON.filter((key) => {
+  const [id, n] = key.split('/'), stops = stopsOf(S, id), k = stops.findIndex((x) => x.p.orden === +n);
+  assert.ok(k > 0, `${key} has a stop before it`);
+  return far(stops[k - 1], stops[k]);
+});
+
+test('a trip the account tells in days is not spread over years, and the long ones keep their years', () => {
+  const S = sitio();
+  assert.deepEqual(which(S, (x, y) => y.a - x.b >= 1), [], 'a year or more on the road');
+  // From one start to the next: more than a year only where the stop before was a long stay.
+  const years = (x, y) => y.a - x.a > 1.2, long = which(S, years);
+  assert.deepEqual(long, ['sanson-en-timna/4', 'campana-contra-moab/2']);
+  assert.deepEqual([...S.BE.bloquesSinSitio()], [], 'every block fits in the dates of its events');
+  // The control: without the times of the account, some of them are years late again.
+  const without = which(sitio((D) => D.eventos.forEach((e) => { delete e.orden_relato?.elapsed; })), years);
+  assert.ok(without.length > long.length + 2, `${without}`);
+  // Abrahán leaves for Moria and gets there in one year; Noemí's family lives ten years in Moab.
+  const [out, there] = stopsOf(S, 'abrahan-a-moria');
+  assert.equal(Math.floor(out.a), Math.floor(there.a));
+  const moab = stopsOf(S, 'viaje-de-elimelec-a-moab')[1];
+  assert.ok(moab.b - moab.a > 9.9 && moab.b - moab.a < 10.1, `${moab.b - moab.a} years in Moab`);
+  const desert = stopsOf(S, 'treinta-y-ocho-anos-en-el-desierto');
+  assert.ok(desert.at(-1).a - desert[0].b > 35, 'the years in the desert keep their length');
+});

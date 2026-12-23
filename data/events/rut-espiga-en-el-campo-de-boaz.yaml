@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: rut
   order: 2001
+  elapsed:
+    reason: 'Rut 1:22 y 2:2: llegan al empezar la cosecha de la cebada, y Rut sale a espigar. El texto no da los días.'
 places:
 - belen
 people:
@@ -34,5 +36,9 @@ links:
 - title: Rut 2 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/rut/2/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: rut-2

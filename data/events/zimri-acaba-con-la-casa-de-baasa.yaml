@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: 1-reyes
   order: 16011
+  elapsed:
+    reason: '1Re 16:11: Zimrí lo hace en cuanto se sienta en el trono; el texto no da el día.'
 places:
 - tirza
 people:
@@ -33,5 +35,9 @@ links:
 - title: 'Perspicacia: «Zimrí»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Zimr%C3%AD/
   type: perspicacia
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-reyes-16
