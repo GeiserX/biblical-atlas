@@ -82,8 +82,9 @@ test('(a) who is present at an event is in its place from its first moment to it
   const found = new Map();
   for (const { e, w } of events()) {
     const long = w[1] - w[0], edge = Math.min(1e-7, long / 100), places = placesOf(e);
+    // The very first moment counts too. The last one does not: what comes next may start there.
     for (const who of presentAt(e)) for (const part of [0, 0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95, 1]) {
-      const t = Math.min(Math.max(w[0] + long * part, w[0] + edge), w[1] - edge), at = BE.donde(who, t);
+      const t = Math.min(w[0] + long * part, w[1] - edge), at = BE.donde(who, t);
       if (!at) { if (!(part >= 0.5 && BE.haMuerto(who, t))) found.set(`${who} ${e.id}`, `nowhere at ${show(t)}, the event is ${span(w)}`); continue; }
       const ok = at.parada ? same(at.en.lugar, places[0]) || (part > 0 && places.some((p) => same(at.en.lugar, p)))
         : part > 0 && [at.en, at.sig].every((s) => places.some((p) => same(s.lugar, p)));
