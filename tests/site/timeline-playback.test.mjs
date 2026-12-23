@@ -456,7 +456,7 @@ test('«Ahora mismo» shows the one place that is left, and a button opens the r
   const five = await goTo(5, 5), all = await rows();
   assert.deepEqual(five.filter((n) => !all.includes(n)), []);
   assert.equal(await p.locator('#vista-ahora [data-ahora="lugares"]').count(), 0);
-  const names = await goTo(7, 99), before = await rows();
+  const names = await goTo(6, 99), before = await rows();
   assert.equal(names.filter((n) => before.includes(n)).length, 4);
   const more = p.locator('#vista-ahora [data-ahora="lugares"]');
   assert.equal(await more.textContent(), `Ver ${names.length - 4} lugares más con personas`);
