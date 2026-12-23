@@ -396,7 +396,7 @@ function pintarCarriles() {
   claveEtiquetas = clave;
   const filas = $('#linea-filas');
   // «Carriles» abre el menú de los carriles: se dibuja como un botón, con su flecha, para que se vea que se pulsa.
-  if (!$('#carriles .carriles-boton')) $('#carriles').innerHTML = `<button type="button" class="carriles-boton" data-linea="carriles" aria-haspopup="dialog" aria-expanded="false" aria-label="Carriles: elegir cuáles se ven y fijarlos" title="Elegir qué carriles se ven y fijarlos arriba"><span>Carriles</span>${ICONOS.desplegar}</button>`;
+  if (!$('#carriles .carriles-boton')) $('#carriles').insertAdjacentHTML('afterbegin', `<button type="button" class="carriles-boton" data-linea="carriles" aria-haspopup="dialog" aria-expanded="false" aria-label="Carriles: elegir cuáles se ven y fijarlos" title="Elegir qué carriles se ven y fijarlos arriba"><span>Carriles</span>${ICONOS.desplegar}</button>`);
   const vivos = new Set();
   for (const c of carrilesVista) {
     let x = carrilEls.get(c.id);
@@ -858,12 +858,22 @@ const marcasVisibles = () => carrilesVista.flatMap((c) => (c.alto && c.out ? c.o
 const marcasDeSel = (selT) => marcasVisibles().filter(({ it }) => FIL.hasSel(it, selT)).map(({ it }) => it);
 const carrilDe = (it) => carrilesVista.find((c) => c.out && c.out.visible.includes(it));
 const topDe = (it, c = carrilDe(it)) => c.top + c.decor + it._drow * G.row;
+/** El principio de fila más cercano a `y` (px de los carriles; con Math.ceil, el siguiente): la lista se para en filas
+    enteras, sin una partida bajo la regla. */
+function filaEntera(y, redondeo = Math.round) {
+  const c = carrilesVista.find((x) => x.alto && y < x.top + x.alto);
+  if (!c || y <= 0) return Math.max(0, y);
+  const meses = c.tipo === 'meses', cima = meses ? 0 : c.decor, fila = meses ? CARRIL : G.row;
+  const n = redondeo((y - c.top - cima) / fila);
+  if (n <= 0) return c.top;
+  return Math.min(c.top + cima + n * fila, c.top + c.alto);
+}
 /** Baja o sube los carriles lo justo para que se vea la fila de la marca. */
 function verFila(it) {
   const cuerpo = $('#linea-cuerpo');
   const y = topDe(it), alto = cuerpo.clientHeight - cabAlto, m = 4;
-  if (y - m < cuerpo.scrollTop) cuerpo.scrollTop = Math.max(0, y - m);
-  else if (y + G.row + m > cuerpo.scrollTop + alto) cuerpo.scrollTop = y + G.row + m - alto;
+  if (y - m < cuerpo.scrollTop) cuerpo.scrollTop = it._drow ? y : carrilDe(it).top;
+  else if (y + G.row + m > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.min(y, filaEntera(y + G.row + m - alto, Math.ceil));
 }
 
 /** Baja o sube los carriles lo justo para que se vea el principio de un carril y todo lo que quepa de él.
@@ -872,7 +882,7 @@ function verCarril(c) {
   const cuerpo = $('#linea-cuerpo');
   const alto = cuerpo.clientHeight - cabAlto, h = Math.min(c.alto, alto);
   if (c.top < cuerpo.scrollTop) cuerpo.scrollTop = Math.max(0, c.top);
-  else if (c.top + h > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.max(0, c.top + h - alto);
+  else if (c.top + h > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.min(c.top, filaEntera(c.top + h - alto, Math.ceil));
 }
 const esCarrilReyesBiblicos = (c) => c.id.startsWith('reyes-') && /(jerusalen|juda|samaria|tirza|israel)/i.test(`${c.id} ${c.nombre}`);
 function esProfetaOReyBiblico(sel) {
@@ -905,6 +915,7 @@ function verCarrilesReyes(propio) {
   }
   return true;
 }
+const movimiento = () => (!document.documentElement.classList.contains('be-reunion') && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto');
 let lastExtent;
 /** Aviso visible cuando siguen carriles debajo de la zona a la vista. */
 function pintarMasAbajo() {
@@ -1055,14 +1066,14 @@ function paintDimming(m) {
 let claveBarraAlta = '';
 function ajustarBarraAlta() {
   const barra = $('.be-topbar'), chip = $('#filtro'), caja = $('#buscador');
-  const clave = [anchoVentana, document.documentElement.className, chip.hidden ? '' : chip.textContent, $('#fecha').textContent.length, E.play].join('|');
+  const clave = [anchoVentana, document.documentElement.className, !chip || chip.hidden ? '' : chip.textContent, $('#fecha').textContent.length, E.play].join('|');
   if (clave === claveBarraAlta) return;
   claveBarraAlta = clave;
   const cabe = (n) => {
     const fin = barra.getBoundingClientRect().right;
     if ([...barra.children].some((x) => x.getBoundingClientRect().right > fin)) return false;
     if (caja.checkVisibility() && caja.offsetWidth < (n < 3 ? 215 : 140)) return false;
-    return n < 3 || !chip.checkVisibility() || chip.offsetWidth >= 100;
+    return n < 3 || !chip?.checkVisibility() || chip.offsetWidth >= 100;
   };
   let n = E.play && !estrecha() ? +barra.dataset.cede || 0 : 0;
   for (barra.dataset.cede = n; !estrecha() && n < 4 && !cabe(n);) barra.dataset.cede = ++n;
@@ -1684,22 +1695,13 @@ function pintarCursor() {
   const g = $('#linea-cursor');
   if (!g) return;
   const x = xDe(E.t);
-  // La bandera dice de quién es el lugar: la persona elegida o, si no, Pablo. Sale de BE.donde, como «Ahora mismo».
   const quien = E.sel?.tipo === 'persona' && BE.PERS[E.sel.id] ? E.sel.id : 'pablo';
   const w = BE.donde(quien, E.t);
   const fc = fechaVisible(E.t, { corto: estrecha() });
-  // «Juan, el apóstol en Patmos» se lee mal: la aclaración va entre paréntesis.
-  const nombre = (BE.PERS[quien]?.nombre || 'Pablo').replace(/^([^,]+), (.+)$/, '$1 ($2)');
-  // Con algo sin fecha elegido (E.sinFecha), la bandera dice solo la fecha: el lugar sería de otro suceso.
-  const lugar = w && !E.sinFecha ? `${nombre} ${w.parada ? 'en' : 'hacia'} ${(w.parada ? w.en : w.sig).lugar.nombre}` : '';
   const fs = fsAxis();
-  const baseBandera = `${fc.c}${fc.primera}`;
-  let bandera = `${baseBandera}${lugar ? ` · ${lugar}` : ''}`;
-  let anchoB = anchoTexto(bandera, fs) + 14;
-  if (anchoB > anchoLinea - 4 && lugar) {
-    bandera = baseBandera;
-    anchoB = Math.min(anchoLinea - 4, anchoTexto(bandera, fs) + 14);
-  }
+  // Solo la fecha: quién está dónde lo dicen la ficha y «Ahora mismo», y aquí tapaba los años de al lado.
+  const bandera = `${fc.c}${fc.primera}`;
+  const anchoB = Math.min(anchoLinea - 4, anchoTexto(bandera, fs) + 14);
   const bx = clamp(x - anchoB / 2, 0, Math.max(0, anchoLinea - anchoB));
   const altoB = Math.max(20, Math.min(cabAlto - 2, Math.ceil(fs * 1.55)));
   const by = Math.max(1, Math.round((cabAlto - altoB) / 2));
@@ -2294,6 +2296,19 @@ function iniciarLinea() {
       zoomEn(Math.exp((e.deltaY || e.deltaX) * (e.ctrlKey ? 0.01 : 0.0015)), tDe(x));
     }
   }, { passive: false });
+  // Quien recorre los carriles con la rueda, el dedo o la barra se para en una fila entera; lo que mueve el sitio ya va
+  // a una.
+  let aMano = false;
+  for (const tipo of ['wheel', 'touchmove']) cuerpo.addEventListener(tipo, () => { aMano = true; }, { passive: true });
+  cuerpo.addEventListener('pointerdown', (e) => { if (e.target === cuerpo) aMano = true; });   // la barra; un clic en una marca no mueve nada
+  const cuadrarFila = () => {
+    if (!aMano || arrastre || punteros.size) return;
+    aMano = false;
+    if (cuerpo.scrollTop + cuerpo.clientHeight >= cuerpo.scrollHeight - 1) return;   // al final manda la última fila
+    const y = filaEntera(cuerpo.scrollTop);
+    if (Math.abs(y - cuerpo.scrollTop) > 0.5) cuerpo.scrollTo({ top: y, behavior: movimiento() });
+  };
+  cuerpo.addEventListener('scrollend', cuadrarFila);
   let scrollPendiente = false;
   cuerpo.addEventListener('scroll', () => {
     if (scrollPendiente) return;
@@ -2452,7 +2467,8 @@ function iniciarLinea() {
     if (!a || a.id !== e.pointerId) return;
     arrastre = null;
     if (a.movido) { hold = null; sucio.linea = true; programar(); return; }
-    if (a.top != null || e.type !== 'pointerup' || a.cancelado) return;
+    if (a.top != null) { aMano = true; cuadrarFila(); return; }
+    if (e.type !== 'pointerup' || a.cancelado) return;
     // Con el dedo decide esta línea, no el navegador, que ajusta el toque a su manera y a veces a la marca de al lado: la
     // marca bajo el dedo o, si no hay, la de esa fila a menos de 12 px. El clic que da después el navegador no cuenta.
     if (!a.raton) {
@@ -2483,15 +2499,16 @@ function iniciarLinea() {
   $('#linea-ir-sel').addEventListener('click', (e) => irASel(e.currentTarget));
   const masAbajo = document.createElement('button');
   masAbajo.type = 'button'; masAbajo.id = 'linea-mas-abajo'; masAbajo.className = 'linea-mas-abajo'; masAbajo.hidden = true;
-  // Solo la flecha, al final de la columna: con palabras tapaba el nombre del último carril.
+  // En la fila de la regla, junto al botón de las filas: al pie de la columna tapaba el nombre y el alfiler del último
+  // carril. El velo que colgaba de ella (linea.css, ::before) se queda dentro del botón y no se ve.
+  Object.assign(masAbajo.style, { position: 'relative', left: 'auto', bottom: 'auto', flex: 'none', marginLeft: 'auto', overflow: 'hidden' });
   masAbajo.innerHTML = '<span aria-hidden="true">↓</span>';
   masAbajo.title = tr('Ver más carriles abajo');
   masAbajo.setAttribute('aria-label', tr('Ver más carriles abajo'));
-  $('#linea').appendChild(masAbajo);
+  $('#carriles').appendChild(masAbajo);
   masAbajo.addEventListener('click', () => {
     const paso = Math.max(48, Math.round((cuerpo.clientHeight - cabAlto) * 0.7));
-    const suave = !document.documentElement.classList.contains('be-reunion') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    cuerpo.scrollBy({ top: paso, behavior: suave ? 'smooth' : 'auto' });
+    cuerpo.scrollTo({ top: filaEntera(cuerpo.scrollTop + paso), behavior: movimiento() });
   });
   // En pantallas estrechas, toda la fila superior de la hoja (.sobre-hoja) permite arrastrar su altura, no solo la barra gris.
   const sobreHoja = $('.sobre-hoja');

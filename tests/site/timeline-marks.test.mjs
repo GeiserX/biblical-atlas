@@ -1425,3 +1425,60 @@ test('while a guided story runs, the green button pauses the story and says so',
   assert.equal((await button()).play, true, 'without a story it plays the time line');
   await p.context().close();
 });
+
+// ---------------------------------------------------------------------------
+// The strip and its menus, after the user test
+// ---------------------------------------------------------------------------
+/** Raises the strip to its greatest height with the keys of its edge. */
+async function tallest(p) {
+  await p.focus('#sep-linea');
+  for (let i = 0; i < 40; i++) await p.keyboard.press('ArrowUp');
+  await frames(p, 6);
+}
+test('the label of the cursor is only the date; the arrow for more rows lies on no name and no pin, and scrolling ends on whole rows', async () => {
+  const p = await open(DESKTOP, 'sel=parada:tercer-viaje/14');
+  assert.equal(await p.locator('#linea-cursor .cursor-texto').textContent(), 'c. 56 e.c.');
+  await p.context().close();
+  const q = await open(DESKTOP, 't=-606.5&v=40&carriles=daniel,reyes-jerusalen,jeremias-profeta');
+  // Rows a little scrolled, so that the pin of a row lies at the foot of the column, where the arrow was.
+  const at = await q.evaluate(async () => {
+    const body = document.querySelector('#linea-cuerpo'), raf = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const label = () => document.querySelector('#linea-filas .carril[data-carril="reyes-jerusalen"] .be-lane-label');
+    for (let i = 0; i < 6; i++) { body.scrollTop += Math.round(label().getBoundingClientRect().bottom - body.getBoundingClientRect().bottom); await raf(); }
+    const r = document.querySelector('.carril-pin[data-fijar="reyes-jerusalen"]').getBoundingClientRect(), a = document.querySelector('#linea-mas-abajo');
+    const b = a.getBoundingClientRect(), under = [...document.querySelectorAll('#linea-filas .be-lane-label, #linea-filas .m')].filter((x) => { const c = x.getBoundingClientRect(); return b.left < c.right && b.right > c.left && b.top < c.bottom && b.bottom > c.top && c.top >= document.querySelector('.linea-cabeza').getBoundingClientRect().bottom - 1; });
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, arrow: !a.hidden, under: under.length };
+  });
+  assert.ok(at.arrow, 'no arrow: this test proves nothing');
+  assert.equal(at.under, 0, 'the arrow lies on a name or a mark');
+  await q.mouse.click(at.x, at.y);
+  await frames(q);
+  assert.deepEqual(await q.evaluate(() => [...window.BE.lineaEstado.fijados]), ['daniel', 'jeremias-profeta'], 'the press on the pin did not reach it');
+  // The wheel over the names: the top row in view is whole once it rests.
+  const names = await q.evaluate(() => { const r = document.querySelector('#linea-cuerpo').getBoundingClientRect(); return [r.left + 60, r.top + 90]; });
+  await q.mouse.move(...names);
+  for (const dy of [37, 61, 45]) {
+    await q.mouse.wheel(0, dy);
+    await q.waitForTimeout(700);
+    const cut = await q.evaluate(() => {
+      const head = document.querySelector('.linea-cabeza').getBoundingClientRect().bottom, body = document.querySelector('#linea-cuerpo');
+      if (body.scrollTop + body.clientHeight >= body.scrollHeight - 1) return [];
+      return [...document.querySelectorAll('#linea-filas .m')].map((m) => m.getBoundingClientRect()).filter((r) => r.top < head - 1 && r.bottom > head + 1).map((r) => [r.top - head, r.bottom - head]);
+    });
+    assert.deepEqual(cut, [], `after the wheel moved ${dy} px a row is cut under the ruler`);
+  }
+  await q.context().close();
+});
+
+test('the page works without the pill of the selection (#filtro)', async () => {
+  const p = await open(DESKTOP, 't=50.5&v=8');
+  const said = await p.evaluate(async () => {
+    const out = []; addEventListener('error', (e) => out.push(e.message));
+    const chip = document.querySelector('#filtro'); chip.remove();
+    for (const c of ['be-letra-grande', 'be-reunion']) { document.documentElement.classList.add(c); window.BE.sucio.linea = true; window.BE.programar(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
+    return [out, document.querySelector('.be-topbar').dataset.cede ?? null];
+  });
+  assert.deepEqual(said[0], []);
+  assert.notEqual(said[1], null, 'the bar was not adjusted: this test proves nothing');
+  await p.context().close();
+});
