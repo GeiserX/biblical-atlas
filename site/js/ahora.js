@@ -83,29 +83,44 @@ function fraseAhora(t) {
 // ---------------------------------------------------------------------------
 // Ficha sin selección
 // ---------------------------------------------------------------------------
+/** Los textos de una distancia, por su clave: lo que ya pasó, lo que falta (`After`) y, si la fecha es aproximada, `about`. */
+const DISTANCIAS = {
+  'now.sameDay': 'ese mismo día', 'now.dayBefore': 'el día anterior', 'now.dayAfter': 'al día siguiente',
+  'now.daysBefore': 'hace {n} días', 'now.daysAfter': 'dentro de {n} días',
+  'now.sameMonth': 'ese mismo mes', 'now.monthBefore': 'el mes anterior', 'now.monthAfter': 'al mes siguiente',
+  'now.monthsBefore': 'hace {n} meses', 'now.monthsAfter': 'dentro de {n} meses',
+  'now.aboutSameMonth': 'hacia ese mismo mes', 'now.aboutMonthBefore': 'hace alrededor de un mes', 'now.aboutMonthAfter': 'alrededor de un mes después',
+  'now.aboutMonthsBefore': 'hace unos {n} meses', 'now.aboutMonthsAfter': 'dentro de unos {n} meses',
+  'now.sameYear': 'ese mismo año', 'now.yearBefore': 'el año anterior', 'now.yearAfter': 'al año siguiente',
+  'now.yearsBefore': 'hace {n} años', 'now.yearsAfter': 'dentro de {n} años',
+  'now.aboutSameYear': 'hacia ese mismo año', 'now.aboutYearBefore': 'hace alrededor de un año', 'now.aboutYearAfter': 'alrededor de un año después',
+  'now.aboutYearsBefore': 'hace unos {n} años', 'now.aboutYearsAfter': 'dentro de unos {n} años',
+  'now.sameYears': 'por esos mismos años', 'now.rangeBefore': 'hace entre {a} y {b} años', 'now.rangeAfter': 'entre {a} y {b} años después',
+};
 /** Cuánto hace de una fecha, o cuánto falta (`falta`), nunca más fino que la menos exacta de las dos: con solo el año de
-    un suceso se cuentan años, con el mes, meses. El cursor vale un año si la ficha enseña el año, o su día (`fino`). */
+    un suceso se cuentan años, con el mes, meses. El cursor vale un año si la ficha enseña el año, o su día (`fino`).
+    Una fecha aproximada nunca se cuenta en días, y su distancia dice «unos». */
 function distancia(t, f, { falta = false, fino = BE.span() < 4 } = {}) {
-  const di = (antes, despues, vars) => (falta ? BE.t(despues, vars) : BE.t(antes, vars));
+  const di = (clave, vars) => BE.t(clave, DISTANCIAS[clave], vars);
+  const lado = falta ? 'After' : 'Before';
   const y = Math.floor(t), a = f?.desde ?? f?.hasta, b = f?.hasta ?? a;
   if (a == null) return '';
+  const cuantos = (n, unidad, aprox) => {
+    const u = aprox ? `about${unidad}` : unidad.toLowerCase();
+    if (n <= 0) return di(`now.${aprox ? 'aboutSame' : 'same'}${unidad}`);
+    return n === 1 ? di(`now.${u}${lado}`) : di(`now.${u}s${lado}`, { n });
+  };
   const v = fino && f.detalle?.mes && a === b && ['día', 'mes'].includes(f.precision) && BE.ventanaFecha(f);
   if (v) {
     const cuenta = (u) => Math.max(0, Math.ceil((falta ? v[0] - t : t - v[1]) / u - 1e-6));
     const dias = cuenta(BE.DIA), meses = cuenta(BE.MES_LUNAR);
-    if (f.precision === 'día' && f.detalle.dia && dias < 60) {
-      if (dias < 2) return dias ? di('el día anterior', 'al día siguiente') : BE.t('ese mismo día');
-      return di('hace {n} días', 'dentro de {n} días', { n: dias });
-    }
-    if (meses < 2) return meses ? di('el mes anterior', 'al mes siguiente') : BE.t('ese mismo mes');
-    if (meses < 24) return di('hace {n} meses', 'dentro de {n} meses', { n: meses });
+    if (f.precision === 'día' && f.detalle.dia && !f.aprox && dias < 60) return cuantos(dias, 'Day', false);
+    if (meses < 24) return cuantos(meses, 'Month', f.aprox);
   }
   const [cerca, lejos] = falta ? [a - y, b - y] : [y - b, y - a];
   if (b - a > 20) return '';   // «829-740 a.e.c.» ya lo dice todo: «hace entre 1 y 90 años» no añade nada
-  if (a !== b) return cerca <= 0 ? BE.t('por esos mismos años') : di('hace entre {a} y {b} años', 'entre {a} y {b} años después', { a: cerca, b: lejos });
-  if (cerca <= 0) return f.aprox ? BE.t('hacia ese mismo año') : BE.t('ese mismo año');
-  if (cerca === 1) return f.aprox ? di('hace alrededor de un año', 'alrededor de un año después') : di('el año anterior', 'al año siguiente');
-  return f.aprox ? di('hace unos {n} años', 'dentro de unos {n} años', { n: cerca }) : di('hace {n} años', 'dentro de {n} años', { n: cerca });
+  if (a !== b) return cerca <= 0 ? di('now.sameYears') : di(`now.range${lado}`, { a: cerca, b: lejos });
+  return cuantos(cerca, 'Year', f.aprox);
 }
 const conDistancia = (e, t, opciones) => [e.fecha?.texto || '', distancia(t, e.fecha, opciones)].filter(Boolean).map(esc).join(', ');
 /** Clave de la ficha sin selección: si no cambia, la ficha no se vuelve a pintar. */
@@ -113,7 +128,11 @@ function claveAhora() {
   const w = BE.dondeEsta(E.t);
   if (w) return `ahora|${w.en.key}|${w.parada ? '' : w.sig?.key}|${BE.D.cartas.filter((c) => BE.cartaVisible(c, E.t)).map((c) => c.id)}`;
   const r = resumen(E.t);
-  return `res|${claveResumen(r)}|${BE.fmtMes(E.t, BE.span() < 4)}|${distancia(E.t, r.antes?.e.fecha)}|${distancia(E.t, r.despues?.e.fecha, { falta: true })}`;
+  return `res|${claveResumen(r)}|${claveFecha(r)}`;
+}
+/** Lo que la ficha y la vista flotante dicen de la fecha: ella misma y las distancias, que cambian dentro de un mes. */
+function claveFecha(r) {
+  return [BE.fmtMes(E.t, BE.span() < 4), distancia(E.t, r.antes?.e.fecha), distancia(E.t, r.despues?.e.fecha, { falta: true })].join('|');
 }
 function claveResumen(r) {
   return [r.era?.id, r.potencias.map((p) => p.id), r.gobierno.map((p) => p.id), r.lugares.map((g) => `${g.lugar.id}:${g.xs.map((x) => x.persona)}`), r.camino.map((x) => x.persona), r.ahora.map((e) => e.id), r.antes?.e.id, r.despues?.e.id].join('|');
@@ -191,7 +210,7 @@ function pintarVistaAhora() {
   if (!ahoraAbierta) return;
   const r = resumen(E.t);
   const w = BE.dondeEsta(E.t);
-  const clave = `${claveResumen(r)}|${w?.en.key}|${w?.parada}|${Math.floor(E.t * (BE.span() < 4 ? 12 : 1))}`;
+  const clave = `${claveResumen(r)}|${w?.en.key}|${w?.parada}|${claveFecha(r)}`;
   if (clave === claveVista) return;
   claveVista = clave;
   const filas = filasResumen(r, { max: 4 });

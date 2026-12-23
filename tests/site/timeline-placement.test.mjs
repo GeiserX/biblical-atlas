@@ -641,6 +641,42 @@ test('«Ahora mismo» never counts finer than the less exact of the two dates', 
   assert.deepEqual(said.year, ['hace 2 años', 'al año siguiente', 'dentro de 3 años']);
 });
 
+test('an approximate date never counts in days, and its distance says «unos», in months as in years', async () => {
+  const said = await page.evaluate(() => {
+    const d = (t, f, falta) => BE.distancia(t, f, { falta, fino: true });
+    const about = (precision, detalle) => ({ desde: 33, hasta: 33, precision, aprox: true, detalle });
+    const day = about('día', { mes: 'nisan', dia: 14 }), month = about('mes', { mes: 'nisan' }), [a, b] = BE.ventanaFecha(day), m = BE.ventanaFecha(month);
+    const loose = [];   // every event of the data with an approximate month or day
+    for (const f of BE.D.eventos.map((x) => x.fecha).filter((x) => x?.aprox && x.detalle?.mes)) for (const falta of [false, true]) for (const step of [0.004, 0.02, 0.4, 1.3, 3.3]) {
+      const v = BE.ventanaFecha(f), text = v && d(falta ? v[0] - step : v[1] + step, f, falta);
+      if (text && (/día/.test(text) || !/unos|alrededor|hacia|entre|esos/.test(text))) loose.push(`${f.texto}: ${text}`);
+    }
+    return { loose, day: [d(b + 1.5 * BE.DIA, day), d(b + 1.5 * BE.MES_LUNAR, day), d(a - 0.5 * BE.DIA, day, true), d((a + b) / 2, day)],
+      month: [d(m[1] + 0.01, month), d(m[1] + 5.5 * BE.MES_LUNAR, month), d(m[0] - 5.5 * BE.MES_LUNAR, month, true)] };
+  });
+  assert.deepEqual(said.loose, []);
+  assert.deepEqual(said.day, ['hace alrededor de un mes', 'hace unos 2 meses', 'alrededor de un mes después', 'hacia ese mismo mes']);
+  assert.deepEqual(said.month, ['hace alrededor de un mes', 'hace unos 6 meses', 'dentro de unos 6 meses']);
+});
+
+test('the floating «Ahora mismo» counts again when the date moves inside one month', async () => {
+  const p = await open('', 't=33.2600&v=1&ahora=1');
+  await p.waitForSelector('#vista-ahora .ahora-kv', { timeout: BOOT });
+  const read = () => p.evaluate(() => {
+    const row = (root) => Object.fromEntries([...document.querySelectorAll(`${root} .ahora-kv dt`)].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim()]));
+    return { floating: row('#vista-ahora').Antes, side: row('#panel').Antes };
+  });
+  const before = await read();
+  await p.evaluate(() => { BE.irA(33.2750, 1); });
+  await p.waitForFunction((old) => document.querySelector('#panel .ahora-kv') && ![...document.querySelectorAll('#panel .ahora-kv dd')].some((d) => d.textContent.replace(/\s+/g, ' ').trim() === old), before.side, { timeout: BOOT });
+  await p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+  const after = await read();
+  await p.context().close();
+  assert.match(before.floating, /hace \d+ días$/);
+  assert.notEqual(after.side, before.side, 'the date moved enough for the distance to change');
+  assert.equal(after.floating, after.side, 'both cards say the same');
+});
+
 test('an event whose window is its own date but for the cut at the end is not «estimated»; one placed inside its year is', async () => {
   // Six events of Genesis with an exact year share that year with their neighbours in the account, as 101 of the 108
   // events with an exact year in a series already did on main: the part of the year is ours, so it says «estimated»,
