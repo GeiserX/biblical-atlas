@@ -200,7 +200,7 @@ let candFoco = null;                 // { lugar, i }
 // ---------------------------------------------------------------------------
 // Creación del mapa
 // ---------------------------------------------------------------------------
-let conEstiloActual = false, estiloActualCargado = false, reintentadoEstilo = false, teselasFalladas = false, estiloTimer = 0, estiloEstadoHttp = 0;
+let conEstiloActual = false, estiloActualCargado = false, reintentadoEstilo = false, teselasFalladas = false, estiloTimer = 0;
 /** Aviso sobre el mapa cuando «Actual» o «Cortina» no pueden bajar el estilo o las teselas. */
 function pintarAvisoActual() {
   const ver = !!map && E.mapa !== 'antiguo' && (estiloReserva || teselasFalladas);
@@ -253,7 +253,7 @@ function reintentarEstiloActual(porConexion = true) {
   estiloTimer = 0;
   if (!map) return;
   if (E.mapa === 'antiguo') {
-    if (estiloReserva || teselasFalladas) { conEstiloActual = false; estiloReserva = false; estiloActualCargado = false; reintentadoEstilo = false; teselasFalladas = false; estiloEstadoHttp = 0; }
+    if (estiloReserva || teselasFalladas) { conEstiloActual = false; estiloReserva = false; estiloActualCargado = false; reintentadoEstilo = false; teselasFalladas = false; }
     pintarAvisoActual();
     return;
   }
@@ -263,7 +263,6 @@ function reintentarEstiloActual(porConexion = true) {
   estiloActualCargado = false;
   reintentadoEstilo = false;
   teselasFalladas = false;
-  estiloEstadoHttp = 0;
   conEstiloActual = true;
   mapaListo = false;
   pintarAvisoActual();
@@ -332,7 +331,6 @@ function crearMapa() {
         return;
       }
       console.warn('El estilo de OpenFreeMap no respondió; el mapa actual usa nuestro relieve.', e?.error?.message);
-      estiloEstadoHttp = Number(e?.error?.status || 0);
       estiloReserva = true;
       map.setStyle(estiloSinTeselas(), { diff: false });
       pintarAvisoActual();
@@ -340,7 +338,6 @@ function crearMapa() {
     }
     const status = Number(e?.error?.status || 0);
     if (conEstiloActual && estiloActualCargado && (url.includes('openfreemap') || navigator.onLine === false) && (sinRed || status >= 500 || status === 429)) {
-      estiloEstadoHttp = status;
       teselasFalladas = true;
       pintarAvisoActual();
     }
@@ -1216,26 +1213,30 @@ function focoEnCurso() {
   return E.sel?.tipo === 'viaje' || E.sel?.tipo === 'parada' || E.sel?.tipo === 'recorrido'
     || (document.getElementById('vista-lectura') && !document.getElementById('vista-lectura').hidden);
 }
+function paradaRecorridoActual() {
+  if (E.sel?.tipo !== 'recorrido') return null;
+  const rc = (BE.D.recorridos || []).find((r) => r.id === E.sel.id);
+  const p = rc?.paradas?.[BE.recorridos?.pasoDe?.(rc.id) ?? 0];
+  return p ? BE.parseSel(p.sel) : null;
+}
 function personasDelFoco() {
-  const s = new Set(E.resaltado?.personas || []);
+  const s = new Set();
   const vid = E.sel?.tipo === 'viaje' ? E.sel.id : E.sel?.tipo === 'parada' ? E.sel.id.split('/')[0] : null;
   if (vid) {
     const v = BE.D.viajes?.find((x) => x.id === vid);
     if (v) { s.add(BE.duenoViaje(v)); for (const c of BE.acompanantes(v)) s.add(c); }
   }
-  if (E.sel?.tipo === 'recorrido') {
-    const rc = (BE.D.recorridos || []).find((r) => r.id === E.sel.id);
-    const p = rc?.paradas?.[BE.recorridos?.pasoDe?.(E.sel.id) ?? 0];
-    const selP = p && BE.parseSel(p.sel);
-    if (selP?.tipo === 'persona') s.add(selP.id);
-    else if (selP?.tipo === 'evento') {
+  const selP = paradaRecorridoActual();
+  if (selP) {
+    if (selP.tipo === 'persona') s.add(selP.id);
+    else if (selP.tipo === 'evento') {
       const ev = (BE.D.eventos || []).find((x) => x.id === selP.id);
       for (const id of ev?.personas || []) s.add(id);
-    } else if (selP?.tipo === 'viaje' || selP?.tipo === 'parada') {
+    } else if (selP.tipo === 'viaje' || selP.tipo === 'parada') {
       const svid = selP.tipo === 'viaje' ? selP.id : selP.id.split('/')[0];
       const sv = (BE.D.viajes || []).find((x) => x.id === svid);
       if (sv) { s.add(BE.duenoViaje(sv)); for (const c of BE.acompanantes(sv)) s.add(c); }
-    } else if (selP?.tipo === 'carta') {
+    } else if (selP.tipo === 'carta') {
       const ct = (BE.D.cartas || []).find((x) => x.id === selP.id);
       if (ct?.escritor) s.add(ct.escritor);
     }
@@ -2411,7 +2412,7 @@ function montarLeyenda() {
     + `<button type="button" class="leyenda-plegar" aria-controls="leyenda-filas" aria-label="Plegar la leyenda" title="Plegar la leyenda">${CHEVRON}</button></div>`;
   const cerrarAhora = () => {
     const ahora = $('#vista-ahora');
-    if (ahora && !ahora.hidden) (BE.estudio?.vistas?.ahora?.cerrar ? BE.estudio.vistas.ahora.cerrar() : ahora.querySelector('[data-ahora="cerrar"], .vista-cerrar')?.click());
+    if (ahora && !ahora.hidden) ahora.querySelector('[data-ahora="cerrar"]')?.click();
   };
   const alternar = (abrir) => {
     // En el teléfono la leyenda abierta es la que abrió su botón: plegarla es cerrarla con él.
@@ -2478,12 +2479,8 @@ function ponerLeyenda(cabecera, filas, sub = '') {
 }
 /** Claves de lo que se está mirando: la selección o, en un recorrido guiado, su parada. Deshacen empates. */
 function clavesEnFoco() {
-  if (E.sel?.tipo === 'recorrido') {
-    const rc = (BE.D.recorridos || []).find((r) => r.id === E.sel.id);
-    const p = rc?.paradas?.[BE.recorridos?.pasoDe?.(rc.id) ?? 0];
-    const s = p && BE.parseSel(p.sel);
-    if (s) return { sel: s, claves: BE.implicados(s).claves };
-  }
+  const s = paradaRecorridoActual();
+  if (s) return { sel: s, claves: BE.implicados(s).claves };
   return { sel: E.sel, claves: E.resaltado?.claves || new Set() };
 }
 /** El suceso más concreto de esta fecha: con cientos de sucesos, el primero de la lista suele ser uno de todo un siglo.
@@ -3085,7 +3082,7 @@ function iniciar() {
   // Al cambiar entre tema claro y modo reunión, se repintan los nombres del mapa actual.
   new MutationObserver(() => aplicarTemaActual()).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   // Cuando cargan las fuentes web, olvidamos el ancho guardado del rótulo de Pablo para medirlo con la fuente real.
-  document.fonts?.ready?.then(() => {
+  BE.conLetra?.(() => {
     const pRot = marcaPablo?.getElement?.()?.querySelector('.pablo-rotulo');
     if (pRot) { pRot._anchoTexto = ''; sucio.etiquetas = true; programar(); }
   });

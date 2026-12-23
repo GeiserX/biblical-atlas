@@ -309,7 +309,6 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .viajero-punto { position: absolute; inset: 0; border-radius: 50%; background: var(--accent); border: 2.5px solid var(--halo); box-shadow: 0 0 0 1.5px var(--accent); }
 .viajero.estimada .viajero-punto { outline: 2px dashed var(--accent); outline-offset: 4px; }
 .viajero-rotulo { position: absolute; left: 16px; top: -14px; font: 700 11px/1 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: color-mix(in srgb, var(--accent), #fff var(--aclarar)); white-space: nowrap; text-shadow: 0 0 2px var(--halo), 0 0 4px var(--halo); }
-.viajero.viajero--izq .viajero-rotulo { left: auto; right: 16px; text-align: right; }
 .viajero.sin-etiqueta .viajero-rotulo { visibility: hidden; }
 .viajero-rotulo small { display: none; font: italic 500 11.5px var(--font-serif); letter-spacing: 0; text-transform: none; color: var(--ink-2); margin-top: 2px; }
 /* La persona elegida va encima del marcador de Pablo (z-index 4), con su nombre algo mayor y, mientras viaja con él,

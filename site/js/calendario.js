@@ -11,9 +11,8 @@
   const fmtAnio = (y) => (y > 0 ? `${y} e.c.` : `${1 - y} a.e.c.`);
   const EXTERNO = 'target="_blank" rel="noopener"';
 
-  // Letra grande: la misma clave y clase en <html> que en el mapa y la portada (js/base.js), sin pedir otro script en calendario.html.
+  // Letra grande: js/tema.js pone la clase antes del primer pintado; aquí solo el botón que la alterna.
   const CLAVE_LETRA = 'biblical-atlas:pref:letra-grande';
-  try { if (localStorage.getItem(CLAVE_LETRA) === '1') document.documentElement.classList.add('be-letra-grande'); } catch { /* sin almacenamiento */ }
   const letraBtn = document.getElementById('letra-boton');
   if (letraBtn) {
     const raiz = document.documentElement;
