@@ -169,7 +169,6 @@
 .fuente-fecha { display: block; color: var(--ink-3); font-size: var(--fs-2xs); margin: 2px 0 0; }
 .estado { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: var(--r-pill); font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .02em; }
 .estado::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.estado--verificado { background: var(--tier1-soft); color: var(--tier1); }
 .estado--pendiente { background: var(--unverified-soft); color: var(--unverified); }
 .be-list { margin-top: 4px; }
 .fila-boton { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; background: none; text-align: left; cursor: pointer; padding: 8px 4px; border-radius: 0; }
