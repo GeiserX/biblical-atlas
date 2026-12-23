@@ -115,6 +115,8 @@ async function settle(page) {
 
 
 
+/** The list of records over the card is one line until it is opened. */
+const openList = async (page) => { if (!await page.evaluate(() => document.querySelector('#panel-cuerpo [data-pasaje-lista]').open)) await page.locator('#panel-cuerpo [data-pasaje-lista] > summary').click(); };
 const view = (page) => page.evaluate(() => {
   const BE = window.BE, box = document.querySelector('#panel-cuerpo .pasaje-enlace');
   return {
@@ -173,6 +175,7 @@ test('a passage cited by several opens the first by date and lists the others to
   assert.equal(v.box.rows.length, f.list.length - 1, 'the list does not offer every other record');
   assert.ok(v.box.current, 'the open record is not marked in the list');
   // Switching to another keeps the list, with the new one marked and the passage in the address.
+  await openList(page);
   await page.locator(`#panel-cuerpo .pasaje-enlace [data-sel="${f.list[1]}"]`).click();
   await settle(page);
   const w = await view(page);
@@ -455,6 +458,7 @@ test('«Enlace al pasaje» copies the link that opens the passage; for another m
   const origin = await page.evaluate(() => `${location.origin}${location.pathname}`);
   assert.equal(await page.evaluate(() => window.__copied[0]), `${origin}#p=2Re17:6`);
   const f = await found(page, '2Re17:6');
+  await openList(page);
   await page.locator(`#panel-cuerpo .pasaje-enlace [data-sel="${f.list[1]}"]`).click();
   await settle(page);
   await page.locator('#panel-cuerpo [data-enlace-pasaje]').click();
@@ -470,4 +474,24 @@ test('«Enlace al pasaje» copies the link that opens the passage; for another m
   await page.waitForFunction(() => window.__copied.length === 3);
   assert.match(await page.evaluate(() => window.__copied[2]), /Pasaje en biblical-atlas: .*#p=2Re17:6&sel=/);
   assert.deepEqual([...page.pageErrors, ...opened.pageErrors], []);
+});
+
+test('a link to a range says which passage over the card, and its list stays open and in place while records are chosen (F-096)', async () => {
+  const page = await openPage({ viewport: { width: 820, height: 1180 } }, { hash: 'p=Hch13:1-14:28' });
+  const f = await found(page, 'Hch13:1-14:28');
+  const line = page.locator('#panel-cuerpo [data-pasaje-lista] > summary');
+  assert.equal((await line.innerText()).trim(), `Hechos 13:1-14:28 · ${f.list.length} fichas`);
+  const at = () => page.evaluate(() => { const b = document.querySelector('#panel-cuerpo'), r = document.querySelector('[data-pasaje-lista]').getBoundingClientRect(), o = b.getBoundingClientRect();
+    return { top: Math.round(r.top - o.top), seen: r.top >= o.top && r.top < innerHeight, open: document.querySelector('[data-pasaje-lista]').open, current: document.querySelector('.pasaje-enlace [aria-current="true"]')?.innerText || '', first: /Se abre la primera/.test(document.querySelector('.pasaje-enlace').innerText) }; });
+  assert.ok((await at()).seen, 'the passage is not on the first screen');
+  await line.click();
+  const before = await at();
+  assert.equal(before.first, true);
+  await page.locator('#panel-cuerpo .pasaje-enlace .be-list [data-sel]').nth(1).click();
+  await settle(page);
+  const after = await at();
+  assert.deepEqual([after.open, after.seen, after.first], [true, true, false]);
+  assert.ok(Math.abs(after.top - before.top) <= 2, `the list was at ${before.top} and is at ${after.top}`);
+  assert.match(after.current, /abierto/);
+  assert.deepEqual(page.pageErrors, []);
 });
