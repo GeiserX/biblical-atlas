@@ -202,6 +202,7 @@ window.BE_I18N.en = {
   // Search (js/buscar.js)
   'Buscar': 'Search',
   'Nombre, lugar, suceso o año': 'Name, place, event or year',
+  '¿Querías decir {nombre}?': 'Did you mean {nombre}?',
   '{libro} tiene 1 capítulo.': '{libro} has 1 chapter.',
   '{libro} tiene 1 capítulo de {n} versículos.': '{libro} has 1 chapter of {n} verses.',
   '{libro} tiene {n} capítulos.': '{libro} has {n} chapters.',

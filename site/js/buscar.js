@@ -804,10 +804,12 @@ function pintarResultados() {
   const tramo = avisoTramo(q.value);
   if (!resultados.length) {
     const sug = propuestas = sugerencias(q.value);
-    caja.innerHTML = `<div class="sin-resultados">${esc(BE.t('No encontramos «{texto}».', { texto: q.value.trim() }))}${tramo ? ` ${esc(tramo)}` : ''}${sug.length ? ` ¿Querías decir ${sug.map((s, i) => `<button type="button" class="enlace-texto" data-propuesta="${i}">${esc(s.n)}</button>`).join(', ')}?` : ''}
+    activo = Math.max(0, Math.min(activo, sug.length - 1));
+    caja.innerHTML = `<div class="sin-resultados">${esc(BE.t('No encontramos «{texto}».', { texto: q.value.trim() }))}${tramo ? ` ${esc(tramo)}` : ''}${sug.length ? ` ¿Querías decir ${sug.map((s, i) => `<button type="button" role="option" id="res-${i}" aria-selected="${i === activo}" class="enlace-texto"${i === activo && sug.length > 1 ? ' style="outline:2px solid currentColor;outline-offset:2px;border-radius:4px"' : ''} data-propuesta="${i}">${esc(s.n)}</button>`).join(', ')}?` : ''}
       <span class="sin-resultados__pista">${esc(BE.t('Prueba con una persona («Pedro»), un lugar («Filipos»), un suceso («el Diluvio»), un periodo («los jueces»), un capítulo («Hch 16»), un año («607 a.e.c.») o dos nombres («Loida y Pablo»).'))}
       <button type="button" class="enlace-texto" data-sugerencia="recorridos guiados">${esc(BE.t('Ver los recorridos guiados'))}</button></span></div>`;
   } else {
+    propuestas = [];
     let grupo = '';
     caja.innerHTML = (tramo ? `<div class="sin-resultados" role="presentation">${esc(tramo)}</div>` : '') + resultados.map((r, i) => {
       const cab = r.grupo !== grupo ? `<div class="be-results__group be-caps" role="presentation">${esc(r.grupo)}</div>` : '';
@@ -827,10 +829,10 @@ function pintarResultados() {
     }).join('');
   }
   const n = resultados.length;
-  decirResultados([!n ? BE.t('No encontramos «{texto}».', { texto: q.value.trim() }) : '', tramo, !n ? '' : n === 1 ? BE.t('1 sugerencia') : BE.t('{n} sugerencias', { n })].filter(Boolean).join(' '));
+  decirResultados([!n ? BE.t('No encontramos «{texto}».', { texto: q.value.trim() }) : '', tramo, !n && propuestas.length ? BE.t('¿Querías decir {nombre}?', { nombre: propuestas[activo].n }) : '', !n ? '' : n === 1 ? BE.t('1 sugerencia') : BE.t('{n} sugerencias', { n })].filter(Boolean).join(' '));
   caja.hidden = false;
   q.setAttribute('aria-expanded', 'true');
-  q.setAttribute('aria-activedescendant', resultados.length ? `res-${activo}` : '');
+  q.setAttribute('aria-activedescendant', resultados.length || propuestas.length ? `res-${activo}` : '');
   $('#caja-busqueda').classList.add('be-search--focus');
   vistaPrevia();
 }
@@ -944,16 +946,20 @@ function iniciarBusqueda() {
   q.addEventListener('keydown', (e) => {
     // Con la lista cerrada, las flechas e Intro la vuelven a abrir: no eligen lo que no se ve.
     if (['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key) && $('#resultados').hidden) { e.preventDefault(); if (q.value.trim()) buscarYPintar(q.value); return; }
-    if (e.key === 'ArrowDown') { e.preventDefault(); activo = Math.min(activo + 1, resultados.length - 1); pintarResultados(); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); activo = Math.min(activo + 1, (resultados.length || propuestas.length) - 1); pintarResultados(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); activo = Math.max(activo - 1, 0); pintarResultados(); }
-    // Sin resultados, Intro abre lo primero que propone «¿Querías decir…?».
-    else if (e.key === 'Enter') { e.preventDefault(); if (resultados.length) elegir(activo); else elegirPropuesta(propuestas[0]); }
+    // Sin resultados, las flechas van por lo que propone «¿Querías decir…?» e Intro lo abre.
+    else if (e.key === 'Enter') { e.preventDefault(); if (resultados.length) elegir(activo); else elegirPropuesta(propuestas[activo]); }
     // Esc cierra solo la lista; sin lista, sale de la caja. La ficha abierta se queda.
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if ($('#resultados').hidden) q.blur(); else cerrarResultados(); }
   });
   // La lista se cierra un momento después de salir de la caja, para que la pulsación en un resultado llegue antes. Si
   // para entonces se ha vuelto a la caja (otra búsqueda escrita enseguida), la lista nueva se queda.
-  q.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== q) cerrarResultados(); }, 150));
+  // Con el tabulador se pasa a la × y a los botones de la propia lista, que sigue abierta mientras el foco esté en ellos.
+  const lista = $('#resultados'), dentro = () => { const el = document.activeElement; return el === q || el === vaciar || lista.contains(el); };
+  const alSalir = () => setTimeout(() => { if (!dentro()) cerrarResultados(); }, 150);
+  for (const el of [q, vaciar, lista]) el.addEventListener('focusout', alSalir);
+  lista.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); q.focus(); cerrarResultados(); } });
   // Se elige con el clic, no al bajar el dedo: la lista se cierra al elegir, y el clic que sigue al toque caía en el mapa
   // o en el botón de debajo. El mousedown no se lleva el foco de la caja, que cerraría la lista antes del clic.
   $('#resultados').addEventListener('mousedown', (e) => e.preventDefault());

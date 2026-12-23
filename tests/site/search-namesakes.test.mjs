@@ -701,3 +701,24 @@ test('a list closed with Escape stays closed: Enter opens nothing unseen, and la
     await context.close();
   }
 });
+
+test('«¿Querías decir…?» works with the keyboard: it is said, the arrows choose and Tab keeps the list (I-20)', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  await page.locator('#q').click();
+  await page.keyboard.type('timteo');
+  await page.locator('#resultados [data-propuesta]').first().waitFor();
+  assert.match(await page.locator('#busqueda-estado').textContent(), /No encontramos «timteo»\. ¿Querías decir Timoteo\?/);
+  const active = () => page.evaluate(() => { const e = document.getElementById(document.querySelector('#q').getAttribute('aria-activedescendant')); return e && [e.getAttribute('role'), e.getAttribute('aria-selected'), e.textContent]; });
+  assert.deepEqual(await active(), ['option', 'true', 'Timoteo']);
+  const n = await page.locator('#resultados [data-propuesta]').count();
+  if (n > 1) { await page.keyboard.press('ArrowDown'); assert.equal((await active())[2], await page.locator('#resultados [data-propuesta]').nth(1).textContent()); }
+  // Tab goes over × to the proposals and the list waits.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(250);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.propuesta), '0');
+  assert.equal(await page.locator('#resultados').isVisible(), true, 'the list closed under the keyboard');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.BE.E.sel?.id === 'timoteo');
+  assert.deepEqual(page.pageErrors, []);
+});
