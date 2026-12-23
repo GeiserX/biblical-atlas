@@ -34,8 +34,8 @@ function loadChromium() {
 }
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
-// slow.detail: how long data.detail.json waits, for the case where the details arrive while someone is choosing.
-const slow = { detail: 0 };
+// slow.detail: a promise data.detail.json waits for, for the case where the details arrive while someone is choosing.
+const slow = { detail: null };
 function serve(dir, dataFile) {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x'), rel = decodeURIComponent(url.pathname);
@@ -44,7 +44,7 @@ function serve(dir, dataFile) {
     if (!file.startsWith(dir) && file !== dataFile && file !== chunk) { res.writeHead(404); res.end(); return; }
     if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
     const send = () => { res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' }); res.end(fs.readFileSync(file)); };
-    if (rel === '/data.detail.json' && slow.detail) setTimeout(send, slow.detail); else send();
+    if (rel === '/data.detail.json' && slow.detail) slow.detail.then(send); else send();
   });
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
 }
@@ -468,7 +468,8 @@ describe('navigation', { concurrency: 4 }, () => {
     }
   });
   test('the active result stays when the search is repeated with the details', async () => {
-    slow.detail = 1500;
+    let release;
+    slow.detail = new Promise((ok) => { release = ok; });
     try {
       await on(DESKTOP, START, async (page) => {
         await type(page, 'Juan');
@@ -476,12 +477,13 @@ describe('navigation', { concurrency: 4 }, () => {
         const active = () => page.evaluate(() => document.querySelector('#resultados [aria-selected="true"] .be-result__title').textContent.trim());
         const before = await active();
         assert.equal(await page.evaluate(() => window.BE.chunks.loaded.length), 0, 'the details were already here, so this is no test');
+        release();
         await page.waitForFunction(() => window.BE.chunks.loaded.length, null, { timeout: 8000 });
         await frames(page);
         assert.equal(await active(), before);
         assert.equal(await page.evaluate(() => document.querySelector('#resultados [aria-selected="true"]').dataset.i), '3');
       }, { detail: false });
-    } finally { slow.detail = 0; }
+    } finally { release(); slow.detail = null; }
   });
   test('a filter changed in the address repaints the card', () => on(DESKTOP, `${START}&sel=persona:pablo`, async (page) => {
     const r = await page.evaluate(async () => {

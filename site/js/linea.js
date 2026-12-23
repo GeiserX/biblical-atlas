@@ -2005,7 +2005,8 @@ function vigilarReproduccion() {
       // De paso: el aviso de abajo va diciendo cada suceso y su marca se queda señalada, sin parar.
       if (deDiana) { pasados.clear(); deDiana = false; }
       for (const m of dePaso) pasados.add(m.sel);
-      BE.avisar(dePaso[dePaso.length - 1].texto);
+      // Si a la vez otro para, su aviso de abajo los nombra a todos: dos seguidos se pisaban.
+      if (!r.stop) BE.avisar(dePaso[dePaso.length - 1].texto);
       marcarPasados();
     }
     if (r.stop) {

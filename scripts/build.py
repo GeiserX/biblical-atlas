@@ -984,7 +984,7 @@ def escribir_json(salida, rutas, ruta_js):
 # lista. Las demás colecciones van enteras en el núcleo.
 DETAIL_KEYS = {
     "personas": {"razon", "historial", "enlaces", "consultado", "checked_on", "perspicacia", "no_afirmamos",
-                 "no_confundir_con", "desambiguacion", "resumen", "offices", "fuentes"},
+                 "no_confundir_con", "desambiguacion", "resumen", "fuentes"},
     "lugares": {"razon", "historial", "enlaces", "consultado", "checked_on", "coord_nota", "coord_url", "coord_fuente",
                 "no_afirmamos", "resumen"},
     "eventos": {"razon", "historial", "enlaces", "consultado", "resumen"},
@@ -992,6 +992,8 @@ DETAIL_KEYS = {
 }
 # Lo que leen el mapa y la línea de una relación: dónde y cuándo sitúa a alguien y si es deducida.
 RELATION_CORE_KEYS = {"tipo", "persona", "lugar", "fecha", "deducido", "estado"}
+# De un cargo, la línea lee cuál es, dónde y cuándo: con «vivió en» sitúa a quien lo tiene (trayectorias.js, residencias).
+OFFICE_CORE_KEYS = {"office", "es", "place", "date", "inferred", "origin"}
 # De cada nombre de un lugar, el mapa rotula el de la fecha y el de hoy: la nota de cada uno solo la dice la ficha.
 PLACE_NAME_CORE_KEYS = {"nombre", "desde", "hasta", "actual"}
 # De una fuente, el filtro «Solo fuentes principales» lee su nivel.
@@ -1051,6 +1053,7 @@ def _keep_keys_in_list(items, core_of):
 # Las listas que se reparten al revés: (colección, clave) → qué claves de cada elemento se quedan en el núcleo.
 CORE_LISTS = {
     ("personas", "relaciones"): lambda r: RELATION_CORE_KEYS if r.get("lugar") or r.get("fecha") else set(),
+    ("personas", "offices"): lambda o: OFFICE_CORE_KEYS if o.get("place") and o.get("date") else set(),
     ("lugares", "nombres"): lambda n: PLACE_NAME_CORE_KEYS,
 }
 

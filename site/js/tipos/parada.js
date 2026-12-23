@@ -16,7 +16,11 @@ BE.buscaParada = buscaParada;   // base.js: los vídeos del lugar de la parada
     quedar fuera de la fecha, pegada a la vecina, y el cursor no debe salir de la fecha del viaje. */
 const momentoParada = (id) => {
   const s = buscaParada(id);
-  if (!s.lugar.area || !s.vecina) return (s.a + s.b) / 2;
+  if (!s.lugar.area || !s.vecina) {
+    // Con un día en los datos, ese día, aunque la estancia siga: Pablo llega a Jerusalén en Pentecostés, el 6 de siván.
+    const d = s.p.fecha?.detalle?.dia && BE.ventanaFecha(s.p.fecha), m = d && (d[0] + d[1]) / 2;
+    return d && m >= s.a && m <= s.b ? m : (s.a + s.b) / 2;
+  }
   const f = BE.tramo(s.viaje.fecha) || [-Infinity, Infinity];
   const llega = s.i < s.vecina.i;
   const t = llega ? s.vecina.a : Math.min((s.a + s.b) / 2, Math.max(f[1] - 1e-3, s.vecina.b + 1e-4));

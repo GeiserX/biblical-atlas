@@ -81,11 +81,21 @@ relations:
   status: verified
 - type: lived_in
   place: samaria
+  date:
+    from: -791
+    to: -790
+    precision: range
+    approx: true
+    type: anchored
+    chronology: tnm
+    text: c. 792-791 a.e.c.
   inferred: false
   sources:
   - 2-reyes-15
-  reason: '2Re 15:8: reinó sobre Israel en Samaria.'
-  checked_on: '2026-09-30'
+  - tnm-a6-b
+  reason: '2Re 15:8: reinó seis meses en Samaria. A6-B da por confirmado su reinado hacia 792 y pone a Salum hacia 791;
+    de los años anteriores no se sabe dónde estaba.'
+  checked_on: '2026-12-23'
   status: verified
 - type: died_in
   place: ibleam
@@ -97,5 +107,10 @@ relations:
   checked_on: '2026-09-30'
   status: verified
 perspicacia: 1200004681#14
-checked_on: '2026-10-14'
+history:
+- date: '2026-12-23'
+  change: 'Vivir en Samaria no llevaba fecha, y el sitio lo ponía allí desde c. 802, cuando su reinado aún no estaba confirmado.
+    Ahora lleva los años de su reinado, c. 792-791 (2Re 15:8; A6-B).'
+  source: tnm-a6-b
+checked_on: '2026-12-23'
 status: verified

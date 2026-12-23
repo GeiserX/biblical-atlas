@@ -942,6 +942,14 @@ function colocarLienzo(v) {
       const k0 = (anguloDe(x, u.px, u.py) - x.a0) / (x.arco || 1);
       puesto = ponerRotulo(x, r, [k0, ...K, ...K_MAS], 0.2);
     }
+    // Con un solo nodo no hay cuál ceder: el rótulo va pegado a él, al lado, debajo o encima, aunque se salga de su arco.
+    for (const { c } of puesto ? [] : nodos()) {
+      const m = tam.get(r), dx = m.w / 2 + HOLGURA + 1, dy = m.h / 2 + HOLGURA + 1, mx = (c.l + c.r) / 2, my = (c.t + c.b) / 2;
+      for (const [px, py] of [[c.r + dx, my], [c.l - dx, my], [mx, c.b + dy], [mx, c.t - dy], [c.r + dx, c.b - m.h / 2], [c.l - dx, c.b - m.h / 2], [c.r + dx, c.t + m.h / 2], [c.l - dx, c.t + m.h / 2]]) {
+        const k = caja(px, py, r);
+        if (!puesto && libre(k, null)) { poner(r, px, py); puestas.push(k); puesto = true; }
+      }
+    }
     // Sin sitio aún, el sector se reconoce por la forma de sus nodos y por su filtro de arriba.
     if (!puesto) r.remove();
   }
