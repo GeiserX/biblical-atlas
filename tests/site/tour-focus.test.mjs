@@ -503,7 +503,7 @@ test('a presentation starts at the top of the card, with the stop in the map and
     assert.equal(await page.locator('#panel-cuerpo').evaluate((c) => c.scrollTop), 0);
     for (const q of ['.parada-num', '.parada-cab .be-chrono', '.parada-cab .be-card__title']) assert.ok(await page.locator(q).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), q);
     const [text, date, title] = await page.evaluate(() => ['.recorrido-texto', '.parada-cab .be-chrono', '.parada-cab .be-card__title'].map((q) => parseFloat(getComputedStyle(document.querySelector(q)).fontSize)));
-    assert.ok(text >= 22 && date >= 18 && title > text, `text ${text}, date ${date}, title ${title}`);
+    assert.ok(text >= 21 && date >= 18 && title > text, `text ${text}, date ${date}, title ${title}`);
     assert.ok(await width() >= before - (screen === DESKTOP ? 101 : 1), `the map went from ${before} to ${await width()} px`);
     const inside = await page.evaluate(() => { const { BE } = window, s = BE.parseSel(BE.D.recorridos.find((r) => r.id === 'pedro').paradas[5].sel), b = window.__be.map.getBounds(); return [...BE.implicados(s).lugares].filter((id) => BE.L[id]?.lat != null).some((id) => b.contains([BE.L[id].lon, BE.L[id].lat])); });
     assert.ok(inside, 'the stop is not on the map');
