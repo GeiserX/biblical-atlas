@@ -2030,9 +2030,9 @@ test('the page calls the rows «filas», as their menu does, and no title or nam
   assert.deepEqual(said.filter((s) => /carril|sincron/i.test(s)), []);
 });
 
-test('no rule is left for the speed or «Sobre las fechas» in the bar, which are not there any more', () => {
+test('no rule is left for the speed, «Sobre las fechas» or the chronology in the bar, which are not there any more', () => {
   const css = ['linea.css', 'base.css', 'tactil.css'].map((f) => fs.readFileSync(path.join(ROOT, 'site/css', f), 'utf8')).join('\n');
-  assert.deepEqual(css.match(/fechas-boton|\.linea-barra (?:\.velocidad|\.fechas)|data-compacta="3"\] :is\(\.velocidad/g), null);
+  assert.deepEqual(css.match(/fechas-boton|cronologia|\.linea-barra (?:\.velocidad|\.fechas)|data-compacta="3"\] :is\(\.velocidad/g), null);
   assert.match(css, /\.velocidad\.manual/, 'the speed of the menu «…» lost its rules');
 });
 

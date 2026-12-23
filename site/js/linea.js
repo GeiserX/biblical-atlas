@@ -2417,7 +2417,6 @@ function montarBarra() {
   zsel.addEventListener('change', () => { if (zsel.value) ponerEscala(+zsel.value); });
   // La velocidad se elige en el menú «…»: en la barra se llevaba el sitio de la escala y casi nadie la cambia.
   $('#velocidad')?.remove();
-  const crono = $('.linea-barra .cronologia');
   const mm = document.createElement('div');
   mm.id = 'minimapa'; mm.className = 'be-minimap minimapa';
   // Un atajo para el puntero: se pulsa o se arrastra, sin teclado. Un lector de pantalla no lo nombra; la regla de la
@@ -2425,13 +2424,10 @@ function montarBarra() {
   mm.setAttribute('aria-hidden', 'true');
   mm.title = 'Toda la historia, de Adán al año 100. El marco es lo que ves en la línea.';
   mm.innerHTML = '<span class="be-minimap__win"></span><span class="minimapa-cursor"></span>';
-  crono.before(mm);
   const botones = document.createElement('span');
   botones.className = 'linea-botones'; botones.id = 'linea-botones';
   botones.innerHTML = `<button type="button" class="be-btn be-btn--icon be-btn--ghost linea-boton" id="linea-menu-boton" aria-haspopup="dialog" aria-expanded="false" aria-label="Opciones de la línea de tiempo" title="Opciones: medir, bucle, marcadores, velocidad y meses">${ICONOS.menu}</button>`;
-  crono.after(botones);
-  // La píldora de la cronología no hacía nada: «Sobre las fechas» se abre desde la fecha de arriba (datepicker.js).
-  crono.remove();
+  $('#linea-alto').after(mm, botones);
   // Selector «Meses»: qué filas de meses enseña la regla y qué fecha va primero. Sale a escala de meses y de días.
   const meses = document.createElement('div');
   meses.className = 'meses-control';

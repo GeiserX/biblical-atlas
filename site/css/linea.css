@@ -31,7 +31,6 @@
 .menu-velocidad { padding: 2px 8px 4px; }
 .linea-estado { font-size: var(--fs-sm); color: var(--ink-2); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
 .linea-barra > .be-spacer { flex: 0 1 0; }
-.cronologia { flex: none; }
 /* «Sobre las fechas» (be-64b.6): la tarjeta que abre el panel de la fecha. */
 .fechas-ayuda { position: fixed; z-index: 30; overflow: auto; padding: 12px 14px; box-shadow: var(--shadow-3); display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-sm); color: var(--ink-2); }
 .fechas-ayuda[hidden] { display: none; }
@@ -373,17 +372,16 @@
 .linea-barra:not([data-compacta="0"]) ~ .linea-cuerpo .carril-ayuda { display: inline-grid; }
 .linea-barra[data-compacta="2"] .zoom .z-largo, .linea-barra[data-compacta="3"] .zoom .z-largo { display: none; }
 .linea-barra[data-compacta="2"] .zoom .z-corto, .linea-barra[data-compacta="3"] .zoom .z-corto { display: inline; }
-.linea-barra[data-compacta="3"] .cronologia { display: none; }
 
 /* ---------- Tabletas: la barra no cabe entera, y la frase de contexto se va: así el menú no se sale por la derecha. ---------- */
 @media (max-width: 900px) {
-  .linea-barra .cronologia, .linea-estado { display: none !important; }
+  .linea-estado { display: none !important; }
   .linea-barra > .be-spacer { flex: 1 1 0; min-width: 0; }
 }
 
 /* ---------- Pantallas estrechas ---------- */
 @media (max-width: 760px) {
-  .linea-estado, .cronologia, .minimapa { display: none !important; }
+  .linea-estado, .minimapa { display: none !important; }
   .carril-rotulo .be-lane-label .be-i { display: none; }
   :root { --carril-w: 92px; }
   :root.be-letra-grande { --carril-w: 112px; }
