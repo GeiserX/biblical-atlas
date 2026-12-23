@@ -8,7 +8,7 @@ date:
   approx: false
   type: anchored
   chronology: tnm
-  text: 15 del segundo mes (iyar) de 1513 a.e.c.
+  text: desde el 15 del segundo mes (iyar) de 1513 a.e.c., cuando llegan a Sin
   detail:
     month: iyar
     day: 15
@@ -30,8 +30,8 @@ passages:
 - Ne 9:15, 20
 summary: Israel llega al desierto de Sin el día 15 del segundo mes y se queja de Moisés y Aarón porque no tiene qué comer.
   Esa tarde llegan codornices y a la mañana siguiente aparece el maná.
-reason: Éx 16:1 da el día y el mes. Perspicacia «Maná», párr. 1, pone el primer maná en la segunda mitad del segundo mes de
-  1513 a.e.c., el año del éxodo según el estudio 3.
+reason: 'El día 15 es el de la llegada a Sin (Éx 16:1); las codornices vienen esa tarde y el maná, a la mañana siguiente (Éx
+  16:12-15). Perspicacia «Maná», párr. 1: segunda mitad del segundo mes de 1513 a.e.c.'
 sources:
 - exodo-16
 - it-mana
@@ -45,7 +45,7 @@ links:
   type: bible
 history:
 - date: '2026-12-23'
-  change: 'La fecha lleva el día 15, que da Éx 16:1: sin él duraba todo el mes y dejaba unas horas al camino hasta Refidim.'
+  change: 'La fecha empieza el día 15, el de la llegada a Sin (Éx 16:1), con el maná a la mañana siguiente. Sin día duraba todo el mes y no dejaba tiempo para ir a Refidim.'
   source: exodo-16
 checked_on: '2026-12-23'
 status: verified
