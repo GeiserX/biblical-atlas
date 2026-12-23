@@ -1863,7 +1863,11 @@ function pintarCursor() {
   for (const k of carrilesVista) { const s = k.tipo === 'meses' && carrilEls.get(k.id)?.cursor; if (s) { s.style.left = `${x}px`; s.hidden = x < 0 || x > anchoLinea; } }
   const pista = $('#pista');
   pista.setAttribute('aria-valuenow', E.t.toFixed(2));
-  pista.setAttribute('aria-valuetext', entera);
+  // Un lector de pantalla sí oye quién está dónde: ahí no tapa nada. «Juan, el apóstol en Patmos» se lee mal: la aclaración
+  // va entre paréntesis. Con algo sin fecha elegido (E.sinFecha) el lugar sería de otro suceso.
+  const nombre = (BE.PERS[quien]?.nombre || 'Pablo').replace(/^([^,]+), (.+)$/, '$1 ($2)');
+  const lugar = w && !E.sinFecha ? ` · ${nombre} ${w.parada ? 'en' : 'hacia'} ${(w.parada ? w.en : w.sig).lugar.nombre}` : '';
+  pista.setAttribute('aria-valuetext', entera + lugar);
   const pw = BE.dondeEsta(E.t);
   const valor = `${fc.c}${fc.anacronico ? `<i>${esc(fc.primera)}</i>` : esc(fc.primera)}`;
   if ($('#fecha-valor').innerHTML !== valor) $('#fecha-valor').innerHTML = valor;
