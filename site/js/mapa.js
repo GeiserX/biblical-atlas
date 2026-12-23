@@ -2414,13 +2414,19 @@ function montarLeyenda() {
     + `<div class="capas-menu" id="capas-menu" hidden></div>`
     + `<div class="nombres-encuadre" id="nombres-encuadre" hidden></div>`
     + `<button type="button" class="leyenda-plegar" aria-controls="leyenda-filas" aria-label="Plegar la leyenda" title="Plegar la leyenda">${CHEVRON}</button></div>`;
+  const cerrarAhora = () => {
+    const ahora = $('#vista-ahora');
+    if (ahora && !ahora.hidden) (BE.estudio?.vistas?.ahora?.cerrar ? BE.estudio.vistas.ahora.cerrar() : ahora.querySelector('.vista-cerrar')?.click());
+  };
   const alternar = (abrir) => {
     // En el teléfono la leyenda abierta es la que abrió su botón: plegarla es cerrarla con él.
     if (estrecha()) { if (ley.classList.contains('abierta')) $('#leyenda-boton')?.click(); return; }
+    if (abrir) cerrarAhora();
     guardarLeyenda(abrir ? 'abierta' : 'plegada');
     aplicarLeyenda();
     if (!abrir) ley.querySelector('.leyenda-cabecera').focus();
   };
+  $('#leyenda-boton')?.addEventListener('click', () => { if (ley.classList.contains('abierta')) cerrarAhora(); });
   ley.querySelector('.leyenda-cabecera').addEventListener('click', () => alternar(!leyendaDesplegada()));
   ley.querySelector('.leyenda-plegar').addEventListener('click', () => alternar(false));
   for (const b of ley.querySelectorAll('[data-leyenda-tab]')) b.addEventListener('click', () => ponerTabLeyenda(b.dataset.leyendaTab));

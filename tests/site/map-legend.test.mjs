@@ -483,3 +483,20 @@ test('toggling Cartas off then on at t=50.8 does not show false «No hay ninguna
   assert.doesNotMatch(res.msg, /No hay ninguna a la vista/i, `false empty-layer notice: "${res.msg}"`);
   await ctx.close();
 });
+
+test('legend and «Ahora mismo» close each other in both orders', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const p = await open(ctx, 't=50.3000');
+  // 1. Open legend, then open «Ahora mismo» -> legend folds.
+  if (await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await p.click('#leyenda .leyenda-cabecera');
+  await p.evaluate(() => window.BE.estudio.vistas.ahora.abrir());
+  await p.waitForTimeout(200);
+  const s1 = await p.evaluate(() => ({ ley: document.querySelector('#leyenda .leyenda-cabecera')?.getAttribute('aria-expanded'), ahoraOpen: !document.querySelector('#vista-ahora')?.hidden }));
+  assert.deepEqual(s1, { ley: 'false', ahoraOpen: true }, 'opening Ahora mismo closes legend');
+  // 2. Now open legend while «Ahora mismo» is open -> «Ahora mismo» closes.
+  await p.click('#leyenda .leyenda-cabecera');
+  await p.waitForTimeout(200);
+  const s2 = await p.evaluate(() => ({ ley: document.querySelector('#leyenda .leyenda-cabecera')?.getAttribute('aria-expanded'), ahoraOpen: !document.querySelector('#vista-ahora')?.hidden }));
+  assert.deepEqual(s2, { ley: 'true', ahoraOpen: false }, 'opening legend closes Ahora mismo');
+  await ctx.close();
+});
