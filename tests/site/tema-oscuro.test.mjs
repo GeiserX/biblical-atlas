@@ -286,7 +286,8 @@ function audit({ allow }) {
     const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     const covers = (n) => { const b = n.getBoundingClientRect(); return b.width > 0 && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom; };
     for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
-      if (n !== el || own) { const done = take(n, own && n === el); if (done) return done; }
+      // An ancestor the element hangs out of (the name under a dot of the small graph) is not under it.
+      if (n === el ? own : covers(n)) { const done = take(n, own && n === el); if (done) return done; }
       for (let s = n.previousElementSibling; s; s = s.previousElementSibling) {
         if (!covers(s) || !s.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
         const done = take(s, false);
