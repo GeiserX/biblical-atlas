@@ -273,12 +273,15 @@ test('430: the tour card is one line with its arrows, opens on a tap and closes 
   assert.equal(k.step, 1);
   assert.match(k.text, /2 de 14$/);
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.foco), 'sig');
-  // A tap on the title opens the full card, with «Salir y explorar»; Escape folds it and gives the focus back.
+  // A tap on the title opens the whole name of the story and nothing else: the way out is in the sheet. Escape folds it and gives the focus back.
   await page.locator('[data-recorrido-abrir]').tap();
   k = await card();
   assert.equal(k.expanded, 'true');
   assert.equal(k.full, true);
-  assert.ok(await page.locator('#recorrido-flota [data-recorrido-salir]').isVisible());
+  assert.deepEqual(await page.evaluate(() => {
+    const box = document.querySelector('#recorrido-flota');
+    return { text: box.textContent, whole: box.scrollWidth <= box.clientWidth, controls: box.querySelectorAll('button, a').length, out: document.querySelector('#panel-cuerpo [data-recorrido-salir]').checkVisibility() };
+  }), { text: await page.evaluate(() => BE.D.recorridos.find((r) => r.id === 'cartas-y-ciudades').titulo), whole: true, controls: 0, out: true });
   await page.locator('[data-recorrido-abrir]').focus();
   await page.keyboard.press('Escape');
   k = await card();

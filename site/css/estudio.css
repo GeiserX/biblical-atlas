@@ -830,11 +830,10 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .lectura-titulo { font-size: var(--fs-xl); }
   .marca-num { min-width: 30px; height: 30px; border-radius: 15px; font-size: 14px; }
   /* En el móvil el recorrido es una sola línea a lo ancho, hasta los botones del mapa: título, «3 de 11» y las flechas.
-     Pulsada, sale debajo «Salir y explorar»; el mapa no cambia de alto ni de encuadre. */
+     Pulsada, sale debajo el nombre entero de la historia; el mapa no cambia de alto ni de encuadre. */
   .vista-recorrido { position: absolute; top: 50px; left: 10px; right: 52px; z-index: 3; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
   .vista-recorrido > * { pointer-events: auto; }
-  .recorrido-flota { align-self: center; padding: 2px; }
-  .recorrido-flota .be-btn { cursor: pointer; }
+  .recorrido-flota { align-self: center; padding: 8px 14px; font: 600 var(--fs-md)/1.35 var(--font-sans); text-align: center; overflow-wrap: anywhere; }
   .recorrido-linea { display: flex; align-items: stretch; min-height: 40px; padding: 0; overflow: hidden; }
   .vista-recorrido:not(.abierta) .recorrido-flota { display: none; }
   .recorrido-flecha { flex: none; width: 40px; border: 0; background: none; color: var(--ink); font: 600 24px/1 var(--font-sans); cursor: pointer; }

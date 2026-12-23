@@ -464,14 +464,17 @@ for (const screen of ['1440', '430']) {
   });
 }
 
-test('430: ← → from «Salir y explorar» on the open tour card leave the focus on the card\'s title button', async () => {
+test('430: ← → from the title button of the open tour card change the stop and leave the focus on it', async () => {
   const page = await keyboardPage('430', TOUR);
-  await page.locator('#vista-recorrido [data-recorrido-abrir]').click();
-  await settle(page);
-  await page.locator('#vista-recorrido [data-recorrido-salir]').focus();
+  const title = '#vista-recorrido [data-recorrido-abrir]';
+  await page.locator(title).focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#recorrido-flota').waitFor();
+  const { step } = await where(page);
   await page.keyboard.press('ArrowRight');
   await settle(page);
-  assert.ok(await page.evaluate(() => document.activeElement.matches('#vista-recorrido [data-recorrido-abrir]')), 'the focus fell out of the card');
+  assert.equal((await where(page)).step, step + 1);
+  assert.ok(await page.evaluate((q) => document.activeElement.matches(q), title), 'the focus fell out of the card');
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });

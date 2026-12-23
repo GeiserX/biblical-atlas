@@ -144,7 +144,7 @@ function fichaRecorrido(id) {
     ${BE.porQueHtml(rc)}`;
 }
 
-/** La línea del recorrido sobre el mapa del teléfono: título, «3 de 11» y las flechas; al pulsarla ofrece la salida. Con la
+/** La línea del recorrido sobre el mapa del teléfono: título, «3 de 11» y las flechas; al pulsarla dice el nombre entero de la historia, que ahí no cabe. Se sale desde la hoja. Con la
     ficha al lado (tableta y escritorio) no se ve: la ficha ya lo dice todo (estudio.css). */
 function vistaSobreMapa() {
   const v = $('#vista-recorrido');
@@ -162,7 +162,7 @@ function vistaSobreMapa() {
       <button type="button" class="recorrido-resumen" data-foco="abrir" data-recorrido-abrir aria-expanded="${R.abierta}" aria-controls="recorrido-flota" aria-label="Recorrido guiado: ${esc(rc.titulo)}, parada ${R.paso + 1} de ${n}. ${R.abierta ? 'Plegar' : 'Desplegar'} la tarjeta"><b>${esc(rc.titulo)}</b><span class="recorrido-paso">${R.paso + 1} de ${n}</span></button>
       <button type="button" class="recorrido-flecha" data-foco="sig" ${sig ? `data-recorrido-ir="${R.paso + 1}" aria-label="Parada siguiente, ${R.paso + 2}: ${esc(nombreDe(sig))}"` : 'disabled aria-label="Es la última parada"'}><span aria-hidden="true">›</span></button>
     </div>
-    <div class="be-float recorrido-flota" id="recorrido-flota"><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-foco="salir" data-recorrido-salir>Salir y explorar</button></div>`;
+    <div class="be-float recorrido-flota" id="recorrido-flota">${esc(rc.titulo)}</div>`;
   if (foco) {
     const el = v.querySelector(`[data-foco="${foco}"]:not([disabled])`);
     (el?.checkVisibility() ? el : v.querySelector('[data-foco="abrir"]')).focus();
@@ -540,7 +540,6 @@ function iniciar() {
   });
   const vista = document.getElementById('vista-recorrido');
   vista.addEventListener('click', (e) => {
-    if (e.target.closest('[data-recorrido-salir]')) { salir(); return; }
     const ir = e.target.closest('[data-recorrido-ir]');
     if (ir) { parar(); irA(+ir.dataset.recorridoIr); return; }
     if (e.target.closest('[data-recorrido-abrir]')) plegar(!R.abierta);
