@@ -23,6 +23,9 @@ window.BE_I18N.en = {
   'Ruta': 'Path',
   'Cerrar ficha': 'Close card',
   // Event card and dates (js/tipos/evento.js)
+  'event.gapUnknown': 'The text does not say how much time passes since the previous event; the gap on the timeline is an estimate and only shows the order.',
+  'event.gapEstimated': 'The text gives no exact figure since the previous event; the time on the timeline is our own calculation.',
+  'event.gapStated': 'Time that the text gives.',
   'cálculo nuestro, sin verificar': 'our calculation, not verified',
   'antes de esta fecha': 'before this date',
   'después de esta fecha': 'after this date',
