@@ -23,8 +23,8 @@ people:
 - julio
 passages:
 - Hch 27:39-44
-summary: Al amanecer ven una playa, sueltan las anclas y encallan; las olas rompen la popa. Julio no deja que los soldados
-  maten a los presos, y los 276 llegan a tierra, a nado o sobre tablas.
+summary: Al amanecer ven una playa, sueltan las anclas y encallan; las olas rompen la popa. Julio no deja que los
+  soldados maten a los presos, y los 276 llegan a la isla de Malta, a nado o sobre tablas.
 reason: 'Hch 27:39-44; Hch 28:1 dice que la isla era Malta. Fue tras catorce noches de tormenta, pasado el ayuno de Expiación
   (27:9, 27). El estudio 3 (párr. 27) da la salida en 58.'
 sources:
@@ -35,5 +35,9 @@ sources:
 - it-malta
 - si-3
 search: naufragio Pablo Malta
+history:
+- date: '2026-12-23'
+  change: El resumen nombra la isla, Malta (Hch 28:1).
+  source: hch-28
 checked_on: '2026-12-23'
 status: verified

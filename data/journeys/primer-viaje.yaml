@@ -14,8 +14,8 @@ date:
 companions:
 - bernabe
 - {person: juan-marcos, from: 1, to: 5}
-summary: Pablo y Bernabé salen de Antioquía de Siria, recorren Chipre y el sur de Galacia y vuelven por el mismo
-  camino. Juan Marcos los deja en Perga.
+summary: Pablo y Bernabé salen de Antioquía de Siria y recorren Chipre y el sur de Galacia. Vuelven por las mismas
+  ciudades de Galacia y navegan de Atalia a Siria. Juan Marcos los deja en Perga.
 reason: El estudio 3 (párr. 21) fecha la gira de la primavera de 47 al otoño de 48; Hechos 13 y 14 dan las paradas en
   orden. Juan Marcos va hasta Perga (Hch 13:5, 13).
 sources:
@@ -35,7 +35,10 @@ history:
 - date: '2026-10-02'
   change: 'Juan Marcos vuelve a companions con su tramo, de Antioquía a Perga (paradas 1 a 5): el esquema ya admite un acompañante en parte del viaje.'
   source: hch-13
-checked_on: '2026-10-02'
+- date: '2026-12-23'
+  change: El resumen decía que volvían por el mismo camino, pero a la vuelta no pasan por Chipre (Hch 14:21-26).
+  source: hch-14
+checked_on: '2026-12-23'
 status: verified
 stops:
 - order: 1

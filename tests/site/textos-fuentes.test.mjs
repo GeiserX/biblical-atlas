@@ -90,3 +90,14 @@ test('one wording for a doubtful date and one name for the reading, on the cards
     assert.doesNotMatch(js, />Modo lectura</, `${t}.js`);
   }
 });
+
+test('what the data says of the wreck, of Ezekiel 7, of two journeys and of two places (F-101, F-102, F-149, F-150, F-191)', () => {
+  const leer = (rel) => fs.readFileSync(`${ROOT}data/${rel}.yaml`, 'utf8').replace(/\s+/g, ' ');
+  const resumen = (rel) => /summary: (.*?) (?:type|date|places|people|relations|passages|sources|names|kind|other_names|reason|[a-z_]+): /.exec(leer(rel))[1];
+  assert.match(resumen('events/el-barco-encalla-en-malta'), /Malta/);
+  assert.match(resumen('events/ezequiel-anuncia-el-fin-de-la-tierra-de-israel'), /desterrados junto al río Kebar/);
+  assert.match(leer('journeys/viaje-a-roma'), /El barco solo pasa frente a él; no desembarcan\./);
+  assert.match(resumen('journeys/primer-viaje'), /mismas ciudades de Galacia y navegan de Atalia a Siria/);
+  assert.match(resumen('periods/potencia-babilonica'), /con capital en Babilonia/);
+  assert.match(resumen('places/belen'), /a unos 9 km de Jerusalén/);
+});

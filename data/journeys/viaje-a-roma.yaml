@@ -30,7 +30,10 @@ history:
   change: 'Las paradas que heredaban c. 58-59 se acotan: 58 camino de Creta, otoño de 58 tras el ayuno, y primavera de 59
     en Italia (estudio 3, párr. 27; Perspicacia «Italia»).'
   source: si-3
-checked_on: '2026-09-29'
+- date: '2026-12-23'
+  change: 'La nota y la razón de Salmone dicen que solo pasan frente al cabo: no era una escala (Hch 27:7).'
+  source: hch-27
+checked_on: '2026-12-23'
 status: verified
 stops:
 - order: 1
@@ -118,8 +121,8 @@ stops:
     type: anchored
     chronology: tnm
     text: c. 58 e.c.
-  note: Cabo de Creta.
-  reason: 'Hch 27:7: escala camino de Italia. Zarpan de Cesarea en 58 y pasan el invierno en Malta (estudio 3, párr. 27).'
+  note: Cabo de Creta. El barco solo pasa frente a él; no desembarcan.
+  reason: 'Hch 27:7: pasan frente al cabo camino de Italia. Zarpan de Cesarea en 58 y pasan el invierno en Malta (estudio 3, párr. 27).'
   sources:
   - hch-27
   - si-3

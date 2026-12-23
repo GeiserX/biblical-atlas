@@ -23,7 +23,7 @@ lon: 35.207639
 precision: point
 coord_source: openbible:a112427
 coord_url: https://www.openbible.info/geo/ancient/a112427/bethlehem-1
-summary: Pequeña ciudad de la región montañosa de Judea, unos 9 km al sur-suroeste del monte del Templo. Allí nació David
+summary: Pequeña ciudad de la región montañosa de Judea, a unos 9 km de Jerusalén, al sur-suroeste. Allí nació David
   y, en 2 a.e.c., Jesús, como había predicho Miqueas.
 reason: 'Perspicacia «Belén» (núm. 1, párr. 2, 8 y 9) da la ubicación, el tamaño y el nacimiento; la nota de Mt 2:1 explica
   el nombre. Coordenada de OpenBible: solo tomamos el punto.'
@@ -60,5 +60,9 @@ links:
 - title: Mateo 2 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/mateo/2/
   type: bible
-checked_on: '2026-10-14'
+history:
+- date: '2026-12-23'
+  change: La distancia se da desde Jerusalén, más clara que desde el monte del Templo.
+  source: it-belen
+checked_on: '2026-12-23'
 status: verified
