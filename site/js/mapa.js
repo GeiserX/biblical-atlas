@@ -1575,7 +1575,7 @@ function pintarViajeros(ver, wPablo) {
       el.type = 'button'; el.className = 'viajero'; el.dataset.sel = `persona:${p}`;
       // Su nombre se esconde cuando choca con otro (sin-etiqueta): el botón lo lleva siempre, como los lugares.
       el.setAttribute('aria-label', `${nombrePersona(p)}: abrir ficha`);
-      el.innerHTML = `<span class="viajero-punto"></span><span class="viajero-rotulo">${esc(nombrePersona(p))}<small>con Pablo</small></span>`;
+      el.innerHTML = `<span class="viajero-punto"></span><span class="viajero-rotulo">${esc(nombrePersona(p))}</span>`;
       el.style.setProperty('--accent', colorPersona(p));
       m = { el, marker: new maplibregl.Marker({ element: el, anchor: 'center' }), puesta: false };
       marcasViajero.set(p, m);
@@ -1584,7 +1584,11 @@ function pintarViajeros(ver, wPablo) {
     // Fecha estimada o lugar incierto (un candidato o el punto de una región): el mismo aspecto de posición estimada.
     m.el.classList.toggle('estimada', !!(w.estimada || w.incierto));
     m.el.classList.toggle('viajero--elegido', esElegida);
-    m.el.classList.toggle('con-pablo', esElegida && !!w.conPablo);
+    const conPabloAhora = esElegida && !!w.conPablo && marcaPablo?.puesta;
+    m.el.classList.toggle('con-pablo', conPabloAhora);
+    const rot = m.el.querySelector('.viajero-rotulo');
+    const rotHtml = `${esc(nombrePersona(p))}${conPabloAhora ? '<small>con Pablo</small>' : ''}`;
+    if (rot && rot.dataset.html !== rotHtml) { rot.innerHTML = rotHtml; rot.dataset.html = rotHtml; }
     m.el.classList.toggle('atenuado', atenuarOtros && !esElegida && !delFoco.has(p));
     if (!m.puesta) { m.marker.addTo(map); m.puesta = true; }
     if (esElegida) posElegida = w.pos;
@@ -1904,19 +1908,21 @@ function pintarEtiquetas() {
     let prio, desde = -Infinity, hasta = Infinity;
     if (esSel) prio = 102;
     else if (id === actual && !(vecinos && vecinosMapa)) prio = 100;
-    else if (enRes && !suave) prio = 96;
+    else if (E.sel?.tipo === 'evento' && enRes && !suave) prio = 94;
     else if (resaltadoMapa?.has(id)) prio = 92;             // la parada del recorrido o la fila elegida en «Nombres»
     else if (vecino) prio = 90;                              // la parada de antes y la de después (vecinosEnFoco)
-    else if (visitados.has(id) || futuros.has(id)) prio = 86;
+    else if (enRes && !suave) prio = 80;
+    else if (visitados.has(id) || futuros.has(id)) prio = 60;
     else if (deCartas.has(id)) prio = 50;
     // Un lugar secundario de la persona elegida espera a que haya sitio; su punto se ve siempre.
     else if (suave) { prio = 55; desde = 5.5; }
     else if (MAYORES.has(id) || deEpoca?.has(id)) { prio = 40; desde = 4.3; }
     else { prio = 20; desde = m.clase === 'incierto' ? 6.8 : 6.3; }   // primero se nombran los seguros
     if (MAYORES.has(id) && prio < 90) prio += 5;          // Jerusalén gana a Betania cuando las dos son de la selección
-    // Una región o un mar de la selección se nombra siempre, por delante de los viajeros (I-09) y por detrás de las ciudades elegidas.
-    if (m.region) { if (esSel) prio = 98; else if (enRes) prio = suave ? 55 : 94; else { prio = 10; desde = 3.6; hasta = 8; } }
-    if (m.clase === 'agua') { if (esSel) prio = 98; else if (enRes) prio = suave ? 55 : 94; else { prio = 12; desde = m.l.tipo === 'mar' ? 4 : 6.5; } }
+    // Una región o un mar de la selección se nombra siempre; en un suceso gana a los viajeros (I-09), en viajes cede a paradas.
+    const prioRegEnRes = E.sel?.tipo === 'evento' ? 94 : 75;
+    if (m.region) { if (esSel) prio = 98; else if (enRes) prio = suave ? 55 : prioRegEnRes; else { prio = 10; desde = 3.6; hasta = 8; } }
+    if (m.clase === 'agua') { if (esSel) prio = 98; else if (enRes) prio = suave ? 55 : prioRegEnRes; else { prio = 12; desde = m.l.tipo === 'mar' ? 4 : 6.5; } }
     // Los nombres de lugar van por encima de los puntos de candidatos y hallazgos que los rodean; los resaltados, también
     // por encima de los «?» (z-index 2): en la entrada en Jerusalén, Betfagué y el monte
     // de los Olivos van juntos y el nombre del monte se lee por encima del punto.
@@ -1968,8 +1974,7 @@ function pintarEtiquetas() {
       const html = `${esc(texto)}<small>${esc(BE.t('map.estimatedPosShort', 'posición estimada'))}</small>`;
       if (pRot.dataset.html !== html) { pRot.innerHTML = html; pRot.dataset.html = html; }
     }
-    const pFoco = !personaElegida() && (!E.sel || E.sel.tipo === 'viaje' || E.sel.tipo === 'parada');
-    extra(pEl, '.pablo-rotulo', vecinos || E.sel ? 82 : 95, pPos, -Infinity, pFoco);
+    extra(pEl, '.pablo-rotulo', vecinos ? 89 : 99, pPos);
   }
   if (marcaProxima?.puesta) extra(marcaProxima.getElement(), null, 70, marcaProxima.getLngLat().toArray());
   // El nombre de la persona elegida no cede ante nadie, tampoco ante el de Pablo cuando va con él.
@@ -1985,7 +1990,7 @@ function pintarEtiquetas() {
     const esProtaRec = E.sel?.tipo === 'recorrido' && E.sel.id === pid;
     const enFoco = suya || esDuenoViaje || esProtaRec || delFocoViaj.has(pid) || (!marcaPablo?.puesta && !E.sel);
     m.el.classList.toggle('viajero--abajo', hayNums && enFoco && !suya);
-    extra(m.el, '.viajero-rotulo', suya ? 101 : (esDuenoViaje || esProtaRec) ? 97 : delFocoViaj.has(pid) ? 93 : 88, m.marker.getLngLat().toArray(), -Infinity, enFoco);
+    extra(m.el, '.viajero-rotulo', suya ? 101 : esDuenoViaje ? 97 : esProtaRec ? 94.5 : 88, m.marker.getLngLat().toArray(), -Infinity, suya);
   }
   // Un «?» es siempre de lo que se ha abierto (sitiosAbiertos).
   for (const m of marcasCand.values()) {
