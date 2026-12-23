@@ -554,7 +554,7 @@ const orderOf = (page, sel, blocks) => page.evaluate(async ([x, bs]) => {
 test('a card says first who or what it is, then up to four passages, then the rest, and hides nothing (I-05)', async () => {
   const page = await openCard('persona:pedro', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, 50.5);
   const person = { title: '.be-card__title', dates: '.vida, .be-chrono', summary: '.en-una-frase', names: '.nombres', actions: '.acciones-persona' };
-  assert.deepEqual((await orderOf(page, 'persona:pedro', person)).filter((x) => x !== 'dates: missing' && x !== 'dates'), ['title', 'summary', 'names', 'actions']);
+  assert.deepEqual((await orderOf(page, 'persona:pedro', person)), ['title', 'summary', 'dates', 'names', 'actions']);
   // The other names stand in one line, and open with their period and their note.
   const names = await page.evaluate(() => {
     const d = document.querySelector('#panel-cuerpo .otros-nombres'), p = window.BE.PERS.pedro;

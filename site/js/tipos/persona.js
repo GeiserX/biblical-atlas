@@ -372,8 +372,8 @@ function fichaPersona(id, headerOnly = false) {
     <section class="be-card"><div class="be-card__pad">
       <div class="cabecera-carta"><span class="be-node be-node--persona be-node--lg" aria-hidden="true">${esc(p.nombre[0])}</span>
       <div><h2 class="be-card__title">${esc(p.nombre)}</h2></div></div>
-      ${barraVida(p)}
       ${p.resumen ? `<p class="be-card__body en-una-frase">${esc(p.resumen)}</p>` : ''}
+      ${barraVida(p)}
       ${BE.nombresHtml(p)}
       ${p.desambiguacion ? `<div class="be-note"><span aria-hidden="true">≠</span><span>${esc(p.desambiguacion)}</span></div>` : ''}
       ${familiaCargoHtml(id)}
