@@ -191,9 +191,22 @@ function marcasViajes(P, colorDe) {
 }
 /** «Viajes de Pablo»: solo los suyos. Los de los demás van en el carril de cada persona, con la misma forma. */
 const marcasPablo = () => marcasViajes(BE.P, (v) => BE.colorViaje(v.id));
+/** Un cambio de potencia con día conocido (la caída de Babilonia, el 16 de tisri) acaba una barra y empieza la otra ese
+    día, no en enero o en diciembre: es el suceso de un día, de ese año, que está en los `sucesos` de las dos. */
+function tramoConDia(p, tr) {
+  if (p.tipo !== 'potencia') return tr;
+  const dia = (anio, vecina) => {
+    if (anio == null || !vecina) return null;
+    const e = BE.D.eventos.find((x) => x.fecha?.precision === 'día' && x.fecha.desde === anio && (p.sucesos || []).includes(x.id) && (vecina.sucesos || []).includes(x.id));
+    return e ? BE.momentoEvento(e) : null;
+  };
+  const otra = (si) => BE.D.periodos.find((x) => x !== p && x.tipo === 'potencia' && si(x.fecha || {}));
+  const a = dia(p.fecha?.desde, otra((f) => f.hasta === p.fecha?.desde)), b = dia(p.fecha?.hasta, otra((f) => f.desde === p.fecha?.hasta));
+  return a == null && b == null ? tr : Object.assign([a ?? tr[0], b ?? tr[1]], { abierto: tr.abierto });
+}
 function marcasPeriodos(c) {
   return c.ps.map((p) => {
-    const tr = BE.tramoPeriodo(p);
+    const base = BE.tramoPeriodo(p), tr = base && tramoConDia(p, base);
     if (!tr) return null;
     return tramoMarca({ id: `periodo:${p.id}`, sel: `periodo:${p.id}`, name: p.nombre, cert: FIL.certainty(p.fecha, tr.abierto),
       openEnd: extremoAbierto(p.fecha, tr), tipo: TIPO_PERIODO[p.tipo] || 'Periodo', fechaTipo: p.fecha?.tipo, fecha: textoFechaDe(p.fecha), color: () => colorPeriodo(c, p) }, tr);
@@ -378,7 +391,7 @@ function marcasDe(c) {
 function rotuloHtml(c) {
   const fijo = L.fijados.includes(c.id);
   const n2 = c.n2 ? BE.marcaNivel(2) : '';
-  const pin = `<button type="button" class="carril-pin${fijo ? ' on' : ''}" data-fijar="${esc(c.id)}" aria-pressed="${fijo}" aria-label="${fijo ? 'Soltar' : 'Fijar'} la fila ${esc(c.nombre)}" title="${fijo ? 'Soltar este carril' : 'Fijar esta fila arriba'}">${ICONOS.alfiler}</button>`;
+  const pin = `<button type="button" class="carril-pin${fijo ? ' on' : ''}" data-fijar="${esc(c.id)}" aria-pressed="${fijo}" aria-label="${fijo ? 'Soltar' : 'Fijar'} la fila ${esc(c.nombre)}" title="${fijo ? 'Soltar esta fila' : 'Fijar esta fila arriba'}">${ICONOS.alfiler}</button>`;
   const nombres = c.nombres || [c.nombre];
   const cual = c.persona ? cualEs(BE.PERS[c.persona], () => { claveEtiquetas = ''; sucio.linea = true; programar(); }) : '';
   return nombres.map((nm, i) => {
@@ -587,7 +600,8 @@ function pintarFilas(V, med) {
       updateLayer(x.pista.firstElementChild, partes.join(''));
     } else {
       const lane = marcasDe(c);
-      if (lane.medida !== claveLetra) { FIL.measure(lane.items, medida, G); lane.medida = claveLetra; lane.packKey = null; lane.meas = medida; lane.joins = null; }
+      const claveMedida = `${claveLetra}${view.span < 4 ? '|fina' : ''}`;
+      if (lane.medida !== claveMedida) { certezaPorEscala(lane.items, view.span); FIL.measure(lane.items, medida, G); lane.medida = claveMedida; lane.packKey = null; lane.meas = medida; lane.joins = null; }
       c.decor = decorDe(c);
       c.out = FIL.layoutLane(lane, view, geom, hold);
       c.alto = c.out.nRows ? Math.max(c.out.nRows * G.row + c.decor + 3, altoRotulo(), altosNombre.get(c.id) || 0) : 0;
@@ -682,6 +696,30 @@ function pintarFondo() {
 // ---------------------------------------------------------------------------
 const colorDe = (it) => (typeof it.color === 'function' ? it.color() : it.color);
 const CERT_ARIA = { exact: 'fecha de la fuente', approx: 'fecha aproximada', computed: 'fecha calculada', uncertain: 'fecha dudosa' };
+/** Lo que la marca dice: su nombre con «aprox.» o «¿?», y su nombre accesible. */
+function rotular(it) {
+  // Lo calculado lo dice el nombre accesible con palabras: «situada por el orden del relato» si sale de él.
+  const cert = it.soloAnio ? 'fecha aproximada: sabemos el año, no el día' : it.cert === 'computed' && /narrativa/.test(it.fechaTipo || '') ? 'situada por el orden del relato' : CERT_ARIA[it.cert];
+  it._aria = it.members ? `${it.name.replace(/ · \d+$/, '')}, ${it.members.length} estancias, ${CERT_ARIA[it.cert]}. De ${fmtAnio(Math.floor(it.start))} a ${fmtAnio(Math.floor(it.end - 1e-6))}` : `${it.titulo ? `${it.titulo}, ` : ''}${it.name}. ${it.tipo}, ${it.shape === 'moment' ? 'momento' : 'tramo'}, ${cert}${it.fecha ? `. ${it.fecha}` : ''}${it.repite ? '. Se repetía cada año' : ''}`;
+  it.el?.setAttribute('aria-label', it._aria);
+  it._sigue = undefined;   // pintarSigue le vuelve a poner lo suyo
+  const txt = it.txtEl;
+  txt.textContent = it.name;
+  const tag = FIL.TAG[it.cert];
+  if (tag) { const i = document.createElement('i'); i.textContent = tag; txt.append(' ', i); }
+  if (it.repite) { const i = document.createElement('i'); i.className = 'm-repite'; i.textContent = FIL.REPEAT; txt.append(' ', i); }
+}
+/** Una barra de la que solo sabemos el año es exacta a la escala de años, pero a la de meses o de días no: ahí lleva
+    «aprox.» y sus extremos se difuminan a lo largo de ese año (FIL.yearOnly). */
+function certezaPorEscala(items, s) {
+  for (const it of items) {
+    if (it.cert !== 'exact' && !it.soloAnio) continue;
+    const solo = FIL.yearOnly(it, s).includes(true);
+    if (solo === !!it.soloAnio) continue;
+    it.soloAnio = solo; it.cert = solo ? 'approx' : 'exact';
+    if (it.el) rotular(it);
+  }
+}
 function crearMarca(it) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -689,10 +727,10 @@ function crearMarca(it) {
   b.dataset.sel = it.sel;
   b.dataset.id = it.id;
   b.tabIndex = -1;
-  // Lo calculado lo dice el nombre accesible con palabras: «situada por el orden del relato» si sale de él.
-  const cert = it.cert === 'computed' && /narrativa/.test(it.fechaTipo || '') ? 'situada por el orden del relato' : CERT_ARIA[it.cert];
-  it._aria = it.members ? `${it.name.replace(/ · \d+$/, '')}, ${it.members.length} estancias, ${CERT_ARIA[it.cert]}. De ${fmtAnio(Math.floor(it.start))} a ${fmtAnio(Math.floor(it.end - 1e-6))}` : `${it.titulo ? `${it.titulo}, ` : ''}${it.name}. ${it.tipo}, ${it.shape === 'moment' ? 'momento' : 'tramo'}, ${cert}${it.fecha ? `. ${it.fecha}` : ''}${it.repite ? '. Se repetía cada año' : ''}`;
-  b.setAttribute('aria-label', it._aria);
+  it.el = b;
+  it.txtEl = document.createElement('span');
+  it.txtEl.className = 't';
+  rotular(it);
   b.setAttribute('aria-pressed', 'false');
   if (it.shape === 'span') {
     it.barEl = document.createElement('span');
@@ -710,16 +748,9 @@ function crearMarca(it) {
   }
   const lab = document.createElement('span');
   lab.className = 'm-nombre';
-  const txt = document.createElement('span');
-  txt.className = 't';
-  txt.textContent = it.name;
-  const tag = FIL.TAG[it.cert];
-  if (tag) { const i = document.createElement('i'); i.textContent = tag; txt.append(' ', i); }
-  if (it.repite) { const i = document.createElement('i'); i.className = 'm-repite'; i.textContent = FIL.REPEAT; txt.append(' ', i); }
-  lab.appendChild(txt);
+  lab.appendChild(it.txtEl);
   b.appendChild(lab);
   it.labEl = lab;
-  it.el = b;
   return b;
 }
 /** Colores de la marca, que dependen del tema: se vuelven a poner al cambiarlo. */
@@ -743,13 +774,14 @@ function colorear(it) {
 }
 /** Difumina los extremos de una barra o de la línea de un momento: l y r px que se desvanecen (fecha aproximada o
     dudosa). cl y cr: a cuántos px de su extremo está el borde de la franja que la corta, o null; de ese lado se aclara
-    hasta el borde, sin desaparecer, donde va la flecha de «sigue». */
+    hasta el borde, sin desaparecer, donde va la flecha de «sigue». `anio`: [x0, px, x1, px] de una barra de la que solo
+    sabemos el año, que se difumina a lo largo de él aunque parte quede fuera de la vista. */
 const TENUE = 'rgba(0,0,0,.35)';
-function mascara(el, l, r, cl = null, cr = null) {
+function mascara(el, l, r, cl = null, cr = null, anio = null) {
   const E0 = FIL.EDGE;
   const izq = cl != null ? `${TENUE} 0, ${TENUE} ${cl}px, #000 ${cl + E0}px` : l ? `transparent 0, #000 ${l}px` : '';
   const der = cr != null ? `#000 calc(100% - ${cr + E0}px), ${TENUE} calc(100% - ${cr}px), ${TENUE} 100%` : r ? `#000 calc(100% - ${r}px), transparent 100%` : '';
-  const v = izq || der ? `linear-gradient(90deg, ${izq || '#000 0'}, ${der || '#000 100%'})` : '';
+  const v = anio ? `linear-gradient(90deg, ${anio[1] ? `transparent ${anio[0]}px, #000 ${anio[0] + anio[1]}px` : '#000 0'}, ${anio[3] ? `#000 ${anio[2] - anio[3]}px, transparent ${anio[2]}px` : '#000 100%'})` : izq || der ? `linear-gradient(90deg, ${izq || '#000 0'}, ${der || '#000 100%'})` : '';
   if (el._mascara === v) return;
   el._mascara = v;
   el.style.maskImage = v; el.style.webkitMaskImage = v;
@@ -801,7 +833,7 @@ function pintarMarca(it, top, selT, V) {
       }
     }
     it.barEl.style.left = `${bx - h0}px`; it.barEl.style.width = `${bw}px`;
-    mascara(it.barEl, fl, fr, cut0 ? -bx : null, cut1 ? bx + bw - anchoLinea : null);
+    mascara(it.barEl, fl, fr, cut0 ? -bx : null, cut1 ? bx + bw - anchoLinea : null, it._soft?.map((v, i) => (i % 2 ? v : v - bx)));
   }
   if (it.winEl) {
     if (it._win) {

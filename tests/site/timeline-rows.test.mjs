@@ -477,3 +477,12 @@ test('T20 pointing at a joined mark gives the stay under the pointer, the shorte
   assert.equal(F.memberAt(it, 40).id, 'larga', 'past its end, the nearest');
   assert.ok(F.hasSel(it, 'evento:s0') && !F.hasSel(it, 'evento:none'));
 });
+
+test('T21: at the scale of months or days, an end that is a whole year is known only to the year', () => {
+  const y = (o, span) => Array.from(F.yearOnly({ shape: 'span', cert: 'exact', start: 48, end: 50, ...o }, span));
+  assert.deepEqual(y({}, 1.5), [true, true]);
+  assert.deepEqual(y({}, 8), [false, false], 'at the scale of years a year is exact');
+  assert.deepEqual(y({ end: 49.7 }, 1.5), [true, false], 'an end with its day is hard');
+  assert.deepEqual(y({ cert: 'computed' }, 1.5), [false, false], 'hollow already says it');
+  assert.deepEqual(y({ openEnd: 'end' }, 1.5), [false, false]);
+});

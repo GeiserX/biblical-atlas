@@ -1562,3 +1562,33 @@ test('the rows are called «Filas», the kings say whose they are, and the date 
   assert.deepEqual(bad.filter((x) => !/^Arrastra hacia arriba/.test(x)), []);
   await p.context().close();
 });
+
+test('at the scale of months a change of power falls on its day, and a bar known only to the year fades over that year', async () => {
+  const p = await open(DESKTOP, 'v=1.5&sel=evento:caida-de-babilonia');
+  const bars = () => p.evaluate(() => {
+    const E = window.BE.E, w = document.querySelector('#pista').getBoundingClientRect(), x = (id) => w.left + ((window.BE.momentoEvento(window.BE.D.eventos.find((e) => e.id === id)) - E.vista[0]) / (E.vista[1] - E.vista[0])) * w.width;
+    return { fall: x('caida-de-babilonia'), marks: Object.fromEntries(window.BE.lineaMarcas().filter((m) => m.lane === 'imperios').map((m) => [m.sel.slice(8), [m.t0, m.t1, m.cert]])),
+      look: Object.fromEntries([...document.querySelectorAll('.carril[data-carril="imperios"] .m')].map((m) => { const r = m.querySelector('.m-barra').getBoundingClientRect(); return [m.dataset.sel.slice(8), { left: r.left, right: r.right, mask: m.querySelector('.m-barra').style.maskImage, text: m.textContent, name: m.getAttribute('aria-label') }]; })) };
+  });
+  let b = await bars();
+  assert.ok(Math.abs(b.look['potencia-babilonica'].right - b.fall) < 2, `Babylon ends ${b.look['potencia-babilonica'].right - b.fall} px from its fall`);
+  assert.ok(Math.abs(b.look['potencia-medopersa'].left - b.fall) < 2, `Medo-Persia starts ${b.look['potencia-medopersa'].left - b.fall} px from the fall`);
+  await goTo(p, -330.5, 1.5);
+  b = await bars();
+  const mp = b.look['potencia-medopersa'];
+  assert.match(mp.text, /aprox\./);
+  assert.match(mp.mask, /transparent/);
+  assert.match(mp.name, /sabemos el año, no el día/);
+  await goTo(p, -330.5, 40);
+  b = await bars();
+  assert.doesNotMatch(b.look['potencia-medopersa'].text, /aprox\./, 'at the scale of decades the year is exact');
+  assert.doesNotMatch(b.look['potencia-medopersa'].name, /no el día/);
+  assert.doesNotMatch(b.look['potencia-medopersa'].mask, /transparent|rgba\(0, 0, 0, 0\)/);
+  await p.context().close();
+  // Nehemías in 455: he left Susa and came to Jerusalem in that year. A stay known to the month keeps its ends.
+  const q = await open(DESKTOP, 't=-453.5&v=1.5&sel=persona:nehemias');
+  const stays = await q.evaluate(() => [...document.querySelectorAll('.carril[data-carril="nehemias"] .m')].filter((m) => m.dataset.sel === 'persona:nehemias' && m.querySelector('.m-barra')).map((m) => [m.textContent, m.querySelector('.m-barra').style.maskImage]));
+  assert.ok(stays.length >= 2, JSON.stringify(stays));
+  for (const [name, mask] of stays) assert.ok(/aprox\./.test(name) && /transparent/.test(mask), `${name} has hard ends`);
+  await q.context().close();
+});

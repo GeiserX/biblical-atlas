@@ -51,6 +51,11 @@ function softEnds(it, G) {
   return [0, 0];
 }
 
+/** Los extremos [principio, fin] de una barra de los que solo sabemos el año, a la escala de meses o de días (menos de
+    cuatro años a la vista). Una barra que acaba en un año entero ocupa ese año entero: ahí, un borde seco diría
+    «1 de enero». */
+const yearOnly = (it, span) => (it.shape === 'span' && span < 4 && !it.secular && !it.openEnd && (it.cert === 'exact' || it.cert === 'approx') ? [Number.isInteger(it.start), Number.isInteger(it.end)] : [false, false]);
+
 /** Ancho de cada nombre con su palabra. `meas` = { name(texto), tag(texto), space }: anchos en px de la letra de verdad.
     En el teléfono (G.maxLabel) un nombre largo va en dos o tres líneas dentro de su fila. */
 function measure(items, meas, G) {
@@ -159,7 +164,7 @@ function joinPlaces(lane, ppy, t0, G, w) {
       const { segs, start, end, base } = segments(ms), tag = ms[0].cert === 'approx' || ms[0].cert === 'uncertain';
       j = { ...ms[0], id: ms[0].id, name: `${ms[0].name} · ${ms.length}`, titulo: '', shape: 'span', start, end, anchor: null, w0: null, w1: null,
         cert: tag ? ms[0].cert : base ? base.cert : ms.every(hollow) ? 'computed' : 'exact', members: ms, segs, whole: !!base, el: null };
-      for (const k of ['barEl', 'winEl', 'dotEl', 'labEl', 'sigueEl', '_tema', '_sigue', '_aria', '_mascara']) delete j[k];
+      for (const k of ['barEl', 'winEl', 'dotEl', 'labEl', 'txtEl', 'sigueEl', '_tema', '_sigue', '_aria', '_mascara']) delete j[k];
       measure([j], lane.meas, G);
       lane.joins.set(id, j);
     }
@@ -214,7 +219,9 @@ function place(it, view, w, t0, G) {
     lx = it._lxw - (view.v0 - t0) * ppy;
     // El nombre dentro de la barra va con la parte que se ve, sin salir de la barra, y nunca encima de la flecha del borde.
     if (it._in) lx = clamp(Math.max(x0, cut0 ? EDGE : 4) + it._pad, x0 + it._pad, Math.min(x1, cut1 ? w - EDGE : Infinity) - it._pad - lw);
-    it._bar = [g0, g1 - g0, fl, fr];
+    const [y0, y1] = yearOnly(it, view.span), year = Math.min(ppy, (x1 - x0) / 2);
+    it._soft = y0 || y1 ? [x0, y0 ? year : 0, x1, y1 ? year : 0] : null;
+    it._bar = it._soft ? [g0, g1 - g0, 0, 0] : [g0, g1 - g0, fl, fr];
     it._x0 = x0; it._ppy = ppy;
     it._cut = [cut0, cut1];
     it._win = null; it._dot = null;
@@ -241,7 +248,8 @@ function hitOf(it, w, G) {
   const LIM0 = -60, LIM1 = w + 60;
   it._hit = [clamp(Math.min(it._g[0], it._lx), LIM0, LIM1), clamp(Math.max(it._g[1], it._lx + lwOf(it)), LIM0, LIM1)];
   if (G.coarse && it._hit[1] - it._hit[0] < 44) { const c = (it._hit[0] + it._hit[1]) / 2; it._hit = [c - 22, c + 22]; }
-  it._labOnFill = !!(it._bar && it._in && !hollow(it) && it._lx >= it._bar[0] && it._lx + lwOf(it) <= it._bar[0] + it._bar[1]);
+  it._labOnFill = !!(it._bar && it._in && !hollow(it) && it._lx >= it._bar[0] && it._lx + lwOf(it) <= it._bar[0] + it._bar[1]
+    && (!it._soft || (it._lx >= it._soft[0] + it._soft[1] * 0.6 && it._lx + lwOf(it) <= it._soft[2] - it._soft[3] * 0.6)));
 }
 /** Un nombre que se saldría por un borde de la franja se mete dentro si su fila tiene sitio (nunca encima de otra marca). */
 function rescueEdges(vis, w, G) {
@@ -494,5 +502,5 @@ function memberAt(it, t, slack = 0) {
   return it.members.reduce((best, m) => (far(m) - far(best) || (hi(m) - lo(m)) - (hi(best) - lo(best))) < 0 ? m : best);
 }
 
-BE.filas = { members, hasSel, memberAt, joinPlaces, STOP_GAP, STOP_MS, playStop, TAG, REPEAT, EDGE, arrows, labelText, hollow, softEnds, measure, extent, packOrder, pack, place, hitOf, lwOf, rescueEdges, edgeRows, layoutLane, clickTarget, certainty, storyOrder, norm, nextSel, inView, dimOthers };
+BE.filas = { members, hasSel, memberAt, joinPlaces, STOP_GAP, STOP_MS, playStop, TAG, REPEAT, EDGE, arrows, labelText, hollow, softEnds, yearOnly, measure, extent, packOrder, pack, place, hitOf, lwOf, rescueEdges, edgeRows, layoutLane, clickTarget, certainty, storyOrder, norm, nextSel, inView, dimOthers };
 })();
