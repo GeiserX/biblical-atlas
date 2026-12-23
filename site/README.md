@@ -157,6 +157,7 @@ Los demás parámetros solo aparecen cuando no valen lo de siempre:
 | `nivel` | `1` | Filtro «Solo fuentes principales» |
 | `cartas` | `todas`, `hasta`, `personas` | Qué cartas se dibujan; sin él, las cercanas a la fecha |
 | `carriles` | lista de ids de carril o de persona | Carriles fijados en la línea de tiempo. El carril «Viajes de Pablo» conserva el id `pablo`, el mismo que tenía cuando se llamaba «Pablo» |
+| `solo` | `fijadas` | «Solo lo fijado», del menú «Filas»: con filas fijadas, no se ve ninguna otra. «Ver todas las filas», al pie, lo quita |
 | `secular` | `0` | Oculta las fechas seculares |
 | `pausa` | `0` | No se para en los sucesos al reproducir |
 | `regla`, `bucle` | `a~b` | Regla entre dos fechas; tramo que se repite al reproducir |

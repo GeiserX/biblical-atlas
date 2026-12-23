@@ -461,7 +461,7 @@ test('«Compartir o imprimir» on every card: whole on a phone, one address that
   const page = await openPage({ ...PHONE, viewport: { width: 390, height: 844 } }, { hash: 'sel=carta:filipenses', init: CLIPBOARD });
   const row = () => page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo .acciones-estudio button')].map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), whole: r.left >= 0 && r.right <= innerWidth && r.width > 0 }; }));
   await page.locator('#panel-cuerpo [data-compartir-ficha]').waitFor({ state: 'attached' });
-  assert.deepEqual(await row(), ['Ver en el grafo', 'Relacionar con…', 'Compartir'].map((text) => ({ text, whole: true })));
+  assert.deepEqual(await row(), ['Relacionar con…', 'Compartir'].map((text) => ({ text, whole: true })));
   await page.locator('#panel-cuerpo [data-compartir-ficha]').click();
   assert.deepEqual(await page.locator('#be-share-menu button').allTextContents(), ['Copiar enlace', 'Copiar cita'], 'a letter has no sheet');
   assert.equal(await page.locator('#be-share-menu').getAttribute('aria-label'), 'Compartir', 'nothing here can be printed');
@@ -478,7 +478,7 @@ test('«Compartir o imprimir» on every card: whole on a phone, one address that
   for (const sel of ['evento:caida-de-babilonia', 'viaje:viaje-a-roma', 'parada:viaje-a-roma/6', 'periodo:potencia-babilonica', 'libro:hechos', 'hallazgo:inscripcion-de-poncio-pilato', 'recorrido:pedro']) {
     await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel);
     await page.waitForFunction((s) => BE.selTexto(BE.E.sel) === s && (s.startsWith('recorrido:') ? document.querySelector('#panel-cuerpo .recorrido ~ .acciones-estudio [data-share-view]') : document.querySelector('#panel-cuerpo [data-compartir-ficha]')?.dataset.compartirFicha === s), sel);
-    assert.deepEqual(await row(), ['Ver en el grafo', sel === 'recorrido:pedro' ? 'Compartir o imprimir' : 'Compartir'].map((text) => ({ text, whole: true })), sel);
+    assert.deepEqual(await row(), [sel === 'recorrido:pedro' ? 'Compartir o imprimir' : 'Compartir'].map((text) => ({ text, whole: true })), sel);
   }
   await page.locator('#panel-cuerpo [data-share-view]').click();
   assert.deepEqual(await page.locator('#be-share-menu button').allTextContents(), ['Copiar enlace', 'Copiar cita', 'Imprimir una hoja', 'Presentar'], 'a story has its sheet and its presentation');

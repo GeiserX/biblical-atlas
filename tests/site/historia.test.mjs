@@ -693,7 +693,7 @@ test('with the map on the page too, whatever a search opens or closes is one ste
     const what = `${hash}, «${press}»`, before = await snap(page), h0 = await hist(page), framed = await frame(page);
     if (press === 'menu') {
       await page.locator('#estudio-boton').click();
-      await page.locator(`#estudio-menu [data-menu="${hash === card ? 'lectura' : 'grafo'}"]`).click();
+      await page.locator(`#estudio-menu [data-menu="${hash === card ? 'lectura' : 'conexion'}"]`).click();
     } else {
       await page.locator('#q').fill(press);
       await page.locator('#resultados .be-result').first().waitFor();

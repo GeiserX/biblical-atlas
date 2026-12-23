@@ -61,7 +61,7 @@
 .carriles-boton .be-i { flex: none; width: 14px; height: 14px; }
 .carriles-boton:hover { background: var(--paper-2); border-color: var(--ink-3); color: var(--ink); }
 .carriles-boton:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.carriles-boton[aria-expanded="true"] { background: var(--gold-soft); border-color: var(--gold-line, var(--line-2)); color: var(--gold-ink, var(--ink)); }
+.carriles-boton:is(.solo, [aria-expanded="true"]) { background: var(--gold-soft); border-color: var(--gold-line, var(--line-2)); color: var(--gold-ink, var(--ink)); }
 .carriles-boton b { color: var(--accent); font-weight: 700; }
 .carril-rotulo .be-lane-label { font-size: var(--fs-sm); position: relative; overflow: hidden; }
 .carril-rotulo .be-lane-label > span:not(.edad):not(.be-tier) { overflow: hidden; text-overflow: ellipsis; }
@@ -185,6 +185,8 @@
 .meses-svg { position: absolute; left: 0; top: 0; display: block; }
 .linea-vacios { margin: 0; padding: 6px 12px 8px calc(var(--carril-w) + 12px); font-size: var(--fs-xs); color: var(--ink-3); }
 .linea-vacios[hidden] { display: none; }
+.linea-todas { margin-block: 8px; margin-inline: calc(var(--carril-w) + 12px) 12px; cursor: pointer; }
+.linea-todas[hidden] { display: none; }
 /* La marca elegida que no se ve: un botón la trae sin cambiar la escala ni el cursor. */
 .linea-ir-sel { position: absolute; z-index: 8; display: inline-flex; max-width: 45%; overflow: hidden; border: 1px solid var(--ink); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-xs) var(--font-sans); padding-block: 2px; padding-inline: 10px; cursor: pointer; box-shadow: var(--shadow-1); }
 .linea-ir-sel[hidden] { display: none; }
@@ -466,6 +468,8 @@
   .carril-pin { display: none; }
   .carriles-eje { padding: 0 4px 0 10px; }
   .carriles-boton { font-size: 9.5px; letter-spacing: 0; padding: 1px 2px 1px 6px; margin-left: -4px; }
+  .carriles-boton.solo { padding-inline: 6px; }
+  .carriles-boton.solo .be-i { display: none; }   /* «Fijadas» cabe entera junto a la flecha de más filas */
   .nivel-carril { display: none; }
   .edad { display: none; }
   .vista-ahora { left: 8px; right: 8px; top: 48px; width: auto; max-height: 45%; }

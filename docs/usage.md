@@ -7,6 +7,7 @@ Todo lo que hace la aplicación, vista a vista. La regla de la casa: **una fecha
 - Arrastra el cursor de la línea de tiempo, o pulsa reproducir (barra espaciadora). Con Mayúsculas y las flechas saltas a la parada o carta anterior o siguiente.
 - Pulsa la fecha de arriba para ver qué quiere decir, los sucesos cercanos y los momentos clave, y para ir a otra sin escribir: era, año, mes hebreo y día.
 - La rueda sobre las filas las recorre de arriba abajo. Sobre la regla de los años, o con Ctrl o ⌘, cambia la escala, de milenios a días. Al llegar a los meses y los días salen dos filas alineadas, nuestros meses y los meses hebreos. La página [El calendario de la Biblia](https://biblical-atlas.geiser.cloud/calendario.html) explica en qué se diferencian.
+- «Filas» fija arriba las filas que elijas, también las de una persona. Con «Solo lo fijado» no se ve ninguna otra: así comparas dos vidas. «Ver todas las filas», debajo de ellas, las trae de vuelta.
 - Lo que sigue fuera de la parte que se ve lleva una flecha en el borde de la línea, y su barra se aclara de ese lado: no empieza ni acaba ahí. Al pasar el puntero lo dice, con sus fechas. Arrastra la línea o aléjala para ver el resto.
 - Las fechas siguen la cronología de la Traducción del Nuevo Mundo. Si la historia secular da otra fecha y una fuente enlazada la menciona, sale como nota y no mueve el cursor.
 
@@ -46,7 +47,7 @@ También entiende:
 
 ## Grafo de personas y conexión entre dos
 
-En «Estudio», en la barra de arriba. El grafo enseña quién viaja con quién, quién es pariente de quién y quién escribe a quién, siempre en la fecha del cursor. Cada arista lleva su verbo y el pasaje que la sostiene: una relación sin pasaje no se dibuja. Lo seleccionado pasa al centro; en el móvil el grafo sale en lista, o en círculo si lo pides.
+Se abren desde «¿Cómo se relacionan dos?», en «Estudio», en la barra de arriba, o desde «Relacionar con…», en la ficha de una persona, un lugar o una carta. Allí, «Ver el grafo» abre el grafo. El grafo enseña quién viaja con quién, quién es pariente de quién y quién escribe a quién, siempre en la fecha del cursor. Cada arista lleva su verbo y el pasaje que la sostiene: una relación sin pasaje no se dibuja. Lo seleccionado pasa al centro; en el móvil el grafo sale en lista, o en círculo si lo pides.
 
 ![El grafo de Pablo en el año 50: compañeros de viaje, cartas y lugares, cada arista con su verbo](images/screenshots/grafo.png)
 

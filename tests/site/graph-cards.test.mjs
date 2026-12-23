@@ -374,12 +374,12 @@ test('a person has one row of actions, the same and at the same place as a place
     await page.waitForFunction((s) => document.querySelector('#panel-cuerpo [data-compartir-ficha]')?.dataset.compartirFicha === s, sel);
     return page.evaluate(() => {
       const body = document.querySelector('#panel-cuerpo'), rows = body.querySelectorAll('.acciones-estudio'), bs = [...rows[0].querySelectorAll('button')], card = body.querySelector('.be-card').getBoundingClientRect();
-      return { rows: rows.length, graphs: body.querySelectorAll('[data-grafo]').length, relations: body.querySelectorAll('[data-relacionar]').length,
+      return { rows: rows.length, relations: body.querySelectorAll('[data-relacionar]').length,
         look: bs.map((b) => `${b.textContent.trim()}|${b.className}`), left: Math.round(bs[0].getBoundingClientRect().left), under: Math.round(bs[0].getBoundingClientRect().top - card.bottom) };
     });
   };
   const person = await row('persona:ezequiel');
-  assert.deepEqual([person.rows, person.graphs, person.relations, person.look.length], [1, 1, 1, 3], JSON.stringify(person));
+  assert.deepEqual([person.rows, person.relations, person.look.length], [1, 1, 2], JSON.stringify(person));
   assert.deepEqual(person, await row('lugar:listra'));
   await page.context().close();
 });

@@ -1724,6 +1724,53 @@ test('pinned rows look pinned and can be moved with the keyboard, and a tablet s
   await q.context().close();
 });
 
+test('«Solo lo fijado» leaves only the pinned rows, by mouse, finger and address, and «Ver todas las filas» brings the rest back (I-15)', async () => {
+  const pins = ['jeremias-profeta', 'ezequiel'], address = `t=-606.5&v=40&carriles=${pins.join(',')}`;
+  const rows = (p) => p.evaluate(() => window.BE.lineaCarriles().map((c) => c.id));
+  const hash = (p) => p.evaluate(() => window.BE.textoHash());
+  for (const screen of [DESKTOP, PHONE]) {
+    const p = await open(screen, address), press = (s) => (screen.hasTouch ? p.tap(s) : p.click(s));
+    const before = await rows(p);
+    assert.ok(before.length > 2);
+    await press('.carriles-boton');
+    await p.locator('#linea-menu label', { hasText: 'Solo lo fijado' }).click();
+    await frames(p);
+    assert.deepEqual(await rows(p), pins, screen.name);
+    assert.equal(await p.evaluate(() => document.activeElement.dataset.linea), 'solo', 'the focus left the switch');
+    assert.match(await hash(p), /carriles=[^&]+&(.*&)?solo=fijadas/);
+    await p.keyboard.press('Escape');
+    // Somebody else chosen brings no row of their own.
+    await p.evaluate(() => window.BE.seleccionar({ tipo: 'persona', id: 'daniel' }));
+    await frames(p);
+    assert.deepEqual(await rows(p), pins, `${screen.name}, with Daniel chosen`);
+    assert.equal(await p.locator('.carriles-boton').innerText().then((x) => x.toLowerCase()), 'fijadas');
+    assert.ok(await p.evaluate(() => { const s = document.querySelector('.carriles-boton > span'); return s.scrollWidth <= s.clientWidth; }), `${screen.name}: «Fijadas» is cut`);
+    // The way back is on the screen when the rows are at their end, and is as large as a finger needs.
+    await p.locator('#linea-todas').scrollIntoViewIfNeeded();
+    const back = await p.locator('#linea-todas').boundingBox();
+    assert.ok(back.x >= 0 && back.x + back.width <= screen.viewport.width && back.y + back.height <= screen.viewport.height, JSON.stringify(back));
+    await press('#linea-todas');
+    await frames(p);
+    assert.ok((await rows(p)).length >= before.length, screen.name);
+    assert.equal(await p.locator('#linea-todas').isVisible(), false);
+    assert.equal(await p.evaluate(() => document.activeElement.className.includes('carriles-boton')), true, 'the focus fell to the page');
+    assert.doesNotMatch(await hash(p), /solo=/);
+    await p.context().close();
+  }
+  // A shared address opens it; the last pin taken out ends it, and an address without pins never empties the line.
+  const q = await open(DESKTOP, `${address}&solo=fijadas`);
+  assert.deepEqual(await rows(q), pins);
+  for (const id of pins) { await q.click(`.carril-pin[data-fijar="${id}"]`); await frames(q); }
+  assert.ok((await rows(q)).length > 2);
+  assert.doesNotMatch(await hash(q), /solo=|carriles=/);
+  await q.click('.carriles-boton');
+  assert.equal(await q.locator('#linea-menu [data-linea="solo"]').count(), 0, 'the switch is offered with nothing pinned');
+  await q.context().close();
+  const r = await open(DESKTOP, 't=-606.5&v=40&solo=fijadas');
+  assert.ok((await rows(r)).length > 2);
+  await r.context().close();
+});
+
 test('«Viajes de Pablo»: the stops go down in their order, and the frame of a journey ends where the journey ends', async () => {
   const p = await open(DESKTOP, 'sel=viaje:viaje-a-roma&v=1.5');
   const rows = await p.evaluate(() => { const ms = window.BE.lineaMarcas().filter((m) => m.lane === 'pablo'), of = (n) => ms.find((m) => m.name.startsWith(n) && m.group === 1 && m.t0 > 57)?.rowWorld; return ['Mira', 'Cnido', 'Salmone', 'Bellos Puertos'].map(of); });

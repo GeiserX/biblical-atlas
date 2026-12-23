@@ -116,7 +116,7 @@ const menuRows = (page) => page.locator('#estudio-menu [role^="menuitem"]').eval
 test('the Estudio menu is short: this week alone, the tools in one order, and no past week or list of stories', { timeout: 120000 }, async () => {
   const page = await openPage('t=50.3000', { now: '2027-01-06T10:00:00+01:00' });
   await page.locator('#estudio-boton').click();
-  const RIGHT = ['Lectura de esta semana: Ezequiel 11, 12', 'Recorridos guiados', 'El capítulo en el mapa', 'Grafo de personas', '¿Cómo se relacionan dos?', 'Mis notas', 'Letra grande', 'Presentar', 'Compartir', 'Ayuda: signos, fechas y teclas'];
+  const RIGHT = ['Lectura de esta semana: Ezequiel 11, 12', 'Recorridos guiados', 'El capítulo en el mapa', '¿Cómo se relacionan dos?', 'Mis notas', 'Letra grande', 'Presentar', 'Compartir', 'Ayuda: signos, fechas y teclas'];
   assert.deepEqual((await menuRows(page)).slice(0, RIGHT.length), RIGHT);
   await page.keyboard.press('Enter');   // the first row has the focus
   await title(page).waitFor();

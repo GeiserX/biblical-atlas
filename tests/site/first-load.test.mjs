@@ -570,7 +570,7 @@ for (const [sel, file, slot] of [['persona:pedro', 'videos-personas.json', 'data
     await page.waitForFunction(() => window.BE.chunks.loaded.length);
     await page.waitForTimeout(500);
     const all = await buttons();
-    assert.ok(all.includes('Compartir') && all.length > 1, all.join(', '));
+    assert.ok(all.includes('Compartir'), all.join(', '));
     assert.equal(await page.locator(`#panel-cuerpo [${slot}]`).count(), 1, 'the list was there before: this test proves nothing');
     await page.evaluate(() => { document.querySelector('#panel-cuerpo').firstElementChild.dataset.before = '1'; });
     release();

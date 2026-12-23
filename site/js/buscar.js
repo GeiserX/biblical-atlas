@@ -1337,10 +1337,9 @@ function accionesFicha() {
   const s = BE.selTexto(E.sel);
   const boton = (atributos, texto) => `<button type="button" class="be-btn be-btn--sm be-btn--ghost" ${atributos}>${esc(texto)}</button>`;
   // La misma fila en todas las fichas, con un solo botón de compartir; el de un recorrido trae además su hoja y la presentación (recorridos.js), y una relación solo se pregunta entre personas, lugares y cartas.
-  const grafo = BE.grafo ? boton(`data-grafo="${esc(s)}"`, BE.t('Ver en el grafo')) : '';
   const relacionar = ['persona', 'lugar', 'carta'].includes(E.sel.tipo) ? boton(`data-relacionar="${esc(s)}"`, BE.t('Relacionar con…')) : '';
   const share = E.sel.tipo === 'recorrido' ? BE.shareButton() : boton(`data-compartir-ficha="${esc(s)}" aria-haspopup="menu" aria-expanded="false"`, BE.t('Compartir'));
-  primera.insertAdjacentHTML('afterend', `<div class="acciones-estudio" style="flex-wrap:wrap">${grafo}${relacionar}${share}</div>`);
+  primera.insertAdjacentHTML('afterend', `<div class="acciones-estudio" style="flex-wrap:wrap">${relacionar}${share}</div>`);
 }
 BE.pintores.push(accionesFicha);
 /** «Copiar enlace»: una sola dirección, la de esta ficha en la vista de ahora o, si la abrió un enlace a un pasaje, ese

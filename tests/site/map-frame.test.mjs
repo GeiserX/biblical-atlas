@@ -384,7 +384,8 @@ test('without WebGL the page says that the map could not be loaded, and the time
       await page.evaluate((h) => { location.hash = h; }, hash);
       await page.waitForFunction((k) => window.BE.E.sel && window.BE.selTexto(window.BE.E.sel).startsWith(k), hash.match(/sel=(\w+)/)[1]);
     }
-    await page.evaluate(() => { document.querySelector('#estudio-boton').click(); document.querySelector('[data-menu="grafo"]').click(); });
+    await page.evaluate(() => { document.querySelector('#estudio-boton').click(); document.querySelector('[data-menu="conexion"]').click(); });
+    await page.locator('[data-conexion-grafo]').click();
     await page.locator('#vista-grafo').waitFor({ state: 'visible' });
     await page.waitForTimeout(500);
     assert.deepEqual(page.pageErrors, [], at('errors on the page'));

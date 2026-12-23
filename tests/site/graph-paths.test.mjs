@@ -250,6 +250,28 @@ test('from the keyboard: the paths are said aloud and the focus stays where it w
   await page.context().close();
 });
 
+test('two doors to the relations, and «Ver el grafo» one press behind them, from what is chosen or along the path (I-15)', async () => {
+  const page = await openSite(DESKTOP, '#t=50.5&sel=evento:concilio-de-jerusalen-49'), route = () => page.evaluate(() => BE.grafo.ruta);
+  await page.locator('#panel-cuerpo .acciones-estudio').waitFor();
+  assert.equal(await page.locator('[data-grafo]').count(), 0, 'a card has a door of its own to the graph');
+  await page.locator('#estudio-boton').click();
+  assert.doesNotMatch(await page.locator('#estudio-menu').innerText(), /grafo/i);
+  await page.locator('#estudio-menu [data-menu="conexion"]').click();
+  await page.locator('[data-conexion-grafo]').click();
+  assert.deepEqual(await route(), ['evento:concilio-de-jerusalen-49']);
+  await page.evaluate(() => { BE.grafo.cerrar(); BE.limpiarSeleccion(); BE.conexion.abrir('persona:loida', null); });
+  await page.locator('[data-conexion-grafo]').click();
+  assert.deepEqual(await route(), ['persona:loida']);
+  await page.evaluate(() => { BE.grafo.cerrar(); BE.conexion.abrir('persona:loida', 'persona:pablo'); });
+  const path = await page.evaluate(() => BE.conexion.caminos('persona:loida', 'persona:pablo')[0].nodos);
+  assert.equal(await page.locator('#vista-conexion button', { hasText: /grafo/i }).count(), 1);
+  await page.locator('[data-conexion-grafo]').focus();
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await route(), path);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
 test('the answer to a relation: no sentence with arrows, the passage in view, the first empty box, two different names (F-139)', async () => {
   const page = await openSite(DESKTOP, '#t=50.5&conexion=persona:timoteo~persona:lidia');
   await page.waitForFunction(() => document.querySelector('#vista-conexion .paso-tarjeta'));

@@ -383,7 +383,6 @@ function pintarMenu() {
   m.innerHTML = `${BE.week?.menuItem() ?? ''}
     ${menuRow('recorridos', BE.t('menu.tours', 'Recorridos guiados'))}
     ${menuRow('lectura', BE.t('El capítulo en el mapa'))}
-    ${menuRow('grafo', BE.t('menu.graph', 'Grafo de personas'))}
     ${menuRow('conexion', BE.t('menu.related', '¿Cómo se relacionan dos?'))}
     ${menuRow('notas', BE.t('menu.notes', 'Mis notas'))}
     ${menuCheck('letra-grande', BE.t('menu.largeText', 'Letra grande'))}
@@ -434,7 +433,6 @@ function accionMenu(a) {
     const id = chapterInView(sel);
     if (id) BE.lectura.abrir(id); else BE.lectura.ask();
   } else if (a === 'recorridos') BE.buscarTexto('Recorridos');
-  else if (a === 'grafo') BE.grafo.abrir(sel ? BE.selTexto(sel) : 'pablo');
   else if (a === 'conexion') BE.conexion.abrir(sel && ['persona', 'lugar', 'carta'].includes(sel.tipo) ? BE.selTexto(sel) : null, null);
   else if (a.startsWith('week:')) BE.week.open(a.slice(5));
   else if (a === 'notas') BE.notes?.openList();

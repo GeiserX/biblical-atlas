@@ -25,6 +25,7 @@ const FIL = BE.filas;
 // Estado propio de la línea. Lo que se comparte va en la dirección (BE.parametros).
 const L = {
   fijados: [],            // carriles fijados arriba, en orden (T-06, T-08): ids de carril o de persona
+  solo: false,            // «Solo lo fijado»: no se ve ninguna otra fila
   secular: true,          // fechas seculares como nota (C-02)
   pausa: true,            // pausa en los sucesos al reproducir (T-11)
   regla: null,            // [a, b] medidos con la regla (T-15)
@@ -345,6 +346,8 @@ function opcionesPersona(personas) {
   return [...personas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || n.get(b.id) - n.get(a.id))
     .map((p) => { const cual = cualEs(p, alLlegar); return `<option value="${esc(p.id)}">${esc(p.nombre)}${cual ? ` · ${esc(cual)}` : ''}</option>`; }).join('');
 }
+/** ¿Se ven solo las filas fijadas? Lo decide elegirCarriles: si no hay ninguna que enseñar, se ven todas. */
+let soloFijadas = false;
 /** Carriles de la línea, en su orden: los fijados arriba en el orden en que se fijaron; después los meses (solo a
     escala de meses y días) y el resto del catálogo. La persona elegida tiene su carril justo antes de «Viajes de
     Pablo». Sin tope ni prioridades: cada carril con algo en la vista enseña todas sus filas, y uno sin nada no ocupa
@@ -366,7 +369,8 @@ function elegirCarriles() {
   const ids = new Set(fijos.map((c) => c.id));
   const resto = [];
   const quien = personaDelCarril();
-  if (quien && !ids.has(quien)) {
+  soloFijadas = L.solo && !!fijos.length;
+  if (quien && !ids.has(quien) && !soloFijadas) {
     const c = carrilPersona(quien);
     if (c && c.id !== 'pablo') {
       // Si es profeta o rey bíblico, su carril va junto a los dos de reyes para ver los tres a la vez cuando caben.
@@ -374,7 +378,7 @@ function elegirCarriles() {
       resto.push(c);
     }
   }
-  for (const c of catalogo()) {
+  for (const c of soloFijadas ? [] : catalogo()) {
     if (ids.has(c.id) || (c.tipo === 'meses' && !c.hay()) || (c.tipo === 'secular' && !L.secular)) continue;
     resto.push(c);
   }
@@ -409,13 +413,18 @@ function rotuloHtml(c) {
 const carrilEls = new Map();
 let claveEtiquetas = '';
 function pintarCarriles() {
-  const clave = carrilesVista.map((c) => `${c.id}:${L.fijados.includes(c.id)}:${(c.nombres || []).join('/')}`).join('|');
+  const clave = `${soloFijadas}|` + carrilesVista.map((c) => `${c.id}:${L.fijados.includes(c.id)}:${(c.nombres || []).join('/')}`).join('|');
   if (clave === claveEtiquetas) return;
   claveEtiquetas = clave;
   const filas = $('#linea-filas');
   // «Filas» abre el menú de los carriles, que quien usa el sitio ve como filas: se dibuja como un botón, con su flecha,
   // para que se vea que se pulsa.
-  if (!$('#carriles .carriles-boton')) $('#carriles').insertAdjacentHTML('afterbegin', `<button type="button" class="carriles-boton" data-linea="carriles" aria-haspopup="dialog" aria-expanded="false" aria-label="Filas: fijar arriba" title="Fijar filas arriba, también las de una persona"><span>Filas</span>${ICONOS.desplegar}</button>`);
+  if (!$('#carriles .carriles-boton')) $('#carriles').insertAdjacentHTML('afterbegin', `<button type="button" class="carriles-boton" data-linea="carriles" aria-haspopup="dialog" aria-expanded="false" aria-label="Filas: fijar arriba" title="Fijar filas arriba, también las de una persona"><span></span>${ICONOS.desplegar}</button>`);
+  const boton = $('#carriles .carriles-boton');
+  boton.classList.toggle('solo', soloFijadas);
+  boton.firstElementChild.textContent = soloFijadas ? tr('Fijadas') : 'Filas';
+  boton.setAttribute('aria-label', soloFijadas ? tr('Fijadas: solo se ven las filas fijadas. Cambiar las filas') : 'Filas: fijar arriba');
+  $('#linea-todas').hidden = !soloFijadas;
   // El foco no se pierde al volver a pintar los nombres o al cambiar de sitio una fila: un alfiler pulsado con el teclado
   // se puede volver a pulsar sin moverse.
   const foco = filas.contains(document.activeElement) ? document.activeElement : null;
@@ -2013,8 +2022,13 @@ const alternarGrande = () => ponerGrande(!grandeVista(), true);
 function fijar(id) {
   const i = L.fijados.indexOf(id);
   if (i >= 0) L.fijados.splice(i, 1); else L.fijados.push(id);
+  if (!L.fijados.length) L.solo = false;
   sucio.linea = true; programar(); BE.guardarHash();
   if (menuAbierto()) abrirMenu(menuAbierto());
+}
+function ponerSolo(on) {
+  L.solo = on;
+  sucio.linea = true; programar(); BE.guardarHash();
 }
 /** Sube o baja una fila fijada un puesto entre las fijadas. */
 function moverFija(id, d) {
@@ -2115,7 +2129,7 @@ function abrirMenu(seccion = 'todo') {
     ${marcasMenu.length ? `<div class="be-card__eyebrow">Marcadores</div>${marcasMenu.map(filaMarcador).join('')}` : ''}`
     : `<div class="be-card__eyebrow">Filas</div>
     <p class="menu-ayuda">Las fijadas van arriba y no se van al cambiar de escala. Las demás salen cuando tienen algo a la vista.</p>
-    ${fijas.length ? `<div class="menu-sub">Fijadas arriba, en este orden</div>${fijas.map(({ id, nombre }, i) => `<div class="menu-fija">
+    ${fijas.length ? `${casilla('solo', L.solo, tr('Solo lo fijado'))}<div class="menu-sub">Fijadas arriba, en este orden</div>${fijas.map(({ id, nombre }, i) => `<div class="menu-fija">
       <button type="button" class="menu-fila menu-carril on" data-fijar="${esc(id)}" aria-pressed="true" title="Soltar esta fila">${ICONOS.alfiler}<span>${esc(nombre)}</span></button>
       <button type="button" class="menu-x" data-mover="-1:${esc(id)}" aria-label="Subir ${esc(nombre)}" title="Subir"${i ? '' : ' disabled'}>↑</button><button type="button" class="menu-x" data-mover="1:${esc(id)}" aria-label="Bajar ${esc(nombre)}" title="Bajar"${i < fijas.length - 1 ? '' : ' disabled'}>↓</button></div>`).join('')}<div class="menu-sub">Sin fijar</div>` : ''}
     ${lanes.filter((c) => !L.fijados.includes(c.id)).map((c) => `<button type="button" class="menu-fila menu-carril" data-fijar="${esc(c.id)}" aria-pressed="false" title="Fijar esta fila arriba">${ICONOS.alfiler}<span>${esc(c.nombre)}</span>${carrilesVista.includes(c) && c.alto ? '<small>a la vista</small>' : ''}</button>`).join('')}
@@ -2159,6 +2173,7 @@ function clicMenu(e) {
   if (que === 'pausa') { L.pausa = b.checked; BE.guardarHash(); return; }
   if (que === 'vel-auto') { L.vel = b.checked ? null : VELOCIDADES.indexOf(velocidadAuto()); pintarVelocidad(); BE.guardarHash(); abrirMenu(menuAbierto()); return; }
   if (que === 'secular') { ponerSecular(b.checked); return; }
+  if (que === 'solo') { ponerSolo(b.checked); return; }
   cerrarMenu();
   if (que === 'grande') alternarGrande();
   else if (que === 'sincronia') BE.sincronia.alternar();
@@ -2834,6 +2849,12 @@ function iniciarLinea() {
   filas.addEventListener('keydown', (e) => { if (e.key === 'Escape' && E.sel && e.target.closest('.m')) vivo('Nada elegido.'); });
   filas.addEventListener('focusin', (e) => { const b = e.target.closest('.m'); if (b) focoId = b.dataset.id; });
   $('#linea-ir-sel').addEventListener('click', (e) => irASel(e.currentTarget));
+  // Al pie de las filas fijadas, la vuelta a todas: quien recibe el enlace no sabe que hay un menú.
+  const todas = document.createElement('button');
+  todas.type = 'button'; todas.id = 'linea-todas'; todas.className = 'be-btn be-btn--sm linea-todas'; todas.hidden = true;
+  todas.textContent = tr('Ver todas las filas');
+  filas.after(todas);
+  todas.addEventListener('click', () => { ponerSolo(false); $('.carriles-boton').focus({ preventScroll: true }); });
   const masAbajo = document.createElement('button');
   masAbajo.type = 'button'; masAbajo.id = 'linea-mas-abajo'; masAbajo.className = 'linea-mas-abajo'; masAbajo.hidden = true;
   // En la fila de la regla, junto al botón de las filas: al pie de la columna tapaba el nombre y el alfiler del último
@@ -2937,6 +2958,7 @@ const rango = (r) => (r ? `${Math.min(...r).toFixed(3)}~${Math.max(...r).toFixed
 const leerRango = (v) => { const m = String(v || '').match(/^(-?[\d.]+)~(-?[\d.]+)$/); return m ? [+m[1], +m[2]] : null; };
 BE.parametros.push(
   { nombre: 'carriles', escribir: () => (L.fijados.length ? L.fijados.join(',') : null), leer: (v) => { L.fijados = v ? v.split(',').filter((id) => carrilPorId(id)) : []; claveEtiquetas = ''; } },
+  { nombre: 'solo', escribir: () => (L.solo ? 'fijadas' : null), leer: (v) => { L.solo = v === 'fijadas' && !!L.fijados.length; } },
   { nombre: 'secular', escribir: () => (L.secular ? null : '0'), leer: (v) => { L.secular = v !== '0'; } },
   { nombre: 'pausa', escribir: () => (L.pausa ? null : '0'), leer: (v) => { L.pausa = v !== '0'; } },
   // Velocidad elegida a mano, con palabras: «vel=3-meses» (por segundo).

@@ -372,12 +372,12 @@ test('one timeline paint per selection frame and late videos preserve the open c
     if (document.querySelector('#panel-cuerpo[aria-busy=true]')) await new Promise(requestAnimationFrame);
     return count;
   });
-  await page.waitForSelector('#panel-cuerpo [data-grafo="persona:pedro"]');
+  await page.waitForSelector('#panel-cuerpo [data-relacionar="persona:pedro"]');
   await frames(page);
   const scroll = await page.evaluate(() => {
     const body = document.querySelector('#panel-cuerpo');
     window.cardHeading = body.querySelector('h2');
-    body.querySelector('[data-grafo="persona:pedro"]').focus({ preventScroll: true });
+    body.querySelector('[data-relacionar="persona:pedro"]').focus({ preventScroll: true });
     body.scrollTop = 60;
     return body.scrollTop;
   });
@@ -385,7 +385,7 @@ test('one timeline paint per selection frame and late videos preserve the open c
   await page.waitForSelector('#panel-cuerpo .videos', { state: 'attached' });
   const after = await page.evaluate(() => ({
     heading: window.cardHeading === document.querySelector('#panel-cuerpo h2'),
-    focus: document.activeElement.dataset.grafo,
+    focus: document.activeElement.dataset.relacionar,
     scroll: document.querySelector('#panel-cuerpo').scrollTop,
   }));
   assert.ok(scroll > 0);
@@ -419,7 +419,7 @@ test('the first frame keeps the selected heading while details arrive and Back c
   await page.waitForFunction(() => BE.E.sel?.id === 'jerusalen' && !document.querySelector('#panel-cuerpo[aria-busy]'));
   await frames(page);
   assert.equal(await page.locator('#panel-cuerpo h2').first().textContent(), 'Jerusalén');
-  assert.equal(await page.locator('#panel-cuerpo [data-grafo="persona:pedro"]').count(), 0);
+  assert.equal(await page.locator('#panel-cuerpo [data-relacionar="persona:pedro"]').count(), 0);
   assert.deepEqual(page.pageErrors, []);
 });
 

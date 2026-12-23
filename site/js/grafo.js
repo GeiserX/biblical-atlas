@@ -1426,6 +1426,7 @@ function pintarConexion() {
       <label class="interruptor"><input type="checkbox" data-conexion-opcion="deducciones" ${C.deducciones ? 'checked' : ''}> Incluir deducciones</label>
       <label class="interruptor"><input type="checkbox" data-conexion-opcion="lugares" ${C.lugares ? 'checked' : ''}> Incluir lugares compartidos</label>
       ${listos ? `<span class="be-muted">${cuentaCaminos(hallado)}</span>` : ''}
+      ${cam ? '' : enlaceGrafo()}
     </div>`;
   v.innerHTML = `<header class="vista-cab conexion-cab">
       <div class="pregunta-fija"><span>¿Cómo se relaciona</span>${casilla('a', C.a)}<button type="button" class="be-btn be-btn--icon be-btn--sm be-btn--ghost" data-conexion-cambiar aria-label="Intercambiar los extremos" title="Intercambiar">⇄</button><span>con</span>${casilla('b', C.b)}<span>?</span></div>
@@ -1436,6 +1437,8 @@ function pintarConexion() {
   decirCaminos(listos ? cuentaCaminos(hallado) : '');
   if (C.sinFoco) setTimeout(enfocarVacia, 0);
 }
+/** La puerta al grafo: con un camino a la vista, entre sus botones; si no, junto a las opciones. */
+const enlaceGrafo = () => `<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-grafo>${esc(BE.t('Ver el grafo'))}</button>`;
 /** Cuántos caminos hay, sin inventar: pasado el tope, «más de 300». */
 function cuentaCaminos({ total, cortado }) {
   if (!total) return 'Ningún camino';
@@ -1489,7 +1492,7 @@ function caminoHtml(cam, vistos) {
     <div class="be-tabs pestanas-camino" role="tablist">${pestanas}</div>
     <div class="cadena" style="flex-wrap:wrap;row-gap:12px" aria-label="Camino">${cadena}${largo ? '<button type="button" class="be-chip cadena-desplegar" data-conexion-desplegar>… ver todos los pasos …</button>' : ''}</div>
     ${Number.isFinite(cam.pasos[0].e.tr?.[0]) ? '' : `<p class="be-muted">${esc(BE.t('El primer paso no tiene fecha: la fecha del mapa sigue como estaba.'))}</p>`}
-    <div class="fila-chips acciones-camino"><button type="button" class="be-btn be-btn--sm" data-conexion-recorrer>Recorrer el camino en la línea de tiempo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-grafo>Abrir en el grafo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar>Copiar enlace</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar-texto>${esc(BE.t('Copiar en una frase'))}</button></div>
+    <div class="fila-chips acciones-camino"><button type="button" class="be-btn be-btn--sm" data-conexion-recorrer>Recorrer el camino en la línea de tiempo</button>${enlaceGrafo()}<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar>Copiar enlace</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar-texto>${esc(BE.t('Copiar en una frase'))}</button></div>
     ${tel ? '' : pasos}`;
 }
 function abrirConexion(a, b, { desdeHash = false } = {}) {
@@ -1665,9 +1668,10 @@ function iniciar() {
     }
     if (t.closest('[data-conexion-recorrer]')) { recorrerCamino(); return; }
     if (t.closest('[data-conexion-grafo]')) {
-      const c = C.caminos[C.camino];
-      const ps = (c?.nodos || []).filter((x) => BE.parseSel(x));
+      // Con un camino a la vista, el grafo lo sigue; si no, sale del nombre que haya, de lo elegido o de Pablo.
+      const ps = (C.caminos[C.camino]?.nodos || []).filter((x) => BE.parseSel(x));
       if (ps.length) abrirGrafo(ps[ps.length - 1], { ruta: ps });
+      else abrirGrafo(C.a || C.b || BE.selTexto(BE.E.sel) || 'pablo');
       return;
     }
     if (t.closest('[data-conexion-copiar-texto]')) { copiarFrase(); return; }
@@ -1687,10 +1691,8 @@ function iniciar() {
   vc.addEventListener('focusin', (e) => { if (e.target.matches?.('.casilla')) C.ultima = e.target.id === 'conexion-a' ? 'a' : 'b'; });
   vc.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.casilla')) { e.preventDefault(); e.target.dispatchEvent(new Event('change', { bubbles: true })); } });
 
-  // «Ver en el grafo» y «Relacionar con…» desde cualquier ficha.
+  // «Relacionar con…» desde una ficha.
   document.addEventListener('click', (e) => {
-    const g = e.target.closest('[data-grafo]');
-    if (g) { e.preventDefault(); abrirGrafo(g.dataset.grafo); return; }
     const r = e.target.closest('[data-relacionar]');
     if (r) { e.preventDefault(); abrirConexion(r.dataset.relacionar, null); }
   });
