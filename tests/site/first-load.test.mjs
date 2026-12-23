@@ -332,11 +332,11 @@ for (const [when, rel] of [['the application', () => APP], ['the data', () => 'd
 test('a link to something the atlas does not have says so and keeps the rest', { timeout: 240000 }, async () => {
   const wrong = { 'sel=persona:noexiste': 'persona:noexiste', 'sel=persona:constructor': 'persona:constructor', 'sel=nada:pablo': 'nada:pablo', 'sel=evento:toString': 'evento:toString',
     'leer=hch-99': 'hch-99', 'grafo=persona:nadie': 'persona:nadie', 'grafo=nadie': 'persona:nadie', 'conexion=persona:rut~persona:nadie': 'persona:nadie' };
-  for (const [link, what] of Object.entries(wrong)) {
-    const page = await open(`t=30.0000&${link}`);
+  for (const [link, what] of [...Object.entries(wrong).map(([k, v]) => [`t=30.0000&${k}`, v]), ['t=abc', 'abc'], ['t=abc&sel=lugar:corinto', 'abc']]) {
+    const page = await open(link);
     await started(page);
     await page.locator('#aviso', { hasText: `El atlas no tiene «${what}».` }).waitFor({ state: 'attached' });   // it goes away by itself: on a slow machine it was already gone
-    assert.ok(Math.abs(await page.evaluate(() => window.BE.E.t) - 30) < 1e-6, `${link}: the date was lost`);
+    if (link.startsWith('t=30')) assert.ok(Math.abs(await page.evaluate(() => window.BE.E.t) - 30) < 1e-6, `${link}: the date was lost`);
     assert.equal(await page.locator('#panel-cuerpo [aria-busy="true"]').count(), 0, `${link}: it waits for ever`);
     await page.context().close();
   }

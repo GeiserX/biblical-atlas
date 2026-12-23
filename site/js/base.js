@@ -403,8 +403,8 @@ function leerHash() {
 /** Lo que nombra una dirección y el atlas no tiene: un enlace mal copiado, o de algo que cambió de nombre. */
 function desconocidos(p) {
   const sels = [p.get('sel'), ...(p.get('grafo') || '').split('.').map((x) => (x && !x.includes(':') ? `persona:${x}` : x)), ...(p.get('conexion') || '').split('~')];
-  const leer = p.get('leer');
-  return [...new Set([...sels.filter((s) => s && !parseSel(s)), ...(leer && !BE.lectura?.tramoDeId(leer) ? [leer] : [])])];
+  const leer = p.get('leer'), t = p.get('t');
+  return [...new Set([...(t && !Number.isFinite(parseFloat(t)) ? [t] : []), ...sels.filter((s) => s && !parseSel(s)), ...(leer && !BE.lectura?.tramoDeId(leer) ? [leer] : [])])];
 }
 /** La dirección que se comparte: la de ahora o, desde la copia local (file://), la pública con el mismo «#…». La local solo
     sirve en este equipo y enseña sus carpetas. El idioma («?lang=en») va con ella. */
