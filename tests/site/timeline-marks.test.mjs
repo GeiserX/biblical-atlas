@@ -1860,3 +1860,27 @@ test('with a journey chosen, playback rests at its stops, also when it is not on
   await p.context().close();
 });
 
+test('a place opened has a stay in it in view, by its address and from another date, and no row is cut at the foot', async () => {
+  for (const screen of [DESKTOP, PHONE]) {
+    const p = await open(screen, 'sel=lugar:corinto');
+    const look = () => p.evaluate(() => {
+      const body = document.querySelector('#linea-cuerpo').getBoundingClientRect(), head = document.querySelector('.linea-cabeza').getBoundingClientRect().bottom;
+      const names = [...document.querySelectorAll('#linea-filas .m')].map((m) => ({ name: m.textContent, r: m.querySelector('.m-nombre .t').getBoundingClientRect() }));
+      return { place: names.filter((x) => /^Corinto/.test(x.name) && x.r.top >= head - 1 && x.r.bottom <= body.bottom + 1).length, cut: names.filter((x) => x.r.top < body.bottom - 4 && x.r.bottom > body.bottom + 1 && x.r.right > body.left).map((x) => x.name) };
+    });
+    const settled = async () => { for (let k = 0; k < 40 && !(await look()).place; k++) await p.waitForTimeout(200); await frames(p, 10); return look(); };
+    let s = await settled();
+    assert.ok(s.place, `${screen.name}: opened by its address, Corinto is not in view`);
+    if (screen === DESKTOP) assert.deepEqual(s.cut, [], 'opened by its address, a row is cut');
+    await p.evaluate(() => { const B = window.BE; B.seleccionar(null); B.setT(-606.5); B.seleccionar(B.parseSel('evento:destruccion-de-jerusalen-607')); });
+    await frames(p, 20);
+    await p.evaluate(() => window.BE.seleccionar(window.BE.parseSel('lugar:corinto')));
+    // The date goes to the start of the period of the place, where nothing of Corinto lies: the line says so, and its
+    // button leads to a stay in Corinto and not to an event that only touches it.
+    await p.waitForFunction(() => /^Nada de Corinto a la vista/.test(document.querySelector('#linea-ir-sel').textContent) && !document.querySelector('#linea-ir-sel').hidden, null, { timeout: 15000 });
+    await p.evaluate(() => document.querySelector('#linea-ir-sel').click());
+    s = await settled();
+    assert.ok(s.place, `${screen.name}: after the button, Corinto is not in view`);
+    await p.context().close();
+  }
+});

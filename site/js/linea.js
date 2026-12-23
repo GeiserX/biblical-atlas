@@ -966,12 +966,42 @@ function filaEntera(y, redondeo = Math.round) {
   if (n <= 0) return c.top;
   return Math.min(c.top + cima + n * fila, c.top + c.alto);
 }
+/** Los px que se ven de una fila partida por el borde de abajo si ese borde cae en `y`; 0 si solo parte su margen. */
+function filaPartida(y) {
+  const c = carrilesVista.find((x) => x.alto && y < x.top + x.alto);
+  if (!c || c.tipo === 'meses') return 0;
+  const d = y - c.top - c.decor, r = d % G.row;
+  return d <= 0 || d >= c.out.nRows * G.row || r <= 3 || r >= G.row - 3 ? 0 : r;
+}
+let puestaEn = null;   // dónde dejó pararEn los carriles
+/** Para los carriles en un principio de fila entre `min` y `max`: el más cercano que no deja otra partida abajo o, si no
+    lo hay, el que menos deja ver de ella. */
+function pararEn(min, max) {
+  const cuerpo = $('#linea-cuerpo'), alto = cuerpo.clientHeight - cabAlto - mesesFijos, ahora = cuerpo.scrollTop + mesesFijos;
+  const sitios = [max];
+  for (const c of carrilesVista) {
+    if (!c.alto || c.tipo === 'meses') continue;
+    if (c.top >= min && c.top < max) sitios.push(c.top);
+    for (let n = 1; n < c.out.nRows; n++) { const y = c.top + c.decor + n * G.row; if (y >= max) break; if (y >= min) sitios.push(y); }
+  }
+  const orden = sitios.map((y) => [filaPartida(y + alto), Math.abs(y - ahora), y]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  cuerpo.scrollTop = Math.max(0, orden[0][2] - mesesFijos);
+  puestaEn = cuerpo.scrollTop;
+}
+/** Los carriles siguen donde los dejó pararEn, pero las filas de encima han crecido al medir sus nombres y ahora una
+    queda partida abajo: hay que volver a pararlos. */
+function descuadrada() {
+  const cuerpo = $('#linea-cuerpo');
+  return cuerpo.scrollTop === puestaEn && filaPartida(cuerpo.scrollTop + cuerpo.clientHeight - cabAlto) > 0;
+}
 /** Baja o sube los carriles lo justo para que se vea la fila de la marca. */
 function verFila(it) {
   const cuerpo = $('#linea-cuerpo');
   const y = topDe(it), alto = cuerpo.clientHeight - cabAlto, m = 4;
-  if (y - m < cuerpo.scrollTop + mesesFijos) cuerpo.scrollTop = (it._drow ? y : carrilDe(it).top) - mesesFijos;
-  else if (y + G.row + m > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.min(y, filaEntera(y + G.row + m - alto + mesesFijos, Math.ceil)) - mesesFijos;
+  // Ya está en su tope, justo debajo de la regla: no hay que mover nada.
+  const tope = it._drow ? y : carrilDe(it).top;
+  if (cuerpo.scrollTop + mesesFijos === tope) return;
+  if (descuadrada() || y - m < cuerpo.scrollTop + mesesFijos || y + G.row + m > cuerpo.scrollTop + alto) pararEn(y + G.row + m - alto + mesesFijos, tope);
 }
 /** Lo elegido no tiene marca propia (un lugar): si no se ve ninguna estancia en él (o, si no hay, nada de lo suyo) y la
     hay más arriba o más abajo, lleva a la más cercana. Devuelve si movió los carriles. */
@@ -982,7 +1012,7 @@ function verLoSuyo() {
   const todas = marcasVisibles().filter(({ it }) => it._clase === ' resaltado' && it._hit[1] > 0 && it._hit[0] < anchoLinea);
   const enEl = todas.filter(({ it }) => FIL.members(it).some((m) => m.place === E.sel.id));
   const suyas = (enEl.length ? enEl : todas).sort((a, b) => lejos(a) - lejos(b));
-  if (!suyas.length || !lejos(suyas[0])) return false;
+  if (!suyas.length || (!lejos(suyas[0]) && !descuadrada())) return false;
   verFila(suyas[0].it);
   return true;
 }
@@ -1005,7 +1035,7 @@ function verCarril(c) {
   const cuerpo = $('#linea-cuerpo');
   const alto = cuerpo.clientHeight - cabAlto, h = Math.min(c.alto, alto - mesesFijos);
   if (c.top < cuerpo.scrollTop + mesesFijos) cuerpo.scrollTop = Math.max(0, c.top - mesesFijos);
-  else if (c.top + h > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.min(c.top, filaEntera(c.top + h - alto + mesesFijos, Math.ceil)) - mesesFijos;
+  else if (descuadrada() || c.top + h > cuerpo.scrollTop + alto) pararEn(c.top + h - alto + mesesFijos, c.top);
 }
 const esCarrilReyesBiblicos = (c) => c.id.startsWith('reyes-') && /(jerusalen|juda|samaria|tirza|israel)/i.test(c.id);
 function esProfetaOReyBiblico(sel) {
@@ -1032,7 +1062,7 @@ function verCarrilesReyes(propio) {
   if (propio && bottom - top > alto) return false;   // manda el propio carril de la persona
   if (bottom - top <= alto) {
     if (top < cuerpo.scrollTop) cuerpo.scrollTop = Math.max(0, top);
-    else if (bottom > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.max(0, bottom - alto);
+    else if (bottom > cuerpo.scrollTop + alto) pararEn(bottom - alto + mesesFijos, top);
   } else {
     cuerpo.scrollTop = Math.max(0, top);
   }
