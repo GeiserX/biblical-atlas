@@ -13,7 +13,7 @@ narrative_order:
   series: hechos
   order: 826
 places:
-- gaza
+- camino-de-jerusalen-a-gaza
 - jerusalen
 people:
 - felipe-evangelizador
@@ -41,7 +41,7 @@ history:
     el sitio ponía allí a Felipe y al etíope.
   source: hechos-8
 - date: '2026-12-23'
-  change: 'Gaza va primero y los dos están presentes, como en la parada de cada uno: el mismo encuentro salía con una fecha en cada viaje.'
+  change: 'Pasa en el camino de Jerusalén a Gaza, un lugar sin punto seguro, y no en la ciudad. Los dos están presentes, como en la parada de cada uno: el mismo encuentro salía con una fecha en cada viaje.'
   source: hechos-8
 checked_on: '2026-12-23'
 status: verified

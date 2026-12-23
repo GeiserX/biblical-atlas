@@ -822,4 +822,7 @@ test('one meeting told in two journeys has one date', async () => {
   const { stops } = await placed(['regreso-del-funcionario-etiope', 'viajes-de-felipe']);
   assert.deepEqual(stops['regreso-del-funcionario-etiope/2'], stops['viajes-de-felipe/3']);
   assert.ok(stops['regreso-del-funcionario-etiope/2'][0] - stops['regreso-del-funcionario-etiope/1'][1] < 0.1, 'he leaves Jerusalén days before, not years');
+  const met = stops['viajes-de-felipe/3'];
+  const seen = await page.evaluate((t) => ['felipe-evangelizador', 'eunuco-etiope'].map((id) => { const w = BE.donde(id, t); return [w.en.lugar.id, w.incierto]; }), (met[0] + met[1]) / 2);
+  assert.deepEqual(seen, [['camino-de-jerusalen-a-gaza', true], ['camino-de-jerusalen-a-gaza', true]], 'they meet on the road, at no sure point, and not in the town');
 });
