@@ -396,11 +396,23 @@ function reframe() {
     if (caja.length) BE.mapa.encuadrar(caja);
   }));
 }
-document.addEventListener('fullscreenchange', () => { if (raiz.classList.contains('be-presentando')) reframe(); if (!document.fullscreenElement && raiz.classList.contains('be-presentando')) presentar(false); });
+/** The menu or the dialog that is open («Estudio», «Compartir o imprimir», «Ayuda», a note): the keys are for it. */
+const openOnTop = () => [...document.querySelectorAll('dialog[open], [role="menu"]:not([hidden]), [role="dialog"]:not([hidden])')].find((x) => x.checkVisibility());
+let escapeLeft = -Infinity;   // when Escape was left to that menu
+document.addEventListener('fullscreenchange', () => {
+  if (!raiz.classList.contains('be-presentando')) return;
+  reframe();
+  if (document.fullscreenElement) return;
+  // With the whole screen, the browser takes Escape for itself and the page only sees this. An open menu still goes first.
+  const top = openOnTop();
+  if (top) (top.contains(document.activeElement) ? document.activeElement : top).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  else if (performance.now() - escapeLeft > 500) presentar(false);
+});
 window.addEventListener('keydown', (e) => {
-  // Un diálogo abierto (las notas) se queda sus teclas: flechas y avance de página no mueven la presentación de debajo.
+  if (!raiz.classList.contains('be-presentando')) return;
+  if (openOnTop()) { if (e.key === 'Escape') escapeLeft = performance.now(); return; }
   // Con Alt, ⌘ o Ctrl las teclas son del navegador (Alt + ←, atrás; Ctrl + Av Pág, otra pestaña).
-  if (!raiz.classList.contains('be-presentando') || e.altKey || e.metaKey || e.ctrlKey || e.target.matches?.('input, textarea, select') || e.target.closest?.('dialog[open]')) return;
+  if (e.altKey || e.metaKey || e.ctrlKey || e.target.matches?.('input, textarea, select')) return;
   const k = e.key;
   if (['ArrowRight', 'PageDown', 'ArrowDown'].includes(k) || (k === ' ' && !e.target.matches?.('button, a'))) { e.preventDefault(); e.stopImmediatePropagation(); avanzar(1); }
   else if (['ArrowLeft', 'PageUp', 'ArrowUp'].includes(k)) { e.preventDefault(); e.stopImmediatePropagation(); avanzar(-1); }

@@ -514,6 +514,45 @@ test('a presentation starts at the top of the card, with the stop in the map and
   }
 });
 
+test('in a presentation the arrows and Escape are for the menu or the help that is open, and only the next Escape ends it', async () => {
+  const page = await open(DESKTOP, 'sel=recorrido:pedro&paso=5');
+  await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; BE.recorridos.presentar(true); });
+  await still(page);
+  const state = () => page.evaluate(() => ({ stop: BE.recorridos.pasoDe('pedro') + 1, showing: document.documentElement.classList.contains('be-presentando') }));
+  const same = { stop: 5, showing: true };
+  const cases = [
+    ['Estudio', '#estudio-menu', () => page.locator('#estudio-boton').click()],
+    ['Compartir o imprimir', '#be-share-menu', () => page.locator('#panel-cuerpo [data-share-view]').click()],
+    ['Ayuda', '#fechas-ayuda', () => page.evaluate(() => BE.openHelp())],
+    ['the options of the timeline', '#linea-menu', () => page.locator('#linea-menu-boton').click()],
+  ];
+  for (const [name, box, show] of cases) {
+    await show();
+    await page.locator(box).waitFor();
+    await page.locator(box).locator('button').first().focus();
+    const focus = () => page.evaluate(() => document.activeElement.textContent.trim());
+    const first = await focus();
+    await page.keyboard.press('ArrowDown');
+    if (box.endsWith('-menu') && box !== '#linea-menu') assert.notEqual(await focus(), first, `${name}: the arrow goes to the next row`);
+    assert.deepEqual(await state(), same, `${name}: the arrow moves the story`);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator(box).isVisible(), false, `${name}: Escape leaves it open`);
+    assert.deepEqual(await state(), same, `${name}: Escape ends the presentation too`);
+  }
+  // With the whole screen, the browser keeps Escape and only says that the page is small again.
+  await page.locator('#estudio-boton').click();
+  await page.waitForTimeout(600);
+  await page.evaluate(() => document.dispatchEvent(new Event('fullscreenchange')));
+  assert.equal(await page.locator('#estudio-menu').isVisible(), false);
+  assert.deepEqual(await state(), same);
+  await page.keyboard.press('ArrowRight');
+  assert.equal((await state()).stop, 6);
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await state(), { stop: 6, showing: false });
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
 test('a presentation shows every stop of every story whole at 1440 × 900', { timeout: 240000 }, async () => {
   const page = await open(DESKTOP, 'sel=recorrido:pedro&paso=1');
   await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; BE.recorridos.presentar(true); });

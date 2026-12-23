@@ -1766,6 +1766,7 @@ function abrirMenu(seccion = 'todo') {
     menuEl.setAttribute('aria-label', 'Opciones de la línea de tiempo');
     document.body.appendChild(menuEl);
     menuEl.addEventListener('click', clicMenu);
+    menuEl.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrarMenu(); } });   // solo el menú: lo elegido se queda
   }
   menuEl.dataset.seccion = seccion;
   const ms = marcadores();
