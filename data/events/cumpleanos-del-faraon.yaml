@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: genesis
   order: 40020
+  elapsed:
+    days: 3
+    reason: 'Gé 40:12, 13, 20: el banquete cae tres días después de que José explique los dos sueños.'
 places:
 - egipto
 people:
@@ -31,5 +34,9 @@ links:
 - title: Génesis 40 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/40/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: genesis-40

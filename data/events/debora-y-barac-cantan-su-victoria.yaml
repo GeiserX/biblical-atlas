@@ -11,7 +11,10 @@ date:
   text: 'entre c. 1450 y c. 1173 a.e.c. (tiempo narrativo: después de Ehúd y antes de Jefté)'
 narrative_order:
   series: jueces
-  order: 5001
+  order: 4022
+  elapsed:
+    days: 0
+    reason: 'Jue 5:1: cantan el mismo día de la victoria, antes de que Israel acabe con Jabín (4:24).'
 places:
 - cison
 - taanac
@@ -40,5 +43,9 @@ links:
 - title: 'Perspicacia: «Débora»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/D%C3%A9bora/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato: es el día de la victoria (5:1). Pasa delante del fin de Jabín, que llega poco a poco (4:24); el sitio lo ponía once años después.'
+  source: jueces-5

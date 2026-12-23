@@ -210,7 +210,8 @@ test('who dies in an event of many years lives until its end, or until the date 
 test('Sísara is in Haróset until he goes to the Cisón, and nobody puts him in Hazor', () => {
   const s = stops('sisara-de-haroset', 'huida-de-sisara'), out = win('barac-derrota-a-sisara-junto-al-cison')[0] - s.get(1).b;
   assert.ok(out >= 0 && out < 0.1, `he leaves ${out.toFixed(1)} years before the battle`);
-  assert.ok(s.get(1).b >= win('jabin-oprime-a-israel')[1], 'in the years of the oppression, not before');
+  const [from, to] = win('jabin-oprime-a-israel');
+  assert.ok(to - from > 19.9 && s.get(1).b > to - 0.1, 'at the end of the twenty years of the oppression (Jg 4:3), not before');
   assert.ok(!BE.estancias('sisara-de-haroset').some((x) => x.lugar.id === 'hazor'), 'Jabín reigned in Hazor; Sísara lived in Haróset (Jg 4:2)');
 });
 

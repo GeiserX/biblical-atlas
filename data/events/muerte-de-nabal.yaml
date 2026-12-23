@@ -13,6 +13,9 @@ date:
 narrative_order:
   series: 1-samuel
   order: 25036
+  elapsed:
+    days: 11
+    reason: '1Sa 25:36-38: Abigaíl vuelve esa noche y se lo cuenta por la mañana; Nabal muere unos diez días después.'
 places:
 - carmelo-de-juda
 people:
@@ -42,5 +45,8 @@ history:
   change: 'Acababa en 1078, con la muerte de Saúl. Ahora acaba c. 1080: Samuel muere antes de que David se refugie en Gat,
     donde pasa dieciséis meses hasta esa muerte.'
   source: 1-samuel-25
-checked_on: '2026-09-29'
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-samuel-25
+checked_on: '2026-12-23'
 status: verified
