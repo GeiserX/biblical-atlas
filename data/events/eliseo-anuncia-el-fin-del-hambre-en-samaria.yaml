@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: 2-reyes
   order: 7001
+  elapsed:
+    days: 0
+    reason: '2Re 6:31-33; 7:1: el rey quiere matarlo ese mismo día, y Eliseo le responde cuando llega a su casa.'
 type: speech
 places:
 - samaria
@@ -41,5 +44,9 @@ links:
 - title: 'Perspicacia: «Eliseo»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Eliseo/
   type: perspicacia
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-reyes-7

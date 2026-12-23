@@ -10,8 +10,8 @@ date:
   chronology: tnm
   text: 'entre 829 y 777 a.e.c. (tiempo narrativo: durante el reinado de Uzías)'
 narrative_order:
-  series: 2-reyes
-  order: 15005
+  series: 2-cronicas
+  order: 26016
 places:
 - monte-moria
 - jerusalen
@@ -47,5 +47,8 @@ history:
   change: 'El templo pasa a ser el primer lugar: la lepra le sale junto al altar del incienso, delante de los sacerdotes (2Cr
     26:19).'
   source: 2-cronicas-26
-checked_on: '2026-10-13'
+- date: '2026-12-23'
+  change: 'Entra en el orden de 2 Crónicas, después de las victorias y las obras de Uzías: 2Cr 26:16 dice que se ensoberbeció al hacerse fuerte.'
+  source: 2-cronicas-26
+checked_on: '2026-12-23'
 status: verified

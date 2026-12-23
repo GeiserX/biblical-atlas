@@ -10,8 +10,8 @@ date:
   chronology: tnm
   text: 'entre 978 y 963 a.e.c. (tiempo narrativo: primeros años de Asá, antes de la asamblea de su año 15)'
 narrative_order:
-  series: 1-reyes
-  order: 15011
+  series: 2-cronicas
+  order: 14002
 places:
 - juda
 - jerusalen
@@ -45,5 +45,8 @@ history:
 - date: '2026-10-13'
   change: La razón explica por qué Crónicas dice que quitó los lugares altos y Reyes que no.
   source: 2-cronicas-14
-checked_on: '2026-10-13'
+- date: '2026-12-23'
+  change: 'Entra en el orden de 2 Crónicas (2Cr 14:2-5), antes de la guerra con Zérah: el sitio la hacía durar más que la guerra.'
+  source: 2-cronicas-14
+checked_on: '2026-12-23'
 status: verified

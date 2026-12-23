@@ -39,7 +39,7 @@ function textoConMes(f) {
   const tx = f.texto || fechaCorta(f), m = mesDe(f);
   return m && m.nombre !== m.uno && !tx.toLowerCase().includes(m.epoca) ? tx.replace(new RegExp(`\\b${m.uno}\\b`, 'i'), m.nombre) : tx;
 }
-/** «14 de nisán, abril», «mes de tisri (etanim), septiembre-octubre», «otoño», a partir de fecha.detalle. Lo que el texto
+/** «14 de nisán, abril», «14 y 15 de nisán», «mes de tisri (etanim), septiembre-octubre», «otoño», a partir de fecha.detalle. Lo que el texto
     de la fecha ya dice no se repite. */
 function detalleTexto(f) {
   const d = f?.detalle;
@@ -47,7 +47,9 @@ function detalleTexto(f) {
   const m = mesDe(f);
   if (m) {
     const tx = (f.texto || '').toLowerCase();
-    return [tx.includes(m.uno) ? '' : d.dia ? `${d.dia} de ${m.nombre}` : `mes de ${m.nombre}`,
+    // Dos días o más seguidos: el éxodo va de la noche del 14 de nisán a la salida del 15.
+    const dias = !d.hasta_dia ? `${d.dia} de ${m.nombre}` : d.hasta_dia === d.dia + 1 ? BE.t('date.twoDays', '{a} y {b} de {month}', { a: d.dia, b: d.hasta_dia, month: m.nombre }) : BE.t('date.dayRange', 'del {a} al {b} de {month}', { a: d.dia, b: d.hasta_dia, month: m.nombre });
+    return [tx.includes(m.uno) ? '' : d.dia ? dias : `mes de ${m.nombre}`,
       m.nuestro && !m.nuestro.split('-').some((x) => tx.includes(x)) && !MESES_NUESTROS.some((x) => new RegExp(`\\b${x}\\b`).test(tx)) ? m.nuestro : ''].filter(Boolean).join(', ');
   }
   return d.estacion || '';
@@ -93,13 +95,18 @@ function fechasHtml(o, momento) {
     ${alts.length ? '<p class="fecha-regla">Usamos la fecha de la cronología de la Traducción del Nuevo Mundo. La otra se enseña como nota y no mueve el cursor.</p>' : ''}`;
 }
 
-/** El plazo desde el suceso anterior del relato (orden_relato.elapsed): con su razón. Sin cifra, dice que el texto no la
-    da y que el día de la línea solo enseña el orden. */
+/** El plazo desde el suceso anterior del relato (orden_relato.elapsed), con su razón. Tres casos: la cifra es del texto,
+    la cifra es un cálculo nuestro (estimated) o no hay cifra y la separación de la línea es una estimación. */
 function plazoHtml(e) {
   const el = e.orden_relato?.elapsed;
   if (!el) return '';
   const cifra = ['days', 'months', 'years'].some((k) => typeof el[k] === 'number');
-  return `<p class="fecha-linea plazo-relato">${cifra ? 'Plazo que da el texto' : 'El texto no da cuánto tiempo pasa desde el suceso anterior; en la línea va un día después, solo para que se vea el orden'}. ${esc(el.reason || '')}</p>`;
+  const que = !cifra
+    ? BE.t('event.gapUnknown', 'El texto no da cuánto tiempo pasa desde el suceso anterior; la separación en la línea es una estimación y solo enseña el orden.')
+    : el.estimated
+      ? BE.t('event.gapEstimated', 'El texto no da una cifra exacta desde el suceso anterior; el plazo de la línea es un cálculo nuestro.')
+      : BE.t('event.gapStated', 'Plazo que da el texto.');
+  return `<p class="fecha-linea plazo-relato">${que} ${esc(el.reason || '')}</p>`;
 }
 
 /** El nombre de cada persona de una fila; si dos se llaman igual, con lo que las distingue: «Jaazanías (hijo de Safán)». */

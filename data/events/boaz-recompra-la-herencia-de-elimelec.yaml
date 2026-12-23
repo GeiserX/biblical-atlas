@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: rut
   order: 4001
+  elapsed:
+    days: 1
+    reason: 'Rut 3:13, 18: Boaz promete resolverlo por la mañana, y ese día va a la puerta.'
 places:
 - belen
 people:
@@ -35,5 +38,9 @@ links:
 - title: Rut 4 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/rut/4/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: rut-4

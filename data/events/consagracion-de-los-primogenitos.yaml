@@ -4,13 +4,14 @@ title: Moisés manda recordar la salida y apartar a los primogénitos
 date:
   from: -1512
   to: -1512
-  precision: month
+  precision: day
   approx: false
   type: anchored
   chronology: tnm
-  text: abib (nisán) de 1513 a.e.c.
+  text: 15 de abib (nisán) de 1513 a.e.c.
   detail:
     month: nisan
+    day: 15
 narrative_order:
   series: exodo
   order: 13001
@@ -18,6 +19,7 @@ places:
 - egipto
 people:
 - moises
+present: []
 type: speech
 roles:
   moises: spoke
@@ -25,15 +27,20 @@ passages:
 - Éx 13:1-16
 summary: Jehová declara suyos a los primogénitos de Israel y de su ganado. Moisés pide al pueblo que recuerde el día de la
   salida con siete días de pan sin levadura y que rescate a cada hijo primogénito.
-reason: 'Éx 13:3, 4: Moisés habla el día en que salen de Egipto, en el mes de abib. El estudio 3 y Perspicacia «Pascua» ponen
-  esa salida en 1513 a.e.c.'
+reason: 'Éx 13:3, 4: Moisés habla el día en que salen, en el mes de abib. Nú 33:3 da el día 15.
+  El estudio 3 y Perspicacia «Pascua» ponen la salida en 1513 a.e.c.'
 sources:
 - exodo-13
+- numeros-33
 - si-3
 - it-pascua
 links:
 - title: Éxodo 13 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/%C3%89xodo/13/
   type: bible
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-23'
+  change: 'La fecha lleva el día 15, el de la salida (Éx 13:3, 4; Nú 33:3): sin él duraba dos semanas. No sitúa a Moisés, porque el texto no dice dónde habla.'
+  source: exodo-13
+checked_on: '2026-12-23'
 status: verified

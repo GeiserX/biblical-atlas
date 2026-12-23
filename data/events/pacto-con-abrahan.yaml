@@ -12,6 +12,9 @@ date:
   detail:
     month: nisan
     day: 14
+narrative_order:
+  series: genesis
+  order: 12004
 places:
 - haran
 people:
@@ -48,5 +51,8 @@ history:
   change: La aparición de Jehová en Siquem (Gé 12:6, 7) es otra escena y otro lugar; pasa al suceso abran-llega-a-siquem.
     Aquí quedan la llamada y la salida de Harán.
   source: genesis-12
-checked_on: '2026-10-14'
+- date: '2026-12-23'
+  change: 'Entra en el orden de Génesis, antes de la llegada a Siquem (Gé 12:4-6): el sitio ponía a Abrahán en Siquem antes de salir de Harán.'
+  source: genesis-12
+checked_on: '2026-12-23'
 status: verified

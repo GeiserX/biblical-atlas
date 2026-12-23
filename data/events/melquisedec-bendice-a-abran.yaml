@@ -12,6 +12,10 @@ date:
 narrative_order:
   series: genesis
   order: 14017
+  elapsed:
+    days: 12
+    estimated: true
+    reason: 'Gé 14:15-17: persigue a los reyes hasta Hobá y vuelve. Contamos ese camino a pie; el texto no da los días.'
 places:
 - valle-de-save
 - jerusalen
@@ -40,5 +44,12 @@ links:
 - title: Génesis 14 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/14/
   type: bible
-checked_on: '2026-10-14'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: genesis-14
+- date: '2026-12-23'
+  change: 'El plazo cuenta la persecución hasta Hobá y la vuelta; antes solo el camino directo desde Dan.'
+  source: genesis-14

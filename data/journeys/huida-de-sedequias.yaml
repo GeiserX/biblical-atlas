@@ -24,7 +24,11 @@ sources:
 - it-araba
 - it-ribla
 - si-3
-checked_on: '2026-10-01'
+history:
+- date: '2026-12-23'
+  change: 'Parada 2: deja de llevar el día 9. Ese día se abre la brecha y Sedequías huye de noche (2Re 25:4, 5), así que llega a Jericó después.'
+  source: 2-reyes-25
+checked_on: '2026-12-23'
 status: verified
 stops:
 - order: 1
@@ -59,13 +63,12 @@ stops:
     approx: false
     type: anchored
     chronology: tnm
-    text: 607 a.e.c.
+    text: 607 a.e.c., tras huir la noche del 9 de tamuz
     detail:
       month: tamuz
-      day: 9
   note: Llega por el camino del Arabá, que baja al valle del Jordán. Aquí lo alcanzan y sus soldados se dispersan.
   reason: '2Re 25:4, 5: sale por el camino del Arabá y el ejército caldeo lo alcanza en las llanuras desérticas de Jericó, que
-    Perspicacia «Arabá», párr. 4, cuenta dentro del Arabá. Mismo suceso ancla.'
+    Perspicacia «Arabá», párr. 4, cuenta dentro del Arabá. Llega tras andar de noche unos 22 km.'
   sources:
   - 2-reyes-25
   - jeremias-39

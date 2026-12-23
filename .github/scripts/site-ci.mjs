@@ -59,6 +59,7 @@ export const seconds = {
   'playback-companions': 88,
   'portada-destinos': 1,
   'portada-reglas': 1,
+  'presence-rules': 20,
   'relato-cadenas': 2,
   'return-link': 1,
   'search-namesakes': 118,

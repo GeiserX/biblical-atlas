@@ -13,6 +13,9 @@ date:
 narrative_order:
   series: 1-reyes
   order: 21027
+  elapsed:
+    days: 0
+    reason: '1Re 21:27: Acab se rasga la ropa al oír a Elías.'
 places: []
 present: []
 people:
@@ -43,5 +46,8 @@ history:
   change: 'Se avisa de que humillarse no fue arrepentirse: así lo aclara La Atalaya de octubre de 2021, que recuerda que siguió
     con Baal y encarceló a Micaya.'
   source: w21-verdadero-arrepentimiento
-checked_on: '2026-12-22'
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-reyes-21
+checked_on: '2026-12-23'
 status: verified

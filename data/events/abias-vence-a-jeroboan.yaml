@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: 2-cronicas
   order: 13013
+  elapsed:
+    days: 0
+    reason: '2Cr 13:13-15: Jeroboán prepara la emboscada mientras Abías habla.'
 places:
 - monte-zemaraim
 people:
@@ -31,5 +34,9 @@ sources:
 - it-abias
 - it-jeroboan
 - tnm-a6-a
-checked_on: '2026-10-13'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-cronicas-13

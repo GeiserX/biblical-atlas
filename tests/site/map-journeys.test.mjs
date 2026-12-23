@@ -232,8 +232,11 @@ test('1B: a group journey (the Ark) has its own owner, route, legend name and ca
     const { BE } = window.__be;
     const v = BE.D.viajes.find((x) => x.id === 'el-arca-en-filistea');
     const ps = BE.paradasDe(v);
+    // The legend names the travellers when there is more than one: the middle of the longest time shared with another one.
+    const shared = BE.D.viajes.filter((x) => BE.duenoViaje(x) !== BE.duenoViaje(v)).map((x) => BE.paradasDe(x)).filter((q) => q.length)
+      .map((q) => [Math.max(ps[0].a, q[0].a), Math.min(ps.at(-1).b, q.at(-1).b)]).filter(([a, b]) => b > a).sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0];
     return { persona: v.persona, grupo: v.grupo, dueno: BE.duenoViaje(v), dePablo: BE.P.some((s) => s.viaje === v), n: ps.length,
-      t: (ps[0].a + ps.at(-1).b) / 2, nombre: BE.nombreDeDueno(BE.duenoViaje(v)) };
+      t: (shared[0] + shared[1]) / 2, nombre: BE.nombreDeDueno(BE.duenoViaje(v)) };
   });
   assert.equal(r.persona, null);
   assert.equal(r.dueno, 'grupo:el-arca-en-filistea', 'a journey with no person and a group is not Pablo\'s');

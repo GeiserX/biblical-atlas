@@ -27,7 +27,7 @@ stops:
     answer: Con Andrés y los hijos de Zebedeo
     explanation: Lu 5:10 llama a Santiago y Juan socios de Simón; Perspicacia lo describe como un negocio grande.
 - sel: event:curaciones-en-capernaum
-  t: 30.9697
+  t: 30.9681
   text: En Capernaúm, en la casa que Pedro compartía con Andrés, Jesús cura a la suegra de Pedro. Pedro estaba casado.
   passages:
   - Mr 1:29-31
@@ -106,7 +106,7 @@ stops:
   - Hch 12:1-17
   unknown: 'Adónde fue después: Hch 12:17 no lo dice.'
 - sel: event:concilio-de-jerusalen-49
-  t: 49.62
+  t: 49.6076
   text: Hacia 49, en la reunión de apóstoles y ancianos, Pedro cuenta cómo Dios aceptó a los gentiles. Habla como testigo,
     no como juez.
   passages:
@@ -158,5 +158,8 @@ history:
   change: Las cuatro primeras paradas nombraban un capítulo o un lugar y caían meses o días antes de lo que cuentan. Cada
     una se ata a su suceso y toma su fecha.
   source: it-pedro
-checked_on: '2026-12-22'
+- date: '2026-12-23'
+  change: Las paradas de Capernaúm y del concilio toman la hora nueva de su suceso, que deja tiempo para el camino.
+  source: it-pedro
+checked_on: '2026-12-23'
 status: verified

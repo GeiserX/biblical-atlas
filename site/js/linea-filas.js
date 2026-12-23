@@ -498,6 +498,11 @@ function playStop(since, played, hits, coarse, gap = STOP_GAP) {
   if (!coarse || t >= gap) return { stop: hits[0], passed: [], since: 0 };
   return { stop: null, passed: hits, since: t };
 }
+/** El aviso de una parada: tres sucesos de los que pasaron en ese fotograma, y entre ellos siempre el que para (`stop`). */
+function stopNotice(texts, stop) {
+  const shown = texts.indexOf(stop) < 3 ? texts.slice(0, 3) : [...texts.slice(0, 2), stop];
+  return shown.join(' / ') + (texts.length > 3 ? ' …' : '');
+}
 
 /** La estancia de una marca unida que se señala en t: la más corta de las que lo contienen (con `slack` años de margen,
     que un tramo corto se dibuja más ancho de lo que es) o, si no hay, la más cercana. */
@@ -508,5 +513,5 @@ function memberAt(it, t, slack = 0) {
   return it.members.reduce((best, m) => (far(m) - far(best) || (hi(m) - lo(m)) - (hi(best) - lo(best))) < 0 ? m : best);
 }
 
-BE.filas = { members, hasSel, memberAt, joinPlaces, STOP_GAP, STOP_MS, playStop, TAG, REPEAT, EDGE, arrows, labelText, hollow, softEnds, yearOnly, measure, extent, packOrder, pack, place, hitOf, lwOf, rescueEdges, edgeRows, layoutLane, clickTarget, certainty, storyOrder, norm, nextSel, inView, dimOthers };
+BE.filas = { members, hasSel, memberAt, joinPlaces, STOP_GAP, STOP_MS, playStop, stopNotice, TAG, REPEAT, EDGE, arrows, labelText, hollow, softEnds, yearOnly, measure, extent, packOrder, pack, place, hitOf, lwOf, rescueEdges, edgeRows, layoutLane, clickTarget, certainty, storyOrder, norm, nextSel, inView, dimOthers };
 })();

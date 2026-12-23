@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: josue
   order: 9016
+  elapsed:
+    days: 3
+    reason: 'Jos 9:16: a los tres días del pacto se sabe el engaño, y ahí empieza este suceso. El camino a sus ciudades (9:17) va dentro de él.'
 places:
 - gabaon
 - kefira
@@ -38,5 +41,9 @@ links:
 - title: Josué 9 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Josu%C3%A9/9/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: josue-9

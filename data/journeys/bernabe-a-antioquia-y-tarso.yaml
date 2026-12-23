@@ -17,14 +17,19 @@ narrative_order:
 companions: []
 summary: La congregación de Jerusalén envía a Bernabé a Antioquía al saber que muchos griegos creen. Viendo tanta gente, va
   a Tarso a buscar a Saulo, lo trae, y enseñan juntos allí un año entero.
-reason: Hch 11:22-26 da las paradas en orden. Fechas de los sucesos buenas-noticias-en-antioquia y cristianos-en-antioquia,
-  anteriores a socorro-a-jerusalen.
+reason: Hch 11:22-26 da las paradas en orden. Fechas de los sucesos buenas-noticias-en-antioquia, bernabe-busca-a-saulo-en-tarso
+  y cristianos-en-antioquia, anteriores a socorro-a-jerusalen.
 sources:
 - hechos-11
 - it-bernabe
 - it-antioquia
 - it-tarso
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-23'
+  change: 'La parada de Tarso sigue a un suceso propio (Hch 11:25) y acaba antes del año en Antioquía: el sitio la ponía al
+    final de ese año.'
+  source: hechos-11
+checked_on: '2026-12-23'
 status: verified
 stops:
 - order: 1
@@ -68,18 +73,18 @@ stops:
   reference: Hch 11:25
   date:
     from: 36
-    to: 46
+    to: 45
     precision: range
     approx: true
     type: narrative
     chronology: tnm
-    text: 'entre 36 y c. 46 e.c. (tiempo narrativo: antes del año en Antioquía)'
+    text: 'entre 36 y c. 45 e.c. (tiempo narrativo: antes del año en Antioquía, que acaba hacia 46)'
   note: Busca a Saulo por todas partes.
-  reason: 'Hch 11:25: se va a Tarso a buscar a Saulo. Fecha del suceso cristianos-en-antioquia.'
+  reason: 'Hch 11:25: se va a Tarso a buscar a Saulo. Fecha del suceso bernabe-busca-a-saulo-en-tarso.'
   sources:
   - hechos-11
   - it-tarso
-  checked_on: '2026-09-30'
+  checked_on: '2026-12-23'
   status: verified
 - order: 4
   place: antioquia-de-siria

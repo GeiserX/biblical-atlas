@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: jueces
   order: 6033
+  elapsed:
+    reason: 'Jue 6:33-35: el enemigo acampa en Jezreel y Gedeón convoca a las tribus. El texto no da el plazo.'
 places:
 - valle-de-jezreel
 - manases
@@ -42,5 +44,9 @@ links:
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Gede%C3%B3n/
   type: perspicacia
 search: Gedeón convoca Manasés Aser Zabulón Neftalí Jezreel
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: jueces-6

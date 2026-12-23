@@ -19,8 +19,8 @@ narrative_order:
   series: a7
   order: 50
 places:
-- mar-de-galilea
 - betsaida
+- mar-de-galilea
 people:
 - jesus
 - felipe-apostol
@@ -42,5 +42,9 @@ sources:
 - juan-6
 - it-betsaida
 - jy-cap-52
-checked_on: '2026-09-28'
+history:
+- date: '2026-12-23'
+  change: 'El primer lugar es Betsaida: Jesús se retira allí antes de dar de comer a la gente (Lu 9:10; Mt 14:13). Con el lago primero, llegaba a Betsaida después del milagro.'
+  source: lucas-9
+checked_on: '2026-12-23'
 status: verified

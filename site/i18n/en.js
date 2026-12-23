@@ -140,6 +140,7 @@ window.BE_I18N.en = {
   'map.retry': 'Try again',
   'map.engineMissing': 'The map could not be loaded. The timeline and the cards work without it.',
   // «Ahora mismo»: how far an event is from the date shown (js/ahora.js)
+  'date.twoDays': '{a} and {b} {month}', 'date.dayRange': '{a} to {b} {month}',
   'now.sameDay': 'that same day',
   'now.dayBefore': 'the day before',
   'now.dayAfter': 'the next day',

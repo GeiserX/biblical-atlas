@@ -2392,10 +2392,10 @@ function vigilarReproduccion() {
     }
     if (r.stop) {
       reproducir(false, true);
-      const juntos = [...mismoDia, ...deOtroDia], todos = juntos.map((m) => m.texto);
+      const juntos = [...mismoDia, ...deOtroDia], aviso = FIL.stopNotice(juntos.map((m) => m.texto), r.stop.texto);
       porDecir = [];
       callado = Infinity;
-      BE.avisar(todos.slice(0, 3).join(' / ') + (todos.length > 3 ? ' …' : '') + cuentaDelAnio(juntos));
+      BE.avisar(aviso + cuentaDelAnio(juntos));
       if (gruesa) { pasados.add(r.stop.sel); deDiana = true; marcarPasados(); } else if (pasados.size && !dePaso.length) { pasados.clear(); marcarPasados(); }
       clearTimeout(reanudar);
       tDescanso = E.t;

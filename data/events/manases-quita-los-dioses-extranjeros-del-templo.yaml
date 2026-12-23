@@ -10,9 +10,8 @@ date:
   chronology: tnm
   text: 'entre 716 y 661 a.e.c. (tiempo narrativo: después de volver de Babilonia y antes de morir Manasés)'
 narrative_order:
-  series: 2-cronicas
-  order: 33015
-  after: manases-construye-una-muralla-exterior
+  series: 2-reyes
+  order: 21013
 places:
 - jerusalen
 - monte-moria
@@ -32,5 +31,9 @@ links:
 - title: 'Perspicacia: «Manasés»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Manas%C3%A9s/
   type: perspicacia
-checked_on: '2026-10-13'
+history:
+- date: '2026-12-23'
+  change: 'Entra en el orden de 2 Reyes, tras la vuelta de Babilonia: el sitio lo ponía en los últimos días del reinado.'
+  source: 2-cronicas-33
+checked_on: '2026-12-23'
 status: verified

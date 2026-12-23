@@ -14,6 +14,7 @@ places:
 people:
 - josue-hijo-de-nun
 - caleb-hijo-de-jefune
+present: []
 passages:
 - Jos 11:23
 - Jos 14:7-10
@@ -42,5 +43,9 @@ sources:
 - josue-12
 - josue-21
 search: conquista de Canaán Josué
-checked_on: '2026-10-14'
+history:
+- date: '2026-12-23'
+  change: 'No sitúa a nadie: resume las campañas de seis años, y cada batalla y cada reparto, con su suceso, ya dicen dónde estaban Josué y Caleb.'
+  source: josue-11
+checked_on: '2026-12-23'
 status: verified

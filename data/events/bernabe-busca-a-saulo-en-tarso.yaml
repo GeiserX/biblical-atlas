@@ -1,0 +1,40 @@
+# biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
+id: bernabe-busca-a-saulo-en-tarso
+title: Bernabé va a Tarso a buscar a Saulo
+date:
+  from: 36
+  to: 45
+  precision: range
+  approx: true
+  type: narrative
+  chronology: tnm
+  text: 'entre 36 y c. 45 e.c. (tiempo narrativo: antes del año en Antioquía, que acaba hacia 46)'
+narrative_order:
+  series: hechos
+  order: 1125
+places:
+- tarso
+- antioquia-de-siria
+people:
+- bernabe
+- pablo
+present:
+- bernabe
+passages:
+- Hch 11:25
+summary: En Antioquía creen tantos que Bernabé quiere ayuda y viaja a Tarso, la ciudad de Saulo, para dar con él.
+reason: 'Hch 11:25; Perspicacia «Bernabé» y «Pablo» (párr. 10): va a Tarso cuando ya creen muchos. Después queda un año en
+  Antioquía antes del socorro de c. 46. En 11:25 aún no ha encontrado a Saulo: solo está Bernabé.'
+sources:
+- hechos-11
+- it-bernabe
+- it-pablo
+- it-tarso
+search: Bernabé encuentra a Saulo Pablo Tarso
+history:
+- date: '2026-12-23'
+  change: 'Suceso nuevo: sale de cristianos-en-antioquia, que contaba juntos Hch 11:25 y 11:26 y ponía a Bernabé en Tarso al
+    acabar el año en Antioquía, no antes.'
+  source: hechos-11
+checked_on: '2026-12-23'
+status: verified

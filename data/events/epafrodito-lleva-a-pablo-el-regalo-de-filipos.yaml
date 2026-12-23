@@ -11,7 +11,7 @@ date:
   text: c. 59-61 e.c. (primer encierro en Roma)
 narrative_order:
   series: hechos
-  order: 2835
+  order: 2831
 places:
 - roma
 - filipos
@@ -44,5 +44,10 @@ links:
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/filipenses/4/
   type: bible
 search: Epafrodito regalo Pablo Roma enfermo
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-23'
+  change: 'Va antes de las cartas que Pablo escribe en Roma hacia 60-61: el regalo pudo llegar ya en 59, y la Biblia no lo pone
+    después de ellas.'
+  source: it-epafrodito
+checked_on: '2026-12-23'
 status: verified

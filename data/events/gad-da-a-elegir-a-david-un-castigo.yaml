@@ -12,6 +12,10 @@ date:
 narrative_order:
   series: 2-samuel
   order: 24010
+  elapsed:
+    months: 9
+    days: 20
+    reason: '2Sa 24:8-11: el censo dura nueve meses y veinte días, y Gad llega cuando David ya tiene el resultado.'
 places:
 - jerusalen
 people:
@@ -37,5 +41,9 @@ links:
 - title: 2 Samuel 24 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/2-samuel/24/
   type: bible
-checked_on: '2026-10-12'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-samuel-24

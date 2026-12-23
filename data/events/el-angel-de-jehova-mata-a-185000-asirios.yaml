@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: 2-reyes
   order: 19035
+  elapsed:
+    days: 0
+    reason: '2Re 19:35: es la misma noche del mensaje de Isaías.'
 places:
 - libna
 - jerusalen
@@ -52,5 +55,8 @@ history:
   change: 'Se funde con el suceso igual de 2 Reyes, dueño del relato: toma su título, su resumen y su orden en la serie de
     2 Reyes, y suma Jerusalén y 2Cr 32:21.'
   source: 2-reyes-19
-checked_on: '2026-10-28'
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-reyes-19
+checked_on: '2026-12-23'
 status: verified
