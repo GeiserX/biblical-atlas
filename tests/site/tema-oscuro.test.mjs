@@ -527,3 +527,44 @@ test('a hardcoded light colour in the dark look is flagged', { timeout: 180000 }
 test('every allowlist entry says why', () => {
   for (const a of ALLOW) assert.ok(a.reason && a.reason.length > 20 && a.sel && a.rule, `allowlist entry ${a.rule} ${a.sel} without a reason`);
 });
+
+test('F-049: calendario.html keeps large text and its Aa button toggles it with the start page', { timeout: 120000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    await page.route((u) => !u.href.startsWith(base) && !u.hostname.endsWith('unpkg.com'), (r) => r.abort());
+    await page.goto(`${base}calendario.html`, { waitUntil: 'load' });
+    await page.waitForFunction(() => !document.querySelector('.cal-cargando') && document.querySelector('.cal-tabla small'), null, { timeout: 20000 });
+    const sizes = () => page.evaluate(() => {
+      const note = document.querySelector('.cal-tabla small');
+      const td = document.querySelector('.cal-tabla td[data-t]');
+      const btn = document.querySelector('#letra-boton');
+      return {
+        on: document.documentElement.classList.contains('be-letra-grande'),
+        pressed: btn?.getAttribute('aria-pressed') ?? null,
+        note: parseFloat(getComputedStyle(note).fontSize),
+        label: parseFloat(getComputedStyle(td, '::before').fontSize),
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+      };
+    });
+    const off = await sizes();
+    assert.equal(off.on, false, 'opened with large text off');
+    assert.equal(off.pressed, 'false', 'Aa button starts unpressed');
+    await page.locator('#letra-boton').tap();
+    const on = await sizes();
+    assert.equal(on.on, true, 'Aa button turned large text on');
+    assert.equal(on.pressed, 'true');
+    assert.ok(on.note > 12.5 && on.note > off.note, `note size with large text: ${on.note} px (was ${off.note} px)`);
+    assert.ok(on.label > 11.5 && on.label > off.label, `label size with large text: ${on.label} px (was ${off.label} px)`);
+    assert.equal(on.overflow, false, 'no horizontal overflow at 390 px with large text');
+    // Persists to the start page and back off.
+    await page.goto(`${base}index.html`, { waitUntil: 'domcontentloaded' });
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('be-letra-grande')), true, 'start page kept large text');
+    await page.goto(`${base}calendario.html`, { waitUntil: 'load' });
+    await page.waitForFunction(() => !document.querySelector('.cal-cargando'), null, { timeout: 20000 });
+    await page.locator('#letra-boton').tap();
+    assert.equal(await page.evaluate(() => localStorage.getItem('biblical-atlas:pref:letra-grande')), '0');
+  } finally {
+    await context.close();
+  }
+});

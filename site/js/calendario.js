@@ -11,6 +11,25 @@
   const fmtAnio = (y) => (y > 0 ? `${y} e.c.` : `${1 - y} a.e.c.`);
   const EXTERNO = 'target="_blank" rel="noopener"';
 
+  // Letra grande: la misma clave y clase en <html> que en el mapa y la portada (js/pref-init.js, js/base.js).
+  const CLAVE_LETRA = 'biblical-atlas:pref:letra-grande';
+  const letraBtn = document.getElementById('letra-boton');
+  if (letraBtn) {
+    const raiz = document.documentElement;
+    const pintarLetra = () => {
+      const on = raiz.classList.contains('be-letra-grande');
+      letraBtn.setAttribute('aria-pressed', String(on));
+      letraBtn.title = on ? 'Letra normal' : 'Letra grande';
+    };
+    letraBtn.addEventListener('click', () => {
+      const on = !raiz.classList.contains('be-letra-grande');
+      raiz.classList.toggle('be-letra-grande', on);
+      try { localStorage.setItem(CLAVE_LETRA, on ? '1' : '0'); } catch { /* sin almacenamiento */ }
+      pintarLetra();
+    });
+    pintarLetra();
+  }
+
   // «Volver al mapa» vuelve a la vista desde la que se llegó (#desde=…) y con los mismos datos de prueba (?datos=…). Con
   // volver=atras, si el mapa está justo detrás, vuelve como el Atrás del navegador (js/volver.js).
   const desde = new URLSearchParams(location.hash.slice(1)).get('desde');
