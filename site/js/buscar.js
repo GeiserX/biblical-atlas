@@ -1051,13 +1051,14 @@ const historia = (() => {
     const nombre = (s) => { const sel = BE.parseSel(s); return sel ? BE.nombreSel(sel) : null; };
     const v = { date: $('#fecha-valor')?.textContent.trim() || fmtCursor(E.t) };
     if (p.get('portada') === '1') v.landing = true;
-    if (p.has('leer')) v.reading = { chapter: BE.lectura.nombreTramo(BE.lectura.tramoDeId(p.get('leer'))), passage: +p.get('pas') || null };
-    if (p.has('paso') && E.sel?.tipo === 'recorrido') v.tour = { name: BE.nombreSel(E.sel), stop: +p.get('paso') || null };
+    if (p.has('leer')) v.reading = { id: p.get('leer'), chapter: BE.lectura.nombreTramo(BE.lectura.tramoDeId(p.get('leer'))), passage: +p.get('pas') || null };
+    if (p.has('paso') && E.sel?.tipo === 'recorrido') v.tour = { id: E.sel.id, name: BE.nombreSel(E.sel), stop: +p.get('paso') || null };
     if (p.has('conexion')) v.connection = p.get('conexion').split('~').map((x) => nombre(x));
     if (p.has('grafo')) { const c = BE.grafo?.ruta.at(-1); v.graph = (c && nombre(c)) || ''; }
     if (p.has('sinc')) v.sync = BE.L[p.get('sinc').split('~')[0]]?.nombre || '';
     if (p.get('ahora') === '1') v.now = true;
     if (E.sel) v.selection = BE.nombreSel(E.sel);
+    if (['viaje', 'parada'].includes(E.sel?.tipo)) { const f = BE.followedJourney(); v.journey = { id: f.id, stop: f.at + 1 || null }; }
     // Un enlace a un pasaje sin selección (su aviso, passage-link.js) se nombra por el pasaje.
     else if (p.has('p')) v.passage = BE.pasajeEnlace?.active?.readable || p.get('p');
     return v;
@@ -1133,20 +1134,9 @@ const historia = (() => {
     f.veces = (f.veces || 0) + 1;
     if (f.veces > 1) filaPendiente = null; else BE.programar();
   }
-  /** «‹ Volver al recorrido, parada 7», sobre la ficha que se abrió desde un recorrido o una lectura: la flecha de Atrás
-      solo lo decía en su rótulo. */
-  function pintarVuelta() {
-    const cuerpo = $('#panel-cuerpo'), hay = cuerpo?.querySelector('.volver-paso'), f = actual?.from;
-    const toca = !!f && !!E.sel && E.sel.tipo !== 'recorrido' && !BE.lectura?.abierta && alrededor().back.can;
-    if (!toca) { hay?.remove(); return; }
-    if (hay) return;
-    const texto = f.kind === 'reading' ? BE.t('Volver a la lectura de {capitulo}', { capitulo: f.chapter })
-      : f.stop ? BE.t('Volver al recorrido, parada {n}', { n: f.stop }) : BE.t('Volver al recorrido');
-    cuerpo.querySelector('.be-card')?.insertAdjacentHTML('beforebegin', `<button type="button" class="be-btn be-btn--sm be-btn--ghost volver-paso"><span aria-hidden="true">‹</span> ${esc(texto)}</button>`);
-  }
   function empujar() {
     dejarFila();
-    const r = H.push(actual, leerVisitas(), undefined, H.fromView(ultimaVista));
+    const r = H.push(actual, leerVisitas(), undefined, H.fromView(ultimaVista, actual));
     actual = r.state;
     guardarVisitas(r.visits);
     history.pushState(actual, '', location.href);
@@ -1231,7 +1221,6 @@ const historia = (() => {
   BE.pintores.push(() => {
     if (revisar(true)) { BE.escribirHash(); BE.guardarHash(); }
     if (marcoPendiente) encuadre(marcoPendiente);   // la vista volvió a ser la de su entrada: el encuadre es suyo
-    pintarVuelta();
     volverALaFila();
   });
   const despertar = () => { if (quieto && pintado) quieto = false; };
@@ -1273,7 +1262,7 @@ const historia = (() => {
   // así diez pulsaciones de golpe nunca pasan de la primera vista ni de la última. Si un viaje no llega, se olvida.
   let destino = null, destinoTimer = 0;
   document.addEventListener('click', (e) => {
-    const b = e.target.closest?.('[data-historia], .volver-paso');
+    const b = e.target.closest?.('[data-historia]');
     if (!b || b.disabled) return;
     const atras = b.dataset.historia !== 'adelante';
     // La vista de ahora se queda con su entrada y su dirección antes de irse: si cambió hace un instante, Atrás saltaba
@@ -1314,6 +1303,10 @@ const historia = (() => {
     entrar(fn) { empujar(); quedarse(); fn(); BE.escribirHash(); BE.guardarHash(); BE.programar(); },
     /** Lo que cambia sin que la persona elija nada nuevo (los pasajes que pasan solos o con «›»): sigue en la misma entrada. */
     seguir(fn) { if (BE.D && clave !== null && revisar(false)) BE.escribirHash(); fn(); if (!absorber) clave = claveActual(); },
+    /** De qué recorrido, lectura o viaje se abrió la ficha de esta entrada, o null: { kind, id, stop, back } (visit-history.js). */
+    get from() { return actual?.from ?? null; },
+    /** Vuelve `n` entradas atrás, a lo que se seguía (follow.js). */
+    back(n) { BE.escribirHash(); dejarFila(); history.go(-n); },
     /** El encuadre que guarda la entrada de ahora, o null: base.js y mapa.js lo ponen al llegar a ella. */
     marco: () => actual?.frame ?? null,
     empujar, sello, dejar, pareja, encuadre, llegar,

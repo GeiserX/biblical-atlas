@@ -46,21 +46,18 @@
      dibujo no cambia; el dedo acierta aunque caiga junto al texto. (La base: ::before en .be-wol, que ya usa ::after
      para su flecha.) */
   :is(.be-ref, .enlace-titulo, .enlace-texto, .be-btn--sm, .be-chip, .miga, .interruptor-grafo, .be-tab, .carril-ayuda,
-      .menu-x, .progreso-tramo, .insignia summary, .cap, .opcion, .cadena-nodo, .fila-boton, .candidato,
+      .menu-x, .insignia summary, .cap, .opcion, .cadena-nodo, .fila-boton, .candidato,
       .grafo-leyenda > summary, .be-wol, .lectura-libro select, .casilla, .menu-fila, .be-result, .meses-que):not(.maplibregl-marker) { position: relative; }
   :is(.be-ref, .enlace-titulo, .enlace-texto, .be-btn--sm, .be-chip, .miga, .interruptor-grafo, .be-tab, .carril-ayuda,
-      .menu-x, .progreso-tramo, .insignia summary, .cap, .opcion, .cadena-nodo, .fila-boton, .candidato,
+      .menu-x, .insignia summary, .cap, .opcion, .cadena-nodo, .fila-boton, .candidato,
       .grafo-leyenda > summary, .menu-fila, .be-result, .meses-que, .sinc-rombo)::after,
   /* Estos ya van posicionados (marcadores del mapa, la cortina, las barras de la sincronía): solo el ::after. */
-  :is(.pildora-carta, .proxima, .cortina-tag, .cortina-asa, .sinc-barra)::after,
+  :is(.pildora-carta, .cortina-tag, .cortina-asa, .sinc-barra)::after,
   .be-wol::before {
     content: ""; position: absolute;
     left: min(0px, calc(50% - 22px)); right: min(0px, calc(50% - 22px));
     top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px));
   }
-  /* Los tramos de un recorrido largo miden menos de 44 px y se tocan: su zona crece solo hacia arriba y hacia abajo, para
-     que el centro de cada uno sea suyo. */
-  .progreso .progreso-tramo::after { inset-inline: 0; }   /* con .progreso: sola pesaba menos que la regla de arriba, y cada toque abría la siguiente */
   /* Portada: los enlaces del pie, dentro de una frase, reciben el toque en 44 px de alto. */
   .portada-pie a { display: inline-block; padding: 13px 0; }
   /* Lo que recorta su propio contenido (texto cortado con «…») no puede sacar su zona fuera: crece de verdad. */
@@ -125,7 +122,7 @@
   .modos .be-seg__opt { height: 44px; padding: 0; }
   #reunion-boton { left: 162px; width: 44px; height: 44px; }
   /* Lo que flota arriba del mapa baja por debajo de la fila de los tres mapas, que ahora mide 50 px. */
-  .mientras, .situacion, .panel-mapa, .vista-ahora, .vista-recorrido, .leyenda.abierta { top: 64px; }
+  .mientras, .situacion, .panel-mapa, .vista-ahora, .leyenda.abierta { top: 64px; }
 }
 @media (pointer: coarse) and (max-width: 760px) {
   /* En la barra del móvil, «Acerca de» se dibuja de 36 px y su zona de toque llega a 44 por los lados. */
@@ -140,10 +137,6 @@
   .leyenda.abierta { max-width: calc(100% - 128px); }
   .panel-mapa { right: 118px; }
   .leyenda.abierta .be-legend__row { white-space: normal; }
-  /* La línea del recorrido llega hasta la columna doble de botones del mapa, y sus flechas se pulsan en 44 px. */
-  .vista-recorrido { right: 118px; }
-  .recorrido-linea { min-height: 44px; }
-  .recorrido-flecha { width: 44px; }
   /* En la barra de la línea a 360 px: los botones secundarios ceden unos píxeles de dibujo pero mantienen su diana
      de 44 px con ::after para que el menú de escala no recorte «Años» ni «Milenios». */
   .linea-barra { gap: 2px; padding-inline: 4px; }

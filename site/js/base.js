@@ -317,9 +317,9 @@ function asegurarVisible(t, centrar) {
   }
 }
 let ultimoFrame = 0;
-/** Lo que hace pulsar el botón o la barra espaciadora: en una parada, parar. Un recorrido que avanza solo también se para,
-    sin que la línea eche a andar. */
-const alternarReproduccion = () => (BE.recorridos?.playing ? BE.recorridos.stop() : reproducir(!(E.play || E.rest)));
+/** Lo que hace pulsar el botón o la barra espaciadora: en una parada, parar. Mientras sigues un viaje, un capítulo o un
+    recorrido, avanza y para lo que sigues (follow.js), sin que la línea eche a andar. */
+const alternarReproduccion = () => { if (!BE.follow.toggle()) reproducir(!(E.play || E.rest)); };
 /** rest: se para un momento en un suceso y seguirá solo (linea.js). El botón sigue diciendo «Pausar», y pulsarlo ahí para
     de verdad: E.rest queda en false y nadie reanuda. */
 function reproducir(on, rest = false) {
@@ -610,12 +610,12 @@ const OPEN = [
   { q: '#be-share-menu', popup: true, close: (inside) => BE.shareMenu.close(inside) },
   { q: '#resultados', popup: true, close(inside) { if (inside) $('#q').focus(); BE.cerrarResultados(); } },
   { q: '#estudio-menu', popup: true, close(inside) { const b = $('#estudio-boton'); b.click(); if (inside) b.focus(); } },
+  { q: '#follow-list', popup: true, close: (inside) => BE.follow.closeList(inside) },
   { q: '#fechas-ayuda', popup: true, close: () => BE.closeHelp() },
   { q: '#linea-menu', popup: true, close: () => BE.closeLineMenu() },
   { q: '#grafo-tarjeta', popup: true, close: () => BE.grafo.cerrarTarjeta() },
   { q: '#lectura-elegir', popup: true, open: () => BE.lectura.choosing, close: (inside) => BE.lectura.closeChooser(inside) },
   { q: '#leyenda', get popup() { return estrechaMarco(); }, beside: true, open: () => BE.legend?.open, close: (inside) => BE.legend.close(inside) },
-  { q: '#vista-recorrido', beside: true, open: () => BE.recorridos.expanded, close: (inside) => BE.recorridos.fold(inside) },
   { q: '#vista-lectura', beside: true, close: () => BE.lectura.cerrar() },
   { q: '#vista-conexion', close: (inside) => BE.conexion.leave(inside) },
   { q: '#vista-grafo', close: (inside) => BE.grafo.leave(inside) },
@@ -740,7 +740,7 @@ const MARCOS = {
     // El mapa conserva al menos 480 px de ancho en escritorio (360 en la tableta), para que se lea lo que flota encima.
     max: () => Math.max(300, Math.min(760, innerWidth - (innerWidth > 900 ? 480 : 360))), texto: (v) => `Ficha de ${v} píxeles de ancho`,
     propio: () => document.documentElement.classList.contains('be-presentando') },
-  linea: { var: '--timeline-h', sep: '#sep-linea', medir: altoLinea, min: () => 132,
+  linea: { var: '--timeline-h', sep: '#sep-linea', medir: altoLinea, min: () => 132 + (estrechaMarco() && $('#follow').checkVisibility() ? $('#follow').offsetHeight : 0),
     max: () => Math.max(132, innerHeight - (estrechaMarco() ? 56 + 150 : 60 + 280)), texto: (v) => `Línea de tiempo de ${v} píxeles de alto`,
     propio: () => /\b(linea-grande|con-sincronia)\b/.test($('#app').className) },
   hoja: { var: '--hoja-h', medir: () => $('#panel').offsetHeight, min: () => 96,

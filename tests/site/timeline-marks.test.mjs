@@ -1440,24 +1440,17 @@ test('the ruler works with the keyboard as with the mouse, says what it measures
   await p.context().close();
 });
 
-test('while a guided story runs, the green button pauses the story and says so', async () => {
-  const p = await open(DESKTOP, 't=50.5&v=8');
-  // The state recorridos.js gives (BE.recorridos.playing and stop), so the button is tested without waiting for a stop.
-  await p.evaluate(() => {
-    window.__stops = 0; window.__on = true;
-    window.BE.recorridos = Object.create(window.BE.recorridos || {}, { playing: { get: () => window.__on }, stop: { value: () => { window.__stops++; window.__on = false; window.BE.programar(); } } });
-    window.BE.programar();
-  });
+test('while a guided story runs, its bar pauses it and says so, and the time line stands still', async () => {
+  const p = await open(DESKTOP, 'sel=recorrido:pedro&paso=1');
+  const play = p.locator('#follow [data-follow="play"]');
+  const state = async () => ({ name: await play.getAttribute('aria-label'), on: await p.evaluate(() => window.BE.follow.playing), line: await p.evaluate(() => window.BE.E.play), old: await p.locator('#reproducir').isVisible() });
+  assert.deepEqual(await state(), { name: 'Avanzar solo', on: false, line: false, old: false });
+  await play.click();
   await frames(p);
-  const button = () => p.evaluate(() => { const b = document.querySelector('#reproducir'); return { name: b.getAttribute('aria-label'), on: b.classList.contains('en-marcha'), stops: window.__stops, play: window.BE.E.play }; });
-  assert.deepEqual(await button(), { name: 'Pausar el recorrido guiado', on: true, stops: 0, play: false });
-  await p.click('#reproducir');
+  assert.deepEqual(await state(), { name: 'Pausar', on: true, line: false, old: false });
+  await play.click();
   await frames(p);
-  assert.deepEqual(await button(), { name: 'Reproducir (barra espaciadora)', on: false, stops: 1, play: false });
-  await p.click('#reproducir');
-  await frames(p);
-  // An event lies 3 days on: on a slow machine the line already rests there, and goes on by itself.
-  assert.ok(await p.evaluate(() => window.BE.E.play || window.BE.E.rest), 'without a story it plays the time line');
+  assert.deepEqual(await state(), { name: 'Avanzar solo', on: false, line: false, old: false });
   await p.context().close();
 });
 
@@ -1946,20 +1939,17 @@ test('the mouse over a mark measures the page once when it enters a joined mark,
   await p.context().close();
 });
 
-test('with a journey chosen, playback rests at its stops, also when it is not one of Paul: Jonah at Jope and at Nineveh', async () => {
+test('with a journey chosen, its bar plays from stop to stop, also when it is not one of Paul: Jonah at Jope and at Nineveh', async () => {
   const p = await open(DESKTOP, 't=-842.95&v=8&sel=viaje:viaje-de-jonas');
-  const stops = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => [s.lugar.nombre, s.a]));
+  const stops = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => [s.lugar.nombre, s.key, s.a, s.b]));
   assert.deepEqual(stops.map(([name]) => name), ['Jope', 'Nínive']);
-  for (const [name, a] of stops) {
-    await p.evaluate((t) => window.BE.setT(t), a - 0.03);
+  await p.click('#follow [data-follow="play"]');
+  for (const [name, key, a, b] of stops) {
+    await p.waitForFunction((k) => window.BE.E.sel?.id === k, key, { timeout: 15000 });
     await frames(p);
-    await p.click('#reproducir');
-    await p.waitForFunction(() => !window.BE.E.play, null, { timeout: 15000 }).catch(() => { throw new Error(`it went past ${name} without a rest`); });
-    const s = await p.evaluate(() => ({ t: window.BE.E.t, said: document.querySelector('#aviso').textContent, button: document.querySelector('#reproducir').getAttribute('aria-label') }));
-    assert.ok(s.t >= a && s.t < a + 0.03, `it rested at ${s.t}, ${name} is at ${a}`);
-    assert.ok(s.said.startsWith(name), s.said);
-    assert.equal(s.button, 'Pausar (barra espaciadora)');
-    await p.click('#reproducir');
+    const s = await p.evaluate(() => ({ t: window.BE.E.t, said: document.querySelector('#follow-said').textContent, line: window.BE.E.play }));
+    assert.ok(s.t >= a - 1e-4 && s.t <= b + 1e-4, `it is at ${s.t}, ${name} lasts from ${a} to ${b}`);
+    assert.ok(s.said.endsWith(name) && !s.line, JSON.stringify(s));
   }
   await p.context().close();
 });

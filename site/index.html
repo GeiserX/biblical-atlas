@@ -59,6 +59,7 @@
 <script defer src="js/grafo.js"></script>
 <script defer src="js/lectura.js"></script>
 <script defer src="js/recorridos.js"></script>
+<script defer src="js/follow.js"></script>
 <script defer src="js/notes.js"></script>
 <script defer src="js/portada.js"></script>
 <script defer src="js/tipos/lugar.js"></script>
@@ -121,7 +122,6 @@
     <!-- Vistas previstas sobre el mapa, vacías hasta que su carril las rellene (ver site/README.md). -->
     <section class="vista vista-grafo" id="vista-grafo" aria-label="Grafo de personas" hidden></section>
     <section class="vista vista-conexion" id="vista-conexion" aria-label="Conexión entre dos" hidden></section>
-    <section class="vista vista-recorrido" id="vista-recorrido" aria-label="Recorrido guiado" hidden></section>
     <section class="vista vista-ahora" id="vista-ahora" aria-label="Ahora mismo" hidden></section>
   </main>
 
@@ -136,6 +136,8 @@
   </aside>
 
   <section class="be-timeline linea" id="linea" aria-label="Línea de tiempo">
+    <!-- Lo que sigues (un viaje, un capítulo, un recorrido): anterior, su nombre con la lista, siguiente y avanzar (follow.js). -->
+    <div class="follow" id="follow" role="group" hidden></div>
     <div class="be-timeline__bar linea-barra">
       <div class="be-play">
         <button class="be-play__btn" id="anterior" type="button" aria-label="Suceso anterior (Mayúsculas + flecha izquierda)" title="Suceso anterior"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14M18 5 9 12l9 7Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>

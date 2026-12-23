@@ -74,5 +74,16 @@ BE.tipo('viaje', {
     return out;
   },
 });
+/** Lo que lleva la barra de lo que sigues (js/follow.js): las paradas del viaje de la ficha abierta, en su orden, o las de `id`,
+    el viaje del que se abrió una ficha. Un área que la fuente no sitúa va en su sitio, sin número. */
+BE.followedJourney = (id = E.sel.id.split('/')[0]) => {
+  const v = buscaViaje(id);
+  if (!v) return null;
+  const ps = paradasDe(v).sort((a, b) => a.p.orden - b.p.orden);
+  return { kind: 'journey', id, sel: { tipo: 'viaje', id }, name: v.nombre, total: BE.paradasConLugar(v), people: [BE.duenoViaje(v), ...BE.acompanantes(v)],
+    at: E.sel?.tipo === 'parada' ? ps.findIndex((s) => s.key === E.sel.id) : -1,
+    items: ps.map((s) => ({ n: s.lugar.area ? null : s.p.orden, label: s.vecina && s.i < s.vecina.i ? BE.t('Origen') : BE.t('Destino'), name: s.lugar.nombre, meta: s.p.referencia || '' })),
+    go(k) { BE.seleccionar({ tipo: 'parada', id: ps[k].key }); } };
+};
 BE.paradasDe = paradasDe;
 })();

@@ -83,13 +83,6 @@
 .pablo-rotulo small { display: none; font: italic 500 11.5px var(--font-serif); letter-spacing: 0; text-transform: none; color: var(--ink-2); margin-top: 1px; }
 .pablo.estimada .pablo-rotulo small { display: block; }
 .pablo.sin-etiqueta .pablo-rotulo { visibility: hidden; }
-.proxima.sin-etiqueta { visibility: hidden; }
-
-.proxima { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 5px 8px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--glass) 96%, transparent); border: 1px solid var(--line); box-shadow: var(--shadow-2);
-  font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap; cursor: pointer; z-index: 3; }
-.proxima b { color: var(--accent); }
-.proxima-icono { color: var(--accent); font-weight: 700; }
-.proxima-ref { color: var(--ink-3); font-size: var(--fs-xs); }
 
 .pildora-carta { --carta: var(--gold); padding: 2px 9px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--glass) 95%, transparent); border: 1px solid color-mix(in srgb, var(--carta) 45%, var(--halo)); color: color-mix(in srgb, color-mix(in srgb, var(--carta) 70%, #000), #fff var(--aclarar)); font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; cursor: pointer; box-shadow: var(--shadow-1); }
 .pildora-carta--sel { background: var(--carta); border-color: var(--carta); color: var(--carta-letra, #fff); font-size: var(--fs-sm); padding: 3px 12px; z-index: 3; }
@@ -469,7 +462,7 @@ ol.paradas li:first-child .be-row { border-top: 0; }
    Y si la leyenda llega hasta el mapa de situación, este se quita. */
 .app.mapa-bajo .mientras, .app.situacion-tapada .situacion { display: none !important; }
 /* El mapa de situación (arriba a la izquierda) no queda debajo de la tarjeta del recorrido o de «Ahora mismo». */
-.mapa > :is(#vista-recorrido, #vista-ahora):not([hidden]) ~ .situacion { display: none !important; }
+.app[data-card="recorrido"] .situacion, .mapa > #vista-ahora:not([hidden]) ~ .situacion { display: none !important; }
 /* En escritorio «Ahora mismo» deja libre la cabecera de la leyenda (abajo a la izquierda) para poder abrirla. */
 @media (min-width: 761px) { #vista-ahora { max-height: calc(100% - var(--now-top, 14px) - var(--legend-b, 28px) - 50px); } }
 @media (min-width: 761px) and (pointer: coarse) { #vista-ahora { max-height: calc(100% - var(--now-top, 14px) - var(--legend-b, 28px) - 66px); } }
@@ -488,7 +481,7 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 }
 /* Con el recorrido o «Ahora mismo» abiertos, su tarjeta ya dice qué pasa: la del suceso no se pone debajo. */
 @media (min-width: 761px) and (max-width: 900px) {
-  .mientras:has(~ :is(#vista-recorrido, #vista-ahora):not([hidden])) { display: none; }
+  .app[data-card="recorrido"] .mientras, .mientras:has(~ #vista-ahora:not([hidden])) { display: none; }
   /* En vertical la tarjeta del suceso ocupa la esquina del mapa de situación: con ella a la vista, el mapa de
      situación se quita, como con el recorrido (be-f1w). */
   .app:not(.mapa-bajo) #mientras:not([hidden]) ~ .situacion { display: none !important; }

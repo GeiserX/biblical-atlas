@@ -386,9 +386,57 @@
 .linea-barra[data-compacta="2"] .zoom .z-largo, .linea-barra[data-compacta="3"] .zoom .z-largo { display: none; }
 .linea-barra[data-compacta="2"] .zoom .z-corto, .linea-barra[data-compacta="3"] .zoom .z-corto { display: inline; }
 
+/* ---------- Lo que sigues: un viaje, un capítulo, un recorrido (follow.js) ---------- */
+/* En lo ancho ocupa el sitio de los botones de la línea, que se quitan: es lo que se mueve al pulsar ahí. Ancho fijo, para que
+   «siguiente» no cambie de sitio de una parada a otra. */
+:root { --follow-h: 48px; }
+.follow { position: absolute; inset-block-start: 0; inset-inline-start: 10px; z-index: 1; display: flex; align-items: center; gap: 2px; box-sizing: border-box; width: clamp(280px, 27vw, 380px); height: 43px; }
+.follow[hidden] { display: none; }
+.following .linea-barra { padding-inline-start: calc(clamp(280px, 27vw, 380px) + 22px); }
+.following .be-play { display: none; }
+.follow button { flex: none; border: 0; cursor: pointer; }
+.follow__step { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-md); background: none; color: var(--ink); }
+.follow__step:hover:not(:disabled), .follow__name:hover { background: var(--surface-2); }
+.follow__step:disabled { color: var(--ink-4); cursor: default; }
+.follow .follow__name { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 600 var(--fs-sm)/1.2 var(--font-sans); text-align: start; }
+.follow__name b { flex: 1 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.follow__at { flex: none; color: var(--ink-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.follow__name::after { content: ""; flex: none; width: 7px; height: 7px; margin-block-start: -4px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.follow__name[aria-expanded="true"]::after { margin-block-start: 4px; transform: rotate(-135deg); }
+/* La ficha abierta es de un lugar, una persona o un suceso de lo que sigues: el nombre es el camino de vuelta. */
+.follow__name--back::before { content: "‹"; font-size: var(--fs-lg); }
+.follow__name--back::after { display: none; }
+.follow .be-play__main { margin-inline-start: 4px; }
+.follow__time { position: absolute; inset: auto 0 0; height: 2px; background: var(--accent); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+@keyframes follow-time { to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .follow__time { display: none; } }
+.be-reunion .follow__time { display: none; }
+.follow__list { position: fixed; z-index: 8; inset-block-end: calc(var(--timeline-h) + 6px); inset-inline-start: 10px; box-sizing: border-box; width: min(400px, calc(100vw - 20px)); max-height: min(420px, calc(100dvh - var(--timeline-h) - var(--topbar-h) - 20px)); overflow: auto; overscroll-behavior: contain; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-3); }
+.follow__list[hidden] { display: none; }
+.app:has(.follow__list:not([hidden])) .be-timeline { z-index: 9; }   /* la lista, encima de lo que flota en el mapa, la hoja y la lectura */
+.follow .follow__list button { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-radius: var(--r-md); background: none; color: var(--ink); font: 400 var(--fs-md)/1.25 var(--font-sans); text-align: start; }
+.follow__list b { display: block; font-weight: 600; }
+.follow .follow__list button:is(:hover, :focus-visible) { background: var(--surface-2); outline-offset: -2px; }
+.follow .follow__list [aria-current] { background: var(--gold-soft); }
+.follow__n { flex: none; min-width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: 13px; font: 700 var(--fs-xs)/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+.follow__list [aria-current] .follow__n { background: var(--gold); border-color: var(--gold); color: #fff; }
+
+/* Con menos ancho, el nombre arriba y la posición debajo: en una línea del nombre quedaban seis letras. */
+@media (max-width: 1100px) {
+  .follow .follow__name { height: 38px; flex-direction: column; align-items: stretch; justify-content: center; gap: 1px; position: relative; padding-inline: 12px 28px; }
+  .follow__name b { flex: none; }
+  .follow__name::after { position: absolute; inset-inline-end: 12px; inset-block-start: 50%; }
+  .follow .follow__name--back { padding-inline-start: 28px; }
+  .follow__name--back::before { position: absolute; inset-inline-start: 11px; inset-block-start: 50%; translate: 0 -55%; }
+}
+@media (pointer: coarse) {
+  .follow__step, .follow .be-play__main { width: 44px; height: 44px; }
+  .follow .follow__name { height: 43px; }
+}
+
 /* ---------- Tabletas: la barra no cabe entera, y la frase de contexto se va: así el menú no se sale por la derecha. ---------- */
 @media (max-width: 900px) {
-  .linea-estado { display: none !important; }
+  .linea-estado, .following .minimapa { display: none !important; }
   .linea-barra > .be-spacer { flex: 1 1 0; min-width: 0; }
 }
 
@@ -428,4 +476,16 @@
   .sinc-nota { display: none; }
   .sinc-tabla { --etiq: 96px !important; }
   .app.linea-grande, .app.con-sincronia { --timeline-h: 50vh; }
+  /* Lo que sigues tiene su propia fila, entre la ficha y la línea: al alcance del pulgar y en el mismo sitio aunque la hoja
+     cambie de alto. La línea crece lo que mide la fila, así que nada de lo suyo se pierde. */
+  .app.following { --hoja-cede: 24px; }   /* y la hoja cede parte: el mapa casi no lo nota */
+  .app.following:not(.linea-grande, .con-sincronia) { --timeline-h: calc(184px + var(--follow-h)); }
+  .following .vista-lectura { max-height: min(46vh - var(--follow-h), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 8px)); }   /* lo que medían sus propios botones, que ya no están */
+  .following .be-timeline { grid-template-rows: var(--follow-h) 44px 1fr; }
+  .follow { position: relative; inset: auto; grid-column: 1 / -1; width: auto; height: auto; gap: 0; padding-inline: 4px; border-block-end: 1px solid var(--line); }
+  .following .linea-barra { padding-inline-start: 6px; }
+  .follow__list { inset-inline: 8px; width: auto; }
+}
+@media (max-width: 760px) and (max-height: 500px) {
+  .app.following:not(.linea-grande, .con-sincronia) { --timeline-h: calc(132px + var(--follow-h)); }
 }

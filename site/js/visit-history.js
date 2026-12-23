@@ -35,14 +35,17 @@ const isRow = (r) => !!r && typeof r === 'object' && Number.isFinite(r.top) && r
   && (r.sel === undefined || (typeof r.sel === 'string' && Number.isInteger(r.n) && r.n >= 0 && Number.isFinite(r.y)));
 const cleanRow = (r) => ({ top: Math.round(r.top), ...(r.sel ? { sel: r.sel, n: r.n, y: Math.round(r.y) } : {}) });
 /** The view before an entry, when its card has to name it: a tour with its stop, or a reading with its chapter. */
-const isFrom = (f) => !!f && typeof f === 'object' && ((f.kind === 'tour' && (f.stop == null || Number.isInteger(f.stop)))
-  || (f.kind === 'reading' && typeof f.chapter === 'string' && f.chapter !== ''));
-const cleanFrom = (f) => (f.kind === 'tour' ? { kind: 'tour', stop: f.stop ?? null } : { kind: 'reading', chapter: f.chapter });
+const isFrom = (f) => !!f && typeof f === 'object' && ['tour', 'reading', 'journey'].includes(f.kind)
+  && typeof f.id === 'string' && f.id !== '' && (f.stop == null || Number.isInteger(f.stop)) && (f.back == null || (Number.isInteger(f.back) && f.back > 0));
+const cleanFrom = (f) => ({ kind: f.kind, id: f.id, stop: f.stop ?? null, back: f.back ?? 1 });
 /** The same out of what a view shows (viewName), or null. The landing covers whatever is under it. */
-function fromView(v) {
+function fromView(v, left = null) {
   if (!v || v.landing) return null;
-  if (v.tour?.name) return { kind: 'tour', stop: v.tour.stop ?? null };
-  return v.reading?.chapter ? { kind: 'reading', chapter: v.reading.chapter } : null;
+  if (v.tour?.id) return { kind: 'tour', id: v.tour.id, stop: v.tour.stop ?? null, back: 1 };
+  if (v.reading?.id) return { kind: 'reading', id: v.reading.id, stop: v.reading.passage ?? null, back: 1 };
+  if (v.journey?.id) return { kind: 'journey', id: v.journey.id, stop: v.journey.stop ?? null, back: 1 };
+  // From one card to the next, the way back is one step longer.
+  return v.selection && isFrom(left?.from) ? { ...cleanFrom(left.from), back: (left.from.back ?? 1) + 1 } : null;
 }
 /** What an entry keeps besides its number and name, when it is readable: { frame, mark, lane, row, from }. A lane goes
     only with its mark. */

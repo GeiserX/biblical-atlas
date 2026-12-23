@@ -82,7 +82,7 @@ const marcasCand = new Map();        // 'lugar|i' → { marker, el, pos }: los �
 const marcasHallazgo = new Map();    // lugar → { marker, el }
 const marcasViajero = new Map();     // persona → { marker, el }
 const marcasGrupo = [];              // burbujas de agrupación
-let marcaPablo = null, marcaProxima = null;
+let marcaPablo = null;
 let imgsDom = [];                    // desde file://: [{ img, base }]
 let cortina = null;                  // [{ base, canvas, ctx, img, fuente }]
 
@@ -1309,10 +1309,6 @@ function crearMarcas() {
   p.className = 'pablo';
   p.innerHTML = `<span class="pablo-halo"></span><span class="pablo-punto"></span><span class="pablo-rotulo">Pablo<small>${esc(BE.t('map.estimatedPosShort', 'posición estimada'))}</small></span>`;
   marcaPablo = new maplibregl.Marker({ element: p, anchor: 'center' }).setLngLat([0, 0]);
-  const q = document.createElement('button');
-  q.type = 'button'; q.className = 'proxima';
-  marcaProxima = new maplibregl.Marker({ element: q, anchor: 'bottom', offset: [0, -14] }).setLngLat([0, 0]);
-  q.addEventListener('click', (e) => { e.stopPropagation(); const s = BE.P.find((x) => x.key === q.dataset.key); if (s) { BE.historia?.marcar?.(); setT((s.a + s.b) / 2); asegurarVisible(E.t, false); } });
 }
 function ponerMarca(m) {
   if (!m.el) {
@@ -1483,21 +1479,8 @@ function pintarMapa() {
       if (pabloRot.dataset.full !== largo) { pabloRot.dataset.full = largo; sucio.etiquetas = true; }
       marcaPablo.getElement().title = compNombres.length ? `Pablo, ${compNombres.join(', ')}` : 'Pablo';
     }
-    const sig = w.parada ? BE.P[w.en.g + 1] : w.sig;
-    const vSig = sig && verticeRuta(sig.lugar);
-    if (sig && sig.viaje === V && vSig) {
-      const q = marcaProxima.getElement();
-      if (q.dataset.key !== sig.key) {
-        q.dataset.key = sig.key;
-        q.innerHTML = `<span class="proxima-icono" aria-hidden="true">›</span>Próxima: <b>${esc(sig.lugar.nombre)}</b> <span class="proxima-ref">${esc(sig.p.referencia)}</span>`;
-        q.setAttribute('aria-label', `Ir a la próxima parada: ${sig.lugar.nombre}`);
-        marcaProxima.setLngLat(vSig.c);
-      }
-      if (!marcaProxima.puesta) { marcaProxima.addTo(map); marcaProxima.puesta = true; }
-    } else if (marcaProxima.puesta) { marcaProxima.remove(); marcaProxima.puesta = false; }
   } else {
     if (marcaPablo.puesta) { marcaPablo.remove(); marcaPablo.puesta = false; }
-    if (marcaProxima.puesta) { marcaProxima.remove(); marcaProxima.puesta = false; }
   }
   const posElegida = pintarViajeros(verViajes, w);
   g.recorridoElegida = pintarRecorridoElegida(verViajes, posElegida);
@@ -1998,7 +1981,6 @@ function pintarEtiquetas() {
     }
     extra(pEl, '.pablo-rotulo', vecinos ? 89 : 99, pPos);
   }
-  if (marcaProxima?.puesta) extra(marcaProxima.getElement(), null, 70, marcaProxima.getLngLat().toArray());
   // El nombre de la persona elegida no cede ante nadie, tampoco ante el de Pablo cuando va con él.
   // Con un viaje, recorrido o capítulo abierto, los viajeros ajenos (atenuado) pierden su rótulo para dejar sitio a las paradas (I-09).
   const delFocoViaj = personasDelFoco();
@@ -2210,7 +2192,6 @@ function pintarEtiquetas() {
   for (const m of marcasCand.values()) m.el.tabIndex = enZonaLibre(m.marker.getLngLat()) ? 0 : -1;
   for (const m of marcasCarta.values()) m.el.tabIndex = enZonaLibre(m.marker.getLngLat()) && !m.el.classList.contains('sin-etiqueta') ? 0 : -1;
   for (const g of marcasGrupo) g.marker.getElement().tabIndex = enZonaLibre(g.marker.getLngLat()) ? 0 : -1;
-  if (marcaProxima?.puesta) marcaProxima.getElement().tabIndex = enZonaLibre(marcaProxima.getLngLat()) && !marcaProxima.getElement().classList.contains('sin-etiqueta') ? 0 : -1;
   // La leyenda explica solo los signos dibujados dentro de zonaLibre() (la parte del mapa no tapada por la hoja).
   hayInciertos = marcas.some(({ m }) => m.clase === 'incierto' && enZonaLibre(m.pos) && !m.el.classList.contains('agrupado'));
   hayParadaFutura = marcas.some(({ m }) => !m.region && m.clase !== 'agua' && m.el.classList.contains('futuro') && enZonaLibre(m.pos) && !m.el.classList.contains('agrupado'));
@@ -2565,7 +2546,7 @@ function eleccionMientras(t) {
 /** La tarjeta se pliega en su título, y lo que se elige se guarda en la pestaña, como la leyenda. Sin elección empieza
     desplegada, salvo con un recorrido o un panel a la izquierda abiertos: entonces el mapa ya tiene poco sitio. */
 const CLAVE_MIENTRAS = 'biblical-atlas:mientras';
-const PANELES_IZQ = '#vista-recorrido, #vista-ahora, #vista-grafo, #vista-conexion, #vista-lectura';
+const PANELES_IZQ = '#vista-ahora, #vista-grafo, #vista-conexion, #vista-lectura';
 function mientrasPlegada() {
   let v = null;
   try { v = sessionStorage.getItem(CLAVE_MIENTRAS); } catch { /* sin almacenamiento */ }
@@ -2809,7 +2790,7 @@ function cajaDe(pts, km = 0) {
     móvil, la fila del suceso y el botón «Leyenda»). Una sola lista para el encuadre (tapas) y para los rótulos. */
 function loQueTapa() {
   const c = map.getContainer();
-  const els = [$('#leyenda'), $('#mientras'), ...document.querySelectorAll('#vista-recorrido > *'), $('#vista-ahora'), $('#vista-conexion'), $('#vista-grafo'), $('#situacion'),
+  const els = [$('#leyenda'), $('#mientras'), $('#vista-ahora'), $('#vista-conexion'), $('#vista-grafo'), $('#situacion'),
     c.querySelector('.maplibregl-ctrl-top-right'), c.querySelector('.maplibregl-ctrl-scale'), c.querySelector('.maplibregl-ctrl-attrib'), $('.modos'), $('#tira-suceso'), $('#leyenda-boton')];
   return els.filter((el) => el && !el.hidden && el.offsetParent);
 }
