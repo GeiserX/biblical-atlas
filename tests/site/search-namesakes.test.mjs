@@ -493,6 +493,19 @@ test('the search starts without the pill of the open card (I-01)', async () => {
   await context.close();
 });
 
+test('a card opens and closes in a page without the pill (I-01)', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  const sel = await page.evaluate(() => {
+    document.getElementById('filtro').remove();
+    window.BE.seleccionar({ tipo: 'persona', id: 'timoteo' });
+    const open = window.BE.E.sel?.id;
+    window.BE.limpiarSeleccion();
+    return [open, window.BE.E.sel];
+  });
+  assert.deepEqual(sel, ['timoteo', null]);
+  await page.context().close();
+});
+
 test('the search never ends in a bare no: the words that fit, both wrong names, the reason (I-20)', async () => {
   const page = await openPage(DESKTOP, 't=50.3000');
   const rows = (q) => page.evaluate((x) => BE.buscar(x).map((r) => ({ sel: r.sel && !r.accion ? BE.selTexto(r.sel) : null, title: r.titulo })), q);

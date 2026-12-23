@@ -210,8 +210,8 @@ function nombreSel(sel) {
 function seleccionar(sel, { mover = true, encuadrar = true, fromHash = false } = {}) {
   E.sel = sel;
   E.resaltado = sel ? implicados(sel) : null;
-  const filtro = $('#filtro');
-  if (sel) {
+  const filtro = $('#filtro');   // puede no estar en la página
+  if (!filtro) { /* sin pastilla */ } else if (sel) {
     filtro.hidden = false;
     filtro.innerHTML = `<span>${esc(nombreSel(sel))} y su cronología</span><span class="filtro-x" aria-hidden="true">×</span>`;
     filtro.setAttribute('aria-label', `Quitar el resaltado de ${nombreSel(sel)}`);
