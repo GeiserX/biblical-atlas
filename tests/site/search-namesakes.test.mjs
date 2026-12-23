@@ -668,3 +668,36 @@ test('the start page says why a chapter is not there, over the book it offers (I
   assert.match(await page.locator('#portada-estado').textContent(), /Hechos tiene 28 capítulos\./);
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('a list closed with Escape stays closed: Enter opens nothing unseen, and late texts do not bring it back (I-08)', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000&sel=lugar:corinto');
+  await page.locator('#q').fill('Pablo');
+  await page.locator('#resultados [data-i="0"]').waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#resultados').isVisible(), false);
+  assert.equal(await page.locator('#q').getAttribute('aria-activedescendant'), null);
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => BE.selTexto(BE.E.sel)), 'lugar:corinto', 'Enter chose a row that nobody saw');
+  assert.equal(await page.locator('#resultados').isVisible(), true, 'Enter shows the list again');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => BE.selTexto(BE.E.sel)), 'persona:pablo');
+  assert.deepEqual(page.pageErrors, []);
+
+  for (const [box, list, hash] of [['#q', '#resultados', '#t=30.5'], ['#portada-q', '#portada-lista', '']]) {
+    const context = await browser.newContext({ ...DESKTOP }), late = await context.newPage();
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await late.route((url) => !url.href.startsWith(base), (r) => r.abort());
+    await late.route('**/data.detail.json*', async (r) => { await held; await r.continue(); });
+    await late.goto(`${base}index.html${hash}`, { waitUntil: 'domcontentloaded' });
+    await late.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 30000 });
+    await late.locator(box).fill('Belén');
+    await late.locator(list).waitFor();
+    await late.keyboard.press('Escape');
+    release();
+    await late.waitForFunction(() => window.BE.chunks.loaded.length > 0, null, { timeout: 20000 });
+    await late.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    assert.equal(await late.locator(list).isVisible(), false, `${box}: the list came back`);
+    await context.close();
+  }
+});

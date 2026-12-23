@@ -855,6 +855,7 @@ function cerrarResultados() {
   caja.hidden = true;
   decirResultados('');
   $('#q').setAttribute('aria-expanded', 'false');
+  $('#q').removeAttribute('aria-activedescendant');
   $('#caja-busqueda').classList.remove('be-search--focus');
   if (previa) { previa = false; BE.mapa.resaltar(null); }
 }
@@ -912,7 +913,7 @@ const claveResultado = (r) => (r ? `${r.grupo}|${r.sel ? BE.selTexto(r.sel) : ''
 /** Repite la búsqueda sin mover el resultado activo: quien ya había bajado con las flechas no lo pierde. */
 function rebuscar() {
   const q = $('#q');
-  if (!q.value.trim() || document.activeElement !== q) return;
+  if (!q.value.trim() || document.activeElement !== q || $('#resultados').hidden) return;   // la lista que se cerró sigue cerrada
   const k = claveResultado(resultados[activo]);
   buscarYPintar(q.value);
   const i = resultados.findIndex((r) => claveResultado(r) === k);
@@ -941,10 +942,12 @@ function iniciarBusqueda() {
   q.addEventListener('keydown', () => { recien = false; });
   q.addEventListener('focus', () => { if (q.value.trim()) { BE.chunks.ready(rebuscar); resultados = buscar(q.value); pintarResultados(); } });
   q.addEventListener('keydown', (e) => {
+    // Con la lista cerrada, las flechas e Intro la vuelven a abrir: no eligen lo que no se ve.
+    if (['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key) && $('#resultados').hidden) { e.preventDefault(); if (q.value.trim()) buscarYPintar(q.value); return; }
     if (e.key === 'ArrowDown') { e.preventDefault(); activo = Math.min(activo + 1, resultados.length - 1); pintarResultados(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); activo = Math.max(activo - 1, 0); pintarResultados(); }
     // Sin resultados, Intro abre lo primero que propone «¿Querías decir…?».
-    else if (e.key === 'Enter') { e.preventDefault(); if (resultados.length) elegir(activo); else if (!$('#resultados').hidden) elegirPropuesta(propuestas[0]); }
+    else if (e.key === 'Enter') { e.preventDefault(); if (resultados.length) elegir(activo); else elegirPropuesta(propuestas[0]); }
     // Esc cierra solo la lista; sin lista, sale de la caja. La ficha abierta se queda.
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if ($('#resultados').hidden) q.blur(); else cerrarResultados(); }
   });

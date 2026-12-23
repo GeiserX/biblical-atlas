@@ -170,12 +170,12 @@ hoja.addEventListener('click', (e) => {
 // ---------------------------------------------------------------------------
 // La caja: contesta mientras se escribe, con la búsqueda del sitio
 // ---------------------------------------------------------------------------
-let filas = [], activa = 0, todas = 0;
+let filas = [], activa = 0, todas = 0, cerradaConEsc = false;
 const maxFilas = () => (estrecha() ? 4 : 6);
 /** La búsqueda contesta con el núcleo; el detalle (js/data-chunks.js) añade la línea que distingue a dos fichas del
     mismo nombre. Si aún no ha llegado, se pide y la lista se rehace al llegar. */
 function reactualizar() {
-  if (document.activeElement !== input || !input.value.trim()) return;
+  if (document.activeElement !== input || !input.value.trim() || lista.hidden) return;   // la lista que se cerró sigue cerrada
   const enTodo = activa > 0 && activa === filas.length, k = filas[activa]?.r && BE.claveResultado(filas[activa].r);
   actualizar();
   // La fila activa sigue siendo la misma: quien ya había bajado con las flechas no la pierde.
@@ -236,7 +236,7 @@ function cerrarLista() {
   input.setAttribute('aria-expanded', 'false');
   input.removeAttribute('aria-activedescendant');
 }
-function actualizar() { filas = filasDe(input.value); activa = 0; pintarLista(); }
+function actualizar() { cerradaConEsc = false; filas = filasDe(input.value); activa = 0; pintarLista(); }
 function ultimaFila() { return filas.length - 1 + (BE.D && todas > filas.length && !estrecha() ? 1 : 0); }
 function elegir(i) {
   const q = input.value;
@@ -264,7 +264,7 @@ input.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') {
     // La portada es una página, no un diálogo: Esc cierra la lista y, la segunda vez, borra lo escrito.
     e.stopPropagation();
-    if (!lista.hidden) { e.preventDefault(); cerrarLista(); }
+    if (!lista.hidden) { e.preventDefault(); cerrarLista(); cerradaConEsc = true; }
     else if (input.value) { e.preventDefault(); input.value = ''; }
   }
 });
@@ -289,6 +289,7 @@ $('#portada-busca').addEventListener('submit', (e) => {
   if (e.defaultPrevented) return;   // antes de los datos, js/early.js
   e.preventDefault();
   if (!input.value.trim()) { entrarEn($('.portada-abrir').getAttribute('href'), e.submitter || input); return; }
+  if (cerradaConEsc) { actualizar(); input.focus(); return; }   // Intro no elige una fila que no se ve: la enseña
   if (!filas.length) actualizar();
   if (filas.length) { elegir(Math.max(0, activa)); return; }
   pintarLista();
