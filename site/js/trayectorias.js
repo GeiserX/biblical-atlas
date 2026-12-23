@@ -121,7 +121,7 @@ function ventanaFecha(f) {
     return [tr[0] + x, tr[0] + y];
   }
   // «49 o principios de 50 e.c.»: del último año solo cuenta el principio, hasta que acaba el invierno.
-  if (!d && f.desde < f.hasta && (f.texto || '').includes(`principios de ${BE.fmtAnio(f.hasta)}`)) return [tr[0], f.hasta + ESTACIONES.invierno[1]];
+  if (!d && f.desde < f.hasta && (f.texto || '').includes(`principios de ${BE.fmtAnio(f.hasta)}`)) return [tr[0], f.hasta + TRAMO_ESTACION.invierno[1] - 1];
   return tr;
 }
 
@@ -1343,9 +1343,14 @@ function inicioDe(e) {
 }
 /** Si el destino de su «tras» empezaba a la vez que él y ha cedido su principio, él tampoco empieza antes: Pablo manda a
     Timoteo a Corinto cuando ya han llegado Estéfanas y los demás. */
+const enCurso = new Set();   // un «tras» que da la vuelta (validate.py no lo deja escribir) no se sigue sin fin
 function desdeSuTras(e, v, tope) {
-  const t = e.orden_relato?.tras && BE.D.eventos.find((x) => x.id === e.orden_relato.tras), w = t && ventanaEntera(t);
-  return w && Math.abs(w[0] - v[0]) < 1e-9 && w[1] >= v[1] - 1e-9 ? Math.max(v[0], Math.min(inicioDe(t), tope)) : v[0];
+  const t = e.orden_relato?.tras && BE.D.eventos.find((x) => x.id === e.orden_relato.tras), w = t && t !== e && !enCurso.has(t) && ventanaEntera(t);
+  if (!w || Math.abs(w[0] - v[0]) >= 1e-9 || w[1] < v[1] - 1e-9) return v[0];
+  enCurso.add(e);
+  const a = inicioDe(t);
+  enCurso.delete(e);
+  return Math.max(v[0], Math.min(a, tope));
 }
 /** El camino de un suceso al siguiente: directo, o por las paradas que nadie más fija al final del viaje del primero y al
     principio del viaje del segundo (de Jezreel a Samaria, de donde sale Acab hacia la viña). */
