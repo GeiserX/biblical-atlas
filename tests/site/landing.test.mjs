@@ -425,6 +425,28 @@ test('«Seguir donde lo dejaste» holds the last view, applies it exactly, and �
   assert.equal(await back.locator('[data-p="deshacer"]').count(), 0);
 });
 
+test('the question on Judá opens the map close to Jerusalén, whose name can be read, and the address keeps it', async () => {
+  for (const viewport of [DESKTOP.viewport, { width: 390, height: 844 }]) {
+    const page = await openPage({ viewport, isMobile: viewport.width < 760, hasTouch: viewport.width < 760 });
+    await page.locator('[data-p="tarjeta-1"]').click();
+    await page.waitForFunction(() => window.__be.map?.getZoom() > 7.2 && !window.__be.map.isMoving(), null, { timeout: 30000 });
+    await page.waitForTimeout(1200);   // a jump in time frames the period 300 ms later: it must not
+    const seen = () => page.evaluate(() => {
+      const { map } = window.__be, { x, y } = map.project([BE.L.jerusalen.lon, BE.L.jerusalen.lat]), box = map.getContainer().getBoundingClientRect();
+      const sheet = innerWidth < 760 ? document.querySelector('#panel').getBoundingClientRect().top : box.bottom;
+      const shown = (q, word) => [...document.querySelectorAll(q)].some((e) => word.test(e.textContent) && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+      const name = shown('#mapa .etiqueta', /Jerusalén/) && shown('#mapa .viajero-rotulo', /Zorobabel/i);   // the place and who governs there
+      return { zoom: map.getZoom(), free: x > box.left && x < box.right && box.top + y > box.top && box.top + y < sheet, name, hash: location.hash };
+    });
+    const s = await seen();
+    assert.ok(s.zoom > 7.2 && s.zoom < 8.5 && s.free && s.name, `${viewport.width}: ${JSON.stringify(s)}`);
+    assert.match(s.hash, /cerca=jerusalen/);
+    await page.evaluate(() => window.__be.seleccionar(BE.parseSel('persona:pablo')));
+    await page.waitForFunction(() => !location.hash.includes('cerca='));
+    await page.context().close();
+  }
+});
+
 test('the questions on Judá and Babilonia open on their answer, in view without scrolling', async () => {
   for (const viewport of [DESKTOP.viewport, { width: 390, height: 844 }]) {
     for (const [p, words] of [['tarjeta-1', ['Josué', 'Ageo', 'Zacarías']], ['mas-1', ['colonia']]]) {

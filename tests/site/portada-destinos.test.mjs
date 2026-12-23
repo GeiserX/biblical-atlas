@@ -103,7 +103,7 @@ test('the dates on the labels are the dates their addresses set', () => {
 
 test('the questions on Judá and Babilonia open their answer, not the card of the place', () => {
   const of = (word) => controles.find((c) => /portada-(tarjeta|mas__item)/.test(c.clase) && c.texto.includes(word)).href;
-  assert.equal(of('Judá'), '#t=-518.5000');   // «Ahora mismo» at that date: who was where
+  assert.equal(of('Judá'), '#t=-518.5000&cerca=jerusalen');   // «Ahora mismo» at that date: who was where, with the map on Judá
   assert.equal(of('en Babilonia'), '#sel=evento:colonia-judia-en-babilonia&t=30.5000');
 });
 

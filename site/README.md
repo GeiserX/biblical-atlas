@@ -170,6 +170,7 @@ Los demás parámetros solo aparecen cuando no valen lo de siempre:
 | `leer`, `pas` | `<libro>-<capítulo>` o, para varios capítulos seguidos, `<libro>-<primero>-<último>` (`eze-7-8`); número | «El capítulo en el mapa» y pasaje |
 | `foco` | `1` | «El capítulo en el mapa» con «Solo lectura y mapa»: sin la línea, la ficha, «Mientras tanto» ni la leyenda. Solo se escribe con la lectura abierta |
 | `paso` | número | Parada del recorrido guiado |
+| `cerca` | `<lugar>`, varios unidos por `~` | Sin nada elegido, el mapa se abre sobre esos lugares y no sobre toda la época. Se pierde al elegir algo o al cambiar la fecha |
 | `portada` | `1` | Portada, con su propia entrada de historial. Sin nada en la dirección, el sitio abre en ella |
 | `p` | un pasaje: `Hch16:1`, `2Re17:6`, `Génesis12`, `Hch16:1-5` | Abre lo que cita el pasaje (lo explica «Enlace a un pasaje», más abajo). Mientras la ficha sigue siendo una de las que lo citan, la dirección lo conserva junto a `sel` |
 
