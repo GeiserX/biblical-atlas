@@ -526,12 +526,11 @@ test('F-068/F-073/F-079/F-145b: Eden shows 3 candidates and zones, names list op
   await choose(page, 'evento:expulsion-del-eden');
   await still(page);
   const cand = page.locator('.cand').first();
-  if (await cand.count()) {
-    await cand.click();
-    await still(page);
-    const scrollTop = await page.evaluate(() => document.querySelector('#panel')?.scrollTop ?? 0);
-    assert.equal(scrollTop, 0, 'card stays scrolled at top after clicking ? Edén');
-  }
+  assert.ok(await cand.count() > 0, '? Edén candidate mark must exist on expulsion-del-eden');
+  await cand.click();
+  await still(page);
+  const scrollTop = await page.evaluate(() => document.querySelector('#panel')?.scrollTop ?? 0);
+  assert.equal(scrollTop, 0, 'card stays scrolled at top after clicking ? Edén');
   // F-068: #sel=lugar:eden has 3 distinct «?» marks, no circles/zones in be-formas, and offset mark carries tooltip.
   await choose(page, 'lugar:eden');
   await still(page);

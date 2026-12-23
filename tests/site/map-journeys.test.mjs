@@ -447,7 +447,8 @@ test('F-085/F-177/F-187: stops keep fill when another place opens, return legs c
     const el = document.querySelector('.marca-lugar.visitado.atenuado .punto');
     return el ? getComputedStyle(el).backgroundColor : null;
   });
-  if (bg) assert.notEqual(bg, 'rgb(255, 255, 255)', 'attenuated visited stop keeps its accent fill');
+  assert.ok(bg, 'attenuated visited stop must exist when Colosas opens during primer-viaje');
+  assert.notEqual(bg, 'rgb(255, 255, 255)', 'attenuated visited stop keeps its accent fill');
   // F-187: #sel=evento:lidia-se-bautiza names Timoteo with Pablo at Filipos.
   await drawnAt(page, 50.0, { tipo: 'evento', id: 'lidia-se-bautiza' });
   const pabloText = await page.evaluate(() => document.querySelector('.pablo')?.title || document.querySelector('.pablo-rotulo')?.textContent || '');

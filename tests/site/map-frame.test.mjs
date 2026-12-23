@@ -572,16 +572,20 @@ test('I-09: a journey stop frames its neighbours, and a wider view that holds a 
   await page.context().close();
 });
 
-test('F-069/F-078/F-170b: Nazaret stays in free area after + x3, curtain tags stay in free area, and Tab stops on map are in view', async () => {
-  // F-069: Nazaret + 3 times stays in free area.
-  const p1 = await open(DESKTOP, 'sel=lugar:nazaret');
+test('F-069/F-078/F-170b: Nazaret stays in free area on phone after + x3, curtain tags stay uncovered at 820x1180, and Tab stops on map are in view', async () => {
+  // F-069: on phone, Nazaret + 3 times stays above the sheet in the free area (fails on old site where + zooms to canvas centre).
+  const p1 = await open(PHONE, 'sel=lugar:nazaret');
   await still(p1);
   for (let i = 0; i < 3; i++) {
     await p1.locator('.maplibregl-ctrl-zoom-in').click();
     await still(p1);
   }
-  const naz = await inView(p1, ['nazaret']);
-  assert.equal(naz.nazaret, true, 'Nazaret stays in free area after + x3');
+  const naz = await p1.evaluate(() => {
+    const sheet = document.querySelector('#panel').getBoundingClientRect().top;
+    const pt = document.querySelector('.marca-lugar[data-sel="lugar:nazaret"] .punto')?.getBoundingClientRect();
+    return { exists: !!pt, aboveSheet: !!pt && pt.top >= 0 && pt.bottom <= sheet };
+  });
+  assert.deepEqual(naz, { exists: true, aboveSheet: true }, 'Nazaret stays in free area above phone sheet after + x3');
   await p1.context().close();
   // F-170b: Pentecostés 33 — every map mark with tabIndex === 0 is inside the viewport.
   const p2 = await open(DESKTOP, 'sel=evento:pentecostes-33');

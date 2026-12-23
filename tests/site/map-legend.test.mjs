@@ -280,15 +280,17 @@ test('I-01c/F-083b/F-088a: no event box for the same open event, folded for anot
   assert.equal(await same.evaluate(() => document.querySelector('#mientras').hidden), true, 'same event hides #mientras');
   const other = await open(ctx, 'sel=lugar:babilonia&t=-606.5');
   const otherState = await card(other);
-  if (otherState.shown) assert.equal(otherState.expanded, 'false', 'another card keeps #mientras folded');
+  assert.equal(otherState.shown, true, '#mientras must be shown for babilonia at -606.5');
+  assert.equal(otherState.expanded, 'false', 'another card keeps #mientras folded');
   await ctx.close();
   const pCtx = await browser.newContext({ deviceScaleFactor: 1, ...PHONE });
-  const phone = await open(pCtx, 'sel=lugar:mileto&t=56.3');
+  const phone = await open(pCtx, 'sel=lugar:babilonia&t=-606.5');
   const strip = await phone.evaluate(() => {
     const el = document.querySelector('#tira-suceso');
     return { hidden: el.hidden, text: el.textContent.trim() };
   });
-  if (!strip.hidden) assert.doesNotMatch(strip.text, /^Suceso ·|^Mientras tanto ·/i, `strip has prefix: ${strip.text}`);
+  assert.equal(strip.hidden, false, 'phone event strip must be visible for babilonia at -606.5');
+  assert.doesNotMatch(strip.text, /^Suceso ·|^Mientras tanto ·/i, `strip has prefix: ${strip.text}`);
   await pCtx.close();
 });
 
@@ -421,7 +423,8 @@ test('phone: long event strip clips cleanly at two lines inside .tira-suceso__tx
     const lh = parseFloat(getComputedStyle(txt).lineHeight);
     return { hidden: false, h: txt.getBoundingClientRect().height, max2: lh * 2 + 2 };
   });
-  if (!strip.hidden) assert.ok(strip.h <= strip.max2, `strip text height ${strip.h} > 2 lines (${strip.max2})`);
+  assert.equal(strip.hidden, false, 'phone event strip must be visible for pedro at t=29.5');
+  assert.ok(strip.h <= strip.max2, `strip text height ${strip.h} > 2 lines (${strip.max2})`);
   await pCtx.close();
 });
 
