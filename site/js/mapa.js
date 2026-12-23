@@ -305,6 +305,8 @@ function crearMapa() {
   // En pantallas estrechas la atribución se pliega en un botón «Créditos» y va arriba, bajo los botones del mapa: abajo la
   // taparía la hoja de la ficha, y las licencias piden que se vea.
   map.addControl(new maplibregl.AttributionControl({ compact: estrecha(), customAttribution: ATRIBUCION }), estrecha() ? 'top-right' : 'bottom-right');
+  const btnCred = map.getContainer().querySelector('.maplibregl-ctrl-attrib-button');
+  if (btnCred) btnCred.dataset.creditos = BE.t('map.credits', 'Créditos');
   map.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-right');
   map.on('error', (e) => {
@@ -1307,7 +1309,7 @@ function crearMarcas() {
   }
   const p = document.createElement('div');
   p.className = 'pablo';
-  p.innerHTML = '<span class="pablo-halo"></span><span class="pablo-punto"></span><span class="pablo-rotulo">Pablo<small>posición estimada</small></span>';
+  p.innerHTML = `<span class="pablo-halo"></span><span class="pablo-punto"></span><span class="pablo-rotulo">Pablo<small>${esc(BE.t('map.estimatedPosShort', 'posición estimada'))}</small></span>`;
   marcaPablo = new maplibregl.Marker({ element: p, anchor: 'center' }).setLngLat([0, 0]);
   const q = document.createElement('button');
   q.type = 'button'; q.className = 'proxima';
@@ -1483,7 +1485,7 @@ function pintarMapa() {
     if (pabloRot) {
       const largo = compNombres.length === 0 ? 'Pablo'
         : compNombres.length <= 2 ? `Pablo, ${compNombres.join(', ')}`
-          : `Pablo, ${compNombres.slice(0, 2).join(', ')} y ${compNombres.length - 2} más`;
+          : `Pablo, ${compNombres.slice(0, 2).join(', ')} ${BE.t('map.andMore', 'y {n} más', { n: compNombres.length - 2 })}`;
       if (pabloRot.dataset.full !== largo) { pabloRot.dataset.full = largo; sucio.etiquetas = true; }
       marcaPablo.getElement().title = compNombres.length ? `Pablo, ${compNombres.join(', ')}` : 'Pablo';
     }
@@ -1956,7 +1958,7 @@ function pintarEtiquetas() {
     if (!estrecha() && pRot && full !== 'Pablo') {
       if (pRot._anchoTexto !== full) {
         const prev = pRot.innerHTML;
-        pRot.innerHTML = `${esc(full)}<small>posición estimada</small>`;
+        pRot.innerHTML = `${esc(full)}<small>${esc(BE.t('map.estimatedPosShort', 'posición estimada'))}</small>`;
         const r = pRot.getBoundingClientRect();
         pRot._anchoTexto = full; pRot._anchoW = r.width; pRot._anchoH = r.height;
         pRot.innerHTML = prev;
@@ -1969,7 +1971,7 @@ function pintarEtiquetas() {
       if (chocaParada || left < marcoP.left + 4 || right > marcoP.right - 4) texto = 'Pablo';
     }
     if (pRot) {
-      const html = `${esc(texto)}<small>posición estimada</small>`;
+      const html = `${esc(texto)}<small>${esc(BE.t('map.estimatedPosShort', 'posición estimada'))}</small>`;
       if (pRot.dataset.html !== html) { pRot.innerHTML = html; pRot.dataset.html = html; }
     }
     const pFoco = !personaElegida() && (!E.sel || E.sel.tipo === 'viaje' || E.sel.tipo === 'parada');

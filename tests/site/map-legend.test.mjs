@@ -387,12 +387,13 @@ test('phone: «Créditos» button matches dark map buttons (44 px, centered, not
   const btn = await p.evaluate(() => {
     const el = document.querySelector('.maplibregl-ctrl-attrib-button');
     const cs = el && getComputedStyle(el);
-    return { height: Math.round(el?.getBoundingClientRect().height || 0), filter: cs?.filter, bg: cs?.backgroundColor, display: cs?.display };
+    return { height: Math.round(el?.getBoundingClientRect().height || 0), filter: cs?.filter, bg: cs?.backgroundColor, display: cs?.display, label: el?.dataset.creditos || '' };
   });
   assert.ok(btn.height >= 44, `Créditos height ${btn.height} < 44`);
   assert.equal(btn.filter, 'none', 'Créditos is not inverted in dark mode');
   assert.notEqual(btn.bg, 'rgb(255, 255, 255)', `Créditos background is white in dark mode: ${btn.bg}`);
   assert.equal(btn.display, 'inline-flex', 'Créditos text is vertically centered');
+  assert.equal(btn.label, 'Créditos', 'Créditos button text comes from BE.t via data-creditos');
   await pCtx.close();
 });
 
