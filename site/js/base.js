@@ -314,7 +314,14 @@ BE.hitos = () => {
   const ts = BE.P.map((s) => (s.a + s.b) / 2).concat(BE.D.cartas.map(BE.momentoCarta).filter((x) => x != null));
   return [...new Set(ts.map((x) => Math.round(x * 1000) / 1000))].sort((a, b) => a - b);
 };
+/** Con la ficha de un suceso abierta, abre la del suceso anterior o la del siguiente: ese suceso solo tiene su momento, y
+    entre lo suyo no hay adónde ir. Con otra cosa o sin nada, mueve el cursor. */
 function saltar(dir) {
+  if (E.sel?.tipo === 'evento') {
+    const id = BE.sucesoVecino(E.sel.id, dir);
+    if (id) seleccionar({ tipo: 'evento', id }, { encuadrar: true });
+    return;
+  }
   const hs = BE.hitos();
   const t = dir > 0 ? hs.find((h) => h > E.t + 1e-3) : [...hs].reverse().find((h) => h < E.t - 1e-3);
   if (t != null) { setT(t); asegurarVisible(t, false); BE.seguirPablo(); }

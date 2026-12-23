@@ -977,6 +977,19 @@ const ventanaEvento = (e) => {
 };
 const momentoCarta = (c) => { const v = ventanaCarta(c); return v ? (v[0] + v[1]) / 2 : null; };
 const momentoEvento = (e) => { const v = ventanaEvento(e); return v ? (v[0] + v[1]) / 2 : null; };
+/** El suceso de antes (dir < 0) o el de después de otro, o null si no hay. Van por su momento; los de un mismo momento, en
+    el orden del relato si son de la misma serie. */
+let enOrden = null;
+function sucesoVecino(id, dir) {
+  if (enOrden?.D !== BE.D) {
+    const xs = (BE.D.eventos || []).map((e, i) => ({ id: e.id, i, o: e.orden_relato, t: momentoEvento(e) })).filter((x) => x.t != null);
+    for (const x of xs) x.t = Math.round(x.t * 1e6);
+    xs.sort((x, y) => x.t - y.t || (x.o && y.o ? (x.o.serie < y.o.serie ? -1 : x.o.serie > y.o.serie ? 1 : x.o.orden - y.o.orden) : (x.o ? 0 : 1) - (y.o ? 0 : 1)) || x.i - y.i);
+    enOrden = { D: BE.D, ids: xs.map((x) => x.id) };
+  }
+  const k = enOrden.ids.indexOf(id);
+  return k < 0 ? null : enOrden.ids[k + dir] ?? null;
+}
 /** Sucesos que el orden del relato coloca dentro de su fecha, por sus ventanas, para saber en un instante si la fecha que
     se lee de la línea sale de él: Map(evento → ventana). */
 let relatoEnCache = null;
@@ -1200,7 +1213,7 @@ function inicioPeriodo(p) {
 }
 
 Object.assign(BE, {
-  prepararParadas: () => itinerario('pablo').P, dondeEsta, puntoLugar, viajeActual, ventanaPablo, ventanaCarta, ventanaEvento, momentoCarta, momentoEvento,
+  prepararParadas: () => itinerario('pablo').P, dondeEsta, puntoLugar, viajeActual, ventanaPablo, ventanaCarta, ventanaEvento, momentoCarta, momentoEvento, sucesoVecino,
   bloquesSinSitio: () => (repartoRelato(), [...sinSitio]), relatoEn, donde, sucesoEn, ventana, eventsForPerson, estancias, presentes, personasConEstancias, edad, tramoPotencia, tramoPeriodo, inicioPeriodo, ventanaFecha, inicioMes, diaHebreo, anioHebreo, nombreMes, eventoEstimado, calendario, DIA, MES_LUNAR,
 });
 })();
