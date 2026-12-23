@@ -1309,7 +1309,9 @@ const historia = (() => {
     marcar() { if (clave !== null && !quieto) { empujar(); absorber = true; BE.programar(); } },
     /** Entrar desde la portada: una sola entrada nueva, sea cual sea el destino y tarde lo que tarde. Se guarda la de
         la portada; fn pone el destino, y lo que cambie después sin que la persona toque nada es parte de él. */
-    entrar(fn) { empujar(); quedarse(); fn(); BE.programar(); },
+    // La dirección se escribe aquí mismo: si lo siguiente se elegía antes de los 250 ms, o más en un teléfono lento, esta
+    // entrada se quedaba con la dirección de la portada y Atrás volvía a ella.
+    entrar(fn) { empujar(); quedarse(); fn(); BE.escribirHash(); BE.guardarHash(); BE.programar(); },
     /** El encuadre que guarda la entrada de ahora, o null: base.js y mapa.js lo ponen al llegar a ella. */
     marco: () => actual?.frame ?? null,
     empujar, sello, dejar, pareja, encuadre, llegar,

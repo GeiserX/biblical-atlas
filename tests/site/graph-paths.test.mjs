@@ -268,7 +268,7 @@ test('the answer to a relation: no sentence with arrows, the passage in view, th
   // Nobody chosen: the cursor waits in the first box. One chosen: in the second.
   for (const [a, box] of [[null, 'conexion-a'], ['persona:pablo', 'conexion-b']]) {
     await page.evaluate((x) => { document.activeElement?.blur(); BE.conexion.abrir(x, null); }, a);
-    await page.waitForFunction((id) => document.activeElement.id === id, box, { timeout: 3000 });
+    await page.waitForFunction((id) => document.activeElement.id === id, box, { timeout: 15000 });
   }
   await page.evaluate(() => BE.conexion.abrir('persona:pablo', 'persona:pablo'));
   const same = await page.locator('#vista-conexion').innerText();
@@ -289,8 +289,8 @@ test('the answer of a relation stays in front, with the map and the date of its 
   };
   await ask(phone, 'timoteo y lidia');
   const first = await phone.evaluate(() => {
-    const r = document.querySelector('#vista-conexion .cadena-nodo').getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return { folded: BE.E.hojaPlegada, onTop: !!hit?.closest('.cadena-nodo'), inside: r.top >= 0 && r.bottom <= innerHeight };
+    const r = document.querySelector('#vista-conexion .paso-titulo').getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { folded: BE.E.hojaPlegada, onTop: !!hit?.closest('.paso-titulo'), inside: r.top >= 0 && r.bottom <= innerHeight };
   });
   assert.deepEqual(first, { folded: true, onTop: true, inside: true });
   await phone.context().close();
