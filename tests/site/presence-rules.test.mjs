@@ -211,6 +211,7 @@ const SAME_DAYS = {
   'los-600-benjaminitas/2': 'Jue 20:47: they run from the battle to the rock',
   'barac-contra-sisara/6': 'Jue 4:15, 16: he pursues the chariots from the battle',
   'barac-contra-sisara/7': 'Jue 4:22: he arrives in pursuit of Sísara',
+  'huida-de-sisara/3': 'Jue 4:15-17, 23: he runs from the battle, and it all happens that day',
   'elias-vuelve-ante-acab/3': '1Re 18:40: he takes the prophets down to the Cisón after the fire',
   'elias-vuelve-ante-acab/4': '1Re 18:42: he goes up again before the rain of that day',
   'huida-de-david-de-absalon/5': '2Sa 17:16, 22: they are told not to stay there that night, and by dawn all have crossed the Jordan',

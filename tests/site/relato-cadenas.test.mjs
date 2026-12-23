@@ -175,11 +175,25 @@ test('the drawing conventions: six hours within a day, one day for a step with n
   assert.ok(ultimo[1] - ultimo[0] <= DIA && ultimo[1] - ultimo[0] > DIA - 1.1e-3, `the last event of the block lasts one day (${((ultimo[1] - ultimo[0]) / DIA).toFixed(2)} days)`);
 });
 
+test('the journeys go with the event that tells them, and the way counts from where the text counts it', () => {
+  const S = sitio(), stops = (who, id) => S.BE.estancias(who).filter((x) => x.viaje?.id === id).sort((x, y) => x.p.orden - y.p.orden);
+  const [jabes, zela] = stops('david', 'david-lleva-los-huesos-de-saul-a-zela'), entierro = S.w('david-entierra-en-zela-los-huesos-de-saul-y-jonatan');
+  assert.ok(jabes.a >= entierro[0] - 1e-6 && jabes.b <= entierro[1] + 1e-6, 'David is in Jabés-Galaad when he takes the bones (2Sa 21:12, 13)');
+  assert.ok(jabes.b < zela.a && zela.a - jabes.b < 30 * DIA, 'and in Zelá a few days later (2Sa 21:14)');
+  const horeb = (S.w('jehova-habla-a-elias-en-el-horeb')[0] - S.w('un-angel-alimenta-a-elias-en-el-desierto')[0]) / DIA;
+  cerca(horeb, 41, 'a day to the broom tree and forty more from the meal (1Re 19:4, 8)');
+  const adios = S.w('orpa-vuelve-y-rut-se-queda');
+  for (const who of ['noemi', 'rut']) {
+    const moab = S.BE.estancias(who).filter((x) => x.lugar.id === 'moab');
+    assert.ok(moab.length && moab.every((x) => x.b <= adios[0] + 1e-6), `${who} has left Moab when Orpá turns back on the way (Rut 1:7)`);
+  }
+});
+
 test('the events of one day all begin within eighteen hours of the first one', () => {
   const S = sitio(), long = [], days = new Map();
   let first = null, last = null;
   for (const e of S.D.eventos.filter((x) => x.orden_relato).sort((x, y) => x.orden_relato.serie.localeCompare(y.orden_relato.serie) || x.orden_relato.orden - y.orden_relato.orden)) {
-    const el = e.orden_relato.elapsed, same = el?.days === 0 && el.months == null && el.years == null && last?.orden_relato.serie === e.orden_relato.serie;
+    const el = e.orden_relato.elapsed, same = el?.days < 1 && el.months == null && el.years == null && last?.orden_relato.serie === e.orden_relato.serie;
     if (!same) first = e; else if (!el.since) days.set(first.id, [...(days.get(first.id) || [first]), e]);
     last = e;
   }
@@ -189,6 +203,8 @@ test('the events of one day all begin within eighteen hours of the first one', (
   }
   assert.ok(Math.max(...[...days.values()].map((xs) => xs.length)) > 8, 'the flight of David is one of them');
   assert.deepEqual(long, []);
+  const canto = (S.w('debora-y-barac-cantan-su-victoria')[0] - S.w('barac-derrota-a-sisara-junto-al-cison')[0]) / DIA;
+  assert.ok(canto <= 0.76, `Débora and Barac sing on the day of the battle, ${canto.toFixed(2)} days after it begins (Jue 5:1)`);
   const cruza = (S.w('david-cruza-el-jordan-y-llega-a-mahanaim')[0] - S.w('david-huye-de-absalon')[0]) / DIA;
   assert.ok(Math.abs(cruza - 1) < 0.1, `David crosses the Jordán the morning after he flees, ${cruza.toFixed(2)} days later (2Sa 17:16, 22)`);
 });
