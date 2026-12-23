@@ -155,7 +155,7 @@ function partThisDate() {
   lines.push(Math.floor(t) > 0
     ? '<li><span class="date-picker__term">e.c.</span><span>Quiere decir «era común».</span></li>'
     : '<li><span class="date-picker__term">a.e.c.</span><span>Quiere decir «antes de la era común».</span></li>');
-  const about = BE.sobreLasFechas ? '<button type="button" class="date-picker__link" data-dp="about">Sobre las fechas</button>' : '';
+  const about = BE.sobreLasFechas ? `<button type="button" class="date-picker__link" data-dp="about">${esc(tr('Sobre las fechas'))}</button>` : '';
   return `<section class="date-picker__part" aria-labelledby="date-picker-this">
     <h3 class="date-picker__heading" id="date-picker-this" tabindex="-1">Esta fecha</h3>
     <p class="date-picker__date">${longDate(t)}</p>
@@ -243,13 +243,13 @@ function partYear() {
     <p class="date-picker__note date-picker__year-note" id="date-picker-year-note" hidden></p>`;
 }
 const yearNumber = () => (state.year <= 0 ? 1 - state.year : state.year);
-const goRow = () => `<p class="date-picker__choice" id="date-picker-choice">Elegido: <strong>${esc(choiceText(state))}</strong></p>
+const goRow = () => `<p class="date-picker__choice" id="date-picker-choice">${esc(tr('Elegido'))}: <strong>${esc(choiceText(state))}</strong></p>
       <button type="button" class="be-btn be-btn--primary date-picker__go-button" data-dp="go" data-dp-key="go" aria-describedby="date-picker-choice">Ir</button>`;
 /** What the year field has to say: the limits of the atlas, a question about the era, or why it cannot be read. */
 function renderNote() {
   const note = dialog.querySelector('#date-picker-year-note'), input = dialog.querySelector('[data-dp-year-input]'), [lo, hi] = yearRange();
   // A date ends in a full stop already («e.c.»).
-  const limits = `Las fechas del atlas van de ${BE.fmtAnio(lo)} a ${BE.fmtAnio(hi)}`.replace(/\.?$/, '.');
+  const limits = tr('Las fechas del atlas van de {desde} a {hasta}', { desde: BE.fmtAnio(lo), hasta: BE.fmtAnio(hi) }).replace(/\.?$/, '.');
   const html = state.ask != null ? `${esc(limits)} <button type="button" class="date-picker__ask" data-dp-ask="${state.ask}" data-dp-key="ask">¿${esc(BE.fmtAnio(state.ask))}?</button>` : esc(state.problem || (state.carry ? limits : ''));
   if (note.innerHTML !== html) note.innerHTML = html;
   note.hidden = !html;
@@ -331,7 +331,7 @@ function renderChoose(focusKey) {
   if (focusKey) (dialog.querySelector(`[data-dp-key="${CSS.escape(focusKey)}"]:not([disabled])`) || dialog.querySelector('[data-dp-key="go"]'))?.focus();
   // A screen reader hears the new choice from a live region that stays in the page (the part itself is drawn again).
   const status = dialog.querySelector('#date-picker-status');
-  if (status && focusKey) status.textContent = `Elegido: ${choiceText(state)}`;
+  if (status && focusKey) status.textContent = `${tr('Elegido')}: ${choiceText(state)}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -482,8 +482,8 @@ function readYear(raw) {
   const text = String(raw || '').trim().toLowerCase();
   if (!text) return null;
   const m = text.match(/^(?:c\.?\s*|hacia\s+(?:el\s+)?)?(\d{1,5})\s*(a\.?\s*e\.?\s*c\.?|a\.?\s*c\.?|e\.?\s*c\.?|d\.?\s*c\.?)?$/);
-  if (!m) return { problem: 'No se entiende ese año. Escríbelo con cifras: 607 o 607 a.e.c.' };
-  if (+m[1] === 0) return { problem: 'No hubo año 0: después de 1 a.e.c. viene 1 e.c.' };
+  if (!m) return { problem: tr('No se entiende ese año. Escríbelo con cifras: 607 o 607 a.e.c.') };
+  if (+m[1] === 0) return { problem: tr('No hubo año 0: después de 1 a.e.c. viene 1 e.c.') };
   return { n: +m[1], bce: m[2] ? m[2].startsWith('a') : null };
 }
 /** Takes the year that is typed. While typing it says nothing of what cannot be read yet; when the field is left or with

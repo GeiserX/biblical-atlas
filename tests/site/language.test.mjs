@@ -110,6 +110,37 @@ test('every key of the English catalog still appears in the site code', () => {
   assert.deepEqual(dead, [], 'keys of site/i18n/en.js that no longer appear in site/js');
 });
 
+test('every text that the time line and the date panel hand to the translator has its English', () => {
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(SITE, 'i18n/en.js'), 'utf8'), ctx);
+  const en = ctx.window.BE_I18N.en;
+  for (const file of ['linea.js', 'datepicker.js']) {
+    const used = [...fs.readFileSync(path.join(SITE, 'js', file), 'utf8').matchAll(/\btr\('((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);
+    assert.ok(used.length >= 4, `${file}: only ${used.length} texts found`);
+    assert.deepEqual(used.filter((k) => !(k in en)), [], `${file}: no English for these`);
+  }
+});
+
+test('in English, the clock, «Nada de … a la vista», the year field and the help of the dates are in English', async () => {
+  const p = await open('?lang=en', 'sel=lugar:cesarea&t=-1500.5&v=40');
+  await p.waitForFunction(() => !document.querySelector('#linea-ir-sel').hidden);
+  const shown = await p.evaluate(() => ({ clock: document.querySelector('#ahora-boton .reloj-texto')?.textContent, out: document.querySelector('#linea-ir-sel .boton-nombre').textContent }));
+  assert.equal(shown.clock, 'Right now');
+  assert.match(shown.out, /^Nothing of .+ in view$/);
+  await p.click('#fecha');
+  const year = p.locator('[data-dp-year-input]');
+  await year.fill('0');
+  await year.press('Enter');
+  assert.match(await p.locator('#date-picker-year-note').textContent(), /^There was no year 0/);
+  assert.match(await p.locator('#date-picker-choice').textContent(), /^Chosen: /);
+  await p.evaluate(() => window.BE.sobreLasFechas());
+  const help = await p.evaluate(() => [...document.querySelectorAll('#fechas-ayuda :is(h2, h3, dt, dd, p, li > span, a)')].map((x) => x.textContent.trim()));
+  assert.ok(help.length > 30, `only ${help.length} texts`);
+  assert.deepEqual(help.filter((x) => /\b(la|el|los|las|una?|fecha|con|del?)\b/i.test(x)), [], 'still in Spanish');
+  await p.context().close();
+});
+
 test('without lang and before launch, an English browser gets the Spanish site of always', async () => {
   const p = await open('', 'sel=lugar:filipos&t=50.5');
   const c = await card(p);

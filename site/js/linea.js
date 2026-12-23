@@ -1151,7 +1151,7 @@ function elegirMarca(it, tSeñalado, conDedo = false) {
   if (sel && BE.selTexto(E.sel) !== it.sel) BE.seleccionar(sel, { mover: false });
   else { sucio.linea = true; programar(); }
   if (conDedo && it.titulo) BE.avisar(`${it.name}: ${textoSuceso(it)}`);
-  else vivo(`Elegido: ${it.titulo ? `${it.titulo}, ` : ''}${it.name}.${it.fecha ? ` ${it.fecha}.` : ''}`);
+  else vivo(`${tr('Elegido')}: ${it.titulo ? `${it.titulo}, ` : ''}${it.name}.${it.fecha ? ` ${it.fecha}.` : ''}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -2075,7 +2075,7 @@ function abrirMenu(seccion = 'todo') {
   if (!yaAbierto || !marcasMenu) marcasMenu = marcadores();
   let vivas = 0;
   const filaMarcador = (m, k) => (m.borrado
-    ? `<div class="menu-marcador"><s>${esc(m.nombre)}</s><button type="button" class="enlace-titulo" data-deshacer="${k}" aria-label="Deshacer: recuperar el marcador ${esc(m.nombre)}">Deshacer</button></div>`
+    ? `<div class="menu-marcador"><s>${esc(m.nombre)}</s><button type="button" class="enlace-titulo" data-deshacer="${k}" aria-label="${esc(tr('Deshacer: recuperar el marcador {nombre}', { nombre: m.nombre }))}">${esc(tr('Deshacer'))}</button></div>`
     : `<div class="menu-marcador"><button type="button" class="enlace-titulo" data-ir-marcador="${vivas++}">${esc(m.nombre)}</button><button type="button" class="menu-x" data-borrar-marcador="${k}" aria-label="Borrar el marcador ${esc(m.nombre)}">×</button></div>`);
   const sinc = BE.sincronia?.abierta?.();
   const casilla = (id, on, texto) => `<label class="menu-fila"><input type="checkbox" data-linea="${id}"${on ? ' checked' : ''}> ${texto}</label>`;
@@ -2163,7 +2163,7 @@ function ponerSecular(on) {
 // ---------------------------------------------------------------------------
 let ayudaFechas = null, origenAyuda = null;
 const muestra = (cuerpo) => `<svg class="fa-muestra" viewBox="0 0 34 14" width="34" height="14" aria-hidden="true">${cuerpo}</svg>`;
-const palabras = (filas) => filas.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');
+const palabras = (filas) => filas.map(([a, b]) => `<div><dt>${esc(tr(a))}</dt><dd>${esc(tr(b))}</dd></div>`).join('');
 /** La abre el panel de la fecha (datepicker.js) y sale debajo de la fecha de arriba. */
 function abrirAyudaFechas(origen = $('#fecha')) {
   if (!ayudaFechas) {
@@ -2183,8 +2183,8 @@ function abrirAyudaFechas(origen = $('#fecha')) {
       if (e.key !== 'Tab') e.stopPropagation();   // las flechas y el espacio no mueven el cursor detrás
     });
   }
-  ayudaFechas.innerHTML = `<div class="fa-cabecera"><h2 class="be-card__eyebrow" id="fechas-ayuda-titulo">Sobre las fechas</h2><button type="button" class="menu-x" data-fa="cerrar" aria-label="Cerrar">×</button></div>
-    <p class="fa-texto">Las fechas siguen la cronología de la Traducción del Nuevo Mundo.</p>
+  ayudaFechas.innerHTML = `<div class="fa-cabecera"><h2 class="be-card__eyebrow" id="fechas-ayuda-titulo">${esc(tr('Sobre las fechas'))}</h2><button type="button" class="menu-x" data-fa="cerrar" aria-label="${esc(tr('Cerrar'))}">×</button></div>
+    <p class="fa-texto">${esc(tr('Las fechas siguen la cronología de la Traducción del Nuevo Mundo.'))}</p>
     <dl class="fa-palabras">${palabras([
     ['a.e.c.', 'Antes de la era común. Los años se cuentan hacia atrás: 607 a.e.c. es antes que 537 a.e.c.'],
     ['e.c.', 'Era común: del año 1 en adelante. No hubo año cero.'],
@@ -2193,16 +2193,16 @@ function abrirAyudaFechas(origen = $('#fecha')) {
     ['Pendiente de verificar', 'Todavía nadie lo ha comprobado en la fuente.'],
   ])}</dl>
     <ul class="fa-lista">
-      <li><span class="fa-c">c.</span><span>Junto a la fecha de arriba: fecha aproximada. La fuente da el año más o menos, la sacamos del orden del relato, o es un mes o un día de un calendario que solo podemos aproximar.</span></li>
-      <li>${muestra('<rect x="3" y="6" width="28" height="2" fill="var(--gold)" opacity=".75"/><rect x="2" y="3" width="2" height="8" fill="var(--gold)"/><rect x="30" y="3" width="2" height="8" fill="var(--gold)"/><circle cx="17" cy="7" r="4.5" fill="var(--gold)"/>')}<span>Un punto es algo que pasó en un momento. La línea fina de debajo marca entre qué fechas pudo ser.</span></li>
-      <li>${muestra('<rect x="1" y="2" width="32" height="10" rx="3" fill="var(--emp-persia)"/>')}<span>Una barra es algo que duró, de su principio a su fin.</span></li>
-      <li>${muestra('<defs><linearGradient id="fa-dif"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fa-m"><rect width="34" height="14" fill="url(#fa-dif)"/></mask></defs><rect x="1" y="2" width="32" height="10" rx="3" fill="var(--emp-persia)" mask="url(#fa-m)"/>')}<span>Con los extremos que se desvanecen y la palabra «aprox.»: fecha aproximada.</span></li>
-      <li>${muestra('<rect x="1.75" y="2.75" width="30.5" height="8.5" rx="3" fill="var(--surface)" stroke="var(--emp-persia)" stroke-width="1.5"/>')}<span>Hueca: la fecha la calculamos nosotros o sale del orden del relato. La ficha explica la cuenta.</span></li>
-      <li>${muestra('<defs><linearGradient id="fa-dud"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fa-md"><rect width="34" height="14" fill="url(#fa-dud)"/></mask></defs><rect x="1" y="2" width="32" height="10" rx="3" fill="var(--emp-persia)" mask="url(#fa-md)"/>')}<span>Desvanecida y con «¿?»: fecha dudosa, o de la que no sabemos cuándo empezó o acabó.</span></li>
-      <li>${muestra('<defs><linearGradient id="fa-sig"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff"/></linearGradient><mask id="fa-ms"><rect width="34" height="14" fill="url(#fa-sig)"/></mask></defs><rect x="0" y="2" width="33" height="10" rx="3" fill="var(--emp-persia)" mask="url(#fa-ms)"/><path d="M7 3 3 7l4 4" fill="none" stroke="var(--ink-2)" stroke-width="2"/>')}<span>Con una flecha en el borde de la línea: sigue fuera de lo que se ve, no empieza ni acaba ahí. Arrastra la línea o aléjala para ver el resto.</span></li>
-      <li>${muestra('<rect x="1.5" y="2.5" width="31" height="9" rx="3" fill="var(--secular-soft)" stroke="var(--secular)" stroke-width="1.2" stroke-dasharray="4 3"/>')}<span>Borde de trazos gris azulado: fecha de la historia secular cuando difiere. Va solo como nota y no mueve el cursor.</span></li>
+      <li><span class="fa-c">c.</span><span>${esc(tr('Junto a la fecha de arriba: fecha aproximada. La fuente da el año más o menos, la sacamos del orden del relato, o es un mes o un día de un calendario que solo podemos aproximar.'))}</span></li>
+      <li>${muestra('<rect x="3" y="6" width="28" height="2" fill="var(--gold)" opacity=".75"/><rect x="2" y="3" width="2" height="8" fill="var(--gold)"/><rect x="30" y="3" width="2" height="8" fill="var(--gold)"/><circle cx="17" cy="7" r="4.5" fill="var(--gold)"/>')}<span>${esc(tr('Un punto es algo que pasó en un momento. La línea fina de debajo marca entre qué fechas pudo ser.'))}</span></li>
+      <li>${muestra('<rect x="1" y="2" width="32" height="10" rx="3" fill="var(--emp-persia)"/>')}<span>${esc(tr('Una barra es algo que duró, de su principio a su fin.'))}</span></li>
+      <li>${muestra('<defs><linearGradient id="fa-dif"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fa-m"><rect width="34" height="14" fill="url(#fa-dif)"/></mask></defs><rect x="1" y="2" width="32" height="10" rx="3" fill="var(--emp-persia)" mask="url(#fa-m)"/>')}<span>${esc(tr('Con los extremos que se desvanecen y la palabra «aprox.»: fecha aproximada.'))}</span></li>
+      <li>${muestra('<rect x="1.75" y="2.75" width="30.5" height="8.5" rx="3" fill="var(--surface)" stroke="var(--emp-persia)" stroke-width="1.5"/>')}<span>${esc(tr('Hueca: la fecha la calculamos nosotros o sale del orden del relato. La ficha explica la cuenta.'))}</span></li>
+      <li>${muestra('<defs><linearGradient id="fa-dud"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fa-md"><rect width="34" height="14" fill="url(#fa-dud)"/></mask></defs><rect x="1" y="2" width="32" height="10" rx="3" fill="var(--emp-persia)" mask="url(#fa-md)"/>')}<span>${esc(tr('Desvanecida y con «¿?»: fecha dudosa, o de la que no sabemos cuándo empezó o acabó.'))}</span></li>
+      <li>${muestra('<defs><linearGradient id="fa-sig"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff"/></linearGradient><mask id="fa-ms"><rect width="34" height="14" fill="url(#fa-sig)"/></mask></defs><rect x="0" y="2" width="33" height="10" rx="3" fill="var(--emp-persia)" mask="url(#fa-ms)"/><path d="M7 3 3 7l4 4" fill="none" stroke="var(--ink-2)" stroke-width="2"/>')}<span>${esc(tr('Con una flecha en el borde de la línea: sigue fuera de lo que se ve, no empieza ni acaba ahí. Arrastra la línea o aléjala para ver el resto.'))}</span></li>
+      <li>${muestra('<rect x="1.5" y="2.5" width="31" height="9" rx="3" fill="var(--secular-soft)" stroke="var(--secular)" stroke-width="1.2" stroke-dasharray="4 3"/>')}<span>${esc(tr('Borde de trazos gris azulado: fecha de la historia secular cuando difiere. Va solo como nota y no mueve el cursor.'))}</span></li>
     </ul>
-    <h3 class="fa-titulo">Teclas y gestos</h3>
+    <h3 class="fa-titulo">${esc(tr('Teclas y gestos'))}</h3>
     <dl class="fa-palabras">${palabras([
     ['Espacio', 'Reproducir o pausar.'],
     ['← →', 'Mover la fecha.'],
@@ -2215,7 +2215,7 @@ function abrirAyudaFechas(origen = $('#fecha')) {
     ['Ctrl o ⌘ + rueda', 'Cambiar la escala. También la rueda sobre los años y pellizcar con dos dedos.'],
     ['Flechas, + y −', 'Con el foco en el mapa, moverlo, acercarlo y alejarlo.'],
   ])}</dl>
-    <a class="fa-mas" href="acerca.html#datos">Cómo tratamos las fuentes y las fechas</a>`;
+    <a class="fa-mas" href="acerca.html#datos">${esc(tr('Cómo tratamos las fuentes y las fechas'))}</a>`;
   ayudaFechas.hidden = false;
   const r = origen.getBoundingClientRect(), w = Math.min(360, innerWidth - 16), top = r.bottom + 8;
   Object.assign(ayudaFechas.style, { width: `${w}px`, left: `${clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8)}px`, top: `${top}px`, bottom: 'auto', maxHeight: `${Math.max(160, innerHeight - top - 8)}px` });
@@ -2536,7 +2536,7 @@ function relojConPalabras(b, on) {
   if (!b) return;
   const t = b.querySelector('.reloj-texto');
   if (on === !!t) return;
-  if (t) t.remove(); else b.insertAdjacentHTML('beforeend', '<span class="reloj-texto" style="font: 600 var(--fs-xs) var(--font-sans); white-space: nowrap">Ahora mismo</span>');
+  if (t) t.remove(); else b.insertAdjacentHTML('beforeend', `<span class="reloj-texto" style="font: 600 var(--fs-xs) var(--font-sans); white-space: nowrap">${esc(tr('Ahora mismo'))}</span>`);
   Object.assign(b.style, on ? { width: 'auto', padding: '0 10px', gap: '6px' } : { width: '', padding: '', gap: '' });
 }
 function ajustarBarra() {
