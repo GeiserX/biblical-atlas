@@ -385,3 +385,10 @@ test('«mosul» finds Nineveh with a line that says it was opposite, not that it
   assert.doesNotMatch(await row.textContent(), /hoy Mosul/);
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('«naufragio» finds the storm and the wreck of Acts 27 (F-032)', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  const wreck = await page.evaluate(() => BE.buscar('naufragio').filter((r) => r.sel?.tipo === 'evento').map((r) => r.sel.id));
+  assert.ok(wreck.includes('tormenta-y-naufragio') && wreck.includes('el-barco-encalla-en-malta'), `naufragio: ${wreck}`);
+  assert.deepEqual(page.pageErrors, []);
+});
