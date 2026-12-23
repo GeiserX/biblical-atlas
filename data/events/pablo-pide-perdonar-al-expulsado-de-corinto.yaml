@@ -8,7 +8,7 @@ date:
   approx: true
   type: anchored
   chronology: tnm
-  text: c. 55 e.c.
+  text: c. 55 e.c. (final del verano o principios del otoño)
 narrative_order:
   series: hechos
   order: 2004
@@ -42,5 +42,8 @@ history:
   change: 'Pasa de la serie 2-corintios a hechos con el número 2004, tras Hch 20:1: build.py ordena por serie y lo ponía antes
     de que Pablo dejara Éfeso. Perspicacia pone Éfeso, Troas y luego Macedonia.'
   source: it-corintios
-checked_on: '2026-09-29'
+- date: '2026-12-23'
+  change: 'El texto de la fecha nombra la parte del año, como en pablo-escribe-2-corintios: es un pasaje de esa carta.'
+  source: it-corintios
+checked_on: '2026-12-23'
 status: verified

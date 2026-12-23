@@ -790,3 +790,9 @@ test('«principios de» narrows only the year where a date ends, and «finales d
   assert.deepEqual(win(33, 36, 'de principios de 33 e.c. a 36 e.c.'), [33, 37]);
   assert.deepEqual(win(-1069, -1039, 'entre 1070 y 1040 a.e.c. (tiempo narrativo: hacia el final del reinado de David)'), [-1069, -1038]);
 });
+
+test('what a letter asks for is dated with the letter', async () => {
+  const { events } = await placed([], ['pablo-pide-perdonar-al-expulsado-de-corinto', 'pablo-escribe-2-corintios']);
+  const [pardon, letter] = Object.values(events);
+  assert.ok(pardon[0] >= letter[0] - 1e-9 && pardon[1] <= letter[1] + 1e-9, `${pardon} is not inside ${letter}`);
+});
