@@ -1574,6 +1574,14 @@ class ReglasTextoYFechas(unittest.TestCase):
         )
         self.assertEqual(err_ok, [])
 
+    def test_varios_dias_seguidos(self):
+        for detalle, vale in (({"month": "nisan", "day": 14, "to_day": 15}, True), ({"month": "nisan", "day": 14, "to_day": 14}, False),
+                              ({"month": "nisan", "day": 14, "to_day": 31}, False), ({"month": "nisan", "to_day": 15}, False)):
+            with self.subTest(detalle=detalle):
+                err = []
+                validate.validar_fecha(self._fecha(detail=detalle), "ficha", err.append, {"nisan"})
+                self.assertEqual(not any("to_day" in e for e in err), vale, err)
+
     def test_tramo_mixto_comprueba_ambos_extremos(self):
         err_mal = []
         validate.validar_fecha(

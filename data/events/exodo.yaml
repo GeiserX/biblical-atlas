@@ -12,6 +12,7 @@ date:
   detail:
     month: nisan
     day: 14
+    to_day: 15
 places:
 - egipto
 - rameses

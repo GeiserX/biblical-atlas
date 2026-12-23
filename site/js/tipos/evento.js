@@ -18,7 +18,7 @@ function precision(f) {
   return { s: '', t: BE.t('fecha exacta según la fuente') };
 }
 const marcaPrecision = (f) => { const p = precision(f); return p?.s ? `<span class="prec" title="${esc(p.t)}" aria-label="${esc(p.t)}">${esc(p.s)}</span>` : ''; };
-/** «14 de nisán», «mes de tisri», «otoño», a partir de fecha.detalle. */
+/** «14 de nisán», «14 y 15 de nisán», «mes de tisri», «otoño», a partir de fecha.detalle. */
 function detalleTexto(f) {
   const d = f?.detalle;
   if (!d) return '';
@@ -27,6 +27,8 @@ function detalleTexto(f) {
     // El nombre de la época (Abib antes del exilio, Nisán después). Sebat, Adar y Veadar caen ya en el año siguiente al de su Nisán.
     const y = Number.isInteger(f.desde) ? f.desde - (mes.orden >= 11 ? 1 : 0) : null;
     const nombre = (y != null && BE.nombreMes ? BE.nombreMes(mes, y).nombre : mes.nombre).toLowerCase();
+    // Dos días o más seguidos: el éxodo va de la noche del 14 de nisán a la salida del 15.
+    if (d.hasta_dia) return d.hasta_dia === d.dia + 1 ? BE.t('date.twoDays', '{a} y {b} de {month}', { a: d.dia, b: d.hasta_dia, month: nombre }) : BE.t('date.dayRange', 'del {a} al {b} de {month}', { a: d.dia, b: d.hasta_dia, month: nombre });
     return d.dia ? `${d.dia} de ${nombre}` : `mes de ${nombre}`;
   }
   return d.estacion || '';

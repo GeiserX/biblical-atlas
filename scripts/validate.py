@@ -607,12 +607,14 @@ def validar_fecha(f, donde, err, meses=(), estado=None):
             err(f"{donde}: date.detail debe ser un objeto como {{month: nisan, day: 14}} o {{season: autumn}}")
         else:
             for k in det:
-                if k not in ("month", "day", "season"):
-                    err(f"{donde}: date.detail.{k} no se conoce (month, day, season)")
+                if k not in ("month", "day", "to_day", "season"):
+                    err(f"{donde}: date.detail.{k} no se conoce (month, day, to_day, season)")
             if "month" in det and det["month"] not in meses:
                 err(f"{donde}: date.detail.month '{det['month']}' no está en data/calendar.yaml")
             if "day" in det and (not _entero(det["day"]) or not 1 <= det["day"] <= 30 or "month" not in det):
                 err(f"{donde}: date.detail.day debe ser un entero de 1 a 30 y llevar month")
+            if "to_day" in det and not (_entero(det["to_day"]) and _entero(det.get("day")) and det["day"] < det["to_day"] <= 30):
+                err(f"{donde}: date.detail.to_day es el último día de varios seguidos: un entero mayor que day y hasta 30")
             if "season" in det and det["season"] not in ESTACIONES:
                 err(f"{donde}: date.detail.season '{det['season']}' no es una de {sorted(ESTACIONES)}")
 
@@ -857,8 +859,9 @@ def meses_en_su_anio(datos):
                 t = a + (det["day"] - 1) * dia if _entero(det.get("day")) else a
                 if n is not None and _entero(det.get("day")):
                     _, fin = inicio(y0, ordenes[det["month"]], True)
-                    if t >= fin:
-                        errores.append(f"{donde}: «{x.get('text')}» pone el día {det['day']} de {det['month']}, pero "
+                    ultimo = det["to_day"] if _entero(det.get("to_day")) else det["day"]
+                    if a + (ultimo - 1) * dia >= fin:
+                        errores.append(f"{donde}: «{x.get('text')}» pone el día {ultimo} de {det['month']}, pero "
                                        f"ese año el mes tiene {redondo((fin - a) / dia)} días: la fecha caería en el "
                                        f"mes siguiente")
                 if not y0 <= t < y1 + 1:

@@ -168,6 +168,7 @@ keys:
   grupo: group
   habladas: spoken
   hasta: to
+  hasta_dia: to_day
   historial: history
   id: id
   identificacion: identification

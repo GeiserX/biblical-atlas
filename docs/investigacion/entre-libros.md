@@ -19,7 +19,7 @@ Los campos, los tipos de relación y sus palabras se nombran como en el esquema 
 - **El tabernáculo.** Nú 7:1 está en los `passages` de `se-monta-el-tabernaculo`, y Nú 9:15, 16 en los de `la-gloria-de-jehova-llena-el-tabernaculo`: van en los tramos de esos capítulos.
 - **Quieren volver a Egipto (Nú 14:3, 4).** Hch 7:39 lo recuerda. El suceso que cree Números añade «Hch 7:39» a sus pasajes y va en el tramo 39-43 de Hechos 7.
 - **Las etapas de Nú 33.** Los ids ya creados son `rameses`, `sucot-de-egipto`, `ezam`, `pihahirot`, `migdol`, `baal-zefon`, `cruce-del-mar-rojo`, `mara`, `elim`, `mar-rojo`, `desierto-de-sin`, `refidim` y `desierto-de-sinai`. Los sucesos son `exodo` (la salida), `israel-cruza-el-mar-rojo`, `jehova-endulza-el-agua-de-mara`, `israel-acampa-en-elim` y `codornices-y-mana-en-el-desierto-de-sin`.
-- **El día de la salida.** Nú 33:3 dice que salieron de Ramesés el día 15. `exodo` va del 14 al 15 de nisán: abarca la noche de la Pascua y la salida, y Perspicacia «Éxodo» pone el comienzo de la marcha hacia Sucot antes de que acabara el 14. `date.detail` solo admite un día, así que lleva el primero.
+- **El día de la salida.** Nú 33:3 dice que salieron de Ramesés el día 15. `exodo` va del 14 al 15 de nisán: abarca la noche de la Pascua y la salida, y Perspicacia «Éxodo» pone el comienzo de la marcha hacia Sucot antes de que acabara el 14. `date.detail` lleva los dos días: `day: 14` y `to_day: 15`.
 - **La serpiente de cobre (Nú 21:8, 9).** Jn 3:14 la recuerda. Cuando Números cree el suceso, va en `mentions` del tramo Juan 3:11-21.
 
 ## Para Deuteronomio
