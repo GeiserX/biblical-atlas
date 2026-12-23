@@ -18,20 +18,23 @@ function fichaHallazgo(id) {
   const pasajes = rel.filter((s) => s.tipo === 'pasaje');
   const otros = rel.filter((s) => s.tipo !== 'pasaje');
   const incierta = h.identificacion === 'incierta';
+  // Si lo único sin comprobar es la fecha, que calculamos, la marca va junto a ella y no al pie de toda la ficha.
+  const soloFecha = h.estado !== 'verificado' && h.fecha_objeto?.tipo === 'derivada';
   return `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="be-node be-node--hallazgo be-node--sm" aria-hidden="true">H</span> Hallazgo arqueológico</div>${incierta ? '<span class="insignia-incierta">identificación incierta</span>' : ''}
       <h2 class="be-card__title">${esc(h.nombre)}</h2>
       ${h.resumen ? `<p class="be-card__body">${esc(h.resumen)}</p>` : ''}
+      <p class="be-card__sub">${BE.t('Un hallazgo acompaña al relato: ni lo prueba ni lo corrige.')}</p>
       <dl class="be-kv hallazgo-kv">
         <dt>Dónde se encontró</dt><dd>${l ? `<button type="button" class="enlace-titulo" data-sel="lugar:${esc(l.id)}">${esc(l.nombre)}</button>` : 'sin lugar'}</dd>
         ${h.donde_hoy ? `<dt>Dónde está hoy</dt><dd>${esc(h.donde_hoy)}</dd>` : ''}
-        <dt>Fecha del objeto</dt><dd><span class="be-chrono be-chrono--tnm">${esc(h.fecha_objeto?.texto || fechaCorta(h.fecha_objeto) || 'sin fecha')}</span></dd>
+        <dt>Fecha del objeto</dt><dd><span class="be-chrono be-chrono--tnm">${esc(h.fecha_objeto?.texto || fechaCorta(h.fecha_objeto) || 'sin fecha')}</span>${soloFecha ? ` ${BE.estadoHtml(h.estado)}` : ''}</dd>
         ${otros.length ? `<dt>Con qué conecta</dt><dd class="conecta">${otros.map((s) => `<button type="button" class="be-chip" data-sel="${esc(BE.selTexto(s))}">${esc(BE.nombreSel(s))}</button>`).join('')}</dd>` : ''}
       </dl>
       ${pasajes.length ? `<div class="fila-chips">${pasajes.map((s) => `<button type="button" class="be-ref" data-sel="${esc(BE.selTexto(s))}">${esc(BE.nombreSel(s))}</button>`).join('')}</div>` : ''}
       ${BE.enlacesHtml(h.enlaces)}
-    </div><div class="be-card__foot">${BE.estadoHtml(h.estado)}<span class="be-spacer"></span>${BE.insigniaHtml(h.fuentes)}</div></section>
+    </div><div class="be-card__foot">${soloFecha ? '' : BE.estadoHtml(h.estado)}<span class="be-spacer"></span>${BE.insigniaHtml(h.fuentes)}</div></section>
     ${BE.noSabemosHtml([...(incierta ? ['No sabemos con seguridad a quién o a qué se refiere: la identificación es incierta.'] : []), ...(h.no_afirmamos || [])])}
     ${BE.porQueHtml(h)}`;
 }

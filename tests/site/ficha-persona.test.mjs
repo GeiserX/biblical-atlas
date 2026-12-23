@@ -715,3 +715,19 @@ test('the videos of a chapter say whose chapter number a title has, and where th
   }
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('a find says its role, and the mark stands at the date when only the date is unchecked (F-148)', async () => {
+  const page = await openCard('hallazgo:inscripcion-de-poncio-pilato', DESKTOP, 30);
+  const finds = await page.evaluate(() => BE.D.hallazgos.map((h) => {
+    const box = document.createElement('div');
+    box.innerHTML = BE.tipo('hallazgo').ficha(h.id);
+    const dd = [...box.querySelectorAll('dt')].find((x) => x.textContent === 'Fecha del objeto').nextElementSibling;
+    return { id: h.id, state: h.estado, own: h.fecha_objeto?.tipo === 'derivada', role: /Un hallazgo acompaña al relato: ni lo prueba ni lo corrige\./.test(box.querySelector('.be-card').textContent),
+      date: /Pendiente de verificar/.test(dd.textContent), foot: /Pendiente de verificar/.test(box.querySelector('.be-card__foot').textContent) };
+  }));
+  assert.deepEqual(finds.filter((h) => !h.role), []);
+  const pilate = finds.find((h) => h.id === 'inscripcion-de-poncio-pilato');
+  assert.deepEqual([pilate.date, pilate.foot], [true, false]);
+  const checked = finds.filter((h) => h.state === 'verificado');
+  assert.ok(checked.length > 0 && checked.every((h) => !h.date && !h.foot));
+});
