@@ -52,8 +52,11 @@ function detalleTexto(f) {
   }
   return d.estacion || '';
 }
-const fuentesCortas = (ids) => (ids || []).map((id) => BE.D.fuentes[id]).filter(Boolean)
-  .map((f) => `<a href="${esc(f.url)}" ${EXTERNO}><span class="be-tier be-tier--${f.nivel === 1 ? 1 : 2}" data-n="${f.nivel}"></span>${esc(f.titulo)}</a>${f.obra ? ` <span class="be-muted fuente-obra">${esc(f.obra)}</span>` : ''}`).join('');
+const temaDe = (f, enlaces) => { const e = (enlaces || []).find((x) => x.url === f.url); return e && e.titulo !== f.titulo ? `: ${esc(e.titulo)}` : ''; };
+/** Las fuentes de una nota, una detrás de otra. Si la ficha enlaza la misma página y dice de qué trata, va en el enlace:
+    «Primera parte» y «Segunda parte» no decían qué se encuentra en cada una. */
+const fuentesCortas = (ids, enlaces) => (ids || []).map((id) => BE.D.fuentes[id]).filter(Boolean)
+  .map((f) => `<a href="${esc(f.url)}" ${EXTERNO}><span class="be-tier be-tier--${f.nivel === 1 ? 1 : 2}" data-n="${f.nivel}"></span>${esc(f.titulo)}${temaDe(f, enlaces)}</a>${f.obra ? ` <span class="be-muted fuente-obra">${esc(f.obra)}</span>` : ''}`).join('');
 /** Tarjetas de fecha de un suceso o un periodo. La TNM manda y mueve el cursor. La secular, si difiere más de un año, va
     en su tarjeta discontinua, como nota; si difiere un año o menos, en una línea. Nunca mueve el cursor sin avisar. */
 function fechasHtml(o, momento) {
@@ -84,7 +87,7 @@ function fechasHtml(o, momento) {
       <span class="fecha-grande${(a.fecha.texto || '').length > 16 ? ' fecha-grande--larga' : ''}">${esc(a.fecha.texto || fechaCorta(a.fecha))}</span>
       <span class="fecha-sub">${esc(cuanto)}</span>
       ${a.nota ? `<span class="fecha-nota">${esc(a.nota)}</span>` : ''}</button>`);
-    if (a.fuentes?.length) notas.push(`<p class="fecha-linea fecha-fuentes">Fuente de la nota secular: ${fuentesCortas(a.fuentes)}</p>`);
+    if (a.fuentes?.length) notas.push(`<p class="fecha-linea fecha-fuentes">Fuente de la nota secular: ${fuentesCortas(a.fuentes, o.enlaces)}</p>`);
   }
   return `<div class="fechas${tarjetas.length > 1 ? ' fechas--dos' : ''}">${tarjetas.join('')}</div>${notas.join('')}
     ${alts.length ? '<p class="fecha-regla">Usamos la fecha de la cronología de la Traducción del Nuevo Mundo. La otra se enseña como nota y no mueve el cursor.</p>' : ''}`;

@@ -648,10 +648,11 @@ test('each source of a secular note says which work or part it is (F-147)', asyn
   const row = await page.evaluate(() => {
     const as = [...document.querySelectorAll('#panel-cuerpo .fecha-fuentes a')];
     return { links: as.map((a) => `${a.textContent.trim()} · ${a.nextElementSibling?.matches('.be-muted') ? a.nextElementSibling.textContent.trim() : ''}`),
-      note: document.querySelector('#panel-cuerpo').textContent, why: BE.D.eventos.find((x) => x.id === 'destruccion-de-jerusalen-607').razon };
+      why: BE.D.eventos.find((x) => x.id === 'destruccion-de-jerusalen-607').razon };
   });
   assert.ok(row.links.length >= 2 && row.links.every((x) => !/ · $/.test(x)), row.links.join(' | '));
-  assert.match(row.note, /primera parte del artículo cuenta los setenta años desde el regreso de 537; la segunda/);
+  assert.match(row.links[0], /Primera parte: cuenta los setenta años desde el regreso de 537/);
+  assert.match(row.links[1], /Segunda parte: examina las tablillas/);
   assert.match(row.why, /537.*setenta años.*607/s);
 });
 
