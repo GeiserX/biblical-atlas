@@ -176,9 +176,10 @@ function leerAnio(s) {
 const enRango = (y) => y >= BE.T_MIN && y <= BE.T_MAX;
 /** El libro y el capítulo de «hechos 29» o «Eze 47-49» cuando el libro no llega a ese capítulo: { lib, cap }, o null. */
 function capituloDeMas(q) {
-  const m = norm(q).trim().match(/^(.+?)\.?\s+(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(?:\s*[:.,]\s*\d.*)?$/), lib = m && BE.libro(m[1]);
-  // En un libro de un solo capítulo, «Jud 3-5» son versículos.
-  if (!lib || (m[3] && lib.capitulos === 1)) return null;
+  const m = norm(q).trim().match(/^(.+?)\.?\s+(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(\s*[:.,]\s*\d.*)?$/), lib = m && BE.libro(m[1]);
+  if (!lib) return null;
+  // En un libro de un solo capítulo un número suelto es un versículo: «Flm 23» y «Jud 3-5» son pasajes, y «Flm 26» no.
+  if (lib.capitulos === 1 && !(m[4] || '').includes(':')) return BE.tramosDe(q).length ? null : { lib, cap: 1, verso: true };
   const cap = +m[2] && Math.max(+m[2], +(m[3] || 0));   // «Eze 47-49»: el último del tramo
   return cap > lib.capitulos || cap === 0 ? { lib, cap } : null;
 }
@@ -188,6 +189,7 @@ const esAnioCero = (q) => ANIO_CERO.test(norm(q).trim());
     («4027», «Babilonia en 150 e.c.»); si no, ''. */
 function avisoTramo(q) {
   const x = capituloDeMas(q);
+  if (x?.verso) return BE.t('{libro} tiene 1 capítulo de {n} versículos.', { libro: x.lib.nombre, n: x.lib.versiculos[0] });
   if (x) return x.lib.capitulos === 1 ? BE.t('{libro} tiene 1 capítulo.', { libro: x.lib.nombre }) : BE.t('{libro} tiene {n} capítulos.', { libro: x.lib.nombre, n: x.lib.capitulos });
   if (esAnioCero(q)) return BE.t('No hay año 0: después de 1 a.e.c. viene 1 e.c.');
   const nq = norm(q).trim().replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2');

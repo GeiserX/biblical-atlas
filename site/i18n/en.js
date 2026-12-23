@@ -203,6 +203,7 @@ window.BE_I18N.en = {
   'Buscar': 'Search',
   'Nombre, lugar, suceso o año': 'Name, place, event or year',
   '{libro} tiene 1 capítulo.': '{libro} has 1 chapter.',
+  '{libro} tiene 1 capítulo de {n} versículos.': '{libro} has 1 chapter of {n} verses.',
   '{libro} tiene {n} capítulos.': '{libro} has {n} chapters.',
   'No hay año 0: después de 1 a.e.c. viene 1 e.c.': 'There is no year 0: 1 C.E. comes after 1 B.C.E.',
   'La línea de tiempo va de {desde} a {hasta}.': 'The time line goes from {desde} to {hasta}.',

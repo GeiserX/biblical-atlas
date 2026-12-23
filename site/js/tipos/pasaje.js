@@ -285,5 +285,5 @@ BE.tipo('pasaje', {
   },
 });
 
-Object.assign(BE, { pasajeDeId, idPasaje, citaCubre, citasEnTexto, capituloDeFuente, indiceReferencias, videosDe, videosPasajeHtml, cargarVideosPasajes, refDeEnlace, SIN_SUCESOS });
+Object.assign(BE, { tramosDe, pasajeDeId, idPasaje, citaCubre, citasEnTexto, capituloDeFuente, indiceReferencias, videosDe, videosPasajeHtml, cargarVideosPasajes, refDeEnlace, SIN_SUCESOS });
 })();
