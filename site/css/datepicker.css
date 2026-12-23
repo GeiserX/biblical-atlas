@@ -106,3 +106,17 @@
 .fa-palabras dt { color: var(--ink); font-weight: 700; }
 .fa-palabras dd { margin: 0; }
 .fa-titulo { margin: 4px 0 0; font: 700 var(--fs-sm) var(--font-sans); color: var(--ink); }
+
+/* Pinned rows of the time line (linea.js): the pin is filled and the name has an edge; with a finger every pin shows,
+   because there is no hover. On a narrow phone the menu «Filas» does it. */
+.carril-pin.on svg path, .menu-carril.on svg path { fill: currentColor; }
+.be-lane-label:has(.carril-pin.on) { box-shadow: inset 3px 0 0 var(--accent); }
+@media (pointer: coarse) {
+  .carril-pin { opacity: 1; }
+  .be-lane-label:has(.carril-pin) { padding-right: 28px; }
+}
+.menu-fija { display: flex; align-items: center; }
+.menu-fija .menu-carril { flex: 1 1 auto; width: auto; min-width: 0; }
+.menu-fija .menu-x { flex: none; min-width: 28px; min-height: 28px; }
+.menu-fija .menu-x:disabled { opacity: .35; cursor: default; }
+@media (pointer: coarse) { .menu-fija .menu-x { min-width: 44px; min-height: 44px; } }

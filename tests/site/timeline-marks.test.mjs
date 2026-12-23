@@ -1665,3 +1665,27 @@ test('a stay says its event: on hover, for each stay of a joined mark, and on a 
   assert.ok(stay.events.some((x) => told.includes(x)), `the tap says no event: «${told}»`);
   await q.context().close();
 });
+
+test('pinned rows look pinned and can be moved with the keyboard, and a tablet shows every pin', async () => {
+  const p = await open(DESKTOP, 't=-606.5&v=40&carriles=reyes-jerusalen,jeremias-profeta,daniel');
+  const order = () => p.evaluate(() => [[...window.BE.lineaEstado.fijados], window.BE.lineaCarriles().slice(0, 3).map((c) => c.id), [...document.querySelectorAll('#linea-menu .menu-fija [data-fijar]')].map((x) => x.dataset.fijar)]);
+  await p.focus('.carriles-boton');
+  await p.keyboard.press('Enter');
+  await p.focus('#linea-menu [data-mover="-1:daniel"]');
+  await p.keyboard.press('Enter');
+  await frames(p);
+  let want = ['reyes-jerusalen', 'daniel', 'jeremias-profeta'];
+  assert.deepEqual(await order(), [want, want, want]);
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.mover), '-1:daniel', 'the focus left the button');
+  await p.keyboard.press('Enter');
+  await frames(p);
+  want = ['daniel', 'reyes-jerusalen', 'jeremias-profeta'];
+  assert.deepEqual(await order(), [want, want, want]);
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.mover), '1:daniel', 'at the top the focus does not go to «Bajar»');
+  assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.carril-pin.on path')).fill !== 'none'), true, 'the pin of a pinned row is not filled');
+  await p.context().close();
+  const q = await open({ name: '820', viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true }, 't=50.5&v=40');
+  const hidden = await q.evaluate(() => [...document.querySelectorAll('#linea-filas .carril:not([hidden]) .carril-pin')].filter((x) => +getComputedStyle(x).opacity < 1 || !x.offsetWidth).map((x) => x.dataset.fijar));
+  assert.deepEqual(hidden, []);
+  await q.context().close();
+});

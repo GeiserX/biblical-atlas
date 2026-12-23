@@ -1920,6 +1920,14 @@ function fijar(id) {
   sucio.linea = true; programar(); BE.guardarHash();
   if (menuAbierto()) abrirMenu(menuAbierto());
 }
+/** Sube o baja una fila fijada un puesto entre las fijadas. */
+function moverFija(id, d) {
+  const i = L.fijados.indexOf(id), j = i + d;
+  if (i < 0 || j < 0 || j >= L.fijados.length) return;
+  [L.fijados[i], L.fijados[j]] = [L.fijados[j], L.fijados[i]];
+  sucio.linea = true; programar(); BE.guardarHash();
+  abrirMenu('carriles');
+}
 function rangoSeleccion() {
   if (!E.sel) return null;
   const r = BE.implicados(E.sel);
@@ -1968,7 +1976,7 @@ function colocarMenu(b, seccion) {
 function abrirMenu(seccion = 'todo') {
   const yaAbierto = !!menuEl && !menuEl.hidden && menuEl.dataset.seccion === seccion;
   const foco = yaAbierto && menuEl.contains(document.activeElement) ? document.activeElement : null;
-  const claveFoco = foco && ['data-fijar', 'data-linea', 'data-ir-marcador', 'data-meses', 'data-vel'].map((a) => foco.hasAttribute(a) ? `[${a}="${CSS.escape(foco.getAttribute(a))}"]` : '').find(Boolean);
+  const claveFoco = foco && ['data-fijar', 'data-mover', 'data-linea', 'data-ir-marcador', 'data-meses', 'data-vel'].map((a) => foco.hasAttribute(a) ? `[${a}="${CSS.escape(foco.getAttribute(a))}"]` : '').find(Boolean);
   if (!menuEl) {
     menuEl = document.createElement('div');
     menuEl.className = 'linea-menu be-card';
@@ -1985,6 +1993,8 @@ function abrirMenu(seccion = 'todo') {
   const boton = (id, texto, extra = '') => `<button type="button" class="menu-fila menu-boton" data-linea="${id}"${extra}>${texto}</button>`;
   const lanes = catalogo().filter((c) => c.tipo !== 'pablo' || BE.P.length);
   const personas = personasConCarril().filter((p) => !L.fijados.includes(p.id) && p.id !== 'pablo');
+  const nombreFija = (id) => { const p = id !== 'pablo' && BE.PERS[id]; return p ? `${p.nombre}${cualEs(p) ? ` · ${cualEs(p)}` : ''}` : lanes.find((c) => c.id === id)?.nombre; };
+  const fijas = L.fijados.map((id) => ({ id, nombre: nombreFija(id) })).filter((x) => x.nombre);
   menuEl.setAttribute('aria-label', seccion === 'todo' ? 'Opciones de la línea de tiempo' : 'Filas de la línea de tiempo');
   // Dos menús cortos y distintos: «Filas» es lo que se ve (filas y personas); «…», lo que se hace con el tiempo. Antes el
   // de «…» llevaba dentro el otro entero.
@@ -2003,8 +2013,10 @@ function abrirMenu(seccion = 'todo') {
     ${ms.length ? `<div class="be-card__eyebrow">Marcadores</div>${ms.map((m, i) => `<div class="menu-marcador"><button type="button" class="enlace-titulo" data-ir-marcador="${i}">${esc(m.nombre)}</button><button type="button" class="menu-x" data-borrar-marcador="${i}" aria-label="Borrar el marcador ${esc(m.nombre)}">×</button></div>`).join('')}` : ''}`
     : `<div class="be-card__eyebrow">Filas</div>
     <p class="menu-ayuda">Los fijados van arriba y no se van al cambiar de escala. Los demás salen cuando tienen algo a la vista.</p>
-    ${lanes.map((c) => { const on = L.fijados.includes(c.id); return `<button type="button" class="menu-fila menu-carril${on ? ' on' : ''}" data-fijar="${esc(c.id)}" aria-pressed="${on}">${ICONOS.alfiler}<span>${esc(c.nombre)}</span>${carrilesVista.includes(c) && c.alto ? '<small>a la vista</small>' : ''}</button>`; }).join('')}
-    ${L.fijados.filter((id) => BE.PERS[id] && id !== 'pablo').map((id) => `<button type="button" class="menu-fila menu-carril on" data-fijar="${esc(id)}" aria-pressed="true">${ICONOS.alfiler}<span>${esc(BE.PERS[id].nombre)}${cualEs(BE.PERS[id]) ? ` · ${esc(cualEs(BE.PERS[id]))}` : ''}</span></button>`).join('')}
+    ${fijas.length ? `<div class="menu-sub">Fijadas arriba, en este orden</div>${fijas.map(({ id, nombre }, i) => `<div class="menu-fija">
+      <button type="button" class="menu-fila menu-carril on" data-fijar="${esc(id)}" aria-pressed="true" title="Soltar esta fila">${ICONOS.alfiler}<span>${esc(nombre)}</span></button>
+      <button type="button" class="menu-x" data-mover="-1:${esc(id)}" aria-label="Subir ${esc(nombre)}" title="Subir"${i ? '' : ' disabled'}>↑</button><button type="button" class="menu-x" data-mover="1:${esc(id)}" aria-label="Bajar ${esc(nombre)}" title="Bajar"${i < fijas.length - 1 ? '' : ' disabled'}>↓</button></div>`).join('')}<div class="menu-sub">Sin fijar</div>` : ''}
+    ${lanes.filter((c) => !L.fijados.includes(c.id)).map((c) => `<button type="button" class="menu-fila menu-carril" data-fijar="${esc(c.id)}" aria-pressed="false" title="Fijar esta fila arriba">${ICONOS.alfiler}<span>${esc(c.nombre)}</span>${carrilesVista.includes(c) && c.alto ? '<small>a la vista</small>' : ''}</button>`).join('')}
     ${personas.length ? `<label class="menu-fila menu-persona"><span>Añadir persona</span><select data-linea="persona"><option value="">Elige…</option>${opcionesPersona(personas)}</select></label>` : ''}
     ${casilla('secular', L.secular, 'Fechas seculares como nota')}`;
   menuEl.hidden = false;
@@ -2014,11 +2026,14 @@ function abrirMenu(seccion = 'todo') {
   $('.carriles-boton')?.setAttribute('aria-expanded', String(seccion === 'carriles'));
   // Es un diálogo: al abrirlo, el foco entra en su primer control (al repintarlo abierto no se mueve).
   if (!yaAbierto) { menuOrigen = b; menuEl.querySelector('button, input, select')?.focus(); }
-  else if (foco && !menuEl.contains(document.activeElement)) (menuEl.querySelector(claveFoco || 'button, input, select') || menuEl.querySelector('button, input, select'))?.focus();
+  // La fila que llega arriba o abajo del todo ya no se mueve más hacia ahí: el foco pasa a su otra flecha.
+  else if (foco && !menuEl.contains(document.activeElement)) (menuEl.querySelector(`${claveFoco || 'button, input, select'}:not(:disabled)`) || (foco.dataset.mover && menuEl.querySelector(`[data-mover="${CSS.escape(foco.dataset.mover.replace(/^(-?)1/, (_, m) => (m ? '1' : '-1')))}"]`)) || menuEl.querySelector('button, input, select'))?.focus();
 }
 function clicMenu(e) {
   const f = e.target.closest('[data-fijar]');
   if (f) { fijar(f.dataset.fijar); return; }
+  const mov = e.target.closest('[data-mover]');
+  if (mov) { const [, d, id] = mov.dataset.mover.match(/^(-?1):(.+)$/); moverFija(id, +d); return; }
   const mm = e.target.closest('[data-meses]');
   if (mm) { ponerMeses(mm.dataset.meses); abrirMenu(menuAbierto()); return; }
   const v = e.target.closest('[data-vel]');
