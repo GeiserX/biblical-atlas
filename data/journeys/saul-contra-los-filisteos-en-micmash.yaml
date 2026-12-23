@@ -12,7 +12,7 @@ date:
   chronology: tnm
   text: 'entre 1117 y 1078 a.e.c. (tiempo narrativo: al comienzo del reinado de Saúl)'
 companions:
-- jonatan-hijo-de-saul
+- {person: jonatan-hijo-de-saul, from: 3, to: 7}
 summary: Tras el golpe de Jonatán en Gueba, Saúl baja a Guilgal y sacrifica sin esperar a Samuel. Vuelve a Gueba, aguarda
   en Migrón y, tras la hazaña de Jonatán, persigue a los filisteos desde Micmash hasta Ayalón.
 reason: '1 Samuel 13 y 14 dan las paradas en orden. Sin año en jw.org: al comienzo del reinado de Saúl, que el estudio 3 fecha
@@ -29,7 +29,11 @@ sources:
 - it-jonatan
 - it-saul
 - si-3
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-23'
+  change: 'Jonatán iba desde la primera parada. 1Sa 13:2 lo pone en Guibeá mientras Saúl está en Micmash, y no vuelve a nombrarlo con él hasta Gueba (1Sa 13:16).'
+  source: 1-samuel-13
+checked_on: '2026-12-23'
 status: verified
 narrative_order:
   series: saul
