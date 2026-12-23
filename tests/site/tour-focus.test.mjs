@@ -496,6 +496,21 @@ test('a story has one button to share or print, at the foot of the stop', async 
   }
 });
 
+test('the two buttons of a story have the same width, also beside a long name', async () => {
+  const page = await open(DESKTOP, 'sel=recorrido:pedro&paso=5');
+  const measure = () => page.evaluate(() => ['.recorrido-ant', '.recorrido-sig'].map((q) => Math.round([...document.querySelectorAll(q)].find((e) => e.checkVisibility()).getBoundingClientRect().width)));
+  const read = await measure();
+  assert.ok(Math.abs(read[0] - read[1]) <= 1, `the card: ${read}`);
+  await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; });
+  await page.locator('#panel-cuerpo [data-share-view]').click();
+  await page.locator('[data-share-action="present"]').click();
+  await still(page);
+  const shown = await measure();
+  assert.ok(Math.abs(shown[0] - shown[1]) <= 1, `the presentation: ${shown}`);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
 // The dot is drawn over the name of a person or of an unknown place («?»), and took a letter.
 test('390: at the first stop of Pedro no dot of a place lies on the name of a person or of an unknown place', async () => {
   const page = await open({ ...PHONE, name: '390', viewport: { width: 390, height: 844 } }, 'sel=recorrido:pedro&paso=1');
