@@ -167,11 +167,14 @@ class Publish(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "ya existe"):
             self.run_it()
 
-    def test_the_workflows_ask_for_the_same_esbuild(self):
-        for name in ("sitio.yml", "pages.yml"):
-            text = (HERE.parent / ".github/workflows" / name).read_text(encoding="utf-8")
-            self.assertIn(f"esbuild@{publish.ESBUILD}", text, name)
-            self.assertIn("scripts/publish.py", text, name)
+    def test_what_goes_to_pages_is_what_was_tested(self):
+        tested, pages = ((HERE.parent / ".github/workflows" / name).read_text(encoding="utf-8") for name in ("sitio.yml", "pages.yml"))
+        self.assertIn(f"esbuild@{publish.ESBUILD}", tested)
+        self.assertIn("scripts/publish.py", tested)
+        self.assertIn('tar -cf "$RUNNER_TEMP/site.tar" site', tested)
+        self.assertRegex(pages, r"download-artifact@[^\n]+\n +with:\n +run-id: \$\{\{ steps\.sitio\.outputs\.run \}\}")
+        for word in ("npm ", "esbuild@", "publish.py"):
+            self.assertNotIn(word, pages, "a second build is not the one the tests saw, and would run in the job that can deploy")
 
 
 if __name__ == "__main__":
