@@ -275,21 +275,25 @@ test('the address of the weekly line opens this week’s chapters when it is loa
   assert.deepEqual([...page.pageErrors, ...atlas.pageErrors, ...memorial.pageErrors], []);
 });
 
-test('on a phone the row of the week keeps its height when the data arrive', { timeout: 120000 }, async () => {
+test('on a phone the row of the week keeps its height when the data arrive, whatever the week', { timeout: 120000 }, async () => {
   const page = await openPage('', { screen: PHONE });
-  await page.evaluate(() => window.atlasFonts.ready);   // measured in the letter of the site, not in the one of this machine
-  for (const [width, large] of [[430, false], [390, false], [360, false], [430, true], [390, true]]) {
+  await page.evaluate(() => window.atlasFonts.ready);
+  for (const [width, large] of [[430, false], [390, false], [375, false], [360, false], [320, false], [430, true], [390, true], [360, true]]) {
     await page.setViewportSize({ width, height: 844 });
-    const [empty, full] = await page.evaluate(async (on) => {
+    const [empty, weeks, moved] = await page.evaluate(async (on) => {
       document.documentElement.classList.toggle('be-letra-grande', on);
-      const row = document.querySelector('#portada-semana'), box = row.querySelector('#portada-semana-texto'), html = box.innerHTML;
+      const { BE } = window, row = document.querySelector('#portada-semana'), box = row.querySelector('#portada-semana-texto'), html = box.innerHTML;
+      const height = () => row.getBoundingClientRect().height;
       // As index.html brings it, before the data.
       box.innerHTML = new DOMParser().parseFromString(await (await fetch('index.html')).text(), 'text/html').querySelector('#portada-semana-texto').innerHTML;
-      const before = row.getBoundingClientRect().height;
+      const before = height();
       box.innerHTML = html;
-      return [before, row.getBoundingClientRect().height];
+      const link = box.querySelector('a'), of = link.textContent.replace(/[^:]*$/, ' ');
+      const names = new Set(BE.week.rules.weeksOf(BE.D).filter((w) => w.book).map((w) => `${BE.libroPorSlug(w.book).nombre} ${w.first}${w.last > w.first ? `-${w.last}` : ''}`));
+      return [before, names.size, [...names].filter((n) => { link.textContent = of + n; return height() !== before; }).concat((box.innerHTML = html, height() === before) ? [] : 'this week')];
     }, large);
-    assert.equal(full, empty, `${width} px, ${large ? 'large' : 'normal'} text`);
+    assert.ok(weeks > 40, `${weeks} weeks`);
+    assert.deepEqual(moved, [], `${width} px, ${large ? 'large' : 'normal'} text: the row is ${empty} px high before the data`);
   }
 });
 

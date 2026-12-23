@@ -3,10 +3,15 @@
 .week-step { flex: none; width: 44px; height: 44px; }
 .week-step[disabled] { opacity: .4; cursor: default; }
 
-/* Home page. The row keeps its place while the data arrive, so nothing moves: two lines of its text, at any size. */
+/* Home page. The row keeps its place while the data arrive, so nothing moves: two lines of its text. */
 .portada-semana { --week-row: calc(2.5 * var(--fs-lg) + 12px); display: flex; align-items: center; gap: 8px; max-width: 660px; min-height: var(--week-row); margin-block-start: 12px; }
 .portada-semana__texto { flex: 1; min-width: 0; font: 500 var(--fs-md)/1.35 var(--font-sans); color: var(--ink-2); }
 .week-go { display: flex; align-items: center; min-height: var(--week-row); padding: 6px 16px; border-radius: var(--r-md); background: var(--ink); color: var(--on-ink); font: 600 var(--fs-lg)/1.25 var(--font-sans); text-decoration: none; }
+/* A narrow screen, or large text: smaller letters, so that every week of the table fits in the two lines; where not even so, room for three. */
+@media (max-width: 383px) { .week-go { font-size: var(--fs-md); padding-inline: 10px; } }
+@media (max-width: 429px) { .be-letra-grande .week-go { font-size: var(--fs-md); } }
+@media (max-width: 389px) { .be-letra-grande .portada-semana { --week-row: calc(3.75 * var(--fs-md) + 12px); } }
+@media (max-width: 359px) { .portada-semana { --week-row: calc(3.75 * var(--fs-md) + 12px); } }
 .week-out { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 
 /* Reading mode */
