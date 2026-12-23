@@ -14,8 +14,9 @@ narrative_order:
   series: 2-samuel
   order: 17021
   elapsed:
+    since: david-huye-de-absalon
     days: 1
-    reason: '2Sa 17:22: al amanecer, todos han cruzado el Jordán.'
+    reason: '2Sa 17:16, 22: le avisan que no pase allí esa noche, y al amanecer, al día siguiente de la huida, todos han cruzado.'
 places:
 - rio-jordan
 - mahanaim
@@ -32,10 +33,11 @@ passages:
 - 2Sa 17:24
 summary: Avisado por Jonatán y Ahimáaz, David cruza el Jordán de noche con toda su gente; al amanecer ya no queda nadie por
   pasar. Después sube a Mahanaim, en Galaad.
-reason: '2Sa 17:21, 22, 24; Perspicacia «Absalón» y «Mahanaim». Fecha: después del pacto con David (después de 1070) y antes
-  de que Gad y Natán acabaran 2 Samuel, c. 1040 (estudio 3).'
+reason: '2Sa 17:21, 22, 24; Perspicacia «Absalón» y «Mahanaim». Los mensajeros hallan a David donde dijo que esperaría, los
+  lugares de paso del desierto (15:28; 17:16). Fecha: después de 1070 y antes de acabarse 2 Samuel, c. 1040 (estudio 3).'
 sources:
 - 2-samuel-17
+- 2-samuel-15
 - it-absalon
 - it-mahanaim
 - si-3
@@ -47,5 +49,5 @@ checked_on: '2026-12-23'
 status: verified
 history:
 - date: '2026-12-23'
-  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años. Los dos mensajeros también están presentes: avisan a David allí (17:21).'
+  change: 'Lleva el plazo que da el relato desde la huida de Jerusalén: el sitio los repartía por todo el tramo de años. Los dos mensajeros están presentes: avisan a David donde esperaba (15:28; 17:16, 21).'
   source: 2-samuel-17
