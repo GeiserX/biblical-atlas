@@ -31,7 +31,7 @@ chapters:
     - {v: 4-6, type: letter, entities: [person:pablo], mentions: [person:timoteo, person:jesus], note: "Dios los capacitó como ministros de un nuevo pacto, del espíritu, que da vida, y no de un código escrito, que condena a muerte. La nota del v. 6 incluye a Timoteo y remite a Jer 31:31-34."}
     - {v: 7-11, type: letter, entities: [event:rostro-de-moises-emite-rayos], mentions: [person:moises, event:pacto-de-la-ley, event:dios-da-a-moises-las-tablas-del-testimonio], note: "La Ley escrita en piedra vino con un brillo tal que los israelitas no podían mirar la cara de Moisés (Éx 34:29, 30). Más gloria tiene el ministerio del espíritu, que declara justos y no pasa."}
     - {v: 12-16, type: letter, entities: [event:rostro-de-moises-emite-rayos], mentions: [person:moises, person:jesus, event:pacto-de-la-ley, place:monte-sinai], note: "Moisés se tapaba la cara con un velo. Los israelitas del Sinaí (nota del v. 14) y los judíos que aún leen el antiguo pacto tienen la mente velada; el velo cae al volverse a Jehová mediante Cristo (Éx 34:34)."}
-    - {v: 17-18, type: letter, note: "El espíritu de Jehová da libertad, y a él mismo se le llama el Espíritu. Los cristianos ungidos, con la cara descubierta, son como espejos de su gloria y se van transformando en su imagen."}
+    - {v: 17-18, type: letter, note: "Pablo llama a Jehová «el Espíritu»: donde actúa su espíritu hay libertad. Los cristianos ungidos, con la cara descubierta, son como espejos de la gloria de Jehová y se van transformando en su imagen."}
   4:
     status: complete
     reviewed_on: 2026-09-29
