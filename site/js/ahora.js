@@ -167,7 +167,7 @@ function claveFecha(r) {
   return [BE.fmtMes(E.t, BE.span() < 4), distancia(E.t, r.antes?.e.fecha), distancia(E.t, r.despues?.e.fecha, { falta: true })].join('|');
 }
 function claveResumen(r) {
-  return [r.era?.id, r.potencias.map((p) => p.id), r.gobierno.map((p) => `${p.id}${r.cambios.get(p) || ''}`), r.lugares.map((g) => `${g.lugar.id}:${g.xs.map((x) => x.persona)}`), r.camino.map((x) => x.persona), r.ahora.map((e) => e.id), r.antes?.e.id, r.despues?.e.id].join('|');
+  return [todosLosLugares, r.era?.id, r.potencias.map((p) => p.id), r.gobierno.map((p) => `${p.id}${r.cambios.get(p) || ''}`), r.lugares.map((g) => `${g.lugar.id}:${g.xs.map((x) => x.persona)}`), r.camino.map((x) => x.persona), r.ahora.map((e) => e.id), r.antes?.e.id, r.despues?.e.id].join('|');
 }
 /** El margen de un suceso que cae en un tramo de años y no en este: «entre 647 y 607 a.e.c.». Lo de entre paréntesis, que
     explica el tramo, queda para su ficha. */
@@ -178,6 +178,8 @@ const margen = (e) => {
 const boton = (sel, texto, clase = '') => `<button type="button" class="enlace-titulo ${clase}" data-sel="${esc(sel)}">${esc(texto)}</button>`;
 /** Junto a quien empieza o acaba de mandar un año sin fecha de relevo: así dos reyes de un mismo trono no parecen a la vez. */
 const cambioHtml = (c) => (c ? ` <span class="be-muted">(${esc(c === 'empieza' ? BE.t('now.reignStarts', 'empieza este año') : BE.t('now.reignEnds', 'acaba este año'))})</span>` : '');
+/** ¿Se enseñan todos los lugares con personas? Lo pide el botón de la última fila. */
+let todosLosLugares = false;
 /** Filas de «Ahora mismo»: imperio, gobierno, quién está dónde, qué pasa, qué pasó y qué viene, de quién no sabemos. */
 function filasResumen(r, { max = 5 } = {}) {
   const filas = [];
@@ -186,14 +188,16 @@ function filasResumen(r, { max = 5 } = {}) {
     filas.push(['Época', [pot, r.era && boton(`periodo:${r.era.id}`, r.era.nombre)].filter(Boolean).join(' · ')]);
   }
   if (r.gobierno.length) filas.push(['Gobierno', r.gobierno.map((p) => `${boton(`periodo:${p.id}`, p.nombre)}${p.tipo !== 'rey' && p.tipo !== 'emperador' && !BE.norm(p.nombre).includes(BE.norm(NOMBRE_TIPO[p.tipo])) ? ` <span class="be-muted">(${esc(NOMBRE_TIPO[p.tipo].toLowerCase())})</span>` : ''}${cambioHtml(r.cambios.get(p))}`).join(', ')]);
-  for (const g of r.lugares.slice(0, max)) {
+  // Si solo queda uno fuera, va él: ocupa lo mismo que decir que falta.
+  const sobran = r.lugares.length - max, vistos = todosLosLugares || sobran === 1 ? r.lugares : r.lugares.slice(0, max);
+  for (const g of vistos) {
     filas.push([esc(g.lugar.nombre), g.xs.map((x) => {
       const p = BE.PERS[x.persona];
       const edad = BE.edad(x.persona, r.t);
       return `${boton(`persona:${x.persona}`, p.nombre)}${x.w.estimada ? '<span class="be-muted" title="Fecha estimada: sabemos el orden, no el día"> (c.)</span>' : ''}${edad ? `<span class="be-muted"> · ${esc(edad.texto)}</span>` : ''}`;
     }).join(', '), `lugar:${g.lugar.id}`]);
   }
-  if (r.lugares.length > max) filas.push(['Y más', `${r.lugares.length - max} lugares con personas en esta fecha`]);
+  if (sobran > 1) filas.push(['', `<button type="button" class="enlace-titulo" data-ahora="lugares" aria-expanded="${todosLosLugares}">${esc(todosLosLugares ? BE.t('now.fewerPlaces', 'Ver menos lugares') : BE.t('now.morePlaces', 'Ver {n} lugares más con personas', { n: sobran }))}</button>`]);
   if (r.camino.length) filas.push(['De camino', r.camino.slice(0, 4).map((x) => `${boton(`persona:${x.persona}`, BE.PERS[x.persona].nombre)} <span class="be-muted">de ${esc(x.w.en.lugar.nombre)} a ${esc(x.w.sig.lugar.nombre)} (c.)</span>`).join('<br>')]);
   if (r.ahora.length) filas.push(['Qué pasa', r.ahora.slice(0, 3).map((e) => `${boton(`evento:${e.id}`, e.titulo)}${margen(e)}${BE.chipsCitas((e.pasajes || []).slice(0, 1).join('; '))}`).join('<br>')]);
   if (r.antes && !r.ahora.includes(r.antes.e)) filas.push(['Antes', `${boton(`evento:${r.antes.e.id}`, r.antes.e.titulo)} <span class="be-muted">· ${conDistancia(r.antes.e, r.t)}</span>`]);
@@ -245,6 +249,17 @@ function ponerAhora(on) {
   claveVista = '';
   pintarVistaAhora();
   BE.guardarHash();
+}
+/** Enseña todos los lugares, o vuelve a los primeros. El foco pasa al primero de los nuevos o se queda en el botón. */
+function verLugares(b) {
+  const caja = b.closest('#panel, #vista-ahora'), fila = [...caja.querySelectorAll('.ahora-kv dt')].indexOf(b.closest('dd').previousElementSibling);
+  todosLosLugares = !todosLosLugares;
+  BE.sucio.panel = true;
+  programar();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const dt = todosLosLugares ? caja.querySelectorAll('.ahora-kv dt')[fila] : null;
+    (dt?.querySelector('button') || caja.querySelector('[data-ahora="lugares"]'))?.focus({ preventScroll: !todosLosLugares });
+  }));
 }
 function pintarVistaAhora() {
   if (!ahoraAbierta) return;
@@ -451,6 +466,8 @@ BE.inicios.push(() => {
   }
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-ahora="cerrar"]')) { ponerAhora(false); return; }
+    const lugares = e.target.closest('[data-ahora="lugares"]');
+    if (lugares) { verLugares(lugares); return; }
     const abrir = e.target.closest('[data-sinc-abrir]');
     if (abrir) { alternar(true, { periodo: abrir.dataset.sincAbrir, lugar: abrir.dataset.sincLugar || null }); return; }
     const cerrar = e.target.closest('[data-sinc="cerrar"]');
