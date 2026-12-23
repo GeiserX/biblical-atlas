@@ -357,52 +357,65 @@ test('F-171a/F-172a/F-173c: arrows switch map mode without moving date, #app has
   await ctx.close();
 });
 
-test('visual fixes 1, 3, 4, 5: Créditos button matches dark map buttons (>=44px, no invert), no spurious scale notice on load, 2-line event strip clip, narrower scrollable legend', async () => {
-  // Points 1 & 3: phone, dark theme, #t=50.3&v=40
+test('phone: «Créditos» button matches dark map buttons (44 px, centered, not inverted)', async () => {
   const pCtx = await browser.newContext({ deviceScaleFactor: 1, ...PHONE });
   const p = await pCtx.newPage();
   await p.addInitScript(() => localStorage.setItem('biblical-atlas:pref:reunion', '1'));
   await p.route((u) => !u.href.startsWith(base) && !u.hostname.endsWith('unpkg.com'), (r) => r.abort());
+  await p.goto(`${base}index.html#t=50.3000`, { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.__be?.map?.loaded?.(), null, { timeout: 60000 });
+  await p.waitForTimeout(400);
+  const btn = await p.evaluate(() => {
+    const el = document.querySelector('.maplibregl-ctrl-attrib-button');
+    const cs = el && getComputedStyle(el);
+    return { height: Math.round(el?.getBoundingClientRect().height || 0), filter: cs?.filter, bg: cs?.backgroundColor, display: cs?.display };
+  });
+  assert.ok(btn.height >= 44, `Créditos height ${btn.height} < 44`);
+  assert.equal(btn.filter, 'none', 'Créditos is not inverted in dark mode');
+  assert.notEqual(btn.bg, 'rgb(255, 255, 255)', `Créditos background is white in dark mode: ${btn.bg}`);
+  assert.equal(btn.display, 'inline-flex', 'Créditos text is vertically centered');
+  await pCtx.close();
+});
+
+test('phone: initial load on #t=50.3&v=40 shows no scale notice without a user zoom', async () => {
+  const pCtx = await browser.newContext({ deviceScaleFactor: 1, ...PHONE });
+  const p = await pCtx.newPage();
+  await p.route((u) => !u.href.startsWith(base) && !u.hostname.endsWith('unpkg.com'), (r) => r.abort());
   await p.goto(`${base}index.html#t=50.3&v=40`, { waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => window.__be?.map?.loaded?.(), null, { timeout: 60000 });
   await p.waitForTimeout(600);
-  const phoneCheck = await p.evaluate(() => {
-    const btn = document.querySelector('.maplibregl-ctrl-attrib-button');
-    const cs = btn && getComputedStyle(btn);
-    const r = btn?.getBoundingClientRect();
-    const aviso = document.querySelector('#aviso');
-    return {
-      height: r ? Math.round(r.height) : 0,
-      filter: cs?.filter,
-      bg: cs?.backgroundColor,
-      spuriousAviso: !!aviso && !aviso.hidden && /\d+\s*k?m/i.test(aviso.textContent || ''),
-    };
+  const spurious = await p.evaluate(() => {
+    const a = document.querySelector('#aviso');
+    return !!a && !a.hidden && /\d+\s*k?m/i.test(a.textContent || '');
   });
-  assert.ok(phoneCheck.height >= 44, `Créditos button height ${phoneCheck.height} < 44`);
-  assert.equal(phoneCheck.filter, 'none', 'Créditos button is not inverted in dark mode');
-  assert.notEqual(phoneCheck.bg, 'rgb(255, 255, 255)', `Créditos button is white in dark mode: ${phoneCheck.bg}`);
-  assert.equal(phoneCheck.spuriousAviso, false, 'no scale notice shown on load without user zoom');
-  // Point 4: Pedro, year 29 — event strip clips cleanly inside .tira-suceso__txt.
-  await p.evaluate(() => { location.hash = 'sel=persona:pedro&t=29.5'; });
-  await p.waitForTimeout(500);
+  assert.equal(spurious, false, 'no scale notice shown on load without user zoom');
+  await pCtx.close();
+});
+
+test('phone: long event strip clips cleanly at two lines inside .tira-suceso__txt', async () => {
+  const pCtx = await browser.newContext({ deviceScaleFactor: 1, ...PHONE });
+  const p = await open(pCtx, 'sel=persona:pedro&t=29.5');
   const strip = await p.evaluate(() => {
-    const el = document.querySelector('#tira-suceso');
-    const txt = el?.querySelector('.tira-suceso__txt');
+    const el = document.querySelector('#tira-suceso'), txt = el?.querySelector('.tira-suceso__txt');
     if (!el || el.hidden || !txt) return { hidden: true };
     const lh = parseFloat(getComputedStyle(txt).lineHeight);
     return { hidden: false, h: txt.getBoundingClientRect().height, max2: lh * 2 + 2 };
   });
   if (!strip.hidden) assert.ok(strip.h <= strip.max2, `strip text height ${strip.h} > 2 lines (${strip.max2})`);
   await pCtx.close();
-  // Point 5: Desktop 1440x900, year 50, legend open — narrower (<=270px) and scrollable.
+});
+
+test('desktop: open legend at year 50 stays narrow (<= 270 px), wraps long rows, and scrolls', async () => {
   const dCtx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
   const d = await open(dCtx, 't=50.3000');
   if (await d.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await d.click('#leyenda .leyenda-cabecera');
   const ley = await d.evaluate(() => {
     const el = document.querySelector('#leyenda'), filas = el.querySelector('.leyenda-filas');
-    return { width: Math.round(el.getBoundingClientRect().width), overflowY: getComputedStyle(filas).overflowY };
+    const row = el.querySelector('.be-legend__row');
+    return { width: Math.round(el.getBoundingClientRect().width), overflowY: getComputedStyle(filas).overflowY, wrap: getComputedStyle(row).whiteSpace };
   });
   assert.ok(ley.width <= 270, `legend width ${ley.width} > 270`);
   assert.equal(ley.overflowY, 'auto', 'legend rows scroll cleanly when tall');
+  assert.equal(ley.wrap, 'normal', 'long legend rows wrap instead of clipping');
   await dCtx.close();
 });

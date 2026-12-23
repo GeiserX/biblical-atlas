@@ -68,13 +68,14 @@
   text-shadow: 0 0 3px var(--map-label-halo), 0 0 8px var(--map-label-halo); opacity: .9; }
 .marca-region.atenuado { opacity: .4; }
 .app[data-mapa="actual"] .region-texto { color: #6d6280; }
+.be-reunion .app[data-mapa="actual"] .region-texto { color: #c7bdd6; text-shadow: 0 0 3px #141816, 0 0 7px #141816; }
 
 /* Pablo */
 .pablo { width: 16px; height: 16px; pointer-events: none; z-index: 4; }
 .pablo-punto { position: absolute; inset: 0; border-radius: 50%; background: var(--accent); border: 3px solid var(--halo); box-shadow: 0 0 0 1.5px var(--accent), 0 2px 6px rgba(0, 0, 0, .3); }
 .pablo-halo { position: absolute; inset: -16px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%); }
 .pablo.estimada .pablo-halo { inset: -13px; background: color-mix(in srgb, var(--accent) 8%, transparent); border: 2px dashed var(--accent); }
-.pablo-rotulo { position: absolute; right: 22px; top: -18px; max-width: 155px; text-align: right; font: 700 12px/1.15 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: color-mix(in srgb, var(--accent), #fff var(--aclarar)); white-space: normal;
+.pablo-rotulo { position: absolute; right: 22px; top: -18px; text-align: right; font: 700 12px/1.1 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: color-mix(in srgb, var(--accent), #fff var(--aclarar)); white-space: nowrap;
   text-shadow: 0 0 2px var(--halo), 0 0 4px var(--halo), 0 0 6px var(--halo); }
 .pablo.pablo--der .pablo-rotulo { left: 22px; right: auto; text-align: left; }
 .pablo-rotulo small { display: none; font: italic 500 11.5px var(--font-serif); letter-spacing: 0; text-transform: none; color: var(--ink-2); margin-top: 1px; }

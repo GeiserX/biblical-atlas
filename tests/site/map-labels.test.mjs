@@ -524,23 +524,30 @@ test('F-068/F-073/F-079/F-145b: Eden shows 3 candidates and zones, names list op
   await page.context().close();
 });
 
-test('visual fixes 2 & 6: dark actual map uses light country labels with dark halo; Pablo & Troas (phone, 50) and Moisés (1513 a.e.c.) keep their labels', async () => {
-  // Point 6a: phone, year 50 — Pablo and Troas keep their labels.
+test('phone: year 50 keeps Pablo on one line, Troas, and the 1Te·2Te letter pill visible', async () => {
   const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await phone.evaluate(() => { window.__be.setT(50.3); });
   await still(phone);
   const y50 = await phone.evaluate(() => {
     const pablo = document.querySelector('.pablo');
+    const rot = pablo?.querySelector('.pablo-rotulo');
     const troas = document.querySelector('.marca-lugar[data-sel="lugar:troas"]');
+    const carta = [...document.querySelectorAll('.pildora-carta')].find((el) => /1Te|2Te/.test(el.textContent || ''));
     return {
       pabloVisible: !!pablo && !pablo.classList.contains('sin-etiqueta'),
+      pabloOneLine: !!rot && getComputedStyle(rot).whiteSpace === 'nowrap' && rot.textContent.trim().startsWith('Pablo') && !rot.textContent.includes(','),
       troasVisible: !!troas && !troas.classList.contains('sin-etiqueta'),
+      cartaVisible: !!carta && !carta.classList.contains('sin-etiqueta'),
     };
   });
   assert.equal(y50.pabloVisible, true, 'Pablo label stays visible on phone in year 50');
+  assert.equal(y50.pabloOneLine, true, 'Pablo label is one line («Pablo») on phone');
   assert.equal(y50.troasVisible, true, 'Troas label stays visible on phone in year 50');
+  assert.equal(y50.cartaVisible, true, '1Te·2Te letter pill stays visible on phone in year 50');
   await phone.context().close();
-  // Point 6b: 1513 a.e.c. (-1512.5) — Moisés keeps his label.
+});
+
+test('1513 a.e.c.: Moisés keeps his label at the exodus', async () => {
   const desk = await open(DESKTOP);
   await desk.evaluate(() => { window.__be.setT(-1512.5); window.__be.map.jumpTo({ center: [33.5, 29.8], zoom: 6 }); });
   await still(desk);
