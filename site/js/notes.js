@@ -701,7 +701,7 @@ function focusBack() {
   const back = IMP.returnTo && !lost(IMP.returnTo) ? IMP.returnTo : document.getElementById('estudio-boton');
   back?.focus();
 }
-const fmtWhen = (iso) => { try { return new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)); } catch { return ''; } };
+const fmtWhen = (iso) => { try { return new Intl.DateTimeFormat(BE.idioma?.current || 'es', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)); } catch { return ''; } };
 function itemHtml(key, n) {
   const tg = target(key);
   const title = tg.title || n.label || key;
@@ -755,12 +755,14 @@ function unreadableHtml() {
   if (!copies.length) return '';
   const allOlder = copies.every((c) => isReadableBackup(c.key));
   const lead = allOlder
-    ? (copies.length === 1 ? 'Se apartó una versión anterior de algunas notas.' : `Se apartaron ${copies.length} copias de versiones anteriores de algunas notas.`)
-    : (copies.length === 1 ? 'Unas notas guardadas antes no se pudieron leer.' : `${copies.length} copias de notas guardadas antes no se pudieron leer.`);
-  const tail = allOlder ? ' Descárgala si quieres conservarla.' : ' Se apartaron sin tocarlas: descárgalas para no perderlas.';
+    ? (copies.length === 1 ? t('notes.setAsideOne', 'Se apartó una versión anterior de algunas notas.') : t('notes.setAsideMany', 'Se apartaron {n} copias de versiones anteriores de algunas notas.', { n: copies.length }))
+    : (copies.length === 1 ? t('notes.unreadableOne', 'Unas notas guardadas antes no se pudieron leer.') : t('notes.unreadableMany', '{n} copias de notas guardadas antes no se pudieron leer.', { n: copies.length }));
+  const tail = allOlder
+    ? (copies.length === 1 ? t('notes.setAsideTailOne', 'Descárgala si quieres conservarla.') : t('notes.setAsideTailMany', 'Descárgalas si quieres conservarlas.'))
+    : t('notes.unreadableTail', 'Se apartaron sin tocarlas: descárgalas para no perderlas.');
   return `<div class="notes-unreadable">
-    <p>${lead}${tail}</p>
-    <div class="notes-tools">${copies.map((c) => `<button type="button" class="be-btn be-btn--sm" data-notes-raw="${esc(c.key)}">Descargar la copia${fmtWhen(c.when) ? ` del ${esc(fmtWhen(c.when))}` : ''}</button>`).join('')}</div>
+    <p>${esc(lead)} ${esc(tail)}</p>
+    <div class="notes-tools">${copies.map((c) => `<button type="button" class="be-btn be-btn--sm" data-notes-raw="${esc(c.key)}">${esc(fmtWhen(c.when) ? t('notes.downloadCopyOf', 'Descargar la copia del {fecha}', { fecha: fmtWhen(c.when) }) : t('notes.downloadCopy', 'Descargar la copia'))}</button>`).join('')}</div>
   </div>`;
 }
 function storedTime(key) {

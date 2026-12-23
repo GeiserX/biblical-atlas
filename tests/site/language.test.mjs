@@ -281,6 +281,26 @@ test('without the English texts the site says so in plain words, with a button t
   await ctx.close();
 });
 
+test('in English the copies of notes set aside are told in English, one or several', async () => {
+  const p = await open('?lang=en', 'sel=lugar:filipos&t=50.5');
+  const copy = (n, body) => p.evaluate(([n, body]) => localStorage.setItem(`biblical-atlas:notes:unreadable:2026-01-0${n}T10:00:00.000Z`, body), [n, body]);
+  const older = JSON.stringify({ format: 'biblical-atlas-notes', version: 1, notes: { 'persona:bernabe': { text: 'x', label: 'Bernabé', created: '2026-01-01T00:00:00.000Z', updated: '2026-01-01T00:00:00.000Z' } } });
+  const says = async () => {
+    await p.locator('#estudio-boton').click();
+    await p.locator('[data-menu="notas"]').click();
+    const text = (await p.locator('#notes-list .notes-unreadable').textContent()).replace(/\s+/g, ' ').trim();
+    await p.locator('#notes-list [data-notes-close]').click();
+    return text;
+  };
+  await copy(1, older);
+  assert.match(await says(), /^An earlier version of some notes was set aside\. Download it if you want to keep it\. Download the copy of Jan 1, 2026/);
+  await copy(2, older);
+  assert.match(await says(), /^2 copies of earlier versions of some notes were set aside\. Download them if you want to keep them\./);
+  await copy(3, 'not json');
+  assert.match(await says(), /^3 copies of notes saved earlier could not be read\. They were set aside untouched: download them so you do not lose them\./);
+  await p.context().close();
+});
+
 test('without the English texts the start page says so too, within reach, and the page says it is in Spanish (F-076)', async () => {
   for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
     const ctx = await browser.newContext({ locale: 'en-US', viewport });
