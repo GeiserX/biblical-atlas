@@ -457,8 +457,33 @@ test('F-052: offline notice leaves zoom-out, credits and curtain handle clear on
     return { zoomOut: hits('.maplibregl-ctrl-zoom-out'), attrib: hits('.maplibregl-ctrl-attrib-button') };
   });
   assert.deepEqual(overlap, { zoomOut: false, attrib: false }, `offline notice overlapped controls: ${JSON.stringify(overlap)}`);
+  // In curtain mode on phone, «Mapa antiguo» (.cortina-tag--izq) must remain clickable (not covered by #aviso-actual).
+  await page.locator('.modos [data-mapa="cortina"]').click();
+  await page.waitForTimeout(300);
+  const curtainHit = await page.evaluate(() => {
+    const tag = document.querySelector('.cortina-tag--izq');
+    const r = tag?.getBoundingClientRect();
+    if (!r || !r.width) return null;
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { ok: top === tag || tag.contains(top), topId: top?.id || top?.className || '' };
+  });
+  assert.equal(curtainHit?.ok, true, `phone curtain «Mapa antiguo» covered: ${JSON.stringify(curtainHit)}`);
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
+  // On desktop, closed legend heading must remain clickable when #aviso-actual is visible.
+  const desk = await open(DESKTOP, 't=50.3000&mapa=actual');
+  await still(desk);
+  await desk.evaluate(() => window.__be.map.fire('error', { error: { status: 503, url: 'https://tiles.openfreemap.org/planet/tile.pbf', message: '503' } }));
+  await desk.waitForSelector('#aviso-actual:not([hidden])', { timeout: 5000 });
+  if (await desk.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') === 'true') await desk.click('#leyenda .leyenda-cabecera');
+  const legHit = await desk.evaluate(() => {
+    const cab = document.querySelector('#leyenda .leyenda-cabecera');
+    const r = cab?.getBoundingClientRect();
+    const top = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { ok: !!top && (top === cab || cab.contains(top)), topId: top?.id || top?.className || '' };
+  });
+  assert.equal(legHit.ok, true, `desktop closed legend heading covered: ${JSON.stringify(legHit)}`);
+  await desk.context().close();
 });
 
 test('F-057: keyboard Enter (detail === 0) on the overview map does not jump to a corner, while pointer click still moves', async () => {

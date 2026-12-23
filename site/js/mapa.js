@@ -216,6 +216,7 @@ function pintarAvisoActual() {
   }
   el.querySelector('.aviso-actual-txt').textContent = texto;
   el.hidden = false;
+  if (E.mapa === 'cortina') pintarCortina();
   pintarAvisoRelieve();
 }
 function pintarAvisoRelieve() {
@@ -689,7 +690,14 @@ function pintarCortina() {
   const z = zonaLibre();
   const cajas = loQueTapa().map((n) => n.getBoundingClientRect());
   const cr = cont.getBoundingClientRect();
-  const pos = E.cortinaX * (h ? Math.max(120, cont.clientHeight - altoHoja()) : cont.clientWidth);
+  let pos = E.cortinaX * (h ? Math.max(120, cont.clientHeight - altoHoja()) : cont.clientWidth);
+  if (h) {
+    const aviso = $('#aviso-actual');
+    if (aviso && !aviso.hidden) {
+      const ab = aviso.getBoundingClientRect().bottom - cr.top;
+      if (pos - 34 < ab + 6) pos = Math.min(Math.max(120, z.y1 - 44), ab + 40);
+    }
+  }
   el.style.setProperty(h ? '--y' : '--x', `${pos}px`);
   let top = Math.max(14, z.y0 + 10);
   for (const r of cajas) {
