@@ -14,7 +14,7 @@ const BE = window.BE;
 const { esc } = BE;
 
 const STORAGE_KEY = 'biblical-atlas:notes';
-const LEGACY_STORAGE_KEY = 'biblical-earth:notes';
+const DELETED_KEY = 'biblical-atlas:notes:deleted';     // deletion timestamps so an older tab's stale copy never revives a deleted note
 const EXPORTED_KEY = 'biblical-atlas:notes:exported';   // when the last export started to download
 const CHANGED_KEY = 'biblical-atlas:notes:changed';     // when a note was last written or imported
 const UNREADABLE_PREFIX = 'biblical-atlas:notes:unreadable';
@@ -206,6 +206,7 @@ function put(key, text, label) {
   const now = new Date().toISOString();
   notes[key] = { text: String(text), label: label || notes[key]?.label || '', created: notes[key]?.created || now, updated: now };
   if (!write(notes)) return null;
+  markDeleted(key, false);
   changed();
   return notes[key];
 }
@@ -224,6 +225,7 @@ function restoreNote(key, snap) {
   const now = new Date().toISOString();
   notes[key] = { text, label: snap.label || cur?.label || '', created: snap.created || cur?.created || now, updated: now };
   if (!write(notes)) return null;
+  markDeleted(key, false);
   changed();
   return { saved: notes[key], merged };
 }
@@ -234,18 +236,17 @@ function changed() {
   persistAsked = true;
   try { navigator.storage?.persist?.().catch?.(() => {}); } catch { /* not supported */ }
 }
-/** Also drops a deleted key from the pre-rename store so deleted text is not kept or resurrected on reload. */
-function removeFromLegacy(key) {
+function markDeleted(key, on) {
   try {
-    const raw = localStorage.getItem(LEGACY_STORAGE_KEY);
-    if (raw == null) return;
-    const obj = JSON.parse(raw);
-    if (!obj || typeof obj !== 'object' || !obj.notes || typeof obj.notes !== 'object' || Array.isArray(obj.notes)) return;
-    if (!Object.prototype.hasOwnProperty.call(obj.notes, key)) return;
-    delete obj.notes[key];
-    if (Object.keys(obj.notes).length) localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(obj));
-    else localStorage.removeItem(LEGACY_STORAGE_KEY);
-  } catch { /* legacy cleanup must never block deletion */ }
+    const raw = localStorage.getItem(DELETED_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    if (!map || typeof map !== 'object' || Array.isArray(map)) return;
+    if (on) map[key] = new Date().toISOString();
+    else if (Object.prototype.hasOwnProperty.call(map, key)) delete map[key];
+    else return;
+    if (Object.keys(map).length) localStorage.setItem(DELETED_KEY, JSON.stringify(map));
+    else localStorage.removeItem(DELETED_KEY);
+  } catch { /* deletion marks must never block saving or deleting */ }
 }
 /** Deletes the note of key. */
 function remove(key) {
@@ -253,7 +254,7 @@ function remove(key) {
   if (blocked) return false;
   delete notes[key];
   if (!write(notes)) return false;
-  removeFromLegacy(key);
+  markDeleted(key, true);
   return true;
 }
 /** The copies of unreadable stores kept aside: [{ key, when }], oldest first. */
@@ -911,7 +912,10 @@ function applyImport() {
     paintList();
     return;
   }
-  if (p.added.length || counts.file || counts.both) changed();
+  if (p.added.length || counts.file || counts.both) {
+    for (const k of touched) markDeleted(k, false);
+    changed();
+  }
   const parts = [];
   if (p.added.length) parts.push(`${p.added.length} ${p.added.length === 1 ? 'nota nueva' : 'notas nuevas'}`);
   if (p.same) parts.push(`${p.same} ${p.same === 1 ? 'ya estaba igual' : 'ya estaban iguales'}`);
