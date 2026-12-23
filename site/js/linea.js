@@ -1179,7 +1179,7 @@ function pintarIrSel(med) {
 }
 /** Atenuar solo tiene sentido mientras se ve lo elegido (FIL.dimOthers). Si su marca sale entera de la vista, de lado o
     por arriba o por abajo del panel alto, las demás recuperan su color y la selección se queda; al volver, se atenúan
-    otra vez. Lo elegido sin marca propia (Edén en 1473 a.e.c.) atenúa mientras se ve algo que tiene que ver con él. Va
+    otra vez. Su nota secular también cuenta: quien la pulsa la está viendo. Lo elegido sin marca propia (Edén en 1473 a.e.c.) atenúa mientras se ve algo que tiene que ver con él. Va
     aquí porque el botón de traer la marca se decide con las mismas medidas: al pintar, al desplazar y al cambiar el alto. */
 function paintDimming(m) {
   const selT = BE.selTexto(E.sel);
@@ -1192,7 +1192,7 @@ function paintDimming(m) {
     for (const it of c.out.visible) {
       if (it._clase === ' atenuado') othersInView = true;
       else if (it._clase === ' resaltado' && it._hit[1] > 0 && it._hit[0] < anchoLinea) s.relatedInView = true;
-      if (!s.ownInView && !it.secular && FIL.hasSel(it, selT)) s.ownInView = FIL.inView(it._hit, topDe(it, c), v);
+      if (!s.ownInView && FIL.hasSel(it, selT)) s.ownInView = FIL.inView(it._hit, topDe(it, c), v);
     }
   }
   $('#linea-filas').classList.toggle('sin-foco', othersInView && !FIL.dimOthers(s));
