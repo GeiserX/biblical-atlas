@@ -532,20 +532,23 @@ test('F-068/F-073/F-079/F-145b: Eden shows 3 candidates and zones, names list op
     const scrollTop = await page.evaluate(() => document.querySelector('#panel')?.scrollTop ?? 0);
     assert.equal(scrollTop, 0, 'card stays scrolled at top after clicking ? Edén');
   }
-  // F-068: #sel=lugar:eden has 3 distinct candidate marks and 3 zones in be-formas.
+  // F-068: #sel=lugar:eden has 3 distinct «?» marks, no circles/zones in be-formas, and offset mark carries tooltip.
   await choose(page, 'lugar:eden');
   await still(page);
   const eden = await page.evaluate(() => {
-    const cands = [...document.querySelectorAll('.cand')].map((el) => {
+    const els = [...document.querySelectorAll('.cand')];
+    const cands = els.map((el) => {
       const r = el.getBoundingClientRect();
       return `${Math.round(r.left / 5)},${Math.round(r.top / 5)}`;
     });
     const formas = window.__be.map.getSource('be-formas')?.serialize?.()?.data?.features?.length || 0;
-    return { count: cands.length, distinct: new Set(cands).size, formas };
+    const offsetNote = els.some((el) => /desplazada/i.test(el.title || ''));
+    return { count: cands.length, distinct: new Set(cands).size, formas, offsetNote };
   });
   assert.equal(eden.count, 3, 'Edén shows all 3 candidates');
   assert.equal(eden.distinct, 3, 'Edén candidates sit at 3 distinct positions');
-  assert.equal(eden.formas, 3, 'Edén draws 3 candidate zones');
+  assert.equal(eden.formas, 0, 'Edén draws no circles or zones (only ? marks)');
+  assert.equal(eden.offsetNote, true, 'offset ? mark explains in tooltip that it is not at the exact point');
   // F-079: Solo actuales marks missing modern name in italics and lists it; switching back to antiguo resets F.nombres.
   await page.evaluate(() => { location.hash = 'sel=lugar:filipos&mapa=actual&nombres=actuales'; });
   await still(page);

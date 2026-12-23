@@ -1125,19 +1125,20 @@ function pintarDesconocidos() {
       const preferido = c === pref?.candidato;
       if (!preferido && id !== selL) continue;
       let pos = centroCandidato(c);
-      if (!preferido && usados.some(([x, y]) => Math.hypot(x - pos[0], y - pos[1]) < 0.05)) {
+      const desplazado = !preferido && usados.some(([x, y]) => Math.hypot(x - pos[0], y - pos[1]) < 0.05);
+      if (desplazado) {
         const dLat = Math.min(0.65, Math.max(0.25, ((c.geometria.radio_km || 60) / 111) * 0.55));
         pos = [pos[0], pos[1] - dLat];
       }
       usados.push(pos);
       vivas.add(`${id}|${i}`);
-      marcaDesconocido(`${id}|${i}`, l, c, pos, preferido, i);
+      marcaDesconocido(`${id}|${i}`, l, c, pos, preferido, i, desplazado);
     }
   }
   for (const [k, m] of marcasCand) if (!vivas.has(k)) { m.marker.remove(); marcasCand.delete(k); }
   sucio.etiquetas = true;
 }
-function marcaDesconocido(k, l, c, pos, preferido, i) {
+function marcaDesconocido(k, l, c, pos, preferido, i, desplazado = false) {
   let m = marcasCand.get(k);
   if (!m) {
     const el = document.createElement('button');
@@ -1149,36 +1150,23 @@ function marcaDesconocido(k, l, c, pos, preferido, i) {
   }
   Object.assign(m, { lugar: l.id, preferido });
   const nombre = nombreEn(l, E.t), corto = BE.t((CAND[c.estado] || CAND.alternativa).corto);
+  const notaDesp = desplazado ? BE.t('map.candOffset', 'Marca desplazada para poder leerla; comparte coordenadas con otra propuesta.') : '';
   m.el.className = conMarcador(m.el, `cand${preferido ? ' cand--preferido' : ''}${candFoco?.lugar === l.id && candFoco.i === i ? ' cand--foco' : ''}`);
-  m.el.setAttribute('aria-label', !preferido ? BE.t('{lugar}, otro sitio propuesto: {candidato} ({estado})', { lugar: nombre, candidato: c.nombre, estado: corto })
-    : BE.t('{lugar}: no se sabe con seguridad dónde estaba; ver por qué', { lugar: nombre }));
+  m.el.title = notaDesp;
+  m.el.setAttribute('aria-label', (!preferido ? BE.t('{lugar}, otro sitio propuesto: {candidato} ({estado})', { lugar: nombre, candidato: c.nombre, estado: corto })
+    : BE.t('{lugar}: no se sabe con seguridad dónde estaba; ver por qué', { lugar: nombre })) + (notaDesp ? ` ${notaDesp}` : ''));
   m.el.querySelector('.cand-rotulo').innerHTML = preferido ? `<b>${esc(nombre)}</b>` : `<b>${esc(c.nombre)}</b><small>${esc(corto)}</small>`;
 }
 let claveFormas = '';
-/** Polígono aproximado de un círculo de radio_km alrededor de [lon, lat], para las zonas de lugares desconocidos (F-068). */
-function circuloGeo(lon, lat, radioKm) {
-  const pts = [], dLat = radioKm / 111.32, dLon = dLat / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
-  for (let i = 0; i <= 48; i++) {
-    const a = (i / 48) * Math.PI * 2;
-    pts.push([lon + Math.cos(a) * dLon, lat + Math.sin(a) * dLat]);
-  }
-  return pts;
-}
-/** El contorno de la región elegida, si los datos lo traen (Canaán, Galilea, Benjamín), o las zonas de los candidatos
-    de un lugar desconocido (F-068). El color sale de --tier1, que cambia con el modo reunión. */
+/** El contorno de la región elegida, si los datos lo traen (Canaán, Galilea, Benjamín). Un lugar desconocido nunca se
+    dibuja como zona (F-068): solo lleva sus «?». El color sale de --tier1, que cambia con el modo reunión. */
 function pintarFormas() {
   const l = E.sel?.tipo === 'lugar' ? BE.L[E.sel.id] : null, ring = formaDe(l)?.ring;
   const color = (cssVar('--tier1') || '#2a5d78');
-  const cands = l && sinSitio(l) ? candidatosVisibles(l).filter(({ c }) => c.shape?.ring || c.geometria?.radio_km > 0) : [];
-  const clave = ring ? `${l.id}|${color}` : cands.length ? `${l.id}|cands:${cands.length}|${F.nivel1}|${color}` : '';
+  const clave = ring ? `${l.id}|${color}` : '';
   if (clave === claveFormas) return;
   claveFormas = clave;
-  const features = [];
-  if (ring) features.push({ type: 'Feature', properties: { lugar: l.id, color }, geometry: { type: 'Polygon', coordinates: [ring] } });
-  else for (const { c } of cands) {
-    const r = c.shape?.ring || circuloGeo(centroCandidato(c)[0], centroCandidato(c)[1], c.geometria.radio_km);
-    features.push({ type: 'Feature', properties: { lugar: l.id, color: c === BE.puntoLugar(l)?.candidato ? color : (cssVar('--ink-3') || '#66756b') }, geometry: { type: 'Polygon', coordinates: [r] } });
-  }
+  const features = ring ? [{ type: 'Feature', properties: { lugar: l.id, color }, geometry: { type: 'Polygon', coordinates: [ring] } }] : [];
   pintarFormas.rings = features.map((f) => f.geometry.coordinates[0]);
   map.getSource('be-formas').setData({ type: 'FeatureCollection', features });
 }
