@@ -381,9 +381,16 @@ test('a relation entered by hand moves the map and the date like one asked in th
   assert.deepEqual(await now(), { t: 50.5, lit: ['filipos'] });
   // Another path of the same question goes to its own first step.
   await page.evaluate(() => BE.setT(-606.5));
-  await page.locator('[data-conexion-camino="1"]').click();
-  const { t, tr } = await page.evaluate(() => ({ t: BE.E.t, tr: BE.conexion.caminos(...BE.conexion.extremos)[1].pasos[0].e.tr }));
-  if (tr && Number.isFinite(tr[0])) assert.ok(t >= tr[0] && t < Math.max(tr[1], tr[0] + 1), `${t} is not in ${tr}`);
+  // The first of the others on screen whose first step has a date.
+  const { k, tr } = await page.evaluate(() => {
+    const drawn = [...document.querySelectorAll('[data-conexion-camino]')].map((b) => +b.dataset.conexionCamino);
+    const all = BE.conexion.caminos(...BE.conexion.extremos), k = drawn.find((i) => i > 0 && Number.isFinite(all[i]?.pasos[0].e.tr?.[0]));
+    return { k, tr: all[k]?.pasos[0].e.tr };
+  });
+  assert.ok(k > 0, 'no other path starts with a date: this test proves nothing');
+  await page.locator(`[data-conexion-camino="${k}"]`).click();
+  const { t } = await now();
+  assert.ok(t >= tr[0] && t < Math.max(tr[1], tr[0] + 1), `${t} is not in ${tr}`);
   // Lidia changed by hand for somebody the data tie to nobody: no path, and no place of the old question stays lit.
   assert.ok((await now()).lit?.length, 'nothing is lit: what follows proves nothing');
   await page.locator('#conexion-b').fill('Adlái');
