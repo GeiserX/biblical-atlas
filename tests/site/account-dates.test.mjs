@@ -143,6 +143,21 @@ test('two events of one stop come in the order of the account, with room for wha
   assert.ok(roomy.w('two')[0] - roomy.w('one')[1] > 1e-6, 'the event told between them has its room');
 });
 
+test('who has to be at the next event of a block has the days to walk there', () => {
+  const f = range(-1070, -1050), stops = [stop(1, 'a', '2Sa 11:1', f), stop(2, 'd', '2Sa 11:14', f)], walk = 333.6 / 30;   // a to d, in days
+  const gap = (elapsed) => {
+    const tied = act('there', ['d'], 2, f, '2Sa 11:14');
+    tied.orden_relato.elapsed = { reason: '2Sa 11:14.', ...elapsed };
+    const { w, s, M } = madeUp({ date: f, events: [act('here', ['a'], 1, f, '2Sa 11:1'), tied], stops });
+    assert.deepEqual([...M.bloquesSinSitio()], []);
+    return { road: (s.get(2).a - s.get(1).b) * 365.2425, from: (w('there')[0] - w('here')[0]) * 365.2425 };
+  };
+  const none = gap({}), some = gap({ days: 20 }), few = gap({ days: 2 });
+  assert.ok(none.road > walk - 0.2 && none.from < walk + 2, `no figure: ${none.road} days on the road, the event ${none.from} days later`);
+  assert.ok(some.road > walk - 0.2 && Math.abs(some.from - 20) < 1e-6, `twenty days: ${some.road} on the road`);
+  assert.ok(Math.abs(few.from - 2) < 1e-6 && few.road > 1.5, `the figure of the text rules, and the road takes what it leaves: ${few.road}`);
+});
+
 test('what lasts two years in one stop keeps them', () => {
   const w = win('pablo-predica-dos-anos-en-roma');
   assert.ok(w[1] - w[0] > 1.9, `he preaches in Roma ${w}`);
@@ -196,7 +211,8 @@ test('who dies in an event of many years lives until its end, or until the date 
 test('Sísara is in Haróset until he goes to the Cisón, and nobody puts him in Hazor', () => {
   const s = stops('sisara-de-haroset', 'huida-de-sisara'), out = win('barac-derrota-a-sisara-junto-al-cison')[0] - s.get(1).b;
   assert.ok(out >= 0 && out < 0.1, `he leaves ${out.toFixed(1)} years before the battle`);
-  assert.ok(s.get(1).b >= win('jabin-oprime-a-israel')[1], 'in the years of the oppression, not before');
+  const [from, to] = win('jabin-oprime-a-israel');
+  assert.ok(to - from > 19.9 && s.get(1).b > to - 0.1, 'at the end of the twenty years of the oppression (Jg 4:3), not before');
   assert.ok(!BE.estancias('sisara-de-haroset').some((x) => x.lugar.id === 'hazor'), 'Jabín reigned in Hazor; Sísara lived in Haróset (Jg 4:2)');
 });
 

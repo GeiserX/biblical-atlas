@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: 1-samuel
   order: 10009
+  elapsed:
+    days: 0
+    reason: '1Sa 10:9, 10: las señales se cumplen el mismo día en que Saúl deja a Samuel.'
 places:
 - zelza
 - arbol-grande-de-tabor
@@ -38,5 +41,9 @@ links:
 - title: 'Perspicacia: «Saúl»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Sa%C3%BAl/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-samuel-10
