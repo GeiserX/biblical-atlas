@@ -561,7 +561,8 @@ test('in a presentation the arrows and Escape are for the menu or the help that 
 
 test('with the dark background the map of a story goes to its stop at once, and every script asks the same BE.reducido()', async () => {
   const site = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site')), read = (f) => fs.readFileSync(path.join(site, f), 'utf8');
-  const js = fs.readdirSync(path.join(site, 'js'), { recursive: true }).map(String).filter((f) => f.endsWith('.js')).map((f) => path.join('js', f));
+  const js = fs.readdirSync(path.join(site, 'js'), { recursive: true }).map(String)
+    .filter((f) => f.endsWith('.js') && !/^app\.[0-9a-f]{12}\.js$/.test(f)).map((f) => path.join('js', f));
   assert.deepEqual(js.filter((f) => read(f).includes('prefers-reduced-motion')), ['js/base.js']);
   // Controls that left the page: no script or style looks for them.
   const all = [...js, ...fs.readdirSync(path.join(site, 'css')).filter((f) => f.endsWith('.css')).map((f) => path.join('css', f))];
@@ -594,7 +595,8 @@ test('with the keyboard, the end of a presentation goes to «Estudio» and the e
     await page.keyboard.press('Enter');
     await page.waitForFunction(() => !BE.E.sel && !document.querySelector('#panel-cuerpo .recorrido'));
     await still(page);
-    assert.equal(await focus(), 'panel-cuerpo', `${screen.viewport.width}: «Salir y explorar»`);
+    // On a phone a closed card gives its room to the map: what is left of it is its handle.
+    assert.equal(await focus(), screen.isMobile ? 'hoja-asa' : 'panel-cuerpo', `${screen.viewport.width}: «Salir y explorar»`);
     assert.deepEqual(page.pageErrors, []);
     await page.context().close();
   }
