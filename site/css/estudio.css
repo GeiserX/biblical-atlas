@@ -941,18 +941,6 @@ details.grafo-leyenda[open] { padding-bottom: 8px; }
   .pregunta-fija { font-size: var(--fs-lg); }
   .pregunta-fija .casilla { flex: 1 1 130px; width: auto; min-width: 0; }
 }
-/* En un teléfono estrecho o bajo, la tarjeta abierta del recorrido solo dice lo que su línea no dice: el título entero y
-   «Salir y explorar». Entera, la hoja le tapaba el botón. El asa de la hoja recibe el toque 20 px por encima de ella
-   (tactil.css): el botón acaba antes. */
-@media (max-width: 380px), (max-width: 760px) and (max-height: 780px) {
-  .vista-recorrido.abierta { gap: 4px; }
-  .recorrido-flota { gap: 0; padding: 4px 12px; }
-  .recorrido-flota b { line-height: 1.25; }
-  .recorrido-flota > :is(.be-caps, .be-muted) { display: none; }
-  .recorrido-flota .be-btn { margin-top: 0; }
-}
-/* Más bajo todavía, bajo el título no queda sitio para el botón: va delante. */
-@media (max-width: 760px) and (max-height: 700px) { .recorrido-flota .be-btn { order: -1; } }
 /* En círculo y estrecho (pedido a mano), los rótulos más cortos se pisan menos entre vecinos. */
 @container (max-width: 480px) {
   .gnodo:not(.gnodo--grupo), .gnodo .be-gnode__label, .gnodo .be-gnode__meta { max-width: 104px; }
