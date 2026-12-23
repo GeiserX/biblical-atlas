@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: 1-samuel
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_90_VIDEO"
     title: "Información sobre 1 Samuel"
@@ -540,6 +540,12 @@ chapters:
       title: "Domingo mañana (parte 1) | Asamblea regional del 2020 “¡Alégrense siempre!”"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-co-r20_9_VIDEO"
       published: "2020-08-13"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb-144_6_VIDEO"
+      title: "Jeremy Clarke: La ley real (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_6_VIDEO"
+      published: "2026-12-21"
       matched_by: [subtitles]
       citations: 1
     - docid: "pub-jwb_201804_2_VIDEO"

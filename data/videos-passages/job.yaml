@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: job
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_180_VIDEO"
     title: "Información sobre Job"
@@ -82,6 +82,12 @@ chapters:
       matched_by: [subtitles]
       citations: 1
   2:
+    - docid: "pub-jwbvod26_47_VIDEO"
+      title: "Peter Price: Seamos leales a Jehová cuando un ser querido nos pone a prueba (Job 2:9, 10)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_47_VIDEO"
+      published: "2026-10-23"
+      matched_by: [title, subtitles]
+      citations: 1
     - docid: "pub-co-r22_134_VIDEO"
       title: "Leonard Myers: “Busque la paz y vaya tras ella”. Esté dispuesto a perdonar"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-co-r22_134_VIDEO"
@@ -119,6 +125,12 @@ chapters:
       published: "2021-07-26"
       matched_by: [subtitles]
       citations: 2
+    - docid: "pub-jwb-144_7_VIDEO"
+      title: "Trent Lippold: Alaben a los demás (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_7_VIDEO"
+      published: "2026-12-21"
+      matched_by: [subtitles]
+      citations: 1
   5:
     - docid: "pub-co-r21_137_VIDEO"
       title: "David Splane: “Luchen con todas sus fuerzas por la fe”"
@@ -288,6 +300,12 @@ chapters:
       title: "Paul Gillies: “Felices los que fomentan la paz” (Mat. 5:9)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_18_VIDEO"
       published: "2026-04-24"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwbvod26_47_VIDEO"
+      title: "Peter Price: Seamos leales a Jehová cuando un ser querido nos pone a prueba (Job 2:9, 10)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_47_VIDEO"
+      published: "2026-10-23"
       matched_by: [subtitles]
       citations: 1
   26:

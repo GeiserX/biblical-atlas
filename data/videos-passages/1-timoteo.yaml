@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: 1-timoteo
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_540_VIDEO"
     title: "Información sobre 1 Timoteo"
@@ -294,12 +294,12 @@ chapters:
       published: "2020-08-03"
       matched_by: [subtitles]
       citations: 2
-    - docid: "pub-co-r22_118_VIDEO"
-      title: "Kenneth Flodin: Esté listo para predicar “las buenas noticias de la paz”. No pierda el entusiasmo"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-co-r22_118_VIDEO"
-      published: "2022-07-18"
+    - docid: "pub-jwbvod26_54_VIDEO"
+      title: "Nicholas Ahladis: Principios que nos ayudan a capacitar a otros (2 Tim. 2:24)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_54_VIDEO"
+      published: "2026-12-18"
       matched_by: [subtitles]
-      citations: 1
+      citations: 2
   5:
     - docid: "pub-jwb_202004_12_VIDEO"
       title: "Robert Ciranko: Cuidado con el coqueteo y el ego (1 Tim. 5:2)"
