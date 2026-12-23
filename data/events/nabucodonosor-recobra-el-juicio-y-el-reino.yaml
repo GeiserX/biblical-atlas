@@ -2,14 +2,15 @@
 id: nabucodonosor-recobra-el-juicio-y-el-reino
 title: Nabucodonosor recobra el juicio y el reino
 date:
-  from: -596
+  from: -599
   to: -581
   precision: range
   approx: true
-  type: narrative
+  type: derived
   chronology: tnm
-  text: 'entre c. 597 y 582 a.e.c. (tiempo narrativo: siete años después de perder el juicio y antes de su muerte)'
-  note: 'Cuenta nuestra: el sueño es de 605 como pronto, la locura empieza un año después (Da 4:29) y dura siete años (Perspicacia «Locura»): 597; su muerte, en 582, cierra el tramo.'
+  text: entre c. 600 y 582 a.e.c. (cálculo nuestro)
+  note: 'Cuenta nuestra: ocho años después del sueño, que es posterior a 600, y antes de morir el rey en 582; de c. 592 en
+    adelante. Comparte el tramo con el sueño y la locura.'
 narrative_order:
   series: daniel
   order: 4034
@@ -32,6 +33,7 @@ sources:
 - it-locura
 - it-nabucodonosor
 - dp-6
+- gwt-daniel
 links:
 - title: Daniel 4 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/daniel/4/
@@ -39,5 +41,10 @@ links:
 - title: 'Perspicacia: «Nabucodonosor, Nabucodorosor»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Nabucodonosor-Nabucodorosor/
   type: perspicacia
-checked_on: '2026-10-14'
-status: verified
+history:
+- date: '2026-12-22'
+  change: Iba de 597 a 582 como verificado, contando desde un sueño de 605. «Tu palabra es la verdad» (2026) pone el sueño
+    pasado el año 600; la cuenta sale de ahí y queda pendiente.
+  source: gwt-daniel
+checked_on: '2026-12-22'
+status: pending

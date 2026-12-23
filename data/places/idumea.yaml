@@ -20,9 +20,10 @@ sources:
 - tnm-b10
 - openbible-geo
 - marcos-3
+- gwt-abdias
 links:
 - title: 'Perspicacia: «Idumea»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Idumea/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-22'
 status: verified

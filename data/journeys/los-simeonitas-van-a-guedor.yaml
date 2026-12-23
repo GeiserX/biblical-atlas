@@ -42,7 +42,7 @@ history:
   change: Ya hay suceso para este viaje; se quita «sin suceso».
   source: 1-cronicas-4
 - date: '2026-10-12'
-  change: Los otros jefes ya tienen ficha y van en companions.
+  change: Los otros jefes ya tienen ficha y van como acompañantes.
   source: 1-cronicas-4
 checked_on: '2026-10-12'
 status: verified

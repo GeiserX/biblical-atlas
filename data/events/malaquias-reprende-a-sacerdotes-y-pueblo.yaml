@@ -43,6 +43,7 @@ sources:
 - it-horeb
 - it-elias
 - it-juan
+- gwt-malaquias
 links:
 - title: Malaquías 1 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Malaqu%C3%ADas/1/
@@ -64,5 +65,5 @@ history:
   change: Nehemías separa su regreso a Jerusalén (Ne 13:6, 7) en un suceso propio; Malaquías, posterior a ese regreso, pasa
     a colgar de él.
   source: nehemias-13
-checked_on: '2026-10-14'
+checked_on: '2026-12-22'
 status: verified

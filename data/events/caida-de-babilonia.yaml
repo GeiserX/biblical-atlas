@@ -25,10 +25,12 @@ passages:
 - Da 5:30, 31
 - Is 45:1, 2
 - Jer 51:30
-summary: Mientras Belsasar celebraba un banquete, las tropas de Ciro tomaron Babilonia sin lucha. Esa noche Daniel leyó
-  la escritura en la pared, Belsasar murió y Darío el medo recibió el reino.
-reason: 'Perspicacia «Belsasar» y «Babilonia» la fechan el 5 de octubre gregoriano; «Nabonido» y «Ciro», el 16 de tisri. Estudio
-  3, párr. 5. Ciro entró 17 días después y el texto no sitúa a Darío: ninguno va en present.'
+- Hab 2:8
+- Hab 2:16, 17
+summary: Mientras Belsasar celebraba un banquete, las tropas de Ciro tomaron Babilonia sin lucha. Esa noche Daniel leyó la
+  escritura en la pared, mataron a Belsasar y el reino pasó a Darío el medo.
+reason: 'Perspicacia «Belsasar» y «Babilonia» la fechan el 5 de octubre gregoriano; «Nabonido» y «Ciro», el 16 de tisri. «Toda
+  Escritura» (cronología), párr. 5. Ciro entró 17 días después y el texto no sitúa a Darío: no los damos por presentes.'
 sources:
 - si-3
 - it-babilonia
@@ -39,6 +41,8 @@ sources:
 - it-dario
 - dp-7
 - gwt-daniel
+- habacuc-2
+- gwt-habacuc
 links:
 - title: 'Perspicacia: «Belsasar»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Belsasar/
@@ -52,14 +56,18 @@ history:
     la caída se queda con Da 5:30, 31.
   source: daniel-5
 - date: '2026-10-14'
-  change: 'Entran Ciro y Darío el medo en people, sin estar en present: Ciro llegó a la ciudad 17 días después (Perspicacia
+  change: 'Entran Ciro y Darío el medo entre las personas, sin darlos por presentes: Ciro llegó a la ciudad 17 días después (Perspicacia
     «Ciro») y Da 5:31 solo dice que Darío recibió el reino.'
   source: it-ciro
+- date: '2026-12-22'
+  change: Entran dos de los ayes de Habacuc contra Babilonia (Hab 2:8, 16, 17), que «Tu palabra es la verdad» (2026) ve cumplidos
+    en 539.
+  source: gwt-habacuc
 present:
 - belsasar
 - daniel
 narrative_order:
   series: daniel
   order: 105030
-checked_on: '2026-10-28'
+checked_on: '2026-12-22'
 status: verified

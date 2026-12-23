@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: hechos
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_440_VIDEO"
     title: "Información sobre Hechos de los Apóstoles"
@@ -270,6 +270,12 @@ chapters:
       title: "Harold Corkern: La sabiduría divina siempre es mejor que la del mundo (Sant. 3:17)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-131_3_VIDEO"
       published: "2025-10-20"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb-144_3_VIDEO"
+      title: "David Schafer: Él vino para dar (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_3_VIDEO"
+      published: "2026-12-21"
       matched_by: [subtitles]
       citations: 1
     - docid: "pub-jwb_202104_4_VIDEO"

@@ -106,6 +106,9 @@ const EXPECTED_CHANGES = {
   // Esdras gave the ban on the temple work (522) a series (esdras, 4007): placed with its year, it differs from its date
   // only by the cut at its end (3): [-521, -520.001] before, [-521, -520] now.
   'evento:obra-del-templo-prohibida-522': 3,
+  // The death of Josiah moved from 628 to 629, apart from the removal of Jehoahaz (628): alone in its year, it differs from
+  // its date only by the cut at its end (3): [-628, -627.001] before, [-628, -627] now.
+  'evento:muerte-de-josias': 3,
   // Judas put enoc-anuncia-el-juicio-de-jehova (Enoc's lifetime, until 3039) at 5020, just before God takes Enoc (5021):
   // the taking now shares its year with it and sits in the second half (5): [-3038, -3037] before, [-3037.5, -3037.001] now.
   'evento:dios-toma-a-enoc': 5,

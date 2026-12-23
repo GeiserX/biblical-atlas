@@ -4,14 +4,12 @@ title: Ezequiel anuncia la ruina de Tiro
 type: speech
 date:
   from: -606
-  to: -606
-  precision: year
-  approx: false
-  type: derived
+  to: -605
+  precision: range
+  approx: true
+  type: narrative
   chronology: tnm
-  text: 607 a.e.c.
-  note: Año 11 del destierro de Joaquín (Eze 26:1), contando 613 como el quinto (Eze 1:2; estudio 3). El texto no dice el
-    mes.
+  text: entre 607 y 606 a.e.c. (año 11 del destierro)
 narrative_order:
   series: ezequiel
   order: 226001
@@ -31,8 +29,8 @@ passages:
 - Eze 26:1-21
 summary: En el año 11 del destierro, Jehová dice a Ezequiel que Tiro se alegró de la caída de Jerusalén. Nabucodonosor la
   sitiará y otras naciones la dejarán como roca pelada, sin volver a levantarse.
-reason: 'Eze 26:1: año 11 y día primero, sin mes. Va tras los mensajes de nisán y siván de 607, porque Eze 26:2 da ya por
-  caída Jerusalén. Lugar deducido: vivía con los desterrados (Perspicacia «Ezequiel»).'
+reason: 'Eze 26:1: año 11, día primero, sin mes; «Tu palabra es la verdad» (2026) lo pone entre 607 y 606. Eze 26:2 da ya
+  por caída Jerusalén. Lugar deducido: vivía con los desterrados (Perspicacia «Ezequiel»).'
 sources:
 - ezequiel-26
 - si-3
@@ -48,5 +46,10 @@ links:
 - title: 'Perspicacia: «Tiro»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Tiro-2/
   type: perspicacia
-checked_on: '2026-10-28'
-status: pending
+history:
+- date: '2026-12-22'
+  change: Pasa de 607, cálculo nuestro pendiente, a entre 607 y 606, el tramo que «Tu palabra es la verdad» (2026) da al año
+    11 y que ya llevaban los otros tres mensajes contra Tiro.
+  source: gwt-ezequiel
+checked_on: '2026-12-22'
+status: verified

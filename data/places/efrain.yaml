@@ -4,7 +4,7 @@ name: Efraín
 names:
 - name: Efraín
 - name: Efrén
-  note: Se suele identificar con la ciudad que Abías tomó a Jeroboam (2Cr 13:19).
+  note: Se suele identificar con la ciudad que Abías tomó a Jeroboán (2Cr 13:19).
 type: city
 lat: null
 lon: null
@@ -12,7 +12,7 @@ precision: uncertain
 coord_source: null
 coord_url: null
 candidates:
-- name: et-Taiyiba, unos 6 km al ENE de Betel
+- name: et-Taiyiba (a unos 6 km de Betel, al ENE)
   geometry:
     type: point
     lat: 31.954444

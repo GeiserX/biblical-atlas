@@ -33,7 +33,7 @@ history:
   change: La nota daba Peqod como grafía de Ez 23:23, pero la TNM dice allí Pecod, igual que en Jer 50:21.
   source: ezequiel-23
 - date: '2026-10-13'
-  change: «Ez» no es una forma de libro que lean el sitio ni validate.py; con «Eze» la cita enlaza Ezequiel 23.
+  change: «Ez» no es una forma de libro que lean el sitio ni sus comprobaciones; con «Eze» la cita enlaza Ezequiel 23.
   source: ezequiel-23
 checked_on: '2026-10-13'
 status: verified

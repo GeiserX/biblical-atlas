@@ -3,14 +3,12 @@ id: josias-empieza-a-limpiar-juda-y-jerusalen
 title: Josías empieza a limpiar de idolatría Judá, Jerusalén y el antiguo Israel
 date:
   from: -647
-  to: -641
-  precision: range
-  approx: true
-  type: derived
+  to: -647
+  precision: year
+  approx: false
+  type: anchored
   chronology: tnm
-  text: c. 648-642 a.e.c.
-  note: 'Cuenta nuestra: del año 12 de Josías, uno antes del 13 (647, estudio 3), al 18 (642, Perspicacia «Betel»), hasta
-    donde Perspicacia «Josías» cree que llegó esta campaña.'
+  text: 648 a.e.c.
 narrative_order:
   series: 2-cronicas
   order: 34003
@@ -31,17 +29,23 @@ passages:
 - 2Cr 34:3-7
 summary: 'Desde su año 12, Josías limpia Judá y Jerusalén: derriba los altares de los Baales, hace polvo postes e imágenes
   y quema huesos de sacerdotes en sus altares. Luego hace lo mismo en el antiguo Israel, hasta Neftalí.'
-reason: '2Cr 34:3-7; Perspicacia «Josías», núm. 1, párr. 3: la campaña duró quizá hasta el año 18 y alcanzó el norte del antiguo
-  reino de diez tribus. Perspicacia «Simeón» deduce de 34:6 que esa tribu se había unido al norte.'
+reason: '2Cr 34:3-7, año 12: «Tu palabra es la verdad», en Sofonías, lo fecha en 648. Perspicacia «Josías», núm. 1: la campaña
+  quizá siguió hasta el año 18 (642) y llegó al norte; «Simeón» deduce que esa tribu estaba allí.'
 sources:
 - 2-cronicas-34
 - it-josias
 - it-simeon
 - si-3
 - it-betel
+- gwt-sofonias
 links:
 - title: 'Perspicacia: «Josías»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Jos%C3%ADas/
   type: perspicacia
-checked_on: '2026-10-13'
-status: pending
+history:
+- date: '2026-12-22'
+  change: Era un cálculo nuestro, de 648 a 642, y estaba pendiente. «Tu palabra es la verdad» (2026) fecha en 648 el comienzo,
+    que es lo que cuenta el suceso; el final sigue siendo solo probable.
+  source: gwt-sofonias
+checked_on: '2026-12-22'
+status: verified

@@ -51,8 +51,8 @@ links:
   type: bible
 history:
 - date: '2026-10-12'
-  change: 'La relación con Aarón pasa a inferred: false, porque 1Cr 24:1, 10 cuenta su casa entre las de los descendientes
-    de Aarón.'
+  change: La relación con Aarón deja de ser una deducción, porque 1Cr 24:1, 10 cuenta su casa entre las de los descendientes
+    de Aarón.
   source: 1-cronicas-24
 checked_on: '2026-10-14'
 status: verified

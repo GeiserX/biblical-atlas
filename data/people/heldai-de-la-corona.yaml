@@ -10,12 +10,12 @@ disambiguation: El que llegó de Babilonia con plata y oro para la corona de Jos
   el duodécimo turno mensual de David.
 date:
   from: -518
-  to: -517
-  precision: range
-  approx: true
-  type: narrative
+  to: -518
+  precision: year
+  approx: false
+  type: anchored
   chronology: tnm
-  text: 'entre 519 y 518 a.e.c. (tiempo narrativo: tras las visiones del 24 de sebat de 519)'
+  text: 519 a.e.c.
 summary: Judío que llegó de Babilonia con Tobiya y Jedayá trayendo lo que habían dado los desterrados. Con esa plata y ese
   oro Zacarías hizo la corona del sumo sacerdote Josué. Zac 6:14 lo llama Hélem.
 reason: Perspicacia «Heldai», núm. 2, y «Hélem», núm. 2; Zac 6:10, 11, 14. La Atalaya de octubre de 2017 dice que los tres
@@ -25,6 +25,7 @@ sources:
 - it-helem
 - zacarias-6
 - w17-cuatro-carros-y-una-corona
+- gwt-zacarias
 links:
 - title: 'Perspicacia: «Heldai»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Heldai/
@@ -46,7 +47,12 @@ relations:
     los que regresaron de allí.'
   checked_on: '2026-09-29'
   status: verified
-checked_on: '2026-10-12'
+history:
+- date: '2026-12-22'
+  change: 'La fecha pasa de entre 519 y 518 a 519: «Tu palabra es la verdad» (2026) pone la corona de Josué el mismo 24 de
+    sebat de 519 en que Zacarías tuvo las visiones.'
+  source: gwt-zacarias
+checked_on: '2026-12-22'
 status: verified
 distinct_from:
 - helem-de-aser

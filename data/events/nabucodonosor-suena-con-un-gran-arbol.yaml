@@ -2,14 +2,15 @@
 id: nabucodonosor-suena-con-un-gran-arbol
 title: Nabucodonosor sueña con un gran árbol y Daniel lo interpreta
 date:
-  from: -604
-  to: -589
+  from: -599
+  to: -581
   precision: range
   approx: true
-  type: narrative
+  type: derived
   chronology: tnm
-  text: 'entre 605 y c. 590 a.e.c. (tiempo narrativo: después del horno de Dura y al menos ocho años antes de morir el rey)'
-  note: 'Cuenta nuestra: la locura llega doce meses después (Da 4:29), dura siete años (Perspicacia «Locura») y acaba antes de su muerte en 582; el sueño es, pues, de 590 como muy tarde.'
+  text: entre c. 600 y 582 a.e.c. (cálculo nuestro)
+  note: '«Tu palabra es la verdad» pone el sueño después de 600. Faltaban un año hasta la locura (Da 4:29)
+    y siete hasta sanar, y el rey murió en 582: c. 590 como muy tarde. El tramo incluye la locura.'
 narrative_order:
   series: daniel
   order: 4004
@@ -29,6 +30,7 @@ sources:
 - it-daniel
 - it-nabucodonosor
 - dp-6
+- gwt-daniel
 links:
 - title: Daniel 4 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/daniel/4/
@@ -36,5 +38,10 @@ links:
 - title: 'Perspicacia: «Daniel»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Daniel/
   type: perspicacia
-checked_on: '2026-10-14'
-status: verified
+history:
+- date: '2026-12-22'
+  change: Iba de 605 a 590 como verificado, pero era una cuenta nuestra. «Tu palabra es la verdad» (2026) lo sitúa pasado
+    el año 600; el tramo empieza ahí y queda pendiente, como todo cálculo.
+  source: gwt-daniel
+checked_on: '2026-12-22'
+status: pending

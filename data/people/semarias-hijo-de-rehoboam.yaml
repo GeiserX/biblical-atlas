@@ -52,7 +52,7 @@ relations:
   status: verified
 history:
 - date: '2026-10-13'
-  change: 'Ya no cita Esdras 10, que no lo nombra: los homónimos de ese capítulo tienen ficha y van en distinct_from.'
+  change: 'Ya no cita Esdras 10, que no lo nombra: los homónimos de ese capítulo tienen ficha y figuran como personas distintas.'
   source: esdras-10
 checked_on: '2026-10-13'
 status: verified

@@ -8,12 +8,12 @@ disambiguation: El desterrado que volvió y aportó oro y plata para la corona d
   de los sacerdotes llamados igual.
 date:
   from: -518
-  to: -517
-  precision: range
-  approx: true
-  type: narrative
+  to: -518
+  precision: year
+  approx: false
+  type: anchored
   chronology: tnm
-  text: 'entre 519 y 518 a.e.c. (tiempo narrativo: tras las visiones del 24 de sebat de 519)'
+  text: 519 a.e.c.
 summary: Uno de los desterrados que volvieron de Babilonia con Heldái y Tobiya. Con su oro y su plata se hizo la corona que
   Zacarías puso a Josué, el sumo sacerdote, y que quedó en el templo como recuerdo.
 reason: Perspicacia «Jedayá», núm. 8; Zac 6:10, 11, 14. La Atalaya de octubre de 2017 lo pone entre los que acababan de llegar
@@ -22,6 +22,7 @@ sources:
 - it-jedaya
 - zacarias-6
 - w17-cuatro-carros-y-una-corona
+- gwt-zacarias
 links:
 - title: 'Perspicacia: «Jedayá»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Jeday%C3%A1/
@@ -45,19 +46,26 @@ relations:
   word: companion
   date:
     from: -518
-    to: -517
-    precision: range
-    approx: true
-    type: narrative
+    to: -518
+    precision: year
+    approx: false
+    type: anchored
     chronology: tnm
-    text: 'entre 519 y 518 a.e.c. (tiempo narrativo: tras las visiones del 24 de sebat de 519)'
+    text: 519 a.e.c.
   inferred: false
   sources:
   - zacarias-6
-  reason: 'Zac 6:10: Heldái, Tobiya y Jedayá traen juntos de Babilonia lo que dieron los desterrados.'
-  checked_on: '2026-09-29'
+  - gwt-zacarias
+  reason: 'Zac 6:10: Heldái, Tobiya y Jedayá traen juntos de Babilonia lo que dieron los desterrados. «Tu palabra es la verdad»
+    (2026) los hace recién llegados el 24 de sebat de 519.'
+  checked_on: '2026-12-22'
   status: verified
-checked_on: '2026-10-14'
+history:
+- date: '2026-12-22'
+  change: 'La fecha pasa de entre 519 y 518 a 519: «Tu palabra es la verdad» (2026) pone la corona de Josué el mismo 24 de
+    sebat de 519 en que Zacarías tuvo las visiones.'
+  source: gwt-zacarias
+checked_on: '2026-12-22'
 status: verified
 distinct_from:
 - jedaya-hijo-de-simri

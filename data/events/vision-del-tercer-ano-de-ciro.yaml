@@ -30,6 +30,7 @@ sources:
 - daniel-12
 - dp-17
 - gwt-daniel
+- w22-llevan-a-muchos-a-la-justicia
 links:
 - title: 'Perspicacia: «Daniel»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Daniel/
@@ -49,8 +50,12 @@ history:
   change: 'La razón recoge el día del texto, el lugar y por qué el año queda en 536-535: el párr. 5 de «Profecías de Daniel»,
     cap. 12, encaja mejor con nisán de 535.'
   source: daniel-10
+- date: '2026-12-22'
+  change: 'Cambia lo que se dice de Da 12:2, 3 en su capítulo: La Atalaya de 2022 ve ahí la resurrección que habrá en la Tierra,
+    no una figurada de 1919, como decía el libro sobre Daniel.'
+  source: w22-llevan-a-muchos-a-la-justicia
 narrative_order:
   series: daniel
   order: 110001
-checked_on: '2026-10-28'
+checked_on: '2026-12-22'
 status: verified
