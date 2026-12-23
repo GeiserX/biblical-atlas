@@ -268,7 +268,10 @@ function pintarFechaAntes() {
   const estrecha = modos.top >= barra.bottom;
   b.style.display = estrecha && [...document.querySelectorAll('.vista')].some((v) => v.childElementCount && v.checkVisibility()) ? 'none' : '';   // ahí va la tarjeta de «Ahora mismo» o del recorrido
   b.style.top = estrecha ? `${modos.bottom - barra.top + 8}px` : 'calc(100% + 8px)';
-  b.style.left = `${estrecha ? modos.left - barra.left : Math.max(8, Math.min(caja.offsetLeft, caja.parentElement.clientWidth - b.offsetWidth - 8))}px`;
+  // En lo ancho, bajo la fecha, o a la izquierda de los botones del mapa si caía sobre ellos.
+  const botones = $('#mapa .maplibregl-ctrl-top-right')?.getBoundingClientRect(), x = barra.left + caja.offsetLeft;
+  const tope = botones?.width && x < botones.right && x + b.offsetWidth > botones.left ? botones.left - barra.left : caja.parentElement.clientWidth;
+  b.style.left = `${estrecha ? modos.left - barra.left : Math.max(8, Math.min(caja.offsetLeft, tope - b.offsetWidth - 8))}px`;
 }
 function setT(t, { propio = true } = {}) {
   if (propio && fechaAntes != null) { fechaAntes = null; pintarFechaAntes(); }

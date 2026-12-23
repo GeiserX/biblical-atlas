@@ -669,6 +669,23 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.waitForFunction(() => window.BE.E.sel?.id === 'ofir');
     assert.equal(await before.count(), 0, 'it stays at another address');
   }, { map: false }));
+  test('on a tablet and on a desktop, «Antes» lies on nothing of the map', async () => {
+    const screens = [[768, 1024, true], [834, 1112, false], [1000, 800, false], [1440, 900, false]];
+    for (const [width, height, hasTouch] of screens) for (const map of ['antiguo', 'cortina']) await on({ viewport: { width, height }, hasTouch }, `t=-518.5&mapa=${map}`, async (page) => {
+      await page.waitForFunction(() => window.BE.mapa.gl?.loaded(), null, { timeout: 30000 });
+      for (const [tipo, id] of [['persona', 'pablo'], ['lugar', 'listra']]) {
+        await page.evaluate((sel) => { window.BE.setT(-518.5); window.BE.seleccionar(sel); }, { tipo, id });
+        await page.locator('#fecha-antes').waitFor();
+        await frames(page);
+        await frames(page);
+        const over = await page.evaluate(() => {
+          const r = document.getElementById('fecha-antes').getBoundingClientRect();
+          return [...document.querySelectorAll('.situacion, .cortina-tag, .mientras, .modos, #reunion-boton, .maplibregl-ctrl')].filter((x) => { const q = x.getBoundingClientRect(); return q.width && x.checkVisibility() && q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; }).map((x) => x.id || x.className);
+        });
+        assert.deepEqual(over, [], `${width} px, ${map}, ${id}`);
+      }
+    });
+  });
   test('on a phone «Antes» is clear of the buttons on the map, and gives way to «Ahora mismo»', () => on(PHONE, 't=-518.5', async (page) => {
     await page.evaluate(() => window.BE.seleccionar({ tipo: 'persona', id: 'pablo' }));
     const button = page.locator('#fecha-antes');
