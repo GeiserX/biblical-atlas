@@ -39,7 +39,7 @@ function fichaViaje(id) {
   const filas = filasParadas(v, ps);
   const comp = BE.acompanantes(v).map((x) => BE.PERS[x]).filter(Boolean);
   const tramo = (p) => { const t = tramosDe(v, p.id); return t ? ` <span class="be-muted">(${esc(t)})</span>` : ''; };
-  return `${BE.migas(BE.nombreDueno(v, true), v.nombre)}${BE.cerrarHtml()}
+  return `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow">${BE.esGrupo(BE.duenoViaje(v)) ? `Viaje ${esc(/^el /.test(v.grupo) ? `del ${v.grupo.slice(3)}` : `de ${v.grupo}`)}` : 'Viaje'} · ${BE.paradasConLugar(v)} paradas</div>
       <h2 class="be-card__title">${esc(v.nombre)}</h2>

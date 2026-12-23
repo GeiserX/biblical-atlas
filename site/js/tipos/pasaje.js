@@ -216,7 +216,7 @@ function fichaPasaje(id) {
   // Un capítulo del que el atlas no cuenta ni cita nada no tiene dato que corregir.
   const aparece = apareceEnHtml(lib, cap, ya), corregir = sinDatos && !aparece ? '' : BE.correccionHtml('pasaje', id, `${lib.nombre} ${cap}`);
   if (enLectura(lib, cap)) {
-    return `${BE.migas('Pasajes', `${lib.nombre} ${cap}`)}${BE.cerrarHtml()}
+    return `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow">${esc(BE.t('Abierto en el modo lectura'))}</div>
       <p class="be-card__body">${esc(BE.t('Aquí queda lo demás del atlas que cita este capítulo.'))} <button type="button" class="enlace-texto" data-sel="libro:${esc(lib.slug)}">${esc(BE.t('Ficha de {libro}', { libro: lib.nombre }))}</button></p>
@@ -225,7 +225,7 @@ function fichaPasaje(id) {
     ${aparece}
     ${corregir}`;
   }
-  return `${BE.migas('Pasajes', `${lib.nombre} ${cap}`)}${BE.cerrarHtml()}
+  return `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow">Pasaje · <button type="button" class="enlace-texto" data-sel="libro:${esc(lib.slug)}">${esc(lib.nombre)}</button></div>
       <h2 class="be-card__title">${esc(lib.nombre)} ${cap}</h2>

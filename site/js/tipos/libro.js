@@ -80,7 +80,7 @@ function fichaLibro(id) {
   const n = lib.capitulos || Math.max(0, ...Object.keys(conDatos).map(Number));
   const cartas = BE.D.cartas.filter((c) => citas(c.referencia)[0]?.libro.num === lib.num);
   const recorridos = (BE.D.recorridos || []).filter((rc) => (rc.paradas || []).some((p) => (p.pasajes || []).some((x) => citaDelLibro(x, lib))));
-  return `${BE.migas('Libros', lib.nombre)}${BE.cerrarHtml()}
+  return `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="cabecera-carta"><span class="be-node be-node--texto be-node--lg" aria-hidden="true">${esc(lib.abr)}</span>
       <div><div class="be-card__eyebrow">Libro de la Biblia</div><h2 class="be-card__title">${esc(lib.nombre)}</h2></div></div>

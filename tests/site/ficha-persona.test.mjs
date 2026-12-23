@@ -78,16 +78,17 @@ before(async () => {
 afterEach(async () => { for (const c of browser?.contexts() || []) await c.close().catch(() => {}); });
 after(async () => { await browser?.close(); server?.close(); if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
 
-/** The map page with a person's card open and painted (the detail chunk loaded). The map itself never loads: every
-    host but the local server is blocked. */
-async function openCard(id, screen = DESKTOP) {
+/** The map page with a card open and painted (the detail chunk loaded): of a person, by its id, or of any selection
+    («lugar:corinto»). The map itself never loads: every host but the local server is blocked. */
+async function openCard(what, screen = DESKTOP, t = -600) {
+  const sel = what.includes(':') ? what : `persona:${what}`, id = sel.slice(sel.indexOf(':') + 1);
   const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
   context.setDefaultTimeout(15000);
   const page = await context.newPage();
   page.pageErrors = [];
   page.on('pageerror', (e) => page.pageErrors.push(e.message));
   await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
-  await page.goto(`${base}index.html#t=-600&v=40&sel=persona:${id}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${base}index.html#t=${t}&v=40&sel=${sel}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction((id) => window.BE?.D && window.BE.E.sel?.id === id && document.querySelector('#panel-cuerpo h2')
     && window.BE.chunks.loaded.length, id, { timeout: 30000 });   // the texts of the other cards too
   return page;
@@ -516,4 +517,27 @@ test('the videos of a place or of a stop that come late fill their place, and th
     assert.deepEqual(page.pageErrors, []);
     await page.context().close();
   }
+});
+
+test('the path stands on stops only, where it opens the journey, and «Cerrar ficha» covers nothing (I-01)', async () => {
+  const page = await openCard('persona:pedro', DESKTOP, 50.5);
+  const read = (sel) => page.evaluate(async (x) => {
+    const { BE } = window;
+    BE.seleccionar(BE.parseSel(x), { mover: false, encuadrar: false });
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    const pc = document.getElementById('panel-cuerpo'), row = pc.querySelector('.be-crumbs');
+    const tools = (pc.querySelector('.card-tools') || pc.querySelector('.cerrar-ficha')).getBoundingClientRect(), card = pc.querySelector('.be-card').getBoundingClientRect();
+    return { row: !!row, text: row?.textContent.trim() ?? null, nav: row?.tagName === 'NAV', links: [...(row?.querySelectorAll('[data-sel]') || [])].map((b) => b.dataset.sel), covers: tools.bottom > card.top + 0.5 };
+  }, sel);
+  for (const sel of ['persona:pedro', 'lugar:corinto', 'evento:caida-de-babilonia', 'periodo:potencia-babilonica', 'viaje:viaje-a-roma', 'carta:romanos', 'libro:hechos', 'pasaje:hch-16', 'hallazgo:inscripcion-de-poncio-pilato', 'recorrido:pedro']) {
+    assert.deepEqual(await read(sel), { row: true, text: '', nav: false, links: [], covers: false }, sel);
+  }
+  const stop = await read('parada:viaje-a-roma/6');
+  assert.deepEqual(stop, { row: true, text: 'Pablo›Viaje a Roma', nav: true, links: ['viaje:viaje-a-roma'], covers: false });
+  await page.locator('#panel-cuerpo .be-crumbs button').click();
+  await page.waitForFunction(() => window.BE.E.sel?.tipo === 'viaje' && window.BE.E.sel.id === 'viaje-a-roma');
+  // «Ahora mismo» keeps its date, which is the title of that card.
+  await page.evaluate(() => { window.BE.limpiarSeleccion(); window.BE.setT(-606.5); });   // in 50 it is the stop of Pablo
+  await page.waitForFunction(() => /Ahora mismo/.test(document.querySelector('#panel-cuerpo .be-crumbs')?.textContent || ''));
+  assert.deepEqual(page.pageErrors, []);
 });

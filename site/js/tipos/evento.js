@@ -81,8 +81,7 @@ function plazoHtml(e) {
 function fichaEvento(id) {
   const e = BE.D.eventos.find((x) => x.id === id);
   const personas = (e.personas || []).filter((x) => BE.PERS[x]);
-  const lugar = BE.L[(e.lugares || [])[0]];
-  return `${BE.migas(lugar ? lugar.nombre : BE.t('Sucesos'), e.titulo)}${BE.cerrarHtml()}
+  return `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow">${BE.t('Suceso')}${BE.eventoEstimado(e) ? BE.t(' · fecha estimada') : ''}</div>
       <h2 class="be-card__title">${esc(e.titulo)}</h2>

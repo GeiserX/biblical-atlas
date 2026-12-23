@@ -345,7 +345,7 @@ function sinPasaje(id) {
 function fichaPersona(id, headerOnly = false) {
   const p = BE.PERS[id];
   cargarVideosPersonas();
-  const header = `${BE.migas(BE.t('Personas'), p.nombre)}${BE.cerrarHtml()}
+  const header = `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="cabecera-carta"><span class="be-node be-node--persona be-node--lg" aria-hidden="true">${esc(p.nombre[0])}</span>
       <div><h2 class="be-card__title">${esc(p.nombre)}</h2>${BE.nombresHtml(p)}</div></div>

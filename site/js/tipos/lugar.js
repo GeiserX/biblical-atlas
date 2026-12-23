@@ -346,7 +346,7 @@ function fichaLugar(id, headerOnly = false) {
   // Si el tipo ya dice que es una región, la nota no lo repite («Región · el punto solo la representa»).
   const prec = BE.t({ punto: '', zona: REGIONES.has(l.tipo) ? ' · el punto solo la representa' : ' · región: el punto solo la representa', incierto: ' · ubicación incierta' }[l.precision] || '');
   const incierta = BE.sinSitio(l) || l.precision === 'incierto';
-  const header = `${BE.migas(BE.t('Lugares'), l.nombre)}${BE.cerrarHtml()}
+  const header = `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="icono-lugar" aria-hidden="true"></span>${esc(tipo + prec)}</div>${incierta ? `<span class="insignia-incierta">${BE.t('identificación incierta')}</span>` : ''}
       <h2 class="be-card__title">${esc(l.nombre)}</h2>

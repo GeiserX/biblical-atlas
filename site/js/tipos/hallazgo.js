@@ -18,7 +18,7 @@ function fichaHallazgo(id) {
   const pasajes = rel.filter((s) => s.tipo === 'pasaje');
   const otros = rel.filter((s) => s.tipo !== 'pasaje');
   const incierta = h.identificacion === 'incierta';
-  return `${BE.migas('Hallazgos', h.nombre)}${BE.cerrarHtml()}
+  return `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="be-node be-node--hallazgo be-node--sm" aria-hidden="true">H</span> Hallazgo arqueológico</div>${incierta ? '<span class="insignia-incierta">identificación incierta</span>' : ''}
       <h2 class="be-card__title">${esc(h.nombre)}</h2>

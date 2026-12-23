@@ -158,8 +158,12 @@ function nombresHtml(obj) {
   }).join('')}</ul>`;
 }
 const botonSel = (sel, titulo, meta = '') => `<button type="button" class="be-row fila-boton" data-sel="${esc(sel)}"><span><span class="be-row__title">${esc(titulo)}</span>${meta ? `<span class="be-row__meta">${meta}</span>` : ''}</span><span class="be-row__end" aria-hidden="true">›</span></button>`;
-/** La ruta de una ficha. Un paso es un texto o, si lleva a otra ficha, { texto, sel }. */
-const migas = (...xs) => `<nav class="be-crumbs" aria-label="${esc(BE.t('Ruta'))}">${xs.map((x) => (x.sel ? `<button type="button" class="enlace-texto" data-sel="${esc(x.sel)}">${esc(x.texto)}</button>` : `<span>${esc(x)}</span>`)).join('<span class="be-sep" aria-hidden="true">›</span>')}</nav>`;
+/** La ruta de una ficha. Un paso es un texto o, si lleva a otra ficha, { texto, sel }. Solo se escribe si alguno lleva a
+    otra ficha (la parada, a su viaje) y en «Ahora mismo», donde la fecha es el título: en las demás repetiría el nombre
+    de debajo. La fila se queda, vacía, porque «Cerrar ficha» y el lápiz se colocan a su altura. */
+const migas = (...xs) => (xs.some((x) => x.sel) || xs[0] === 'Ahora mismo'
+  ? `<nav class="be-crumbs" aria-label="${esc(BE.t('Ruta'))}">${xs.map((x) => (x.sel ? `<button type="button" class="enlace-texto" data-sel="${esc(x.sel)}">${esc(x.texto)}</button>` : `<span>${esc(x)}</span>`)).join('<span class="be-sep" aria-hidden="true">›</span>')}</nav>`
+  : '<div class="be-crumbs"></div>');
 /** «Cerrar ficha» y, a su lado, el lápiz de la nota privada de lo seleccionado (notes.js). */
 const cerrarHtml = () => {
   const cerrar = `<button type="button" class="be-btn be-btn--sm cerrar-ficha" data-accion="cerrar">${BE.t('Cerrar ficha')} <span aria-hidden="true">×</span></button>`;

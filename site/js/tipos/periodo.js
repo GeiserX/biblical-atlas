@@ -55,7 +55,7 @@ function fichaPeriodo(id) {
   const contiene = (x) => { const tx = x.tipo === 'potencia' && tr && BE.tramoPeriodo(x); return !!tx && tx[1] > tr[0] && tx[0] < tr[0] + 0.5; };
   const epoca = amplio ? p : BE.D.periodos.filter(contiene).sort((a, b) => !!BE.tramoPeriodo(a).abierto - !!BE.tramoPeriodo(b).abierto)[0];
   const persona = p.persona && BE.PERS[p.persona];
-  return `${BE.migas('Periodos', tipo, p.nombre)}${BE.cerrarHtml()}
+  return `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow">${esc(tipo)}</div>
       <h2 class="be-card__title">${esc(p.nombre)}</h2>

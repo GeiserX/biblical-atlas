@@ -65,7 +65,7 @@ function dudaSitio(l) {
 function fichaArea(s) {
   const v = s.viaje, f = s.p.fecha || {}, a = s.lugar.area, k = s.vecina;
   const llega = k && s.i < k.i;
-  return `${BE.migas(BE.nombreDueno(v, true), { texto: v.nombre, sel: `viaje:${v.id}` }, s.lugar.nombre)}${E.sel ? BE.cerrarHtml() : ''}
+  return `${BE.migas(BE.nombreDueno(v, true), { texto: v.nombre, sel: `viaje:${v.id}` })}${E.sel ? BE.cerrarHtml() : ''}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="icono-lugar icono-lugar--area" aria-hidden="true"></span>${llega ? 'Origen del viaje' : 'Destino del viaje'}</div>
       <h2 class="be-card__title">${esc(s.lugar.nombre)}</h2>
@@ -94,7 +94,7 @@ function fichaParada(s, w) {
   // De camino, la siguiente puede ser la primera de otro viaje: entonces no está entre las vecinas de esta.
   const { antes, despues } = vecinasParada(s);
   if (enCamino && !despues.some((x) => x.key === w.sig.key)) despues.push(w.sig);
-  return `${BE.migas(quien, { texto: v.nombre, sel: `viaje:${v.id}` }, s.lugar.nombre)}${E.sel ? BE.cerrarHtml() : ''}
+  return `${BE.migas(quien, { texto: v.nombre, sel: `viaje:${v.id}` })}${E.sel ? BE.cerrarHtml() : ''}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="icono-lugar" aria-hidden="true"></span>${esc(eyebrow)}${duda ? ` <span class="insignia-incierta">${esc(duda)}</span>` : ''}</div>
       <h2 class="be-card__title"><button type="button" class="enlace-titulo" data-sel="lugar:${esc(s.lugar.id)}">${esc(s.lugar.nombre)}</button></h2>
