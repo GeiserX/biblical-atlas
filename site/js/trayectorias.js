@@ -170,7 +170,7 @@ function sucesosDeParadas(persona, P) {
   // Un grupo no sale en `personas`: sus sucesos son los que cuentan algún versículo de la referencia del viaje.
   const vsGrupo = grupos().get(persona);
   const evs = (vsGrupo ? sucesosQueCuentan(vsGrupo) : BE.eventsForPerson(persona))
-    .map((e) => ({ e, presente: !!vsGrupo || !e.presentes || e.presentes.includes(persona), vs: versiculosDe(e), primero: versiculos((e.pasajes || [])[0])[0], v: null }));
+    .map((e) => ({ e, presente: !!vsGrupo || !e.presentes || e.presentes.includes(persona), vs: versiculosDe(e), te: tramo(e.fecha), primero: versiculos((e.pasajes || [])[0])[0], v: null }));
   if (!evs.length) return m;
   const ventana = (x) => (x.v ??= (enParadas(x.e) ? ventanaEnSuParada(x.e) : ventanaEvento(x.e)) || false);
   for (const s of P) {
@@ -180,9 +180,10 @@ function sucesosDeParadas(persona, P) {
     // Un suceso pone a la persona en su primer lugar (estancias): los demás de la lista solo se nombran. Jonás huye en
     // Jope y su suceso nombra Nínive, pero no llega allí hasta que predica.
     for (const x of evs) {
-      const te = tramo(x.e.fecha);
+      if (!x.e.lugares?.includes(s.lugar.id)) continue;
+      const te = x.te;
       // Con `presentes` vacío nadie dice dónde estaba, salvo este viaje, si su parada cuenta lo mismo y el suceso no nombra más lugares.
-      if (!(x.presente || (!x.e.presentes.length && x.e.lugares?.length === 1)) || !(x.e.lugares || []).includes(s.lugar.id) || !te || (ts && !(te[0] < ts[1] && ts[0] < te[1])) || !seCruzan(x.vs, vs)) continue;
+      if (!(x.presente || (!x.e.presentes.length && x.e.lugares?.length === 1)) || !te || (ts && !(te[0] < ts[1] && ts[0] < te[1])) || !seCruzan(x.vs, vs)) continue;
       const v = ventana(x);
       if (x.e.lugares[0] !== s.lugar.id) {
         // Si la nombran varios, manda el que pasa en otra parada del viaje: Haróset sale en la opresión de Jabín, que se
@@ -1527,7 +1528,8 @@ function cuentaDe(dueno, e) {
   }
   return m.get(e);
 }
-const juntas = (cs) => { const hay = cs.filter(Boolean); return hay.length > 1 ? new Set(hay.flatMap((c) => [...c])) : hay[0] || SIN_CUENTA; };
+/** Las paradas que cuenta un suceso: las suyas y las de quien lo lleva. Las de otro se miran solo si alguien pregunta: casi ningún suceso choca. */
+const juntas = (suya, duenos, e) => (duenos.length ? { has: (k) => !!suya?.has(k) || duenos.some((q) => !!cuentaDe(q, e)?.has(k)) } : suya || SIN_CUENTA);
 /** Quien acompaña a otro está en las paradas de ese viaje en que los datos lo ponen con él, y en los mismos momentos: Sara y
     Lot llegan a Harán con Abrahán. Mandan sus propios sucesos y viajes: una parada que cae mientras él está en otro sitio
     no es suya, salvo que ese suceso cuente también la parada. */
@@ -1537,7 +1539,7 @@ function paradasCompartidas(persona, lista, ajenos) {
     const dueno = duenoViaje(v);
     for (const s of dueno === 'pablo' ? BE.P : itinerario(dueno).P) {
       if (s.viaje !== v || !BE.acompanantes(v, s.p.orden).includes(persona)) continue;
-      const choca = (x) => x.viaje !== v && x.a < s.b - 1e-9 && s.a < x.b - 1e-9 && !x.cuenta?.has(s.key) && !mismoLugar(x.lugar, s.lugar);
+      const choca = (x) => x.viaje !== v && x.a < s.b - 1e-9 && s.a < x.b - 1e-9 && !mismoLugar(x.lugar, s.lugar) && !x.cuenta?.has(s.key);
       if (!lista.some(choca) && !suyas.some(choca)) suyas.push({ ...s, origen: 'viaje' });
     }
   }
@@ -1589,7 +1591,7 @@ function estanciasCon(persona, ajenos) {
     const lugar = BE.L[(e.lugares || [])[0]];
     const v = ventanaEvento(e);
     if (!lugar || !v) continue;
-    lista.push({ key: `evento:${e.id}`, sel: `evento:${e.id}`, lugar, a: v[0], b: v[1], momento: momentoEvento(e), narrativa: eventoEstimado(e), titulo: e.titulo, cuenta: juntas([cuenta.get(e), ...duenos.map((q) => cuentaDe(q, e))]),
+    lista.push({ key: `evento:${e.id}`, sel: `evento:${e.id}`, lugar, a: v[0], b: v[1], momento: momentoEvento(e), narrativa: eventoEstimado(e), titulo: e.titulo, cuenta: juntas(cuenta.get(e), duenos, e),
       referencia: (e.pasajes || []).join('; '), origen: 'evento', fecha: e.fecha });
   }
   lista.push(...paradasCompartidas(persona, lista, ajenos));
