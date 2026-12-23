@@ -538,16 +538,15 @@ test('360 px at the scale of days: no lane name falls on the next one', async ()
   }
 });
 
-test('an undated card: the flag of the timeline gives the date and names no place', async () => {
+test('the flag of the timeline gives only the date, with an undated card and with a person on the way', async () => {
   const page = await openApp({ width: 1280, height: 800 }, 't=50.3000');
   const flag = () => page.evaluate(() => ({ text: document.querySelector('#linea-cursor .cursor-texto').textContent, undated: BE.E.sinFecha }));
-  assert.match((await flag()).text, / · Pablo (en|hacia) /, 'the date has nobody on the way: this test proves nothing');
+  assert.equal((await flag()).text, '50 e.c.');
   const select = async (sel) => { await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel); await page.waitForTimeout(300); return flag(); };
   const undated = await select('pasaje:pr-5');
   assert.equal(undated.undated, true);
-  assert.doesNotMatch(undated.text, /Pablo|·/, 'the flag names a place that has nothing to do with the card');
-  assert.match(undated.text, /50 e\.c\./);
-  assert.match((await select('persona:pablo')).text, / · Pablo (en|hacia) /, 'the flag did not name the place again');
+  assert.equal(undated.text, '50 e.c.', 'the flag names something that has nothing to do with the card');
+  assert.match((await select('persona:pablo')).text, /^(c\. )?\d+ e\.c\.$/, 'the flag says more than the date');
 });
 
 test('the top bar with a long date and a selection: nothing leaves it at any width, the search stays usable, and it gives way in order', async () => {

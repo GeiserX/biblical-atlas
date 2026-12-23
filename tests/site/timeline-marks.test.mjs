@@ -1636,8 +1636,11 @@ test('what was chosen has its rows in view: the months at «Meses», the event o
   const stops = await q.evaluate(() => window.BE.D.recorridos.find((r) => r.id === 'pedro').paradas.map((x) => x.sel));
   for (let i = 6; i <= 10; i++) {
     await q.evaluate((k) => window.BE.recorridos.irA(k), i);
-    await q.waitForTimeout(500);
+    await frames(q, 5);
     assert.equal(await q.evaluate(() => window.BE.recorridos.pasoDe('pedro')), i, 'the story did not reach the stop: this test proves nothing');
+    // The view travels to the date first: on a busy machine that takes seconds. Then the row must stay in view.
+    for (let k = 0; k < 40 && !(await seen(q, stops[i])); k++) await q.waitForTimeout(200);
+    await frames(q, 10);
     assert.ok(await seen(q, stops[i]), `stop ${i + 1}: ${stops[i]} is not in view`);
   }
   await q.context().close();
