@@ -2440,6 +2440,8 @@ function montarLeyenda() {
 /** ¿Se ve desplegada? En el teléfono, siempre que esté abierta; en escritorio, lo elegido o cerrada si está vacía o tiene una sola fila (I-13b). */
 function leyendaDesplegada() {
   if (estrecha()) return true;
+  const ahora = $('#vista-ahora');
+  if (ahora && !ahora.hidden) return false;
   const v = leyendaGuardada();
   return v ? v === 'abierta' : filasLeyenda >= 2 && filasLeyenda <= FILAS_CORTA;
 }

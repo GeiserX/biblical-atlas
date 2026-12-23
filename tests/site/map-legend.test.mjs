@@ -499,6 +499,10 @@ test('legend and «Ahora mismo» close each other in both orders', async () => {
   await p.waitForTimeout(200);
   const s1 = await p.evaluate(() => ({ ley: document.querySelector('#leyenda .leyenda-cabecera')?.getAttribute('aria-expanded'), ahoraOpen: !document.querySelector('#vista-ahora')?.hidden }));
   assert.deepEqual(s1, { ley: 'false', ahoraOpen: true }, 'opening Ahora mismo closes legend');
+  // Moving the date while «Ahora mismo» is open (without saved legend preference) must not auto-unfold the legend.
+  await p.evaluate(() => { sessionStorage.removeItem('biblical-atlas:leyenda'); window.__be.setT(31.5); });
+  await p.waitForTimeout(300);
+  assert.equal(await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded'), 'false', 'legend stays folded beside Ahora mismo on date change');
   // 2. Now open legend while «Ahora mismo» is open -> «Ahora mismo» closes.
   await p.click('#leyenda .leyenda-cabecera');
   await p.waitForTimeout(200);
