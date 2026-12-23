@@ -13,9 +13,9 @@ narrative_order:
   series: 1-reyes
   order: 19009
   elapsed:
-    days: 40
+    days: 41
     travel: true
-    reason: '1Re 19:8: camina cuarenta días y cuarenta noches hasta Horeb.'
+    reason: '1Re 19:4, 8: un día desde Beer-Seba hasta la retama y, tras comer, otros cuarenta hasta Horeb.'
 places:
 - monte-sinai
 people:
@@ -39,9 +39,12 @@ links:
 - title: 1 Reyes 19 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/1-reyes/19/
   type: bible
-checked_on: '2026-12-23'
+checked_on: '2026-12-24'
 status: verified
 history:
 - date: '2026-12-23'
   change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-reyes-19
+- date: '2026-12-24'
+  change: 'El plazo desde Beer-Seba es de 41 días y no de 40: los cuarenta se cuentan desde la comida, un día de camino después (19:4, 8).'
   source: 1-reyes-19

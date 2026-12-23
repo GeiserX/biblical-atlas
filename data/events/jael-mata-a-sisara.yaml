@@ -13,7 +13,7 @@ narrative_order:
   series: jueces
   order: 4017
   elapsed:
-    days: 0.75
+    days: 0.5
     estimated: true
     reason: 'Jue 4:16, 17, 23: Sísara huye a pie de esa misma batalla, y todo pasa ese día.'
 places:
@@ -48,7 +48,7 @@ links:
 - title: Jueces 5 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/jueces/5/
   type: bible
-checked_on: '2026-12-23'
+checked_on: '2026-12-24'
 status: verified
 history:
 - date: '2026-12-23'
@@ -57,3 +57,6 @@ history:
 - date: '2026-12-23'
   change: 'Entre la batalla y la muerte de Sísara pasa casi todo ese día, y no seis horas: huye a pie unos 37 km (Jue 4:17, 23). La parte del día es un cálculo nuestro.'
   source: jueces-4
+- date: '2026-12-24'
+  change: 'Medio día después de la batalla, y no tres cuartos: así el canto de Débora y Barac, que es del mismo día (5:1), también cabe en él. La parte del día es un cálculo nuestro.'
+  source: jueces-5

@@ -15,7 +15,8 @@ narrative_order:
   series: timoteo
   order: 1
 companions:
-- silas
+- {person: silas, from: 1, to: 1}
+- {person: silas, from: 3, to: 3}
 summary: Timoteo se queda en Berea cuando Pablo tiene que huir. Pablo le pide que visite a los hermanos de Tesalónica para
   animarlos, y después llega a Corinto con buenas noticias de ellos.
 reason: Hch 17:14, 1Te 3:2, 6 y Hch 18:5 dan las paradas; Perspicacia «Timoteo» entiende que lo envían estando aún en Berea.
@@ -27,7 +28,11 @@ sources:
 - it-timoteo
 - it-atenas
 - si-3
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-23'
+  change: 'Silas iba también a Tesalónica. 1Te 3:2 solo nombra a Timoteo en esa visita; Hch 17:14 y 18:5 los ponen juntos en Berea y al llegar a Corinto.'
+  source: 1-tesalonicenses-3
+checked_on: '2026-12-23'
 status: verified
 stops:
 - order: 1
