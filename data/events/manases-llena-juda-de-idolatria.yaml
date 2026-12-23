@@ -10,8 +10,8 @@ date:
   chronology: tnm
   text: 'entre 716 y 661 a.e.c. (tiempo narrativo: durante el reinado de Manasés)'
 narrative_order:
-  series: 2-cronicas
-  order: 33002
+  series: 2-reyes
+  order: 21002
 places:
 - jerusalen
 - juda
@@ -43,8 +43,5 @@ history:
   change: 2Cr 33:6 dice que quemó a sus hijos, en plural, como sacrificio en el valle de Hinón; Perspicacia «Manasés», núm.
     4, también usa el plural. El valle entra en la lista de lugares.
   source: 2-cronicas-33
-- date: '2026-12-23'
-  change: 'Pasa de la serie 2-reyes a 2-cronicas, con el número de 2Cr 33:2-9: en series distintas, la idolatría y los avisos llenaban todo el reinado y el destierro quedaba en sus últimas horas.'
-  source: 2-cronicas-33
-checked_on: '2026-12-23'
+checked_on: '2026-10-13'
 status: verified

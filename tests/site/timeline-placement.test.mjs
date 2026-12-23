@@ -833,10 +833,10 @@ const placed = (journeys, events = []) => page.evaluate(([js, es]) => ({
   events: Object.fromEntries(es.map((id) => [id, [...BE.ventanaEvento(BE.D.eventos.find((e) => e.id === id))]])),
 }), [journeys, events]);
 
-test('a stop dated «principios de» a year or between two seasons stands in that part of the year', async () => {
+test('a stop dated «principios de» a year stands in that part of the year, and Tito is back in Corinto in the second half of 55', async () => {
   const { stops } = await placed(['febe-a-roma', 'viaje-de-maria-a-judea', 'viajes-de-aquila-y-priscila', 'tito-y-la-colecta-de-corinto']);
   for (const [key, from, to] of [['febe-a-roma/1', 56, 56.34], ['febe-a-roma/2', 56, 56.34], ['viaje-de-maria-a-judea/3', -1, -0.55],
-    ['viajes-de-aquila-y-priscila/1', 49, 50.34], ['tito-y-la-colecta-de-corinto/4', 55.58, 55.84]]) {
+    ['viajes-de-aquila-y-priscila/1', 49, 50.34], ['tito-y-la-colecta-de-corinto/4', 55.58, 56]]) {
     assert.ok(stops[key][0] >= from && stops[key][1] <= to, `${key}: ${stops[key]} is not in ${from}..${to}`);
   }
   const said = await page.evaluate((t) => { const w = BE.donde('pablo', t); return w.parada ? w.en.lugar.id : w.sig.lugar.id; }, stops['febe-a-roma/1'][0]);

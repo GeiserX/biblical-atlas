@@ -244,7 +244,7 @@ test('an event that starts before the stop of its place finds the traveller ther
 
 test('the card of a tied event says whose figure it is', () => {
   const M = load(structuredClone(D)), none = () => '';
-  Object.assign(M, { t: (key, es) => es ?? key, migas: none, cerrarHtml: none, chipsCitas: none, colorPersona: none, estadoHtml: none, porQueHtml: none, notaHtml: none, fuentesCortas: none });
+  Object.assign(M, { t: (key, es) => es ?? key, migas: none, cerrarHtml: none, chipsCitas: none, pasajesHtml: none, noSabemosHtml: none, pieHtml: none, colorPersona: none, estadoHtml: none, porQueHtml: none, notaHtml: none, fuentesCortas: none });
   let card; M.tipo = (name, def) => { card = def.ficha; };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site/js/tipos/evento.js'), 'utf8'), { window: { BE: M }, document: { addEventListener: none }, console });
   const line = (id) => card(id).match(/plazo-relato">([^<]*)/)?.[1];
