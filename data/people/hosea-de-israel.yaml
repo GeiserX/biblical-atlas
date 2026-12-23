@@ -59,12 +59,23 @@ relations:
   status: verified
 - type: lived_in
   place: samaria
+  date:
+    from: -747
+    to: -742
+    precision: range
+    approx: true
+    type: narrative
+    chronology: tnm
+    text: 'entre c. 748 y 743 a.e.c. (tiempo narrativo: desde que reina del todo hasta su prisión, antes del sitio)'
   inferred: false
   sources:
   - 2-reyes-17
   - it-hosea
-  reason: '2Re 17:1: reinó sobre Israel desde Samaria nueve años.'
-  checked_on: '2026-09-30'
+  - tnm-a6-b
+  - it-ezequias
+  reason: '2Re 17:1 cuenta sus nueve años en Samaria desde c. 748 (A6-B). Salmanasar lo encerró antes de sitiar la ciudad
+    (2Re 17:4, 5), en 742 (Perspicacia «Ezequías»).'
+  checked_on: '2026-12-23'
   status: verified
 - type: tie
   person: salmanasar-v
@@ -88,5 +99,10 @@ relations:
   checked_on: '2026-09-30'
   status: verified
 perspicacia: 1200002090#4
-checked_on: '2026-10-14'
+history:
+- date: '2026-12-23'
+  change: 'Vivir en Samaria no llevaba fecha, y el sitio lo ponía allí de c. 757 a 740. Ahora va desde c. 748, cuando reina
+    del todo, hasta su prisión, antes del sitio (2Re 17:1, 4, 5).'
+  source: 2-reyes-17
+checked_on: '2026-12-23'
 status: verified
