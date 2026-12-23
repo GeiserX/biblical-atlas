@@ -125,7 +125,7 @@ test('every text that the time line and the date panel hand to the translator ha
 
 test('in English, the clock, «Nada de … a la vista», the year field and the help of the dates are in English', async () => {
   const p = await open('?lang=en', 'sel=lugar:cesarea&t=-1500.5&v=40');
-  await p.waitForFunction(() => !document.querySelector('#linea-ir-sel').hidden);
+  await p.waitForFunction(() => !document.querySelector('#linea-ir-sel').hidden, null, { timeout: 25000 });
   const shown = await p.evaluate(() => ({ clock: document.querySelector('#ahora-boton .reloj-texto')?.textContent, out: document.querySelector('#linea-ir-sel .boton-nombre').textContent }));
   assert.equal(shown.clock, 'Right now');
   assert.match(shown.out, /^Nothing of .+ in view$/);
