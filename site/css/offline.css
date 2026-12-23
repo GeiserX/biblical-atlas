@@ -4,7 +4,17 @@
 /* Hasta 1100 px deja libre la columna de nombres de la línea de tiempo: abajo está la flecha de más carriles. Las
    páginas sin línea no tienen --carril-w. */
 @media (max-width: 1100px) { :root:not(.be-con-portada) .nueva-version { left: calc(var(--carril-w, 6px) + 6px); } }
-/* «Sin conexión» (js/shell.js) ocupa el mismo sitio: deja paso al de versión nueva, que lleva los botones, y vuelve al cerrarlo. */
+/* «Sin conexión» (js/shell.js) ocupa su propia línea fija al pie sin tapar filas de la línea de tiempo ni menús;
+   deja paso al aviso de versión nueva, que lleva los botones, y vuelve al cerrarlo. */
+body:has(> .app):has(> #estado-sin-conexion) { display: flex; flex-direction: column; }
+body:has(> .app):has(> #estado-sin-conexion) > .app { flex: 1 1 0; min-height: 0; height: auto; }
+.estado-sin-conexion { flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 8px; padding-block: 4px; padding-inline: 12px; padding-block-end: calc(4px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font: var(--fs-sm)/1.3 var(--font-sans); z-index: 6; }
+.estado-sin-conexion--online { border-top-color: var(--tier1); }
+.estado-sin-conexion [data-offline-close] { width: 28px; min-width: 28px; height: 28px; padding: 0; font-size: 16px; line-height: 1; cursor: pointer; }
+@media (any-pointer: coarse) {
+  .estado-sin-conexion [data-offline-close] { min-width: 44px; min-height: 44px; margin-block: -6px; }
+}
+body:not(:has(> .app)) .estado-sin-conexion { position: sticky; bottom: 0; }
 body:has(#nueva-version) #estado-sin-conexion { display: none; }
 .nueva-version span { flex: 1 1 auto; }
 .nueva-version .be-btn--icon { width: 28px; }

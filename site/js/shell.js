@@ -9,28 +9,82 @@
   const t = (key, es, vars) => (window.BE?.t ? window.BE.t(key, es, vars) : es);
 
   // -------------------------------------------------------------------------
-  // Offline one-line notice
+  // Offline one-line notice (in-flow foot bar with ×, online return, jw.org guard)
   // -------------------------------------------------------------------------
+  const OFFLINE_ID = 'estado-sin-conexion';
+  const ONLINE_HIDE_MS = 4000;
+  let wasOffline = navigator.onLine === false;
+  let offlineDismissed = false;
+  let onlineTimer = 0;
+
+  function renderOfflineBar(message, online) {
+    let box = document.getElementById(OFFLINE_ID);
+    if (!box) {
+      box = document.createElement('div');
+      box.id = OFFLINE_ID;
+      box.setAttribute('role', 'status');
+      const span = document.createElement('span');
+      const close = document.createElement('button');
+      close.type = 'button';
+      close.className = 'be-btn be-btn--sm be-btn--ghost be-btn--icon';
+      close.dataset.offlineClose = '';
+      const closeLabel = t('shell.closeNotice', 'Cerrar aviso');
+      close.setAttribute('aria-label', closeLabel);
+      close.title = closeLabel;
+      close.textContent = '×';
+      close.addEventListener('click', () => {
+        clearTimeout(onlineTimer);
+        onlineTimer = 0;
+        if (navigator.onLine === false) offlineDismissed = true;
+        box.remove();
+      });
+      box.append(span, close);
+      document.body.appendChild(box);
+    }
+    box.className = online ? 'estado-sin-conexion estado-sin-conexion--online' : 'estado-sin-conexion';
+    box.querySelector('span').textContent = message;
+  }
+
   function paintOffline() {
-    const id = 'estado-sin-conexion';
-    const existing = document.getElementById(id);
-    if (navigator.onLine !== false) {
-      if (existing) existing.remove();
+    const existing = document.getElementById(OFFLINE_ID);
+    if (navigator.onLine === false) {
+      clearTimeout(onlineTimer);
+      onlineTimer = 0;
+      wasOffline = true;
+      if (offlineDismissed) {
+        if (existing) existing.remove();
+        return;
+      }
+      renderOfflineBar(t('shell.offlineNotice', 'Sin conexión: lo guardado funciona'), false);
       return;
     }
-    if (existing) return;
-    const box = document.createElement('div');
-    box.id = id;
-    box.className = 'nueva-version';
-    box.setAttribute('role', 'status');
-    const span = document.createElement('span');
-    span.textContent = t('shell.offlineNotice', 'Sin conexión: el mapa actual y los enlaces a jw.org no están disponibles.');
-    box.appendChild(span);
-    document.body.appendChild(box);
+    offlineDismissed = false;
+    if (wasOffline) {
+      wasOffline = false;
+      clearTimeout(onlineTimer);
+      renderOfflineBar(t('shell.onlineNotice', 'Ha vuelto la conexión'), true);
+      onlineTimer = setTimeout(() => {
+        onlineTimer = 0;
+        document.getElementById(OFFLINE_ID)?.remove();
+      }, ONLINE_HIDE_MS);
+    } else if (!onlineTimer && existing) {
+      existing.remove();
+    }
   }
 
   window.addEventListener('offline', paintOffline);
   window.addEventListener('online', paintOffline);
+
+  // Links to jw.org need a connection: say so before the browser opens an error page.
+  document.addEventListener('click', (e) => {
+    if (navigator.onLine !== false) return;
+    const a = e.target.closest?.('a[href]');
+    if (!a || !/^https:\/\/(?:www\.|wol\.)?jw\.org\b/i.test(a.href)) return;
+    e.preventDefault();
+    const msg = t('shell.jwOffline', 'Sin conexión: los enlaces a jw.org necesitan internet.');
+    if (window.BE?.avisar) window.BE.avisar(msg);
+    else renderOfflineBar(msg, false);
+  });
 
   // -------------------------------------------------------------------------
   // Shared menu: «Compartir o imprimir» — BE.shareMenu(button, options)

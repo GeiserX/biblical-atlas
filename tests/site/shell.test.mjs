@@ -364,23 +364,44 @@ test('sw.js keeps Mediterranean, Israel and Jerusalem ancient maps and offline b
   const acerca = fs.readFileSync(path.join(SITE, 'acerca.html'), 'utf8');
   assert.match(acerca, /sin conexión/i, 'acerca.html must state the atlas works offline');
 
-  const ctx = await newContext();
+  const ctx = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await newPage(ctx);
-  await page.goto(`${base}index.html#t=50.3000`);
+  await page.goto(`${base}index.html#sel=parada:tercer-viaje/14`);
   await started(page);
   assert.equal(await page.locator('#estado-sin-conexion').count(), 0, 'offline line should not show while online');
 
+  // State 2: offline — compact line with ×, never covering timeline rows or Estudio menu.
   await ctx.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));
   const banner = page.locator('#estado-sin-conexion');
   await banner.waitFor({ state: 'visible' });
   const text = await banner.textContent();
-  assert.match(text, /mapa actual/i);
-  assert.match(text, /jw\.org/i);
+  assert.match(text, /Sin conexión: lo guardado funciona/);
+  const overlapsTimeline = await page.evaluate(() => {
+    const b = document.getElementById('estado-sin-conexion').getBoundingClientRect();
+    const t = document.getElementById('linea').getBoundingClientRect();
+    return b.top < t.bottom - 1 && b.bottom > t.top + 1;
+  });
+  assert.equal(overlapsTimeline, false, 'offline line covers the timeline on phone');
 
+  // State 3: jw.org link while offline gives a word and does not navigate.
+  const jwLink = page.locator('#panel-cuerpo a[href*="jw.org"]').first();
+  await jwLink.waitFor({ state: 'visible' });
+  const pagesBefore = ctx.pages().length;
+  await jwLink.click();
+  await page.waitForFunction(() => /sin conexión/i.test(document.getElementById('aviso')?.textContent || ''), null, { timeout: 5000 });
+  assert.equal(ctx.pages().length, pagesBefore, 'offline jw.org link opened a tab');
+
+  // Dismissing with × closes the line.
+  await banner.locator('[data-offline-close]').click();
+  assert.equal(await banner.count(), 0, '× did not close the offline line');
+
+  // State 4: back online — shows «Ha vuelto la conexión» and disappears after a few seconds.
   await ctx.setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  assert.equal(await banner.count(), 0, 'offline line should disappear when back online');
+  await banner.waitFor({ state: 'visible' });
+  assert.match(await banner.textContent(), /Ha vuelto la conexión/);
+  await banner.waitFor({ state: 'detached', timeout: 8000 });
 });
 
 // ---------------------------------------------------------------------------
