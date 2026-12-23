@@ -1743,3 +1743,14 @@ test('with a person open, «Suceso siguiente» goes through their events in the 
   assert.ok(await p.evaluate((x) => window.BE.E.t < x, last), '«Suceso anterior» does not go back');
   await p.context().close();
 });
+
+test('at 607 the event stands out at 607: its secular note is neither pressed nor the only bright mark', async () => {
+  const p = await open(DESKTOP, 'v=400&sel=evento:destruccion-de-jerusalen-607');
+  const sel = 'evento:destruccion-de-jerusalen-607';
+  assert.ok(await seen(p, sel) || await p.evaluate((s) => [...document.querySelectorAll(`#linea-filas .m[data-sel="${s}"]:not(.m--secular)`)].some((m) => { const r = m.getBoundingClientRect(), b = document.querySelector('#linea-cuerpo').getBoundingClientRect(); return r.top >= b.top + 26 && r.bottom <= b.bottom + 1; }), sel), 'the mark at 607 is not in view');
+  const marks = await p.evaluate((s) => [...document.querySelectorAll('#linea-filas .m')].filter((m) => m.dataset.sel === s || m.getAttribute('aria-pressed') === 'true').map((m) => [m.classList.contains('m--secular'), m.getAttribute('aria-pressed')]), sel);
+  assert.ok(marks.some(([sec, on]) => !sec && on === 'true'), JSON.stringify(marks));
+  assert.ok(marks.every(([sec, on]) => !sec || on === 'false'), `the secular note is pressed: ${JSON.stringify(marks)}`);
+  assert.equal(await p.evaluate(() => document.querySelectorAll('#linea-svg .sel-regla').length), 1, 'the ruler marks the secular date too');
+  await p.context().close();
+});

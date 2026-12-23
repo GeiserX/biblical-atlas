@@ -877,7 +877,7 @@ function pintarMarca(it, top, selT, V) {
   it.labEl.style.width = varias ? `${it.labelW}px` : '';
   it.labEl.classList.toggle('en-barra', it._labOnFill);
   it.labEl.classList.toggle('fuera', !it._labOnFill);
-  const elegida = !!selT && FIL.hasSel(it, selT);
+  const elegida = !!selT && !it.secular && FIL.hasSel(it, selT);   // la nota secular acompaña: lo elegido es la fecha del atlas
   el.setAttribute('aria-pressed', String(elegida));
   // El marco de lo elegido rodea el tiempo que dura, no su nombre: alrededor de las dos cosas parecía durar más.
   if (elegida && it._bar) {
@@ -925,7 +925,7 @@ function marcarPasados() {
   for (const x of carrilEls.values()) for (const it of x.shown || []) it.el?.classList.toggle('de-paso', FIL.members(it).some((m) => pasados.has(m.sel)));
 }
 const marcasVisibles = () => carrilesVista.flatMap((c) => (c.alto && c.out ? c.out.visible.map((it) => ({ it, c })) : []));
-const marcasDeSel = (selT) => marcasVisibles().filter(({ it }) => FIL.hasSel(it, selT)).map(({ it }) => it);
+const marcasDeSel = (selT) => marcasVisibles().filter(({ it }) => !it.secular && FIL.hasSel(it, selT)).map(({ it }) => it);
 const carrilDe = (it) => carrilesVista.find((c) => c.out && c.out.visible.includes(it));
 const topDe = (it, c = carrilDe(it)) => c.top + c.decor + it._drow * G.row;
 /** El principio de fila más cercano a `y` (px de los carriles; con Math.ceil, el siguiente): la lista se para en filas
@@ -1119,7 +1119,7 @@ function pintarIrSel(med) {
   const selT = BE.selTexto(E.sel);
   let it = null, c = null;
   if (selT) {
-    const todas = carrilesVista.flatMap((x) => (x.lane && x.alto !== undefined ? x.lane.items.filter((y) => y.sel === selT).map((y) => [y, x]) : []));
+    const todas = carrilesVista.flatMap((x) => (x.lane && x.alto !== undefined ? x.lane.items.filter((y) => y.sel === selT && !y.secular).map((y) => [y, x]) : []));
     if (todas.length === 1) [it, c] = todas[0];
   }
   b.hidden = true;
@@ -1163,11 +1163,11 @@ function paintDimming(m) {
   let othersInView = false;
   for (const c of carrilesVista) {
     if (!c.lane || !c.out) continue;
-    if (selT && !s.own) s.own = c.lane.items.some((it) => it.sel === selT);
+    if (selT && !s.own) s.own = c.lane.items.some((it) => it.sel === selT && !it.secular);
     for (const it of c.out.visible) {
       if (it._clase === ' atenuado') othersInView = true;
       else if (it._clase === ' resaltado' && it._hit[1] > 0 && it._hit[0] < anchoLinea) s.relatedInView = true;
-      if (!s.ownInView && FIL.hasSel(it, selT)) s.ownInView = FIL.inView(it._hit, topDe(it, c), v);
+      if (!s.ownInView && !it.secular && FIL.hasSel(it, selT)) s.ownInView = FIL.inView(it._hit, topDe(it, c), v);
     }
   }
   $('#linea-filas').classList.toggle('sin-foco', othersInView && !FIL.dimOthers(s));
@@ -1708,7 +1708,7 @@ function selEnRegla() {
   for (const c of carrilesVista) {
     if (c.tipo === 'meses') continue;
     for (const it of marcasDe(c).items) {
-      if (it.sel !== selT) continue;
+      if (it.sel !== selT || it.secular) continue;
       const a = xDe(it.shape === 'moment' ? it.w0 : it.start), b = xDe(it.shape === 'moment' ? it.w1 : it.end);
       const x0 = clamp(a, -4, anchoLinea + 4), x1 = clamp(Math.max(b, a + 3), -4, anchoLinea + 4);
       if (x1 > 0 && x0 < anchoLinea) out.push(`<rect x="${x0}" y="${EJE - 4}" width="${Math.max(3, x1 - x0)}" height="4" rx="2" class="sel-regla"/>`);
