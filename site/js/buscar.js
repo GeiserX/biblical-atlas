@@ -1328,10 +1328,10 @@ function accionesFicha() {
   if (!primera) return;
   const s = BE.selTexto(E.sel);
   const boton = (atributos, texto) => `<button type="button" class="be-btn be-btn--sm be-btn--ghost" ${atributos}>${esc(texto)}</button>`;
-  // La misma fila en todas las fichas; una relación solo se pregunta entre personas, lugares y cartas.
+  // La misma fila en todas las fichas; solo un recorrido tiene hoja que imprimir, y una relación solo se pregunta entre personas, lugares y cartas.
   const grafo = BE.grafo ? boton(`data-grafo="${esc(s)}"`, BE.t('Ver en el grafo')) : '';
   const relacionar = ['persona', 'lugar', 'carta'].includes(E.sel.tipo) ? boton(`data-relacionar="${esc(s)}"`, BE.t('Relacionar con…')) : '';
-  primera.insertAdjacentHTML('afterend', `<div class="acciones-estudio" style="flex-wrap:wrap">${grafo}${relacionar}${boton(`data-compartir-ficha="${esc(s)}" aria-haspopup="menu" aria-expanded="false"`, BE.t('Compartir o imprimir'))}</div>`);
+  primera.insertAdjacentHTML('afterend', `<div class="acciones-estudio" style="flex-wrap:wrap">${grafo}${relacionar}${boton(`data-compartir-ficha="${esc(s)}" aria-haspopup="menu" aria-expanded="false"`, cuerpo.querySelector('[data-recorrido-imprimir]') ? BE.t('Compartir o imprimir') : BE.t('Compartir'))}</div>`);
 }
 BE.pintores.push(accionesFicha);
 /** «Copiar enlace»: una sola dirección, la de esta ficha en la vista de ahora o, si la abrió un enlace a un pasaje, ese

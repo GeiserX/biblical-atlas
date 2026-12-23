@@ -260,7 +260,7 @@
 
     menu.innerHTML = '';
     menu.appendChild(frag);
-    menu.setAttribute('aria-label', t('share.menuLabel', 'Compartir o imprimir'));
+    menu.setAttribute('aria-label', shareActions.has('print') ? t('share.menuLabel', 'Compartir o imprimir') : t('shell.shareView', 'Compartir'));
     sharePrevControls = button.getAttribute('aria-controls');
     button.setAttribute('aria-haspopup', 'menu');
     button.setAttribute('aria-controls', SHARE_MENU_ID);

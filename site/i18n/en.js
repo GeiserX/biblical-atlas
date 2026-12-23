@@ -88,6 +88,7 @@ window.BE_I18N.en = {
   'Ver en el grafo': 'See in the graph',
   'Relacionar con…': 'Relate to…',
   'Compartir o imprimir': 'Share or print',
+  'Compartir': 'Share',
   'Enlace copiado: abre {nombre}.': 'Link copied: it opens {nombre}.',
   'Copia el enlace:': 'Copy the link:',
   'Relaciones': 'Relations',
