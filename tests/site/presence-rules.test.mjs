@@ -122,6 +122,11 @@ function verses(text) {
 }
 const HOURS = 1.1e-3;   // what the engine may leave between one event and the next
 // The first stop only says where the journey sets out from: its event can be of years before.
+test('the walk between two events does not cut what Paul lives at sea', () => {
+  const w = BE.ventanaEvento(D.eventos.find((e) => e.id === 'tormenta-y-naufragio'));
+  assert.ok((w[1] - w[0]) * DAYS > 5, `Hch 27:27 tells of fourteen nights, and the storm lasts ${((w[1] - w[0]) * DAYS).toFixed(1)} days`);
+});
+
 test('(b) the stops of a journey keep their order and never overlap, and a stop is there when its event happens', () => {
   const found = new Map(), all = events();
   for (const j of journeys()) {
@@ -187,12 +192,14 @@ const SAME_DAYS = {
   'campana-central-de-josue/3': 'Jos 4:19: they come up from the Jordan on the tenth, and that day they camp in Guilgal',
   'evento:barzilai-se-despide-de-david-en-el-jordan evento:juda-e-israel-discuten-por-el-rey-en-guilgal': '2Sa 19:39, 40: they cross the Jordan and go on to Guilgal',
   'evento:camino-de-emaus evento:aparicion-a-los-discipulos-sin-tomas': 'Lu 24:29-36: that same evening he is with the disciples in Jerusalén',
+  'evento:pablo-advierte-en-bellos-puertos evento:tormenta-y-naufragio': 'Hch 27:13-44: the event is told in Malta, where the storm ends, and it starts at sea',
   'viaje-a-emaus/2 evento:aparicion-a-los-discipulos-sin-tomas': 'Lu 24:33: they go back to Jerusalén that same hour',
 };
-// Legs by sea, at the speed of a ship.
+// Legs by sea: a ship may go faster than somebody on foot, but not faster than this, in km a day.
+const SHIP = 150;
 const BY_SEA = {
   'segundo-viaje/19': 'Hch 18:21, 22', 'tercer-viaje/15': 'Hch 21:1', 'tercer-viaje/16': 'Hch 21:1', 'tercer-viaje/17': 'Hch 21:1', 'tercer-viaje/18': 'Hch 21:2, 3',
-  'evento:despedida-en-mileto evento:despedida-en-tiro': 'Hch 21:1-3', 'evento:pablo-advierte-en-bellos-puertos evento:tormenta-y-naufragio': 'Hch 27:13-44',
+  'evento:despedida-en-mileto evento:despedida-en-tiro': 'Hch 21:1-3',
   'viaje-a-roma/3': 'Hch 27:4, 5', 'viaje-a-roma/8': 'Hch 27:27; 28:1', 'ultimos-anos-de-pablo/2': 'Tit 1:5', 'ultimos-anos-de-pablo/3': '1Ti 1:3', 'ultimos-anos-de-pablo/4': '1Ti 1:3',
 };
 test('(d) no leg on land is faster than somebody can walk, unless the text says so', () => {
@@ -215,6 +222,8 @@ test('(d) no leg on land is faster than somebody can walk, unless the text says 
     }
   }
   check('d', found, { ...SAME_DAYS, ...BY_SEA });
+  const pace = (v) => { const [, far, days] = v.match(/(\d+) km in ([\d.]+) days/); return far / days; };
+  assert.deepEqual([...found].filter(([k, v]) => BY_SEA[k] && pace(v) > SHIP).map(([k, v]) => `${k}: ${v}`), [], 'no ship is that fast');
 });
 
 // Counted, and not timed: the clock of a loaded machine says nothing.
