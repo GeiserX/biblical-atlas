@@ -620,3 +620,13 @@ test('the card of an event says the month once with its two names and ours, and 
   assert.match(cs[1], /^principios de/, 'a «c.» before words does not read');
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('the date box of an event answers when the map is already there (F-192)', async () => {
+  const page = await openCard('evento:caida-de-babilonia', DESKTOP, 50.5);
+  const box = page.locator('#panel-cuerpo .fecha-tnm[data-ir-t]').first();
+  await box.click();
+  await page.waitForFunction(() => BE.E.t < -500);
+  await box.click();
+  await page.waitForFunction(() => [...document.querySelectorAll('[role="status"], [aria-live], .aviso')].some((x) => /El mapa ya está en/.test(x.textContent)), null, { timeout: 5000 });
+  assert.deepEqual(page.pageErrors, []);
+});

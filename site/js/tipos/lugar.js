@@ -496,6 +496,8 @@ BE.pintores.push((c) => {
 function irA(el) {
   const t = parseFloat(el.dataset.irT);
   if (!Number.isFinite(t)) return;
+  // Con el cursor ya en esa fecha no se movía nada y la pulsación parecía perdida.
+  if (Math.floor(E.t) === Math.floor(t) && fmtCursor(E.t) === fmtCursor(t)) BE.avisar(BE.t('El mapa ya está en {fecha}', { fecha: fmtCursor(t) }), 2000);
   BE.setT(t); BE.asegurarVisible(t, true);
   BE.seguirPablo?.();
 }
