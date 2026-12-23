@@ -1,7 +1,9 @@
 /* biblical-atlas · shell helpers:
    - One-line notice while offline saying that the modern map and jw.org links are not available.
-   - «Compartir esta vista» in the Estudio menu (phones hide the top-bar share button), using navigator.share and
-     falling back to copying the URL. */
+   - Shared «Compartir o imprimir» menu: BE.shareMenu(button, { link, quote, print, present }).
+     Each option is a function (or { action, label }; link: true uses the view-link share/copy). Only options passed are
+     rendered. Works with keyboard (arrows, Home/End, Escape as top thing), touch (44 px) and screen readers.
+   - «Compartir» in the Estudio menu, opening BE.shareMenu with «Copiar enlace». */
 'use strict';
 (() => {
   const t = (key, es, vars) => (window.BE?.t ? window.BE.t(key, es, vars) : es);
@@ -31,11 +33,20 @@
   window.addEventListener('online', paintOffline);
 
   // -------------------------------------------------------------------------
-  // Estudio menu: «Compartir esta vista»
+  // Shared menu: «Compartir o imprimir» — BE.shareMenu(button, options)
   // -------------------------------------------------------------------------
+  const SHARE_MENU_ID = 'be-share-menu';
+  const SHARE_ITEMS = [
+    ['link', 'share.copyLink', 'Copiar enlace'],
+    ['quote', 'share.copyQuote', 'Copiar cita'],
+    ['print', 'share.printSheet', 'Imprimir una hoja'],
+    ['present', 'share.present', 'Presentar'],
+  ];
+  let shareAnchor = null;
+  let shareActions = new Map();
+
   async function shareView() {
     const BE = window.BE;
-    document.getElementById('estudio-boton')?.focus();   // the menu that had the focus is closed now
     BE?.escribirHash?.();   // now, not in 250 ms: the link must carry this view, and share() needs the click still fresh
     const url = BE?.direccionPublica?.() ?? location.href;
     const title = document.title || 'biblical-atlas';
@@ -55,13 +66,155 @@
     }
   }
 
+  function ensureShareMenuEl() {
+    let menu = document.getElementById(SHARE_MENU_ID);
+    if (menu) return menu;
+    menu = document.createElement('div');
+    menu.id = SHARE_MENU_ID;
+    menu.className = 'be-results be-share-menu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', t('share.menuLabel', 'Compartir o imprimir'));
+    menu.hidden = true;
+    menu.addEventListener('click', (e) => {
+      const item = e.target.closest('[data-share-action]');
+      if (!item) return;
+      const fn = shareActions.get(item.dataset.shareAction);
+      closeShareMenu(true);
+      fn?.();
+    });
+    menu.addEventListener('keydown', (e) => {
+      const items = [...menu.querySelectorAll('[role="menuitem"]')];
+      if (!items.length) return;
+      const i = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        e.stopPropagation();
+        const step = e.key === 'ArrowDown' ? 1 : -1;
+        items[(i + step + items.length) % items.length].focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        e.stopPropagation();
+        items[0].focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        e.stopPropagation();
+        items[items.length - 1].focus();
+      } else if (e.key === 'Tab') {
+        closeShareMenu(false);
+      }
+    });
+    document.body.appendChild(menu);
+    return menu;
+  }
+
+  function closeShareMenu(restoreFocus = false) {
+    const menu = document.getElementById(SHARE_MENU_ID);
+    const anchor = shareAnchor;
+    if (!menu || menu.hidden) return;
+    menu.hidden = true;
+    shareActions.clear();
+    shareAnchor = null;
+    if (anchor) {
+      anchor.setAttribute('aria-expanded', 'false');
+      if (restoreFocus && anchor.isConnected) anchor.focus();
+    }
+  }
+
+  function positionShareMenu(menu, button) {
+    const r = button.getBoundingClientRect();
+    const mw = menu.offsetWidth || 220;
+    const mh = menu.offsetHeight || 44;
+    const pad = 8;
+    let left = r.right - mw;
+    if (left < pad) left = r.left;
+    left = Math.max(pad, Math.min(window.innerWidth - mw - pad, left));
+    let top = r.bottom + 6;
+    if (top + mh > window.innerHeight - pad && r.top - mh - 6 >= pad) {
+      top = r.top - mh - 6;
+    }
+    top = Math.max(pad, Math.min(window.innerHeight - mh - pad, top));
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(top)}px`;
+  }
+
+  function openShareMenu(button, options = {}) {
+    if (!button || !options || typeof options !== 'object') return;
+    const menu = ensureShareMenuEl();
+    if (!menu.hidden && shareAnchor === button) {
+      closeShareMenu(true);
+      return;
+    }
+    if (!menu.hidden) closeShareMenu(false);
+
+    shareActions.clear();
+    const frag = document.createDocumentFragment();
+    for (const [key, i18nKey, fallback] of SHARE_ITEMS) {
+      const spec = options[key];
+      if (!spec) continue;
+      let fn = null;
+      let label = t(i18nKey, fallback);
+      if (spec === true && key === 'link') fn = shareView;
+      else if (typeof spec === 'function') fn = spec;
+      else if (typeof spec === 'object' && typeof spec.action === 'function') {
+        fn = spec.action;
+        if (spec.label) label = spec.label;
+      }
+      if (!fn) continue;
+      shareActions.set(key, fn);
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.setAttribute('role', 'menuitem');
+      item.dataset.shareAction = key;
+      item.textContent = label;
+      frag.appendChild(item);
+    }
+    if (!shareActions.size) return;
+
+    menu.innerHTML = '';
+    menu.appendChild(frag);
+    menu.setAttribute('aria-label', t('share.menuLabel', 'Compartir o imprimir'));
+    button.setAttribute('aria-haspopup', 'menu');
+    button.setAttribute('aria-controls', SHARE_MENU_ID);
+    button.setAttribute('aria-expanded', 'true');
+    shareAnchor = button;
+    menu.hidden = false;
+    positionShareMenu(menu, button);
+    menu.querySelector('[role="menuitem"]')?.focus();
+  }
+  openShareMenu.close = closeShareMenu;
+
+  // Capture-phase Escape: closes the share menu as the top thing, without clearing the card underneath.
+  document.addEventListener('keydown', (e) => {
+    const menu = document.getElementById(SHARE_MENU_ID);
+    if (e.key === 'Escape' && menu && !menu.hidden) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      closeShareMenu(true);
+    }
+  }, true);
+
+  document.addEventListener('click', (e) => {
+    const menu = document.getElementById(SHARE_MENU_ID);
+    if (!menu || menu.hidden) return;
+    if (menu.contains(e.target) || (shareAnchor && shareAnchor.contains(e.target))) return;
+    closeShareMenu(false);
+  });
+
+  window.addEventListener('resize', () => closeShareMenu(false));
+
+  if (window.BE) window.BE.shareMenu = openShareMenu;
+
+  // -------------------------------------------------------------------------
+  // Estudio menu: «Compartir»
+  // -------------------------------------------------------------------------
   function ensureShareMenuItem(menuEl) {
     if (!menuEl || menuEl.querySelector('[data-menu="compartir"]') || !menuEl.children.length) return;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.setAttribute('role', 'menuitem');
     btn.dataset.menu = 'compartir';
-    btn.textContent = t('shell.shareView', 'Compartir esta vista');
+    btn.textContent = t('shell.shareView', 'Compartir');
     const langHeading = [...menuEl.querySelectorAll('.menu-titulo')].find((el) => el.nextElementSibling?.hasAttribute('data-idioma'));
     if (langHeading) menuEl.insertBefore(btn, langHeading);
     else menuEl.appendChild(btn);
@@ -69,6 +222,7 @@
 
   let wired = false;
   function wireEstudioMenu() {
+    if (window.BE) window.BE.shareMenu = openShareMenu;
     const menuEl = document.getElementById('estudio-menu');
     if (!menuEl || wired) return;
     wired = true;
@@ -76,7 +230,10 @@
     const obs = new MutationObserver(() => ensureShareMenuItem(menuEl));
     obs.observe(menuEl, { childList: true });
     menuEl.addEventListener('click', (e) => {
-      if (e.target.closest?.('[data-menu="compartir"]')) shareView();
+      if (!e.target.closest?.('[data-menu="compartir"]')) return;
+      e.stopPropagation();
+      const anchor = document.getElementById('estudio-boton') || e.target;
+      openShareMenu(anchor, { link: shareView });
     });
   }
 

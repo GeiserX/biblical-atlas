@@ -401,6 +401,7 @@ test('the local copy (file://) shares the public address with the same view, and
   const sent = await page.evaluate(async () => {
     window.BE.setT(55.25);
     document.querySelector('#estudio-menu [data-menu="compartir"]').click();
+    document.querySelector('#be-share-menu [data-share-action="link"]')?.click();
     await window.BE.copiarEnlace('x');
     return window.__sent;
   });
@@ -437,9 +438,9 @@ test('PWA manifest, icons (192, 512, maskable), and theme-color exist on every p
 });
 
 // ---------------------------------------------------------------------------
-// 6. Sharing: Estudio menu item (navigator.share + clipboard fallback) + OG/canonical
+// 6. Sharing: shared menu BE.shareMenu + Estudio menu «Compartir» + OG/canonical
 // ---------------------------------------------------------------------------
-test('Estudio menu has Compartir esta vista on phone with navigator.share and clipboard fallback', async () => {
+test('Estudio menu has Compartir opening the shared menu with Copiar enlace, navigator.share and clipboard fallback', async () => {
   const ctx = await newContext(PHONE);
   await ctx.addInitScript(() => {
     window.__shared = null;
@@ -451,8 +452,12 @@ test('Estudio menu has Compartir esta vista on phone with navigator.share and cl
   await page.locator('#estudio-boton').click();
   const shareBtn = page.locator('#estudio-menu [data-menu="compartir"]');
   await shareBtn.waitFor({ state: 'visible' });
-  assert.equal((await shareBtn.textContent()).trim(), 'Compartir esta vista');
+  assert.equal((await shareBtn.textContent()).trim(), 'Compartir');
   await shareBtn.click();
+  const linkItem = page.locator('#be-share-menu [data-share-action="link"]');
+  await linkItem.waitFor({ state: 'visible' });
+  assert.equal((await linkItem.textContent()).trim(), 'Copiar enlace');
+  await linkItem.click();
   await page.waitForFunction(() => window.__shared !== null);
   const shared = await page.evaluate(() => window.__shared);
   assert.ok(shared.url.includes('sel=lugar:filipos'));
@@ -462,10 +467,12 @@ test('Estudio menu has Compartir esta vista on phone with navigator.share and cl
   // A date chosen just before sharing is in the link, and share() is called inside the click.
   await page.locator('#estudio-boton').click();
   await shareBtn.waitFor({ state: 'visible' });
+  await shareBtn.click();
+  await linkItem.waitFor({ state: 'visible' });
   const now = await page.evaluate(() => {
     window.__shared = null;
     BE.setT(55.25);
-    document.querySelector('#estudio-menu [data-menu="compartir"]').click();
+    document.querySelector('#be-share-menu [data-share-action="link"]').click();
     return window.__shared?.url ?? null;
   });
   assert.match(now ?? '', /[#&]t=55\.2500(&|$)/, 'shared before the address had the new date');
@@ -486,8 +493,88 @@ test('Estudio menu has Compartir esta vista on phone with navigator.share and cl
   await started(page2);
   await page2.locator('#estudio-boton').click();
   await page2.locator('#estudio-menu [data-menu="compartir"]').click();
+  await page2.locator('#be-share-menu [data-share-action="link"]').click();
   await page2.waitForFunction(() => window.__copied !== null);
   assert.ok((await page2.evaluate(() => window.__copied)).includes('sel=lugar:filipos'));
+});
+
+test('BE.shareMenu renders only the options given, supports keyboard/touch/screen reader, and Escape closes it as the top thing', async () => {
+  const ctx = await newContext(DESKTOP);
+  const page = await newPage(ctx);
+  await page.goto(`${base}index.html#sel=lugar:filipos&t=50.5`);
+  await started(page);
+
+  // Renders only the lines passed (2 of 4).
+  await page.evaluate(() => {
+    const btn = document.createElement('button');
+    btn.id = 'test-share-anchor';
+    btn.type = 'button';
+    btn.textContent = 'Compartir o imprimir';
+    document.querySelector('.be-topbar').appendChild(btn);
+    window.__ran = [];
+    btn.addEventListener('click', () => {
+      window.BE.shareMenu(btn, {
+        link: () => window.__ran.push('link'),
+        quote: () => window.__ran.push('quote'),
+      });
+    });
+  });
+  await page.locator('#test-share-anchor').click();
+  const menu = page.locator('#be-share-menu');
+  await menu.waitFor({ state: 'visible' });
+  assert.equal(await menu.getAttribute('role'), 'menu');
+  assert.equal(await page.locator('#test-share-anchor').getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(
+    await menu.locator('[role="menuitem"]').allTextContents(),
+    ['Copiar enlace', 'Copiar cita'],
+  );
+
+  // Keyboard navigation: ArrowDown, ArrowUp, End, Home, Enter.
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.shareAction), 'link');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.shareAction), 'quote');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.shareAction), 'link');
+  await page.keyboard.press('End');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.shareAction), 'quote');
+
+  // Escape closes ONLY the menu (top thing), keeps the open card underneath, and returns focus to anchor.
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#test-share-anchor').getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'test-share-anchor');
+  assert.equal(await page.evaluate(() => window.BE.selTexto(window.BE.E.sel)), 'lugar:filipos', 'Escape cleared the card underneath');
+
+  // All 4 lines and activating an item.
+  await page.evaluate(() => {
+    const btn = document.getElementById('test-share-anchor');
+    window.BE.shareMenu(btn, {
+      link: () => window.__ran.push('link'),
+      quote: () => window.__ran.push('quote'),
+      print: () => window.__ran.push('print'),
+      present: () => window.__ran.push('present'),
+    });
+  });
+  await menu.waitFor({ state: 'visible' });
+  assert.deepEqual(
+    await menu.locator('[role="menuitem"]').allTextContents(),
+    ['Copiar enlace', 'Copiar cita', 'Imprimir una hoja', 'Presentar'],
+  );
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await menu.waitFor({ state: 'hidden' });
+  assert.deepEqual(await page.evaluate(() => window.__ran), ['print']);
+
+  // Phone touch target >= 44 px.
+  const ctxP = await newContext(PHONE);
+  const pageP = await newPage(ctxP);
+  await pageP.goto(`${base}index.html#sel=lugar:filipos&t=50.5`);
+  await started(pageP);
+  await pageP.locator('#estudio-boton').tap();
+  await pageP.locator('#estudio-menu [data-menu="compartir"]').tap();
+  const itemBox = await pageP.locator('#be-share-menu [role="menuitem"]').first().boundingBox();
+  assert.ok(itemBox && itemBox.height >= 44, `touch menuitem too short: ${itemBox?.height}`);
 });
 
 test('all pages have og:image (our own social.png), og:url, description, and canonical', () => {

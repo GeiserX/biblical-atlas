@@ -10,3 +10,12 @@ body:has(#nueva-version) #estado-sin-conexion { display: none; }
 .nueva-version .be-btn--icon { width: 28px; }
 /* En la portada del teléfono la búsqueda va fija abajo (css/estudio.css): el aviso, encima de ella. */
 @media (max-width: 760px) { .be-con-portada .nueva-version { bottom: calc(var(--teclado, 0px) + 84px + env(safe-area-inset-bottom, 0px)); } }
+
+/* Menú compartido «Compartir o imprimir» (BE.shareMenu, js/shell.js). */
+.be-share-menu { position: fixed; inset-inline-end: auto; width: max-content; min-width: 190px; max-width: calc(100vw - 16px); display: flex; flex-direction: column; z-index: 1005; }
+.be-share-menu[hidden] { display: none; }
+.be-share-menu [role="menuitem"] { border: 0; background: none; text-align: start; padding-block: 9px; padding-inline: 12px; border-radius: var(--r-sm); font: 500 var(--fs-sm)/1.25 var(--font-sans); cursor: pointer; color: var(--ink); }
+.be-share-menu [role="menuitem"]:hover, .be-share-menu [role="menuitem"]:focus-visible { background: var(--surface-2); }
+@media (any-pointer: coarse) {
+  .be-share-menu [role="menuitem"] { min-height: 44px; }
+}
