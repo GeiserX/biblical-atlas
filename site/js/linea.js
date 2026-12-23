@@ -1525,14 +1525,24 @@ function duracion(d) {
   const anios = Math.round(d);
   return `${Math.abs(d - anios) < 0.05 ? '' : 'unos '}${anios} años`;
 }
-/** Redondea una fecha al año, al mes o al día según la escala. */
+/** El año, el mes o el día en que cae una fecha, según la escala, por su mitad: un extremo de la regla es de todo él. */
 function ajustar(t) {
-  const s = span();
-  if (s > 20) return Math.round(t);
-  if (s > 1.5) return Math.round(t * 12) / 12;
-  return Math.round(t / BE.DIA) * BE.DIA;
+  const s = span(), y = Math.floor(t);
+  if (s > 20) return y + 0.5;
+  if (s > 1.5) { const { m } = mesNuestro(t); return (inicioNuestro(y, m) + inicioNuestro(y, m + 1)) / 2; }
+  return Math.min(y + (Math.floor((t - y) / BE.DIA) + 0.5) * BE.DIA, y + 1 - 1e-6);
 }
-const textoFecha = (t) => { const s = span(); return s > 20 ? fmtAnio(Math.round(t)) : fmtMes(t + 1e-6, true); };
+/** Un año entero sigue siéndolo al acercar la línea: no gana un mes que nadie señaló. */
+const textoFecha = (t) => {
+  const s = span();
+  if (s > 20 || esAnioEntero(t)) return fmtAnio(Math.floor(t + 1e-6));
+  return s > 1.5 ? fmtMes(t + 1e-6, true) : `${mesNuestro(t + 1e-6).dia} ${fmtMes(t + 1e-6, true)}`;
+};
+/** Lo que mide la regla. Entre dos años enteros, la resta de los dos: los años astronómicos ya no cuentan un año cero. */
+function textoRegla([a, b]) {
+  const anios = span() > 20 || (esAnioEntero(a) && esAnioEntero(b)), n = Math.floor(b + 1e-6) - Math.floor(a + 1e-6);
+  return `${textoFecha(a)} → ${textoFecha(b)}: ${!anios ? duracion(b - a) : n ? `${n} ${n === 1 ? 'año' : 'años'}` : 'el mismo año'}`;
+}
 /** Lo medido con la regla, si cae en la vista: [a, b]. */
 function reglaVista() {
   if (!L.regla) return null;
@@ -1552,7 +1562,7 @@ function reglaEnRegla() {
   const r = reglaVista();
   if (!r) return '';
   const x0 = xDe(r[0]), x1 = xDe(r[1]);
-  const texto = `${textoFecha(r[0])} → ${textoFecha(r[1])}: ${duracion(r[1] - r[0])}`;
+  const texto = textoRegla(r);
   const w = anchoTexto(texto) + 30;
   const lx = clamp((x0 + x1) / 2 - w / 2, 2, anchoLinea - w - 2);
   return `<g class="regla"><rect x="${lx}" y="3" width="${w}" height="20" rx="10" class="regla-etiqueta"/><text x="${lx + 10}" y="17" class="regla-texto">${esc(texto)}</text>

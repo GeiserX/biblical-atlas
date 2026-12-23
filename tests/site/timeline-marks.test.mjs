@@ -1354,3 +1354,29 @@ test('a saved date has the date of the event, with the month or the day only whe
   assert.match((await save())[1], /^c\. 1107-1078 a\.e\.c\. · /, 'an approximate date keeps «c.»');
   await p.context().close();
 });
+
+/** Draws the ruler with the mouse from a to b and gives its text. */
+async function drawRuler(p, a, b) {
+  await p.evaluate(() => { window.BE.lineaEstado.regla = null; window.BE.sucio.linea = true; window.BE.programar(); });
+  await frames(p);
+  const [x0, x1, y] = await p.evaluate(([a, b]) => { const r = document.querySelector('#pista').getBoundingClientRect(), v = window.BE.E.vista, x = (t) => r.left + ((t - v[0]) / (v[1] - v[0])) * r.width; return [x(a), x(b), r.top + 6]; }, [a, b]);
+  await p.keyboard.down('Alt');
+  await p.mouse.move(x0, y); await p.mouse.down(); await p.mouse.move((x0 + x1) / 2, y); await p.mouse.move(x1, y); await p.mouse.up();
+  await p.keyboard.up('Alt');
+  await frames(p);
+  return p.locator('.regla-texto').textContent();
+}
+test('the ruler names the years its ends lie in and counts from them, from any point of those years', async () => {
+  const p = await open(DESKTOP, 't=-680&v=400');
+  for (const a of [-739 + 0.1, -739 + 0.9]) for (const b of [-606 + 0.1, -606 + 0.9]) {
+    assert.equal(await drawRuler(p, a, b), '740 a.e.c. → 607 a.e.c.: 133 años', `from ${a} to ${b}`);
+  }
+  // Nearer, the years stay years: the ruler does not gain a month nobody pointed at.
+  await p.evaluate(() => { window.BE.E.vista = [-607, -605.5]; window.BE.sucio.linea = true; window.BE.programar(); });
+  await frames(p);
+  assert.equal(await p.locator('.regla-texto').textContent(), '740 a.e.c. → 607 a.e.c.: 133 años');
+  await p.context().close();
+  const q = await open(DESKTOP, 't=1&v=24');
+  assert.equal(await drawRuler(q, 0.2, 1.8), '1 a.e.c. → 1 e.c.: 1 año');
+  await q.context().close();
+});
