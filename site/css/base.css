@@ -30,7 +30,6 @@ a { color: var(--link); }
 #compartir { cursor: pointer; flex: none; }
 .filtro { min-width: 0; flex-shrink: 0; max-width: 24ch; overflow: hidden; }
 .filtro > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* En la barra de la línea de tiempo, el botón «Sobre las fechas» (linea.js; estilo en linea.css, .fechas-boton). */
 .linea-barra .cronologia { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-3); font-size: var(--fs-xs); font-weight: 600; cursor: help; }
 .acerca-enlace { flex: none; gap: 6px; text-decoration: none; color: var(--ink-2); }
 .be-presentando .acerca-enlace { display: none; }

@@ -1950,6 +1950,12 @@ test('the button to what lies out of view is measured when it changes place, not
   await p.context().close();
 });
 
+test('no rule is left for the speed or «Sobre las fechas» in the bar, which are not there any more', () => {
+  const css = ['linea.css', 'base.css', 'tactil.css'].map((f) => fs.readFileSync(path.join(ROOT, 'site/css', f), 'utf8')).join('\n');
+  assert.deepEqual(css.match(/fechas-boton|\.linea-barra (?:\.velocidad|\.fechas)|data-compacta="3"\] :is\(\.velocidad/g), null);
+  assert.match(css, /\.velocidad\.manual/, 'the speed of the menu «…» lost its rules');
+});
+
 test('moving the date ends a rest: the button says «Reproducir» and the first Space plays', async () => {
   const p = await open(DESKTOP, 't=-842.95&v=8&sel=viaje:viaje-de-jonas');
   const [stop] = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => s.a));
