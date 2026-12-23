@@ -259,7 +259,8 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .lectura-paso[disabled] { opacity: .4; cursor: default; }
 .lectura-sub .share-button { margin-inline-start: auto; }
 .lectura-enlaces { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; font-size: var(--fs-sm); }
-.lectura-enlaces .be-wol { white-space: normal; }
+.lectura-enlaces .be-wol { display: inline-block; align-content: center; white-space: normal; }
+.lectura-enlaces .be-wol::after { content: "\a0↗"; }   /* pegada a la última palabra: con las letras grandes se quedaba sola a un lado */
 .lectura-elegir { position: absolute; inset: 100% 0 auto; padding: 10px 16px 12px; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-3); }
 .lectura-elegir[hidden] { display: none; }
 .lectura-cab + .lectura-elegir { position: static; border: 0; box-shadow: none; overflow: auto; }   /* «¿Qué capítulo quieres leer?» */

@@ -223,6 +223,9 @@ test('a tour and a journey from the search box frame all their stops; the next s
     assert.equal(await page.evaluate(() => window.BE.recorridos.pasoDe('de-babilonia-a-jerusalen')), 1);
     await assertFramed(page, `${screen.name}, the tour's stop 2`);
     await page.context().close();
+    const place = await fromSearch(screen, 'Éfeso');
+    assert.equal((await assertFramed(place, `${screen.name}, search, a place`)).sel, 'lugar:efeso');
+    await place.context().close();
     const journey = await fromSearch(screen, 'Primer viaje');
     await assertFramed(journey, `${screen.name}, search, a journey`);
     await journey.context().close();

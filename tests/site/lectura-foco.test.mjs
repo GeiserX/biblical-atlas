@@ -356,6 +356,20 @@ test('390: the question on which chapter to read stands clear of the top edge of
   await page.context().close();
 });
 
+test('390: the arrow of «Leer Hechos 16 en jw.org» goes to the next line with the last word, never alone', async () => {
+  const page = await openPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, 'leer=hch-16');
+  const link = await page.locator('#vista-lectura [data-lectura-wol]').first().evaluate((a) => {
+    const after = getComputedStyle(a, '::after');
+    // A run of text, not a row of boxes: with a hard space before it, the browser cannot part the arrow from the word.
+    return { display: getComputedStyle(a).display, arrow: after.content, box: after.display, height: a.getBoundingClientRect().height };
+  });
+  assert.doesNotMatch(link.display, /flex|grid/);
+  assert.deepEqual([link.arrow, link.box], ['"\u00a0↗"', 'inline']);
+  assert.ok(link.height >= 44, `the link is ${link.height} px tall`);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
 test('the first line stays while the reading scrolls, and its box changes the chapter and the book', async () => {
   const page = await openPage(DESKTOP, 'leer=eze-7-8');
   await page.locator('.lectura-cuerpo').evaluate((e) => { e.scrollTop = e.scrollHeight; });
