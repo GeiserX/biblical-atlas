@@ -554,6 +554,32 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.keyboard.press('Escape');
     assert.equal(await sel(), '');
   }));
+  test('Escape in a field of «Conexión», or with the card of a node open and the focus elsewhere, leaves the card alone', () => on(DESKTOP, 'sel=lugar:ofir', async (page) => {
+    const sel = () => page.evaluate(() => window.BE.selTexto(window.BE.E.sel));
+    await page.evaluate(() => window.BE.conexion.abrir('persona:pablo', null));
+    await page.locator('#conexion-b').focus();
+    await page.keyboard.press('Escape');
+    assert.deepEqual([await page.locator('#vista-conexion').isVisible(), await sel()], [false, 'lugar:ofir']);
+    await page.evaluate(() => window.BE.grafo.abrir('pablo'));
+    const chosen = await sel(), card = page.locator('#grafo-tarjeta');
+    const node = page.locator('#vista-grafo .gnodo:not(.gnodo-centro)[data-gnodo]').first();
+    const escaped = async (where) => {
+      await card.waitFor();
+      await page.keyboard.press('Escape');
+      assert.deepEqual([await card.isVisible(), await page.locator('#vista-grafo').isVisible(), await sel()], [false, true, chosen], where);
+    };
+    for (const focus of ['#panel-cuerpo', '#fecha']) {   // the mouse opens the card and leaves the focus where it was
+      await page.locator(focus).focus();
+      await node.hover();
+      await escaped(`focus on ${focus}`);
+      await page.mouse.move(2, 2);
+    }
+    await node.focus();
+    await page.keyboard.press('Enter');
+    await card.locator('button').first().focus();
+    await escaped('focus in the card');
+    assert.equal(await page.evaluate(() => document.getElementById('vista-grafo').contains(document.activeElement)), true, 'the focus did not go back to the node');
+  }, { map: false }));
   test('a card painted again by a setting keeps its place; another card starts at the top', () => on(DESKTOP, 'sel=viaje:primer-viaje', async (page) => {
     const top = () => page.evaluate(() => document.getElementById('panel-cuerpo').scrollTop);
     await page.evaluate(() => { document.getElementById('panel-cuerpo').scrollTop = 600; });
@@ -624,6 +650,42 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.evaluate(() => window.BE.setT(30));
     assert.equal(await before.count(), 0, 'it stays after an own change of date');
   }, { map: false }));
+  test('«Antes» stays when a story opens, until its next stop, and goes with an address that has no date', () => on(DESKTOP, 't=-518.5', async (page) => {
+    const before = page.locator('#fecha-antes');
+    const open = async () => { await page.evaluate(() => window.BE.seleccionar({ tipo: 'recorrido', id: 'pedro' })); await frames(page); await frames(page); };
+    await open();
+    assert.match(await before.textContent({ timeout: 2000 }), /520 a\.e\.c\.$/);
+    await before.click();
+    await frames(page);
+    assert.deepEqual([(await view(page)).sel, (await view(page)).t, await before.count()], ['recorrido:pedro', -518.5, 0]);
+    await page.evaluate(() => window.BE.seleccionar(null, { mover: false }));
+    await frames(page);
+    await open();
+    await page.evaluate(() => window.BE.recorridos.irA(1));
+    assert.equal(await before.count(), 0, 'it stays at the next stop');
+    await page.evaluate(() => { window.BE.setT(-518.5); window.BE.seleccionar({ tipo: 'persona', id: 'pablo' }); });
+    assert.equal(await before.count(), 1);
+    await page.evaluate(() => { location.hash = '#sel=lugar:ofir'; });
+    await page.waitForFunction(() => window.BE.E.sel?.id === 'ofir');
+    assert.equal(await before.count(), 0, 'it stays at another address');
+  }, { map: false }));
+  test('on a tablet and on a desktop, «Antes» lies on nothing of the map', async () => {
+    const screens = [[768, 1024, true], [834, 1112, false], [1000, 800, false], [1440, 900, false]];
+    for (const [width, height, hasTouch] of screens) for (const map of ['antiguo', 'cortina']) await on({ viewport: { width, height }, hasTouch }, `t=-518.5&mapa=${map}`, async (page) => {
+      await page.waitForFunction(() => window.BE.mapa.gl?.loaded(), null, { timeout: 30000 });
+      for (const [tipo, id] of [['persona', 'pablo'], ['lugar', 'listra']]) {
+        await page.evaluate((sel) => { window.BE.setT(-518.5); window.BE.seleccionar(sel); }, { tipo, id });
+        await page.locator('#fecha-antes').waitFor();
+        await frames(page);
+        await frames(page);
+        const over = await page.evaluate(() => {
+          const r = document.getElementById('fecha-antes').getBoundingClientRect();
+          return [...document.querySelectorAll('.situacion, .cortina-tag, .mientras, .modos, #reunion-boton, .maplibregl-ctrl')].filter((x) => { const q = x.getBoundingClientRect(); return q.width && x.checkVisibility() && q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; }).map((x) => x.id || x.className);
+        });
+        assert.deepEqual(over, [], `${width} px, ${map}, ${id}`);
+      }
+    });
+  });
   test('on a phone «Antes» is clear of the buttons on the map, and gives way to «Ahora mismo»', () => on(PHONE, 't=-518.5', async (page) => {
     await page.evaluate(() => window.BE.seleccionar({ tipo: 'persona', id: 'pablo' }));
     const button = page.locator('#fecha-antes');
@@ -639,6 +701,30 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.locator('#ahora-boton').click();
     await frames(page);
     assert.equal(await button.isVisible(), false, 'it lies on the table of «Ahora mismo»');
+  }));
+  test('+ and − do not reach the map from a menu, a dialog or a view that is open, and do beside a reading', () => on(DESKTOP, 'sel=lugar:listra', async (page) => {
+    await page.waitForFunction(() => window.BE.mapa.gl?.loaded(), null, { timeout: 30000 });
+    await page.evaluate(() => { window.__zooms = 0; for (const k of ['zoomIn', 'zoomOut']) window.BE.mapa.gl[k] = () => { window.__zooms += 1; }; });
+    const zooms = async () => { await page.keyboard.press('+'); await page.keyboard.press('-'); return page.evaluate(() => { const n = window.__zooms; window.__zooms = 0; return n; }); };
+    const blur = () => page.evaluate(() => document.activeElement.blur());
+    for (const [button, thing] of [['#capas-boton', '#capas-menu'], ['#nombres-boton', '#nombres-encuadre'], ['#linea-menu-boton', '#linea-menu'], ['#estudio-boton', '#estudio-menu'], ['#fecha', '#date-picker']]) {
+      await page.locator(button).click();
+      await page.locator(thing).waitFor();
+      assert.equal(await zooms(), 0, `${thing} is open`);
+      await page.keyboard.press('Escape');
+    }
+    for (const [name, open] of Object.entries({ grafo: () => window.BE.grafo.abrir('pablo'), conexion: () => window.BE.conexion.abrir('persona:pablo', 'persona:timoteo'), sincronia: () => window.BE.sincronia.alternar(true) })) {
+      await page.evaluate(open);
+      await page.locator(`#vista-${name}`).waitFor();
+      await blur();
+      assert.equal(await zooms(), 0, `#vista-${name} is open`);
+      await page.keyboard.press('Escape');
+    }
+    await page.evaluate(() => window.BE.lectura.abrir('eze-7-8'));
+    await page.locator('#vista-lectura button:visible').first().focus();
+    assert.equal(await zooms(), 0, 'the focus is in the reading');
+    await blur();
+    assert.equal(await zooms(), 2, 'the map is in sight beside the reading');
   }));
   test('from the card, Space scrolls it and + and − change the map; time starts from the time line', () => on(DESKTOP, 'sel=lugar:listra', async (page) => {
     await page.waitForFunction(() => window.BE.mapa.gl?.loaded(), null, { timeout: 30000 });
@@ -684,8 +770,8 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.equal(await focus(), 'opens');
     assert.equal(await page.evaluate(() => document.getElementById('linea-cuerpo').inert), false);
   }, { map: false }));
-  test('the heading of «Ahora mismo» has the month at any scale', () => on(DESKTOP, 't=-605.45&v=40', async (page) => {
-    assert.match(await page.locator('#panel .be-card__title').first().textContent(), /^[a-z]{3,4}\.? (de )?607 a\.e\.c\./);
+  test('the heading of «Ahora mismo» has the day that the data give, at any scale', () => on(DESKTOP, 't=-605.4107&v=40', async (page) => {
+    assert.match(await page.locator('#panel .be-card__title').first().textContent(), /^10 de ab \(julio-agosto\) de 607 a\.e\.c\. ·/);
   }, { map: false }));
   test('from «Acerca de», «Volver al mapa» brings back the frame of the map and the place of the card; a link of the start page leads to the map', () => on(DESKTOP, 'sel=viaje:primer-viaje', async (page) => {
     await page.waitForFunction(() => window.BE.mapa.gl?.loaded() && !window.BE.mapa.gl.isMoving(), null, { timeout: 30000 });

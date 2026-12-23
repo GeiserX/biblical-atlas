@@ -209,8 +209,8 @@ function encuadreParada(rc, i) {
 }
 /** Va a la parada i: cursor, mapa (su lugar resaltado y, si encuadrar, encuadrado con sus vecinas), ficha y dirección.
     Con `fecha: false` (la dirección trae la suya) el cursor se queda donde está, salvo que sea la de la parada, que la
-    dirección redondea. */
-function irA(i, { historia = true, encuadrar = true, fecha = true } = {}) {
+    dirección redondea. `entrada`: es la parada con que se abre el recorrido, y «Antes: …» sigue en la barra. */
+function irA(i, { historia = true, encuadrar = true, fecha = true, entrada = false } = {}) {
   const rc = busca(R.id);
   if (!rc) return;
   i = Math.max(0, Math.min(rc.paradas.length - 1, i));
@@ -218,7 +218,7 @@ function irA(i, { historia = true, encuadrar = true, fecha = true } = {}) {
   R.paso = i;
   guardar();
   const p = rc.paradas[i];
-  if (fecha || Math.abs(E.t - p.t) < 1e-4) BE.setT(p.t);
+  if (fecha || Math.abs(E.t - p.t) < 1e-4) BE.setT(p.t, { propio: !entrada });
   BE.asegurarVisible(BE.E.t, true);
   const ls = lugaresParada(p);
   R.abierta = false;  // la tarjeta del móvil se pliega al cambiar de parada: el encuadre cuenta solo su línea
@@ -252,7 +252,7 @@ function seguirSeleccion() {
     R.pasoHash = null;
     if (conEscala) R.escalaAntes = null; else ponerEscala(rc);
     // Al llegar a una entrada que guarda su encuadre, el mapa se queda como se dejó, no en el de la parada.
-    irA(R.paso, { historia: false, encuadrar: !marco, fecha: !conFecha });
+    irA(R.paso, { historia: false, encuadrar: !marco, fecha: !conFecha, entrada: true });
     if (marco) BE.mapa.ponerMarco(marco);
   } else {
     if (conEscala) R.escalaAntes = null; else volverEscala();   // una dirección con su escala (Atrás) la conserva

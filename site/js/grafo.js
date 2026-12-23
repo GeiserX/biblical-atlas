@@ -1103,6 +1103,12 @@ function ocultarTarjeta(forzar = true) {
   if (G.fija) { G.ancla?.setAttribute('aria-expanded', 'false'); G.fija = null; G.ancla = null; }
   if (G.hover) { G.hover = null; BE.mapa.resaltar(null); }
 }
+/** Cierra la tarjeta de un nodo, y el foco vuelve al nodo si estaba en ella: antes de cerrarla, porque después el foco
+    la abriría otra vez. */
+function cerrarTarjeta() {
+  if ($('#grafo-tarjeta')?.contains(document.activeElement)) G.ancla?.focus();
+  ocultarTarjeta();
+}
 /** Abre el grafo centrado en `x`: una selección («lugar:creta») o el id de una persona («pablo»). */
 function abrirGrafo(x, { ruta = null, desdeHash = false } = {}) {
   const sel = aSel(x);
@@ -1684,19 +1690,11 @@ function iniciar() {
     const r = e.target.closest('[data-relacionar]');
     if (r) { e.preventDefault(); abrirConexion(r.dataset.relacionar, null); }
   });
-  // Esc cierra la vista abierta cuando el foco está dentro. En el grafo cierra antes la tarjeta, y el foco vuelve al
-  // nodo si estaba en ella.
+  // Esc cierra la vista abierta cuando el foco está dentro. La tarjeta de un nodo la cierra antes base.js (ENCIMA).
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    const tarjeta = $('#grafo-tarjeta');
-    const enGrafo = vg.contains(document.activeElement) || document.activeElement === document.body;
-    if (abierto() && tarjeta && !tarjeta.hidden && enGrafo) {
-      e.stopImmediatePropagation();
-      const volver = tarjeta.contains(document.activeElement) ? G.ancla : null;
-      ocultarTarjeta();
-      volver?.focus();
-    } else if (abierto() && vg.contains(document.activeElement)) { e.stopImmediatePropagation(); cerrarGrafo(); focoTrasCerrar(); }
-    else if (conAbierta() && vc.contains(document.activeElement) && !document.activeElement.matches('.casilla')) { e.stopImmediatePropagation(); cerrarConexion(); focoTrasCerrar(); }
+    if (abierto() && vg.contains(document.activeElement)) { e.stopImmediatePropagation(); cerrarGrafo(); focoTrasCerrar(); }
+    else if (conAbierta() && vc.contains(document.activeElement)) { e.stopImmediatePropagation(); cerrarConexion(); focoTrasCerrar(); }
   }, true);
   new ResizeObserver(() => { if (abierto() && G.modo === 'grafo') pintarGrafo(true); }).observe(document.getElementById('mapa'));
   // Las cajas se miden con la letra que haya: cuando llega la definitiva, se vuelven a medir.
@@ -1733,6 +1731,6 @@ BE.parametros.push(
   { nombre: 'camino', escribir: () => (conAbierta() && C.camino ? String(C.camino) : null), leer(v) { C.camino = +v || 0; if (conAbierta()) pintarConexion(); } },
 );
 
-BE.grafo = { abrir: abrirGrafo, get resumen() { return abierto() && BE.chunks.loaded.length ? decirCentro() : ''; }, cerrar: cerrarGrafo, centrar: centrarEn, nodos: nodosDe, aristas: aristasSel, get ruta() { return [...G.ruta]; } };
+BE.grafo = { abrir: abrirGrafo, get resumen() { return abierto() && BE.chunks.loaded.length ? decirCentro() : ''; }, cerrar: cerrarGrafo, cerrarTarjeta, centrar: centrarEn, nodos: nodosDe, aristas: aristasSel, get ruta() { return [...G.ruta]; } };
 BE.conexion = { abrir: abrirConexion, cerrar: cerrarConexion, caminos: (a, b) => caminos(a, b).caminos, rellenar: rellenarConexion, get extremos() { return [C.a, C.b]; } };
 })();

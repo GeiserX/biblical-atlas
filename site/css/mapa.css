@@ -489,6 +489,13 @@ ol.paradas li:first-child .be-row { border-top: 0; }
      situación se quita, como con el recorrido (be-f1w). */
   .app:not(.mapa-bajo) #mientras:not([hidden]) ~ .situacion { display: none !important; }
 }
+/* Con «Antes: …» a la vista (base.js), lo que flota arriba baja para dejarle su sitio. */
+@media (min-width: 761px) {
+  .app:where(:has(#fecha-antes)) :is(.mientras, .cortina:not(.cortina--h) .cortina-tag) { top: 46px; }
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .app:where(:has(#fecha-antes)) :is(.mientras, .situacion, .cortina:not(.cortina--h) .cortina-tag) { top: 108px; }
+}
 /* La leyenda no pasa del ancho del mapa ni tapa su columna de botones: sus filas parten en dos líneas en vez de
    cortarse en el borde. */
 @media (max-width: 900px) {

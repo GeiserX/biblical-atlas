@@ -257,7 +257,7 @@ function programar() {
   requestAnimationFrame(() => { rafPendiente = false; pintar(); });
 }
 /** «Antes: 520 a.e.c.», bajo la fecha: la que había cuando algo que se abrió la movió más de un año. Pulsarla vuelve a ella y
-    deja la ficha. Se quita con el siguiente cambio de fecha propio (setT). */
+    deja la ficha. Se quita con el siguiente cambio de fecha propio (setT) y al ir a otra dirección. */
 let fechaAntes = null;
 function pintarFechaAntes() {
   let b = $('#fecha-antes');
@@ -274,10 +274,13 @@ function pintarFechaAntes() {
   const estrecha = modos.top >= barra.bottom;
   b.style.display = estrecha && [...document.querySelectorAll('.vista')].some((v) => v.childElementCount && v.checkVisibility()) ? 'none' : '';   // ahí va la tarjeta de «Ahora mismo» o del recorrido
   b.style.top = estrecha ? `${modos.bottom - barra.top + 8}px` : 'calc(100% + 8px)';
-  b.style.left = `${estrecha ? modos.left - barra.left : Math.max(8, Math.min(caja.offsetLeft, caja.parentElement.clientWidth - b.offsetWidth - 8))}px`;
+  // En lo ancho, bajo la fecha, o a la izquierda de los botones del mapa si caía sobre ellos.
+  const botones = $('#mapa .maplibregl-ctrl-top-right')?.getBoundingClientRect(), x = barra.left + caja.offsetLeft;
+  const tope = botones?.width && x < botones.right && x + b.offsetWidth > botones.left ? botones.left - barra.left : caja.parentElement.clientWidth;
+  b.style.left = `${estrecha ? modos.left - barra.left : Math.max(8, Math.min(caja.offsetLeft, tope - b.offsetWidth - 8))}px`;
 }
-function setT(t) {
-  if (fechaAntes != null) { fechaAntes = null; pintarFechaAntes(); }
+function setT(t, { propio = true } = {}) {
+  if (propio && fechaAntes != null) { fechaAntes = null; pintarFechaAntes(); }
   E.t = clamp(t, BE.T_MIN, BE.T_MAX);
   E.sinFecha = false;
   sucio.mapa = sucio.cursor = sucio.panel = true;
@@ -409,8 +412,8 @@ function leerHash() {
 /** Lo que nombra una dirección y el atlas no tiene: un enlace mal copiado, o de algo que cambió de nombre. */
 function desconocidos(p) {
   const sels = [p.get('sel'), ...(p.get('grafo') || '').split('.').map((x) => (x && !x.includes(':') ? `persona:${x}` : x)), ...(p.get('conexion') || '').split('~')];
-  const leer = p.get('leer');
-  return [...new Set([...sels.filter((s) => s && !parseSel(s)), ...(leer && !BE.lectura?.tramoDeId(leer) ? [leer] : [])])];
+  const leer = p.get('leer'), t = p.get('t');
+  return [...new Set([...(t && !Number.isFinite(parseFloat(t)) ? [t] : []), ...sels.filter((s) => s && !parseSel(s)), ...(leer && !BE.lectura?.tramoDeId(leer) ? [leer] : [])])];
 }
 /** La dirección que se comparte: la de ahora o, desde la copia local (file://), la pública con el mismo «#…». La local solo
     sirve en este equipo y enseña sus carpetas. El idioma («?lang=en») va con ella. */
@@ -439,7 +442,8 @@ function aplicarHash(inicial) {
   // pone ese, no el de la selección. Se lee antes de nada: lo que mueva el mapa en esta vuelta lo reescribiría. Al
   // arrancar lo pone encuadreDeInicio.
   const encuadreGuardado = inicial ? null : BE.historia?.marco();
-  if (h.t != null) { E.t = h.t; fechaAntes = null; pintarFechaAntes(); }
+  fechaAntes = null; pintarFechaAntes();
+  if (h.t != null) E.t = h.t;
   // Un enlace de los de antes, sin v, con un suceso y una fecha fuera de donde la línea pone hoy ese suceso (los de antes
   // de que el relato se atara con sus plazos, be-64b.15): el cursor va al suceso, para que su marca se vea. Con v, la fecha
   // es la que eligió quien compartió la vista, aunque sea otra que la del suceso.
@@ -590,13 +594,19 @@ function avisar(texto, ms = 3500) {
 const ENCIMA = [
   ['#resultados', () => BE.cerrarResultados()], ['#estudio-menu', '#estudio-boton'], ['#fechas-ayuda', () => BE.closeHelp()], ['#linea-menu', '#linea-menu-boton'],
   ['#capas-menu', '#capas-boton'], ['#nombres-encuadre', '#nombres-boton'], ['#leyenda.abierta', '#leyenda-boton'],
+  ['#grafo-tarjeta', () => BE.grafo.cerrarTarjeta()],
   ['#vista-lectura', () => BE.lectura.cerrar(), true], ['#vista-conexion', () => BE.conexion.cerrar(), true], ['#vista-grafo', () => BE.grafo.cerrar(), true],
   ['#vista-sincronia', () => BE.sincronia.alternar(false)], ['#vista-ahora', () => BE.cerrarAhora()],
 ];
+/** Lo de ENCIMA que deja ver el mapa a su lado: solo se queda con las teclas mientras el foco está dentro. */
+const JUNTO_AL_MAPA = ['#leyenda.abierta', '#vista-lectura', '#vista-ahora'];
+/** ¿Son para el mapa las teclas pulsadas en `t`? No desde un diálogo, un menú o una vista abiertos. */
+const teclasDelMapa = (t) => !document.querySelector('dialog[open]')
+  && !ENCIMA.some(([que]) => { const el = $(que); return el?.checkVisibility() && (el.contains(t) || !JUNTO_AL_MAPA.includes(que)); });
 /** Escape cierra solo lo primero de ENCIMA que esté abierto; sin nada encima, la ficha (abajo). Los diálogos y la presentación
     tienen el suyo, y también las vistas marcadas con `true` cuando el foco está dentro. */
 function cerrarLoDeEncima(e) {
-  if (e.key !== 'Escape' || BE.portada?.abierta || document.querySelector('dialog[open], .be-presentando, #grafo-tarjeta:not([hidden])')) return;
+  if (e.key !== 'Escape' || BE.portada?.abierta || document.querySelector('dialog[open], .be-presentando')) return;
   for (const [que, cierra, propio] of ENCIMA) {
     const el = $(que), boton = typeof cierra === 'string' ? $(cierra) : null;
     if (!el?.checkVisibility() || (que === '#leyenda.abierta' && !boton.checkVisibility())) continue;
@@ -640,7 +650,7 @@ function iniciarEventos() {
     if (e.key === '/' ) { e.preventDefault(); $('#q').focus(); return; }
     if (t.closest?.('.maplibregl-map') && !t.closest('.maplibregl-marker')) return;   // el mapa usa sus flechas
     // También desde la ficha: el foco está en ella después de elegir algo.
-    if ((e.key === '+' || e.key === '-') && !e.altKey && !e.metaKey && !e.ctrlKey && !t.closest?.('.maplibregl-map') && BE.mapa.gl) {
+    if ((e.key === '+' || e.key === '-') && !e.altKey && !e.metaKey && !e.ctrlKey && !t.closest?.('.maplibregl-map') && BE.mapa.gl && teclasDelMapa(t)) {
       e.preventDefault(); BE.mapa.gl[e.key === '+' ? 'zoomIn' : 'zoomOut'](); return;
     }
     if (e.key === ' ' || e.code === 'Space') {

@@ -73,8 +73,11 @@ function cursorContext(t) {
     porLugar.get(id).push(x);
   }
   const lugares = [...porLugar.entries()].map(([id, xs]) => ({ lugar: BE.L[id], xs })).sort((a, b) => b.xs.length - a.xs.length || a.lugar.nombre.localeCompare(b.lugar.nombre, 'es'));
-  // Los que cambian de manos ese año sin que sepamos cuándo: periodo → 'empieza' o 'acaba'.
-  const cambios = new Map(gobierno.map((p) => [p, dentro(mandan.get(p).empieza) ? 'empieza' : dentro(mandan.get(p).acaba) ? 'acaba' : null]).filter(([, x]) => x));
+  // Los que cambian de manos ese año sin que sepamos cuándo: periodo → 'empieza', 'acaba' o 'ambos'.
+  const cambios = new Map(gobierno.map((p) => {
+    const empieza = dentro(mandan.get(p).empieza), acaba = dentro(mandan.get(p).acaba);
+    return [p, empieza && acaba ? 'ambos' : empieza ? 'empieza' : acaba ? 'acaba' : null];
+  }).filter(([, x]) => x));
   return { t, era, potencia, potencias, gobierno, cambios, lugares };
 }
 function resumen(t) {
@@ -171,7 +174,7 @@ function claveAhora() {
 }
 /** Lo que la ficha y la vista flotante dicen de la fecha: ella misma y las distancias, que cambian dentro de un mes. */
 function claveFecha(r) {
-  return [fechaTabla(E.t), distancia(E.t, r.antes?.e.fecha), distancia(E.t, r.despues?.e.fecha, { falta: true })].join('|');
+  return [fechaTabla(r), distancia(E.t, r.antes?.e.fecha), distancia(E.t, r.despues?.e.fecha, { falta: true })].join('|');
 }
 function claveResumen(r) {
   return [todosLosLugares, r.era?.id, r.potencias.map((p) => p.id), r.gobierno.map((p) => `${p.id}${r.cambios.get(p) || ''}`), r.lugares.map((g) => `${g.lugar.id}:${g.xs.map((x) => x.persona)}`), r.camino.map((x) => x.persona), r.ahora.map((e) => e.id), r.antes?.e.id, r.despues?.e.id, r.seculares.map((e) => e.id)].join('|');
@@ -184,7 +187,7 @@ const margen = (e) => {
 };
 const boton = (sel, texto, clase = '') => `<button type="button" class="enlace-titulo ${clase}" data-sel="${esc(sel)}">${esc(texto)}</button>`;
 /** Junto a quien empieza o acaba de mandar un año sin fecha de relevo: así dos reyes de un mismo trono no parecen a la vez. */
-const cambioHtml = (c) => (c ? ` <span class="be-muted">(${esc(c === 'empieza' ? BE.t('now.reignStarts', 'empieza este año') : BE.t('now.reignEnds', 'acaba este año'))})</span>` : '');
+const cambioHtml = (c) => (c ? ` <span class="be-muted">(${esc(c === 'ambos' ? BE.t('now.reignBoth', 'empieza y acaba este año') : c === 'empieza' ? BE.t('now.reignStarts', 'empieza este año') : BE.t('now.reignEnds', 'acaba este año'))})</span>` : '');
 /** ¿Se enseñan todos los lugares con personas? Lo pide el botón de la última fila. */
 let todosLosLugares = false;
 /** Filas de «Ahora mismo»: imperio, gobierno, quién está dónde, qué pasa, qué pasó y qué viene, de quién no sabemos. */
@@ -221,22 +224,36 @@ const enLista = (xs) => xs.map((x, i) => `<span style="display:inline-block">${x
 /** El nombre de una persona en la tabla: el profeta lo dice, y dos que se llaman igual llevan lo que los distingue. */
 function nombreEnTabla(id, ids, t) {
   const p = BE.PERS[id];
-  const profeta = !/profeta/i.test(p.nombre) && (p.offices || []).some((o) => o.office === 'prophet' && o.date && cubre(o.date, t));
+  const profeta = !/profeta|prophet/i.test(p.nombre) && (p.offices || []).some((o) => o.office === 'prophet' && o.date && cubre(o.date, t));
   const otro = ids.some((x) => x !== id && BE.PERS[x].nombre === p.nombre);
   const linea = otro ? BE.distinguishingLine({ tipo: 'persona', id }) : '';
   const dice = linea ? linea.charAt(0).toLowerCase() + linea.slice(1) : profeta ? BE.t('now.prophet', 'profeta') : '';
   return `${boton(`persona:${id}`, p.nombre)}${dice ? ` <span class="be-muted">(${esc(dice)})</span>` : ''}`;
 }
 const kv = (filas) => `<dl class="be-kv ahora-kv">${filas.map(([k, v, sel]) => `<dt>${sel ? `<button type="button" class="enlace-titulo" data-sel="${esc(sel)}">${k}</button>` : k}</dt><dd>${v}</dd>`).join('')}</dl>`;
-/** La fecha de la tabla: con su mes, a cualquier escala, porque dentro de un año la gente cambia de sitio. */
-const fechaTabla = (t) => BE.fmtMes(t, BE.span() < 4 || t - Math.floor(t) > 1e-6);
+/** La fecha de la tabla: con mes o día solo si los da el suceso elegido, mientras el cursor está en él, o algo de lo que
+    pasa entonces; o si la escala es de meses y el cursor no está a mitad de un año, donde lo deja una fecha que es solo
+    un año. El mes hebreo, con los nuestros al lado. */
+function fechaTabla(r) {
+  const { t } = r, year = BE.fmtMes(t);
+  const elegido = E.sel?.tipo === 'evento' && r.ahora.find((e) => e.id === E.sel.id);
+  const fs = (elegido ? [elegido.fecha] : [...r.ahora.map((e) => e.fecha), ...r.lugares.flatMap((g) => g.xs.map((x) => x.w.en.p?.fecha))])
+    .filter((f) => { const v = f?.detalle?.mes && BE.ventanaFecha(f); return v && t >= v[0] && t < v[1]; });
+  const f = fs.find((x) => x.detalle.dia) || fs[0];
+  const deCerca = !elegido && BE.span() < 4 && Math.abs(t - Math.floor(t) - 0.5) > 1e-6;
+  const h = f || deCerca ? BE.diaHebreo(t) : null;
+  if (!h) return year;
+  const month = h.nombre.toLowerCase(), ours = h.mes.equivale;
+  return f?.detalle.dia ? BE.t('now.dateDay', '{day} de {month} ({ours}) de {year}', { day: f.detalle.dia, month, ours, year })
+    : BE.t('now.dateMonth', '{month} ({ours}) de {year}', { month, ours, year });
+}
 function fichaResumen(t) {
   const r = resumen(t);
   // Primero quién está dónde, que es lo que se viene a mirar: en el teléfono, el imperio y el gobierno lo tapaban.
   const todas = filasResumen(r), quien = todas.filter(([k, , sel]) => sel || k === 'Y más'), filas = [...quien, ...todas.filter((f) => !quien.includes(f))];
   const antesP = [...BE.P].reverse().find((s) => s.b < t), despuesP = BE.P.find((s) => s.a > t);
 
-  const titulo = r.potencia ? `${fechaTabla(t)} · ${textoPotencias(r)}` : fechaTabla(t);
+  const titulo = r.potencia ? `${fechaTabla(r)} · ${textoPotencias(r)}` : fechaTabla(r);
   return `${BE.migas('Ahora mismo', BE.fmtMes(t))}
     <section class="be-card ahora"><div class="be-card__pad">
       <div class="be-card__eyebrow">Ahora mismo · lo que dicen los datos</div>
@@ -319,7 +336,7 @@ function pintarVistaAhora() {
   const conFoco = $('#vista-ahora').contains(document.activeElement);
   $('#vista-ahora').innerHTML = `<div class="be-float ahora-flotante">
     <div class="ahora-cabecera"><span class="be-card__eyebrow">${ICONO_RELOJ} ${esc(BE.t('now.title', 'Ahora mismo'))}</span><button type="button" class="menu-x" data-ahora="cerrar" aria-label="${esc(BE.t('now.close', 'Cerrar «Ahora mismo»'))}">×</button></div>
-    <div class="ahora-fecha">${esc(fechaTabla(E.t))}</div>
+    <div class="ahora-fecha">${esc(fechaTabla(r))}</div>
     ${filas.length ? kv(filas) : '<p class="be-muted">No tenemos datos con fecha para este momento.</p>'}</div>`;
   if (conFoco) $('#vista-ahora [data-ahora="cerrar"]').focus({ preventScroll: true });
 }
