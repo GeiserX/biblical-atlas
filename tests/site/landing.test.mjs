@@ -489,6 +489,8 @@ test('review questions are counted on each tour and announced at the first stop'
   }
   await page.locator('[data-p="rec-la-ultima-semana"]').click();
   assert.match(await page.locator('.recorrido-entrada').innerText(), /4 preguntas de repaso/i);
+  await page.locator('#estudio-boton').click();
+  assert.doesNotMatch(await page.locator('#estudio-menu').innerText(), /preguntas? de repaso/i);
 });
 
 test('a saved chapter survives a fresh start with or without a selected card', async () => {

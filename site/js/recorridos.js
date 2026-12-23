@@ -366,7 +366,7 @@ function reviewNote(tour) {
 function menuRecorridos() {
   const rs = (BE.D?.recorridos || []).filter((r) => r.paradas?.length);
   return rs.length ? `<div class="be-caps menu-titulo">${esc(BE.t('Recorridos guiados'))}</div>
-    ${rs.map((r) => `<button type="button" role="menuitem" data-menu="recorrido:${esc(r.id)}">${esc(r.titulo)} <small>${esc(reviewNote(r))}</small></button>`).join('')}
+    ${rs.map((r) => `<button type="button" role="menuitem" data-menu="recorrido:${esc(r.id)}">${esc(r.titulo)}</button>`).join('')}
     ` : '';
 }
 function pintarMenu() {
