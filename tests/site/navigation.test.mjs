@@ -100,6 +100,12 @@ const titles = (page) => page.evaluate(() => [...document.querySelectorAll('#res
 /** Types and presses Enter: what the first result does. */
 const go = async (page, text) => { await type(page, text); await page.keyboard.press('Enter'); await frames(page); return view(page); };
 
+/** Opens a tab of the legend on a desktop: «Capas» or «Nombres». */
+async function openLegendTab(page, tab) {
+  if (await page.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await page.locator('#leyenda .leyenda-cabecera').click();
+  await page.locator(`#leyenda [data-leyenda-tab="${tab}"]`).click();
+}
+
 describe('navigation', { concurrency: 4 }, () => {
   test('on touch, a tap on a result chooses it and nothing under the list gets the click', () => on(PHONE, START, async (page) => {
     await page.evaluate(() => { window.__clicks = []; document.addEventListener('click', (e) => window.__clicks.push(!!e.target.closest?.('#resultados')), true); });
@@ -532,7 +538,7 @@ describe('navigation', { concurrency: 4 }, () => {
   }, { map: false }));
   test('Escape closes only the thing on top, one at a time, and the card at the end', () => on(DESKTOP, 'sel=lugar:ofir', async (page) => {
     const sel = () => page.evaluate(() => window.BE.selTexto(window.BE.E.sel));
-    const things = [['#capas-boton', '#capas-menu'], ['#nombres-boton', '#nombres-encuadre'], ['.carriles-boton', '#linea-menu'], ['#linea-menu-boton', '#linea-menu'], ['#estudio-boton', '#estudio-menu'], ['#fecha', '#date-picker']];
+    const things = [['.carriles-boton', '#linea-menu'], ['#linea-menu-boton', '#linea-menu'], ['#estudio-boton', '#estudio-menu'], ['#fecha', '#date-picker']];
     for (const [button, thing] of things) for (const focus of ['inside', 'nowhere']) {
       if (thing === '#date-picker' && focus === 'nowhere') continue;   // a modal dialog keeps the focus
       await page.locator(button).first().click();
@@ -541,6 +547,14 @@ describe('navigation', { concurrency: 4 }, () => {
       await page.keyboard.press('Escape');
       assert.equal(await page.locator(thing).isVisible(), false, `${button}, focus ${focus}: still open`);
       assert.equal(await sel(), 'lugar:ofir', `${button}, focus ${focus}: the card closed too`);
+    }
+    for (const [tab, thing] of [['capas', '#capas-menu'], ['nombres', '#nombres-encuadre']]) for (const focus of ['inside', 'nowhere']) {
+      await openLegendTab(page, tab);
+      await page.locator(thing).waitFor();
+      if (focus === 'nowhere') await page.evaluate(() => document.activeElement.blur());
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator(thing).isVisible(), false, `${tab}, focus ${focus}: still open`);
+      assert.equal(await sel(), 'lugar:ofir', `${tab}, focus ${focus}: the card closed too`);
     }
     await type(page, 'Pablo');
     await page.keyboard.press('Escape');
@@ -585,7 +599,7 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.evaluate(() => { document.getElementById('panel-cuerpo').scrollTop = 600; });
     const was = await top();
     assert.ok(was > 300, 'the card does not scroll: this proves nothing');
-    await page.locator('#capas-boton').click();
+    await openLegendTab(page, 'capas');
     await page.locator('#capas-menu input[type="checkbox"]').first().click();
     await frames(page);
     assert.equal(await top(), was);
@@ -707,7 +721,7 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.evaluate(() => { window.__zooms = 0; for (const k of ['zoomIn', 'zoomOut']) window.BE.mapa.gl[k] = () => { window.__zooms += 1; }; });
     const zooms = async () => { await page.keyboard.press('+'); await page.keyboard.press('-'); return page.evaluate(() => { const n = window.__zooms; window.__zooms = 0; return n; }); };
     const blur = () => page.evaluate(() => document.activeElement.blur());
-    for (const [button, thing] of [['#capas-boton', '#capas-menu'], ['#nombres-boton', '#nombres-encuadre'], ['#linea-menu-boton', '#linea-menu'], ['#estudio-boton', '#estudio-menu'], ['#fecha', '#date-picker']]) {
+    for (const [button, thing] of [['#linea-menu-boton', '#linea-menu'], ['#estudio-boton', '#estudio-menu'], ['#fecha', '#date-picker']]) {
       await page.locator(button).click();
       await page.locator(thing).waitFor();
       assert.equal(await zooms(), 0, `${thing} is open`);
