@@ -394,12 +394,16 @@ test('a new deploy shows the notice and waits for the click to reload', async ()
   await third.waitForTimeout(1000);
   assert.equal(await third.evaluate(() => window.__same), true, '«Más tarde» reloaded the page');
   assert.equal(await page.evaluate(() => window.__same), true, '«Más tarde» reloaded another page');
+  // While it waits, the old version keeps what is asked for the first time: the new one has to take that too.
+  assert.equal(await cached(page, 'i18n/en.js'), false, 'it was there before: this proves nothing');
+  await page.evaluate(() => fetch('i18n/en.js').then((r) => r.text()));
+  await waitCached(page, 'i18n/en.js');
   // The click takes it: this page and the other one reload, and only the new version's cache is left. Offline, so
   // that the card can only open if the install copied the detail, the maps and the videos from the old version.
   await offline(context);
   await Promise.all([page.waitForEvent('load'), second.waitForEvent('load'), notice.getByRole('button', { name: 'Recargar' }).click()]);
   await seesTheSite(page);
-  for (const rel of ['data.detail.json', 'maps/mundo-antiguo.webp']) assert.ok(await cached(page, rel), `${rel} was not copied to the new version`);
+  for (const rel of ['data.detail.json', 'maps/mundo-antiguo.webp', 'i18n/en.js']) assert.ok(await cached(page, rel), `${rel} was not copied to the new version`);
   assert.equal(await page.evaluate(() => window.__same), undefined);
   assert.equal(await second.evaluate(() => window.__same), undefined);
   const after = (await page.evaluate(() => caches.keys())).filter((k) => k.startsWith('biblical-atlas-v-'));

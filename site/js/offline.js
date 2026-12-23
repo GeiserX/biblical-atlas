@@ -71,7 +71,9 @@ addEventListener('load', async () => {
   if (reg.waiting && sw.controller) notice(reg);
   watch(reg.installing);
   reg.addEventListener('updatefound', () => watch(reg.installing));
-  Promise.race([quiet(), new Promise((ok) => { setTimeout(ok, QUIET_CAP_MS); })])
+  let cap;
+  Promise.race([quiet(), new Promise((ok) => { cap = setTimeout(ok, QUIET_CAP_MS); })])
+    .finally(() => clearTimeout(cap))
     .then(() => sw.ready).then((r) => r.active?.postMessage({ type: 'fill' }));
   let last = Date.now();
   const check = (always) => {
