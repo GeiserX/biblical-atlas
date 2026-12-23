@@ -298,8 +298,9 @@ function asegurarVisible(t, centrar) {
   }
 }
 let ultimoFrame = 0;
-/** Lo que hace pulsar el botón o la barra espaciadora: en una parada, parar. */
-const alternarReproduccion = () => reproducir(!(E.play || E.rest));
+/** Lo que hace pulsar el botón o la barra espaciadora: en una parada, parar. Un recorrido que avanza solo también se para,
+    sin que la línea eche a andar. */
+const alternarReproduccion = () => (BE.recorridos?.playing ? BE.recorridos.stop() : reproducir(!(E.play || E.rest)));
 /** rest: se para un momento en un suceso y seguirá solo (linea.js). El botón sigue diciendo «Pausar», y pulsarlo ahí para
     de verdad: E.rest queda en false y nadie reanuda. */
 function reproducir(on, rest = false) {

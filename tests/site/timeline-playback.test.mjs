@@ -483,3 +483,19 @@ test('at a rest the play button still says «Pausar», and a press there stops f
   assert.deepEqual(await label(), ['Pausar', true, true]);
   await p.context().close();
 });
+
+test('Space stops a story that goes on by itself, and does not start the line', async () => {
+  const p = await open('t=50.3');
+  await p.evaluate(() => {
+    let on = true;
+    BE.recorridos = { ...BE.recorridos, stop: () => { on = false; } };
+    Object.defineProperty(BE.recorridos, 'playing', { get: () => on });
+    document.activeElement.blur();
+  });
+  const state = () => p.evaluate(() => [BE.recorridos.playing, BE.E.play]);
+  await p.keyboard.press('Space');
+  assert.deepEqual(await state(), [false, false], 'the press stops the story only');
+  await p.keyboard.press('Space');
+  assert.deepEqual(await state(), [false, true], 'and the next one plays the line');
+  await p.context().close();
+});
