@@ -320,3 +320,22 @@ test('the card of a world power names its own rulers and its own events first (F
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('a card leads to what belongs to it: the letter, the powers beside it and what else happened then (F-146)', async () => {
+  const page = await openCard('evento:pablo-escribe-romanos');
+  await page.locator('#panel-cuerpo [data-sel="carta:romanos"]', { hasText: 'Abrir la carta: Romanos' }).click();
+  await page.waitForFunction(() => BE.E.sel?.tipo === 'carta' && BE.E.sel.id === 'romanos');
+  const beside = await page.evaluate(() => {
+    const box = document.createElement('div');
+    box.innerHTML = BE.tipo('periodo').ficha('potencia-babilonica');
+    return [...box.querySelectorAll('.be-list [data-sel]')].map((b) => [b.dataset.sel, b.textContent.replace(/\s+/g, ' ').trim()]).filter(([, t]) => /^(Antes|Después): /.test(t));
+  });
+  assert.deepEqual(beside.map(([sel]) => sel), ['periodo:potencia-asiria', 'periodo:potencia-medopersa']);
+  await page.evaluate(() => BE.seleccionar({ tipo: 'evento', id: 'caida-de-samaria' }));
+  await page.locator('#panel-cuerpo [data-que-mas]').click();
+  await page.waitForFunction(() => !BE.E.sel && /740 a\.e\.c\./.test(document.querySelector('#panel-cuerpo')?.textContent || ''));
+  await page.evaluate(() => history.back());
+  await page.waitForFunction(() => BE.E.sel?.id === 'caida-de-samaria');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});

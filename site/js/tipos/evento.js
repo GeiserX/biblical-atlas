@@ -98,9 +98,21 @@ function plazoHtml(e) {
   return `<p class="fecha-linea plazo-relato">${cifra ? 'Plazo que da el texto' : 'El texto no da cuánto tiempo pasa desde el suceso anterior; en la línea va un día después, solo para que se vea el orden'}. ${esc(el.reason || '')}</p>`;
 }
 
+/** El nombre de cada persona de una fila; si dos se llaman igual, con lo que las distingue: «Jaazanías (hijo de Safán)». */
+function nombresDistintos(ids) {
+  const veces = new Map();
+  for (const x of ids) veces.set(BE.PERS[x].nombre, (veces.get(BE.PERS[x].nombre) || 0) + 1);
+  return (x) => {
+    const n = BE.PERS[x].nombre, d = veces.get(n) > 1 ? BE.distinguishingLine?.({ tipo: 'persona', id: x }) : '';
+    return d ? `${n} (${d.replace(/^(?:El|La|Hij[oa]|Padre|Madre|Espos[oa]|Herman[oa])\b/, (x) => x.toLowerCase())})` : n;
+  };
+}
+/** Las cartas que cuenta este suceso: las que escribió alguien de él y que su título nombra («dicta la carta a los Romanos»). */
+const cartasDelSuceso = (e) => (/carta/i.test(e.titulo) ? (BE.D.cartas || []).filter((c) => (e.personas || []).includes(c.escritor || 'pablo') && norm(e.titulo).includes(norm(c.libro))) : []);
 function fichaEvento(id) {
   const e = BE.D.eventos.find((x) => x.id === id);
   const personas = (e.personas || []).filter((x) => BE.PERS[x]), lugares = (e.lugares || []).filter((x) => BE.L[x]);
+  const nombre = nombresDistintos(personas), cartas = cartasDelSuceso(e), t = BE.momentoEvento(e);
   return `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow">${BE.t('Suceso')}${BE.eventoEstimado(e) ? BE.t(' · fecha estimada') : ''}</div>
@@ -108,9 +120,10 @@ function fichaEvento(id) {
       ${e.fecha || lugares.length ? `<div class="fila-chips">${e.fecha ? `<span class="be-chrono be-chrono--${e.fecha.tipo === 'derivada' ? 'approx' : 'tnm'}">${esc(fechaCorta(e.fecha))}</span>` : ''}${lugares.map((x) => `<button type="button" class="be-chip" data-sel="lugar:${esc(x)}">${esc(BE.L[x].nombre)}</button>`).join('')}</div>` : ''}
       ${e.resumen ? `<p class="be-card__body">${esc(e.resumen)}</p>` : ''}
       ${(e.pasajes || []).length ? `<div class="fila-chips">${BE.pasajesHtml(e.pasajes.join('; '))}</div>` : ''}
-      ${personas.length ? `<div class="fila-chips">${personas.map((x) => `<button type="button" class="be-chip" data-sel="persona:${esc(x)}"><span class="be-chip__dot" style="background:${BE.colorPersona(x)}"></span>${esc(BE.PERS[x].nombre)}</button>`).join('')}</div>` : ''}
+      ${personas.length ? `<div class="fila-chips">${personas.map((x) => `<button type="button" class="be-chip" data-sel="persona:${esc(x)}"><span class="be-chip__dot" style="background:${BE.colorPersona(x)}"></span>${esc(nombre(x))}</button>`).join('')}</div>` : ''}
+      ${cartas.length ? `<div class="be-list">${cartas.map((c) => BE.botonSel(`carta:${c.id}`, BE.t('Abrir la carta: {libro}', { libro: c.libro }), esc(c.fecha?.texto || ''))).join('')}</div>` : ''}
     </div><div class="be-card__foot">${BE.estadoHtml(e.estado)}</div></section>
-    <section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Cuándo')}</h3>${fechasHtml(e, BE.momentoEvento(e))}${plazoHtml(e)}</div></section>
+    <section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Cuándo')}</h3>${fechasHtml(e, t)}${plazoHtml(e)}${t != null ? `<p><button type="button" class="be-btn be-btn--sm" data-que-mas="${t}">${BE.t('Qué más pasaba entonces')}</button></p>` : ''}</div></section>
     ${BE.porQueHtml(e, BE.notaHtml(e.nota))}`;
 }
 
@@ -150,6 +163,14 @@ BE.tipo('evento', {
 // Las tarjetas de fecha llevan el cursor. La TNM es un [data-ir-t], que atiende tipos/lugar.js para todas las fichas; la
 // secular, aquí, con un aviso de que es solo una nota.
 document.addEventListener('click', (ev) => {
+  // «Qué más pasaba entonces»: sin nada elegido, la ficha es «Ahora mismo», aquí en la fecha del suceso.
+  const mas = ev.target.closest('[data-que-mas]');
+  if (mas) {
+    BE.historia.marcar();
+    BE.limpiarSeleccion();
+    BE.setT(+mas.dataset.queMas); BE.asegurarVisible(+mas.dataset.queMas, true);
+    return;
+  }
   const sec = ev.target.closest('[data-ir-secular]');
   if (sec) {
     const t = +sec.dataset.irSecular;

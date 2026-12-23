@@ -642,3 +642,13 @@ test('each source of a secular note says which work or part it is (F-147)', asyn
   assert.match(row.note, /primera parte del artículo cuenta los setenta años desde el regreso de 537; la segunda/);
   assert.match(row.why, /537.*setenta años.*607/s);
 });
+
+test('two people of one name on one event are told apart in words (F-137)', async () => {
+  const page = await openCard('evento:ezequiel-ve-en-vision-la-apostasia-de-jerusalen', DESKTOP, -611.5);
+  const chips = await page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo .be-chip[data-sel^="persona:"]')].map((x) => x.textContent.trim()));
+  const two = chips.filter((x) => /^Jaazanías/.test(x));
+  assert.equal(two.length, 2, chips.join(' | '));
+  assert.notEqual(two[0], two[1]);
+  assert.ok(two.every((x) => /^Jaazanías \(.+\)$/.test(x)), two.join(' | '));
+  assert.ok(chips.includes('Ezequiel'), 'a name that stands alone gets nothing beside it');
+});
