@@ -14,8 +14,8 @@ narrative_order:
   series: 1-samuel
   order: 25036
   elapsed:
-    days: 10
-    reason: '1Sa 25:37, 38: Nabal muere unos diez días después de la mañana en que Abigaíl se lo cuenta.'
+    days: 11
+    reason: '1Sa 25:36-38: Abigaíl se lo cuenta la mañana después de ver a David, y Nabal muere unos diez días más tarde.'
 places:
 - carmelo-de-juda
 people:
@@ -46,7 +46,7 @@ history:
     donde pasa dieciséis meses hasta esa muerte.'
   source: 1-samuel-25
 - date: '2026-12-23'
-  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  change: 'Lleva el plazo que da el relato desde el encuentro de Abigaíl con David, la noche y los diez días: el sitio repartía los dos por todo el tramo de años.'
   source: 1-samuel-25
 checked_on: '2026-12-23'
 status: verified
