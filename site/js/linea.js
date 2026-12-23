@@ -2236,6 +2236,7 @@ function abrirAyudaFechas(origen = $('#fecha'), help = false) {
 }
 BE.sobreLasFechas = () => abrirAyudaFechas();
 BE.openHelp = () => abrirAyudaFechas(undefined, true);
+BE.closeHelp = cerrarAyudaFechas;
 function cerrarAyudaFechas() {
   if (!ayudaFechas || ayudaFechas.hidden) return;
   const dentro = ayudaFechas.contains(document.activeElement);

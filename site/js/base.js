@@ -588,7 +588,7 @@ function avisar(texto, ms = 3500) {
 // ---------------------------------------------------------------------------
 /** Lo que se abre encima de la ficha, de lo más alto a lo más bajo: qué es y qué lo cierra, su botón o una función. */
 const ENCIMA = [
-  ['#resultados', () => BE.cerrarResultados()], ['#estudio-menu', '#estudio-boton'], ['#fechas-ayuda', '#fechas-boton'], ['#linea-menu', '#linea-menu-boton'],
+  ['#resultados', () => BE.cerrarResultados()], ['#estudio-menu', '#estudio-boton'], ['#fechas-ayuda', () => BE.closeHelp()], ['#linea-menu', '#linea-menu-boton'],
   ['#capas-menu', '#capas-boton'], ['#nombres-encuadre', '#nombres-boton'], ['#leyenda.abierta', '#leyenda-boton'],
   ['#vista-lectura', () => BE.lectura.cerrar(), true], ['#vista-conexion', () => BE.conexion.cerrar(), true], ['#vista-grafo', () => BE.grafo.cerrar(), true],
   ['#vista-sincronia', () => BE.sincronia.alternar(false)], ['#vista-ahora', () => BE.cerrarAhora()],
