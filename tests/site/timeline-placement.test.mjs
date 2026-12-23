@@ -113,6 +113,9 @@ const EXPECTED_CHANGES = {
   // Judas put enoc-anuncia-el-juicio-de-jehova (Enoc's lifetime, until 3039) at 5020, just before God takes Enoc (5021):
   // the taking now shares its year with it and sits in the second half (5): [-3038, -3037] before, [-3037.5, -3037.001] now.
   'evento:dios-toma-a-enoc': 5,
+  // «entre finales de 538 y principios de 537 a.e.c.»: only the start of its last year counts (3): [-537, -535.001] before,
+  // [-537, -535.85] now.
+  'evento:decreto-de-ciro': 3,
   ...Object.fromEntries(`
     agricultores-asesinos-y-banquete-de-boda alimenta-a-5000 altar-reconstruido-537 ante-pilato-y-herodes
     aparicion-a-las-mujeres aparicion-a-los-discipulos-sin-tomas aparicion-a-maria-magdalena aparicion-a-pedro
@@ -622,23 +625,32 @@ test('a stay dated by years starts when the person gets there', () => {
   assert.equal(S.at('ana', S.mid('settles')), 'b');
 });
 
+// The events that are a route: halfway through them their people are on the road between two of the places they name.
+const ROUTES = {
+  'abran-rescata-a-lot': 'Gé 14:14-16: from Dan to Hobá, north of Damasco, and back',
+  'saul-derrota-a-los-amalequitas': '1Sa 15:7: from Havilá as far as Sur',
+  'david-vence-otra-vez-a-los-filisteos-en-el-valle-de-refaim': '2Sa 5:25; 1Cr 14:16: he pursues them to Guézer',
+  'david-manda-censar-a-israel-y-a-juda': '2Sa 24:4-8: Joab goes round the whole country',
+  'abias-toma-betel-jesana-y-efren': '2Cr 13:19: he pursues Jeroboán and takes one city after another',
+  'hijo-del-funcionario-y-sinagoga-de-nazaret': 'Jn 4:46; Lu 4:16, 31: from Caná to Nazaret and Capernaúm',
+};
 test('at the moment of every event the people it places are at its place', async () => {
-  const wrong = await page.evaluate(() => window.BE.D.eventos.flatMap((e) => {
+  const wrong = await page.evaluate((routes) => window.BE.D.eventos.flatMap((e) => {
     const w = BE.ventanaEvento(e), places = (e.lugares || []).map((id) => BE.L[id]);
     if (!w || !places.length) return [];
-    // Two places less than 2 km apart are one (the temple and Jerusalén). An event that tells a route names its places (the
-    // flight of David, 2Sa 15:16-30): halfway through it he is at one of them, or on the road between two.
+    // Two places less than 2 km apart are one (the temple and Jerusalén). The people are at the first place of the event; only
+    // in one that is a route (ROUTES) may they be at another of its places, or on the road between two.
     const km = (a, b) => { const x = BE.puntoLugar(a)?.c, y = BE.puntoLugar(b)?.c; return x && y ? Math.hypot(x[1] - y[1], (x[0] - y[0]) * Math.cos(y[1] * Math.PI / 180)) * 111.2 : Infinity; };
-    const named = (l, of = places) => of.some((p) => p === l || km(p, l) < 2);
+    const named = (l, of) => of.some((p) => p === l || km(p, l) < 2);
     // Paul has his own model: an event happens at one of his stops, and its place may be a part of the stop's.
     return [...new Set(e.presentes || e.personas || [])].filter((p) => p !== 'pablo' && BE.D.personas[p]).filter((p) => {
       const d = BE.donde(p, (w[0] + w[1]) / 2);
       if (!d) return true;
       // Who dies in the event dies at its first place: the others are of the burial (Acab in Samaria, 1Re 22:37).
-      if (e.roles?.[p]?.role === 'died') return !d.parada || !named(d.en.lugar, places.slice(0, 1));
-      return !(d.parada ? named(d.en.lugar) : named(d.en.lugar) && named(d.sig.lugar));
+      const of = routes.includes(e.id) && e.roles?.[p]?.role !== 'died' ? places : places.slice(0, 1);
+      return !(d.parada ? named(d.en.lugar, of) : of.length > 1 && named(d.en.lugar, of) && named(d.sig.lugar, of));
     }).map((p) => `${e.id}: ${p}`);
-  }));
+  }), Object.keys(ROUTES));
   assert.deepEqual(wrong.sort(), []);
 });
 
