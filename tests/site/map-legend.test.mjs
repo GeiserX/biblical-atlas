@@ -332,3 +332,27 @@ test('I-13b/I-19c/F-086: legend owns Signos/Capas/Nombres tabs with stable title
   assert.equal(info.straightLine, true, 'journey legend explains straight line');
   await ctx.close();
 });
+
+test('F-171a/F-172a/F-173c: arrows switch map mode without moving date, #app has no aria-checked, and zoom announces scale', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await open(ctx, 't=50.3000');
+  await page.click('.maplibregl-ctrl-zoom-in');
+  await page.waitForTimeout(500);
+  await page.waitForFunction(() => !window.__be.map.isMoving(), null, { timeout: 10000 });
+  const status = await page.evaluate(() => document.querySelector('#aviso')?.textContent?.trim() || '');
+  assert.match(status, /\d+\s*(?:k?m)/i, `zoom announced scale in #aviso: "${status}"`);
+  const tBefore = await page.evaluate(() => window.BE.E.t);
+  await page.focus('.modos [data-mapa="antiguo"]');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(200);
+  const afterArrow = await page.evaluate(() => ({
+    mapa: window.BE.E.mapa,
+    t: window.BE.E.t,
+    appChecked: document.querySelector('#app').hasAttribute('aria-checked'),
+  }));
+  assert.deepEqual(afterArrow, { mapa: 'actual', t: tBefore, appChecked: false });
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => document.querySelector('#app').hasAttribute('aria-checked')), false, '#app has no aria-checked in cortina');
+  await ctx.close();
+});

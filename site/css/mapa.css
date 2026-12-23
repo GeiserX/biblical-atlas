@@ -9,8 +9,8 @@
 .maplibregl-ctrl-attrib { font-size: 10px; background: color-mix(in srgb, var(--glass) 80%, transparent) !important; }
 .maplibregl-ctrl-group { border-radius: var(--r-md) !important; box-shadow: var(--shadow-2) !important; }
 .maplibregl-ctrl-scale { background: color-mix(in srgb, var(--glass) 90%, transparent); border-color: var(--ink-2); color: var(--ink-2); font: 600 10.5px var(--font-sans); }
-.sin-mapa { position: absolute; inset: auto auto 46px 14px; max-width: min(440px, calc(100% - 140px)); margin: 0; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-2); z-index: 3; font-size: var(--fs-sm); }
-@media (max-width: 760px) { .sin-mapa { inset: 58px 116px auto 10px; max-width: none; padding: 8px 10px; font-size: var(--fs-xs); } }   /* libre de los botones de la derecha, los créditos y el asa de la cortina */
+.sin-mapa { position: absolute; inset: 14px auto auto 50%; transform: translateX(-50%); max-width: min(440px, calc(100% - 140px)); margin: 0; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-2); z-index: 3; font-size: var(--fs-sm); }
+@media (max-width: 760px) { .sin-mapa { inset: 58px 116px auto 10px; transform: none; max-width: none; padding: 8px 10px; font-size: var(--fs-xs); } }   /* libre de los botones de la derecha, los créditos y el asa de la cortina */
 .leyenda:empty { opacity: 0; }   /* sin filas todavía, o sin mapa, era una caja vacía */
 .leyenda-boton:disabled { cursor: default; opacity: .4; }
 
@@ -42,8 +42,9 @@
 .marca-lugar.resaltado .punto { box-shadow: 0 0 0 2px var(--halo), 0 0 0 4px var(--gold); }
 /* Un lugar de la persona elegida que no es de los principales: el mismo aro, más fino y claro. */
 .marca-lugar.resaltado-suave .punto { box-shadow: 0 0 0 1.5px var(--halo), 0 0 0 2.5px color-mix(in srgb, var(--gold) 60%, transparent); }
+.marca-lugar .nombre-a--sin-actual { font-style: italic; }
 .marca-lugar.atenuado { opacity: .38; }
-.marca-lugar.atenuado .punto { border-color: var(--ink-4); background: var(--surface); box-shadow: none; }
+.marca-lugar.atenuado:not(.visitado, .futuro) .punto { border-color: var(--ink-4); background: var(--surface); box-shadow: none; }
 /* Junto al borde derecho o a una tarjeta, el nombre va a la izquierda del punto, a la misma distancia (pintarEtiquetas). */
 .marca-lugar.rotulo-izq .etiqueta { left: auto; right: 14px; align-items: flex-end; text-align: right; }
 .marca-lugar.menor.rotulo-izq .etiqueta { left: auto; right: 11px; }
@@ -145,11 +146,11 @@
 .icono-lugar--area { border-radius: 50%; border-style: dashed; transform: none; }
 
 /* Cortina */
-.cortina { position: absolute; inset: 0; z-index: 2; pointer-events: none; --x: 50%; }
+.cortina { position: absolute; inset: 0; z-index: 2; pointer-events: none; --x: 50%; --cortina-top: 14px; --cortina-mid-y: 50%; --cortina-mid-x: 50%; }
 .cortina::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--x); border-left: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); }
-.cortina-asa { position: absolute; top: 50%; left: calc(var(--x) - 19px); width: 38px; height: 38px; margin-top: -19px; border-radius: 50%; border: 2px solid var(--gold); background: var(--surface);
+.cortina-asa { position: absolute; top: var(--cortina-mid-y); left: calc(var(--x) - 19px); width: 38px; height: 38px; margin-top: -19px; border-radius: 50%; border: 2px solid var(--gold); background: var(--surface);
   box-shadow: var(--shadow-2); display: grid; place-items: center; color: var(--gold); cursor: ew-resize; pointer-events: auto; touch-action: none; }
-.cortina-tag { top: 14px; pointer-events: auto; cursor: pointer; }
+.cortina-tag { top: var(--cortina-top); pointer-events: auto; cursor: pointer; }
 .cortina-tag--izq { left: calc(var(--x) - 12px); transform: translateX(-100%); }
 .cortina-tag--der { left: calc(var(--x) + 12px); }
 
@@ -351,7 +352,7 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 /* Cortina horizontal en pantallas estrechas: arriba el mapa antiguo, abajo el actual */
 .cortina--h { --y: 50%; }
 .cortina--h::before { top: var(--y); bottom: auto; left: 0; right: 0; border-left: 0; border-top: 2px solid #fff; }
-.cortina--h .cortina-asa { top: calc(var(--y) - 19px); left: 50%; margin: 0 0 0 -19px; cursor: ns-resize; transform: rotate(90deg); }
+.cortina--h .cortina-asa { top: calc(var(--y) - 19px); left: var(--cortina-mid-x); margin: 0 0 0 -19px; cursor: ns-resize; transform: rotate(90deg); }
 .cortina--h .cortina-tag--izq { top: calc(var(--y) - 34px); left: 12px; transform: none; }
 .cortina--h .cortina-tag--der { top: calc(var(--y) + 10px); left: 12px; }
 

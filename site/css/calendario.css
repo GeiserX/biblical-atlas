@@ -25,8 +25,8 @@ a { color: var(--link); }
 .cal section > p { max-width: 760px; margin: 0 0 12px; color: var(--ink-2); }
 
 /* Hechos: una tarjeta por hecho, con sus fuentes y «Por qué lo decimos». */
-.cal-hechos { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
-.cal-hecho { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px; box-shadow: var(--shadow-1); scroll-margin-top: 76px; }
+.cal-hechos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; }
+.cal-hecho { min-width: 0; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px; box-shadow: var(--shadow-1); scroll-margin-top: 76px; }
 .cal-hecho h3 { font: 600 var(--fs-xl)/1.25 var(--font-serif); margin: 0 0 6px; }
 .cal-hecho p { margin: 0 0 8px; font-size: var(--fs-md); color: var(--ink-2); }
 .cal-fuentes { font-size: var(--fs-sm); }
@@ -84,7 +84,11 @@ a { color: var(--link); }
   .cal-tabla, .cal-tabla tbody, .cal-tabla tbody tr, .cal-tabla td { display: block; width: auto; }
   .cal-tabla tbody tr { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); margin-bottom: 10px; padding: 8px 12px; box-shadow: var(--shadow-1); display: grid; grid-template-columns: auto auto 1fr; column-gap: 12px; }
   .cal-tabla tbody tr:nth-child(even) td { background: none; }
-  .cal-tabla td { border: 0; padding: 4px 0; }
+  .cal-tabla td { border: 0; padding: 4px 0; min-width: 0; overflow-wrap: anywhere; }
+  .cal-nombres { min-width: 0; }
+  .cal-epoca { white-space: normal; }
+  .cal-tabla .cal-fuentes { min-width: 0; }
+  .cal-lista-fuentes li { overflow-wrap: anywhere; }
   .cal-tabla td::before { content: attr(data-t); display: block; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }   /* ink-3: con ink-4 el rótulo quedaba en 2,6:1 */
   /* En la tarjeta, un dato que falta no deja su rótulo solo con un punto o con nada debajo (Veadar: sin año civil ni
      fiestas). */

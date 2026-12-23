@@ -287,3 +287,19 @@ test('I-07a: map shows loading line when library is slow, and retries loading th
   assert.deepEqual({ sel: navAfter.sel, t: navAfter.t }, navBefore, 'card and date stayed intact');
   await ctx.close();
 });
+
+test('F-178: zooming past relief detail limit on old map shows a brief notice', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await ctx.newPage();
+  await page.route((u) => !u.href.startsWith(base) && !u.hostname.endsWith('unpkg.com'), (r) => r.abort());
+  await page.goto(`${base}index.html#sel=lugar:filipos&mapa=antiguo`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__be?.map?.loaded?.(), null, { timeout: 60000 });
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [24.28, 41.01], zoom: 12 }));
+  await page.waitForTimeout(400);
+  const notice = await page.evaluate(() => {
+    const el = document.querySelector('#aviso-relieve');
+    return el && !el.hidden ? el.textContent.trim() : '';
+  });
+  assert.match(notice, /mapa antiguo no tiene más detalle/i, `relief limit notice: "${notice}"`);
+  await ctx.close();
+});

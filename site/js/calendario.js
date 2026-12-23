@@ -113,7 +113,7 @@
     ];
     const lista = [...usadas].map((id) => F[id]).sort((a, b) => nombreFuente(a).localeCompare(nombreFuente(b), 'es'));
     const aviso = fuentes === 'listas' ? ''
-      : fuentes ? '<p class="be-muted" role="status">No se pudieron cargar los enlaces a las fuentes. Con conexión, vuelve a abrir la página.</p>'
+      : fuentes ? '<p class="be-muted" role="status">No se pudieron cargar los enlaces a las fuentes. <button type="button" class="be-btn be-btn--sm" data-cal-reintentar-fuentes>Volver a intentarlo</button></p>'
         : '<p class="be-muted" role="status" aria-busy="true">Cargando las fuentes…</p>';
     secciones.push({ id: 'fuentes', titulo: 'Fuentes', html: `<p>Cada dato de esta página enlaza a una de estas publicaciones. Pulsa una para leerla entera.</p>${aviso}
     <ul class="cal-lista-fuentes">${lista.map((f) => {
@@ -123,6 +123,10 @@
 
     document.getElementById('indice').innerHTML = secciones.map((s) => `<li><a href="#${s.id}">${esc(s.titulo)}</a></li>`).join('');
     document.getElementById('contenido').innerHTML = secciones.map((s) => `<section id="${s.id}"><h2>${esc(s.titulo)}</h2>${s.html}</section>`).join('');
+    document.querySelector('[data-cal-reintentar-fuentes]')?.addEventListener('click', () => {
+      pintar(D, null);
+      chunks.load().then(() => pintar(D, 'listas'), (err) => pintar(D, err));
+    });
     // Con la página ya pintada, un ancla de la dirección (#mes-nisan, #dia-hebreo) lleva a su sitio. Al repintar con las
     // fuentes, el texto de encima crece: vuelve a llevar, salvo que quien lee ya se haya movido.
     if (scrollY === llevado) {

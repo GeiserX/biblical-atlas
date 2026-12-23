@@ -430,3 +430,28 @@ test('4B: no journey is drawn outside its own date plus the grey year, even when
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('F-085/F-177/F-187: stops keep fill when another place opens, return legs curve apart, and Timoteo is named with Pablo at Filipos', async () => {
+  const page = await openMap();
+  // F-177: primer-viaje has curved return segments (>2 coordinates) so opposing arrows do not collide.
+  await drawnAt(page, 48.0, { tipo: 'viaje', id: 'primer-viaje' });
+  const curved = await page.evaluate(() => {
+    const m = window.__be.map;
+    const feats = [...(m.getSource('be-hecho')?.serialize?.()?.data?.features || []), ...(m.getSource('be-falta')?.serialize?.()?.data?.features || [])];
+    return feats.some((f) => f.geometry.coordinates.length > 2);
+  });
+  assert.equal(curved, true, 'return leg in primer-viaje is curved to separate opposing arrows');
+  // F-085: opening Colosas during primer-viaje keeps visited stop fill instead of wiping it with .atenuado.
+  await drawnAt(page, 48.0, { tipo: 'lugar', id: 'colosas' });
+  const bg = await page.evaluate(() => {
+    const el = document.querySelector('.marca-lugar.visitado.atenuado .punto');
+    return el ? getComputedStyle(el).backgroundColor : null;
+  });
+  if (bg) assert.notEqual(bg, 'rgb(255, 255, 255)', 'attenuated visited stop keeps its accent fill');
+  // F-187: #sel=evento:lidia-se-bautiza names Timoteo with Pablo at Filipos.
+  await drawnAt(page, 50.0, { tipo: 'evento', id: 'lidia-se-bautiza' });
+  const pabloText = await page.evaluate(() => document.querySelector('.pablo')?.title || document.querySelector('.pablo-rotulo')?.textContent || '');
+  assert.match(pabloText, /Timoteo/i, `Timoteo appears with Pablo at Filipos: "${pabloText}"`);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});

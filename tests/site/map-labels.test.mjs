@@ -468,3 +468,58 @@ test('I-09: selected event place wins over traveller label, and unrelated travel
   if (epafras) assert.deepEqual(epafras, { pale: true, nameless: true }, 'unrelated traveller turns pale and nameless during primer-viaje');
   await page.context().close();
 });
+
+test('F-068/F-073/F-079/F-145b: Eden shows 3 candidates and zones, names list opens card, missing modern names show italics and reset on antiguo, ? Eden keeps scroll at top', async () => {
+  const page = await open(DESKTOP);
+  // F-145b: ? Edén opens card at top without scrolling down to candidate row.
+  await choose(page, 'evento:expulsion-del-eden');
+  await still(page);
+  const cand = page.locator('.cand').first();
+  if (await cand.count()) {
+    await cand.click();
+    await still(page);
+    const scrollTop = await page.evaluate(() => document.querySelector('#panel')?.scrollTop ?? 0);
+    assert.equal(scrollTop, 0, 'card stays scrolled at top after clicking ? Edén');
+  }
+  // F-068: #sel=lugar:eden has 3 distinct candidate marks and 3 zones in be-formas.
+  await choose(page, 'lugar:eden');
+  await still(page);
+  const eden = await page.evaluate(() => {
+    const cands = [...document.querySelectorAll('.cand')].map((el) => {
+      const r = el.getBoundingClientRect();
+      return `${Math.round(r.left / 5)},${Math.round(r.top / 5)}`;
+    });
+    const formas = window.__be.map.getSource('be-formas')?.serialize?.()?.data?.features?.length || 0;
+    return { count: cands.length, distinct: new Set(cands).size, formas };
+  });
+  assert.equal(eden.count, 3, 'Edén shows all 3 candidates');
+  assert.equal(eden.distinct, 3, 'Edén candidates sit at 3 distinct positions');
+  assert.equal(eden.formas, 3, 'Edén draws 3 candidate zones');
+  // F-079: Solo actuales marks missing modern name in italics and lists it; switching back to antiguo resets F.nombres.
+  await page.evaluate(() => { location.hash = 'sel=lugar:filipos&mapa=actual&nombres=actuales'; });
+  await still(page);
+  if (await page.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await page.click('#leyenda .leyenda-cabecera');
+  await page.click('#leyenda [data-leyenda-tab="nombres"]');
+  await still(page);
+  const f079 = await page.evaluate(() => ({
+    italic: !!document.querySelector('.marca-lugar[data-sel="lugar:filipos"] .nombre-a--sin-actual'),
+    listed: document.querySelector('#nombres-encuadre')?.textContent?.includes('sin nombre actual'),
+    headingTag: document.querySelector('#nombres-encuadre .nombres-cab h4')?.tagName || null,
+  }));
+  assert.equal(f079.italic, true, 'Filipos without modern name is marked italic under Solo actuales');
+  assert.equal(f079.listed, true, 'names list shows sin nombre actual');
+  assert.equal(f079.headingTag, 'H4', 'F-173c: names list heading starts at h4');
+  // F-073: clicking a row in the names list opens its card.
+  const row = page.locator('#nombres-encuadre .fila-nombre').first();
+  const targetId = await row.getAttribute('data-lugar');
+  await row.click();
+  await still(page);
+  assert.equal(await page.evaluate(() => window.BE.selTexto(window.BE.E.sel)), `lugar:${targetId}`, 'clicking a names-list row opens its card');
+  // Back to antiguo resets F.nombres to ambos and drops nombres= from hash.
+  await page.click('.modos [data-mapa="antiguo"]');
+  await still(page);
+  const back = await page.evaluate(() => ({ nombres: window.BE.E.mapa, hash: location.hash }));
+  assert.equal(back.nombres, 'antiguo');
+  assert.doesNotMatch(back.hash, /nombres=actuales/, 'hash drops nombres=actuales when returning to antiguo');
+  await page.context().close();
+});

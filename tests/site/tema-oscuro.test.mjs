@@ -113,8 +113,8 @@ const SURFACES = [
   { name: 'mapa', open: app(T) },
   { name: 'mapa con la leyenda', open: app(`sel=viaje:segundo-viaje&${T}`, async (p, s) => { if (s === '430') await press(p, s, '#leyenda-boton'); }) },
   { name: 'mapa actual', open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '.modos [data-mapa="actual"]')) },
-  { name: 'capas y filtros', open: app(T, (p, s) => press(p, s, '#capas-boton')) },
-  { name: 'nombres del encuadre', open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '#nombres-boton')) },
+  { name: 'capas y filtros', open: app(T, async (p, s) => { if (s === '430') await press(p, s, '#leyenda-boton'); else if (await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await press(p, s, '#leyenda .leyenda-cabecera'); await press(p, s, '#leyenda [data-leyenda-tab="capas"]'); }) },
+  { name: 'nombres del encuadre', open: app(`sel=lugar:corinto&${T}`, async (p, s) => { if (s === '430') await press(p, s, '#leyenda-boton'); else if (await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await press(p, s, '#leyenda .leyenda-cabecera'); await press(p, s, '#leyenda [data-leyenda-tab="nombres"]'); }) },
   { name: 'menú de la línea', open: app(T, (p, s) => press(p, s, '#linea-menu-boton')) },
   { name: 'fuentes de un dato', open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '#panel-cuerpo details.insignia summary')) },
   { name: 'cortina', screens: ['1440'], open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '.modos [data-mapa="cortina"]')) },
@@ -606,6 +606,40 @@ test('F-053: calendario.html shows plain Spanish and a retry button when core da
     mode = 'ok';
     await page.locator('#contenido [data-cal-reintentar]').tap();
     await page.waitForSelector('#contenido .cal-tabla', { timeout: 20000 });
+  } finally {
+    await context.close();
+  }
+});
+
+test('F-091/F-076c: calendario.html fits 320 px with large text, and detail 500 shows plain Spanish with a working retry button', { timeout: 120000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    let failDetail = true;
+    await page.route((u) => !u.href.startsWith(base) || (failDetail && /data\.detail\.json$/.test(u.pathname)), (r) => {
+      if (!r.request().url().startsWith(base)) return r.abort();
+      return r.fulfill({ status: 500, contentType: 'text/plain', body: 'boom' });
+    });
+    await page.goto(`${base}calendario.html`, { waitUntil: 'load' });
+    await page.waitForSelector('#contenido [data-cal-reintentar-fuentes]', { timeout: 20000 });
+    await page.locator('#letra-boton').tap();
+    const fit = await page.evaluate(() => {
+      const volver = document.querySelector('.cal-cab [data-volver]');
+      const vr = volver?.getBoundingClientRect();
+      const notice = document.querySelector('#fuentes [role="status"]')?.textContent || '';
+      return {
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        volverWhole: !!vr && vr.left >= 0 && vr.right <= window.innerWidth + 1 && volver.scrollWidth <= volver.clientWidth + 1,
+        notice,
+      };
+    });
+    assert.equal(fit.overflow, false, 'no sideways scroll at 320 px with large text');
+    assert.equal(fit.volverWhole, true, '"Volver al mapa" is whole at 320 px');
+    assert.match(fit.notice, /No se pudieron cargar los enlaces a las fuentes/);
+    assert.doesNotMatch(fit.notice, /data\.detail|\.json|500/i, `filename leaked: ${fit.notice}`);
+    failDetail = false;
+    await page.locator('[data-cal-reintentar-fuentes]').tap();
+    await page.waitForFunction(() => !document.querySelector('[data-cal-reintentar-fuentes]') && document.querySelectorAll('#fuentes a[href^="https://"]').length > 0, null, { timeout: 20000 });
   } finally {
     await context.close();
   }

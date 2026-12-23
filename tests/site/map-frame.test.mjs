@@ -512,3 +512,40 @@ test('I-09: a journey stop frames its neighbours, and a wider view that holds a 
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('F-069/F-078/F-170b: Nazaret stays in free area after + x3, curtain tags stay in free area, and Tab stops on map are in view', async () => {
+  // F-069: Nazaret + 3 times stays in free area.
+  const p1 = await open(DESKTOP, 'sel=lugar:nazaret');
+  await still(p1);
+  for (let i = 0; i < 3; i++) {
+    await p1.locator('.maplibregl-ctrl-zoom-in').click();
+    await still(p1);
+  }
+  const naz = await inView(p1, ['nazaret']);
+  assert.equal(naz.nazaret, true, 'Nazaret stays in free area after + x3');
+  await p1.context().close();
+  // F-170b: Pentecostés 33 — every map mark with tabIndex === 0 is inside the viewport.
+  const p2 = await open(DESKTOP, 'sel=evento:pentecostes-33');
+  await still(p2);
+  const offscreen = await p2.evaluate(() => {
+    const c = document.querySelector('#mapa').getBoundingClientRect();
+    return [...document.querySelectorAll('#mapa .maplibregl-marker[tabindex="0"]')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.right < c.left || r.left > c.right || r.bottom < c.top || r.top > c.bottom;
+    }).length;
+  });
+  assert.equal(offscreen, 0, 'no offscreen map mark has tabIndex 0');
+  await p2.context().close();
+  // F-078: 820x1180 curtain with card open — tags and handle sit inside the map container.
+  const p3 = await open({ name: '820', viewport: { width: 820, height: 1180 } }, 'sel=evento:dioses-en-listra&mapa=cortina');
+  await still(p3);
+  const cortina = await p3.evaluate(() => {
+    const c = document.querySelector('#mapa').getBoundingClientRect();
+    return ['.cortina-tag--izq', '.cortina-tag--der', '#cortina-asa'].every((s) => {
+      const r = document.querySelector(s)?.getBoundingClientRect();
+      return !!r && r.width > 0 && r.top >= c.top && r.bottom <= c.bottom;
+    });
+  });
+  assert.equal(cortina, true, 'curtain tags and handle stay inside the map frame');
+  await p3.context().close();
+});
