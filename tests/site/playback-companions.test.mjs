@@ -231,6 +231,27 @@ test('playing with a companion chosen, the map follows him and not Paul', async 
   assert.equal(r.despues, true, 'playback brought Timoteo into view');
 });
 
+// The card of every stop of Paul's first years said that Bernabé was with him, also in Damasco, Arabia and Tarso. Acts
+// has them together in Jerusalén (Hch 9:27) and from Antioquía on (Hch 11:25-30; 12:25), and nowhere else.
+test('in the first years of Paul, Bernabé is only at the stops where Acts has him with Paul', async () => {
+  const r = await page.evaluate(() => {
+    const { BE } = window.__be;
+    const stops = BE.P.filter((s) => s.viaje.id === 'primeros-anos-de-pablo'), out = { stops: stops.length, data: [], card: [], block: [] };
+    for (const s of stops) {
+      if (BE.acompanantes(s.viaje, s.p.orden).includes('bernabe')) out.data.push(s.p.orden);
+      const card = document.createElement('div');
+      card.innerHTML = BE.tipo('parada').ficha(s.key);
+      if (/Con Pablo en esta parada/.test(card.textContent)) out.block.push(s.p.orden);
+      if (card.querySelector('.companeros [data-sel="persona:bernabe"]')) out.card.push(s.p.orden);
+    }
+    return out;
+  });
+  assert.equal(r.stops, 10);
+  assert.deepEqual(r.data, [5, 8, 9, 10]);
+  assert.deepEqual(r.card, [5, 8, 9, 10], 'the cards that name Bernabé');
+  assert.deepEqual(r.block, [5, 8, 9, 10], 'the cards with the block «Con Pablo en esta parada»');
+});
+
 test('no page error in the whole run', () => {
   assert.deepEqual(errors, []);
 });
