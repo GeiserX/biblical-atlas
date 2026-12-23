@@ -74,7 +74,11 @@ const deWho = (who) => (/^el /.test(who) ? `del ${who.slice(3)}` : `de ${who}`);
     only when that name does not already say him: «Parada de Pablo en Cesarea (Arresto y custodia) · Hch 23:33»,
     «Parada en Damasco (De Damasco a Antioquía: los primeros años de Pablo) · Hch 9:19». */
 function stopName(key) {
-  const x = stopByKey(key);
+  let x = stopByKey(key);
+  if (!x) {   // BE.P son las paradas de Pablo: las de los demás (Cleopas camino de Emaús) salen de su viaje
+    const [id, orden] = key.split('/'), viaje = BE.D.viajes.find((v) => v.id === id), p = viaje?.paradas.find((q) => String(q.orden) === orden);
+    x = p && { viaje, p, lugar: BE.L[p.lugar] };
+  }
   if (!x?.viaje) return '';
   const who = traveller(x.viaje), f = journeyPhrase(x.viaje), ref = x.p?.referencia ? ` · ${x.p.referencia}` : '';
   const place = x.lugar?.id && centro() !== `lugar:${x.lugar.id}` ? BE.L[x.lugar.id]?.nombre || x.lugar.nombre || '' : '';
