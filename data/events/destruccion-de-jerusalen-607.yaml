@@ -1,6 +1,10 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: destruccion-de-jerusalen-607
 title: Babilonia destruye Jerusalén
+other_names:
+- caída de Jerusalén
+- Nabucodonosor destruye el templo
+- destrucción del templo de Salomón
 date:
   from: -606
   to: -606
@@ -51,8 +55,9 @@ passages:
 - Sof 1:14-18
 summary: Un mes después de la toma llega Nebuzaradán. Queman el templo, el palacio y las casas, derriban las murallas, se
   llevan el cobre y los utensilios del templo y deportan a Babilonia a casi todos los que quedaban.
-reason: 'Estudio 3, párr. 6 y cuadro (607, mes quinto); Perspicacia «Nebuzaradán»: llegó el 7 de ab y el día 10 quemó el templo
-  (2Re 25:8; Jer 52:12, 13); «Jerusalén», párr. 35.'
+reason: 'Estudio 3, párr. 6 (607, mes quinto). Los judíos vuelven en 537 y setenta años atrás es 607: La Atalaya,
+  primera parte, «¿Cuándo concluyeron los “setenta años”?». Perspicacia «Nebuzaradán»: llegó el 7 de ab y quemó el
+  templo el 10.'
 sources:
 - si-3
 - it-jerusalen
@@ -99,8 +104,7 @@ alternatives:
   sources:
   - w11-jerusalen-1
   - w11-jerusalen-2
-  note: Muchos historiadores la fechan en 587 o 586, apoyados en historiadores clásicos, el Canon de Tolomeo y tablillas babilónicas.
-    La Atalaya explica por qué los setenta años bíblicos llevan a 607.
+  note: Muchos historiadores dan 587 o 586, apoyados en historiadores clásicos, el Canon de Tolomeo y tablillas babilónicas.
 links:
 - title: 'Perspicacia: «Jerusalén»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Jerusal%C3%A9n/
@@ -114,6 +118,12 @@ links:
 - title: 2 Reyes 25 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/2-reyes/25/
   type: bible
+- title: cuenta los setenta años desde el regreso de 537
+  url: https://www.jw.org/es/biblioteca/revistas/wp20111001/Cu%C3%A1ndo-fue-destruida-Jerusal%C3%A9n-Primera-parte/
+  type: external
+- title: examina las tablillas
+  url: https://www.jw.org/es/biblioteca/revistas/wp20111101/Cu%C3%A1ndo-fue-destruida-Jerusal%C3%A9n-Segunda-parte/
+  type: external
 search: destrucción de Jerusalén 607
 history:
 - date: '2026-09-30'
@@ -149,8 +159,12 @@ history:
 - date: '2026-12-22'
   change: 'Entra la de Sofonías sobre el día de Jehová, cumplida en 607 según «Tu palabra es la verdad» (2026).'
   source: gwt-sofonias
+- date: '2026-12-23'
+  change: 'La razón da la cuenta: regreso en 537 y setenta años atrás, 607. Cada enlace de la nota secular dice de qué
+    trata su parte del artículo.'
+  source: w11-jerusalen-1
 narrative_order:
   series: 2-reyes
   order: 25008
-checked_on: '2026-12-22'
+checked_on: '2026-12-23'
 status: verified

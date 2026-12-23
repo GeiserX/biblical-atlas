@@ -76,7 +76,7 @@ const BOOT = 60000;
 // 8: the account says how much time passes since the event before (narrative_order.elapsed), or one more event shares
 // its years.
 // 9: the event leaves its people the time to walk to it or from it, or its share of the year gives room to that walk.
-// 10: its own date names the days the account gives, and before it only named the month.
+// 10: its own date names the days the account gives, where it only named the month, or its text names a part of the year.
 // Only events and letters that existed at REFERENCE_REV are listed: the record compares no other.
 const EXPECTED_CHANGES = {
   'evento:creacion-de-eva': 1, 'evento:pecado-de-adan-y-eva': 1, 'evento:juicio-en-eden': 1, 'evento:expulsion-del-eden': 1,
@@ -115,9 +115,9 @@ const EXPECTED_CHANGES = {
   // Judas put enoc-anuncia-el-juicio-de-jehova (Enoc's lifetime, until 3039) at 5020, just before God takes Enoc (5021):
   // the taking now shares its year with it and sits in the second half (5): [-3038, -3037] before, [-3037.5, -3037.001] now.
   'evento:dios-toma-a-enoc': 5,
-  // «entre finales de 538 y principios de 537 a.e.c.»: only the start of its last year counts (3): [-537, -535.001] before,
-  // [-537, -535.85] now.
-  'evento:decreto-de-ciro': 3,
+  // «entre finales de 538 y principios de 537 a.e.c.»: from the autumn of 538 to the end of that winter: [-537, -535.001]
+  // before, [-536.28, -535.78] now.
+  'evento:decreto-de-ciro': 10,
   // Éx 16:1, 13: the quails come on the 15th of iyar and the manna the next morning.
   'evento:codornices-y-mana-en-el-desierto-de-sin': 10,
   ...Object.fromEntries(`
@@ -433,7 +433,8 @@ test('the events of each series come in the order of the account, and «tras» i
       const v = BE.ventanaEvento(e), w = t && BE.ventanaEvento(t);
       if (!v || !w) continue;
       trasChecked++;
-      if (v[0] < w[0] - 1e-9 || v[1] < w[1] - 1e-9) tras.push(`${e.id} [${v.map((x) => x.toFixed(4))}] is not after ${t.id} [${w.map((x) => x.toFixed(4))}]`);
+      // 1e-3: the cut the code leaves at the end of an event in a shared stretch, when both end with the same season.
+      if (v[0] < w[0] - 1e-9 || v[1] < w[1] - 1.001e-3) tras.push(`${e.id} [${v.map((x) => x.toFixed(4))}] is not after ${t.id} [${w.map((x) => x.toFixed(4))}]`);
     }
     return { pairs, shared, wrong, shifted, tras, trasChecked };
   });
@@ -665,7 +666,7 @@ test('with the card of an event open, «Suceso siguiente» opens the event after
 test('«Qué pasa» says the span of years of an event that has one', async () => {
   const at = await page.evaluate(() => { const e = BE.D.eventos.find((x) => x.id === 'sofonias-lee-a-jeremias-la-carta-de-semaya'); return { t: BE.momentoEvento(e), text: e.fecha.texto.replace(/\s*\([^)]*\)\s*$/, '') }; });
   const p = await open('', `t=${at.t}&v=1&ahora=1`);
-  await p.waitForSelector('.ahora-kv', { timeout: BOOT });
+  await p.waitForSelector('.ahora-kv', { state: 'attached', timeout: BOOT });
   const now = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ahora-kv dt')].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim()]))['Qué pasa']);
   await p.context().close();
   assert.ok(now?.includes(`· ${at.text}`), `«${now}» says «${at.text}»`);
@@ -676,7 +677,7 @@ test('on the page Jonah is not in Nineveh while he is at sea, nor Solomon and Hi
   const now = async (id) => {
     const t = await page.evaluate((id) => BE.momentoEvento(BE.D.eventos.find((e) => e.id === id)).toFixed(4), id);
     const p = await open('', `t=${t}&ahora=1`);
-    await p.waitForSelector('.ahora-kv', { timeout: BOOT });
+    await p.waitForSelector('.ahora-kv', { state: 'attached', timeout: BOOT });
     const rows = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ahora-kv dt')].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim()])));
     await p.context().close();
     return rows;
@@ -695,7 +696,7 @@ test('on the page Jonah is not in Nineveh while he is at sea, nor Solomon and Hi
 test('«Ahora mismo» never counts finer than the less exact of the two dates', async () => {
   const rows = async (hash) => {
     const p = await open('', hash);
-    await p.waitForSelector('.ahora-kv', { timeout: BOOT });
+    await p.waitForSelector('.ahora-kv', { state: 'attached', timeout: BOOT });
     const r = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ahora-kv dt')].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim()])));
     await p.context().close();
     return r;
@@ -752,7 +753,7 @@ test('an approximate date never counts in days, and its distance says «unos», 
 
 test('the floating «Ahora mismo» counts again when the date moves inside one month', async () => {
   const p = await open('', 't=33.2600&v=1&ahora=1');
-  await p.waitForSelector('#vista-ahora .ahora-kv', { timeout: BOOT });
+  await p.waitForSelector('#vista-ahora .ahora-kv', { state: 'attached', timeout: BOOT });   // out of sight: the card has the table
   // The card counts in years until the timeline reaches the scale of the address: only then does it say the days.
   await p.waitForFunction(() => ['#vista-ahora', '#panel'].every((root) => [...document.querySelectorAll(`${root} .ahora-kv dd`)].some((d) => /hace \d+ días$/.test(d.textContent.trim()))), null, { timeout: BOOT });
   const read = () => p.evaluate(() => {
@@ -828,4 +829,66 @@ test('during the baptism of Lydia the flag says Paul is in Philippi, on a deskto
     }
   }
   assert.deepEqual(errors, [], 'no page error or console error while the pages loaded');
+});
+
+/** The stops of some journeys, by key, and the windows of some events, as the page places them. */
+const placed = (journeys, events = []) => page.evaluate(([js, es]) => ({
+  stops: Object.fromEntries(js.flatMap((id) => {
+    const who = BE.duenoViaje(BE.D.viajes.find((v) => v.id === id));
+    return (who === 'pablo' ? BE.P : BE.estancias(who)).filter((s) => s.viaje?.id === id).map((s) => [s.key, [s.a, s.b]]);
+  })),
+  events: Object.fromEntries(es.map((id) => [id, [...BE.ventanaEvento(BE.D.eventos.find((e) => e.id === id))]])),
+}), [journeys, events]);
+
+test('a stop dated «principios de» a year stands in that part of the year, and Tito is back in Corinto in the second half of 55', async () => {
+  const { stops } = await placed(['febe-a-roma', 'viaje-de-maria-a-judea', 'viajes-de-aquila-y-priscila', 'tito-y-la-colecta-de-corinto']);
+  for (const [key, from, to] of [['febe-a-roma/1', 56, 56.34], ['febe-a-roma/2', 56, 56.34], ['viaje-de-maria-a-judea/3', -1, -0.55],
+    ['viajes-de-aquila-y-priscila/1', 49, 50.34], ['tito-y-la-colecta-de-corinto/4', 55.58, 56]]) {
+    assert.ok(stops[key][0] >= from && stops[key][1] <= to, `${key}: ${stops[key]} is not in ${from}..${to}`);
+  }
+  const said = await page.evaluate((t) => { const w = BE.donde('pablo', t); return w.parada ? w.en.lugar.id : w.sig.lugar.id; }, stops['febe-a-roma/1'][0]);
+  assert.notEqual(said, 'mileto');
+});
+
+test('«principios de» narrows only the year where a date ends, and «finales de» only the one where it starts', () => {
+  const S = calc({ events: [] }), win = (desde, hasta, texto) => [...S.BE.ventanaFecha({ desde, hasta, tipo: 'anclada', texto })].map((x) => +x.toFixed(2));
+  assert.deepEqual(win(56, 56, 'principios de 56 e.c.'), [56, 56.22]);
+  assert.deepEqual(win(-1, -1, 'c. principios de 2 a.e.c.'), [-1, -0.78]);
+  assert.deepEqual(win(-537, -536, 'finales de 538 o principios de 537 a.e.c.'), [-536.28, -535.78]);
+  assert.deepEqual(win(-537, -536, 'entre finales de 538 y comienzos de 537 a.e.c.'), [-536.28, -535.78]);
+  assert.deepEqual(win(33, 36, 'de principios de 33 e.c. a 36 e.c.'), [33, 37]);
+  assert.deepEqual(win(-1069, -1039, 'entre 1070 y 1040 a.e.c. (tiempo narrativo: hacia el final del reinado de David)'), [-1069, -1038]);
+});
+
+test('what a letter asks for is dated with the letter', async () => {
+  const { events } = await placed([], ['pablo-pide-perdonar-al-expulsado-de-corinto', 'pablo-escribe-2-corintios']);
+  const [pardon, letter] = Object.values(events);
+  assert.ok(pardon[0] >= letter[0] - 1e-9 && pardon[1] <= letter[1] + 1e-9, `${pardon} is not inside ${letter}`);
+});
+
+test('Manasés is taken to Babilonia, comes back and builds the wall at different dates of his reign', async () => {
+  const { stops, events } = await placed(['manases-llevado-a-babilonia'], ['manases-construye-una-muralla-exterior', 'manases-quita-los-dioses-extranjeros-del-templo']);
+  const [out, there, back] = [1, 2, 3].map((n) => stops[`manases-llevado-a-babilonia/${n}`]);
+  assert.ok(out[0] < there[0] && there[0] < back[0] && back[1] < -661, `${out} | ${there} | ${back}`);
+  const [wall, temple] = Object.values(events);
+  assert.ok(back[0] <= wall[0] && wall[1] <= temple[0] && temple[1] <= -659, `${back} | ${wall} | ${temple}`);
+});
+
+test('Salomón sees his two ports in one trip, and is in Jerusalén when the queen of Sabá comes', async () => {
+  const { stops, events } = await placed(['salomon-va-a-ezion-gueber'], ['la-reina-de-saba-visita-a-salomon']);
+  const [port, next] = [2, 3].map((n) => stops[`salomon-va-a-ezion-gueber/${n}`]);
+  assert.ok(next && Math.floor(port[0]) === Math.floor(next[0]) && next[1] < -998, `${port} | ${next}`);
+  const visit = events['la-reina-de-saba-visita-a-salomon'];
+  const seen = await page.evaluate((t) => ({ at: BE.donde('salomon', t)?.en.lugar.id, rules: BE.resumenAhora(t).gobierno.map((p) => p.persona) }), (visit[0] + visit[1]) / 2);
+  assert.equal(seen.at, 'jerusalen');
+  assert.ok(!seen.rules.includes('rehoboam'), `${seen.rules}`);
+});
+
+test('one meeting told in two journeys has one date', async () => {
+  const { stops } = await placed(['regreso-del-funcionario-etiope', 'viajes-de-felipe']);
+  assert.deepEqual(stops['regreso-del-funcionario-etiope/2'], stops['viajes-de-felipe/3']);
+  assert.ok(stops['regreso-del-funcionario-etiope/2'][0] - stops['regreso-del-funcionario-etiope/1'][1] < 0.1, 'he leaves Jerusalén days before, not years');
+  const met = stops['viajes-de-felipe/3'];
+  const seen = await page.evaluate((t) => ['felipe-evangelizador', 'eunuco-etiope'].map((id) => { const w = BE.donde(id, t); return [w.en.lugar.id, w.incierto]; }), (met[0] + met[1]) / 2);
+  assert.deepEqual(seen, [['camino-de-jerusalen-a-gaza', true], ['camino-de-jerusalen-a-gaza', true]], 'they meet on the road, at no sure point, and not in the town');
 });

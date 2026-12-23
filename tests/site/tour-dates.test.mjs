@@ -103,3 +103,11 @@ test('a stop that falls outside its event is moved inside it, and the others sta
   assert.deepEqual(outside(), []);
   rc.paradas.forEach((p, i) => { if (i !== 0 && i !== death) assert.equal(p.t, before[i], `stop ${i + 1} moved`); });
 });
+
+test('the question on who led the first group comes after a text that names Zorobabel', () => {
+  const stops = D.recorridos.find((r) => r.id === 'de-babilonia-a-jerusalen').paradas;
+  const k = stops.findIndex((p) => p.pregunta?.respuesta.includes('Zorobabel'));
+  assert.ok(k >= 0, 'the question is not there');
+  assert.ok(stops.slice(0, k + 1).some((p) => p.texto.includes('Zorobabel')), `no text up to stop ${k + 1} names Zorobabel`);
+  assert.doesNotMatch(stops[k].pregunta.texto, /este primer grupo/);
+});

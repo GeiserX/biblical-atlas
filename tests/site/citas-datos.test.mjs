@@ -66,3 +66,24 @@ test('every linked reference in the data falls inside its book and its chapter',
   assert.ok(n > 3000, `only ${n} citations read: the walk over the data found too few references`);
   assert.deepEqual(malas, []);
 });
+
+test('the storm and the wreck of Acts 27 are two events that cover 27:13-44 with no gap and no overlap (F-032)', () => {
+  const rango = (id) => { const e = D.eventos.find((x) => x.id === id); assert.ok(e, id); const m = /^Hch 27:(\d+)-(\d+)$/.exec([e.pasajes].flat()[0]); return { e, a: +m[1], b: +m[2] }; };
+  const tormenta = rango('tormenta-y-naufragio'), malta = rango('el-barco-encalla-en-malta'), angel = rango('un-angel-anima-a-pablo-en-la-tormenta');
+  assert.deepEqual([tormenta.a, tormenta.b, malta.a, malta.b], [13, 38, 39, 44]);
+  assert.ok(angel.a >= tormenta.a && angel.b <= tormenta.b, 'the angel speaks during the storm');
+  // The first place is where the number stands on the map.
+  assert.equal(tormenta.e.lugares[0], 'cauda');
+  assert.ok(!tormenta.e.lugares.includes('malta'), 'the storm is not yet at Malta');
+  assert.equal(malta.e.lugares[0], 'malta');
+  assert.ok(tormenta.e.orden_relato.orden < malta.e.orden_relato.orden, 'the storm comes first');
+});
+
+test('a letter and the event that writes it have one date text (F-136)', () => {
+  const norm = (x) => BE.norm(x);
+  const pares = D.cartas.map((c) => [c, D.eventos.find((e) => /carta/i.test(e.titulo) && (e.personas || []).includes(c.escritor || 'pablo') && norm(e.titulo).includes(norm(c.libro)))]).filter(([, e]) => e);
+  assert.ok(pares.some(([c]) => c.id === 'romanos'), 'Romanos has no event');
+  const año = (t) => String(t || '').replace(/^c\. /, '');
+  // An event may say more after a comma («antes de 62 e.c., quizás poco antes»), never another date.
+  assert.deepEqual(pares.filter(([c, e]) => !`${año(e.fecha?.texto)},`.startsWith(`${año(c.fecha?.texto)},`)).map(([c, e]) => `${c.id}: ${c.fecha?.texto} / ${e.fecha?.texto}`), []);
+});

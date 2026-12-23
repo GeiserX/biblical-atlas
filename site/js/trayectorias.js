@@ -19,6 +19,8 @@ const ESTACIONES = {
   verano: [0.55, 0.65], otono: [0.8, 0.85], invierno: [0.9, 0.15], pascua: [0.28, 0.28], pentecostes: [0.42, 0.42],
 };
 const RE_ESTACION = /finales del verano|principios del otono|primavera|verano|otono|invierno|pascua|pentecostes/g;
+// Parte del año que nombra el texto de la fecha: «principios de 56 e.c.» o «finales de 32 e.c.».
+const RE_PARTE = /\b(principios|comienzos|final(?:es)?) de (\d+)( a\. ?e\. ?c)?/g;
 // Tramo del año de cada estación de fecha.detalle.estacion (invierno pasa al año siguiente).
 const TRAMO_ESTACION = { primavera: [0.22, 0.47], verano: [0.47, 0.72], 'otoño': [0.72, 0.97], otono: [0.72, 0.97], invierno: [0.97, 1.22] };
 
@@ -120,9 +122,21 @@ function ventanaFecha(f) {
     const [x, y] = TRAMO_ESTACION[d.estacion];
     return [tr[0] + x, tr[0] + y];
   }
-  // «49 o principios de 50 e.c.»: del último año solo cuenta el principio, hasta que acaba el invierno.
-  if (!d && f.desde < f.hasta && (f.texto || '').includes(`principios de ${BE.fmtAnio(f.hasta)}`)) return [tr[0], f.hasta + TRAMO_ESTACION.invierno[1] - 1];
-  return tr;
+  return parteDelTexto(f, tr) || tr;
+}
+/** La fecha recortada a la parte del año que dice su texto, o null si no dice ninguna. «Principios de» (o «comienzos de»)
+    el año en que acaba la fecha la acaba con el invierno: «49 o principios de 50 e.c.» no llega a la primavera de 50.
+    «Finales de» el año en que empieza la empieza con el otoño. */
+function parteDelTexto(f, tr) {
+  const texto = norm(f.texto || '');
+  let [a, b] = tr;
+  for (const [, parte, n, aec] of texto.matchAll(RE_PARTE)) {
+    const y = aec || tr[1] <= 0 ? 1 - n : +n;
+    const abre = !parte.startsWith('final');
+    if (abre && y + 1 === tr[1]) b = y + TRAMO_ESTACION.invierno[1] - 1;
+    if (!abre && y === tr[0]) a = y + TRAMO_ESTACION.otono[0];
+  }
+  return b > a && (a > tr[0] || b < tr[1]) ? [a, b] : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -137,6 +151,8 @@ function momentos(f) {
     const w = ventanaFecha(f);
     if (w && w !== tramo(f) && w[1] - w[0] < 1) return [w[0], w[0]];
   }
+  const parte = parteDelTexto(f, tramo(f));
+  if (parte) return parte[1] - parte[0] < 1 ? [(parte[0] + parte[1]) / 2, (parte[0] + parte[1]) / 2] : parte;
   const hits = [...norm(f.texto).matchAll(RE_ESTACION)].map((m) => ESTACIONES[m[0]]);
   if (d === h) {
     if (hits.length >= 2) return [d + hits[0][0], d + hits[hits.length - 1][1]];
@@ -1735,6 +1751,6 @@ function inicioPeriodo(p) {
 
 Object.assign(BE, {
   prepararParadas: () => itinerario('pablo').P, dondeEsta, puntoLugar, viajeActual, ventanaPablo, ventanaCarta, ventanaEvento, momentoCarta, momentoEvento, sucesoVecino,
-  bloquesSinSitio: () => (repartoRelato(), [...sinSitio]), relatoEn, donde, sucesoEn, ventana, eventsForPerson, estancias, presentes, personasConEstancias, personasCerca, haMuerto, edad, tramoPotencia, tramoPeriodo, inicioPeriodo, ventanaFecha, inicioMes, diaHebreo, anioHebreo, nombreMes, eventoEstimado, calendario, DIA, MES_LUNAR,
+  bloquesSinSitio: () => (repartoRelato(), [...sinSitio]), relatoEn, donde, sucesoEn, ventana, eventsForPerson, estancias, presentes, personasConEstancias, personasCerca, haMuerto, finDeVida: (persona) => finDeVida(muerteDe(persona), persona), edad, tramoPotencia, tramoPeriodo, inicioPeriodo, ventanaFecha, inicioMes, diaHebreo, anioHebreo, nombreMes, eventoEstimado, calendario, DIA, MES_LUNAR,
 });
 })();

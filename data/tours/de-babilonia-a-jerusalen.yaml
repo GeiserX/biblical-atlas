@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por recorrido. Esquema en docs/investigacion/README.md.
 id: de-babilonia-a-jerusalen
 title: De Babilonia a Jerusalén
+other_names:
+- regreso del destierro
 summary: 'Ocho paradas, desde que Jerusalén cae en 607 a.e.c. hasta el templo terminado en 515: la caída de Babilonia,
   el decreto de Ciro, el viaje de vuelta y la reconstrucción.'
 stops:
@@ -28,15 +30,15 @@ stops:
     sobre el templo.
 - sel: event:regreso-de-537
   t: -535.255
-  text: 'Un largo camino de vuelta: 42.360 personas, sin contar 7.337 esclavos y 200 cantores, salen de Babilonia con 5.400
-    utensilios de oro y plata. Viajan entre 800 y 1.600 km, según la ruta.'
+  text: 'Un largo camino de vuelta, con Zorobabel al frente: 42.360 personas, sin contar 7.337 esclavos y 200 cantores, salen
+    de Babilonia con 5.400 utensilios de oro y plata. Viajan entre 800 y 1.600 km, según la ruta.'
   passages:
   - Esd 1:11
   - Esd 2:64, 65
   unknown: La Biblia no da la ruta ni la fecha de salida. Perspicacia estima unos cuatro meses de viaje comparándolo
     con el de Esdras (Esd 7:9).
   question:
-    text: ¿Quién guio a este primer grupo de vuelta a Jerusalén?
+    text: ¿Quién guio al primer grupo que volvió a Jerusalén?
     options:
     - Esdras
     - Zorobabel
@@ -95,6 +97,9 @@ history:
   change: Cinco paradas caían unos días o unas semanas fuera de su suceso en la línea de tiempo. Cada una queda dentro del
     suyo, con el regreso antes que el altar.
   source: si-3
+- date: '2026-12-23'
+  change: El texto del regreso nombra a Zorobabel, el que iba al frente, porque la pregunta de esa parada lo daba por sabido.
+  source: it-zorobabel
 - date: '2026-12-23'
   change: La parada del altar toma la hora nueva de su suceso, que deja tiempo para el viaje desde Babilonia.
   source: si-3

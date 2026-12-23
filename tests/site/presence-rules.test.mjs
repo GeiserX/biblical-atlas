@@ -84,7 +84,6 @@ function check(rule, found, allowed) {
 
 // The event is named after the place where it ends, or after the whole province.
 const STARTS_ELSEWHERE = {
-  'pablo tormenta-y-naufragio': 'Hch 27:13-44: the storm begins at sea, near Creta, and ends in Malta',
   'pablo pablo-en-peligro-de-muerte-en-asia': '2Co 1:8: the province of Asia, and he lives in its capital, Éfeso',
 };
 test('(a) who is present at an event is in its place from its first moment to its last', () => {
@@ -205,7 +204,6 @@ const SAME_DAYS = {
   'campana-central-de-josue/3': 'Jos 4:19: they come up from the Jordan on the tenth, and that day they camp in Guilgal',
   'evento:barzilai-se-despide-de-david-en-el-jordan evento:juda-e-israel-discuten-por-el-rey-en-guilgal': '2Sa 19:39, 40: they cross the Jordan and go on to Guilgal',
   'evento:camino-de-emaus evento:aparicion-a-los-discipulos-sin-tomas': 'Lu 24:29-36: that same evening he is with the disciples in Jerusalén',
-  'evento:pablo-advierte-en-bellos-puertos evento:tormenta-y-naufragio': 'Hch 27:13-44: the event is told in Malta, where the storm ends, and it starts at sea',
   'viaje-a-emaus/2 evento:aparicion-a-los-discipulos-sin-tomas': 'Lu 24:33: they go back to Jerusalén that same hour',
 };
 // Legs by sea: a ship may go faster than somebody on foot, but not faster than this, in km a day.

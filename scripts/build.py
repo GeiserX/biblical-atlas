@@ -1386,7 +1386,7 @@ DETAIL_KEYS = {
                  "no_confundir_con", "desambiguacion", "resumen", "fuentes"},
     "lugares": {"razon", "historial", "enlaces", "consultado", "checked_on", "coord_nota", "coord_url", "coord_fuente",
                 "no_afirmamos", "resumen"},
-    "eventos": {"razon", "historial", "enlaces", "consultado", "resumen"},
+    "eventos": {"razon", "historial", "enlaces", "consultado", "no_afirmamos", "resumen"},
     "viajes": {"razon", "historial", "consultado", "checked_on", "resumen"},
 }
 # Lo que leen el mapa y la línea de una relación: dónde y cuándo sitúa a alguien y si es deducida.
@@ -1794,17 +1794,14 @@ def buscar_url(termino):
     return WOL_BUSCAR.format(q=urllib.parse.quote(termino))
 
 
-def termino(tipo, o):
-    """Qué buscar en wol.jw.org para releer un hecho de los YAML: su search o, si no lo lleva, su nombre."""
-    if o.get("search"):
-        return o["search"]
-    return o.get("name") or o.get("book") or o.get("title") or o["id"]
+def termino(o):
+    """Qué buscar en wol.jw.org para releer un hecho: su search o, si no lo lleva, su nombre. Vale para la ficha del YAML
+    y para la ya compuesta, que dice lo mismo con las claves del sitio (buscar, nombre).
 
-
-def _legacy_term(o):
-    if o.get("buscar"):
-        return o["buscar"]
-    return o.get("nombre") or o.get("libro") or o.get("titulo") or o["id"]
+    Lo que va detrás de «|» en search son palabras sueltas para la búsqueda del sitio («magos») y no se enseña."""
+    if t := (o.get("search") or o.get("buscar") or "").split("|")[0].strip():
+        return t
+    return next((o[k] for k in ("name", "book", "title", "nombre", "libro", "titulo") if o.get(k)), o["id"])
 
 
 def _celda(s):
@@ -1864,7 +1861,7 @@ def _revisar(out, tipo, objs):
                 "Si una publicación nueva dice otra cosa, gana la más reciente y el cambio se anota en `history` "
                 f"(ver [docs/investigacion/README.md]({METODO})).", ""])
     for o in objs:
-        t = _legacy_term(o)
+        t = termino(o)
         out.append(f"- {o.get('nombre') or o.get('libro') or o.get('titulo')}: [buscar «{t}»]({buscar_url(t)})")
     out.append("")
 
