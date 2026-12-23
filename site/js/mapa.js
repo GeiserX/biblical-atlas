@@ -337,12 +337,6 @@ function crearMapa() {
     }
     if (e?.error?.message) console.warn('Mapa:', e.error.message, url);
   });
-  map.on('sourcedata', (e) => {
-    if (teselasFalladas && navigator.onLine !== false && e.tile?.state === 'loaded' && e.sourceId && !e.sourceId.startsWith('be-')) {
-      teselasFalladas = false;
-      pintarAvisoActual();
-    }
-  });
   map.on('style.load', () => {
     clearTimeout(estiloTimer);
     estiloTimer = 0;

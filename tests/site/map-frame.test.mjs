@@ -402,25 +402,21 @@ test('F-052: an online event after a failed present-day style asks for the style
   assert.equal(styleRequests, beforeOnline + 1, 'online event asks for the style once');
   assert.equal(await page.locator('#aviso-actual').isVisible(), false, 'notice hides once style loads');
   // A 503 tile while online shows «No se pudo cargar el mapa actual.» with retry (not «Sin conexión»),
-  // stays visible when sourcedata fires without a loaded tile, and clears only once a tile really loads.
+  // stays visible even if one later tile loads (holes may remain), and clears on retry / online.
   await page.evaluate(() => window.__be.map.fire('error', { error: { status: 503, url: 'https://tiles.openfreemap.org/planet/tile.pbf', message: 'Service Unavailable' } }));
   await page.waitForTimeout(100);
   const msg503 = await page.locator('#aviso-actual').textContent();
   assert.equal(await page.locator('#aviso-actual').isVisible(), true, 'a 503 tile shows the retry notice');
   assert.match(msg503, /No se pudo cargar el mapa actual\..*Volver a intentarlo/);
   assert.doesNotMatch(msg503, /Sin conexión/i);
-  await page.evaluate(() => window.__be.map.fire('sourcedata', { sourceId: 'openmaptiles', isSourceLoaded: true, tile: { state: 'errored' } }));
-  await page.waitForTimeout(100);
-  assert.equal(await page.locator('#aviso-actual').isVisible(), true, 'failed tile sourcedata does not clear notice');
   await page.evaluate(() => window.__be.map.fire('sourcedata', { sourceId: 'openmaptiles', isSourceLoaded: true, tile: { state: 'loaded' } }));
   await page.waitForTimeout(100);
-  assert.equal(await page.locator('#aviso-actual').isVisible(), false, 'loaded tile clears notice');
-  // Keyboard Enter on «Volver a intentarlo» must not drop focus to document.body.
-  await page.evaluate(() => window.__be.map.fire('error', { error: { status: 503, url: 'https://tiles.openfreemap.org/planet/tile.pbf', message: 'Service Unavailable' } }));
-  await page.waitForSelector('#aviso-actual:not([hidden]) [data-reintentar-actual]', { timeout: 5000 });
+  assert.equal(await page.locator('#aviso-actual').isVisible(), true, 'a single loaded tile must not hide the notice while holes may stay');
+  // Keyboard Enter on «Volver a intentarlo» clears the notice and must not drop focus to document.body.
   await page.locator('#aviso-actual [data-reintentar-actual]').focus();
   await page.keyboard.press('Enter');
   await page.waitForTimeout(200);
+  assert.equal(await page.locator('#aviso-actual').isVisible(), false, 'retry clears the notice');
   const focTag = await page.evaluate(() => document.activeElement?.tagName || '');
   assert.notEqual(focTag, 'BODY', 'retry via keyboard must not drop focus to BODY');
   assert.deepEqual(page.pageErrors, []);
