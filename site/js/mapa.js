@@ -2756,7 +2756,7 @@ function encuadrarEpoca(t, { siVisible = false } = {}) {
 /** Al abrir sin selección, si Pablo queda fuera de la vista o bajo la hoja inferior, centra el mapa en él. Si los datos
     no lo sitúan en esta fecha, encuadra la época (encuadrarEpoca). */
 function mostrarPablo() {
-  if (E.sel || !map) return;
+  if (E.sel || !map || nearNow()) return;   // #cerca= has its own frame, and a style that loads late must not undo it
   const w = BE.dondeEsta(E.t);
   if (!w?.pos) { encuadrarEpoca(E.t, { siVisible: true }); return; }
   const hoja = altoHoja();
