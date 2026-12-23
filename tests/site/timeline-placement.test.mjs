@@ -75,7 +75,6 @@ const BOOT = 60000;
 // 8: the account says how much time passes since the event before (narrative_order.elapsed), or one more event shares
 // its years.
 // Only events and letters that existed at REFERENCE_REV are listed: the record compares no other.
-// 8: the account says how much time passes since the event before (narrative_order.elapsed), or one more event shares its years.
 const EXPECTED_CHANGES = {
   'evento:creacion-de-eva': 1, 'evento:pecado-de-adan-y-eva': 1, 'evento:juicio-en-eden': 1, 'evento:expulsion-del-eden': 1,
   'evento:nacimiento-de-cain': 1, 'evento:ofrendas-de-cain-y-abel': 1, 'evento:cain-mata-a-abel': 1, 'evento:cain-edifica-enoc': 1,

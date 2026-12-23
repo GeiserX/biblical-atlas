@@ -14,6 +14,7 @@ narrative_order:
   order: 24010
   elapsed:
     months: 9
+    days: 20
     reason: '2Sa 24:8-11: el censo dura nueve meses y veinte días, y Gad llega cuando David ya tiene el resultado.'
 places:
 - jerusalen
