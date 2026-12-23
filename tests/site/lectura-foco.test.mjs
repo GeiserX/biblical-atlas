@@ -341,6 +341,8 @@ test('the reading has one name, «El capítulo en el mapa»: on the cards, in th
   assert.doesNotMatch(await said(), OLD);
   const about = fs.readFileSync(path.join(SITE_DIR, 'acerca.html'), 'utf8');
   assert.ok(about.includes(`«${NAME}»`) && !OLD.test(about));
+  // The dark background: a button beside «Estudio» on a wide screen, a row inside it on a phone.
+  assert.match(about, /ancha es el botón de la luna, junto a «Estudio», y en el teléfono, «Fondo oscuro», dentro de «Estudio»/);
   assert.deepEqual(page.pageErrors, []);
 });
 
