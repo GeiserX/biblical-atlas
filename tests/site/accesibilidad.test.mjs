@@ -504,8 +504,7 @@ for (const [screen, want, folded] of [['1440', 'panel-cuerpo'], ['430', 'panel-c
   test(`${screen}${folded ? ', with the sheet folded before' : ''}: Escape closes the connection and leaves the focus on ${want}, never on the page`, async () => {
     const page = await keyboardPage(screen, 'sel=persona:pablo&t=50.3000');
     if (folded) {
-      await page.locator('#hoja-asa').click();
-      await page.waitForFunction(() => window.BE.E.hojaPlegada);
+      await page.evaluate(() => window.BE.plegarFicha(true));   // a tap on the handle goes from half to high; folding is a drag down
       await page.evaluate(() => document.activeElement.blur());   // nothing opened the view: the handle would get the focus back
     }
     await page.evaluate(() => window.BE.conexion.abrir('persona:pablo', 'persona:pedro'));

@@ -359,7 +359,7 @@ test('on a phone the sheet a relation or the graph folded opens again with what 
   // The graph does the same; a sheet the reader folded stays folded.
   await page.evaluate(() => { BE.grafo.abrir('pablo'); BE.grafo.cerrar(); });
   assert.equal((await sheet()).folded, false);
-  await page.locator('#hoja-asa').click();
+  await page.evaluate(() => BE.plegarFicha(true));   // a tap on the handle goes from half to high; folding is a drag down
   await page.evaluate(() => { BE.grafo.abrir('pablo'); BE.grafo.cerrar(); });
   assert.equal((await sheet()).folded, true, 'the reader folded it');
   assert.deepEqual(page.pageErrors, []);
