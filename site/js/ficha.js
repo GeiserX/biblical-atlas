@@ -99,9 +99,21 @@ function proponerHtml(tipo, id, nombre) {
 }
 /** Solo «Proponer una corrección», para una ficha sin «Por qué lo decimos»: la de un capítulo. */
 const correccionHtml = (tipo, id, nombre) => `<section class="be-card ficha-sec"><div class="be-card__pad">${proponerHtml(tipo, id, nombre)}</div></section>`;
+/** Algo que no llegó y el botón que lo vuelve a pedir. Quien lo pide pone su función en BE.reintentos[que]. */
+const falloHtml = (texto, que) => `<p class="be-muted" role="status">${esc(texto)} <button type="button" class="enlace-texto" data-reintentar="${esc(que)}">${BE.t('Volver a intentarlo')}</button></p>`;
+BE.reintentos = { textos() { BE.chunks.load().catch(() => {}); BE.pintarPanel(); } };
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-reintentar]'); if (b) BE.reintentos[b.dataset.reintentar]?.(); });
+/** La lista de vídeos que no llegó: una sección que lo dice, en vez de ninguna. */
+const videosFallidosHtml = (que) => `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Vídeos de jw.org')}</h3>${falloHtml(BE.t('No se pudo cargar la lista de vídeos.'), que)}</div></section>`;
 /** Por qué lo decimos: la razón, las fuentes, el historial y «Proponer una corrección». `correccion` ({ tipo, id, nombre })
     dice qué se corrige cuando `obj` no lleva su id: una parada, por ejemplo. */
 function porQueHtml(obj, extra = '', correccion = null) {
+  // La razón y los títulos de las fuentes llegan con el detalle (js/data-chunks.js); el núcleo solo trae sus ids. «Ahora
+  // mismo» se pinta antes: aquí no salían más que puntos vacíos, y si el detalle no llegaba nadie lo decía.
+  if (obj.razon == null && !BE.chunks.loaded.length && !(obj.fuentes || []).some((id) => fuente(id)?.titulo)) {
+    return `<section class="be-card ficha-sec por-que"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Por qué lo decimos')}</h3>
+    ${BE.chunks.failed ? falloHtml(BE.t('No se pudieron cargar los textos.'), 'textos') : `<p class="be-muted" role="status">${BE.t('Cargando los textos…')}</p>`}</div></section>`;
+  }
   // Si no se dice, el tipo y el nombre salen de la selección cuando la ficha es la del objeto seleccionado.
   const c = correccion || (E.sel && obj?.id && E.sel.id === obj.id ? { tipo: E.sel.tipo, id: obj.id, nombre: BE.nombreSel(E.sel) } : null);
   const propuesta = c ? proponerHtml(c.tipo, c.id, c.nombre) : '';
@@ -197,7 +209,7 @@ const cerrarHtml = () => {
 };
 
 Object.assign(BE, {
-  chipsCitas, pasajesHtml, estadoHtml, fuentesHtml, porQueHtml, correccionHtml, ficheroDe, notaHtml, enlacesHtml, videosHtml, nombresHtml, notaTrasNombre, botonSel, migas, cerrarHtml,
+  chipsCitas, pasajesHtml, estadoHtml, fuentesHtml, porQueHtml, correccionHtml, falloHtml, videosFallidosHtml, ficheroDe, notaHtml, enlacesHtml, videosHtml, nombresHtml, notaTrasNombre, botonSel, migas, cerrarHtml,
   insigniaHtml, historialHtml, proponerHtml, noSabemosHtml, nivelDe, soloNivel1, marcaNivel,
 });
 })();

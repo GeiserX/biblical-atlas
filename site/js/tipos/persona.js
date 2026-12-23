@@ -300,13 +300,16 @@ function cargarVideosPersonas() {
   // Junto a data.json: con ?datos=_local/<carril>/data.json, los datos de prueba llevan su propio fichero.
   const d = new URLSearchParams(location.search).get('datos');
   const ruta = d && /^_local\/[\w./-]+\.json$/.test(d) && !d.split('/').includes('..') ? d.replace(/[^/]+$/, 'videos-personas.json') : 'videos-personas.json';
-  fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
-    VIDEOS_PERSONAS = j && typeof j === 'object' ? j : {};
+  // Un fichero que no existe (404) es un sitio sin esa lista: no se dice nada. Otro fallo, sí.
+  fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : r.status === 404 ? {} : false)).catch(() => false).then((j) => {
+    VIDEOS_PERSONAS = j === false ? false : j && typeof j === 'object' ? j : {};
     const slot = document.querySelector('#panel-cuerpo [data-person-videos]');
-    if (slot) slot.outerHTML = BE.videosHtml(slot.dataset.personVideos, VIDEOS_PERSONAS, true);
+    if (slot) slot.outerHTML = videosPersonaHtml(slot.dataset.personVideos);
   });
 }
 
+const videosPersonaHtml = (id) => (VIDEOS_PERSONAS === false ? BE.videosFallidosHtml('videos-persona') : BE.videosHtml(id, VIDEOS_PERSONAS || {}, true));
+BE.reintentos['videos-persona'] = () => { VIDEOS_PERSONAS = undefined; BE.pintarPanel(true); };
 /** La primera publicación de jw.org entre las fuentes de una relación: su referencia cuando la Biblia no la dice (el
     padre de Nabucodonosor lo da Perspicacia, no un pasaje). */
 function fuenteJw(ids) {
@@ -324,9 +327,6 @@ function chipsRef(a) {
   const obra = /^Perspicacia/.test(f.obra || '') ? 'Perspicacia' : (f.obra || 'jw.org');
   return `<a class="be-chip chip-fuente" href="${esc(f.url)}" target="_blank" rel="noopener noreferrer" title="${esc(`${f.obra}: «${f.titulo}»`)}">${esc(obra)}</a>`;
 }
-/** Un verbo que ya nombra a la otra persona («Bartimeo estuvo con Jesús», «estuvo con Jesús») lleva el botón en ese
-    nombre, para no escribirlo dos veces; si no lo nombra, el botón va detrás del verbo. */
-function verboConBoton(a, propio = '') {
 /** Quién es mujer, por lo que dicen de ella las relaciones de los demás: esposa, madre, hija… */
 const DE_MUJER = new Set(['wife', 'mother', 'daughter', 'sister', 'grandmother', 'concubine', 'mistress']);
 let MUJERES = null;
@@ -338,17 +338,20 @@ function mujeres() {
   }
   return MUJERES.ids;
 }
+/** Un verbo que ya nombra a la otra persona («Bartimeo estuvo con Jesús», «estuvo con Jesús») lleva el botón en ese
+    nombre, para no escribirlo dos veces; si no lo nombra, el botón va detrás del verbo. */
+function verboConBoton(a, propio = '') {
   const nombre = nombreDe(a.sel);
   const boton = `<button type="button" class="enlace-texto" data-sel="${esc(a.sel)}">${esc(nombre)}</button>`;
-  const m = nombre ? new RegExp(`(^|[^\\p{L}])${nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'u').exec(a.verbo) : null;
-  if (!m) return `<span class="rel-verbo">${esc(a.verbo)}</span>${boton}`;
-  const i = m.index + m[1].length;
   // Escrita en la otra ficha, la frase dice qué es esta persona para la otra: «Nehemías es su enemigo», detrás de «Guésem:».
   // Pegado al final («Nehemías es su enemigo Guésem») se leía al revés. Enemigos lo son los dos: «Guésem es su enemigo».
   if (a.inversa && propio && a.sel.startsWith('persona:') && a.verbo.startsWith(`${propio} es su `)) {
     if (a.palabraVoc === 'enemy') return `<span class="rel-verbo">${boton} ${esc(BE.t(mujeres().has(a.sel.slice(8)) ? 'es su enemiga' : 'es su enemigo'))}</span>`;
     return `<span class="rel-verbo">${boton}: ${esc(a.verbo)}</span>`;
   }
+  const m = nombre ? new RegExp(`(^|[^\\p{L}])${nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'u').exec(a.verbo) : null;
+  if (!m) return `<span class="rel-verbo">${esc(a.verbo)}</span>${boton}`;
+  const i = m.index + m[1].length;
   return `<span class="rel-verbo">${esc(a.verbo.slice(0, i))}${boton}${esc(a.verbo.slice(i + nombre.length))}</span>`;
 }
 /** Cuántas relaciones de la persona, en su ficha o en la del otro, no se dibujan porque aún no citan un pasaje ni una
@@ -428,7 +431,7 @@ function personDetails(id) {
       <ul class="no-afirmamos">${p.no_afirmamos.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="be-muted">Ni la Biblia ni las fuentes enlazadas lo dicen; por eso no sale en el mapa ni en la línea.</p></div></section>` : ''}
     ${(p.no_confundir_con || []).filter((x) => BE.PERS[x]).length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">No confundir con</h3>
       <div class="be-list">${p.no_confundir_con.filter((x) => BE.PERS[x]).map((x) => BE.botonSel(`persona:${x}`, BE.PERS[x].nombre, esc(BE.PERS[x].desambiguacion || BE.PERS[x].resumen || ''))).join('')}</div></div></section>` : ''}
-    ${VIDEOS_PERSONAS || BE.ES_FILE ? BE.videosHtml(id, VIDEOS_PERSONAS || {}, true) : `<template data-person-videos="${esc(id)}"></template>`}
+    ${VIDEOS_PERSONAS != null || BE.ES_FILE ? videosPersonaHtml(id) : `<template data-person-videos="${esc(id)}"></template>`}
     ${BE.porQueHtml(p)}`;
 }
 

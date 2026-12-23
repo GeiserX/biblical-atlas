@@ -676,3 +676,42 @@ test('relations read the right way round, grandparents are family, and one king 
   assert.deepEqual([t.family.Madre, t.family.Abuela], [['persona:eunice'], ['persona:loida']], JSON.stringify(t.family));
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('texts and videos that are late or fail say so, with a button that asks again (F-076)', async () => {
+  const context = await browser.newContext(DESKTOP);
+  context.setDefaultTimeout(15000);
+  const page = await context.newPage();
+  let detail = 'wait', videos = 500;
+  const waiting = [];
+  await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
+  await page.route('**/data.detail.json*', (r) => (detail === 'wait' ? waiting.push(r) : r.continue()));
+  await page.route('**/videos-personas.json*', (r) => (videos === 500 ? r.fulfill({ status: 500, body: '' }) : r.continue()));
+  await page.goto(`${base}index.html#t=50.3&v=40`, { waitUntil: 'domcontentloaded' });
+  const why = () => page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo .por-que')].map((x) => x.textContent.replace(/\s+/g, ' ')).join(' '));
+  await page.waitForFunction(() => /Cargando los textos…/.test(document.querySelector('#panel-cuerpo .por-que')?.textContent || ''));
+  while (!waiting.length) await page.waitForTimeout(50);   // the texts are asked for some seconds after the start
+  for (const r of waiting.splice(0)) await r.abort();
+  await page.waitForFunction(() => /No se pudieron cargar los textos\./.test(document.querySelector('#panel-cuerpo .por-que')?.textContent || ''));
+  detail = 'ok';
+  await page.locator('#panel-cuerpo [data-reintentar="textos"]').first().click();
+  await page.waitForFunction(() => BE.chunks.loaded.length && !document.querySelector('#panel-cuerpo [data-reintentar]'));
+  assert.doesNotMatch(await why(), /Cargando los textos|No se pudieron/);
+  await page.evaluate(() => BE.seleccionar({ tipo: 'persona', id: 'pablo' }));
+  await page.waitForFunction(() => /No se pudo cargar la lista de vídeos\./.test(document.querySelector('#panel-cuerpo').textContent));
+  videos = 200;
+  await page.locator('#panel-cuerpo [data-reintentar="videos-persona"]').click();
+  await page.waitForFunction(() => document.querySelector('#panel-cuerpo .videos') && !document.querySelector('#panel-cuerpo [data-reintentar]'));
+});
+
+test('the videos of a chapter say whose chapter number a title has, and where the player is (F-105)', async () => {
+  const page = await openCard('nabucodonosor-ii');
+  await page.route('**/videos-pasajes.json', (r) => r.fulfill({ json: { ezequiel: { serie: [], capitulos: { 7: [{ titulo: 'Presentación del capítulo 6', url: 'https://example.org/' }], 8: [{ titulo: 'Un vídeo sin número', url: 'https://example.org/' }] } } } }));
+  for (const [id, number] of [['eze-7', true], ['eze-8', false]]) {
+    await page.evaluate((id) => BE.seleccionar({ tipo: 'pasaje', id }), id);
+    await page.waitForFunction((id) => BE.E.sel?.id === id && document.querySelector('#panel-cuerpo .videos'), id);
+    const text = await page.evaluate(() => document.querySelector('#panel-cuerpo .videos').closest('.ficha-sec').textContent);
+    assert.match(text, /el reproductor está más abajo en ella/, id);
+    assert.equal(/es el del libro del que trata el vídeo/.test(text), number, id);
+  }
+  assert.deepEqual(page.pageErrors, []);
+});

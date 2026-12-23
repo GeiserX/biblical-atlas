@@ -129,14 +129,16 @@ function cargarVideosPasajes() {
   // Junto a data.json: con ?datos=_local/<carril>/data.json, los datos de prueba llevan su propio fichero.
   const d = new URLSearchParams(location.search).get('datos');
   const ruta = d && /^_local\/[\w./-]+\.json$/.test(d) && !d.split('/').includes('..') ? d.replace(/[^/]+$/, 'videos-pasajes.json') : 'videos-pasajes.json';
-  fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
-    VIDEOS_PASAJES = j && typeof j === 'object' ? j : {};
+  // Un fichero que no existe (404) es un sitio sin esa lista: no se dice nada. Otro fallo, sí.
+  fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : r.status === 404 ? {} : false)).catch(() => false).then((j) => {
+    VIDEOS_PASAJES = j === false ? false : j && typeof j === 'object' ? j : {};
     const slot = document.querySelector('#panel-cuerpo [data-chapter-videos]');
     const chapter = slot && pasajeDeId(slot.dataset.chapterVideos);
     if (chapter) slot.outerHTML = videosPasajeHtml(chapter.libro, chapter.cap);
     BE.lectura?.repintar?.();
   });
 }
+BE.reintentos['videos-pasaje'] = () => { VIDEOS_PASAJES = undefined; BE.pintarPanel(true); };
 /** Los vídeos que citan un capítulo. El fichero es { <libro>: { serie: [...], capitulos: { "16": [...] } } } y cada vídeo,
     { titulo, url, publicado? }. */
 function videosDe(lib, cap) {
@@ -144,11 +146,15 @@ function videosDe(lib, cap) {
 }
 const MAX_VIDEOS = 6;   // los mismos que enseña la ficha de una persona (videosHtml en ficha.js)
 function videosPasajeHtml(lib, cap) {
+  if (VIDEOS_PASAJES === false) return BE.videosFallidosHtml('videos-pasaje');
   const vs = videosDe(lib, cap);
   if (!vs.length) return '';
   const lista = (xs) => `<ul class="videos">${xs.map((v) => `<li><a href="${esc(v.url)}" ${EXTERNO}>${esc(v.titulo)}</a>${v.publicado ? `<span class="be-row__meta">${esc(BE.fmtDia(v.publicado))}</span>` : ''}</li>`).join('')}</ul>`;
   const resto = vs.slice(MAX_VIDEOS);
+  // «Presentación del capítulo 6» no es Ezequiel 6: es el capítulo 6 del libro del que trata ese vídeo.
+  const otroNumero = vs.some((v) => { const m = /cap[ií]tulos?\s+(\d+)/i.exec(v.titulo); return m && +m[1] !== cap; });
   return `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${esc(BE.t('Vídeos de jw.org que lo citan'))} <b class="cuenta">${vs.length}</b></h3>
+    <p class="be-muted">${otroNumero ? `${esc(BE.t('El número de capítulo de un título es el del libro del que trata el vídeo.'))} ` : ''}${esc(BE.t('Cada enlace abre la página del vídeo en jw.org; el reproductor está más abajo en ella.'))}</p>
     ${lista(vs.slice(0, MAX_VIDEOS))}
     ${resto.length ? `<details class="videos-mas"><summary style="cursor:pointer;padding-block:12px;font-weight:600">${esc(BE.t('Ver {n} más', { n: resto.length }))}</summary>${lista(resto)}</details>` : ''}</div></section>`;
 }
@@ -237,7 +243,7 @@ function fichaPasaje(id) {
     ${cartasHtml(cartas)}
     ${eventos.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Sucesos <b class="cuenta">${eventos.length}</b></h3><div class="be-list">${eventos.map((e) => BE.botonSel(`evento:${e.id}`, e.titulo, esc([(e.pasajes || []).join('; '), e.fecha?.texto || ''].filter(Boolean).join(' · ')))).join('')}</div></div></section>` : ''}
     ${aparece}
-    ${VIDEOS_PASAJES || ES_FILE ? videosPasajeHtml(lib, cap) : `<template data-chapter-videos="${esc(id)}"></template>`}
+    ${VIDEOS_PASAJES != null || ES_FILE ? videosPasajeHtml(lib, cap) : `<template data-chapter-videos="${esc(id)}"></template>`}
     ${corregir}`;
 }
 
