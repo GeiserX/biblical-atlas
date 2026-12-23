@@ -11,8 +11,8 @@ date:
   type: anchored
   chronology: tnm
   text: 1943-1919 a.e.c. (de la entrada en Canaán a la destrucción de Sodoma)
-summary: Sobrino de Abrahán, hijo de su hermano Harán. Fue con él de Ur a Canaán y luego se instaló cerca de Sodoma. Unos
-  ángeles lo sacaron antes de la destrucción; de él vienen moabitas y ammonitas.
+summary: Su padre, Harán, era hermano de Abrahán. Viajó con su tío de Ur a Canaán y luego se instaló cerca de Sodoma. Unos ángeles
+  lo sacaron antes de la destrucción; de él vienen moabitas y ammonitas.
 reason: 'Perspicacia «Lot», párr. 1 a 6; Gé 11:27-31; 13:5-12; 19:1-38. El estudio 3: Abrahán cruza el Éufrates en 1943 a.e.c.,
   con Lot (Gé 12:4); Lot es rescatado antes de 1933 y Sodoma es juzgada en 1919.'
 sources:
@@ -140,7 +140,7 @@ relations:
   sources:
   - genesis-13
   - it-lot
-  reason: 'Gé 13:10-12: eligió el Distrito del Jordán y se fue a vivir cerca de sus ciudades.'
+  reason: 'Gé 13:10-12: escogió el Distrito del Jordán y puso sus tiendas cerca de las ciudades de la zona.'
   checked_on: '2026-09-29'
   status: verified
 - type: lived_in

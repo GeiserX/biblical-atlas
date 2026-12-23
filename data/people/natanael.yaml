@@ -53,24 +53,24 @@ links:
 perspicacia: '1200003185'
 history:
 - date: '2026-09-29'
-  change: Sale el nombre Bartolomé, que ahora tiene ficha propia. Van en dos fichas con mismo_que pendiente, porque Perspicacia
+  change: Sale el nombre Bartolomé, que ahora tiene ficha propia. Van en dos fichas enlazadas, con la identidad pendiente,
+    porque Perspicacia y la nota de Mt 10:3 solo lo dan como probable.
+  source: mateo-10
+- date: '2026-09-29'
+  change: El resumen daba por seguro que era Bartolomé. Van en dos fichas enlazadas, con la identidad pendiente, porque Perspicacia
     y la nota de Mt 10:3 solo lo dan como probable.
   source: mateo-10
 - date: '2026-09-29'
-  change: El resumen daba por seguro que era Bartolomé. Van en dos fichas con mismo_que pendiente, porque Perspicacia y la
-    nota de Mt 10:3 solo lo dan como probable.
-  source: mateo-10
-- date: '2026-09-29'
-  change: La razón decía que Perspicacia los da por la misma persona. Van en dos fichas con mismo_que pendiente, porque Perspicacia
-    y la nota de Mt 10:3 solo lo dan como probable.
+  change: La razón decía que Perspicacia los da por la misma persona. Van en dos fichas enlazadas, con la identidad pendiente,
+    porque Perspicacia y la nota de Mt 10:3 solo lo dan como probable.
   source: mateo-10
 - date: '2026-09-29'
   change: La relación «apóstol de» (Mt 10:3) pasa a Bartolomé; aquí queda la de discípulo, con Jn 1:45-51. Van en dos fichas
-    con mismo_que pendiente, porque Perspicacia y la nota de Mt 10:3 solo lo dan como probable.
+    enlazadas, con la identidad pendiente, porque Perspicacia y la nota de Mt 10:3 solo lo dan como probable.
   source: mateo-10
 - date: '2026-09-29'
-  change: 'La relación nacio_en con Caná pasa a deducido: Jn 21:2 solo dice que era de Caná; el nacimiento allí lo afirma
-    Perspicacia «Caná».'
+  change: 'Su nacimiento en Caná pasa a deducido: Jn 21:2 solo dice que era de Caná; el nacimiento allí lo afirma Perspicacia
+    «Caná».'
   source: juan-21
 checked_on: '2026-09-29'
 status: verified

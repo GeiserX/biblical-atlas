@@ -220,7 +220,7 @@ relations:
   - 1-samuel-17
   - 1-samuel-20
   - it-david
-  reason: '1Sa 17:15: iba y venía a Belén para cuidar las ovejas de su padre.'
+  reason: '1Sa 17:15: volvía a menudo a Belén, donde pastoreaba el rebaño de su padre.'
   checked_on: '2026-09-29'
   status: verified
 - type: kin
@@ -235,7 +235,7 @@ relations:
   - 2-samuel-3
   - 2-samuel-6
   - it-david
-  reason: '1Sa 18:27: Saúl le da a su hija Mical por esposa; 19:11 la llama esposa de David.'
+  reason: '1Sa 18:27: Saúl casa a Mical con él; 19:11 ya la llama su esposa.'
   checked_on: '2026-09-29'
   status: verified
 - type: kin
@@ -288,7 +288,7 @@ relations:
   - 2-samuel-2
   - 2-samuel-3
   - 1-cronicas-3
-  reason: '1Sa 25:43: también se había casado con Ahinoam, de Jezreel.'
+  reason: '1Sa 25:43: Ahinoam, de Jezreel, ya era su esposa por entonces.'
   checked_on: '2026-10-12'
   status: verified
 - type: lived_in
@@ -450,8 +450,7 @@ relations:
   - it-abisag
   - 1-reyes-1
   - 1-reyes-2
-  reason: 'Perspicacia «Salomón» y «Abisag»: se la tenía por concubina de David, aunque él no tuvo relaciones con ella (1Re
-    1:4).'
+  reason: 'Perspicacia «Salomón» y «Abisag»: contaba como concubina, pero David nunca tuvo relaciones con ella (1Re 1:4).'
   checked_on: '2026-09-30'
   status: verified
 - type: tie
@@ -486,7 +485,7 @@ relations:
 perspicacia: '1200001130'
 history:
 - date: '2026-09-29'
-  change: 'La relación con Bat-Seba la dice el texto (2Sa 11:27; 12:24): pasa a inferred false y la razón cita esos versículos.'
+  change: 'La relación con Bat-Seba la dice el texto (2Sa 11:27; 12:24): deja de ser una deducción y la razón cita esos versículos.'
   source: 2-samuel-11
 checked_on: '2026-10-12'
 status: verified

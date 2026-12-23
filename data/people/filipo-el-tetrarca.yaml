@@ -20,8 +20,8 @@ distinct_from:
 - filipo-esposo-de-herodias
 - felipe-apostol
 - felipe-evangelizador
-summary: Hijo de Herodes el Grande y de Cleopatra de Jerusalén. Al morir su padre recibió Iturea, Traconítide y distritos
-  vecinos, y los gobernó más de treinta años; en 29 e.c. seguía en el cargo.
+summary: Su madre fue Cleopatra de Jerusalén y su padre Herodes el Grande. Al fallecer este, gobernó Iturea, Traconítide y distritos
+  cercanos durante más de treinta años; seguía en funciones en el 29 e.c.
 reason: Perspicacia «Filipo» (núm. 2) y «Herodes» (núm. 6); nota de estudio de Lu 3:1.
 sources:
 - it-filipo
@@ -46,7 +46,7 @@ relations:
   - it-filipo
   - it-herodes
   - lucas-3
-  reason: 'La nota de Lu 3:1 y Perspicacia «Filipo» (núm. 2): hijo de Herodes el Grande y de Cleopatra de Jerusalén.'
+  reason: 'La nota de Lu 3:1 y Perspicacia «Filipo» (núm. 2): sus padres fueron Herodes el Grande y Cleopatra de Jerusalén.'
   checked_on: '2026-09-29'
   status: verified
 - type: kin
@@ -73,7 +73,7 @@ relations:
   inferred: true
   sources:
   - it-herodes
-  reason: 'Perspicacia «Herodes» (núm. 6): se casó con Salomé, hija de Herodes Filipo y de Herodías.'
+  reason: 'Perspicacia «Herodes» (núm. 6): su esposa fue Salomé, a quien Herodías tuvo con Herodes Filipo.'
   checked_on: '2026-09-29'
   status: verified
 - type: lived_in

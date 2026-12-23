@@ -6,8 +6,8 @@ names:
 - name: Santiago, hermano de Jesús
 - name: Santiago el hermano del Señor
   note: Así lo llama Pablo (Gál 1:19).
-disambiguation: El medio hermano de Jesús, no apóstol de los doce. No es Santiago hijo de Zebedeo ni Santiago hijo
-  de Alfeo.
+disambiguation: El medio hermano de Jesús. Santiago el de Zebedeo y Santiago el de Alfeo eran apóstoles; él no fue de los
+  doce.
 date:
   from: 33
   to: 62
@@ -126,9 +126,8 @@ relations:
   sources:
   - it-santiago
   - it-anciano
-  reason: Perspicacia «Santiago», núm. 4, dice que debió de ser superintendente de la congregación de Jerusalén (Hch 12:17),
-    y «Anciano» explica que superintendente y anciano son la misma función y lo pone junto a Pablo y Pedro supervisando a
-    otros ancianos.
+  reason: Perspicacia «Santiago», núm. 4, ve probable que en Jerusalén fuera superintendente (Hch 12:17), y «Anciano» explica
+    que superintendente y anciano son la misma función y lo pone junto a Pablo y Pedro supervisando a otros ancianos.
   checked_on: '2026-10-15'
   status: verified
 - type: holds_office
@@ -164,8 +163,8 @@ history:
   change: La razón cita de dónde sale que estaba casado.
   source: 1-corintios-9
 - date: '2026-10-15'
-  change: El cargo pasa de pregunta abierta a `congregation_apostle`, el sentido amplio que Perspicacia «Apóstol» distingue de los
-    doce y de Pablo, con Gál 1:19 y «Santiago», núm. 4.
+  change: El cargo pasa de pregunta abierta a apóstol de una congregación, el sentido amplio que Perspicacia «Apóstol» distingue
+    de los doce y de Pablo, con Gál 1:19 y «Santiago», núm. 4.
   source: it-apostol
 checked_on: '2026-10-15'
 status: verified

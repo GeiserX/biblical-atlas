@@ -7,7 +7,7 @@ names:
   note: Título del artículo de Perspicacia.
 - name: Wadi Hasasa (Nahal Hazezon)
   modern: true
-  note: Nombre actual del uadi con el que Perspicacia identifica de ordinario la subida, unos 10 km al noroeste de En-Guedí.
+  note: Nombre actual del valle torrencial con el que Perspicacia identifica de ordinario la subida, unos 10 km al noroeste de En-Guedí.
 type: valley
 lat: 31.5607
 lon: 35.38364
@@ -15,7 +15,7 @@ precision: zone
 coord_source: openbible:a4446f1
 coord_url: https://www.openbible.info/geo/ancient/a4446f1/ziz
 coord_note: Punto de OpenBible en Wadi Hasasa (Nahal Hazezon), con el que Perspicacia dice que se suele identificar la subida;
-  un uadi no es un punto.
+  un valle torrencial no es un punto.
 summary: Subida por la que Moab, Ammón y los ammonim marcharon contra Judá en días de Jehosafat. Suele identificarse con Wadi
   Hasasa, a unos 10 km al noroeste de En-Guedí.
 reason: 'Perspicacia «Ziz»; 2Cr 20:16. Coordenada de OpenBible: solo tomamos el punto.'

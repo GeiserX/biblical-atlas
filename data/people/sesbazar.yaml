@@ -29,8 +29,8 @@ links:
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/esdras/1/
   type: bible
 not_claimed:
-- 'Que Sesbazar y Zorobabel sean con seguridad la misma persona: la nota de Esd 1:8 lo ve posible y Perspicacia lo daba por
-  lo más probable.'
+- 'Que sea con seguridad Zorobabel: es posible según la nota de Esd 1:8, y lo más probable para Perspicacia, anterior a la
+    nota.'
 relations:
 - type: same_as
   person: zorobabel
@@ -79,8 +79,8 @@ history:
     no en el edicto.
   source: esdras-1
 - date: '2026-10-13'
-  change: 'same_as con zorobabel baja de probable a posible: la nota de Esd 1:8 dice «posiblemente» y manda sobre Perspicacia
-    «Sesbazar», que lo daba por lo más probable.'
+  change: 'El enlace con Zorobabel, quizá la misma persona, baja de probable a posible: la nota de Esd 1:8 dice «posiblemente»
+    y manda sobre Perspicacia «Sesbazar», que lo daba por lo más probable.'
   source: esdras-1
 - date: '2026-10-13'
   change: 'El resumen ya no lo da por probable: la nota de Esd 1:8 lo ve solo posible.'
