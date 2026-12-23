@@ -576,8 +576,29 @@ test('at the moment of every event the people it places are at its place', async
       return !d?.parada || d.en.lugar.id !== place;
     }).map((p) => `${e.id}: ${p}`);
   }));
-  // He goes from Jerusalem to Bethany on that same day; the event has no place in the order of the account.
-  assert.deepEqual(wrong.sort(), ['noche-en-betania-10-de-nisan: jesus']);
+  assert.deepEqual(wrong.sort(), []);
+});
+
+test('with the card of an event open, «Suceso siguiente» opens the event after it and «Suceso anterior» goes back', async () => {
+  const p = await open('', 'sel=evento:dioses-en-listra');
+  await p.waitForFunction(() => document.querySelector('#panel')?.textContent.includes('Cuándo'), null, { timeout: BOOT });
+  const press = async (button, id) => {
+    await p.locator(button).first().click();
+    await p.waitForFunction((id) => window.__be.E.sel?.id === id, id, { timeout: BOOT });
+    return p.evaluate(() => { const w = BE.ventanaEvento(BE.D.eventos.find((e) => e.id === window.__be.E.sel.id)); return window.__be.E.t >= w[0] && window.__be.E.t < w[1]; });
+  };
+  assert.ok(await press('#siguiente', 'apedrean-a-pablo-en-listra'), 'the cursor is inside the event');
+  assert.ok(await press('#anterior', 'dioses-en-listra'), 'and inside the first one again');
+  await p.context().close();
+});
+
+test('«Qué pasa» says the span of years of an event that has one', async () => {
+  const at = await page.evaluate(() => { const e = BE.D.eventos.find((x) => x.id === 'sofonias-lee-a-jeremias-la-carta-de-semaya'); return { t: BE.momentoEvento(e), text: e.fecha.texto.replace(/\s*\([^)]*\)\s*$/, '') }; });
+  const p = await open('', `t=${at.t}&v=1&ahora=1`);
+  await p.waitForSelector('.ahora-kv', { timeout: BOOT });
+  const now = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ahora-kv dt')].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim()]))['Qué pasa']);
+  await p.context().close();
+  assert.ok(now?.includes(`· ${at.text}`), `«${now}» says «${at.text}»`);
 });
 
 test('on the page Jonah is not in Nineveh while he is at sea, nor Solomon and Hiram in Ophir while their ships sail', async () => {

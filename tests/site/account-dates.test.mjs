@@ -1,0 +1,156 @@
+// When the events and the stops of the built data fall, read in node:vm from base.js and trayectorias.js, without a browser:
+// two events told in an order keep it, also when two books tell them; a traveller leaves before what happens where he goes; a stop
+// is inside the date of its journey; and the buttons «Suceso anterior» and «Suceso siguiente» go through every event.
+//
+//   BE_DATA_FILE=site/data.json node --test tests/site/account-dates.test.mjs
+//
+// Without BE_DATA_FILE it uses site/data.json, or builds the data into a temporary directory with python3
+// scripts/build.py (needs requirements.txt).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+let BE, D, tmp;
+/** base.js and trayectorias.js with these data. Only what the two modules touch while loading exists. */
+function load(data) {
+  const none = () => null;
+  const el = new Proxy({}, { get: (t, k) => (k === 'classList' ? { add: none, remove: none, toggle: none, contains: () => false } : k === 'style' ? {} : none) });
+  const document = { querySelector: none, querySelectorAll: () => [], addEventListener: none, documentElement: el, head: el, body: el, createElement: () => el };
+  const window = { addEventListener: none, location: { protocol: 'http:', hash: '' }, document };
+  const ctx = { window, document, location: window.location, matchMedia: () => ({ matches: false, addEventListener: none }),
+    ResizeObserver: class { observe() {} }, MutationObserver: class { observe() {} },
+    sessionStorage: { getItem: none, setItem: none }, localStorage: { getItem: none, setItem: none }, setTimeout, clearTimeout, console };
+  vm.createContext(ctx);
+  for (const f of ['base.js', 'trayectorias.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'site/js', f), 'utf8'), ctx, { filename: f });
+  Object.assign(window.BE, { D: data, L: data.lugares, PERS: data.personas, avisar: none });
+  window.BE.P = window.BE.prepararParadas();
+  return window.BE;
+}
+before(() => {
+  let file = process.env.BE_DATA_FILE || path.join(ROOT, 'site/data.json');
+  if (!fs.existsSync(file)) {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-account-'));
+    execFileSync('python3', [path.join(ROOT, 'scripts/build.py'), '--out', tmp], { cwd: ROOT, stdio: 'pipe' });
+    file = path.join(tmp, 'data.json');
+  }
+  D = JSON.parse(fs.readFileSync(file, 'utf8'));
+  BE = load(D);
+});
+after(() => { if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
+
+const win = (id) => { const e = D.eventos.find((x) => x.id === id); assert.ok(e, `${id} is in the data`); return BE.ventanaEvento(e); };
+const mid = (id) => { const w = win(id); return (w[0] + w[1]) / 2; };
+/** The stops of a journey as the timeline draws them, by their order in the data. */
+const stops = (who, id) => new Map((who === 'pablo' ? BE.P : BE.estancias(who)).filter((s) => s.viaje?.id === id).map((s) => [s.p.orden, s]));
+const day = (t) => { const d = BE.diaHebreo(t); return `${d.dia} ${d.nombre}`; };
+const month = (y, mes, dia) => BE.ventanaFecha({ desde: y, hasta: y, tipo: 'anclada', detalle: { mes, ...(dia ? { dia } : {}) } });
+
+test('what the account tells first comes first, also when two books tell it', () => {
+  const pairs = [
+    ['muerte-de-saul', 'david-manda-matar-al-amalequita-que-dice-haber-matado-a-saul'], ['muerte-de-saul', 'david-canta-el-arco-por-saul-y-jonatan'],
+    ['jehova-instituye-la-pascua', 'primera-pascua'],
+    ['jose-se-da-a-conocer', 'jacob-entra-en-egipto'], ['faraon-invita-a-la-familia-de-jacob', 'jacob-entra-en-egipto'], ['jacob-sabe-que-jose-vive', 'jacob-entra-en-egipto'],
+    ['muerte-de-acab', 'jehu-reprende-a-jehosafat'], ['agripa-y-berenice-visitan-a-festo', 'defensa-ante-agripa'],
+    ['decreto-de-ciro', 'ciro-devuelve-los-utensilios-del-templo'], ['edom-y-libna-se-rebelan-contra-jehoram-de-juda', 'muerte-de-jehoram-de-juda'],
+    ['israel-toma-hai', 'los-gabaonitas-enganan-a-josue'], ['dioses-en-listra', 'apedrean-a-pablo-en-listra'],
+    ['amasias-adora-a-los-dioses-de-seir', 'jehoas-vence-a-amasias-en-bet-semes'],
+    ...['david-habla-a-los-principes-de-israel-sobre-el-templo', 'david-entrega-a-salomon-el-plano-del-templo', 'david-y-los-principes-dan-ofrendas-para-el-templo',
+      'david-alaba-a-jehova-ante-la-congregacion', 'salomon-es-ungido-rey-por-segunda-vez', 'david-busca-hebronitas-capaces-en-jazer'].map((id) => [id, 'muerte-de-david']),
+  ];
+  assert.deepEqual(pairs.filter(([a, b]) => !(mid(a) < mid(b))).map(([a, b]) => `${a} ${mid(a).toFixed(3)}, ${b} ${mid(b).toFixed(3)}`), []);
+});
+
+test('José leaves Nazaret before Jesus is born, and is in Belén that day', () => {
+  const s = stops('jose-esposo-de-maria', 'de-nazaret-a-belen'), birth = win('nacimiento-de-jesus');
+  assert.ok(s.get(1).b < birth[0], `Nazaret until ${day(s.get(1).b)}, the birth on ${day(birth[0])}`);
+  assert.ok(s.get(2).a <= birth[0] + 1e-9 && s.get(2).b >= birth[1] - 1e-9, `Belén ${s.get(2).a}..${s.get(2).b}`);
+});
+
+test('Israel is back at Cadés in nisán of 1474, after the other camps and before Aarón dies', () => {
+  const s = stops('moises', 'treinta-y-ocho-anos-en-el-desierto'), nisan = month(-1473, 'nisan'), cades = s.get(20);
+  assert.equal(cades?.lugar.id, 'cades');
+  assert.ok(cades.a >= nisan[0] - 1e-9 && cades.a < nisan[1], `${cades.a}, nisán is ${nisan}`);
+  for (let i = 15; i < 20; i++) assert.ok(s.get(i).b <= cades.a, `the camp ${i} is before Cadés`);
+});
+
+test('the third journey ends in Jerusalén by Pentecostés of 56, and the arrest comes after it', () => {
+  const s = stops('pablo', 'tercer-viaje'), bread = month(56, 'nisan', 14), feast = month(56, 'sivan', 6), at = (n) => s.get(n);
+  assert.ok(at(8).a < bread[1] + 1e-9 && at(8).b > bread[0], `at Filipos for the feast: ${day(at(8).a)}`);
+  for (let i = 9; i <= 21; i++) assert.ok(at(i).a >= at(i - 1).a, `the stop ${i} is after ${i - 1}`);
+  assert.ok(at(20).a < feast[1], `Cesarea before Pentecostés: ${day(at(20).a)}`);
+  assert.ok(at(21).a <= feast[1] && at(21).a > feast[0] - 20 * BE.DIA, `Jerusalén by Pentecostés: ${day(at(21).a)}`);
+  assert.ok(mid('arresto-en-el-templo') > feast[0], 'the arrest is after the feast');
+});
+
+test('«Suceso siguiente» and «Suceso anterior» go through every event once, each way, and never back in time', () => {
+  const dated = D.eventos.filter((e) => BE.ventanaEvento(e)), seen = [];
+  let id = dated.map((e) => e.id).find((x) => BE.sucesoVecino(x, -1) == null);
+  for (; id && seen.length <= dated.length; id = BE.sucesoVecino(id, 1)) seen.push(id);
+  assert.equal(seen.length, dated.length);
+  assert.equal(new Set(seen).size, seen.length);
+  seen.forEach((x, i) => { if (i) { assert.equal(BE.sucesoVecino(x, -1), seen[i - 1]); assert.ok(mid(x) >= mid(seen[i - 1]) - 1e-5, x); } });
+  assert.equal(BE.sucesoVecino('dioses-en-listra', 1), 'apedrean-a-pablo-en-listra');
+});
+
+// The rules, on made-up data. Ana is the one who travels.
+const MONTHS = ['nisan', 'iyar', 'sivan', 'tamuz', 'ab', 'elul', 'tisri', 'bul', 'kislev', 'tebet', 'sebat', 'adar'].map((id, i) => ({ id, orden: i + 1, nombre: id }));
+const range = (desde, hasta, extra = {}) => ({ desde, hasta, tipo: 'narrativa', texto: '', ...extra });
+const act = (id, lugares, orden, fecha, pasaje, extra = {}) => ({ id, titulo: id, personas: ['ana'], presentes: ['ana'], lugares, pasajes: [pasaje], fecha, ...(orden ? { orden_relato: { serie: 's', orden } } : {}), ...extra });
+const stop = (orden, lugar, referencia, fecha) => ({ orden, lugar, referencia, fecha });
+function madeUp({ who = 'ana', events, stops: paradas, date, people = {}, journeys }) {
+  const personas = { [who]: { id: who, nombre: who }, ...people };
+  const M = load({ eventos: events, personas, lugares: Object.fromEntries(['a', 'b', 'c', 'd'].map((id) => [id, { id, nombre: id, lat: 31, lon: 35 }])),
+    viajes: journeys || [{ id: 'j', persona: who, fecha: date, paradas }], cartas: [], periodos: [], calendario: { meses: MONTHS } });
+  const w = (id) => M.ventanaEvento(events.find((e) => e.id === id));
+  return { M, w, s: new Map((who === 'pablo' ? M.P : M.estancias(who)).filter((x) => x.viaje).map((x) => [x.p.orden, x])) };
+}
+
+test('who sets out towards an event has left before it starts', () => {
+  const f = range(-843, -843);
+  const { w, s } = madeUp({ date: f, events: [act('before', ['c'], 1, f, 'Jon 1:1'), act('there', ['b', 'a'], 2, f, 'Jon 3:1-4')], stops: [stop(1, 'a', 'Jon 3:1', f), stop(2, 'b', 'Jon 3:4', f)] });
+  assert.ok(s.get(1).b < w('there')[0], `at the first stop until ${s.get(1).b}, the event starts at ${w('there')[0]}`);
+  assert.ok(s.get(1).a >= w('before')[1] - 1e-9, 'and not before what was told earlier is over');
+  assert.ok(s.get(2).a <= w('there')[0] + 1e-9, 'there when it starts');
+});
+
+test('an event that only names a camp does not move it when the journey never goes to the place of the event', () => {
+  const f = range(-1512, -1473), late = range(-1473, -1473);
+  const { w, s } = madeUp({ date: f, events: [act('dies', ['d', 'a'], 1, late, 'Dt 10:6')], stops: [stop(1, 'a', 'Dt 10:6', f), stop(2, 'b', 'Nu 33:32', f)] });
+  assert.ok(s.get(1).b < w('dies')[0] - 1, `${s.get(1).b} is years before ${w('dies')[0]}`);
+});
+
+test('a stop without a day of its own stays inside its date, also when the next anchor is years later', () => {
+  const f = range(-843, -843), later = range(-823, -823, { tipo: 'anclada' });
+  const { s } = madeUp({ journeys: [{ id: 'j', persona: 'ana', fecha: f, paradas: [stop(1, 'a', '', f), stop(2, 'b', '', f), stop(3, 'c', '', f)] }, { id: 'k', persona: 'ana', fecha: later, paradas: [stop(9, 'd', '', later)] }], events: [] });
+  for (const i of [1, 2, 3]) assert.ok(s.get(i).a >= -843 && s.get(i).b <= -842, `stop ${i}: ${s.get(i).a}..${s.get(i).b}`);
+});
+
+test('two events of one stop come in the order of the account, with room for what happens elsewhere between them', () => {
+  const f = range(48, 48, { tipo: 'anclada' }), date = { ...f };
+  const one = act('one', ['a'], 1, f, 'Hch 14:8-18', { personas: ['pablo', 'bea'], presentes: ['pablo'] }), two = act('two', ['a'], 3, f, 'Hch 14:19', { personas: ['pablo'], presentes: ['pablo'] });
+  const between = act('between', ['b'], 2, f, 'Hch 14:18', { personas: ['bea'], presentes: ['bea'] });
+  const people = { bea: { id: 'bea', nombre: 'bea' } }, stops = [stop(1, 'c', 'Hch 14:1', f), stop(2, 'a', 'Hch 14:8-19', f), stop(3, 'd', 'Hch 14:20', f)];
+  const plain = madeUp({ who: 'pablo', people, date, events: [one, two], stops });
+  assert.ok(plain.w('one')[1] <= plain.w('two')[0] + 1e-9 && plain.w('one')[0] < plain.w('two')[0], `${plain.w('one')} then ${plain.w('two')}`);
+  const roomy = madeUp({ who: 'pablo', people, date, events: [one, between, two], stops });
+  assert.ok(roomy.w('two')[0] - roomy.w('one')[1] > 1e-6, 'the event told between them has its room');
+});
+
+test('what lasts two years in one stop keeps them', () => {
+  const w = win('pablo-predica-dos-anos-en-roma');
+  assert.ok(w[1] - w[0] > 1.9, `he preaches in Roma ${w}`);
+});
+
+test('who dies together with another is dead too, though the event names the other first', () => {
+  const f = range(-1511, -1511, { tipo: 'anclada' }), people = { bea: { id: 'bea', nombre: 'bea', relaciones: [{ tipo: 'vivio_en', lugar: 'b', fecha: range(-1520, -1490) }] } };
+  const died = act('muerte-de-ana-y-bea', ['a'], 1, f, 'Le 10:2', { titulo: 'Mueren las dos', personas: ['ana', 'bea'], presentes: ['ana', 'bea'], roles: { ana: { role: 'died' }, bea: { role: 'died' } } });
+  const { M, w } = madeUp({ people, date: f, events: [died], stops: [stop(1, 'a', 'Le 10:1', f)] });
+  const after = w('muerte-de-ana-y-bea')[1] + 0.5;
+  for (const who of ['ana', 'bea']) assert.equal(M.donde(who, after), null, `${who} is nowhere after the death`);
+});
