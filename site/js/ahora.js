@@ -73,8 +73,11 @@ function cursorContext(t) {
     porLugar.get(id).push(x);
   }
   const lugares = [...porLugar.entries()].map(([id, xs]) => ({ lugar: BE.L[id], xs })).sort((a, b) => b.xs.length - a.xs.length || a.lugar.nombre.localeCompare(b.lugar.nombre, 'es'));
-  // Los que cambian de manos ese año sin que sepamos cuándo: periodo → 'empieza' o 'acaba'.
-  const cambios = new Map(gobierno.map((p) => [p, dentro(mandan.get(p).empieza) ? 'empieza' : dentro(mandan.get(p).acaba) ? 'acaba' : null]).filter(([, x]) => x));
+  // Los que cambian de manos ese año sin que sepamos cuándo: periodo → 'empieza', 'acaba' o 'ambos'.
+  const cambios = new Map(gobierno.map((p) => {
+    const empieza = dentro(mandan.get(p).empieza), acaba = dentro(mandan.get(p).acaba);
+    return [p, empieza && acaba ? 'ambos' : empieza ? 'empieza' : acaba ? 'acaba' : null];
+  }).filter(([, x]) => x));
   return { t, era, potencia, potencias, gobierno, cambios, lugares };
 }
 function resumen(t) {
@@ -180,7 +183,7 @@ const margen = (e) => {
 };
 const boton = (sel, texto, clase = '') => `<button type="button" class="enlace-titulo ${clase}" data-sel="${esc(sel)}">${esc(texto)}</button>`;
 /** Junto a quien empieza o acaba de mandar un año sin fecha de relevo: así dos reyes de un mismo trono no parecen a la vez. */
-const cambioHtml = (c) => (c ? ` <span class="be-muted">(${esc(c === 'empieza' ? BE.t('now.reignStarts', 'empieza este año') : BE.t('now.reignEnds', 'acaba este año'))})</span>` : '');
+const cambioHtml = (c) => (c ? ` <span class="be-muted">(${esc(c === 'ambos' ? BE.t('now.reignBoth', 'empieza y acaba este año') : c === 'empieza' ? BE.t('now.reignStarts', 'empieza este año') : BE.t('now.reignEnds', 'acaba este año'))})</span>` : '');
 /** ¿Se enseñan todos los lugares con personas? Lo pide el botón de la última fila. */
 let todosLosLugares = false;
 /** Filas de «Ahora mismo»: imperio, gobierno, quién está dónde, qué pasa, qué pasó y qué viene, de quién no sabemos. */

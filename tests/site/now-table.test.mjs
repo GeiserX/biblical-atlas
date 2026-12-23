@@ -61,3 +61,11 @@ test('the heading gives a day or a month only when the data do, in the Hebrew ca
   assert.equal(table(-605.45, { span: 40 }).heading, '607 a.e.c.', 'a cursor moved by hand, on a scale of years');
   assert.equal(table(-605.45, { span: 2 }).heading, 'tamuz (junio-julio) de 607 a.e.c.', 'and on a scale of months');
 });
+
+test('who begins and ends a reign in the same year has both said', () => {
+  const said = (y, name) => new RegExp(`${name}[^()]*(?:\\(el [^)]*\\)[^()]*)?\\(([^)]*este año)\\)`).exec(table(y + 0.5).text)?.[1];
+  const both = 'empieza y acaba este año';
+  assert.deepEqual([said(69, 'Galba'), said(69, 'Otón'), said(69, 'Vitelio'), said(69, 'Vespasiano')], ['acaba este año', both, both, 'empieza este año']);
+  assert.deepEqual([said(-521, 'Cambises II'), said(-521, 'Bardiya'), said(-521, 'Darío I')], ['acaba este año', both, 'empieza este año']);
+  assert.equal(said(-627, 'Jehoacaz'), 'acaba este año', 'his reign begins with the death of Josías, which has its own date');
+});
