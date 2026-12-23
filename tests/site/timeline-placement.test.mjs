@@ -72,6 +72,8 @@ const BOOT = 60000;
 // the whole group back on its dates, and an act known only within decades takes one year.
 // 7: the events told at one stop share its stay in the order of the account, and the split of the kingdom falls in the
 // months its journey gives it.
+// 8: the account says how much time passes since the event before (narrative_order.elapsed), or one more event shares
+// its years.
 // Only events and letters that existed at REFERENCE_REV are listed: the record compares no other.
 const EXPECTED_CHANGES = {
   'evento:creacion-de-eva': 1, 'evento:pecado-de-adan-y-eva': 1, 'evento:juicio-en-eden': 1, 'evento:expulsion-del-eden': 1,
@@ -129,6 +131,13 @@ const EXPECTED_CHANGES = {
   ...Object.fromEntries(`
     consagracion-de-los-primogenitos division-del-reino fiesta-de-los-tabernaculos-32 jehova-instituye-la-pascua
     noche-en-betania-10-de-nisan primera-carta-de-pablo`.trim().split(/\s+/).map((id) => [`evento:${id}`, 7])),
+  ...Object.fromEntries(`
+    abrahan-compra-la-cueva-de-macpela abrahan-ofrece-a-isaac abran-rescata-a-lot batalla-del-valle-de-sidim
+    boaz-recompra-la-herencia-de-elimelec dios-bendice-a-jacob-en-betel elimelec-se-va-a-moab
+    hamor-pide-a-dina-para-siquem jehova-se-aparece-a-isaac-en-beer-seba kedorlaomer-arrasa-la-region
+    melquisedec-bendice-a-abran muere-raquel-al-dar-a-luz-a-benjamin noemi-y-rut-llegan-a-belen
+    orpa-vuelve-y-rut-se-queda pacto-de-isaac-con-abimelec rut-en-la-era-de-boaz rut-espiga-en-el-campo-de-boaz
+    simeon-y-levi-matan-a-los-hombres-de-siquem`.trim().split(/\s+/).map((id) => [`evento:${id}`, 8])),
 };
 // Deaths named by the id of their event, not by the rule of the code: the person dies in that event.
 const DEATHS = {
