@@ -503,7 +503,10 @@ let pintadoSpan = 0;   // la escala del último reparto de filas (pintarFilas)
 let desdeParada = 0, deDiana = false;
 const pasados = new Set();
 let desdeFranja = false, ultimaSel = '', lastClicked = null, carrilPorVer = null;   // la marca pulsada la última vez (FIL.nextSel)
-let filaPorVer = '';   // la marca elegida, hasta que se midan los nombres de las filas de encima
+// Lo elegido, o la parada de un recorrido, hasta que se midan los nombres de las filas de encima y llegue la vista
+// (filaHasta): mientras, su fila se vuelve a traer. Quien recorre las filas a mano manda.
+let filaPorVer = '', filaHasta = 0;
+const LLEGADA_MS = 1000;
 /** La persona de un carril: el de los viajes de Pablo no lleva `persona`, solo su id. */
 const personaDeCarril = (c) => c.persona || (c.tipo === 'pablo' ? 'pablo' : null);
 // Each SVG layer owns its children. Keep the cursor, ticks and grid alive
@@ -684,13 +687,13 @@ function pintarFilas(V, med) {
         med = null;
       } else if (esProfetaOReyBiblico(E.sel) && verCarrilesReyes(null)) {
         med = null;
-      } else if (it) {
-        verFila(it); med = null;
-      } else if (verLoSuyo()) med = null;
+      } else {
+        filaPorVer = selT; filaHasta = performance.now() + LLEGADA_MS;
+        if (it) { verFila(it); med = null; } else if (verLoSuyo()) med = null;
+      }
       // Un carril recién aparecido mide su nombre en el pintado siguiente y puede crecer el de encima: hasta entonces se
-      // vuelve a bajar hasta el de la persona o hasta la fila de lo elegido.
+      // vuelve a bajar hasta el de la persona.
       carrilPorVer = c && otraVez ? E.sel.id : null;
-      filaPorVer = !c && it && otraVez ? selT : '';
     }
     ultimaSel = selT;
   } else if (otraEscala && mesesFijos && med && !hold) {
@@ -705,9 +708,9 @@ function pintarFilas(V, med) {
     }
     if (!c || !otraVez) carrilPorVer = null;
   } else if (filaPorVer) {
-    const it = filaPorVer === selT && marcasDeSel(selT)[0];
-    if (it) { verFila(it); med = null; }
-    if (!it || !otraVez) filaPorVer = '';
+    const it = marcasDeSel(filaPorVer)[0];
+    if (it) { verFila(it); med = null; } else if (verLoSuyo()) med = null;
+    if (!otraVez && performance.now() > filaHasta) filaPorVer = '';
   }
   if (med === null) ventanaMarcas(false, V, selT);
   desdeFranja = false;
@@ -970,13 +973,15 @@ function verFila(it) {
   if (y - m < cuerpo.scrollTop + mesesFijos) cuerpo.scrollTop = (it._drow ? y : carrilDe(it).top) - mesesFijos;
   else if (y + G.row + m > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.min(y, filaEntera(y + G.row + m - alto + mesesFijos, Math.ceil)) - mesesFijos;
 }
-/** Lo elegido no tiene marca propia (un lugar): si de lo suyo no se ve nada y hay algo más arriba o más abajo, lleva a lo
-    más cercano. Devuelve si movió los carriles. */
+/** Lo elegido no tiene marca propia (un lugar): si no se ve ninguna estancia en él (o, si no hay, nada de lo suyo) y la
+    hay más arriba o más abajo, lleva a la más cercana. Devuelve si movió los carriles. */
 function verLoSuyo() {
   if (E.sel?.tipo !== 'lugar') return false;
   const cuerpo = $('#linea-cuerpo'), top = cuerpo.scrollTop + mesesFijos, fin = cuerpo.scrollTop + cuerpo.clientHeight - cabAlto;
   const lejos = ({ it, c }) => { const y = topDe(it, c); return y < top ? top - y : y + G.row > fin ? y + G.row - fin : 0; };
-  const suyas = marcasVisibles().filter(({ it }) => it._clase === ' resaltado' && it._hit[1] > 0 && it._hit[0] < anchoLinea).sort((a, b) => lejos(a) - lejos(b));
+  const todas = marcasVisibles().filter(({ it }) => it._clase === ' resaltado' && it._hit[1] > 0 && it._hit[0] < anchoLinea);
+  const enEl = todas.filter(({ it }) => FIL.members(it).some((m) => m.place === E.sel.id));
+  const suyas = (enEl.length ? enEl : todas).sort((a, b) => lejos(a) - lejos(b));
   if (!suyas.length || !lejos(suyas[0])) return false;
   verFila(suyas[0].it);
   return true;
@@ -991,7 +996,7 @@ function seguirParada() {
   const it = rc && marcasDeSel(rc.paradas[p].sel)[0];
   if (rc && !it) return;   // la vista aún no ha llegado a esa fecha
   paradaVista = clave;
-  if (it) { verFila(it); ventanaMarcas(false); pintarIrSel(); }
+  if (it) { filaPorVer = rc.paradas[p].sel; filaHasta = performance.now() + LLEGADA_MS; verFila(it); ventanaMarcas(false); pintarIrSel(); }
 }
 
 /** Baja o sube los carriles lo justo para que se vea el principio de un carril y todo lo que quepa de él.
@@ -2547,7 +2552,8 @@ function iniciarLinea() {
   // Quien recorre los carriles con la rueda, el dedo o la barra se para en una fila entera; lo que mueve el sitio ya va
   // a una.
   let aMano = false;
-  for (const tipo of ['wheel', 'touchmove']) cuerpo.addEventListener(tipo, () => { aMano = true; }, { passive: true });
+  for (const tipo of ['wheel', 'touchmove']) cuerpo.addEventListener(tipo, () => { aMano = true; filaPorVer = ''; }, { passive: true });
+  cuerpo.addEventListener('pointerdown', () => { filaPorVer = ''; });
   cuerpo.addEventListener('pointerdown', (e) => { if (e.target === cuerpo) aMano = true; });   // la barra; un clic en una marca no mueve nada
   const cuadrarFila = () => {
     if (!aMano || arrastre || punteros.size) return;
