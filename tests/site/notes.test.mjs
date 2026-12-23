@@ -1043,3 +1043,54 @@ test('review HIGH 1-5: undo beside replacement, fresh import check, failed flush
     assert.deepEqual(page.pageErrors, []);
   } finally { await context.close(); }
 });
+
+test('review notes 8, 10, 11: preview keeps focus on cursor move without parsing storage, delete has no duplicate toast and clears textarea, preview is 44px without duplicate label', { timeout: 180000 }, async () => {
+  const context = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    const text = `Nota de prueba ${token()}`;
+    await writeNote(page, '#panel-cuerpo .note-pencil', text);
+
+    // Point 11: on phone with Letra grande, preview >= 44 px and does not repeat «Tu nota».
+    await page.evaluate(() => document.documentElement.classList.add('be-letra-grande'));
+    const preview = page.locator('#panel-cuerpo .note-card-preview').first();
+    await preview.waitFor({ state: 'visible' });
+    const box = await preview.boundingBox();
+    assert.ok(box && box.height >= 44, `point 11 preview height is ${box?.height} px (< 44)`);
+    assert.doesNotMatch(await preview.textContent(), /^\s*Tu nota:/, 'point 11 repeated «Tu nota» beside preview');
+
+    // Point 8: moving cursor keeps focus on .note-card-preview and does not JSON.parse storage on frames.
+    await preview.focus();
+    const res8 = await page.evaluate(async () => {
+      let parses = 0;
+      const origParse = JSON.parse;
+      JSON.parse = function (...args) {
+        if (typeof args[0] === 'string' && args[0].includes('biblical-atlas-notes')) parses++;
+        return origParse.apply(this, args);
+      };
+      try {
+        window.BE.setT(window.BE.E.t + 1);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+        return { focused: document.activeElement?.classList?.contains('note-card-preview'), parses };
+      } finally {
+        JSON.parse = origParse;
+      }
+    });
+    assert.equal(res8.focused, true, 'point 8 lost focus on .note-card-preview when cursor moved');
+    assert.equal(res8.parses, 0, `point 8 parsed notes storage ${res8.parses} times on animation frames`);
+
+    // Point 10: deleting in editor does not show duplicate «Nota borrada» toast behind modal, and closing empties hidden textarea.
+    await preview.click();
+    await page.locator('#note-editor [data-note-delete]').click();
+    await page.locator('#note-editor [data-note-undo]').waitFor({ state: 'visible' });
+    const toastHidden = await page.evaluate(() => {
+      const a = document.getElementById('aviso');
+      return !a || a.hidden || !/Nota borrada/.test(a.textContent || '');
+    });
+    assert.equal(toastHidden, true, 'point 10 showed duplicate «Nota borrada» toast behind modal');
+    await page.locator('#note-editor button[type="submit"]').click();
+    await page.locator('#note-editor').waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => document.getElementById('note-text').value), '', 'point 10 left deleted text in hidden textarea');
+    assert.deepEqual(page.pageErrors, []);
+  } finally { await context.close(); }
+});

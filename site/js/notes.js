@@ -93,6 +93,8 @@ let blocked = '';       // a message when the stored notes must not be written
 let blockedRaw = null;  // the stored text that must not be written over: offered as a download in «Mis notas»
 let kept = {};          // entries of the store this version cannot read: written back untouched on every save
 let lastWriteError = '';
+let cachedRaw;          // last raw localStorage string parsed, so animation-frame painters never re-parse unchanged data
+let cachedState = null;
 const MAX_IMPORT_BYTES = 50 * 1024 * 1024;   // sanity cap against absurd files; real storage capacity decides on write()
 
 /** Reads the notes of a parsed store or export file. Entries it cannot read are counted and returned apart, untouched. */
@@ -121,10 +123,25 @@ function validate(obj) {
   return r;
 }
 function read() {
-  blocked = ''; blockedRaw = null; kept = {};
   let raw = null;
-  try { raw = localStorage.getItem(STORAGE_KEY); } catch { blocked = t('notes.storageBlocked', 'Este navegador no deja guardar notas aquí. Para usarlas, activa el almacenamiento local o sal del modo privado.'); return {}; }
-  if (raw == null) return {};
+  try { raw = localStorage.getItem(STORAGE_KEY); } catch {
+    cachedRaw = undefined; cachedState = null;
+    blocked = t('notes.storageBlocked', 'Este navegador no deja guardar notas aquí. Para usarlas, activa el almacenamiento local o sal del modo privado.');
+    blockedRaw = null; kept = {};
+    return {};
+  }
+  if (cachedState && raw === cachedRaw) {
+    blocked = cachedState.blocked;
+    blockedRaw = cachedState.blockedRaw;
+    kept = cachedState.kept;
+    return { ...cachedState.notes };
+  }
+  blocked = ''; blockedRaw = null; kept = {};
+  if (raw == null) {
+    cachedRaw = null;
+    cachedState = { notes: {}, blocked: '', blockedRaw: null, kept: {} };
+    return {};
+  }
   let obj;
   try { obj = JSON.parse(raw); } catch { obj = null; }
   const v = validate(obj);
@@ -132,6 +149,8 @@ function read() {
     // Shown as they are, read only: this version never writes over what a newer one saved.
     blocked = 'Tus notas se guardaron con una versión más nueva del sitio: recarga la página. Aquí se ven, pero no se cambian, para no perderlas.';
     blockedRaw = raw;
+    cachedRaw = raw;
+    cachedState = { notes: { ...v.notes }, blocked, blockedRaw, kept: {} };
     return v.notes;
   }
   if (v.error) {
@@ -140,12 +159,18 @@ function read() {
     try { localStorage.setItem(`${UNREADABLE_PREFIX}:${new Date().toISOString()}`, raw); } catch {
       blocked = 'No se pudieron leer tus notas guardadas y este navegador no tiene sitio para apartar una copia. No se cambian, para no perderlas: descárgalas desde «Mis notas».';
       blockedRaw = raw;
+      cachedRaw = raw;
+      cachedState = { notes: {}, blocked, blockedRaw, kept: {} };
       return {};
     }
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* the copy is already safe */ }
+    cachedRaw = null;
+    cachedState = { notes: {}, blocked: '', blockedRaw: null, kept: {} };
     return {};
   }
   kept = v.rest;
+  cachedRaw = raw;
+  cachedState = { notes: { ...v.notes }, blocked: '', blockedRaw: null, kept };
   return v.notes;
 }
 /** Writes the notes read by the read() just before, with the entries it could not read put back as they were. */
@@ -154,10 +179,20 @@ function write(notes) {
   if (blocked) return false;
   const out = { ...kept, ...notes };
   try {
-    if (Object.keys(out).length) localStorage.setItem(STORAGE_KEY, JSON.stringify({ format: FORMAT, version: VERSION, notes: out }));
-    else localStorage.removeItem(STORAGE_KEY);
+    if (Object.keys(out).length) {
+      const payload = JSON.stringify({ format: FORMAT, version: VERSION, notes: out });
+      localStorage.setItem(STORAGE_KEY, payload);
+      cachedRaw = payload;
+      cachedState = { notes: { ...notes }, blocked: '', blockedRaw: null, kept };
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+      cachedRaw = null;
+      cachedState = { notes: {}, blocked: '', blockedRaw: null, kept };
+    }
     return true;
   } catch (err) {
+    cachedRaw = undefined;
+    cachedState = null;
     lastWriteError = err?.name === 'QuotaExceededError' ? 'quota' : 'other';
     return false;
   }
@@ -260,13 +295,14 @@ function excerpt(text, max = 90) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim();
   return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
 }
-/** Shows the first words of the note (and a link to «Mis notas») on the open card, plus a sign on a stop card when its place has a note. */
+/** Shows the first words of the note (and a link to «Mis notas») on the open card, plus a sign on a stop card when its place has a note.
+    Reuses the existing strip when its content has not changed, so cursor moves never drop focus from the preview. */
 function paintCardNote() {
   const cuerpo = document.getElementById('panel-cuerpo');
   if (!cuerpo) return;
-  cuerpo.querySelector('.note-card-strip')?.remove();
+  const existing = cuerpo.querySelector(':scope > .note-card-strip');
   const sel = BE.E?.sel;
-  if (!sel || cuerpo.hasAttribute('aria-busy')) return;
+  if (!sel || cuerpo.hasAttribute('aria-busy')) { existing?.remove(); return; }
   const rows = [];
   const key = keyForSel(sel);
   const own = key ? get(key) : null;
@@ -274,7 +310,7 @@ function paintCardNote() {
     rows.push({
       key,
       label: target(key).title || BE.nombreSel(sel),
-      tag: t('notes.yourNote', 'Tu nota'),
+      tag: '',
       text: own.text,
     });
   }
@@ -291,10 +327,18 @@ function paintCardNote() {
       });
     }
   }
-  if (!rows.length) return;
+  if (!rows.length) { existing?.remove(); return; }
+  const sig = rows.map((r) => `${r.key}\0${r.tag}\0${r.text}`).join('\n');
+  if (existing && existing.dataset.noteSig === sig) return;
+  existing?.remove();
   const strip = document.createElement('div');
   strip.className = 'note-card-strip';
-  strip.innerHTML = `<div class="note-card-rows">${rows.map((r) => `<button type="button" class="note-card-preview" data-note-key="${esc(r.key)}" data-note-label="${esc(r.label)}"><span class="note-card-tag">${esc(r.tag)}:</span> <span class="note-card-excerpt">${esc(excerpt(r.text))}</span></button>`).join('')}</div><button type="button" class="be-btn be-btn--sm be-btn--ghost note-card-all" data-notes-open-list>${esc(t('notes.myNotes', 'Mis notas'))}</button>`;
+  strip.dataset.noteSig = sig;
+  strip.innerHTML = `<div class="note-card-rows">${rows.map((r) => {
+    const ex = excerpt(r.text);
+    const aria = r.tag ? `${r.tag}: ${ex}` : `${t('notes.yourNote', 'Tu nota')}: ${ex}`;
+    return `<button type="button" class="note-card-preview" data-note-key="${esc(r.key)}" data-note-label="${esc(r.label)}" aria-label="${esc(aria)}">${r.tag ? `<span class="note-card-tag">${esc(r.tag)}:</span> ` : ''}<span class="note-card-excerpt">${esc(ex)}</span></button>`;
+  }).join('')}</div><button type="button" class="be-btn be-btn--sm be-btn--ghost note-card-all" data-notes-open-list>${esc(t('notes.myNotes', 'Mis notas'))}</button>`;
   const tools = cuerpo.querySelector(':scope > .card-tools');
   if (tools) tools.insertAdjacentElement('afterend', strip);
   else cuerpo.prepend(strip);
@@ -395,12 +439,12 @@ function editor() {
       if (!remove(ED.key)) { status(blocked || 'No se pudo borrar: este navegador no deja guardar aquí.'); return; }
       ED.deleted = snap;
       if (ED.fromList) IMP.message = '';
+      text.value = '';
       text.hidden = true;
       d.querySelector('[data-note-delete]').hidden = true;
       d.querySelector('[data-note-undo-box]').hidden = false;
       status('');
       refreshPencils(ED.key);
-      BE.avisar?.(t('notes.deleted', 'Nota borrada.'));
       d.querySelector('[data-note-undo]').focus();
     });
     d.querySelector('[data-note-undo]').addEventListener('click', () => {
@@ -436,6 +480,7 @@ function editor() {
     d.addEventListener('close', () => {
       flush();
       const key = ED.key;
+      if (ED.deleted) d.querySelector('#note-text').value = '';
       ED.key = null;
       ED.deleted = null;
       const listD = document.getElementById('notes-list');
