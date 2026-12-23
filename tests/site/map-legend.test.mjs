@@ -416,14 +416,14 @@ test('phone: initial load on #t=50.3&v=40 shows no scale notice without a user z
 
 test('phone: long event strip clips cleanly at two lines inside .tira-suceso__txt', async () => {
   const pCtx = await browser.newContext({ deviceScaleFactor: 1, ...PHONE });
-  const p = await open(pCtx, 'sel=persona:pedro&t=29.5');
+  const p = await open(pCtx, 'sel=lugar:babilonia&t=-606.5');
   const strip = await p.evaluate(() => {
     const el = document.querySelector('#tira-suceso'), txt = el?.querySelector('.tira-suceso__txt');
     if (!el || el.hidden || !txt) return { hidden: true };
     const lh = parseFloat(getComputedStyle(txt).lineHeight);
     return { hidden: false, h: txt.getBoundingClientRect().height, max2: lh * 2 + 2 };
   });
-  assert.equal(strip.hidden, false, 'phone event strip must be visible for pedro at t=29.5');
+  assert.equal(strip.hidden, false, 'phone event strip must be visible for babilonia at t=-606.5');
   assert.ok(strip.h <= strip.max2, `strip text height ${strip.h} > 2 lines (${strip.max2})`);
   await pCtx.close();
 });
@@ -495,7 +495,8 @@ test('legend and «Ahora mismo» close each other in both orders', async () => {
   const p = await open(ctx, 't=50.3000');
   // 1. Open legend, then open «Ahora mismo» -> legend folds.
   if (await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await p.click('#leyenda .leyenda-cabecera');
-  await p.evaluate(() => window.BE.estudio.vistas.ahora.abrir());
+  await p.click('#estudio-boton');
+  await p.click('[data-menu="ahora"]');
   await p.waitForTimeout(200);
   const s1 = await p.evaluate(() => ({ ley: document.querySelector('#leyenda .leyenda-cabecera')?.getAttribute('aria-expanded'), ahoraOpen: !document.querySelector('#vista-ahora')?.hidden }));
   assert.deepEqual(s1, { ley: 'false', ahoraOpen: true }, 'opening Ahora mismo closes legend');

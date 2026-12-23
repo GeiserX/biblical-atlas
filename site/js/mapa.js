@@ -709,9 +709,19 @@ function pintarCortina() {
   }
   el.style.setProperty(h ? '--y' : '--x', `${pos}px`);
   let top = Math.max(14, z.y0 + 10);
-  for (const r of cajas) {
-    const y0 = r.top - cr.top, y1 = r.bottom - cr.top, x0 = r.left - cr.left, x1 = r.right - cr.left;
-    if (!h && y0 < top + 34 && y1 > top && x0 < pos + 130 && x1 > pos - 130) top = Math.min(z.y1 - 80, y1 + 10);
+  if (!h) {
+    const obs = [...cajas, ...[document.querySelector('#reunion-boton'), $('#aviso-actual')].filter((n) => n && !n.hidden && n.offsetParent).map((n) => n.getBoundingClientRect())];
+    for (let pass = 0; pass < 6; pass++) {
+      let moved = false;
+      for (const r of obs) {
+        const y0 = r.top - cr.top, y1 = r.bottom - cr.top, x0 = r.left - cr.left, x1 = r.right - cr.left;
+        if (y0 < top + 34 && y1 > top && x0 < pos + 130 && x1 > pos - 130) {
+          const next = Math.min(z.y1 - 80, y1 + 10);
+          if (next > top) { top = next; moved = true; }
+        }
+      }
+      if (!moved) break;
+    }
   }
   el.style.setProperty('--cortina-top', `${Math.round(top)}px`);
   el.style.setProperty('--cortina-mid-y', `${Math.round(clamp((z.y0 + z.y1) / 2, top + 44, Math.max(top + 44, z.y1 - 36)))}px`);
@@ -1229,16 +1239,8 @@ function personasDelFoco() {
     if (BE.PERS?.[E.sel.id]) s.add(E.sel.id);
   }
   const lec = document.getElementById('vista-lectura');
-  if (lec && !lec.hidden && BE.lectura?.tramoDeId) {
-    const leerId = new URLSearchParams(location.hash.slice(1)).get('leer');
-    const tr = leerId && BE.lectura.tramoDeId(leerId);
-    if (tr) {
-      for (let c = tr.cap; c <= tr.fin; c++) {
-        for (const x of BE.lectura.pasajes(tr.libro, c) || []) {
-          for (const id of x.personas || []) s.add(id);
-        }
-      }
-    }
+  if (lec && !lec.hidden && BE.lectura?.personas) {
+    for (const id of BE.lectura.personas()) s.add(id);
   }
   return s;
 }
@@ -2607,6 +2609,7 @@ function crearPanelesMapa() {
       else if (!estrecha() && leyendaDesplegada()) { guardarLeyenda('plegada'); aplicarLeyenda(); }
     }
     pintarMientras(E.t);
+    if (E.mapa === 'cortina') pintarCortina();
     sucio.mapa = sucio.etiquetas = true;
     programar();
   });

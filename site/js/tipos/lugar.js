@@ -410,14 +410,12 @@ function momentoLugar(id) {
   const t = E.t;
   if (hs.some((h) => t >= h.tr[0] && t < h.tr[1])) return null;
   const elegir = (h, desdeInicio) => {
-    // Si un suceso y una parada del mismo sitio coinciden en el mismo tramo, vamos al instante de la parada (F-085):
+    // Si un suceso y una parada del mismo sitio coinciden en la misma estación, vamos al instante de la parada (F-085):
     // así abrir Mileto desde su ficha o desde el tercer viaje muestra el mismo tramo y el mismo estado de llegada.
-    if (h.tipo !== 'parada') {
-      const p = hs.find((x) => x.tipo === 'parada' && x.tr[0] >= h.tr[0] && x.tr[0] < h.tr[1]);
-      if (p) {
-        const s = p.sel?.startsWith('parada:') && BE.P.find((x) => `parada:${x.key}` === p.sel);
-        return s ? (s.a + s.b) / 2 : (p.tr[0] + p.tr[1]) / 2;
-      }
+    const p = h.tipo === 'parada' ? h : hs.find((x) => x.tipo === 'parada' && x.tr[0] >= h.tr[0] - 0.15 && x.tr[0] <= h.tr[1] + 0.15);
+    if (p) {
+      const s = p.sel?.startsWith('parada:') && BE.P.find((x) => `parada:${x.key}` === p.sel);
+      if (s) return (s.a + s.b) / 2;
     }
     if (h.tr[1] - h.tr[0] > 3) return desdeInicio || t < h.tr[0] ? h.tr[0] + 0.01 : h.tr[1] - 0.01;
     return (h.tr[0] + h.tr[1]) / 2;

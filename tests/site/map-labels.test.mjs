@@ -363,9 +363,11 @@ test('the routes are not written again while nothing in them changes', async () 
     return n;
   });
   assert.equal(n, 0, 'writes in 20 steps inside one stay');
-  // At a stop, pintarMapa does not call BE.resumenAhora.
+  // At a stop (with a journey card open, not «Ahora mismo»), pintarMapa does not call BE.resumenAhora.
   const resumenCalls = await page.evaluate(async () => {
-    const { setT } = window.__be, frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const { setT, seleccionar } = window.__be, frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    seleccionar({ tipo: 'viaje', id: 'segundo-viaje' }, { mover: false, encuadrar: false });
+    await frame(); await frame();
     let calls = 0;
     const orig = window.BE.resumenAhora;
     if (orig) window.BE.resumenAhora = (...a) => { calls++; return orig(...a); };
@@ -491,7 +493,7 @@ test('I-09: selected event place wins over traveller label, and unrelated travel
   assert.equal(pedro.op, 1, 'Pedro stays full opacity in his own story');
   assert.equal(pedro.pale, false, 'Pedro is not atenuado in his own story');
   // In Mateo 4 reading mode, Jesús stays full opacity (1).
-  await page.evaluate(() => { window.BE.lectura.abrir('40-4'); });
+  await page.evaluate(() => { window.BE.lectura.abrir('mateo-4'); });
   await still(page);
   const jesus = await page.evaluate(() => {
     const el = document.querySelector('.viajero[data-sel="persona:jesus"]');
