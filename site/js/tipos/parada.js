@@ -29,6 +29,8 @@ const momentoParada = (id) => {
 /** Cuántas paradas con lugar tiene un viaje: las que numeran «parada 1 de N». Un área no cuenta. */
 const paradasConLugar = (v) => (v.paradas || []).filter((p) => !p.unknown_area).length;
 
+/** Una parada se corrige en el fichero de su viaje, que la busca por su número. */
+const correccionParada = (s) => ({ tipo: 'parada', id: s.key, nombre: `${s.lugar.nombre}, parada ${s.p.orden} de «${s.viaje.nombre}»` });
 /** El botón que lleva a la parada de antes o a la de después. */
 const botonVecina = (s, despues) => BE.botonSel(`parada:${s.key}`, BE.t(despues ? 'Siguiente: {lugar}' : 'Anterior: {lugar}', { lugar: s.lugar.nombre }), esc(s.p.referencia));
 /** Las paradas entre las que está esta en su viaje: { antes, despues }. Un destino en paralelo viene de la parada de la
@@ -75,7 +77,7 @@ function fichaArea(s) {
     ${a.zonas?.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Dónde pudo estar: una conjetura</h3>
       ${a.zonas.map((z, i) => `<div class="zona-probable"><p class="be-card__body"><b>${esc(i ? `Otra ${BE.textoZona(z)}` : BE.textoZona(z).replace(/^z/, 'Z'))}.</b> ${esc(z.razon || '')}</p>
         <p class="be-muted">${esc(z.nota || '')} No es lo que dice el texto.</p>${BE.fuentesHtml(z.fuentes)}</div>`).join('')}</div></section>` : ''}
-    ${BE.porQueHtml(s.p)}`;
+    ${BE.porQueHtml(s.p, '', correccionParada(s))}`;
 }
 function fichaParada(s, w) {
   if (s.lugar.area) return fichaArea(s);
@@ -106,7 +108,7 @@ function fichaParada(s, w) {
     </div><div class="be-card__foot">${BE.estadoHtml(s.p.estado)}<span class="be-spacer"></span>${citas(s.p.referencia)[0] ? `<a class="be-wol" href="${BE.urlCita(citas(s.p.referencia)[0])}" ${EXTERNO}>Leer en jw.org</a>` : ''}</div></section>
     ${comp.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Con ${esc(BE.nombreDueno(v))} en esta parada</h3>
       <div class="companeros">${comp.map((p) => `<button type="button" class="companero" data-sel="persona:${esc(p.id)}"><span class="be-node be-node--persona be-node--sm">${esc(p.nombre[0])}</span><span><b>${esc(p.nombre)}</b><span class="be-row__meta">${esc(p.resumen)}</span></span></button>`).join('')}</div></div></section>` : ''}
-    ${BE.porQueHtml(s.p)}
+    ${BE.porQueHtml(s.p, '', correccionParada(s))}
     ${BE.videosHtml(s.lugar.id)}
     ${!E.sel ? BE.cartasCercaHtml() : ''}`;
 }

@@ -50,7 +50,7 @@ function fichaViaje(id) {
     </div></section>
     <section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Paradas</h3>
       <ol class="be-list paradas">${filas.map((f) => `<li>${f}</li>`).join('')}</ol></div></section>
-    ${BE.porQueHtml({ razon: v.razon || 'La referencia del viaje enlaza el relato; cada parada lleva su propia fuente.', fuentes: v.fuentes })}`;
+    ${BE.porQueHtml({ razon: v.razon || 'La referencia del viaje enlaza el relato; cada parada lleva su propia fuente.', fuentes: v.fuentes }, '', { tipo: 'viaje', id: v.id, nombre: v.nombre })}`;
 }
 
 const buscaViaje = (id) => BE.D.viajes.find((v) => v.id === id);

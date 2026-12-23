@@ -62,3 +62,22 @@ test('each of those texts still says that facts link to their sources', () => {
     assert.match(fs.readFileSync(ROOT + rel, 'utf8'), /enlaza(?:do)? a su fuente|enlazado a su fuente|enlaza a la página/, rel);
   }
 });
+
+test('«Proponer una corrección» names a file that exists, for one record of each kind (F-063)', () => {
+  // The function alone, as the site runs it: the folders in its table are those of data/, not the Spanish ones they had.
+  const code = fs.readFileSync(`${ROOT}site/js/ficha.js`, 'utf8');
+  const tabla = /const CARPETA = \{[^}]*\};/.exec(code)?.[0], funcion = /function ficheroDe\([\s\S]*?\n\}/.exec(code)?.[0];
+  const CARPETA = new Function(`${tabla} return CARPETA;`)();
+  for (const [tipo, carpeta] of Object.entries(CARPETA)) assert.ok(fs.existsSync(`${ROOT}data/${carpeta}`), `${tipo}: data/${carpeta} does not exist`);
+  assert.ok(funcion, 'the site has no function that names the file of a record');
+  const ficheroDe = new Function('BE', `${tabla} ${funcion} return ficheroDe;`)({ pasajeDeId: (id) => ({ libro: { slug: { hch: 'hechos' }[id.split('-')[0]] } }) });
+  for (const [tipo, carpeta] of Object.entries(CARPETA)) {
+    const id = fs.readdirSync(`${ROOT}data/${carpeta}`).find((f) => f.endsWith('.yaml')).slice(0, -5);
+    assert.ok(fs.existsSync(ROOT + ficheroDe(tipo, id)), `${tipo}: ${ficheroDe(tipo, id)}`);
+  }
+  const otros = { parada: ['segundo-viaje/9', 'data/journeys/segundo-viaje.yaml'], libro: ['hechos', 'data/books.yaml'], pasaje: ['hch-16', 'data/coverage/hechos.yaml'] };
+  for (const [tipo, [id, fichero]] of Object.entries(otros)) {
+    assert.equal(ficheroDe(tipo, id), fichero);
+    assert.ok(fs.existsSync(ROOT + fichero), fichero);
+  }
+});

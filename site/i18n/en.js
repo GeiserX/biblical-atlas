@@ -16,6 +16,7 @@ window.BE_I18N.en = {
   'Historial': 'History',
   'Abre una incidencia en GitHub con el fichero {fichero}': 'Opens a GitHub issue with the file {fichero}',
   'Proponer una corrección': 'Suggest a correction',
+  'Se abre GitHub; hace falta una cuenta gratuita.': 'This opens GitHub; you need a free account.',
   'Por qué lo decimos': 'Why we say this',
   'Nota:': 'Note:',
   'Lo que el texto no dice': 'What the text does not say',
