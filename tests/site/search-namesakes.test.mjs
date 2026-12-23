@@ -454,3 +454,18 @@ test('a search with an answer asks each kind once, because the wide second round
   assert.deepEqual(calls, { few: { n: 1, rows: true }, none: { n: 1, rows: false } });
   assert.deepEqual(page.pageErrors, []);
 });
+
+// `other_names` holds only what jw.org itself could call an entry; every other word people type is a loose word of `search`.
+// Typed whole, each phrase still has its entry among the first three rows.
+const firstThree = (page, qs) => page.evaluate((list) => list.map((q) => BE.buscar(q).filter((r) => r.sel && !r.accion).slice(0, 3).map((r) => BE.selTexto(r.sel))), qs);
+const LOOSE = [
+  ['Moisés abre el mar', 'evento:israel-cruza-el-mar-rojo'], ['cruce del mar Rojo', 'evento:israel-cruza-el-mar-rojo'],
+];
+test('a phrase that is no name of an entry still finds it among the first three, and is not one of its names', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  const rows = await firstThree(page, LOOSE.map(([q]) => q));
+  assert.deepEqual(LOOSE.filter(([, sel], i) => !rows[i].includes(sel)).map(([q]) => `${q} -> ${rows[LOOSE.findIndex((x) => x[0] === q)]}`), []);
+  const names = await page.evaluate(() => [...BE.D.eventos, ...BE.D.periodos].flatMap((x) => x.otros_nombres || []));
+  assert.deepEqual([...LOOSE.map(([q]) => q), 'separación de las aguas'].filter((q) => names.includes(q)), []);
+  assert.deepEqual(page.pageErrors, []);
+});
