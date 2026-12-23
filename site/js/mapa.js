@@ -1162,6 +1162,7 @@ function pintarFormas() {
     const r = c.shape?.ring || circuloGeo(centroCandidato(c)[0], centroCandidato(c)[1], c.geometria.radio_km);
     features.push({ type: 'Feature', properties: { lugar: l.id, color: c === BE.puntoLugar(l)?.candidato ? color : (cssVar('--ink-3') || '#66756b') }, geometry: { type: 'Polygon', coordinates: [r] } });
   }
+  pintarFormas.rings = features.map((f) => f.geometry.coordinates[0]);
   map.getSource('be-formas').setData({ type: 'FeatureCollection', features });
 }
 /** La forma de una región: la suya o la de la única zona en que la sitúa la fuente. Un lugar desconocido no tiene. */
@@ -1611,6 +1612,7 @@ function pintarRecorridoElegida(ver, pos) {
     pintarRecorridoElegida.clave = clave;
     map.getSource('be-persona')?.setData({ type: 'FeatureCollection', features: fs });
   }
+  pintarRecorridoElegida.features = fs;
   return fs.length > 0;
 }
 /** Alto que tapa la hoja inferior en pantallas estrechas. La fila del suceso y la leyenda va dentro de la hoja, así que
@@ -2213,12 +2215,34 @@ function rutaEnZonaLibre(features) {
   }
   return false;
 }
+/** Si un polígono (anillo GeoJSON) cruza o contiene zonaLibre(). */
+function formaEnZonaLibre(ring) {
+  if (!ring?.length || !map) return false;
+  const z = zonaLibre();
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const pt of ring) {
+    const p = map.project(pt);
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  return maxX >= z.x0 && minX <= z.x1 && maxY >= z.y0 && minY <= z.y1;
+}
 /** La leyenda explica lo que hay en pantalla dentro de zonaLibre(): ningún signo fuera de la vista tiene fila. */
 function pintarLeyenda(V, w, g) {
   pintarLeyenda.args = [V, w, g];
-  const pendiente = BE.D.cartas.some((c) => cartaEnMapa(c, E.t) && estadoCarta(c, E.t) === 'pendiente');
-  const escritores = [...new Set(BE.D.cartas.filter((c) => cartaEnMapa(c, E.t)).map((c) => c.escritor || 'pablo'))];
-  const formas = claveFormas.split('|')[0];
+  const cartaEnZona = (c) => {
+    const os = BE.origenesCarta(c).map((id) => BE.L[id]).filter(conPunto);
+    const ds = BE.destinosCarta(c).map((id) => BE.L[id]).filter(conPunto);
+    if (os.some((l) => enZonaLibre(coord(l))) || ds.some((l) => enZonaLibre(coord(l)))) return true;
+    for (const o of os) for (const d of ds) if (rutaEnZonaLibre([linea(arco(o, d), {})])) return true;
+    return false;
+  };
+  const cartasVis = BE.D.cartas.filter((c) => cartaEnMapa(c, E.t) && cartaEnZona(c));
+  const pendiente = cartasVis.some((c) => estadoCarta(c, E.t) === 'pendiente');
+  const escritores = [...new Set(cartasVis.map((c) => c.escritor || 'pablo'))];
+  const formas = !!(claveFormas && pintarFormas.rings?.some(formaEnZonaLibre));
   const hallazgos = [...marcasHallazgo.values()].some((m) => enZonaLibre(m.marker.getLngLat()));
   const S = E.sel?.tipo === 'viaje' ? BE.D.viajes.find((v) => v.id === E.sel.id) : null;   // viaje seleccionado abajo
   const rastro = g.rastroVisible;
@@ -2226,15 +2250,21 @@ function pintarLeyenda(V, w, g) {
   const hechoVis = rutaEnZonaLibre(g.hecho), faltaVis = rutaEnZonaLibre(g.falta), rastroVis = rutaEnZonaLibre(g.rastro);
   const estimada = (marcaPablo?.puesta && marcaPablo.getElement().classList.contains('estimada') && enZonaLibre(marcaPablo.getLngLat()))
     || [...marcasViajero.values()].some((m) => m.puesta && m.el.classList.contains('estimada') && enZonaLibre(m.marker.getLngLat()));
+  const hayViajerosEnFecha = [...marcasViajero.values()].some((m) => m.puesta);
   const viajeros = [...marcasViajero.values()].some((m) => m.puesta && enZonaLibre(m.marker.getLngLat()));
   const apagado = rastroVis && g.rastro.some((f) => f.properties.estado !== 'actual');   // algún rastro en gris
-  const repiten = viajesRepetidos(g);
+  const repiten = viajesRepetidos(g).filter((v) => {
+    const m = marcasRepite.get(v.id);
+    if (m && enZonaLibre(m.getLngLat())) return true;
+    return rutaEnZonaLibre([...g.hecho, ...g.falta, ...g.rastro].filter((f) => f.properties.viaje === v.id));
+  });
+  const recElegidaVis = !!(g.recorridoElegida && rutaEnZonaLibre((pintarRecorridoElegida.features || []).filter((f) => f.geometry.type === 'LineString')));
   const deducidos = (hechoVis || faltaVis || rastroVis) && [...g.rastro, ...g.hecho, ...g.falta].some((f) => f.properties.deducido);
   const abanico = rastroVis && g.rastro.some((f) => f.properties.rama != null);
   const desconocidos = [...marcasCand.values()].filter((m) => enZonaLibre(m.marker.getLngLat())), otros = desconocidos.some((m) => !m.preferido);
   const flechas = hechoVis || faltaVis || rastroVis;
   const persona = (marcaPablo?.puesta && enZonaLibre(marcaPablo.getLngLat())) || viajeros;
-  const clave = `${desconocidos.length > 0}|${otros}|${hayInciertos}|${hayParadaFutura}|${hayParadaVisitada}|${hayLugar}|${hayGrupos}|${hechoVis}|${faltaVis}|${rastroVis}|${flechas}|${persona}|${repiten.map((v) => v.id)}|${apagado}|${deducidos}|${abanico}|${V?.id}|${estimada}|${E.sel?.tipo}|${E.sel?.id}|${pendiente}|${escritores}|${formas}|${hallazgos}|${F.capas.viajes}|${F.nivel1}|${rastro.map((v) => v.id)}|${dePablo}|${viajeros}|${g.recorridoElegida}`;
+  const clave = `${desconocidos.length > 0}|${otros}|${hayInciertos}|${hayParadaFutura}|${hayParadaVisitada}|${hayLugar}|${hayGrupos}|${hechoVis}|${faltaVis}|${rastroVis}|${flechas}|${persona}|${repiten.map((v) => v.id)}|${apagado}|${deducidos}|${abanico}|${V?.id}|${estimada}|${E.sel?.tipo}|${E.sel?.id}|${pendiente}|${escritores}|${formas}|${hallazgos}|${F.capas.viajes}|${F.nivel1}|${rastro.map((v) => v.id)}|${dePablo}|${viajeros}|${hayViajerosEnFecha}|${recElegidaVis}`;
   if (clave === pintarLeyenda.clave) return;
   pintarLeyenda.clave = clave;
   const filas = [];
@@ -2264,7 +2294,7 @@ function pintarLeyenda(V, w, g) {
       }
     }
   }
-  if (g.recorridoElegida) {
+  if (recElegidaVis) {
     const p = personaElegida();
     filas.push(`<div class="be-legend__row"><span class="leyenda-viajero" style="--viajero:${colorPersona(p)}"></span>Recorrido de ${esc(nombrePersona(p))}</div>`);
   }
@@ -2289,7 +2319,7 @@ function pintarLeyenda(V, w, g) {
   if (formas) filas.push('<div class="be-legend__row"><span class="leyenda-forma"></span>Lo que abarca una región</div>');
   if (hallazgos) filas.push('<div class="be-legend__row"><span class="leyenda-hallazgo"></span>Hallazgo arqueológico</div>');
   if (estimada) filas.push(`<div class="be-legend__row"><span class="leyenda-estimada"></span>${BE.t('map.legend.estimatedPos', 'Posición estimada (orden cierto, fecha aproximada, o lugar incierto)')}</div>`);
-  if (F.capas.viajes && !S && !dePablo && !rastro.length && !viajeros) filas.push('<div class="be-legend__row be-muted">Ningún viaje cerca de esta fecha</div>');
+  if (F.capas.viajes && !S && !dePablo && !rastro.length && !hayViajerosEnFecha) filas.push('<div class="be-legend__row be-muted">Ningún viaje cerca de esta fecha</div>');
   if (F.nivel1) filas.push('<div class="be-legend__row"><span class="be-tier be-tier--1" data-n="1">Solo fuentes principales</span></div>');
   const sub = titulo ? `<div class="leyenda-sub">${esc(titulo.nombre)} · ${esc(fechaCorta(titulo.fecha))}</div>` : '';
   ponerLeyenda(BE.t('map.legend.title', 'Leyenda'), filas, sub);

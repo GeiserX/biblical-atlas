@@ -419,3 +419,30 @@ test('desktop: open legend at year 50 stays narrow (<= 270 px), wraps long rows,
   assert.equal(ley.wrap, 'normal', 'long legend rows wrap instead of clipping');
   await dCtx.close();
 });
+
+test('legend hides letters, regions, yearly repeat, and companion route when panned to empty sea, and keeps empty-date note date-based', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  // Letters & Timoteo route at year 50.8
+  const p = await open(ctx, 'sel=persona:timoteo&t=50.8000');
+  await p.evaluate(() => window.__be.map.jumpTo({ center: [-14, -30], zoom: 6 }));
+  await p.waitForTimeout(400);
+  const sea1 = await p.evaluate(() => {
+    const ley = document.querySelector('#leyenda');
+    return {
+      letter: !!ley.querySelector('.be-legend__line--letter, .be-legend__line--pendiente'),
+      timoteo: /Recorrido de Timoteo/i.test(ley.textContent || ''),
+    };
+  });
+  assert.deepEqual(sea1, { letter: false, timoteo: false }, 'letters and Timoteo route disappear over empty sea');
+  // Region shape (Galilea) disappears over empty sea
+  const pReg = await open(ctx, 'sel=lugar:galilea');
+  await pReg.evaluate(() => window.__be.map.jumpTo({ center: [-14, -30], zoom: 6 }));
+  await pReg.waitForTimeout(400);
+  assert.equal(await pReg.evaluate(() => !!document.querySelector('#leyenda .leyenda-forma')), false, 'region shape row disappears over empty sea');
+  // Daniel at -560: panning to empty sea must NOT introduce «Ningún viaje cerca de esta fecha»
+  const pDan = await open(ctx, 't=-560');
+  await pDan.evaluate(() => window.__be.map.jumpTo({ center: [-14, -30], zoom: 6 }));
+  await pDan.waitForTimeout(400);
+  assert.equal(await pDan.evaluate(() => /Ningún viaje cerca de esta fecha/i.test(document.querySelector('#leyenda')?.textContent || '')), false, 'panning to sea does not add Ningún viaje cerca de esta fecha when a traveller is on that date');
+  await ctx.close();
+});
