@@ -1526,8 +1526,9 @@ function ensenarPaso(p) {
     BE.setT(Math.min(BE.T_MAX, Math.max(BE.T_MIN, tr[0] + Math.min(0.5, (Math.min(tr[1], tr[0] + 1) - tr[0]) / 2))));
     BE.asegurarVisible(BE.E.t, true);
   }
-  const ls = [p.de, p.a].filter((x) => x.startsWith('lugar:')).map((x) => x.slice(6));
-  for (const x of [p.de, p.a]) if (x.startsWith('persona:')) { const w = BE.lugarActual(x.slice(8), BE.E.t); if (w) ls.push(w.id); }
+  const donde = [p.de, p.a].filter((x) => x.startsWith('lugar:')).map((x) => x.slice(6));
+  for (const x of [p.de, p.a]) if (x.startsWith('persona:')) { const w = BE.lugarActual(x.slice(8), BE.E.t); if (w) donde.push(w.id); }
+  const ls = [...new Set(donde)];   // dos personas en el mismo sitio son un lugar
   BE.mapa.resaltar(ls.length ? ls : null);
   C.luz = true;
   if (ls.length) BE.mapa.encuadrar(ls);
