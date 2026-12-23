@@ -77,6 +77,7 @@ const BOOT = 60000;
 // its years.
 // 9: the event leaves its people the time to walk to it or from it, or its share of the year gives room to that walk.
 // 10: its own date names the days the account gives, where it only named the month, or its text names a part of the year.
+// 11: it shares its stretch with events of 10, which now end with the winter: it takes a slightly shorter part of it.
 // Only events and letters that existed at REFERENCE_REV are listed: the record compares no other.
 const EXPECTED_CHANGES = {
   'evento:creacion-de-eva': 1, 'evento:pecado-de-adan-y-eva': 1, 'evento:juicio-en-eden': 1, 'evento:expulsion-del-eden': 1,
@@ -120,6 +121,16 @@ const EXPECTED_CHANGES = {
   'evento:decreto-de-ciro': 10,
   // Éx 16:1, 13: the quails come on the 15th of iyar and the manna the next morning.
   'evento:codornices-y-mana-en-el-desierto-de-sin': 10,
+  // «Principios de 32 e.c.» and «Principios de 33 e.c.» end with that winter, as «principios de» does in every other date: their
+  // stretch ran on past it, to 32.242 (the death of Juan) and into the spring of 33. Each moves less than ten days, and keeps its order.
+  ...Object.fromEntries(`
+    muerte-de-juan-el-bautista resurreccion-de-lazaro complot-y-retiro-a-efrain cura-a-diez-leprosos
+    viuda-persistente-y-fariseo-y-cobrador matrimonio-y-divorcio bendice-a-unos-ninos joven-rico-y-trabajadores-de-la-vina
+    tercer-anuncio-de-su-muerte`.trim().split(/\s+/).map((id) => [`evento:${id}`, 10])),
+  // Told before them in the same stretch («31 o 32 e.c.», «Después de la Dedicación de 32 e.c. y antes de la Pascua de 33»).
+  ...Object.fromEntries(`
+    parabolas-del-reino hija-de-jairo tercera-gira-y-envio-de-los-doce ensena-en-perea puerta-angosta-y-lamento-por-jerusalen
+    invitados-a-una-comida calcular-el-costo oveja-moneda-e-hijo-perdidos mayordomo-injusto-y-rico-y-lazaro`.trim().split(/\s+/).map((id) => [`evento:${id}`, 11])),
   ...Object.fromEntries(`
     agricultores-asesinos-y-banquete-de-boda alimenta-a-5000 altar-reconstruido-537 ante-pilato-y-herodes
     aparicion-a-las-mujeres aparicion-a-los-discipulos-sin-tomas aparicion-a-maria-magdalena aparicion-a-pedro
