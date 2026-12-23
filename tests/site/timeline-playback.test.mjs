@@ -486,17 +486,17 @@ test('at a rest the play button still says «Pausar», and a press there stops f
 });
 
 test('Space stops a story that goes on by itself, and does not start the line', async () => {
-  const p = await open('t=50.3');
-  await p.evaluate(() => {
-    let on = true;
-    BE.recorridos = { ...BE.recorridos, stop: () => { on = false; } };
-    Object.defineProperty(BE.recorridos, 'playing', { get: () => on });
-    document.activeElement.blur();
-  });
-  const state = () => p.evaluate(() => [BE.recorridos.playing, BE.E.play]);
+  const p = await open('sel=recorrido:pedro&paso=4');
+  const state = () => p.evaluate(() => [BE.follow.playing, BE.E.play]);
+  await p.evaluate(() => { document.activeElement.blur(); BE.follow.toggle(); });
+  assert.deepEqual(await state(), [true, false]);
   await p.keyboard.press('Space');
   assert.deepEqual(await state(), [false, false], 'the press stops the story only');
   await p.keyboard.press('Space');
-  assert.deepEqual(await state(), [false, true], 'and the next one plays the line');
+  assert.deepEqual(await state(), [true, false], 'and the next one goes on with it');
+  await p.evaluate(() => { BE.follow.stop(); BE.limpiarSeleccion(); });
+  await p.waitForFunction(() => document.querySelector('#follow').hidden);
+  await p.keyboard.press('Space');
+  assert.deepEqual(await state(), [false, true], 'with nothing followed, it plays the line');
   await p.context().close();
 });
