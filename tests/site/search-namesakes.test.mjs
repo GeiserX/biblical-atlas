@@ -744,3 +744,24 @@ test('the × of the box goes when closing the card empties it (I-08)', async () 
   await page.evaluate(() => BE.limpiarSeleccion());
   assert.deepEqual(await page.evaluate(() => [document.querySelector('#q').value, document.querySelector('#q-vaciar').checkVisibility()]), ['', false]);
 });
+
+test('on a phone the title of a result has two lines at most beside its date, or the date goes under it (I-20)', async () => {
+  for (const large of [false, true]) {
+    const page = await openPage(PHONE, 't=50.3000');
+    if (large) await page.evaluate(() => document.documentElement.classList.add('be-letra-grande'));
+    const seen = [];
+    for (const q of ['donde murio moises', 'destrucción de Jerusalén', 'Pedro']) {
+      await page.locator('#q').fill(q);
+      await page.waitForFunction((x) => document.querySelector('#q').value === x && document.querySelector('#resultados .be-result'), q);
+      await page.waitForTimeout(250);
+      seen.push(...await page.evaluate(() => [...document.querySelectorAll('#resultados .be-result')].filter((r) => r.querySelector('.res-fecha')).map((r) => {
+        const t = r.querySelector('.be-result__title'), d = r.querySelector('.res-fecha').getBoundingClientRect(), x = r.querySelector('.res-texto').getBoundingClientRect(), box = r.getBoundingClientRect();
+        return { title: t.textContent, lines: Math.round(t.offsetHeight / parseFloat(getComputedStyle(t).lineHeight)), under: d.top >= x.bottom - 1, inside: d.right <= box.right && d.left >= x.left - 2, wide: x.width / box.width };
+      })));
+    }
+    assert.ok(seen.some((r) => r.under) && seen.some((r) => !r.under), JSON.stringify(seen));
+    assert.deepEqual(seen.filter((r) => !r.inside || (r.under ? r.wide < 0.75 : r.lines > 2)), [], `large ${large}`);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});

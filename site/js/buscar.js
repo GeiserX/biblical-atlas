@@ -795,6 +795,16 @@ function elegirPropuesta(x) {
   resultados = [{ sel: x.sel, titulo: x.n }];
   elegir(0);
 }
+/** En el teléfono, una fecha larga dejaba al título una columna de cuatro o cinco renglones cortos: si con ella al lado no
+    cabe en dos, la fecha pasa debajo. Se mide todo antes de cambiar nada. */
+function bajarFechas() {
+  if (!matchMedia('(max-width: 760px)').matches) return;
+  const largas = [...$('#resultados').querySelectorAll('.be-result')].filter((x) => {
+    const tit = x.querySelector('.res-fecha') && x.querySelector('.be-result__title');
+    return tit && tit.offsetHeight > 2.5 * parseFloat(getComputedStyle(tit).lineHeight);
+  });
+  for (const x of largas) x.classList.add('be-result--fecha-abajo');
+}
 function pintarResultados() {
   const caja = $('#resultados'), q = $('#q');
   if (!q.value.trim()) { cerrarResultados(); return; }
@@ -828,6 +838,7 @@ function pintarResultados() {
   const n = resultados.length;
   decirResultados([!n ? BE.t('No encontramos «{texto}».', { texto: q.value.trim() }) : '', tramo, !n && propuestas.length ? BE.t('¿Querías decir {nombre}?', { nombre: propuestas[activo].n }) : '', !n ? '' : n === 1 ? BE.t('1 sugerencia') : BE.t('{n} sugerencias', { n })].filter(Boolean).join(' '));
   caja.hidden = false;
+  bajarFechas();
   q.setAttribute('aria-expanded', 'true');
   q.setAttribute('aria-activedescendant', resultados.length || propuestas.length ? `res-${activo}` : '');
   $('#caja-busqueda').classList.add('be-search--focus');
