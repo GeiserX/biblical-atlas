@@ -12,6 +12,7 @@
 .sin-mapa { position: absolute; inset: auto 20px 20px; margin: 0; padding: 12px 14px; background: var(--surface); border-radius: var(--r-md); z-index: 3; }
 @media (max-width: 760px) { .sin-mapa { inset: 76px 10px auto; } }   /* bajo los botones del mapa: abajo la taparía la hoja */
 .leyenda:empty { opacity: 0; }   /* sin filas todavía, o sin mapa, era una caja vacía */
+@media (min-width: 761px) { .leyenda:has(.leyenda-cuerpo:empty) { visibility: hidden; } }   /* de cerca, sin nada que explicar, quedaban el título y dos flechas; en el teléfono solo sale si se pide */
 .leyenda-boton:disabled { cursor: default; opacity: .4; }
 
 /* Lugares */

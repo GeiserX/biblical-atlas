@@ -442,6 +442,8 @@ test('the question on Judá opens the map close to Jerusalén, whose name can be
     const s = await seen();
     assert.ok(s.zoom > 7.2 && s.zoom < 8.5 && s.free && s.name, `${viewport.width}: ${JSON.stringify(s)}`);
     assert.match(s.hash, /cerca=jerusalen/);
+    // The legend has rows, or it is not there: so close, it had only its title and two arrows.
+    if (viewport.width > 760) assert.equal(await page.evaluate(() => document.querySelector('#leyenda').checkVisibility({ visibilityProperty: true }) === !!document.querySelector('#leyenda .leyenda-cuerpo').children.length), true);
     await page.evaluate(() => window.__be.seleccionar(BE.parseSel('persona:pablo')));
     await page.waitForFunction(() => !location.hash.includes('cerca='));
     await page.context().close();
