@@ -856,7 +856,7 @@ test('BE.t supports stable keys with Spanish default alongside old calls, and ev
   }));
   assert.deepEqual(resEn, {
     oldCall: 'Event',
-    newKey: 'Share this view',
+    newKey: 'Share',
     fallbackKey: 'Texto en español',
   });
 });
