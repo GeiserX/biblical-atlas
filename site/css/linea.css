@@ -481,7 +481,7 @@
   .app.following { --hoja-cede: 24px; }   /* y la hoja cede parte: el mapa casi no lo nota */
   .app.following:not(.linea-grande, .con-sincronia) { --timeline-h: calc(184px + var(--follow-h)); }
   .following .be-timeline { grid-template-rows: var(--follow-h) 44px 1fr; }
-  .follow { position: relative; inset: auto; grid-column: 1 / -1; width: auto; height: auto; gap: 0; padding-inline: 4px; border-block-end: 1px solid var(--line); }
+  .follow { position: relative; inset: auto; grid-column: 1 / -1; width: auto; height: auto; gap: 0; padding-inline: 4px 10px; border-block-end: 1px solid var(--line); }
   .following .linea-barra { padding-inline-start: 6px; }
   .follow__list { inset-inline: 8px; width: auto; }
 }

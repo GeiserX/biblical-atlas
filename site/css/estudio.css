@@ -318,6 +318,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   grid-column: 1 / -1; position: sticky; inset-block-start: 0; z-index: 1; margin-block-end: 0;
   background: var(--surface-2); box-shadow: 0 -14px var(--surface-2);
 }
+.recorrido-tools > :first-child { margin-inline-start: auto; }
 .recorrido-tools .be-btn { min-block-size: 44px; block-size: auto; white-space: normal; padding-inline: 6px; }
 .panel-cuerpo:has(> .recorrido-tools) { scroll-padding-block-start: 62px; }
 /* «Compartir o imprimir»: en dos líneas, para caber en la cabecera de la lectura y en la fila de botones de un recorrido. */
