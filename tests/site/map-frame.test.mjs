@@ -531,6 +531,17 @@ test('F-019: on phone, zoom buttons centre on the free map so the selected place
   assert.equal(zoomed.aboveSheet, true, 'selected place stays above the phone sheet at zoom 14');
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
+  // Phone + then − with no place selected must return to the same centre (no south drift).
+  const driftPage = await open(PHONE, 't=50.3000&mapa=antiguo');
+  await still(driftPage);
+  const c0 = await driftPage.evaluate(() => window.__be.map.getCenter().toArray());
+  await driftPage.locator('.maplibregl-ctrl-zoom-in').click();
+  await still(driftPage);
+  await driftPage.locator('.maplibregl-ctrl-zoom-out').click();
+  await still(driftPage);
+  const c1 = await driftPage.evaluate(() => window.__be.map.getCenter().toArray());
+  assert.ok(Math.abs(c1[0] - c0[0]) < 0.05 && Math.abs(c1[1] - c0[1]) < 0.05, `phone + then − drifted from ${c0} to ${c1}`);
+  await driftPage.context().close();
 });
 
 test('I-09: a journey stop frames its neighbours, and a wider view that holds a journey stays put', async () => {

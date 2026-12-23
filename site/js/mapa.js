@@ -364,8 +364,7 @@ function crearMapa() {
         }
       }
       if (!around) {
-        const cy = estrecha() && m === 'zoomOut' ? z.y0 + (z.y1 - z.y0) * 0.3 : (z.y0 + z.y1) / 2;
-        around = map.unproject([(z.x0 + z.x1) / 2, cy]);
+        around = map.unproject([(z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2]);
       }
       return f({ ...opts, around }, ev?.originalEvent ? ev : { ...(ev || {}), originalEvent: true });
     };
