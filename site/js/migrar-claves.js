@@ -98,7 +98,7 @@ function migrarClaves(almacen, fundir, ahora) {
           const deleted = parseObj(actual['notes:deleted']);
           const baseNotes = l ? { ...l.notes } : {};
           let changed = false;
-          let clash = false;
+          const clashing = {};
           let filtered = false;
           for (const [k, n] of Object.entries(v.notes)) {
             const delAt = Date.parse(deleted[k] || '');
@@ -120,7 +120,7 @@ function migrarClaves(almacen, fundir, ahora) {
                 };
                 changed = true;
               } else {
-                clash = true;
+                clashing[k] = n;
               }
             }
           }
@@ -128,7 +128,10 @@ function migrarClaves(almacen, fundir, ahora) {
             const payload = !l && !filtered ? rawOld : JSON.stringify({ ...(l || v), notes: baseNotes });
             if (!escribirNotas(payload)) notasOk = false;
           }
-          if (notasOk && clash && !apartarUnaVez(rawOld)) notasOk = false;
+          if (notasOk && Object.keys(clashing).length) {
+            const aside = JSON.stringify({ format: v.format || 'biblical-earth-notes', version: v.version || 1, notes: clashing });
+            if (!apartarUnaVez(aside)) notasOk = false;
+          }
         }
       }
       if (notasOk) {
@@ -146,8 +149,3 @@ function migrarClaves(almacen, fundir, ahora) {
   } catch { return 0; }
 }
 try { migrarClaves(window.localStorage, window.fundirClaves); } catch { /* sin almacenamiento */ }
-try {
-  window.addEventListener?.('storage', (e) => {
-    if (e?.key === 'biblical-earth:notes') migrarClaves(window.localStorage, window.fundirClaves);
-  });
-} catch { /* sin eventos */ }

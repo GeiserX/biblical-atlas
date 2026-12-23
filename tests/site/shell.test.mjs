@@ -623,7 +623,7 @@ test('point 6: Estudio -> Compartir -> Estudio does not stack menus and restores
   assert.equal(await page.locator('#estudio-boton').getAttribute('aria-expanded'), 'false');
 });
 
-test('point 7 and h: offline jw.org notice is visible above reading panel and clear of timeline controls on phone', async () => {
+test('point 7: offline jw.org notice is visible above reading panel on phone', async () => {
   const ctx = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await newPage(ctx);
   await page.goto(`${base}index.html#leer=hch-20`);
@@ -636,18 +636,31 @@ test('point 7 and h: offline jw.org notice is visible above reading panel and cl
   await jwBtn.click();
   const notice = page.locator('#be-shell-notice');
   await notice.waitFor({ state: 'visible' });
-  const check = await page.evaluate(() => {
+  const onTop = await page.evaluate(() => {
     const el = document.getElementById('be-shell-notice');
-    const tl = document.getElementById('linea').getBoundingClientRect();
     const r = el.getBoundingClientRect();
     const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return {
-      onTop: !!hit && (hit === el || el.contains(hit)),
-      overlapsTimeline: r.bottom > tl.top + 1 && r.top < tl.bottom - 1,
-    };
+    return !!hit && (hit === el || el.contains(hit));
   });
-  assert.equal(check.onTop, true, 'point 7 offline jw.org notice is covered by the reading panel');
-  assert.equal(check.overlapsTimeline, false, 'point h shell notice covers timeline controls on phone');
+  assert.equal(onTop, true, 'point 7 offline jw.org notice is covered by the reading panel');
+});
+
+test('point h: shell notice stays clear of timeline controls on phone', async () => {
+  const ctx = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await newPage(ctx);
+  await page.goto(`${base}index.html#leer=hch-20`);
+  await started(page);
+  await page.locator('#vista-lectura').waitFor({ state: 'visible' });
+  await ctx.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await page.locator('#vista-lectura a[href*="jw.org"]').first().click();
+  await page.locator('#be-shell-notice').waitFor({ state: 'visible' });
+  const overlapsTimeline = await page.evaluate(() => {
+    const r = document.getElementById('be-shell-notice').getBoundingClientRect();
+    const tl = document.getElementById('linea').getBoundingClientRect();
+    return r.bottom > tl.top + 1 && r.top < tl.bottom - 1;
+  });
+  assert.equal(overlapsTimeline, false, 'point h shell notice covers timeline controls on phone');
 });
 
 test('point 9: Copiar enlace copies while Compartir… uses native share only when available', async () => {

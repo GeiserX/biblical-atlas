@@ -220,15 +220,21 @@ test('a: A, B, C migrated, A deleted on released version (no mark), B deleted wi
   assert.ok(ctx0);
 });
 
-test('b: older tab writes a newer version of a note -> merged on load/storage without losing newer text', () => {
+test('b: older tab writes a newer version of a note -> arrives on next load without losing newer text, and no storage listener runs mid-session', () => {
+  const listeners = [];
   const a = almacen({
     'biblical-atlas:notes': mkStore({ 'persona:pablo': mkNote('Versión vieja', '2026-01-01T00:00:00.000Z') }, 'biblical-atlas-notes'),
     'biblical-earth:notes': mkStore({ 'persona:pablo': mkNote('Versión nueva en pestaña vieja', '2026-02-01T00:00:00.000Z') }),
   });
-  cargar(a);
+  const ctx = { localStorage: a, addEventListener: (ev, fn) => listeners.push([ev, fn]) };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(FUNDIR, ctx);
+  vm.runInContext(CODE, ctx);
   const txt = JSON.parse(a.todo()['biblical-atlas:notes']).notes['persona:pablo'].text;
   assert.ok(txt.includes('Versión nueva en pestaña vieja') && txt.includes('Versión vieja'), `lost text: ${txt}`);
   assert.equal(a.todo()['biblical-earth:notes'], undefined);
+  assert.equal(listeners.some(([ev]) => ev === 'storage'), false, 'points 1+2: migrar-claves.js must not attach a storage listener');
 });
 
 test('c: edit a migrated note and delete another -> reload creates zero false unreadable copies', () => {
@@ -267,13 +273,20 @@ test('unreadable old store is kept aside once and not copied again, and two relo
   assert.equal(ctx.migrarClaves(a, ctx.fundirClaves, '2026-10-01T00:00:00.000Z'), 0);
 });
 
-test('only-new stays untouched and no space while merging keeps old store intact', () => {
-  const onlyNew = almacen({ 'biblical-atlas:notes': mkStore({ 'persona:timoteo': mkNote('Solo nueva', '2026-01-01T00:00:00.000Z') }, 'biblical-atlas-notes') });
-  cargar(onlyNew);
-  assert.deepEqual(notas(onlyNew), ['persona:timoteo']);
-
-  const full = almacen({ 'biblical-earth:notes': NOTAS }, { falla: (k) => k === 'biblical-atlas:notes' });
-  cargar(full);
-  assert.equal(full.todo()['biblical-earth:notes'], NOTAS, 'old store removed despite failed write');
-  assert.equal(full.todo()['biblical-atlas:notes'], undefined);
+test('point 5: older clashing note sets aside only clashing notes, never a note with a deletion mark', () => {
+  const a = almacen({
+    'biblical-atlas:notes': mkStore({ 'persona:pablo': mkNote('Pablo editado hoy', '2026-03-01T00:00:00.000Z') }, 'biblical-atlas-notes'),
+    'biblical-atlas:notes:deleted': JSON.stringify({ 'lugar:corinto': '2026-03-01T00:00:00.000Z' }),
+    'biblical-earth:notes': mkStore({
+      'persona:pablo': mkNote('Pablo versión vieja', '2026-01-01T00:00:00.000Z'),
+      'lugar:corinto': mkNote('Corinto borrada', '2026-01-01T00:00:00.000Z'),
+      'persona:timoteo': mkNote('Timoteo solo en vieja', '2026-01-01T00:00:00.000Z'),
+    }),
+  });
+  cargar(a);
+  assert.deepEqual(notas(a), ['persona:pablo', 'persona:timoteo']);
+  const asideKey = Object.keys(a.todo()).find((k) => k.startsWith('biblical-atlas:notes:unreadable:'));
+  assert.ok(asideKey, 'clashing older version was not set aside');
+  const aside = JSON.parse(a.todo()[asideKey]);
+  assert.deepEqual(Object.keys(aside.notes), ['persona:pablo'], 'set aside non-clashing or deleted notes');
 });

@@ -436,9 +436,10 @@ function editor() {
     d.querySelector('[data-note-delete]').addEventListener('click', () => {
       const hasDraft = !!text.value.trim();
       if (ED.dirty && hasDraft) flush();
-      if (ED.failed || blocked || (ED.dirty && hasDraft)) return;   // if a non-empty draft could not be saved, stop deletion and keep the draft
+      if (blocked || (hasDraft && (ED.failed || ED.dirty))) return;   // if a non-empty draft could not be saved, stop deletion and keep the draft
       const snap = get(ED.key) || (hasDraft ? { text: text.value, label: ED.label, created: new Date().toISOString(), updated: new Date().toISOString() } : null);
       clearTimeout(ED.timer); ED.dirty = false; ED.failed = false; ED.warned = false;
+      d.querySelector('[data-note-copy]').hidden = true;
       if (!remove(ED.key)) { status(blocked || 'No se pudo borrar: este navegador no deja guardar aquí.'); return; }
       ED.deleted = snap;
       if (ED.fromList) IMP.message = '';
@@ -528,7 +529,11 @@ function flush() {
   const cur = get(ED.key);   // also tells whether the store may be written (blocked)
   if (blocked) { status(blocked); return; }
   if (!text.trim()) {
+    ED.dirty = false; ED.failed = false; ED.warned = false;
+    const ed = document.getElementById('note-editor');
+    if (ed) ed.querySelector('[data-note-copy]').hidden = true;
     if (cur) status('La nota está vacía: se conserva la anterior. Para borrarla, pulsa «Borrar la nota».');
+    else status('');
     return;
   }
   let msg = '';
@@ -737,11 +742,24 @@ function clashesHtml(p) {
     <div class="notes-tools"><button type="button" class="be-btn be-btn--sm be-btn--primary" data-notes-apply>Aplicar la importación</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-notes-cancel>Cancelar</button></div>
   </section>`;
 }
+function isReadableBackup(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return false;
+    const obj = JSON.parse(raw);
+    return !validate(obj).error;
+  } catch { return false; }
+}
 function unreadableHtml() {
   const copies = unreadableCopies();
   if (!copies.length) return '';
+  const allOlder = copies.every((c) => isReadableBackup(c.key));
+  const lead = allOlder
+    ? (copies.length === 1 ? 'Se apartó una versión anterior de algunas notas.' : `Se apartaron ${copies.length} copias de versiones anteriores de algunas notas.`)
+    : (copies.length === 1 ? 'Unas notas guardadas antes no se pudieron leer.' : `${copies.length} copias de notas guardadas antes no se pudieron leer.`);
+  const tail = allOlder ? ' Descárgala si quieres conservarla.' : ' Se apartaron sin tocarlas: descárgalas para no perderlas.';
   return `<div class="notes-unreadable">
-    <p>${copies.length === 1 ? 'Unas notas guardadas antes no se pudieron leer.' : `${copies.length} copias de notas guardadas antes no se pudieron leer.`} Se apartaron sin tocarlas: descárgalas para no perderlas.</p>
+    <p>${lead}${tail}</p>
     <div class="notes-tools">${copies.map((c) => `<button type="button" class="be-btn be-btn--sm" data-notes-raw="${esc(c.key)}">Descargar la copia${fmtWhen(c.when) ? ` del ${esc(fmtWhen(c.when))}` : ''}</button>`).join('')}</div>
   </div>`;
 }
@@ -889,10 +907,14 @@ function applyImport() {
   let changedMeanwhile = false;
   const nextAdded = [];
   const nextClashes = [];
+  let skippedLocal = 0;
   for (const c of p.clashes) {
     const cur = notes[c.key];
-    if (!cur) { changedMeanwhile = true; nextAdded.push([c.key, c.incoming]); }
-    else if (cur.text !== c.local.text || cur.updated !== c.local.updated) {
+    if (!cur) {
+      if (prevChoices.get(c.key) === 'local') { skippedLocal++; continue; }
+      changedMeanwhile = true;
+      nextAdded.push([c.key, c.incoming]);
+    } else if (cur.text !== c.local.text || cur.updated !== c.local.updated) {
       changedMeanwhile = true;
       if (cur.text === c.incoming.text) { p.same++; (p.sameKeys || (p.sameKeys = [])).push(c.key); }
       else nextClashes.push({ key: c.key, local: cur, incoming: c.incoming });
@@ -923,14 +945,20 @@ function applyImport() {
       paintList();
       return;
     }
-    p.added = nextAdded;
-    p.clashes = [];
   }
-  const counts = { file: 0, local: 0, both: 0 };
+  p.added = nextAdded;
+  p.clashes = nextClashes;
+  if (!p.added.length && !p.clashes.length && !p.same && skippedLocal) {
+    IMP.pending = null;
+    IMP.message = 'No ha cambiado nada.';
+    paintList();
+    return;
+  }
+  const counts = { file: 0, local: skippedLocal, both: 0 };
   const touched = [];
   for (const [key, n] of p.added) { notes[key] = n; touched.push(key); }
-  p.clashes.forEach((c, i) => {
-    const choice = d.querySelector(`input[name="notes-clash-${i}"]:checked`)?.value || (Date.parse(c.local.updated) >= Date.parse(c.incoming.updated) ? 'local' : 'file');
+  p.clashes.forEach((c) => {
+    const choice = prevChoices.get(c.key) || (Date.parse(c.local.updated) >= Date.parse(c.incoming.updated) ? 'local' : 'file');
     counts[choice]++;
     touched.push(c.key);
     if (choice === 'file') notes[c.key] = c.incoming;

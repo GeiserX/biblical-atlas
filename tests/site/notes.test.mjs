@@ -957,7 +957,7 @@ test('point 1: undo row stays beside a replacement written in another tab and me
   } finally { await context.close(); }
 });
 
-test('point 2 and g: import recheck keeps choices, avoids empty conflict or message, and focuses first conflict', { timeout: 180000 }, async () => {
+test('point 2: import recheck turns a key saved in another tab into a fresh conflict instead of overwriting', { timeout: 180000 }, async () => {
   const context = await newContext(DESKTOP);
   try {
     const page = await openSite(context, 'sel=persona:bernabe');
@@ -969,8 +969,6 @@ test('point 2 and g: import recheck keeps choices, avoids empty conflict or mess
     });
     await importFile(page, 'conflicto.json', conflictFile);
     await page.locator('#notes-list .note-clash').waitFor({ state: 'visible' });
-    // Choose "both" on the first clash before another tab writes Timoteo.
-    await page.locator('#notes-list input[name="notes-clash-0"][value="both"]').check();
     const freshTim = `Timoteo fresco otra pestaña ${token()}`;
     await page.evaluate(([k, t]) => {
       const s = JSON.parse(localStorage.getItem(k));
@@ -980,10 +978,31 @@ test('point 2 and g: import recheck keeps choices, avoids empty conflict or mess
     await page.locator('#notes-list [data-notes-apply]').click();
     assert.equal((await stored(page))?.['persona:timoteo']?.text, freshTim, 'point 2 silently overwrote fresh text');
     assert.equal(await page.locator('#notes-list .note-clash').count(), 2, 'point 2 did not turn changed key into a conflict');
+  } finally { await context.close(); }
+});
+
+test('point g: import recheck keeps choices, avoids empty conflict or message, and focuses first conflict', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    await writeNote(page, '#panel-cuerpo .note-pencil', `Local Bernabé ${token()}`);
+    await openMyNotes(page);
+    const conflictFile = store({
+      'persona:bernabe': note('Del fichero conflicto', '2020-01-01T00:00:00.000Z', 'Bernabé'),
+      'persona:timoteo': note('Timoteo del backup', '2020-01-01T00:00:00.000Z', 'Timoteo'),
+    });
+    await importFile(page, 'conflicto.json', conflictFile);
+    await page.locator('#notes-list .note-clash').waitFor({ state: 'visible' });
+    await page.locator('#notes-list input[name="notes-clash-0"][value="both"]').check();
+    await page.evaluate(([k]) => {
+      const s = JSON.parse(localStorage.getItem(k));
+      s.notes['persona:timoteo'] = { text: 'Otro Timoteo', label: 'Timoteo', created: new Date().toISOString(), updated: new Date().toISOString() };
+      localStorage.setItem(k, JSON.stringify(s));
+    }, [KEY]);
+    await page.locator('#notes-list [data-notes-apply]').click();
     assert.equal(await page.locator('#notes-list input[name="notes-clash-0"][value="both"]').isChecked(), true, 'point g lost prior radio choice');
     const focusedName = await page.evaluate(() => document.activeElement?.getAttribute('name') || '');
     assert.equal(focusedName, 'notes-clash-0', `point g moved focus to ${focusedName} instead of first conflict`);
-    // If another tab resolves every conflict to match the file, applying must not show «0 notas» or «Importación hecha: .».
     await page.evaluate(([k]) => {
       const s = JSON.parse(localStorage.getItem(k));
       s.notes['persona:bernabe'].text = 'Del fichero conflicto';
@@ -1019,7 +1038,7 @@ test('point 3: failed flush stops deletion and keeps the draft', { timeout: 1800
   } finally { await context.close(); }
 });
 
-test('point 4 and i: >5 MB accented backup imports cleanly and >10 MB file shows working message', { timeout: 180000 }, async () => {
+test('point 4: >5 MB accented backup imports cleanly', { timeout: 180000 }, async () => {
   const context = await newContext(DESKTOP);
   try {
     const page = await openSite(context, 'sel=persona:bernabe');
@@ -1031,8 +1050,14 @@ test('point 4 and i: >5 MB accented backup imports cleanly and >10 MB file shows
     assert.ok(Buffer.byteLength(bigBackup, 'utf8') > 5 * 1024 * 1024, 'test backup must exceed 5 MB UTF-8');
     await importFile(page, 'respaldo-acentos.json', bigBackup);
     assert.match(await page.locator('#notes-list .notes-message').textContent(), /400 notas nuevas/, 'point 4 rejected its own >5 MB accented backup');
+  } finally { await context.close(); }
+});
 
-    // Point i: >10 MB file shows a working message before parsing finishes.
+test('point i: >10 MB import file shows working status before parsing finishes', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    await openMyNotes(page);
     await page.evaluate(() => {
       window.__msgs = [];
       new MutationObserver(() => {
@@ -1168,5 +1193,100 @@ test('point f: a second deletion of the same key keeps both undo rows', { timeou
     const both = (await stored(page))?.['persona:bernabe']?.text || '';
     assert.ok(both.includes(first) && both.includes(second), `point f lost one deleted version: ${both}`);
     await tabB.close();
+  } finally { await context.close(); }
+});
+
+test('review3 point 3: clearing text after a failed save resets ED.failed so Delete works and new empty note closes cleanly', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    const savedTxt = `Guardada ${token()}`;
+    await writeNote(page, '#panel-cuerpo .note-pencil', savedTxt);
+    await page.locator('#panel-cuerpo .note-pencil').first().click();
+    await page.evaluate((k) => {
+      window.__origSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, v) {
+        if (key === k && v.includes('LLENO')) throw new DOMException('full', 'QuotaExceededError');
+        return window.__origSetItem.call(this, key, v);
+      };
+    }, KEY);
+    await page.locator('#note-text').fill(`${savedTxt} LLENO`);
+    await page.locator('#note-text').dispatchEvent('input');
+    await page.locator('#note-editor [data-note-copy]').waitFor({ state: 'visible' });
+    // Clear the box and press Borrar la nota -> must delete (not stay stuck).
+    await page.locator('#note-text').fill('');
+    await page.locator('#note-text').dispatchEvent('input');
+    await page.locator('#note-editor [data-note-delete]').click();
+    await page.locator('#note-editor [data-note-undo]').waitFor({ state: 'visible' });
+    await page.locator('#note-editor button[type="submit"]').click();
+    await page.locator('#note-editor').waitFor({ state: 'hidden' });
+
+    // New note: failed save, then clear box and press Listo -> closes without warning.
+    await page.locator('#panel-cuerpo .note-pencil').first().click();
+    await page.locator('#note-text').fill('Nueva LLENO');
+    await page.locator('#note-text').dispatchEvent('input');
+    await page.locator('#note-editor [data-note-copy]').waitFor({ state: 'visible' });
+    await page.locator('#note-text').fill('');
+    await page.locator('#note-text').dispatchEvent('input');
+    await page.locator('#note-editor button[type="submit"]').click();
+    await page.locator('#note-editor').waitFor({ state: 'hidden' });
+    await page.evaluate(() => { Storage.prototype.setItem = window.__origSetItem; });
+  } finally { await context.close(); }
+});
+
+test('review3 point 4: choosing local on a conflict skips that key if deleted in another tab before Apply', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    await writeNote(page, '#panel-cuerpo .note-pencil', `Local ${token()}`);
+    await openMyNotes(page);
+    await importFile(page, 'local.json', store({ 'persona:bernabe': note('Del fichero', '2020-01-01T00:00:00.000Z', 'Bernabé') }));
+    await page.locator('#notes-list input[name="notes-clash-0"][value="local"]').check();
+    // Another tab deletes Bernabé before Apply.
+    await page.evaluate((k) => localStorage.removeItem(k), KEY);
+    await page.locator('#notes-list [data-notes-apply]').click();
+    assert.equal((await stored(page))?.['persona:bernabe'], undefined, 'review3 point 4 imported file version despite local choice');
+  } finally { await context.close(); }
+});
+
+test('review3 point 5: older clashing version in Mis notas says versión anterior, not no se pudieron leer', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    await page.evaluate(() => {
+      localStorage.setItem('biblical-atlas:notes:unreadable:2026-01-01T00:00:00.000Z', JSON.stringify({
+        format: 'biblical-earth-notes', version: 1,
+        notes: { 'persona:bernabe': { text: 'Vieja', label: 'Bernabé', created: '2026-01-01T00:00:00.000Z', updated: '2026-01-01T00:00:00.000Z' } },
+      }));
+    });
+    await openMyNotes(page);
+    const txt = await page.locator('#notes-list .notes-unreadable').textContent();
+    assert.match(txt, /versión anterior/i, `review3 point 5 gave misleading message: ${txt}`);
+    assert.doesNotMatch(txt, /no se pudieron leer/i);
+  } finally { await context.close(); }
+});
+
+test('review3 point 6: when another tab adds the same note as a pending added key, Apply does not count it twice', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    await writeNote(page, '#panel-cuerpo .note-pencil', `Local Bernabé ${token()}`);
+    await openMyNotes(page);
+    const file = store({
+      'persona:bernabe': note('Bernabé fichero', '2020-01-01T00:00:00.000Z', 'Bernabé'),
+      'persona:pablo': note('Misma nota Pablo', '2020-01-01T00:00:00.000Z', 'Pablo'),
+    });
+    await importFile(page, 'duplicado.json', file);
+    await page.locator('#notes-list .note-clash').waitFor({ state: 'visible' });
+    // Another tab saves the exact same Pablo note while the conflict is pending.
+    await page.evaluate(([k]) => {
+      const s = JSON.parse(localStorage.getItem(k));
+      s.notes['persona:pablo'] = { text: 'Misma nota Pablo', label: 'Pablo', created: '2020-01-01T00:00:00.000Z', updated: '2020-01-01T00:00:00.000Z' };
+      localStorage.setItem(k, JSON.stringify(s));
+    }, [KEY]);
+    await page.locator('#notes-list [data-notes-apply]').click();
+    const msg = await page.locator('#notes-list .notes-message').textContent();
+    assert.doesNotMatch(msg, /1 nota nueva/, `review3 point 6 counted Pablo as new AND same: ${msg}`);
+    assert.match(msg, /1 ya estaba igual/);
   } finally { await context.close(); }
 });
