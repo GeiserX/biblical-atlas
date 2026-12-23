@@ -329,13 +329,23 @@ for (const [when, rel] of [['the application', () => APP], ['the data', () => 'd
   });
 }
 
+/** Writes down every notice that was in sight, because it goes away by itself: on a slow machine, before the test looks. */
+function watchNotices() {
+  window.__notices = [];
+  const look = () => {
+    const a = document.getElementById('aviso'), r = a?.getBoundingClientRect();
+    if (r?.width && a.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth) window.__notices.push(a.textContent);
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+}
 test('a link to something the atlas does not have says so and keeps the rest', { timeout: 240000 }, async () => {
   const wrong = { 'sel=persona:noexiste': 'persona:noexiste', 'sel=persona:constructor': 'persona:constructor', 'sel=nada:pablo': 'nada:pablo', 'sel=evento:toString': 'evento:toString',
     'leer=hch-99': 'hch-99', 'grafo=persona:nadie': 'persona:nadie', 'grafo=nadie': 'persona:nadie', 'conexion=persona:rut~persona:nadie': 'persona:nadie' };
   for (const [link, what] of [...Object.entries(wrong).map(([k, v]) => [`t=30.0000&${k}`, v]), ['t=abc', 'abc'], ['t=abc&sel=lugar:corinto', 'abc']]) {
-    const page = await open(link);
+    const page = await open(link, { init: watchNotices });
     await started(page);
-    await page.locator('#aviso', { hasText: `El atlas no tiene «${what}».` }).waitFor({ state: 'attached' });   // it goes away by itself: on a slow machine it was already gone
+    await page.waitForFunction((text) => window.__notices.includes(text), `El atlas no tiene «${what}».`);
     if (link.startsWith('t=30')) assert.ok(Math.abs(await page.evaluate(() => window.BE.E.t) - 30) < 1e-6, `${link}: the date was lost`);
     assert.equal(await page.locator('#panel-cuerpo [aria-busy="true"]').count(), 0, `${link}: it waits for ever`);
     await page.context().close();
