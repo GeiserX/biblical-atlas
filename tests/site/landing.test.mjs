@@ -632,9 +632,33 @@ test('without the data the landing stays, says so and offers to try again', asyn
   await retry.waitFor({ timeout: 15000 });
   assert.match(await page.locator('#portada-aviso').textContent(), /No se ha podido abrir el mapa\./);
   assert.ok((await retry.boundingBox()).height >= 44);
+  assert.equal(await page.locator('#portada-recorridos-tit').isVisible(), false, 'an empty list of stories has its heading and its room');
   assert.equal((await state(page)).up, true);
   await page.locator('[data-p="ej-pedro"]').click();
   assert.equal((await state(page)).up, true);
+});
+
+test('the stories stand above the three questions, and the questions do not jump when the stories arrive', async () => {
+  const jumps = [];
+  for (const screen of [DESKTOP, { ...DESKTOP, viewport: { width: 1024, height: 768 } }, { ...PHONE, viewport: { width: 768, height: 1024 } }, PHONE]) {
+    for (const large of ['0', '1']) {
+      let release;
+      const gate = new Promise((ok) => { release = ok; });
+      const page = await openPage(screen, { wait: false, storage: { 'biblical-atlas:pref:letra-grande': large }, route: async (r) => { await gate; await r.continue(); } });
+      await page.locator('#portada-preguntas-tit').waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const y = () => page.evaluate(() => { const top = (q) => document.querySelector(q).getBoundingClientRect().top; return { stories: top('#portada-recorridos-tit'), list: top('#portada-recorridos'), questions: top('#portada-preguntas-tit') }; });
+      const before = await y();
+      release();
+      await page.locator('.portada-recorrido').first().waitFor({ state: 'attached', timeout: 30000 });
+      const after = await y();
+      assert.ok(after.stories < after.questions);
+      const moved = (after.questions - after.list) - (before.questions - before.list);
+      if (Math.abs(moved) > 24) jumps.push(`${screen.viewport.width}, large ${large}: ${moved} px`);
+      await page.context().close();
+    }
+  }
+  assert.deepEqual(jumps, []);
 });
 
 test('review questions are counted on each tour and announced at the first stop', async () => {

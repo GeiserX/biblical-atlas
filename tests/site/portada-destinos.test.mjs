@@ -69,6 +69,13 @@ test('the landing writes out its controls: three examples, three cards and two m
   assert.equal(clases.filter((c) => c === 'portada-mas__item').length, 2);
 });
 
+test('the guided stories stand above the three questions, and the two hidden ones are examples, not more questions', () => {
+  const at = (id) => html.indexOf(`id="${id}"`);
+  assert.ok(at('portada-recorridos') > 0 && at('portada-recorridos') < at('portada-preguntas-tit') && at('portada-preguntas-tit') < at('portada-epocas'));
+  assert.match(html, /<summary>Dos ejemplos más<\/summary>/);
+  assert.equal(html.includes('Más preguntas'), false);
+});
+
 test('every address uses parameters the site reads, and every id it names is in the data', () => {
   assert.ok(controles.length >= 9);
   // «semana» is this week's reading: week.js puts its chapters in the address (week.test.mjs, first-load.test.mjs).
