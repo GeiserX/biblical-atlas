@@ -1142,7 +1142,7 @@ function residencias(p, lista, finVida) {
       if (!s) break;
       const max = ultimas[0]?.b ?? -Infinity;
       if (s.b > max) ultimas = [s]; else if (s.b === max) ultimas.push(s);
-      desde = Math.max(ultimas[0].b, v[0]);
+      desde = Math.max(ultimas[0].b, v[0] + 1);
     }
   }
   return out;

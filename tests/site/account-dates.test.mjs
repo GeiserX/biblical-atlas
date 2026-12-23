@@ -252,6 +252,20 @@ test('a ruler with a dated office and a home in one same place is there, estimat
   for (const id of ['ciro', 'tiberio', 'herodes-agripa-ii', 'david']) assert.ok(!filled.some((x) => x.id === id), `${id}: the place of the office alone does not say where he lived`);
 });
 
+test('no card says that its event has a series of its own when others are in it', () => {
+  const alone = (e) => !D.eventos.some((x) => x !== e && x.orden_relato?.serie === e.orden_relato?.serie);
+  assert.deepEqual(D.eventos.filter((e) => /serie propia/i.test(e.razon || '') && !alone(e)).map((e) => e.id), []);
+});
+
+test('the first year of an office stays out, also after an event at the seat in that year', () => {
+  const early = act('early', ['a'], 1, range(-1000, -1000, { tipo: 'anclada', detalle: { mes: 'nisan' } }), '2Sa 11:1');
+  const { M, w } = madeUp({ who: 'bea', date: range(-990, -990), events: [early], journeys: [],
+    people: { ana: { id: 'ana', nombre: 'ana', offices: [{ place: 'a', date: range(-1000, -980, { tipo: 'anclada' }) }], relaciones: [{ tipo: 'vivio_en', lugar: 'a' }] } } });
+  const seat = M.estancias('ana').filter((x) => x.key.startsWith('cargo:'));
+  assert.ok(w('early')[1] < -999, 'the event does not end in the first year: this proves nothing');
+  assert.equal(seat[0]?.a, -999, `at the seat from ${seat[0]?.a}`);
+});
+
 test('a king is at his seat only in the years that the source counts as his reign, and not once he is a prisoner', () => {
   const at = (who) => (t) => BE.donde(who, t)?.en.lugar.id ?? null;
   // Zacarías: from c. 803 «in some sense», but his six months are of c. 792-791 (2Ki 15:8; appendix A6-B).
