@@ -222,14 +222,23 @@ test('between two stops of a journey the traveller is on the way, also when a lo
         const t = p.b + (s.a - p.b) * f, w = BE.donde(o, t);
         looked++;
         if (w && !w.parada) continue;
-        // Another journey, an event that fits on the road and the very moment of an event are told more precisely.
-        if (w && (w.en.viaje || (w.en.a >= p.b && w.en.b <= s.a) || Math.abs(w.en.momento - t) < 5.1e-5)) continue;
+        // Another journey, an event that fits on the road, one that starts meanwhile where he is going and the very moment of an event are told more precisely.
+        if (w && (w.en.viaje || (w.en.a >= p.b && (w.en.b <= s.a || w.en.lugar.id === s.lugar.id)) || Math.abs(w.en.momento - t) < 5.1e-5)) continue;
         hidden.push(`${s.key} ${t.toFixed(4)}: ${w ? `at ${w.en.lugar.id}` : 'nowhere'}`);
       }
     }
   }
   assert.ok(looked > 1000, `${looked} moments between two stops`);
   assert.deepEqual(hidden, []);
+});
+
+test('an event that starts before the stop of its place finds the traveller there, from its first moment', () => {
+  const away = [];
+  for (const [who, id, place] of [['pedro', 'eleccion-de-matias', 'jerusalen'], ['pedro', 'pedro-predica-a-cornelio', 'cesarea'], ['pedro', 'pedro-resucita-a-dorcas', 'jope'], ['herodes-agripa-i', 'muerte-de-herodes-agripa-i', 'cesarea'], ['apolos', 'apolos-en-acaya', 'corinto']]) {
+    const v = win(id), w = BE.donde(who, v[0] + (v[1] - v[0]) * 0.001);
+    if (!(w?.parada && w.en.lugar.id === place)) away.push(`${id}: ${w ? 'on the way' : 'nowhere'}`);
+  }
+  assert.deepEqual(away, []);
 });
 
 test('the card of a tied event says whose figure it is', () => {
