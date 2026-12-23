@@ -622,6 +622,50 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.evaluate(() => window.BE.setT(30));
     assert.equal(await before.count(), 0, 'it stays after an own change of date');
   }, { map: false }));
+  test('from the card, Space scrolls it and + and − change the map; time starts from the time line', () => on(DESKTOP, 'sel=lugar:listra', async (page) => {
+    await page.waitForFunction(() => window.BE.mapa.gl?.loaded(), null, { timeout: 30000 });
+    const now = () => page.evaluate(() => ({ top: document.getElementById('panel-cuerpo').scrollTop, zoom: window.BE.mapa.gl.getZoom(), play: window.BE.E.play }));
+    await page.locator('#panel-cuerpo').focus();
+    const before = await now();
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => document.getElementById('panel-cuerpo').scrollTop > 50);
+    assert.equal((await now()).play, false, 'Space on the card started time');
+    await page.keyboard.press('+');
+    await page.waitForFunction((z) => window.BE.mapa.gl.getZoom() > z + 0.5, before.zoom);
+    await page.waitForFunction(() => !window.BE.mapa.gl.isMoving());
+    const near = (await now()).zoom;
+    await page.keyboard.press('-');
+    await page.waitForFunction((z) => window.BE.mapa.gl.getZoom() < z - 0.5, near);
+    await page.locator('#pista').focus();
+    await page.keyboard.press('Space');
+    assert.equal((await now()).play, true, 'Space on the time line does not start time');
+  }));
+  test('«Ahora mismo» and «¿Quién había en un lugar?» take the focus, close with Escape and give it back', () => on(DESKTOP, 't=50.3', async (page) => {
+    const focus = () => page.evaluate(() => { const a = document.activeElement; return a.id || a.closest('.vista')?.id; });
+    await page.locator('#ahora-boton').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await focus(), 'vista-ahora');
+    await page.evaluate(() => window.BE.setT(60.5));
+    await frames(page);
+    assert.equal(await focus(), 'vista-ahora', 'a new date took the focus away');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#vista-ahora').isVisible(), false);
+    assert.equal(await focus(), 'ahora-boton');
+    await page.evaluate(() => { document.getElementById('panel-cuerpo').insertAdjacentHTML('afterbegin', '<button id="opens" data-sinc-abrir="potencia-romana" data-sinc-lugar="jerusalen">x</button>'); document.getElementById('opens').focus(); });
+    await page.keyboard.press('Enter');
+    assert.equal(await focus(), 'vista-sincronia');
+    assert.equal(await page.evaluate(() => document.getElementById('linea-cuerpo').inert), true, 'Tab goes under the view');
+    // The name of a bar says whose it is.
+    const bars = await page.evaluate(() => [...document.querySelectorAll('#vista-sincronia .sinc-estancia')].map((b) => [b.closest('.sinc-fila').querySelector('.sinc-nombre button').dataset.sel, b.getAttribute('aria-label')]));
+    assert.ok(new Set(bars.map(([who]) => who)).size > 5);
+    const owner = new Map();
+    for (const [who, name] of bars) { assert.ok(!owner.has(name) || owner.get(name) === who, `«${name}» names two people`); owner.set(name, who); }
+    assert.ok(bars.some(([who, name]) => who === 'persona:pedro' && /^Pedro en Jerusalén, /.test(name)), JSON.stringify(bars.slice(0, 5)));
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#vista-sincronia').isVisible(), false);
+    assert.equal(await focus(), 'opens');
+    assert.equal(await page.evaluate(() => document.getElementById('linea-cuerpo').inert), false);
+  }, { map: false }));
   test('the heading of «Ahora mismo» has the month at any scale', () => on(DESKTOP, 't=-606.45&v=40', async (page) => {
     assert.match(await page.locator('#panel .be-card__title').first().textContent(), /^[a-z]{3,4}\.? (de )?607 a\.e\.c\./);
   }, { map: false }));

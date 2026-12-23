@@ -266,12 +266,23 @@ const ICONO_RELOJ = '<svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><c
 const tablaEnLaFicha = () => !E.sel && !BE.fichaPlegada() && !BE.dondeEsta(E.t);
 /** El reloj: si la tabla ya está en la ficha no la repite sobre el mapa, lleva a ella. */
 function pulsarReloj() {
-  if (ahoraAbierta || !tablaEnLaFicha()) { ponerAhora(!ahoraAbierta); return; }
+  if (ahoraAbierta || !tablaEnLaFicha()) { ponerAhora(!ahoraAbierta); if (ahoraAbierta) tomarFoco($('#vista-ahora')); return; }
   const cuerpo = $('#panel-cuerpo');
   cuerpo.scrollTop = 0;
   cuerpo.focus({ preventScroll: true });
 }
+/** Las dos vistas que se abren aquí toman el foco al pulsar lo que las abre y lo devuelven al cerrarse. */
+let volverA = null;
+function tomarFoco(vista) {
+  volverA = document.activeElement;
+  vista.querySelector('[data-ahora="cerrar"], [data-sinc="cerrar"]')?.focus({ preventScroll: true });
+}
+function devolverFoco(vista) {
+  if (!vista.contains(document.activeElement)) return;
+  (volverA?.isConnected && volverA.checkVisibility() ? volverA : $('#ahora-boton') || $('#panel-cuerpo')).focus({ preventScroll: true });
+}
 function ponerAhora(on) {
+  if (!on) devolverFoco($('#vista-ahora'));
   ahoraAbierta = on;
   $('#ahora-boton')?.setAttribute('aria-pressed', String(on));
   claveVista = '';
@@ -299,10 +310,12 @@ function pintarVistaAhora() {
   claveVista = clave;
   const filas = filasResumen(r, { max: 4 });
   if (w) filas.splice(r.gobierno.length ? 2 : 1, 0, ['Pablo', `${w.parada ? 'en' : 'hacia'} ${boton(`lugar:${(w.parada ? w.en : w.sig).lugar.id}`, (w.parada ? w.en : w.sig).lugar.nombre)}${w.estimada ? ' <span class="be-muted">(c.)</span>' : ''}`]);
+  const conFoco = $('#vista-ahora').contains(document.activeElement);
   $('#vista-ahora').innerHTML = `<div class="be-float ahora-flotante">
     <div class="ahora-cabecera"><span class="be-card__eyebrow">${ICONO_RELOJ} Ahora mismo</span><button type="button" class="menu-x" data-ahora="cerrar" aria-label="Cerrar «Ahora mismo»">×</button></div>
     <div class="ahora-fecha">${esc(fechaTabla(E.t))}</div>
     ${filas.length ? kv(filas) : '<p class="be-muted">No tenemos datos con fecha para este momento.</p>'}</div>`;
+  if (conFoco) $('#vista-ahora [data-ahora="cerrar"]').focus({ preventScroll: true });
 }
 
 // ---------------------------------------------------------------------------
@@ -336,10 +349,18 @@ function alternar(on = !S.abierta, opciones = {}) {
   S.abierta = on;
   if (opciones.periodo) S.periodo = opciones.periodo;
   if (opciones.lugar) S.lugar = opciones.lugar;
+  if (!on) devolverFoco($('#vista-sincronia'));
   $('#vista-sincronia').hidden = !on;
+  for (const tapado of ['#linea-cuerpo', '#linea-ir-sel']) $(tapado).inert = on;   // lo que tapa no toma el foco
   $('#app').classList.toggle('con-sincronia', on);
   if (on) pintarSincronia(); else $('#vista-sincronia').innerHTML = '';
   BE.guardarHash();
+}
+/** Lo que oye quien no ve la fila de una barra: «Pedro en Jerusalén, 33 a 49 e.c.», y el texto de la barra si dice otra cosa. */
+function nombreBarra(person, s, texto) {
+  const place = s.lugar.nombre, date = s.fecha?.texto || '';
+  const name = date ? BE.t('now.stayDated', '{person} en {place}, {date}', { person, place, date }) : BE.t('now.stay', '{person} en {place}', { person, place });
+  return texto && texto !== place && texto !== date ? `${name}: ${texto}` : name;
 }
 function pasoEje(total) {
   return [1000, 500, 200, 100, 50, 20, 10, 5, 2, 1, 0.5, 0.25].find((p) => total / p >= 6) || 0.25;
@@ -376,9 +397,9 @@ function pintarSincronia() {
   const a = Math.max(e0 - pad, d0 - pad), b = Math.min(e1 + pad, d1 + pad);
   const pct = (t) => clamp(((t - a) / (b - a)) * 100, 0, 100);
   const filas = [];
-  const barra = (t0, t1, clase, sel, texto, titulo, color = '') => {
+  const barra = (t0, t1, clase, sel, texto, titulo, color = '', nombre = '') => {
     const x0 = pct(t0), x1 = pct(t1);
-    return `<button type="button" class="sinc-barra ${clase}" style="${color ? `--c:${color};` : ''}left:${x0}%;width:max(6px, ${x1 - x0}%)" data-sel="${esc(sel)}" data-a="${t0}" data-b="${t1}" title="${esc(titulo)}"><span>${esc(texto)}</span></button>`;
+    return `<button type="button" class="sinc-barra ${clase}" style="${color ? `--c:${color};` : ''}left:${x0}%;width:max(6px, ${x1 - x0}%)" data-sel="${esc(sel)}" data-a="${t0}" data-b="${t1}" title="${esc(titulo)}"${nombre ? ` aria-label="${esc(nombre)}"` : ''}><span>${esc(texto)}</span></button>`;
   };
   const rombo = (t, clase, sel, texto, titulo) => `<button type="button" class="sinc-rombo ${clase}" style="left:${pct(t)}%" data-sel="${esc(sel)}" data-a="${t}" data-b="${t}" title="${esc(titulo)}"><i></i><span>${esc(texto)}</span></button>`;
   if (gob.length) {
@@ -415,10 +436,11 @@ function pintarSincronia() {
     filas.push(`<div class="sinc-grupo"><button type="button" class="enlace-titulo" data-sel="lugar:${esc(lid)}">En ${esc(BE.L[lid].nombre)}</button></div>`);
     const personas = [...pm.entries()].sort((x, y) => Math.min(...x[1].map((s) => s.a)) - Math.min(...y[1].map((s) => s.a)));
     for (const [pid, ss] of personas) {
-      const p = BE.PERS[pid];
+      const p = BE.PERS[pid], linea = personas.some(([x]) => x !== pid && BE.PERS[x].nombre === p.nombre) ? BE.distinguishingLine({ tipo: 'persona', id: pid }) : '';
+      const quien = linea ? `${p.nombre} (${linea})` : p.nombre;
       filas.push(`<div class="sinc-fila"><div class="sinc-nombre">${boton(`persona:${pid}`, p.nombre)}</div><div class="sinc-pista">${ss.map((s) => {
         const texto = s.larga ? (s.fecha?.texto || s.titulo) : s.titulo;
-        return barra(Math.max(s.a, a), Math.min(s.b, b), `sinc-estancia${s.narrativa ? ' estimada' : ''}${s.larga ? ' larga' : ''}`, s.sel, texto, `${s.titulo} · ${s.lugar.nombre}${s.fecha?.texto ? ` · ${s.fecha.texto}` : ''}${s.narrativa ? ' · fecha estimada' : ''}`, BE.colorPersona(pid));
+        return barra(Math.max(s.a, a), Math.min(s.b, b), `sinc-estancia${s.narrativa ? ' estimada' : ''}${s.larga ? ' larga' : ''}`, s.sel, texto, `${s.titulo} · ${s.lugar.nombre}${s.fecha?.texto ? ` · ${s.fecha.texto}` : ''}${s.narrativa ? ' · fecha estimada' : ''}`, BE.colorPersona(pid), nombreBarra(quien, s, texto));
       }).join('')}</div></div>`);
     }
   }
@@ -498,7 +520,7 @@ BE.inicios.push(() => {
     const lugares = e.target.closest('[data-ahora="lugares"]');
     if (lugares) { verLugares(lugares); return; }
     const abrir = e.target.closest('[data-sinc-abrir]');
-    if (abrir) { alternar(true, { periodo: abrir.dataset.sincAbrir, lugar: abrir.dataset.sincLugar || null }); return; }
+    if (abrir) { alternar(true, { periodo: abrir.dataset.sincAbrir, lugar: abrir.dataset.sincLugar || null }); tomarFoco($('#vista-sincronia')); return; }
     const cerrar = e.target.closest('[data-sinc="cerrar"]');
     if (cerrar) { alternar(false); return; }
     const lug = e.target.closest('[data-sinc-lugar]');

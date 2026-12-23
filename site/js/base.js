@@ -606,8 +606,13 @@ function iniciarEventos() {
     if (enCampo) return;
     if (e.key === '/' ) { e.preventDefault(); $('#q').focus(); return; }
     if (t.closest?.('.maplibregl-map') && !t.closest('.maplibregl-marker')) return;   // el mapa usa sus flechas
+    // También desde la ficha: el foco está en ella después de elegir algo.
+    if ((e.key === '+' || e.key === '-') && !e.altKey && !e.metaKey && !e.ctrlKey && !t.closest?.('.maplibregl-map') && BE.mapa.gl) {
+      e.preventDefault(); BE.mapa.gl[e.key === '+' ? 'zoomIn' : 'zoomOut'](); return;
+    }
     if (e.key === ' ' || e.code === 'Space') {
-      if (t.matches?.('button, a, [role="button"]')) return;
+      // En la ficha (y en cualquier otra parte con texto) baja la página, como en todas; el tiempo echa a andar desde la línea o sin foco.
+      if (t.matches?.('button, a, [role="button"]') || (t !== document.body && !t.closest?.('#linea'))) return;
       e.preventDefault(); alternarReproduccion(); return;
     }
     // Con Alt, ⌘ o Ctrl las flechas son del navegador (Alt + ← y ⌘ + ←, atrás): no mueven el cursor.
