@@ -374,3 +374,14 @@ test('people type everyday words: a phrase finds what it tells, with typos and w
   assert.match(await page.evaluate(() => BE.buscar('607')[0].titulo), /^Ir a 607/);
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('«mosul» finds Nineveh with a line that says it was opposite, not that it is Mosul (F-044)', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  await page.locator('#q').fill('mosul');
+  const row = page.locator('#resultados .be-result').first();
+  await row.waitFor();
+  assert.equal(await row.locator('.be-result__title').textContent(), 'Nínive');
+  assert.match(await row.textContent(), /frente a Mosul/);
+  assert.doesNotMatch(await row.textContent(), /hoy Mosul/);
+  assert.deepEqual(page.pageErrors, []);
+});
