@@ -1842,6 +1842,20 @@ test('the time line by keyboard and screen reader: a pin keeps the focus, the ru
   await r.context().close();
 });
 
+test('Escape in a menu closes it from a checkbox and from the list of people, gives the focus back and keeps what is chosen', async () => {
+  const p = await open(DESKTOP, 't=-606.5&v=40&sel=evento:destruccion-de-jerusalen-607');
+  const look = () => p.evaluate(() => ({ open: !document.querySelector('#linea-menu').hidden, focus: document.activeElement.id || document.activeElement.className, sel: window.BE.selTexto(window.BE.E.sel) }));
+  for (const [opener, control, focus] of [['#linea-menu-boton', '[data-linea="pausa"]', 'linea-menu-boton'], ['.carriles-boton', '[data-linea="secular"]', 'carriles-boton'], ['.carriles-boton', 'select', 'carriles-boton']]) {
+    await p.click(opener);
+    await p.focus(`#linea-menu ${control}`);
+    await p.keyboard.press('Escape');
+    assert.deepEqual(await look(), { open: false, focus, sel: 'evento:destruccion-de-jerusalen-607' }, `${opener} ${control}`);
+  }
+  await p.keyboard.press('Escape');
+  assert.equal((await look()).sel, '', 'with no menu open, Escape lets go of what is chosen');
+  await p.context().close();
+});
+
 test('with a journey chosen, playback rests at its stops, also when it is not one of Paul: Jonah at Jope and at Nineveh', async () => {
   const p = await open(DESKTOP, 't=-842.95&v=8&sel=viaje:viaje-de-jonas');
   const stops = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => [s.lugar.nombre, s.a]));

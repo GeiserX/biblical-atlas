@@ -2487,8 +2487,17 @@ function montarBarra() {
   document.addEventListener('keydown', (e) => {
     if (BE.portada?.abierta || e.target.matches?.('input, textarea, select') || e.metaKey || e.ctrlKey) return;
     if (e.key === 't' || e.key === 'T') { e.preventDefault(); alternarGrande(); }
-    if (e.key === 'Escape') { cerrarMenu(); if (L.modoRegla) { L.modoRegla = false; $('#pista').classList.remove('modo-regla'); } }
+    if (e.key === 'Escape' && L.modoRegla) { L.modoRegla = false; $('#pista').classList.remove('modo-regla'); }
   });
+  // Esc cierra el menú abierto, también desde una casilla o un desplegable suyo, y no suelta además lo elegido (base.js).
+  // Otro diálogo o un campo de fuera tienen su propio Esc.
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || BE.portada?.abierta || !menuAbierto()) return;
+    if (!menuEl.contains(e.target) && e.target.closest?.('input, textarea, select, dialog, [role="dialog"]')) return;
+    e.preventDefault(); e.stopPropagation();
+    cerrarMenu();
+    if (document.activeElement === document.body) menuOrigen?.focus();
+  }, true);
 }
 function ponerMeses(modo) {
   if (!MODOS_MESES.some(([k]) => k === modo)) return;
