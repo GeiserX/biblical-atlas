@@ -14,6 +14,7 @@ narrative_order:
   order: 29012
   elapsed:
     reason: '1Cr 12:19, 20: se le unen cuando va a Ziclag, tras despedirlo los príncipes filisteos. El texto no da el día.'
+places: []
 people:
 - david
 - adna-de-manases
@@ -38,7 +39,7 @@ sources:
 - si-3
 history:
 - date: '2026-12-23'
-  change: 'Entra en el orden de 1 Samuel, entre el rechazo de los príncipes y la llegada a la ciudad quemada: 1Cr 12:20 lo pone en el camino. Deja Ziclag como lugar, porque aún no habían llegado.'
+  change: 'Entra en el orden de 1 Samuel, entre el rechazo de los príncipes y la llegada a la ciudad quemada: 1Cr 12:20 lo pone en el camino. Ya no lleva Ziclag como lugar, porque aún no habían llegado.'
   source: 1-cronicas-12
 checked_on: '2026-12-23'
 status: verified
