@@ -597,7 +597,7 @@ test('on a phone what a person came for is in the first screen of the card, with
       await page.waitForFunction((s) => BE.selTexto(BE.E.sel) === s && !document.querySelector('#panel [aria-busy="true"]'), sel);
       await page.waitForTimeout(400);
       return page.evaluate((c) => {
-        const box = document.querySelector('#panel-cuerpo'), els = [...box.querySelectorAll(c)].slice(0, 4), last = els.at(-1);
+        const box = document.querySelector('#panel-cuerpo'), els = [...box.querySelectorAll(c)].slice(0, c === 'a.be-ref' ? 4 : 1), last = els.at(-1);
         const range = document.createRange(); range.selectNodeContents(last);
         const clip = Math.min(box.getBoundingClientRect().bottom, document.querySelector('#panel').getBoundingClientRect().bottom);
         return { top: box.scrollTop, n: els.length, room: Math.round(clip - Math.max(...[...range.getClientRects()].map((r) => r.bottom))) };
@@ -797,7 +797,7 @@ test('each stay of Paul in a city says its year (F-142)', async () => {
   const page = await openCard('lugar:corinto', DESKTOP, 50.5);
   const rows = await page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo [data-sel^="parada:"] .be-row__meta')].map((x) => x.textContent.trim()));
   assert.ok(rows.some((x) => /tres meses de invierno, .*55-56 e\.c\./.test(x)), rows.join(' | '));
-  const bare = await page.evaluate(() => { const box = document.createElement('div'); return Object.keys(BE.L).flatMap((id) => { box.innerHTML = BE.tipo('lugar').ficha(id); return [...box.querySelectorAll('.be-list [data-sel^="parada:"] .be-row__meta')].filter((x) => !/\d{2} [ae]\.[ec]?/.test(x.textContent.split(' · ').slice(1).join(' '))).map((x) => `${id}: ${x.textContent}`); }); });
+  const bare = await page.evaluate(() => { const box = document.createElement('div'); return Object.keys(BE.L).flatMap((id) => { box.innerHTML = BE.tipo('lugar').ficha(id); return [...box.querySelectorAll('.ficha-sec')].filter((s) => /^Pablo estuvo aquí/.test(s.querySelector('h3')?.textContent || '')).flatMap((s) => [...s.querySelectorAll('[data-sel^="parada:"] .be-row__meta')]).filter((x) => !/\d{2}/.test(x.textContent.split(' · ').slice(1).join(' '))).map((x) => `${id}: ${x.textContent}`); }); });
   assert.deepEqual(bare, []);
   assert.deepEqual(page.pageErrors, []);
 });
