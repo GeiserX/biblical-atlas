@@ -1956,7 +1956,7 @@ function ponerBucle() {
   }
   sucio.linea = true; programar(); BE.guardarHash();
 }
-let menuEl = null;
+let menuEl = null, marcasMenu = null;
 const menuAbierto = () => (menuEl && !menuEl.hidden ? menuEl.dataset.seccion || 'todo' : null);
 let menuOrigen = null;   // botón que abrió el menú: al cerrar, el foco vuelve a él si estaba dentro del menú
 function cerrarMenu() {
@@ -1992,7 +1992,12 @@ function abrirMenu(seccion = 'todo') {
     menuEl.addEventListener('click', clicMenu);
   }
   menuEl.dataset.seccion = seccion;
-  const ms = marcadores();
+  // Los marcadores de este menú, con los que se borran en él: su fila se queda con «Deshacer» hasta que se cierra.
+  if (!yaAbierto || !marcasMenu) marcasMenu = marcadores();
+  let vivas = 0;
+  const filaMarcador = (m, k) => (m.borrado
+    ? `<div class="menu-marcador"><s>${esc(m.nombre)}</s><button type="button" class="enlace-titulo" data-deshacer="${k}" aria-label="Deshacer: recuperar el marcador ${esc(m.nombre)}">Deshacer</button></div>`
+    : `<div class="menu-marcador"><button type="button" class="enlace-titulo" data-ir-marcador="${vivas++}">${esc(m.nombre)}</button><button type="button" class="menu-x" data-borrar-marcador="${k}" aria-label="Borrar el marcador ${esc(m.nombre)}">×</button></div>`);
   const sinc = BE.sincronia?.abierta?.();
   const casilla = (id, on, texto) => `<label class="menu-fila"><input type="checkbox" data-linea="${id}"${on ? ' checked' : ''}> ${texto}</label>`;
   const boton = (id, texto, extra = '') => `<button type="button" class="menu-fila menu-boton" data-linea="${id}"${extra}>${texto}</button>`;
@@ -2015,7 +2020,7 @@ function abrirMenu(seccion = 'todo') {
     ${casilla('pausa', L.pausa, 'Pausar un momento en cada suceso al reproducir')}
     ${BE.calendario().meses.length ? `<div class="be-card__eyebrow">Meses</div>
     <div class="menu-meses"><div class="be-seg meses-seg" role="radiogroup" aria-label="Meses">${MODOS_MESES.map(([k, t]) => `<button type="button" class="be-seg__opt${modoMeses() === k ? ' be-seg__opt--on' : ''}" role="radio" aria-checked="${modoMeses() === k}" data-meses="${k}">${t}</button>`).join('')}</div>${enlaceCalendario('meses-que', '¿Qué meses son estos?', 'Qué meses son estos: el calendario de la Biblia, explicado')}</div>` : ''}
-    ${ms.length ? `<div class="be-card__eyebrow">Marcadores</div>${ms.map((m, i) => `<div class="menu-marcador"><button type="button" class="enlace-titulo" data-ir-marcador="${i}">${esc(m.nombre)}</button><button type="button" class="menu-x" data-borrar-marcador="${i}" aria-label="Borrar el marcador ${esc(m.nombre)}">×</button></div>`).join('')}` : ''}`
+    ${marcasMenu.length ? `<div class="be-card__eyebrow">Marcadores</div>${marcasMenu.map(filaMarcador).join('')}` : ''}`
     : `<div class="be-card__eyebrow">Filas</div>
     <p class="menu-ayuda">Los fijados van arriba y no se van al cambiar de escala. Los demás salen cuando tienen algo a la vista.</p>
     ${fijas.length ? `<div class="menu-sub">Fijadas arriba, en este orden</div>${fijas.map(({ id, nombre }, i) => `<div class="menu-fija">
@@ -2046,7 +2051,16 @@ function clicMenu(e) {
   const ir = e.target.closest('[data-ir-marcador]');
   if (ir) { cerrarMenu(); irAMarcador(+ir.dataset.irMarcador); return; }
   const borrar = e.target.closest('[data-borrar-marcador]');
-  if (borrar) { const ms = marcadores(); ms.splice(+borrar.dataset.borrarMarcador, 1); guardarMarcadores(ms); sucio.linea = true; programar(); abrirMenu(menuAbierto()); return; }
+  const deshacer = e.target.closest('[data-deshacer]');
+  if (borrar || deshacer) {
+    const k = +(borrar?.dataset.borrarMarcador ?? deshacer.dataset.deshacer), { borrado, ...m } = marcasMenu[k];
+    marcasMenu[k] = borrar ? { ...m, borrado: true } : m;
+    guardarMarcadores(marcasMenu.filter((x) => !x.borrado));
+    BE.avisar(`${borrar ? 'Marcador borrado' : 'Marcador recuperado'}: ${m.nombre}`);
+    sucio.linea = true; programar(); abrirMenu(menuAbierto());
+    menuEl.querySelector(borrar ? `[data-deshacer="${k}"]` : `[data-borrar-marcador="${k}"]`)?.focus();
+    return;
+  }
   const b = e.target.closest('[data-linea]');
   if (!b || b.tagName === 'SELECT') return;
   const que = b.dataset.linea;

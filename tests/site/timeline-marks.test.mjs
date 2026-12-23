@@ -1754,3 +1754,23 @@ test('at 607 the event stands out at 607: its secular note is neither pressed no
   assert.equal(await p.evaluate(() => document.querySelectorAll('#linea-svg .sel-regla').length), 1, 'the ruler marks the secular date too');
   await p.context().close();
 });
+
+test('a deleted date mark leaves «Deshacer» in its place, and it comes back also after a reload', async () => {
+  const p = await open(DESKTOP, 't=33.2480&v=8');
+  await p.click('#linea-menu-boton');
+  await p.click('#linea-menu [data-linea="marcar"]');
+  const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('biblical-atlas:marcadores') || JSON.stringify(Object.entries(localStorage).filter(([k]) => /marca/i.test(k)).flatMap(([, v]) => JSON.parse(v)))));
+  const before = await saved();
+  assert.equal(before.length, 1);
+  await p.click('#linea-menu-boton');
+  await p.click('#linea-menu [data-borrar-marcador]');
+  assert.deepEqual(await saved(), []);
+  assert.match(await p.locator('#aviso').textContent(), /^Marcador borrado/);
+  assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Deshacer', 'the focus is not on «Deshacer»');
+  await p.keyboard.press('Enter');
+  assert.deepEqual(await saved(), before);
+  await p.reload();
+  await p.waitForSelector('#linea-menu-boton');
+  assert.deepEqual(await saved(), before);
+  await p.context().close();
+});
