@@ -226,6 +226,23 @@ test('a later figure of the text shortens the untimed steps before it, and leave
   assert.deepEqual([...M.bloquesSinSitio()], []);
 });
 
+test('the card of a tied event says whose figure it is', () => {
+  const M = load(structuredClone(D)), none = () => '';
+  Object.assign(M, { t: (key, es) => es ?? key, migas: none, cerrarHtml: none, chipsCitas: none, colorPersona: none, estadoHtml: none, porQueHtml: none, notaHtml: none, fuentesCortas: none });
+  let card; M.tipo = (name, def) => { card = def.ficha; };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site/js/tipos/evento.js'), 'utf8'), { window: { BE: M }, document: { addEventListener: none }, console });
+  const line = (id) => card(id).match(/plazo-relato">([^<]*)/)?.[1];
+  assert.match(line('abrahan-ofrece-a-isaac'), /^Plazo que da el texto\. Gé 22:3, 4/);
+  assert.match(line('rut-en-la-era-de-boaz'), /cálculo nuestro\. Rut 2:23/, 'the two months of the harvests are ours');
+  assert.match(line('noemi-y-rut-llegan-a-belen'), /la separación en la línea es una estimación/, 'no figure');
+  assert.doesNotMatch(line('noemi-y-rut-llegan-a-belen'), /un día después/);
+});
+
+test('Rut goes to the threshing floor when the two harvests are over', () => {
+  const days = (win('rut-en-la-era-de-boaz')[0] - win('rut-espiga-en-el-campo-de-boaz')[0]) * 365.2425;
+  assert.ok(Math.abs(days - 59.06) < 0.1, `${days} days after she starts to glean`);
+});
+
 test('months and days of one figure add up', () => {
   const f = range(-1070, -1050);
   const { w } = madeUp({ date: f, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('told', 'a', 2, f, { months: 9, days: 20 })] });
