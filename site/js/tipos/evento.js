@@ -37,7 +37,9 @@ function mesDe(f) {
     en el orden que sea («abib (nisán)»), queda como está. */
 function textoConMes(f) {
   const tx = f.texto || fechaCorta(f), m = mesDe(f);
-  return m && m.nombre !== m.uno && !tx.toLowerCase().includes(m.epoca) ? tx.replace(new RegExp(`\\b${m.uno}\\b`, 'i'), m.nombre) : tx;
+  if (!m || m.nombre === m.uno || tx.toLowerCase().includes(m.epoca)) return tx;
+  // Un mes que ya va entre paréntesis («segundo mes (iyar)») no abre otro dentro.
+  return tx.includes(`(${m.uno})`) ? tx.replace(`(${m.uno})`, `(${m.uno} o ${m.epoca})`) : tx.replace(new RegExp(`\\b${m.uno}\\b`, 'i'), m.nombre);
 }
 /** «14 de nisán, abril», «14 y 15 de nisán», «mes de tisri (etanim), septiembre-octubre», «otoño», a partir de fecha.detalle. Lo que el texto
     de la fecha ya dice no se repite. */

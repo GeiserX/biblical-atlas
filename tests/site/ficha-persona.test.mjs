@@ -662,6 +662,8 @@ test('the card of an event says the month once with its two names and ours, and 
   }));
   assert.ok(cs.every((x) => (x.match(/(^|\s)c\./g) || []).length <= 1), cs.join(' | '));
   assert.match(cs[1], /^principios de/, 'a «c.» before words does not read');
+  const manna = await page.evaluate(() => { const box = document.createElement('div'); box.innerHTML = BE.tipo('evento').ficha('codornices-y-mana-en-el-desierto-de-sin'); return box.querySelector('.fecha-tnm .fecha-grande').textContent; });
+  assert.match(manna, /segundo mes \(iyar o ziv\)/, 'a month in brackets opens no second pair');
   // No date of any event says a month twice, in whichever order its text gives the two names.
   const twice = await page.evaluate(() => {
     const months = BE.D.calendario.meses.flatMap((m) => [m.nombre, ...(m.nombres || []).map((n) => n.nombre)]).map((x) => x.toLowerCase());
