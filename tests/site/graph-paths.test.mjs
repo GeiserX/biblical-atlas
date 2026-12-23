@@ -249,3 +249,79 @@ test('from the keyboard: the paths are said aloud and the focus stays where it w
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('the answer to a relation: no sentence with arrows, the passage in view, the first empty box, two different names (F-139)', async () => {
+  const page = await openSite(DESKTOP, '#t=50.5&conexion=persona:timoteo~persona:lidia');
+  await page.waitForFunction(() => document.querySelector('#vista-conexion .paso-tarjeta'));
+  assert.doesNotMatch(await page.locator('#vista-conexion').innerText(), /en una frase\./i);
+  const inView = await page.evaluate(() => {
+    const box = document.querySelector('#vista-conexion').getBoundingClientRect(), line = document.querySelector('.tiempo, #linea')?.getBoundingClientRect();
+    const chip = [...document.querySelectorAll('#paso-0 .be-ref')].find((a) => /16:13/.test(a.textContent))?.getBoundingClientRect();
+    return chip ? chip.top >= box.top && chip.bottom <= Math.min(box.bottom, line?.top ?? innerHeight, innerHeight) : 'no chip';
+  });
+  assert.equal(inView, true, 'Hch 16:13-15 is on the first screen');
+  // «Copiar en una frase» still gives the sentence.
+  await page.evaluate(() => { window.copied = ''; Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (x) => { window.copied = x; } } }); });
+  await page.locator('[data-conexion-copiar-texto]').click();
+  await page.waitForFunction(() => window.copied);
+  assert.match(await page.evaluate(() => window.copied), /Timoteo.*Lidia[\s\S]*\nhttps?:/);
+  // Nobody chosen: the cursor waits in the first box. One chosen: in the second.
+  for (const [a, box] of [[null, 'conexion-a'], ['persona:pablo', 'conexion-b']]) {
+    await page.evaluate((x) => { document.activeElement?.blur(); BE.conexion.abrir(x, null); }, a);
+    await page.waitForFunction((id) => document.activeElement.id === id, box, { timeout: 3000 });
+  }
+  await page.evaluate(() => BE.conexion.abrir('persona:pablo', 'persona:pablo'));
+  const same = await page.locator('#vista-conexion').innerText();
+  assert.match(same, /Elige dos nombres distintos/);
+  assert.doesNotMatch(same, /No encontramos relación|Ningún camino/);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('the answer of a relation stays in front, with the map and the date of its first step (F-138)', async () => {
+  const phone = await openSite({ width: 390, height: 844, touch: true }, '');
+  const ask = async (page, text) => {
+    const box = page.locator('#portada-q:visible, #q:visible').first();
+    await box.fill(text);
+    await page.locator('#portada-op-0, #res-0').first().click();
+    await page.waitForFunction(() => document.querySelector('#vista-conexion .cadena-nodo'));
+    await page.waitForTimeout(1200);   // the card must not come back later either
+  };
+  await ask(phone, 'timoteo y lidia');
+  const first = await phone.evaluate(() => {
+    const r = document.querySelector('#vista-conexion .cadena-nodo').getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { folded: BE.E.hojaPlegada, onTop: !!hit?.closest('.cadena-nodo'), inside: r.top >= 0 && r.bottom <= innerHeight };
+  });
+  assert.deepEqual(first, { folded: true, onTop: true, inside: true });
+  await phone.context().close();
+
+  const page = await openSite(DESKTOP, '#t=-606.5');
+  await ask(page, 'timoteo y lidia');
+  const step = () => page.evaluate(() => { const c = BE.conexion.caminos(...BE.conexion.extremos)[0]; return { t: BE.E.t, tr: c.pasos[0].e.tr }; });
+  const { t, tr } = await step();
+  assert.ok(t >= tr[0] && t < tr[1], `the date is ${t}, the first step ${tr}`);
+  // A person goes into its box, as before; a journey has no box: the relation closes and the journey is in view.
+  await page.evaluate(() => { BE.conexion.abrir('persona:timoteo', null); BE.elegirResultado({ sel: BE.parseSel('persona:loida') }); });
+  assert.deepEqual(await page.evaluate(() => BE.conexion.extremos), ['persona:timoteo', 'persona:loida']);
+  await page.evaluate(() => BE.elegirResultado(BE.buscar('Viaje de Jonás').find((r) => r.sel?.tipo === 'viaje')));
+  assert.equal(await page.evaluate(() => document.querySelector('#vista-conexion').hidden), true, 'the relation still covers the journey');
+  assert.equal(await page.evaluate(() => BE.E.sel.tipo), 'viaje');
+  // An address with its own date keeps it.
+  await page.evaluate(() => { location.hash = '#t=-606.5&conexion=persona:timoteo~persona:lidia'; });
+  await page.waitForFunction(() => !document.querySelector('#vista-conexion').hidden);
+  await page.waitForTimeout(300);
+  assert.equal(Math.floor(await page.evaluate(() => BE.E.t)), -607);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('«lo dice el texto» stands only at what the passage says, not at an event the two share (F-140)', async () => {
+  const page = await openSite(DESKTOP, '#t=50.5');
+  const label = (a, b) => page.evaluate(([x, y]) => { BE.conexion.abrir(x, y); return document.querySelector('#paso-0 .be-card__eyebrow')?.textContent ?? ''; }, [a, b]);
+  const event = await label('persona:timoteo', 'persona:lidia');
+  assert.match(event, /los dos están en este suceso/i);
+  assert.doesNotMatch(event, /lo dice el texto/i);
+  assert.match(await label('persona:loida', 'persona:timoteo'), /lo dice el texto/i);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});

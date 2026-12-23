@@ -176,7 +176,13 @@ function seriesOf(e) {
   return SERIES.get(e?.orden_relato?.serie) || null;
 }
 /** En el móvil la vista ocupa el mapa: la hoja de la ficha se pliega para dejarla a la vista. */
-function plegarHoja() { if (estrecha() && !BE.E.hojaPlegada) document.getElementById('hoja-asa')?.click(); }
+function plegarHoja() {
+  if (!estrecha() || BE.E.hojaPlegada) return;
+  // Sin pulsar el asa: la portada se traga el primer clic tras un toque en su lista, y la hoja se quedaba encima.
+  BE.E.hojaPlegada = true;
+  $('#panel').classList.add('plegada');
+  $('#hoja-asa')?.setAttribute('aria-expanded', 'false');
+}
 const inicial = (sel) => { const n = nombreDe(sel) || '?'; return sel.startsWith('carta:') ? (BE.abrCarta?.(BE.D.cartas.find((c) => `carta:${c.id}` === sel)) || n[0]) : n[0]; };
 
 // ---------------------------------------------------------------------------
@@ -1278,6 +1284,15 @@ function textoPaso(p) {
 function fraseCamino(c) {
   return c.pasos.map((p) => `${textoPaso(p)}${p.e.tr ? ` (${p.e.textoFecha})` : ''}`).join('; ') + '.';
 }
+/** El camino a la vista, en una frase y con su enlace, para pegarlo en unas notas. */
+async function copiarFrase() {
+  const cam = C.caminos[C.camino];
+  if (!cam) return;
+  BE.escribirHash();
+  const texto = `${fraseCamino(cam)}\n${BE.direccionPublica()}`;
+  try { await navigator.clipboard.writeText(texto); BE.avisar(BE.t('Copiado: los pasos en una frase y su enlace.')); }
+  catch { window.prompt(BE.t('Copia el texto:'), texto); }
+}
 /** Las opciones de las casillas (personas, y lugares sin tocayo), una vez por carga: los datos no cambian. */
 let OPCIONES = null;
 function opcionesConexion() {
@@ -1339,7 +1354,7 @@ function pintarConexion() {
   v.hidden = false;
   if (!BE.chunks.ready(pintarConexion)) { v.innerHTML = BE.chunks.waitingHtml('la conexión'); return; }
   ponerListaOpciones();
-  const listos = C.a && C.b && BE.parseSel(C.a) && BE.parseSel(C.b);
+  const listos = C.a && C.b && C.a !== C.b && BE.parseSel(C.a) && BE.parseSel(C.b);
   const hallado = listos ? caminos(C.a, C.b) : { caminos: [], total: 0, cortado: false };
   C.caminos = hallado.caminos;
   const vistos = C.caminos;
@@ -1347,7 +1362,8 @@ function pintarConexion() {
   const cam = vistos[C.camino];
   const casilla = (lado, sel) => `<input class="casilla" id="conexion-${lado}" list="conexion-opciones" value="${esc(textoDeSel(sel))}" placeholder="persona o lugar" aria-label="${lado === 'a' ? 'Primer extremo' : 'Segundo extremo'}" autocomplete="off">`;
   let cuerpo = '';
-  if (!listos) cuerpo = '<p class="be-muted conexion-pista">Escribe dos nombres: una persona y otra persona o un lugar. Prueba con «Loida» y «Pablo», o «Pedro» y «Babilonia».</p>';
+  if (C.a && C.a === C.b) cuerpo = `<p class="be-muted conexion-pista">${esc(BE.t('Elige dos nombres distintos.'))}</p>`;
+  else if (!listos) cuerpo = '<p class="be-muted conexion-pista">Escribe dos nombres: una persona y otra persona o un lugar. Prueba con «Loida» y «Pablo», o «Pedro» y «Babilonia».</p>';
   else if (!cam) cuerpo = sinCaminoHtml();
   else cuerpo = caminoHtml(cam, vistos);
   v.innerHTML = `<header class="vista-cab conexion-cab">
@@ -1380,6 +1396,14 @@ function sinCaminoHtml() {
   return `<div class="be-card"><div class="be-card__pad"><p><b>No encontramos relación entre ${esc(nombreDe(C.a))} y ${esc(nombreDe(C.b))}${C.deducciones ? '' : ' en lo que dice el texto'}.</b></p>${lejos}
     <div class="fila-chips">${!C.deducciones ? '<button type="button" class="be-chip" data-conexion-activar="deducciones">Incluir deducciones</button>' : ''}${!C.lugares ? '<button type="button" class="be-chip" data-conexion-activar="lugares">Incluir lugares compartidos</button>' : ''}</div></div></div>`;
 }
+/** De dónde sale un paso, en palabras. «Lo dice el texto» solo si el pasaje dice la relación: dos personas de un mismo
+    suceso o viaje están juntas en él, y una relación sin pasaje la dice la publicación que se enlaza. */
+function quienLoDice(p) {
+  const dos = p.de.startsWith('persona:') && p.a.startsWith('persona:');
+  if (p.e.origen === 'evento') return dos ? (p.e.verbo.startsWith('juntos') ? BE.t('los dos están en este suceso') : BE.t('el suceso nombra a los dos')) : BE.t('sale de un suceso');
+  if (p.e.origen === 'viaje') return BE.t('los dos van en este viaje');
+  return p.e.ref ? BE.t('lo dice el texto') : BE.t('lo dice la fuente');
+}
 function caminoHtml(cam, vistos) {
   const soloDeducido = cam.pasos.every((p) => p.e.deducido);
   const pestanas = vistos.map((c, i) => `<button type="button" role="tab" class="be-tab${i === C.camino ? ' be-tab--on' : ''}${c.porLugar || c.deducidos ? ' be-tab--debil' : ''}" aria-selected="${i === C.camino}" data-conexion-camino="${i}">${esc(nombreCamino(c, i, vistos))}</button>`).join('');
@@ -1396,17 +1420,17 @@ function caminoHtml(cam, vistos) {
     return `<button type="button" class="cadena-arista ${clase}${oculto ? ' cadena--plegada' : ''}" style="min-width:84px" data-conexion-paso="${i - 1}"><span class="cadena-num">${i}</span><span class="cadena-verbo">${esc(p.e.verbo)}</span><span class="cadena-fecha">${esc(p.e.textoFecha)}</span></button>${oculto ? '' : nodo}`;
   }).join('');
   const tarjetas = cam.pasos.map((p, i) => `<article class="be-card paso-tarjeta" id="paso-${i}"><div class="be-card__pad">
-      <div class="be-card__eyebrow">Paso ${i + 1} · ${p.e.deducido ? '<span class="etiqueta-deducido">deducido</span>' : p.e.lugar ? '<span class="etiqueta-incierto">lugar compartido</span>' : '<span class="etiqueta-texto">lo dice el texto</span>'}</div>
+      <div class="be-card__eyebrow">Paso ${i + 1} · ${p.e.deducido ? '<span class="etiqueta-deducido">deducido</span>' : p.e.lugar ? '<span class="etiqueta-incierto">lugar compartido</span>' : `<span class="etiqueta-texto">${esc(quienLoDice(p))}</span>`}</div>
       <h3 class="paso-titulo">${esc(textoPaso(p))}</h3>
-      ${p.e.razon ? `<p class="be-card__body">${esc(p.e.razon)}</p>` : ''}
       <div class="fila-chips"><span class="be-chrono ${p.e.tr ? 'be-chrono--tnm' : 'be-chrono--approx'}">${esc(p.e.textoFecha)}</span>${BE.chipsCitas(p.e.ref || '')}</div>
+      ${p.e.razon ? `<p class="be-card__body">${esc(p.e.razon)}</p>` : ''}
       ${p.otras > 0 ? `<p class="be-muted">Hay ${p.otras} ${p.otras === 1 ? 'otra conexión' : 'otras conexiones'} entre los dos: están en el grafo.</p>` : ''}
     </div><div class="be-card__foot">${BE.fuentesHtml ? BE.fuentesHtml(p.e.fuentes) : ''}</div></article>`).join('');
   return `${soloDeducido ? '<div class="be-note be-note--warn">Este camino depende de una deducción: ninguna fuente lo dice de forma directa.</div>' : ''}
     <div class="be-tabs pestanas-camino" role="tablist">${pestanas}</div>
     <div class="cadena" style="flex-wrap:wrap;row-gap:12px" aria-label="Camino">${cadena}${largo ? '<button type="button" class="be-chip cadena-desplegar" data-conexion-desplegar>… ver todos los pasos …</button>' : ''}</div>
-    <div class="be-note en-una-frase"><b>En una frase.</b> ${esc(fraseCamino(cam))}</div>
-    <div class="fila-chips acciones-camino"><button type="button" class="be-btn be-btn--sm" data-conexion-recorrer>Recorrer el camino en la línea de tiempo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-grafo>Abrir en el grafo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar>Copiar enlace</button></div>
+    ${Number.isFinite(cam.pasos[0].e.tr?.[0]) ? '' : `<p class="be-muted">${esc(BE.t('El primer paso no tiene fecha: la fecha del mapa sigue como estaba.'))}</p>`}
+    <div class="fila-chips acciones-camino"><button type="button" class="be-btn be-btn--sm" data-conexion-recorrer>Recorrer el camino en la línea de tiempo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-grafo>Abrir en el grafo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar>Copiar enlace</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar-texto>${esc(BE.t('Copiar en una frase'))}</button></div>
     <div class="pasos">${tarjetas}</div>`;
 }
 function abrirConexion(a, b, { desdeHash = false } = {}) {
@@ -1417,22 +1441,22 @@ function abrirConexion(a, b, { desdeHash = false } = {}) {
   pintarConexion();
   plegarHoja();
   estudio.relleno();
-  if (!desdeHash) BE.guardarHash();
+  // Una dirección sin fecha ni selección hace lo mismo que abrirla a mano.
+  if (desdeHash) estudio.trasEnlace(irAlPrimerPaso); else { irAlPrimerPaso(); BE.guardarHash(); }
   // Quien ya escribe en una casilla conserva el foco: en un equipo lento, lo tecleado en la primera caía en la segunda.
-  if (!C.b) setTimeout(() => { if (!document.activeElement?.matches('.casilla')) $('#conexion-b')?.focus(); }, 30);
+  if (!C.a || !C.b) setTimeout(() => { if (!document.activeElement?.matches('.casilla')) $(C.a ? '#conexion-b' : '#conexion-a')?.focus(); }, 30);
 }
 /** Lo elegido en la búsqueda de arriba entra en la conexión abierta (be-u66.1): en la casilla que se tocó la última
-    vez, o en la vacía; por defecto, en la segunda («con…»). Solo personas, lugares y cartas tienen caminos. */
+    vez, o en la vacía; por defecto, en la segunda («con…»). Solo personas, lugares y cartas tienen caminos: lo demás
+    cierra la conexión, que taparía lo elegido. */
 function rellenarConexion(sel) {
   if (!conAbierta() || !sel || sel === C.a || sel === C.b) return false;
-  if (!['persona', 'lugar', 'carta'].includes(tipoDe(sel))) {
-    BE.avisar('«¿Cómo se relaciona?» une personas, lugares y cartas: elige uno de ellos para cambiar la pregunta.');
-    return false;
-  }
+  if (!CONECTABLES.has(tipoDe(sel))) { cerrarConexion(true); return false; }
   const lado = !C.a ? 'a' : !C.b ? 'b' : C.ultima;
   C[lado] = sel;
   C.camino = 0;
   pintarConexion();
+  irAlPrimerPaso();
   BE.guardarHash();
   return true;
 }
@@ -1442,6 +1466,25 @@ function cerrarConexion(silencioso) {
   pintarConexion();
   estudio.relleno();
   if (!silencioso) BE.guardarHash();
+}
+/** Lleva la fecha y el mapa a un paso: a su comienzo, y a los lugares que nombra o donde está cada persona entonces. */
+function ensenarPaso(p) {
+  const tr = p.e.tr;
+  if (tr && Number.isFinite(tr[0])) {
+    BE.setT(Math.min(BE.T_MAX, Math.max(BE.T_MIN, tr[0] + Math.min(0.5, (Math.min(tr[1], tr[0] + 1) - tr[0]) / 2))));
+    BE.asegurarVisible(BE.E.t, true);
+  }
+  const ls = [p.de, p.a].filter((x) => x.startsWith('lugar:')).map((x) => x.slice(6));
+  for (const x of [p.de, p.a]) if (x.startsWith('persona:')) { const w = BE.lugarActual(x.slice(8), BE.E.t); if (w) ls.push(w.id); }
+  BE.mapa.resaltar(ls.length ? ls : null);
+  if (ls.length) BE.mapa.encuadrar(ls);
+}
+/** Con la respuesta delante, el mapa y la fecha son los de su primer paso. Si ese paso no tiene fecha, caminoHtml dice
+    que se quedan como estaban. Los caminos leen el detalle: si aún no ha llegado, se va al llegar. */
+function irAlPrimerPaso() {
+  if (!BE.chunks.ready(irAlPrimerPaso)) return;
+  const paso = conAbierta() && C.caminos[C.camino]?.pasos[0];
+  if (paso) ensenarPaso(paso);
 }
 function recorrerCamino() {
   const cam = C.caminos[C.camino];
@@ -1453,12 +1496,7 @@ function recorrerCamino() {
   let k = 0;
   const uno = () => {
     const { p, i } = pasos[k];
-    BE.setT(Math.min(BE.T_MAX, Math.max(BE.T_MIN, p.e.tr[0] + Math.min(0.5, (Math.min(p.e.tr[1], p.e.tr[0] + 1) - p.e.tr[0]) / 2))));
-    BE.asegurarVisible(BE.E.t, true);
-    const ls = [p.de, p.a].filter((x) => x.startsWith('lugar:')).map((x) => x.slice(6));
-    for (const x of [p.de, p.a]) if (x.startsWith('persona:')) { const w = BE.lugarActual(x.slice(8), BE.E.t); if (w) ls.push(w.id); }
-    BE.mapa.resaltar(ls.length ? ls : null);
-    if (ls.length) BE.mapa.encuadrar(ls);
+    ensenarPaso(p);
     document.querySelectorAll('.paso-tarjeta').forEach((el, j) => el.classList.toggle('paso-tarjeta--activo', j === i));
     document.getElementById(`paso-${i}`)?.scrollIntoView({ block: 'nearest', behavior: reducido() ? 'auto' : 'smooth' });
     k++;
@@ -1542,9 +1580,7 @@ function iniciar() {
     if (paso) {
       const p = C.caminos[C.camino]?.pasos[+paso.dataset.conexionPaso];
       document.getElementById(`paso-${paso.dataset.conexionPaso}`)?.scrollIntoView({ block: 'nearest' });
-      if (p?.e.tr && Number.isFinite(p.e.tr[0])) { BE.setT(p.e.tr[0] + 0.01); BE.asegurarVisible(BE.E.t, true); }
-      const ls = [p.de, p.a].filter((x) => x.startsWith('lugar:')).map((x) => x.slice(6));
-      if (ls.length) { BE.mapa.resaltar(ls); BE.mapa.encuadrar(ls); }
+      if (p) ensenarPaso(p);
       return;
     }
     if (t.closest('[data-conexion-recorrer]')) { recorrerCamino(); return; }
@@ -1554,6 +1590,7 @@ function iniciar() {
       if (ps.length) abrirGrafo(ps[ps.length - 1], { ruta: ps });
       return;
     }
+    if (t.closest('[data-conexion-copiar-texto]')) { copiarFrase(); return; }
     if (t.closest('[data-conexion-copiar]')) BE.copiarEnlace(BE.t('Enlace copiado: abre esta misma conexión.'));
   });
   vc.addEventListener('change', (e) => {
@@ -1564,7 +1601,7 @@ function iniciar() {
       if (!sel) { if (t.value.trim()) BE.avisar(`No sé a quién te refieres con «${t.value.trim()}»: elige un nombre de la lista.`); return; }
       if (t.id === 'conexion-a') C.a = sel; else C.b = sel;
       C.camino = 0; pintarConexion(); BE.guardarHash();
-      if (!C.b) $('#conexion-b')?.focus();
+      if (!C.a || !C.b) $(C.a ? '#conexion-b' : '#conexion-a')?.focus();
     }
   });
   vc.addEventListener('focusin', (e) => { if (e.target.matches?.('.casilla')) C.ultima = e.target.id === 'conexion-a' ? 'a' : 'b'; });
