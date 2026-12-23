@@ -251,7 +251,7 @@ function programar() {
   requestAnimationFrame(() => { rafPendiente = false; pintar(); });
 }
 /** «Antes: 520 a.e.c.», bajo la fecha: la que había cuando algo que se abrió la movió más de un año. Pulsarla vuelve a ella y
-    deja la ficha. Se quita con el siguiente cambio de fecha propio (setT). */
+    deja la ficha. Se quita con el siguiente cambio de fecha propio (setT) y al ir a otra dirección. */
 let fechaAntes = null;
 function pintarFechaAntes() {
   let b = $('#fecha-antes');
@@ -270,8 +270,8 @@ function pintarFechaAntes() {
   b.style.top = estrecha ? `${modos.bottom - barra.top + 8}px` : 'calc(100% + 8px)';
   b.style.left = `${estrecha ? modos.left - barra.left : Math.max(8, Math.min(caja.offsetLeft, caja.parentElement.clientWidth - b.offsetWidth - 8))}px`;
 }
-function setT(t) {
-  if (fechaAntes != null) { fechaAntes = null; pintarFechaAntes(); }
+function setT(t, { propio = true } = {}) {
+  if (propio && fechaAntes != null) { fechaAntes = null; pintarFechaAntes(); }
   E.t = clamp(t, BE.T_MIN, BE.T_MAX);
   E.sinFecha = false;
   sucio.mapa = sucio.cursor = sucio.panel = true;
@@ -433,7 +433,8 @@ function aplicarHash(inicial) {
   // pone ese, no el de la selección. Se lee antes de nada: lo que mueva el mapa en esta vuelta lo reescribiría. Al
   // arrancar lo pone encuadreDeInicio.
   const encuadreGuardado = inicial ? null : BE.historia?.marco();
-  if (h.t != null) { E.t = h.t; fechaAntes = null; pintarFechaAntes(); }
+  fechaAntes = null; pintarFechaAntes();
+  if (h.t != null) E.t = h.t;
   // Un enlace de los de antes, sin v, con un suceso y una fecha fuera de donde la línea pone hoy ese suceso (los de antes
   // de que el relato se atara con sus plazos, be-64b.15): el cursor va al suceso, para que su marca se vea. Con v, la fecha
   // es la que eligió quien compartió la vista, aunque sea otra que la del suceso.

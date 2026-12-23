@@ -650,6 +650,25 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.evaluate(() => window.BE.setT(30));
     assert.equal(await before.count(), 0, 'it stays after an own change of date');
   }, { map: false }));
+  test('«Antes» stays when a story opens, until its next stop, and goes with an address that has no date', () => on(DESKTOP, 't=-518.5', async (page) => {
+    const before = page.locator('#fecha-antes');
+    const open = async () => { await page.evaluate(() => window.BE.seleccionar({ tipo: 'recorrido', id: 'pedro' })); await frames(page); await frames(page); };
+    await open();
+    assert.match(await before.textContent({ timeout: 2000 }), /520 a\.e\.c\.$/);
+    await before.click();
+    await frames(page);
+    assert.deepEqual([(await view(page)).sel, (await view(page)).t, await before.count()], ['recorrido:pedro', -518.5, 0]);
+    await page.evaluate(() => window.BE.seleccionar(null, { mover: false }));
+    await frames(page);
+    await open();
+    await page.evaluate(() => window.BE.recorridos.irA(1));
+    assert.equal(await before.count(), 0, 'it stays at the next stop');
+    await page.evaluate(() => { window.BE.setT(-518.5); window.BE.seleccionar({ tipo: 'persona', id: 'pablo' }); });
+    assert.equal(await before.count(), 1);
+    await page.evaluate(() => { location.hash = '#sel=lugar:ofir'; });
+    await page.waitForFunction(() => window.BE.E.sel?.id === 'ofir');
+    assert.equal(await before.count(), 0, 'it stays at another address');
+  }, { map: false }));
   test('on a phone «Antes» is clear of the buttons on the map, and gives way to «Ahora mismo»', () => on(PHONE, 't=-518.5', async (page) => {
     await page.evaluate(() => window.BE.seleccionar({ tipo: 'persona', id: 'pablo' }));
     const button = page.locator('#fecha-antes');
