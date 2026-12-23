@@ -218,6 +218,14 @@ test('between two stops of a journey the traveller is on the way, also when a lo
   assert.deepEqual(hidden, []);
 });
 
+test('a later figure of the text shortens the untimed steps before it, and leaves the stated ones whole', () => {
+  const f = range(-1070, -1050);
+  const { M, w } = madeUp({ date: f, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('walk', 'd', 2, f), tiedAct('stated', 'd', 3, f, { days: 2 }), tiedAct('told', 'a', 4, f, { since: 'head', days: 5 })] });
+  const days = ['walk', 'stated', 'told'].map((id) => (w(id)[0] - w('head')[0]) * 365.2425);
+  assert.ok(days.every((d, i) => Math.abs(d - [2, 4, 5][i]) < 1e-6), `${days} days after the head, not 2, 4 and 5`);
+  assert.deepEqual([...M.bloquesSinSitio()], []);
+});
+
 test('months and days of one figure add up', () => {
   const f = range(-1070, -1050);
   const { w } = madeUp({ date: f, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('told', 'a', 2, f, { months: 9, days: 20 })] });

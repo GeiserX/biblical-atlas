@@ -952,19 +952,25 @@ function cadenas(tanda) {
     if (!el.since && C && C.xs.at(-1) !== tanda[k - 1]) soltar();
     if (!C) {
       if (!k || el.since) return;
-      C = { xs: [tanda[k - 1]], off: new Map([[tanda[k - 1], 0]]), pend: [], v: tanda[k - 1].v, fijo: 0 };
+      C = { xs: [tanda[k - 1]], off: new Map([[tanda[k - 1], 0]]), pend: [], v: tanda[k - 1].v, fijos: [] };
     }
     const ref = el.since ? C.xs.find((y) => y.e.id === el.since) : C.xs.at(-1);
     let v = C.v;
     for (const y of [...C.pend, x]) v = [Math.max(v[0], y.v[0]), Math.min(v[1], y.v[1])];
     if (!ref || !(v[1] > v[0])) { soltar(); return; }
     let ult = C.off.get(C.xs.at(-1)), o = C.off.get(ref) + (plazo(el) ?? DIA);
-    // La cifra del texto gana a los pasos sin cifra que hay desde `since` (o desde la última cifra): se acortan hasta que quepan.
-    const n0 = Math.max(C.xs.indexOf(ref), C.fijo), base = C.off.get(C.xs[n0]);
-    if (plazo(el) != null && ult > base && o > base && o < ult + DIA / 4) {
-      const k = (o - base) * (1 - 1 / (C.xs.length - n0)) / (ult - base);
-      for (const y of C.xs.slice(n0 + 1)) C.off.set(y, base + (C.off.get(y) - base) * k);
-      ult = C.off.get(C.xs.at(-1));
+    // La cifra del texto gana a los pasos sin cifra que hay desde `since`: se acortan hasta que quepan. Los tramos que ya
+    // tienen su cifra (C.fijos, [desde, hasta]) se quedan enteros, y uno que viene de antes de `since` fija dónde acaba.
+    const r = C.xs.indexOf(ref), n0 = Math.max(r, ...C.fijos.filter(([i]) => i < r).map(([, j]) => j)), base = C.off.get(C.xs[n0]);
+    if (plazo(el) != null && ult > base && o < ult + DIA / 4) {
+      const pasos = C.xs.slice(n0 + 1).map((y, i) => ({ y, largo: C.off.get(y) - C.off.get(C.xs[n0 + i]), fijo: C.fijos.some(([i0, j]) => i0 >= n0 && i0 <= n0 + i && n0 + i < j) }));
+      const suma = (f) => pasos.reduce((n, q) => n + (q.fijo === f ? q.largo : 0), 0), libre = o - base - suma(true);
+      if (libre > 0 && suma(false) > 0) {
+        const f = libre * (1 - 1 / (C.xs.length - n0)) / suma(false);
+        let en = base;
+        for (const q of pasos) { en += q.fijo ? q.largo : q.largo * f; C.off.set(q.y, en); }
+        ult = en;
+      }
     }
     if (o <= ult) o = ult + DIA / 4;   // el orden del relato manda
     // Sin cifra, cada uno de los que faltan espera a que lleguen los suyos.
@@ -976,7 +982,7 @@ function cadenas(tanda) {
     C.pend = [];
     if (plazo(el) == null) o = llegan(x, Math.max(o, C.off.get(C.xs.at(-1)) + DIA / 4));
     C.xs.push(x); C.off.set(x, o); C.v = v;
-    if (plazo(el) != null) C.fijo = C.xs.length - 1;
+    if (plazo(el) != null) C.fijos.push([r, C.xs.length - 1]);
   });
   soltar();
   return out;
