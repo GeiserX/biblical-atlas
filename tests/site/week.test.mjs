@@ -177,7 +177,7 @@ test('«Imprimir» makes the page for the family: places on a map, people, dates
   assert.ok(a4, 'not A4');
   assert.equal(await text(sheet.locator('h1')), 'Ezequiel 7, 8');
   const all = await text(sheet);
-  for (const s of ['Lectura de la semana del 21 de diciembre de 2026', 'Jerusalén', 'Ezequiel', '612 a.e.c.', 'orden seguro, fecha aproximada', 'Jaazanías (hijo de Safán)', 'Jaazanías (hijo de Azur)', 'Lo que hemos aprendido']) assert.ok(all.includes(s), `«${s}» is not on the sheet`);
+  for (const s of ['Lectura de la semana del 21 de diciembre de 2026', 'Jerusalén', 'Ezequiel', '612 a.e.c.', 'orden cierto, fecha aproximada', 'Jaazanías (hijo de Safán)', 'Jaazanías (hijo de Azur)', 'Lo que hemos aprendido']) assert.ok(all.includes(s), `«${s}» is not on the sheet`);
   assert.equal(await sheet.locator('a[href*="jw.org"]').count(), 2, 'one link for each chapter');
   assert.ok(await sheet.locator('.week-map img').evaluate((i) => i.naturalWidth > 0), 'the map has no relief');
   assert.ok(await sheet.locator('.week-map span').count() > 0, 'the map has no places');
