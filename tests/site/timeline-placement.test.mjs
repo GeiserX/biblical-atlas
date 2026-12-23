@@ -22,6 +22,12 @@
 //    and every new book turned the record red (Judges: 59 events). The added ones still take part in the placement:
 //    if one of them moves an event or letter that existed then, the record fails.
 //    It skips itself, with a message, where git does not have REFERENCE_REV (a shallow clone, a source archive).
+//  - Nobody stands where an event only names him. A stop is held by the events that happen at it, not by those that name
+//    it; a jump back in the account does not undo the order of the rest; the events of one day share that day in order;
+//    an act of unknown date inside decades is one year long; a stay dated by years starts when the person arrives. These
+//    five run trayectorias.js in node:vm on a few made-up events, without the page.
+//  - At the moment of every event, the people it places are at its place. On the page, Jonah is not in Nineveh while he is
+//    at sea, nor Solomon and Hiram in Ophir while their ships sail.
 //  - During the baptism of Lydia the flag says Paul is in Philippi, on a desktop and on a phone.
 //
 // Run from the repository root, one browser at a time:
@@ -41,6 +47,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import { fixtureData } from './fixture-data.mjs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -60,6 +67,8 @@ const BOOT = 60000;
 // cut at its end, so it no longer counts as moved by the account (it keeps its date and is not «estimated»).
 // 4: Gálatas anchored the event to c. 49 by the study note on Gál 2:12 (commit c6bf8f0).
 // 5: a book put a neighbour of the same series inside the event's year, so the event takes a part of that year.
+// 6: the events of one day, month or year share it in the order of the account, a jump back or ahead no longer puts
+// the whole group back on its dates, and an act known only within decades takes one year.
 // Only events and letters that existed at REFERENCE_REV are listed: the record compares no other.
 const EXPECTED_CHANGES = {
   'evento:creacion-de-eva': 1, 'evento:pecado-de-adan-y-eva': 1, 'evento:juicio-en-eden': 1, 'evento:expulsion-del-eden': 1,
@@ -95,6 +104,25 @@ const EXPECTED_CHANGES = {
   // Judas put enoc-anuncia-el-juicio-de-jehova (Enoc's lifetime, until 3039) at 5020, just before God takes Enoc (5021):
   // the taking now shares its year with it and sits in the second half (5): [-3038, -3037] before, [-3037.5, -3037.001] now.
   'evento:dios-toma-a-enoc': 5,
+  ...Object.fromEntries(`
+    agricultores-asesinos-y-banquete-de-boda alimenta-a-5000 altar-reconstruido-537 ante-pilato-y-herodes
+    aparicion-a-las-mujeres aparicion-a-los-discipulos-sin-tomas aparicion-a-maria-magdalena aparicion-a-pedro
+    arresto-en-getsemani caida-de-babilonia caida-de-samaria camina-sobre-el-mar camino-de-emaus cena-del-senor
+    cesar-resurreccion-y-mandamiento conversacion-con-nicodemo cuestionan-su-autoridad cumpleanos-del-faraon
+    david-rey-en-hebron decima-plaga-mueren-los-primogenitos denuncia-a-escribas-y-fariseos despide-a-judas
+    diez-mandamientos donativo-de-la-viuda entrada-triunfal-en-jerusalen higuera-maldita-y-limpieza-del-templo
+    hijo-de-david israel-llega-al-sinai israel-se-santifica-ante-el-sinai jacob-llega-a-hebron
+    jacob-llora-a-jose jehova-desciende-sobre-el-monte-sinai jehova-habla-desde-el-cielo
+    jehova-ofrece-su-pacto-a-israel jose-cuenta-sus-suenos jose-en-casa-de-potifar jose-encarcelado-en-egipto
+    jose-interpreta-los-suenos-del-copero-y-el-panadero juda-reconoce-a-tamar juda-se-casa-con-la-hija-de-sua
+    juda-y-tamar-en-enaim judas-acuerda-la-traicion juicio-ante-el-sanedrin
+    la-gloria-de-jehova-llena-el-tabernaculo lava-los-pies-a-los-apostoles leccion-de-la-higuera-seca
+    luz-del-mundo-y-ciego-de-nacimiento maria-unge-a-jesus moises-recibe-las-decisiones-judiciales
+    muerte-de-jesus nacimiento-de-jesus nacimiento-de-perez-y-zerah pan-de-la-vida pastores-visitan-a-jesus
+    planean-matarlo-10-de-nisan planean-matarlo-12-de-nisan predice-las-negaciones-de-pedro
+    primera-limpieza-del-templo primera-pascua regreso-de-537 ruben-se-acuesta-con-bilha se-monta-el-tabernaculo
+    senal-de-su-presencia tamar-enviuda-de-er-y-onan ultima-pascua ultimo-discurso-y-oracion
+    virgenes-talentos-ovejas-y-cabras`.trim().split(/\s+/).map((id) => [`evento:${id}`, 6])),
 };
 // Deaths named by the id of their event, not by the rule of the code: the person dies in that event.
 const DEATHS = {
@@ -447,6 +475,129 @@ test('outside Acts, events and letters fall where the code before this change pu
   }).sort();
   assert.ok(record.length > 300, `events and letters outside Acts that existed at ${REFERENCE_REV} exist (${record.length} of ${Object.keys(now).length})`);
   assert.deepEqual(moved, Object.keys(EXPECTED_CHANGES).sort(), 'exactly the listed events and letters move');
+});
+
+const MONTHS = ['nisan', 'iyar', 'sivan', 'tamuz', 'ab', 'elul', 'tisri', 'bul', 'kislev', 'tebet', 'sebat', 'adar'].map((id, i) => ({ id, orden: i + 1, nombre: id }));
+/** trayectorias.js on made-up data, in node:vm: only what base.js and it touch while loading exists. */
+function calc({ events, people = {}, journeys = [] }) {
+  const nothing = () => null;
+  const el = new Proxy({}, { get: (_, k) => (k === 'classList' ? { add: nothing, remove: nothing, toggle: nothing, contains: () => false } : k === 'style' ? {} : nothing) });
+  const document = { querySelector: nothing, querySelectorAll: () => [], addEventListener: nothing, documentElement: el, head: el, body: el, createElement: () => el };
+  const window = { addEventListener: nothing, location: { protocol: 'http:', hash: '' }, document };
+  const Observer = class { observe() {} };
+  const context = vm.createContext({ window, document, location: window.location, matchMedia: () => ({ matches: false, addEventListener: nothing }),
+    ResizeObserver: Observer, MutationObserver: Observer, sessionStorage: { getItem: nothing, setItem: nothing, removeItem: nothing }, setTimeout, clearTimeout, console });
+  for (const f of ['base.js', 'trayectorias.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'site/js', f), 'utf8'), context, { filename: f });
+  const BE = window.BE, places = Object.fromEntries(['a', 'b', 'c'].map((id) => [id, { id, nombre: id, lat: 31, lon: 35 }]));
+  const D = { eventos: events, personas: people, lugares: places, viajes: journeys, cartas: [], periodos: [], calendario: { meses: MONTHS } };
+  Object.assign(BE, { D, L: places, PERS: people });
+  BE.P = BE.prepararParadas();
+  const ev = (id) => events.find((e) => e.id === id);
+  const win = (id) => BE.ventanaEvento(ev(id)), at = (who, t) => { const w = BE.donde(who, t); return w?.parada ? w.en.lugar.id : null; };
+  return { BE, ev, win, at, mid: (id) => { const w = win(id); return (w[0] + w[1]) / 2; } };
+}
+const range = (desde, hasta, extra = {}) => ({ desde, hasta, tipo: 'narrativa', texto: '', ...extra });
+const act = (id, lugares, orden, fecha, pasaje, extra = {}) => ({ id, titulo: id, personas: ['ana'], lugares, pasajes: [pasaje], fecha, ...(orden ? { orden_relato: { serie: 's', orden } } : {}), ...extra });
+
+test('a stop is held by the events that happen at it, not by one that only names it', () => {
+  const f = range(-843, -843), stop = (orden, lugar, referencia) => ({ orden, lugar, referencia, fecha: f });
+  const S = calc({ events: [act('flees', ['a', 'b'], 1, f, 'Jon 1:1-3'), act('sea', [], 2, f, 'Jon 1:4-16', { presentes: [] }), act('preaches', ['b'], 3, f, 'Jon 3:1-4')],
+    journeys: [{ id: 'j', persona: 'ana', fecha: f, paradas: [stop(1, 'a', 'Jon 1:3'), stop(2, 'b', 'Jon 1:2; 3:3')] }] });
+  assert.equal(S.at('ana', S.mid('flees')), 'a');
+  assert.notEqual(S.at('ana', S.mid('sea')), 'b', 'he is not at the second stop while he is at sea');
+  assert.equal(S.at('ana', S.mid('preaches')), 'b');
+});
+
+test('who is sent to a stop is there from then on when the account tells nothing in between', () => {
+  const f = range(55, 55), stop = (orden, lugar, referencia) => ({ orden, lugar, referencia, fecha: f });
+  const S = calc({ events: [act('sent', ['a', 'b'], 1, f, 'Ac 19:22'), act('riot', ['a'], 2, f, 'Ac 19:23', { personas: ['bea'] }), act('there', ['b'], 3, f, '2Co 1:1')],
+    people: { ana: { id: 'ana', nombre: 'ana' }, bea: { id: 'bea', nombre: 'bea' } },
+    journeys: [{ id: 'j', persona: 'ana', fecha: f, paradas: [stop(1, 'a', 'Ac 19:22'), stop(2, 'b', 'Ac 19:22; 2Co 1:1')] }] });
+  assert.equal(S.at('ana', S.mid('sent')), 'a');
+  assert.equal(S.at('ana', S.mid('riot')), 'b', 'she is already there while the riot happens');
+});
+
+test('a jump back in the account does not undo the order of the events around it', () => {
+  const f = range(-1076, -1074);
+  const S = calc({ events: [act('one', ['a'], 1, f, '2Sa 2:1'), act('two', ['b'], 2, f, '2Sa 3:1'), act('back', ['c'], 3, range(-1080, -1080), '2Sa 4:4'), act('three', ['a'], 4, f, '2Sa 4:5')] });
+  assert.deepEqual(['one', 'two', 'three'].map((id) => S.at('ana', S.mid(id))), ['a', 'b', 'a']);
+  assert.ok(S.win('one')[1] <= S.win('two')[0] && S.win('two')[1] <= S.win('three')[0], 'they come one after the other');
+  assert.ok(S.win('back')[1] <= -1079, 'the jump back keeps its own date');
+});
+
+test('a jump ahead in the account keeps its date and does not undo the order either', () => {
+  const f = range(-1748, -1747);
+  const S = calc({ events: [act('one', ['a'], 1, f, 'Gn 35:1'), act('ahead', ['c'], 2, range(-1736, -1726), 'Gn 36:6'), act('two', ['b'], 3, f, 'Gn 37:2'), act('three', ['a'], 4, f, 'Gn 37:12')] });
+  assert.deepEqual(['one', 'two', 'three'].map((id) => S.at('ana', S.mid(id))), ['a', 'b', 'a']);
+  assert.ok(S.win('one')[1] <= S.win('two')[0] && S.win('two')[1] <= S.win('three')[0], 'they come one after the other');
+  assert.deepEqual([...S.win('ahead')], [-1736, -1725]);
+});
+
+test('the events of one day share the day in the order of the account and stay exact', () => {
+  const f = range(33, 33, { tipo: 'anclada', detalle: { mes: 'nisan', dia: 14 } });
+  const S = calc({ events: ['a', 'b', 'c'].map((l, i) => act(`e${i}`, [l], i + 1, f, `Mt 26:${i + 1}`)) });
+  const day = S.BE.ventanaFecha(f);
+  assert.deepEqual([0, 1, 2].map((i) => S.at('ana', S.mid(`e${i}`))), ['a', 'b', 'c']);
+  assert.ok(Math.abs(S.win('e0')[0] - day[0]) < 1e-9 && Math.abs(S.win('e2')[1] - day[1]) < 1e-9, `together they fill the day ${day}: ${S.win('e0')} ${S.win('e2')}`);
+  assert.ok([0, 1, 2].every((i) => !S.BE.eventoEstimado(S.ev(`e${i}`))), 'their date is still exact');
+});
+
+test('the events of one month come after the day of that month told before them', () => {
+  const f = (dia) => range(-1511, -1511, { tipo: 'anclada', detalle: { mes: 'nisan', ...(dia ? { dia } : {}) } });
+  const S = calc({ events: [act('day', ['a'], 1, f(8), 'Le 9:1'), act('m1', ['b'], 2, f(), 'Le 11:1'), act('m2', ['c'], 3, f(), 'Le 16:1'), act('later', ['a'], 4, f(20), 'Le 17:1')] });
+  const order = ['day', 'm1', 'm2', 'later'];
+  order.slice(1).forEach((id, i) => assert.ok(S.win(order[i])[1] <= S.win(id)[0] + 1e-9, `${order[i]} ${S.win(order[i])} is over when ${id} ${S.win(id)} starts`));
+});
+
+test('an act of unknown date inside decades is drawn as one year, not as decades', () => {
+  const f = range(-646, -606);
+  const S = calc({ events: [act('jar', ['b'], 0, f, 'Jer 19:1'), act('belt', ['a'], 0, f, 'Jer 13:1')] });
+  for (const id of ['belt', 'jar']) assert.ok(Math.abs(S.win(id)[1] - S.win(id)[0] - 1) < 1e-9, `${id}: ${S.win(id)}`);
+  assert.deepEqual([S.at('ana', S.mid('belt')), S.at('ana', S.mid('jar'))], ['a', 'b']);
+  assert.ok(S.mid('belt') < S.mid('jar'), 'in the order of their passages');
+  assert.ok(S.BE.eventoEstimado(S.ev('belt')));
+});
+
+test('a stay dated by years starts when the person gets there', () => {
+  const f = range(-606, -606), people = { ana: { id: 'ana', nombre: 'ana', relaciones: [{ tipo: 'vivio_en', lugar: 'b', fecha: { ...f, tipo: 'anclada' } }] } };
+  const S = calc({ people, events: [act('prison', ['a'], 1, f, 'Jer 38:1'), act('named', ['a'], 2, f, 'Jer 39:1', { presentes: [] }), act('settles', ['b'], 3, f, 'Jer 40:6')] });
+  assert.notEqual(S.at('ana', S.mid('named')), 'b', 'not there while the account has her elsewhere');
+  assert.equal(S.at('ana', S.mid('settles')), 'b');
+});
+
+test('at the moment of every event the people it places are at its place', async () => {
+  const wrong = await page.evaluate(() => window.BE.D.eventos.flatMap((e) => {
+    const w = BE.ventanaEvento(e), place = (e.lugares || [])[0];
+    if (!w || !place) return [];
+    // Paul has his own model: an event happens at one of his stops, and its place may be a part of the stop's.
+    return [...new Set(e.presentes || e.personas || [])].filter((p) => p !== 'pablo' && BE.D.personas[p]).filter((p) => {
+      const d = BE.donde(p, (w[0] + w[1]) / 2);
+      return !d?.parada || d.en.lugar.id !== place;
+    }).map((p) => `${e.id}: ${p}`);
+  }));
+  // He goes from Jerusalem to Bethany on that same day; the event has no place in the order of the account.
+  assert.deepEqual(wrong.sort(), ['noche-en-betania-10-de-nisan: jesus']);
+});
+
+test('on the page Jonah is not in Nineveh while he is at sea, nor Solomon and Hiram in Ophir while their ships sail', async () => {
+  /** The rows of «Ahora mismo» at the moment of an event: place or kind of row → text. */
+  const now = async (id) => {
+    const t = await page.evaluate((id) => BE.momentoEvento(BE.D.eventos.find((e) => e.id === id)).toFixed(4), id);
+    const p = await open('', `t=${t}&ahora=1`);
+    await p.waitForSelector('.ahora-kv', { timeout: BOOT });
+    const rows = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ahora-kv dt')].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim()])));
+    await p.context().close();
+    return rows;
+  };
+  for (const id of ['los-marineros-arrojan-a-jonas-al-mar', 'un-gran-pez-se-traga-a-jonas']) {
+    const rows = await now(id);
+    assert.match(rows['Qué pasa'] || '', /Jonás/, `${id}: the event is in the card`);
+    assert.doesNotMatch(rows['Nínive'] || '', /Jonás/, `${id}: Jonah is not in Nineveh yet`);
+  }
+  assert.match((await now('jonas-predica-en-ninive'))['Nínive'] || '', /Jonás/, 'he is there when he preaches');
+  const fleet = await now('flota-de-salomon-a-ofir');
+  assert.match(fleet['Qué pasa'] || '', /Ofir/, 'the fleet is in the card');
+  assert.doesNotMatch(fleet['Ofir'] || '', /Salomón|Hiram/, 'the kings are not in Ophir');
 });
 
 test('an event whose window is its own date but for the cut at the end is not «estimated»; one placed inside its year is', async () => {
