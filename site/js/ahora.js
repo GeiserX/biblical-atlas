@@ -263,7 +263,7 @@ function cartasCercaHtml() {
 let ahoraAbierta = false, claveVista = '';
 const ICONO_RELOJ = '<svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 /** ¿Enseña ya la ficha esta misma tabla? Sin nada elegido, y con Pablo sin sitio en esta fecha (fichaAhora). */
-const tablaEnLaFicha = () => !E.sel && !E.hojaPlegada && !BE.dondeEsta(E.t);
+const tablaEnLaFicha = () => !E.sel && !BE.fichaPlegada() && !BE.dondeEsta(E.t);
 /** El reloj: si la tabla ya está en la ficha no la repite sobre el mapa, lleva a ella. */
 function pulsarReloj() {
   if (ahoraAbierta || !tablaEnLaFicha()) { ponerAhora(!ahoraAbierta); return; }
@@ -538,6 +538,7 @@ BE.parametros.push(
     } },
 );
 
+BE.cerrarAhora = () => ponerAhora(false);
 BE.sincronia = { alternar, abierta: () => S.abierta, pintar: pintarSincronia };
 Object.assign(BE, { claveAhora, fichaAhora, cartasCercaHtml, fraseAhora, resumenAhora: resumen, filasAhora: filasResumen, distancia });
 })();

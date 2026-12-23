@@ -208,8 +208,11 @@ function nombreSel(sel) {
 }
 
 function seleccionar(sel, { mover = true, encuadrar = true, fromHash = false } = {}) {
+  const cerrada = E.sel && !sel;
   E.sel = sel;
   E.resaltado = sel ? implicados(sel) : null;
+  // Lo elegido abre la ficha plegada; la ficha que se cierra en el teléfono o la tableta deja su sitio al mapa.
+  if (sel ? E.hojaPlegada : cerrada && !fromHash && BE.D && conPliegue()) plegarFicha(!sel);
   // Elegir algo desde fuera de la línea (la búsqueda, una ficha, el grafo, un recorrido) lleva el cursor a su momento,
   // pero la escala no cambia y la vista solo se mueve si ese momento queda fuera. Una marca de la línea no pasa por
   // aquí con `mover`: linea.js pone el cursor donde se pulsó.
@@ -432,7 +435,7 @@ function aplicarHash(inicial) {
 // ---------------------------------------------------------------------------
 // Ficha: sin selección la pinta ahora.js; con selección, el tipo registrado
 // ---------------------------------------------------------------------------
-let clavePanel = '', pendingCard = null;
+let clavePanel = '', fichaDe = '', pendingCard = null;
 const repintarPanel = () => { sucio.panel = true; programar(); };
 function pintarPanel(forzar, preview = false) {
   // Una ficha lee los textos del detalle (js/data-chunks.js): mientras llega, un aviso; al llegar, la ficha. «Ahora
@@ -457,9 +460,13 @@ function pintarPanel(forzar, preview = false) {
   const datos = conFoco && antes !== cuerpo ? [...antes.attributes].filter((a) => a.name.startsWith('data-')) : [];
   const mismo = antes?.dataset?.foco && conFoco ? `[data-foco="${CSS.escape(antes.dataset.foco)}"]:not([disabled])`
     : datos.length ? antes.localName + datos.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : '';
+  const altura = cuerpo.scrollTop;
   cuerpo.innerHTML = html;
   if (conFoco && !cuerpo.contains(document.activeElement)) ((mismo && cuerpo.querySelector(mismo)) || cuerpo).focus({ preventScroll: true });
-  if (forzar) cuerpo.scrollTop = 0;
+  // La misma ficha pintada otra vez (una capa, los nombres) se queda donde se leía; otra ficha, u otra parada de un recorrido, empieza arriba.
+  const de = E.sel ? `${selTexto(E.sel)}|${E.sel.tipo === 'recorrido' ? BE.recorridos?.pasoDe(E.sel.id) : ''}` : '';
+  if (forzar) cuerpo.scrollTop = de && de === fichaDe ? altura : 0;
+  fichaDe = de;
   programar();   // los pintores ponen «Citar» y los demás botones en la ficha nueva, la pinte quien la pinte
 }
 
@@ -528,7 +535,29 @@ function avisar(texto, ms = 3500) {
 // ---------------------------------------------------------------------------
 // Teclado y eventos generales
 // ---------------------------------------------------------------------------
+/** Lo que se abre encima de la ficha, de lo más alto a lo más bajo: qué es y qué lo cierra, su botón o una función. */
+const ENCIMA = [
+  ['#resultados', () => BE.cerrarResultados()], ['#estudio-menu', '#estudio-boton'], ['#fechas-ayuda', '#fechas-boton'], ['#linea-menu', '#linea-menu-boton'],
+  ['#capas-menu', '#capas-boton'], ['#nombres-encuadre', '#nombres-boton'], ['#leyenda.abierta', '#leyenda-boton'],
+  ['#vista-lectura', () => BE.lectura.cerrar(), true], ['#vista-conexion', () => BE.conexion.cerrar(), true], ['#vista-grafo', () => BE.grafo.cerrar(), true],
+  ['#vista-sincronia', () => BE.sincronia.alternar(false)], ['#vista-ahora', () => BE.cerrarAhora()],
+];
+/** Escape cierra solo lo primero de ENCIMA que esté abierto; sin nada encima, la ficha (abajo). Los diálogos y la presentación
+    tienen el suyo, y también las vistas marcadas con `true` cuando el foco está dentro. */
+function cerrarLoDeEncima(e) {
+  if (e.key !== 'Escape' || BE.portada?.abierta || document.querySelector('dialog[open], .be-presentando, #grafo-tarjeta:not([hidden])')) return;
+  for (const [que, cierra, propio] of ENCIMA) {
+    const el = $(que), boton = typeof cierra === 'string' ? $(cierra) : null;
+    if (!el?.checkVisibility() || (que === '#leyenda.abierta' && !boton.checkVisibility())) continue;
+    const dentro = el.contains(document.activeElement);
+    if (propio && dentro) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (boton) { boton.click(); if (dentro) boton.focus(); } else cierra();
+    return;
+  }
+}
 function iniciarEventos() {
+  window.addEventListener('keydown', cerrarLoDeEncima, true);
   document.addEventListener('click', (e) => {
     const cerrar = e.target.closest('[data-accion="cerrar"]');
     if (cerrar) { limpiarSeleccion(); return; }
@@ -552,7 +581,7 @@ function iniciarEventos() {
     if (BE.portada?.abierta) return;   // con la portada puesta, el sitio de detrás no recibe teclas
     const t = e.target;
     const enCampo = t.matches?.('input, textarea, select');
-    if (e.key === 'Escape') { limpiarSeleccion(); return; }
+    if (e.key === 'Escape') { if (!$('#pista.modo-regla')) limpiarSeleccion(); return; }
     if (enCampo) return;
     if (e.key === '/' ) { e.preventDefault(); $('#q').focus(); return; }
     if (t.closest?.('.maplibregl-map') && !t.closest('.maplibregl-marker')) return;   // el mapa usa sus flechas
@@ -572,19 +601,24 @@ function iniciarEventos() {
   document.querySelectorAll('[data-salto]').forEach((b) => b.addEventListener('click', () => {
     const destino = $(b.dataset.salto);
     // En el teléfono, con la hoja plegada, la ficha no se ve y no toma el foco: primero se despliega, como con el asa.
-    if (destino && !destino.checkVisibility() && E.hojaPlegada) $('#hoja-asa').click();
+    if (destino && E.hojaPlegada && $('#panel').contains(destino)) plegarFicha(false);
     destino?.focus();
   }));
   $('#compartir')?.addEventListener('click', () => copiarEnlace(BE.t('Enlace copiado: abre esta misma vista.')));
-  $('#inicio').addEventListener('click', (e) => { e.preventDefault(); limpiarSeleccion(); setT(T_INICIAL); E.vista = [...VISTA_INICIAL]; sucio.linea = true; BE.mapa.volverAlInicio(); });
+  $('#inicio').addEventListener('click', (e) => { e.preventDefault(); limpiarSeleccion(); plegarFicha(false); setT(T_INICIAL); E.vista = [...VISTA_INICIAL]; sucio.linea = true; BE.mapa.volverAlInicio(); });
   $('#leyenda-boton').addEventListener('click', () => {
     const abierta = $('#leyenda').classList.toggle('abierta');
     $('#leyenda-boton').setAttribute('aria-expanded', String(abierta));
   });
+  // Tres alturas: plegada, media y alta. Un toque despliega la plegada y pasa de media a alta y de alta a media.
   $('#hoja-asa').addEventListener('click', () => {
-    E.hojaPlegada = !E.hojaPlegada;
-    $('#panel').classList.toggle('plegada', E.hojaPlegada);
-    $('#hoja-asa').setAttribute('aria-expanded', String(!E.hojaPlegada));
+    if (E.hojaPlegada) plegarFicha(false);
+    else ponerMarco('hoja', hojaAlta() ? null : MARCOS.hoja.max());
+  });
+  $('#hoja-asa').addEventListener('keydown', (e) => {
+    if (E.hojaPlegada && e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); plegarFicha(false); }
+    else if (!E.hojaPlegada && e.key === 'ArrowDown' && (leerMarco('hoja') ?? Infinity) <= MARCOS.hoja.min()) { e.preventDefault(); e.stopPropagation(); plegarFicha(true); }
+    else if (!E.hojaPlegada) teclaMarco(e, 'hoja', false);
   });
   window.addEventListener('beforeprint', finishCard);   // the paper does not wait for the next frame
   window.addEventListener('hashchange', () => { if (location.hash !== ultimoHash) aplicarHash(false); });
@@ -637,6 +671,12 @@ function aplicarMarco(k) {
   const v = leerMarco(k);
   if (v == null || st.manda === 'clase') app.style.removeProperty(m.var);
   else app.style.setProperty(m.var, `${Math.round(clamp(v, m.min(), m.max()))}px`);
+  if (k === 'hoja') nombrarAsa();
+  if (k === 'panel') {
+    const fuera = fichaPlegada() && !estrechaMarco();
+    if (fuera) app.style.setProperty(m.var, '0px');
+    $('#panel').inert = fuera;
+  }
   const sep = m.sep && $(m.sep);
   if (sep) {
     const ahora = Math.round(m.medir());
@@ -645,6 +685,23 @@ function aplicarMarco(k) {
     sep.setAttribute('aria-valuenow', String(ahora));
     sep.setAttribute('aria-valuetext', m.texto(ahora));
   }
+}
+/** La ficha se pliega en el teléfono (queda su asa) y en la tableta en vertical (el mapa toma su ancho). */
+const conPliegue = () => matchMedia('(max-width: 900px)').matches;
+const fichaPlegada = () => E.hojaPlegada && conPliegue();
+const hojaAlta = () => (leerMarco('hoja') ?? 0) > (innerHeight * 0.36 + MARCOS.hoja.max()) / 2;
+function plegarFicha(on) {
+  E.hojaPlegada = on;
+  // Arrastrada hasta casi nada antes de plegarla, vuelve a su altura de siempre: con el nombre a la vista.
+  if (!on && (leerMarco('hoja') ?? Infinity) < 160) guardarMarco('hoja', null);
+  $('#panel').classList.toggle('plegada', on);
+  for (const k of ['panel', 'hoja']) aplicarMarco(k);
+  sucio.linea = sucio.etiquetas = sucio.panel = true; programar();
+}
+/** Lo que hará pulsar el asa. */
+function nombrarAsa() {
+  $('#hoja-asa').setAttribute('aria-expanded', String(!E.hojaPlegada));
+  $('#hoja-asa').setAttribute('aria-label', E.hojaPlegada ? BE.t('sheet.open', 'Desplegar la ficha') : hojaAlta() ? BE.t('sheet.half', 'Bajar la ficha a media altura') : BE.t('sheet.high', 'Subir la ficha'));
 }
 /** Tamaño elegido a mano (arrastre o teclado); null vuelve al de siempre. */
 function ponerMarco(k, v) {
@@ -669,7 +726,11 @@ function arrastrarMarco(asa, k) {
     if (!inicio.movido && Math.hypot(dx, dy) < 4) return;
     if (!inicio.movido) { inicio.movido = true; asa.classList.add('arrastrando'); document.documentElement.classList.add('marco-arrastrando'); }
     e.preventDefault();
-    ponerMarco(k, inicio.v - (k === 'panel' ? dx : dy));   // hacia la izquierda, ficha más ancha; hacia arriba, más alto
+    const v = inicio.v - (k === 'panel' ? dx : dy);   // hacia la izquierda, ficha más ancha; hacia arriba, más alto
+    // Se despliega al tirar de ella, y la hoja se pliega al bajarla del todo.
+    const plegada = k === 'linea' ? E.hojaPlegada : k === 'hoja' ? v < m.min() - 10 : false;
+    if (plegada !== E.hojaPlegada) plegarFicha(plegada);
+    if (!plegada || k === 'linea') ponerMarco(k, v);
   });
   const soltar = () => {
     if (!inicio) return;
@@ -877,7 +938,7 @@ Object.assign(BE, {
   libro, citas, mercY, latDeY, interpolar, duenoViaje, esGrupo, nombreDueno, nombreDeDueno, acompanantes,
   conRamas, anterioresParada, destinosParalelos, frasesParalelos,
   // estado, registro y selección
-  E, tipo, tipos: TIPOS, existe, parseSel, selTexto, implicados, momentoDe, nombreSel, seleccionar, limpiarSeleccion,
+  E, tipo, tipos: TIPOS, existe, parseSel, selTexto, implicados, momentoDe, nombreSel, seleccionar, limpiarSeleccion, plegarFicha, fichaPlegada,
   // cursor, reproducción, dirección y pintado
   sucio, programar, setT, span, asegurarVisible, reproducir, alternarReproduccion, saltar, guardarHash, escribirHash, copiarEnlace, direccionPublica, textoHash, aplicarHash, parametros,
   pintarPanel, pintores, inicios, avisar, ponerPreferencia,

@@ -521,7 +521,7 @@ test('a card opened from the landing, and the next one from it, do not wait for 
   await page.locator('[data-p="ej-pedro"]').click();
   await page.locator('#panel-cuerpo [aria-busy="true"]').waitFor();
   const loading = await page.locator('#panel').boundingBox();
-  await page.locator('#hoja-asa').click();
+  await page.evaluate(() => window.BE.plegarFicha(true));
   assert.ok((await page.locator('#panel').boundingBox()).height < 120, 'folded, it still takes its whole height');
   await page.locator('#hoja-asa').click();
   come();
