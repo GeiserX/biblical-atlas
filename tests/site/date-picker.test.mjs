@@ -111,6 +111,13 @@ const cursor = (page) => page.evaluate(() => ({ t: BE.E.t, span: BE.span(), chip
 /** Where the data puts an event: the moment the site computes for it. */
 const momentOf = (page, id) => page.evaluate((x) => BE.momentoEvento(BE.D.eventos.find((e) => e.id === x)), id);
 
+test('the targets for a finger also grow on a tablet with a trackpad, whose main pointer is fine', () => {
+  // A browser under test cannot have both pointers, so this reads the rules: one query for the whole file.
+  const css = fs.readFileSync(path.join(ROOT, 'site/css/datepicker.css'), 'utf8');
+  assert.ok((css.match(/\(any-pointer: coarse\)/g) || []).length >= 3);
+  assert.deepEqual(css.match(/\(pointer: coarse\)/g), null);
+});
+
 test('touching the date opens a named dialog with only the year input inside it', async () => {
   const page = await openSite(DESKTOP, 't=49.05&v=0.2');
   await openPanel(page, DESKTOP);
