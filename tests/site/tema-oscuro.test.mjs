@@ -568,3 +568,34 @@ test('F-049: calendario.html keeps large text and its Aa button toggles it with 
     await context.close();
   }
 });
+
+test('F-053: calendario.html shows plain Spanish and a retry button when core data fails (500, HTML, cut)', { timeout: 120000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    let mode = '500';
+    await page.route((u) => {
+      if (!u.href.startsWith(base)) return true;
+      return mode !== 'ok' && /data(?:\.core)?\.json$/.test(u.pathname);
+    }, (r) => {
+      if (!r.request().url().startsWith(base)) return r.abort();
+      if (mode === '500') return r.fulfill({ status: 500, contentType: 'text/plain', body: 'boom' });
+      if (mode === 'html') return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><p>oops</p>' });
+      return r.abort('failed');
+    });
+    for (const m of ['500', 'html', 'cut']) {
+      mode = m;
+      await page.goto(`${base}calendario.html`, { waitUntil: 'load' });
+      await page.waitForSelector('#contenido [data-cal-reintentar]', { timeout: 10000 });
+      const text = await page.locator('#contenido').textContent();
+      assert.match(text, /No se pudieron cargar los datos/, `${m}: plain Spanish heading`);
+      assert.match(text, /Volver a intentarlo/, `${m}: retry button`);
+      assert.doesNotMatch(text, /README|data\.core|\.json|Unexpected|Failed to fetch|500/i, `${m}: no filename or English: ${text}`);
+    }
+    mode = 'ok';
+    await page.locator('#contenido [data-cal-reintentar]').tap();
+    await page.waitForSelector('#contenido .cal-tabla', { timeout: 20000 });
+  } finally {
+    await context.close();
+  }
+});

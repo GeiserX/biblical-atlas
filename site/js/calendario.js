@@ -113,7 +113,7 @@
     ];
     const lista = [...usadas].map((id) => F[id]).sort((a, b) => nombreFuente(a).localeCompare(nombreFuente(b), 'es'));
     const aviso = fuentes === 'listas' ? ''
-      : fuentes ? `<p class="be-muted" role="status">No se pudieron cargar los enlaces a las fuentes: ${esc(fuentes.message)}. Con conexión, vuelve a abrir la página.</p>`
+      : fuentes ? '<p class="be-muted" role="status">No se pudieron cargar los enlaces a las fuentes. Con conexión, vuelve a abrir la página.</p>'
         : '<p class="be-muted" role="status" aria-busy="true">Cargando las fuentes…</p>';
     secciones.push({ id: 'fuentes', titulo: 'Fuentes', html: `<p>Cada dato de esta página enlaza a una de estas publicaciones. Pulsa una para leerla entera.</p>${aviso}
     <ul class="cal-lista-fuentes">${lista.map((f) => {
@@ -144,7 +144,10 @@
     detalle.then(() => pintar(D, 'listas'), (err) => pintar(D, err)).finally(() => { llego = true; });
     // Si el detalle ya está (file://, sin núcleo), una tarea después ya se ha pintado con él: nada que pintar dos veces.
     setTimeout(() => { if (!llego) pintar(D, null); });
-  }, (err) => {
-    document.getElementById('contenido').innerHTML = `<section><h2>No se pudieron cargar los datos</h2><p>${esc(err.message)} Mira site/README.md para abrir el sitio en local.</p></section>`;
+  }, () => {
+    const local = location.protocol === 'file:' ? ' Mira site/README.md para abrir el sitio en local.' : '';
+    const box = document.getElementById('contenido');
+    box.innerHTML = `<section role="alert"><h2>No se pudieron cargar los datos</h2><p>No se ha podido abrir el calendario. Comprueba tu conexión e inténtalo de nuevo.${local}</p><p><button type="button" class="be-btn" data-cal-reintentar>Volver a intentarlo</button></p></section>`;
+    box.querySelector('[data-cal-reintentar]')?.addEventListener('click', () => location.reload());
   });
 })();
