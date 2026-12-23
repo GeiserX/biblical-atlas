@@ -607,12 +607,14 @@ def validar_fecha(f, donde, err, meses=(), estado=None):
             err(f"{donde}: date.detail debe ser un objeto como {{month: nisan, day: 14}} o {{season: autumn}}")
         else:
             for k in det:
-                if k not in ("month", "day", "season"):
-                    err(f"{donde}: date.detail.{k} no se conoce (month, day, season)")
+                if k not in ("month", "day", "to_day", "season"):
+                    err(f"{donde}: date.detail.{k} no se conoce (month, day, to_day, season)")
             if "month" in det and det["month"] not in meses:
                 err(f"{donde}: date.detail.month '{det['month']}' no está en data/calendar.yaml")
             if "day" in det and (not _entero(det["day"]) or not 1 <= det["day"] <= 30 or "month" not in det):
                 err(f"{donde}: date.detail.day debe ser un entero de 1 a 30 y llevar month")
+            if "to_day" in det and not (_entero(det["to_day"]) and _entero(det.get("day")) and det["day"] < det["to_day"] <= 30):
+                err(f"{donde}: date.detail.to_day es el último día de varios seguidos: un entero mayor que day y hasta 30")
             if "season" in det and det["season"] not in ESTACIONES:
                 err(f"{donde}: date.detail.season '{det['season']}' no es una de {sorted(ESTACIONES)}")
 
@@ -857,8 +859,9 @@ def meses_en_su_anio(datos):
                 t = a + (det["day"] - 1) * dia if _entero(det.get("day")) else a
                 if n is not None and _entero(det.get("day")):
                     _, fin = inicio(y0, ordenes[det["month"]], True)
-                    if t >= fin:
-                        errores.append(f"{donde}: «{x.get('text')}» pone el día {det['day']} de {det['month']}, pero "
+                    ultimo = det["to_day"] if _entero(det.get("to_day")) else det["day"]
+                    if a + (ultimo - 1) * dia >= fin:
+                        errores.append(f"{donde}: «{x.get('text')}» pone el día {ultimo} de {det['month']}, pero "
                                        f"ese año el mes tiene {redondo((fin - a) / dia)} días: la fecha caería en el "
                                        f"mes siguiente")
                 if not y0 <= t < y1 + 1:
@@ -2306,10 +2309,12 @@ def check_presence(datos, err):
 
 def validar_transcurrido(datos, err):
     """narrative_order.elapsed: lo que el relato dice que pasa desde el suceso anterior de la serie, o desde `since`.
-    Lleva `reason` y como mucho una cifra (days, months o years, un número finito no negativo); sin cifra, el texto no
-    la da. Recorre cada serie como site/js/trayectorias.js (cadenas) y rechaza lo que el sitio no sabría dibujar: un
-    suceso de partida que no es la cabeza ni está atado, uno anterior a la cabeza, un ancla (fecha de mes o de día) a
-    un lado del plazo, fechas que no se tocan y un bloque más largo que el tramo común de sus fechas (be-64b.15)."""
+    Lleva `reason` y como mucho una cifra (days, months o years, un número finito no negativo; months y days pueden ir
+    juntos, «nueve meses y veinte días»); sin cifra, el texto no la da. `travel: true` dice que la cifra es lo que dura el
+    camino, y `estimated: true`, que es nuestra. Rechaza lo que no se puede atar: un suceso de partida que no es la cabeza
+    ni está atado, uno anterior a la cabeza, un ancla (fecha de mes o de día) a un lado del plazo, fechas que no se tocan
+    y cifras que suman más que el tramo común de sus fechas (be-64b.15). Si el bloque cabe con el camino a pie y los pasos
+    sin cifra lo dice solo el motor (site/js/trayectorias.js, cadenas), en tests/site/relato-cadenas.test.mjs."""
     serie = {}
     for k, o in enumerate(datos.get("events") or []):
         n = o.get("narrative_order")
@@ -2317,7 +2322,7 @@ def validar_transcurrido(datos, err):
             serie.setdefault(n["series"], []).append((n["order"], k, o))
     for nombre, xs in serie.items():
         xs.sort(key=lambda x: (x[0], x[1]))
-        cadena = None   # {"off": {id: años desde la cabeza}, "ult": id del último atado, "tramo": (a, b), "pend": [...]}
+        cadena = None   # {"off": {id: años desde la cabeza que suman las cifras}, "ult": id del último atado, "tramo": (a, b), "pend": [...]}
         previo = None
         for _, _, o in xs:
             n = o["narrative_order"]
@@ -2337,20 +2342,23 @@ def validar_transcurrido(datos, err):
                     cadena["pend"].append(o)
                 previo = o
                 continue
-            sobra = set(el) - {"since", "reason", *PLAZOS}
+            sobra = set(el) - {"since", "reason", "travel", "estimated", *PLAZOS}
             if sobra:
                 err(f"{donde}: narrative_order.elapsed no admite {sorted(sobra)}")
             if not isinstance(el.get("reason"), str) or not el["reason"].strip():
                 err(f"{donde}: narrative_order.elapsed necesita reason, con el versículo que da el plazo o dice que no lo da")
             cifras = [k for k in PLAZOS if k in el]
-            if len(cifras) > 1:
-                err(f"{donde}: narrative_order.elapsed lleva una sola cifra, no {cifras}")
-            plazo = UN_DIA
-            for k in cifras[:1]:
+            if len(cifras) > 1 and set(cifras) != {"months", "days"}:
+                err(f"{donde}: narrative_order.elapsed lleva una sola cifra, o months y days juntos, no {cifras}")
+            for k in ("travel", "estimated"):
+                if k in el and (el[k] is not True or not cifras):
+                    err(f"{donde}: narrative_order.elapsed.{k} solo puede ser true, y con una cifra")
+            plazo = 0.0
+            for k in cifras:
                 if not _numero(el[k]) or not math.isfinite(el[k]) or el[k] < 0:
                     err(f"{donde}: narrative_order.elapsed.{k} debe ser un número finito no negativo")
                 else:
-                    plazo = el[k] * UNIDAD[k]
+                    plazo += el[k] * UNIDAD[k]
             since = el.get("since")
             if since is None:
                 if previo is None:
@@ -2379,14 +2387,11 @@ def validar_transcurrido(datos, err):
                 err(f"{donde}: narrative_order.elapsed ata sucesos cuyas fechas no se tocan (desde '{ref}')")
                 cadena, previo = None, o
                 continue
-            ult = cadena["off"][cadena["ult"]]
             off = cadena["off"][ref] + plazo
-            if off <= ult:
-                off = ult + UN_DIA / 4
             cadena.update(ult=o.get("id"), tramo=tr, pend=[])
             cadena["off"][o.get("id")] = off
-            if off + UN_DIA > tr[1] - tr[0] + 1e-9:
-                err(f"{donde}: el bloque de la serie {nombre} dura {off + UN_DIA:.2f} años con este plazo y las fechas de sus "
+            if off > tr[1] - tr[0] + 1e-9:
+                err(f"{donde}: las cifras de la serie {nombre} suman {off:.2f} años hasta aquí y las fechas de sus "
                     f"sucesos solo dejan {tr[1] - tr[0]:.2f}; revisa la cifra o las fechas")
             previo = o
 

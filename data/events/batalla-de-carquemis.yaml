@@ -9,6 +9,9 @@ date:
   type: anchored
   chronology: tnm
   text: 625 a.e.c.
+narrative_order:
+  series: nabucodonosor
+  order: 1
 places:
 - carquemis
 people:
@@ -46,7 +49,10 @@ history:
   change: 'Jehoiaquim sale de la lista de personas: Jer 46:2 solo lo nombra para fechar la batalla, y el sitio lo situaba
     en Carquemis.'
   source: jeremias-46
+- date: '2026-12-23'
+  change: 'Va antes de la subida de Nabucodonosor al trono: vuelve a Babilonia después de la batalla, al saber que su padre ha muerto.'
+  source: it-nabucodonosor
 present:
 - nabucodonosor-ii
-checked_on: '2026-10-12'
+checked_on: '2026-12-23'
 status: verified

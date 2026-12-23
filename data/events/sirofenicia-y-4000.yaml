@@ -13,11 +13,11 @@ narrative_order:
   series: a7
   order: 54
 places:
-- fenicia
-- decapolis
-- mar-de-galilea
 - tiro
 - sidon
+- decapolis
+- mar-de-galilea
+- fenicia
 people:
 - jesus
 passages:
@@ -36,5 +36,9 @@ sources:
 - it-fenicia
 - jy-cap-57
 - jy-cap-58
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-23'
+  change: 'El primer lugar es la zona de Tiro, donde empieza (Mr 7:24): con Fenicia delante, el sitio lo ponía ya en Sidón.'
+  source: marcos-7
+checked_on: '2026-12-23'
 status: verified

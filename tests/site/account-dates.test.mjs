@@ -104,9 +104,9 @@ const MONTHS = ['nisan', 'iyar', 'sivan', 'tamuz', 'ab', 'elul', 'tisri', 'bul',
 const range = (desde, hasta, extra = {}) => ({ desde, hasta, tipo: 'narrativa', texto: '', ...extra });
 const act = (id, lugares, orden, fecha, pasaje, extra = {}) => ({ id, titulo: id, personas: ['ana'], presentes: ['ana'], lugares, pasajes: [pasaje], fecha, ...(orden ? { orden_relato: { serie: 's', orden } } : {}), ...extra });
 const stop = (orden, lugar, referencia, fecha) => ({ orden, lugar, referencia, fecha });
-function madeUp({ who = 'ana', events, stops: paradas, date, people = {}, journeys }) {
+function madeUp({ who = 'ana', events, stops: paradas, date, people = {}, places = {}, journeys }) {
   const personas = { [who]: { id: who, nombre: who }, ...people };
-  const M = load({ eventos: events, personas, lugares: Object.fromEntries(['a', 'b', 'c', 'd'].map((id, i) => [id, { id, nombre: id, lat: 31 + i, lon: 35 }])),
+  const M = load({ eventos: events, personas, lugares: { ...Object.fromEntries(['a', 'b', 'c', 'd'].map((id, i) => [id, { id, nombre: id, lat: 31 + i, lon: 35 }])), ...places },
     viajes: journeys || [{ id: 'j', persona: who, fecha: date, paradas }], cartas: [], periodos: [], calendario: { meses: MONTHS } });
   const w = (id) => M.ventanaEvento(events.find((e) => e.id === id));
   return { M, w, s: new Map((who === 'pablo' ? M.P : M.estancias(who)).filter((x) => x.viaje).map((x) => [x.p.orden, x])) };
@@ -143,6 +143,197 @@ test('two events of one stop come in the order of the account, with room for wha
   assert.ok(roomy.w('two')[0] - roomy.w('one')[1] > 1e-6, 'the event told between them has its room');
 });
 
+test('who has to be at the next event of a block has the days to walk there', () => {
+  const f = range(-1070, -1050), stops = [stop(1, 'a', '2Sa 11:1', f), stop(2, 'd', '2Sa 11:14', f)], walk = 333.6 / 30;   // a to d, in days
+  const gap = (elapsed) => {
+    const tied = act('there', ['d'], 2, f, '2Sa 11:14');
+    tied.orden_relato.elapsed = { reason: '2Sa 11:14.', ...elapsed };
+    const { w, s, M } = madeUp({ date: f, events: [act('here', ['a'], 1, f, '2Sa 11:1'), tied], stops });
+    assert.deepEqual([...M.bloquesSinSitio()], []);
+    return { road: (s.get(2).a - s.get(1).b) * 365.2425, from: (w('there')[0] - w('here')[0]) * 365.2425 };
+  };
+  const none = gap({}), some = gap({ days: 20 }), few = gap({ days: 2 });
+  assert.ok(none.road > walk - 0.2 && none.from < walk + 2, `no figure: ${none.road} days on the road, the event ${none.from} days later`);
+  assert.ok(some.road > walk - 0.2 && Math.abs(some.from - 20) < 1e-6, `twenty days: ${some.road} on the road`);
+  assert.ok(Math.abs(few.from - 2) < 1e-6 && few.road > 1.5, `the figure of the text rules, and the road takes what it leaves: ${few.road}`);
+});
+
+/** An event tied to the one before, or to `since`, with the time of the text if it gives one. */
+const tiedAct = (id, place, order, date, elapsed, extra) => { const e = act(id, [place], order, date, `2Sa 11:${order}`, extra); e.orden_relato.elapsed = { reason: 'x', ...elapsed }; return e; };
+
+test('a figure of the text wins over the walks and the untimed steps before it', () => {
+  const f = range(-1070, -1050);
+  const { M, w } = madeUp({ date: f, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('walk', 'd', 2, f), tiedAct('back', 'a', 3, f), tiedAct('told', 'a', 4, f, { since: 'head', days: 5 })] });
+  const days = ['walk', 'back', 'told'].map((id) => (w(id)[0] - w('head')[0]) * 365.2425);
+  assert.ok(Math.abs(days[2] - 5) < 1e-6 && days[0] > 0 && days[0] < days[1] && days[1] < days[2], `${days} days after the head`);
+  assert.deepEqual([...M.bloquesSinSitio()], []);
+});
+
+test('a later figure of the text shortens the untimed steps before it, and leaves the stated ones whole', () => {
+  const f = range(-1070, -1050);
+  const { M, w } = madeUp({ date: f, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('walk', 'd', 2, f), tiedAct('stated', 'd', 3, f, { days: 2 }), tiedAct('told', 'a', 4, f, { since: 'head', days: 5 })] });
+  const days = ['walk', 'stated', 'told'].map((id) => (w(id)[0] - w('head')[0]) * 365.2425);
+  assert.ok(days.every((d, i) => Math.abs(d - [2, 4, 5][i]) < 1e-6), `${days} days after the head, not 2, 4 and 5`);
+  assert.deepEqual([...M.bloquesSinSitio()], []);
+});
+
+test('a figure that the text gives for the walk belongs to the road, and any other to the time between the events', () => {
+  const f = range(-1070, -1050), stops = [stop(1, 'a', '2Sa 11:1', f), stop(2, 'd', '2Sa 11:14', f)];
+  const gap = (elapsed) => {
+    const { w, s } = madeUp({ date: f, events: [act('here', ['a'], 1, f, '2Sa 11:1'), tiedAct('there', 'd', 14, f, elapsed)], stops });
+    return { road: (s.get(2).a - s.get(1).b) * 365.2425, from: (w('there')[0] - w('here')[0]) * 365.2425 };
+  };
+  const walk = gap({ days: 40, travel: true }), stay = gap({ days: 40 });
+  assert.ok(Math.abs(walk.from - 40) < 1e-6 && walk.road > 39, `forty days of walk: ${walk.road} on the road`);
+  assert.ok(Math.abs(stay.from - 40) < 1e-6 && stay.road < 13, `forty days between two events: ${stay.road} on the road`);
+});
+
+test('who dies where a journey ends is still found there with the date of that stop', () => {
+  const f = range(-1070, -1050), dies = tiedAct('muerte-de-ana', 'd', 14, f, { days: 5 }, { titulo: 'Muere Ana' });
+  const { s } = madeUp({ date: f, events: [act('here', ['a'], 1, f, '2Sa 11:1'), dies], stops: [stop(1, 'a', '2Sa 11:1', f), stop(2, 'd', '2Sa 11:14', f)] });
+  assert.ok(s.get(2).b - s.get(2).a > 1e-4, `${s.get(2).b - s.get(2).a} years at the place of the death`);
+});
+
+/** The stops of the journeys with a point on the map, by traveller. */
+const travelled = () => [...new Set(D.viajes.map(BE.duenoViaje))].map((o) => [o, (o === 'pablo' ? BE.P : BE.estancias(o)).filter((s) => s.viaje && BE.puntoLugar(s.lugar))]);
+
+/** The places of the events that somebody is present at in t, straight from the data. */
+const eventPlaces = (who, t) => D.eventos.filter((e) => (e.presentes || e.personas || []).includes(who) && e.lugares?.length).filter((e) => { const w = BE.ventanaEvento(e); return w && w[0] <= t && t <= w[1]; }).flatMap((e) => e.lugares);
+
+test('every stop is found with its own date, rounded to the four decimals of the address', () => {
+  let looked = 0; const lost = [];
+  for (const [o, xs] of travelled()) for (const s of xs) {
+    looked++;
+    const t = +((s.a + s.b) / 2).toFixed(4), w = BE.donde(o, t);
+    if (!(t >= s.a && t <= s.b)) { lost.push(`${s.key}: ${t} is outside ${s.a}..${s.b}`); continue; }
+    // Anywhere else only for an event of the data that he is at just then; the road or nowhere never does.
+    if (!w?.parada || !(w.en.lugar.id === s.lugar.id || s.paralelaDe || eventPlaces(o, t).includes(w.en.lugar.id))) lost.push(`${s.key} ${t}: ${!w ? 'nowhere' : w.parada ? `at ${w.en.lugar.id}` : 'on the way'}`);
+  }
+  assert.ok(looked > 900, `${looked} stops`);
+  assert.deepEqual(lost, []);
+});
+
+test('between two stops of a journey the traveller is on the way, unless he is at an event just then', () => {
+  let looked = 0; const hidden = [];
+  for (const [o, xs] of travelled()) {
+    const last = new Map();
+    for (const s of [...xs].sort((x, y) => x.a - y.a || x.b - y.b)) {
+      const p = last.get(s.viaje); last.set(s.viaje, s);
+      if (!p || !(s.a > p.b) || s.a - p.b > 0.25 || p.lugar.id === s.lugar.id) continue;
+      for (const f of [0.1, 0.5, 0.9]) {
+        const t = p.b + (s.a - p.b) * f, w = BE.donde(o, t);
+        looked++;
+        if (w && !w.parada) continue;
+        if (w && (eventPlaces(o, t).includes(w.en.lugar.id) || xs.some((x) => x.viaje !== s.viaje && x.lugar.id === w.en.lugar.id && x.a <= t && t <= x.b))) continue;
+        hidden.push(`${s.key} ${t.toFixed(4)}: ${w ? `at ${w.en.lugar.id} (${w.en.key})` : 'nowhere'}`);
+      }
+    }
+  }
+  assert.ok(looked > 1000, `${looked} moments between two stops`);
+  assert.deepEqual(hidden, []);
+});
+
+test('an event that starts before the stop of its place finds the traveller there, from its first moment', () => {
+  const away = [];
+  for (const [who, id, place] of [['pedro', 'eleccion-de-matias', 'jerusalen'], ['pedro', 'pedro-predica-a-cornelio', 'cesarea'], ['pedro', 'pedro-resucita-a-dorcas', 'jope'], ['herodes-agripa-i', 'muerte-de-herodes-agripa-i', 'cesarea'], ['apolos', 'apolos-en-acaya', 'corinto']]) {
+    const v = win(id), w = BE.donde(who, v[0] + (v[1] - v[0]) * 0.001);
+    if (!(w?.parada && w.en.lugar.id === place)) away.push(`${id}: ${w ? 'on the way' : 'nowhere'}`);
+  }
+  assert.deepEqual(away, []);
+});
+
+test('the card of a tied event says whose figure it is', () => {
+  const M = load(structuredClone(D)), none = () => '';
+  Object.assign(M, { t: (key, es) => es ?? key, migas: none, cerrarHtml: none, chipsCitas: none, colorPersona: none, estadoHtml: none, porQueHtml: none, notaHtml: none, fuentesCortas: none });
+  let card; M.tipo = (name, def) => { card = def.ficha; };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'site/js/tipos/evento.js'), 'utf8'), { window: { BE: M }, document: { addEventListener: none }, console });
+  const line = (id) => card(id).match(/plazo-relato">([^<]*)/)?.[1];
+  assert.match(line('abrahan-ofrece-a-isaac'), /^Plazo que da el texto\. Gé 22:3, 4/);
+});
+
+test('Joab is on the way on every leg of the census, though it is told in Jerusalén', () => {
+  const xs = [...stops('joab-hijo-de-zeruya', 'censo-de-david').values()].sort((x, y) => x.a - y.a), stands = [];
+  for (let i = 1; i < xs.length; i++) if (xs[i].a > xs[i - 1].b && BE.donde('joab-hijo-de-zeruya', (xs[i - 1].b + xs[i].a) / 2)?.parada !== false) stands.push(`${xs[i - 1].lugar.id} to ${xs[i].lugar.id}`);
+  assert.ok(xs.length > 10, `${xs.length} stops`);
+  assert.deepEqual(stands, []);
+});
+
+test('Bernabé looks for Saulo in Tarso before their year in Antioquía, not after it', () => {
+  const goes = win('bernabe-busca-a-saulo-en-tarso'), year = win('cristianos-en-antioquia'), s = stops('bernabe', 'bernabe-a-antioquia-y-tarso');
+  assert.ok(goes[0] >= win('buenas-noticias-en-antioquia')[1] - 1e-9, 'he goes once many believe in Antioquía (11:24)');
+  assert.ok(goes[1] <= year[0] + 1e-9, `Tarso until ${goes[1]}, Antioquía from ${year[0]} (Hch 11:25, 26)`);
+  assert.ok(s.get(3).lugar.id === 'tarso' && s.get(3).b <= year[0] + 1e-9 && s.get(4).a >= s.get(3).b, `${s.get(3).a}..${s.get(3).b}, then ${s.get(4).a}`);
+  assert.equal(BE.donde('bernabe', mid('bernabe-busca-a-saulo-en-tarso')).en.lugar.id, 'tarso');
+  assert.equal(BE.donde('bernabe', mid('cristianos-en-antioquia')).en.lugar.id, 'antioquia-de-siria');
+  assert.equal(BE.donde('pablo', mid('cristianos-en-antioquia')).en.lugar.id, 'antioquia-de-siria');
+});
+
+test('months and days of one figure add up', () => {
+  const f = range(-1070, -1050);
+  const { w } = madeUp({ date: f, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('told', 'a', 2, f, { months: 9, days: 20 })] });
+  assert.ok(Math.abs((w('told')[0] - w('head')[0]) * 365.2425 - (9 * 29.530556 + 20)) < 0.01);
+});
+
+test('an event without a date does not take the days of the walk from who arrives', () => {
+  const f = range(-1070, -1050), arrives = (extra) => {
+    // The event of b names d, where the journey goes after it.
+    const there = tiedAct('there', 'b', 2, f); there.lugares = ['b', 'd'];
+    const { s, w } = madeUp({ date: f, events: [act('here', ['a'], 1, f, '2Sa 11:1'), there, ...extra], stops: [stop(1, 'b', '2Sa 11:2', f), stop(2, 'd', '2Sa 11:2', f)] });
+    return (s.get(2).a - w('there')[1]) * 365.2425;
+  };
+  const alone = arrives([]), undated = act('undated', ['c'], 0, null, 'Sl 1:1');
+  assert.ok(alone > 7, `${alone} days from b to d`);
+  assert.ok(Math.abs(arrives([undated]) - alone) < 1e-6, 'the same with an event that has no date');
+});
+
+test('a place known only by its candidates counts with the point where it is drawn', () => {
+  const f = range(-1070, -1050), near = { id: 'near', nombre: 'near', candidatos: [{ estado: 'favorecido_nivel_1', geometria: { tipo: 'punto', lat: 32.1, lon: 35 } }] };
+  const at = (places, from) => { const there = act('there', ['b', from], 2, f, '2Sa 11:2'); const { s, w } = madeUp({ date: f, places, events: [act('before', ['c'], 1, f, '2Sa 10:1'), there], stops: [stop(1, from, '2Sa 11:2', f), stop(2, 'b', '2Sa 11:2', f)] }); return w('there')[0] - s.get(1).a; };
+  const plain = { near: { id: 'near', nombre: 'near', lat: 32.1, lon: 35 } };
+  assert.ok(Math.abs(at({ near }, 'near') - at(plain, 'near')) < 1e-9, 'eleven kilometres are the same day in both');
+});
+
+test('the walk to a place known only by its candidates is as long as to a point', () => {
+  const f = range(-1070, -1050), far = { id: 'far', nombre: 'far', candidatos: [{ estado: 'favorecido_nivel_1', geometria: { tipo: 'punto', lat: 34, lon: 35 } }] };
+  const days = (places) => { const { w } = madeUp({ date: f, places, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('there', 'far', 2, f)] }); return (w('there')[0] - w('head')[0]) * 365.2425; };
+  const plain = days({ far: { id: 'far', nombre: 'far', lat: 34, lon: 35 } });
+  assert.ok(plain > 5 && Math.abs(days({ far }) - plain) < 1e-6, `${days({ far })} and ${plain} days`);
+});
+
+test('who is on the way is drawn between the two places', () => {
+  let looked = 0; const lost = [];
+  for (const id of BE.personasConEstancias()) {
+    const xs = BE.estancias(id);
+    for (let i = 1; i < xs.length; i++) for (const f of [0.1, 0.5, 0.9]) {
+      const t = xs[i - 1].b + (xs[i].a - xs[i - 1].b) * f, w = xs[i].a > xs[i - 1].b && BE.donde(id, t);
+      if (!w || w.parada) continue;
+      const a = BE.puntoLugar(w.en.lugar)?.c, b = BE.puntoLugar(w.sig.lugar)?.c;
+      if (!a || !b) continue;
+      looked++;
+      if (!(Array.isArray(w.pos) && [0, 1].every((k) => w.pos[k] >= Math.min(a[k], b[k]) - 1 && w.pos[k] <= Math.max(a[k], b[k]) + 1))) lost.push(`${id} ${t.toFixed(3)} ${w.pos}`);
+    }
+  }
+  assert.ok(looked > 500, `${looked} moments on the way`);
+  assert.deepEqual(lost, []);
+});
+
+test('no file of the site declares two functions with one name in one scope: the second would replace the first', () => {
+  const dir = path.join(ROOT, 'site/js'), twice = [];
+  for (const file of fs.readdirSync(dir, { recursive: true }).filter((x) => x.endsWith('.js'))) {
+    const seen = new Set(), open = [];   // the scope is the nearest line above with less indent
+    fs.readFileSync(path.join(dir, file), 'utf8').split('\n').forEach((line, n) => {
+      const indent = line.search(/\S/);
+      if (indent < 0 || /^\s*(\/\/|\/?\*)/.test(line)) return;
+      while (open.length && open.at(-1).indent >= indent) open.pop();
+      const name = line.match(/^\s*(?:async )?function\*? ([\w$]+)/)?.[1], key = `${open.at(-1)?.n ?? -1} ${name}`;
+      if (name && seen.has(key)) twice.push(`${file}:${n + 1} ${name}`);
+      if (name) seen.add(key);
+      open.push({ indent, n });
+    });
+  }
+  assert.deepEqual(twice, []);
+});
+
 test('what lasts two years in one stop keeps them', () => {
   const w = win('pablo-predica-dos-anos-en-roma');
   assert.ok(w[1] - w[0] > 1.9, `he preaches in Roma ${w}`);
@@ -167,6 +358,20 @@ test('a ruler with a dated office and a home in one same place is there, estimat
   for (const id of ['ciro', 'tiberio', 'herodes-agripa-ii', 'david']) assert.ok(!filled.some((x) => x.id === id), `${id}: the place of the office alone does not say where he lived`);
 });
 
+test('no card says that its event has a series of its own when others are in it', () => {
+  const alone = (e) => !D.eventos.some((x) => x !== e && x.orden_relato?.serie === e.orden_relato?.serie);
+  assert.deepEqual(D.eventos.filter((e) => /serie propia/i.test(e.razon || '') && !alone(e)).map((e) => e.id), []);
+});
+
+test('the first year of an office stays out, also after an event at the seat in that year', () => {
+  const early = act('early', ['a'], 1, range(-1000, -1000, { tipo: 'anclada', detalle: { mes: 'nisan' } }), '2Sa 11:1');
+  const { M, w } = madeUp({ who: 'bea', date: range(-990, -990), events: [early], journeys: [],
+    people: { ana: { id: 'ana', nombre: 'ana', offices: [{ place: 'a', date: range(-1000, -980, { tipo: 'anclada' }) }], relaciones: [{ tipo: 'vivio_en', lugar: 'a' }] } } });
+  const seat = M.estancias('ana').filter((x) => x.key.startsWith('cargo:'));
+  assert.ok(w('early')[1] < -999, 'the event does not end in the first year: this proves nothing');
+  assert.equal(seat[0]?.a, -999, `at the seat from ${seat[0]?.a}`);
+});
+
 test('a king is at his seat only in the years that the source counts as his reign, and not once he is a prisoner', () => {
   const at = (who) => (t) => BE.donde(who, t)?.en.lugar.id ?? null;
   // Zacarías: from c. 803 «in some sense», but his six months are of c. 792-791 (2Ki 15:8; appendix A6-B).
@@ -177,9 +382,10 @@ test('a king is at his seat only in the years that the source counts as his reig
   const reign = (id) => D.personas[id].offices.map((o) => o.date?.texto).filter(Boolean)[0];
   const kept = Object.keys(D.personas).filter((id) => id !== 'pablo' && BE.estancias(id).some((s) => s.key.startsWith('cargo:'))).sort();
   assert.deepEqual(kept.filter((id) => /desde|hacia|oficial|proba/.test(reign(id) || '')), []);
-  assert.deepEqual(kept, ['amasias', 'amon-de-juda', 'ananias-sumo-sacerdote', 'caifas', 'jehoacaz-de-israel', 'jehoas-de-israel', 'jehoas-de-juda', 'jehoiaquim',
-    'jehoram-de-juda', 'jehosafat', 'jehu-de-israel', 'jeroboan-ii', 'josias', 'jotan', 'manases-de-juda', 'nabucodonosor-ii', 'ocozias-de-israel', 'pecah', 'pecahias',
-    'rehoboam', 'salomon', 'saul', 'sedequias', 'uzias']);
+  // Abías and Acaz reign in Jerusalén (2Ch 13:2; 2Ki 16:2), and the war of one and the trip of the other take days.
+  assert.deepEqual(kept, ['abias-de-juda', 'acaz', 'amasias', 'amon-de-juda', 'ananias-sumo-sacerdote', 'asa', 'caifas', 'jehoacaz-de-israel', 'jehoas-de-israel',
+    'jehoas-de-juda', 'jehoiaquim', 'jehoram-de-juda', 'jehosafat', 'jehu-de-israel', 'jeroboan-ii', 'josias', 'jotan', 'manases-de-juda', 'nabucodonosor-ii',
+    'ocozias-de-israel', 'pecah', 'pecahias', 'rehoboam', 'salomon', 'saul', 'sedequias', 'uzias']);
 });
 
 test('who dies in an event of many years lives until its end, or until the date of the death', () => {
@@ -197,6 +403,12 @@ test('Sísara is in Haróset until he goes to the Cisón, and nobody puts him in
   assert.ok(out >= 0 && out < 0.1, `he leaves ${out.toFixed(1)} years before the battle`);
   assert.ok(s.get(1).b >= win('jabin-oprime-a-israel')[1], 'in the years of the oppression, not before');
   assert.ok(!BE.estancias('sisara-de-haroset').some((x) => x.lugar.id === 'hazor'), 'Jabín reigned in Hazor; Sísara lived in Haróset (Jg 4:2)');
+});
+
+test('Elías is in Jezreel until he flees, and then in Beer-Seba', () => {
+  const s = stops('elias-profeta', 'elias-huye-al-horeb');
+  assert.ok(s.get(1).b < win('un-angel-alimenta-a-elias-en-el-desierto')[0], 'he leaves Jezreel before he is in the desert (1Ki 19:2, 3)');
+  assert.ok((s.get(2).a - s.get(1).b) / BE.DIA > 3, 'with the days of the road between them');
 });
 
 test('Pablo gets from Antípatris to Cesarea the next day', () => {
@@ -244,4 +456,39 @@ test('David is sent to the valley of Elá for months, not for the years since he
   const s = stops('david', 'david-va-al-valle-de-ela');
   const trip = Math.max(...[...s.values()].map((x) => x.b)) - Math.min(...[...s.values()].map((x) => x.a));
   assert.ok(trip < 1, `the errand lasts ${trip.toFixed(1)} years`);
+});
+test('who dies on a journey dies where the event of his death happens, and the stops of his burial come after', () => {
+  const where = { acab: ['muerte-de-acab', 'ramot-galaad'], 'ocozias-de-juda': ['muerte-de-ocozias-de-juda', 'meguido'], amasias: ['conspiradores-matan-a-amasias-en-lakis', 'lakis'], josias: ['muerte-de-josias', 'meguido'] };
+  for (const [who, [id, place]] of Object.entries(where)) {
+    const [a] = win(id);
+    for (const t of [a, (a + mid(id)) / 2, mid(id)]) assert.equal(BE.donde(who, t)?.en.lugar.id, place, `${who} at ${t}`);
+  }
+});
+test('the Ark leaves Siló after the defeat, and is in the camp before it is captured', () => {
+  const s = stops('grupo:el-arca-en-filistea', 'el-arca-en-filistea'), lost = win('los-filisteos-derrotan-a-israel-junto-a-ebenezer'), taken = win('los-filisteos-capturan-el-arca');
+  assert.ok(s.get(1).b > lost[1], `1Sa 4:3: they send for it once they are beaten (${s.get(1).b} and ${lost[1]})`);
+  assert.ok(s.get(1).b < s.get(2).a && s.get(2).a < taken[0], `1Sa 4:5, 11: it reaches the camp before the battle in which it is taken (${s.get(2).a} and ${taken[0]})`);
+});
+test('Priscila and Áquila reach Corinto together', () => {
+  const first = (who) => Math.min(...BE.estancias(who).filter((s) => s.lugar.id === 'corinto').map((s) => s.a));
+  assert.ok(Math.abs(first('priscila') - first('aquila')) < 1e-9, `${first('priscila')} and ${first('aquila')}`);
+});
+test('who is at an event is there in the time of that event and no other', () => {
+  const differ = Object.keys(D.personas).filter((id) => id !== 'pablo').flatMap((id) => BE.estancias(id).filter((s) => s.origen === 'evento').map((s) => ({ id, s, w: win(s.key.slice(7)) })))
+    .filter(({ s, w }) => Math.abs(s.a - w[0]) > 1e-9 || (s.b > w[1] + 1e-9)).map(({ id, s }) => `${id} ${s.key}`);
+  assert.deepEqual(differ, []);
+});
+test('Esteban is killed and Saulo persecutes the congregation in days, not in hours', () => {
+  for (const id of ['muerte-de-esteban', 'saulo-persigue-a-la-congregacion']) assert.ok((win(id)[1] - win(id)[0]) / BE.DIA > 5, `${id}: ${((win(id)[1] - win(id)[0]) / BE.DIA).toFixed(1)} days`);
+});
+test('the Jews may leave Roma from before the spring of 50, and are gone before Pablo meets Áquila in Corinto', () => {
+  const w = win('claudio-expulsa-a-los-judios-de-roma');
+  assert.ok(w[0] < 50.2 && w[1] < win('pablo-llega-a-corinto')[0], `it is ${w}`);
+});
+test('an event with «tras» does not start before its target, also when the target gives way to a walk', () => {
+  const early = D.eventos.filter((e) => e.orden_relato?.tras && D.eventos.some((t) => t.id === e.orden_relato.tras)).filter((e) => { const v = win(e.id), w = win(e.orden_relato.tras); return v && w && v[0] < w[0] - 1e-9; }).map((e) => e.id);
+  assert.deepEqual(early, []);
+});
+test('the exodus runs from the night of the 14th into the 15th', () => {
+  assert.deepEqual([...win('exodo')].map((t) => BE.diaHebreo(t).dia), [14, 15]);
 });

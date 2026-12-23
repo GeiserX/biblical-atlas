@@ -10,9 +10,8 @@ date:
   chronology: tnm
   text: 607 a.e.c.
 narrative_order:
-  series: jeremias
-  order: 940013
-  after: nabucodonosor-pone-a-guedalias-al-mando
+  series: 2-reyes
+  order: 25024
 places:
 - mizpa-de-benjamin
 people:
@@ -49,5 +48,8 @@ history:
   change: 'El orden del relato pasa de 40013 a 940013: la serie sigue las fechas de los sucesos, porque el libro va por temas
     y no en el orden en que pasaron.'
   source: it-jeremias-libro
-checked_on: '2026-10-13'
+- date: '2026-12-23'
+  change: 'Entra en el orden de 2 Reyes, antes del asesinato: el sitio daba los dos sucesos por simultáneos.'
+  source: jeremias-40
+checked_on: '2026-12-23'
 status: verified

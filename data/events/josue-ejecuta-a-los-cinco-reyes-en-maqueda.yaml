@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: josue
   order: 10016
+  elapsed:
+    reason: 'Jos 10:16-26: los reyes se esconden al huir de la batalla y Josué los mata al volver de perseguir al resto; el texto no da el plazo.'
 places:
 - maqueda
 people:
@@ -37,5 +39,9 @@ links:
 - title: Josué 10 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Josu%C3%A9/10/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
+  source: josue-10

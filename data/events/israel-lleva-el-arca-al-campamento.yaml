@@ -15,8 +15,8 @@ narrative_order:
   elapsed:
     reason: '1Sa 4:3, 4: tras la derrota mandan traer el Arca desde Siló. El texto no dice cuántos días pasan.'
 places:
-- ebenezer
 - silo
+- ebenezer
 people:
 - hofni
 - finehas-hijo-de-eli
@@ -44,5 +44,9 @@ history:
   change: 'Empezaba c. 1180 y se ordenaba antes de Jefté. Ahora empieza c. 1173: Jefté juzga en los primeros años de Samuel,
     y aquí Samuel ya es un profeta conocido.'
   source: it-jefte
-checked_on: '2026-10-02'
+- date: '2026-12-23'
+  change: 'Siló va el primero: de allí sale el Arca, después de la derrota y con Hofní y Finehás (1Sa 4:3, 4). Antes el mapa la
+    sacaba de Siló antes de que Israel perdiera.'
+  source: 1-samuel-4
+checked_on: '2026-12-23'
 status: verified

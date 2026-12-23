@@ -10,9 +10,8 @@ date:
   chronology: tnm
   text: 'c. 1080-1078 a.e.c. (tiempo narrativo: mientras David vivía en Ziclag, antes de morir Saúl)'
 narrative_order:
-  series: 1-cronicas
-  order: 12016
-  after: benjaminitas-se-unen-a-david-en-ziclag
+  series: 1-samuel
+  order: 27007
 places:
 - ziclag
 people:
@@ -32,5 +31,9 @@ sources:
 - it-amasai
 - si-3
 - it-jonatan
-checked_on: '2026-10-12'
+history:
+- date: '2026-12-23'
+  change: 'Entra en el orden de 1 Samuel, entre la llegada a Ziclag y las incursiones: el sitio ponía a David en los dos sitios a la vez.'
+  source: 1-cronicas-12
+checked_on: '2026-12-23'
 status: verified

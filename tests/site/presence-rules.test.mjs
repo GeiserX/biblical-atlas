@@ -1,0 +1,269 @@
+// Where everybody is, over all the people, journeys and events of the built data. Four rules, written from the data and from
+// what the site answers to «where is this person at this moment» (BE.donde), and never from how the engine gets there:
+//   (a) whoever is present at an event is in its place from its first moment to its last;
+//   (b) the stops of a journey keep their order and never overlap, and each one is there when its own event happens;
+//   (c) nobody is in two places at once;
+//   (d) no leg on land is faster than 40 km a day for a group, or 60 for one person, unless the text says so (SAME_DAYS).
+//
+//   BE_DATA_FILE=site/data.json node --test tests/site/presence-rules.test.mjs
+//
+// PRINT=1 prints every violation, and the lists of exceptions as they are now. Without BE_DATA_FILE it uses site/data.json,
+// or builds the data into a temporary directory with python3 scripts/build.py (needs requirements.txt).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const DAYS = 365.2425, HERE = 2;   // two places closer than this, in km, are one
+let BE, D, tmp;
+/** base.js and trayectorias.js with these data. Only what the two modules touch while loading exists. */
+function load(data) {
+  const none = () => null;
+  const el = new Proxy({}, { get: (t, k) => (k === 'classList' ? { add: none, remove: none, toggle: none, contains: () => false } : k === 'style' ? {} : none) });
+  const document = { querySelector: none, querySelectorAll: () => [], addEventListener: none, documentElement: el, head: el, body: el, createElement: () => el };
+  const window = { addEventListener: none, location: { protocol: 'http:', hash: '' }, document };
+  const ctx = { window, document, location: window.location, matchMedia: () => ({ matches: false, addEventListener: none }),
+    ResizeObserver: class { observe() {} }, MutationObserver: class { observe() {} },
+    sessionStorage: { getItem: none, setItem: none }, localStorage: { getItem: none, setItem: none }, setTimeout, clearTimeout, console };
+  vm.createContext(ctx);
+  for (const f of ['base.js', 'trayectorias.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'site/js', f), 'utf8'), ctx, { filename: f });
+  Object.assign(window.BE, { D: data, L: data.lugares, PERS: data.personas, avisar: none });
+  window.BE.P = window.BE.prepararParadas();
+  return window.BE;
+}
+before(() => {
+  let file = process.env.BE_DATA_FILE || path.join(ROOT, 'site/data.json');
+  if (!fs.existsSync(file)) {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-presence-'));
+    execFileSync('python3', [path.join(ROOT, 'scripts/build.py'), '--out', tmp], { cwd: ROOT, stdio: 'pipe' });
+    file = path.join(tmp, 'data.json');
+  }
+  D = JSON.parse(fs.readFileSync(file, 'utf8'));
+  BE = load(D);
+});
+after(() => { if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
+
+/** Kilometres in a straight line between two places as they are drawn, or Infinity if one is not on the map. */
+function km(a, b) {
+  const x = BE.puntoLugar(a)?.c, y = BE.puntoLugar(b)?.c, r = Math.PI / 180;
+  return x && y ? Math.hypot(x[1] - y[1], (x[0] - y[0]) * Math.cos((x[1] + y[1]) / 2 * r)) * 111.2 : Infinity;
+}
+const same = (a, b) => a === b || (a?.id != null && a.id === b?.id) || km(a, b) < HERE;
+const placesOf = (e) => (e.lugares || []).map((id) => D.lugares[id]);
+const presentAt = (e) => e.presentes || e.personas || [];
+/** Every event with a time, a place and somebody there: [{ e, w }]. */
+const events = () => D.eventos.map((e) => ({ e, w: BE.ventanaEvento(e) })).filter(({ e, w }) => w && placesOf(e).length && presentAt(e).length);
+/** The stops of each journey as the site draws them, in the order of the data: [{ id, who, group, stops }]. */
+function journeys() {
+  const drawn = new Map();
+  for (const who of new Set(D.viajes.map((j) => BE.duenoViaje(j)))) for (const s of who === 'pablo' ? BE.P : BE.estancias(who)) if (s.viaje) (drawn.get(s.viaje.id) || drawn.set(s.viaje.id, []).get(s.viaje.id)).push(s);
+  return D.viajes.filter((j) => drawn.has(j.id)).map((j) => ({ id: j.id, who: BE.duenoViaje(j), group: !j.persona || (j.companeros || []).length > 0,
+    stops: drawn.get(j.id).filter((s) => s.p.branches_from == null).sort((x, y) => x.p.orden - y.p.orden) }));
+}
+const show = (t) => t.toFixed(4), span = (w) => `${show(w[0])}..${show(w[1])}`;
+// What the texts of 1 and 2 Samuel and the reign of Salomón still tell in the order of before. It goes with them.
+const PENDING = new Set([
+  'a david david-pone-a-asaf-y-a-los-levitas-ante-el-arca',
+  'a salomon salomon-conquista-hamat-zoba',
+  'a salomon salomon-levanta-y-adorna-el-templo',
+  'c david david-pone-a-asaf-y-a-los-levitas-ante-el-arca david-somete-a-los-filisteos',
+  'c salomon salomon-conquista-hamat-zoba la-reina-de-saba-visita-a-salomon',
+  'c salomon salomon-conquista-hamat-zoba salomon-construye-ciudades-en-todo-su-reino',
+  'c salomon salomon-levanta-y-adorna-el-templo la-sulamita-en-el-campamento-de-salomon',
+  'd evento:salomon-conquista-hamat-zoba evento:la-reina-de-saba-visita-a-salomon',
+  'd evento:salomon-conquista-hamat-zoba evento:salomon-construye-ciudades-en-todo-su-reino',
+  'd evento:salomon-construye-ciudades-en-todo-su-reino evento:salomon-conquista-hamat-zoba',
+  'd evento:salomon-levanta-y-adorna-el-templo evento:la-sulamita-en-el-campamento-de-salomon',
+]);
+/** The violations that are not in the list of exceptions, and the exceptions that no longer happen. */
+function check(rule, found, allowed) {
+  if (process.env.PRINT) console.log([...found].map(([k, v]) => `${allowed[k] ? 'exception' : 'VIOLATION'} (${rule}) ${k}: ${v}`).join('\n') || 'none');
+  assert.deepEqual([...found].filter(([k]) => !allowed[k] && !PENDING.has(`${rule} ${k}`)).map(([k, v]) => `${k}: ${v}`), []);
+  assert.deepEqual(Object.keys(allowed).filter((k) => !found.has(k)), [], 'an exception that is not needed any more goes');
+}
+
+// The event is named after the place where it ends, or after the whole province.
+const STARTS_ELSEWHERE = {
+  'pablo tormenta-y-naufragio': 'Hch 27:13-44: the storm begins at sea, near Creta, and ends in Malta',
+  'pablo pablo-en-peligro-de-muerte-en-asia': '2Co 1:8: the province of Asia, and he lives in its capital, Éfeso',
+};
+test('(a) who is present at an event is in its place from its first moment to its last', () => {
+  const found = new Map();
+  for (const { e, w } of events()) {
+    const long = w[1] - w[0], edge = Math.min(1e-7, long / 100), places = placesOf(e);
+    // The very first moment counts too. The last one does not: what comes next may start there.
+    for (const who of presentAt(e)) for (const part of [0, 0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95, 1]) {
+      const t = Math.min(w[0] + long * part, w[1] - edge), at = BE.donde(who, t);
+      if (!at) { if (!(part >= 0.5 && BE.haMuerto(who, t))) found.set(`${who} ${e.id}`, `nowhere at ${show(t)}, the event is ${span(w)}`); continue; }
+      const ok = at.parada ? same(at.en.lugar, places[0]) || (part > 0 && places.some((p) => same(at.en.lugar, p)))
+        : part > 0 && [at.en, at.sig].every((s) => places.some((p) => same(s.lugar, p)));
+      if (!ok) found.set(`${who} ${e.id}`, `${at.parada ? 'at' : 'on the road from'} ${at.en.lugar.id}${at.parada ? '' : ` to ${at.sig.lugar.id}`} at ${show(t)}, the event is ${span(w)} in ${e.lugares[0]}`);
+    }
+  }
+  check('a', found, STARTS_ELSEWHERE);
+});
+
+test('an event without a place says nothing of where anybody was, and moves nothing', () => {
+  const data = structuredClone(D), told = (at) => new Map(at.D.eventos.map((e) => [e.id, at.ventanaEvento(e)]));
+  for (const e of data.eventos) if (!e.lugares?.length && !presentAt(e).includes('pablo')) e.presentes = [];
+  const now = told(load(data)), moved = [...told(BE)].filter(([id, w]) => w && w.some((t, i) => Math.abs(t - now.get(id)[i]) > 1e-9)).map(([id]) => id);
+  assert.deepEqual(moved, []);
+});
+
+/** The verses of a list of references of one book each: a Set of «book chapter:verse». */
+function verses(text) {
+  const out = new Set();
+  for (const part of String(text || '').split(';')) {
+    const m = part.trim().match(/^((?:[123]\s?)?\p{L}+)?\s*(\d+:.+)$/u);
+    if (!m) continue;
+    verses.book = m[1] || verses.book;
+    let chapter = 0;
+    for (const bit of m[2].split(',')) {
+      const r = bit.trim().match(/^(?:(\d+):)?(\d+)(?:\s*[-–]\s*(?:(\d+):)?(\d+))?/);
+      if (!r) continue;
+      chapter = +(r[1] || chapter);
+      const last = +(r[3] || chapter);
+      for (let c = chapter; c <= last; c++) for (let v = c === chapter ? +r[2] : 1; v <= (c === last ? +(r[4] || r[2]) : 80); v++) out.add(`${verses.book} ${c}:${v}`);
+      chapter = last;
+    }
+  }
+  return out;
+}
+const HOURS = 1.1e-3;   // what the engine may leave between one event and the next
+// The first stop only says where the journey sets out from: its event can be of years before.
+test('the walk between two events does not cut what Paul lives at sea', () => {
+  const w = BE.ventanaEvento(D.eventos.find((e) => e.id === 'tormenta-y-naufragio'));
+  assert.ok((w[1] - w[0]) * DAYS > 5, `Hch 27:27 tells of fourteen nights, and the storm lasts ${((w[1] - w[0]) * DAYS).toFixed(1)} days`);
+  const before = BE.ventanaEvento(D.eventos.find((e) => e.id === 'pablo-advierte-en-bellos-puertos'));
+  assert.ok((before[1] - before[0]) * DAYS > 5, `Hch 27:9 says that much time had passed there, and it lasts ${((before[1] - before[0]) * DAYS).toFixed(1)} days`);
+});
+
+test('(b) the stops of a journey keep their order and never overlap, and a stop is there when its event happens', () => {
+  const found = new Map(), all = events();
+  for (const j of journeys()) {
+    j.stops.forEach((s, i) => {
+      if (s.b < s.a) found.set(s.key, `it ends before it starts: ${span([s.a, s.b])}`);
+      const p = j.stops[i - 1];
+      if (p && s.a < p.b - 1e-9) found.set(s.key, `${s.lugar.id} ${span([s.a, s.b])} starts before ${p.lugar.id} ${span([p.a, p.b])} is over`);
+    });
+    const told = j.stops.map((s) => verses(s.p.referencia));
+    for (const { e, w } of all) {
+      if (!presentAt(e).includes(j.who)) continue;
+      const says = verses((e.pasajes || []).join(';')), own = j.stops.filter((s, i) => same(s.lugar, placesOf(e)[0]) && told[i].size && [...told[i]].every((v) => says.has(v)));
+      if (own.some((s) => s !== j.stops[0]) && !own.some((s) => s.a < w[1] + HOURS && s.b > w[0] - HOURS)) found.set(`${own.at(-1).key} ${e.id}`, `the stop is ${span([own.at(-1).a, own.at(-1).b])}, its event ${span(w)}`);
+    }
+  }
+  check('b', found, {});
+});
+
+/** The stops of the journeys of a person, with a place on record. */
+const stopsOf = (who) => (who === 'pablo' ? BE.P : BE.estancias(who)).filter((s) => s.viaje && s.lugar.id);
+/** The events each person is present at: Map(person -> [{ e, w }]). */
+function attended() {
+  const by = new Map();
+  for (const x of events()) for (const who of presentAt(x.e)) (by.get(who) || by.set(who, []).get(who)).push(x);
+  return by;
+}
+// A long event that sums up months or years, and the trip really happened inside them.
+const INSIDE = {
+  'acaz-va-a-damasco/2 acaz-cierra-el-templo-y-sirve-a-otros-dioses': '2Re 16:10-16; 2Cr 28:22-25: the event sums up thirteen years of his reign, and he goes to Damasco in one of them',
+  'tiquico-lleva-las-cartas-a-asia/2 pablo-escribe-colosenses': 'Col 4:7-9: he leaves with the letter, and the event lasts all the doubt on its date, c. 60-61',
+};
+test('(c) nobody is in two places at once, at two events or at an event and at a stop', () => {
+  const found = new Map();
+  for (const [who, xs] of attended()) {
+    for (const s of stopsOf(who)) for (const { e, w } of xs) {
+      if (s.a < w[1] - 1e-9 && s.b > w[0] + 1e-9 && !placesOf(e).some((p) => same(p, s.lugar))) found.set(`${s.key} ${e.id}`, `${who} in ${s.lugar.id} ${span([s.a, s.b])}, the event is ${span(w)} in ${e.lugares[0]}`);
+    }
+    xs.sort((x, y) => x.w[0] - y.w[0]);
+    xs.forEach((x, i) => {
+      for (let k = i + 1; k < xs.length && xs[k].w[0] < x.w[1] - 1e-9; k++) {
+        if (!placesOf(x.e).some((p) => placesOf(xs[k].e).some((q) => same(p, q)))) found.set(`${who} ${x.e.id} ${xs[k].e.id}`, `${span(x.w)} and ${span(xs[k].w)}`);
+      }
+    });
+  }
+  check('c', found, INSIDE);
+});
+
+// Legs on land that the text itself puts in a day, or in the days it says.
+const SAME_DAYS = {
+  'evento:exodo de-egipto-al-sinai/1': 'Éx 12:37: they leave Rameses, a town of Egipto, and the event is told in the country',
+  'israel-contra-benjamin/4': 'Jue 20:21, 23: they go up to ask between two days of fighting',
+  'israel-contra-benjamin/5': 'Jue 20:24: they attack on the second day',
+  'israel-contra-benjamin/6': 'Jue 20:26: after the second defeat they go to Betel and fast until the evening',
+  'los-600-benjaminitas/2': 'Jue 20:47: they run from the battle to the rock',
+  'campana-central-de-josue/3': 'Jos 4:19: they come up from the Jordan on the tenth, and that day they camp in Guilgal',
+  'evento:camino-de-emaus evento:aparicion-a-los-discipulos-sin-tomas': 'Lu 24:29-36: that same evening he is with the disciples in Jerusalén',
+  'evento:pablo-advierte-en-bellos-puertos evento:tormenta-y-naufragio': 'Hch 27:13-44: the event is told in Malta, where the storm ends, and it starts at sea',
+  'viaje-a-emaus/2 evento:aparicion-a-los-discipulos-sin-tomas': 'Lu 24:33: they go back to Jerusalén that same hour',
+};
+// Legs by sea: a ship may go faster than somebody on foot, but not faster than this, in km a day.
+const SHIP = 150;
+const BY_SEA = {
+  'segundo-viaje/19': 'Hch 18:21, 22', 'tercer-viaje/15': 'Hch 21:1', 'tercer-viaje/16': 'Hch 21:1', 'tercer-viaje/17': 'Hch 21:1', 'tercer-viaje/18': 'Hch 21:2, 3',
+  'evento:despedida-en-mileto evento:despedida-en-tiro': 'Hch 21:1-3',
+  'viaje-a-roma/3': 'Hch 27:4, 5', 'viaje-a-roma/8': 'Hch 27:27; 28:1', 'ultimos-anos-de-pablo/2': 'Tit 1:5', 'ultimos-anos-de-pablo/3': '1Ti 1:3', 'ultimos-anos-de-pablo/4': '1Ti 1:3',
+};
+test('(d) no leg on land is faster than somebody can walk, unless the text says so', () => {
+  const found = new Map();
+  for (const j of journeys()) for (let i = 1; i < j.stops.length; i++) {
+    const p = j.stops[i - 1], s = j.stops[i], far = km(p.lugar, s.lugar), days = (s.a - p.b) * DAYS;
+    if (far >= HERE && far < Infinity && far > (j.group ? 40 : 60) * days) found.set(s.key, `${p.lugar.id} to ${s.lugar.id}, ${far.toFixed(0)} km in ${days.toFixed(2)} days`);
+  }
+  // And from one place to the next one where anybody is known to be, at an event or at a stop, in one journey or between two.
+  const by = attended();
+  for (const who of new Set([...by.keys(), ...D.viajes.map((j) => BE.duenoViaje(j))])) {
+    // The edges of the stays as the site has them, too: somebody was once at an event before its own first moment.
+    const stays = (who === 'pablo' ? BE.P : BE.estancias(who)).filter((s) => s.viaje || s.origen === 'evento');
+    const turns = [...new Set([...stays.flatMap((s) => [s.a, s.b]), ...(by.get(who) || []).flatMap(({ w }) => w)])].sort((x, y) => x - y);
+    let p = null;
+    for (const t of turns.flatMap((x, i) => (i + 1 < turns.length ? [x, (x + turns[i + 1]) / 2] : [x]))) {
+      const at = BE.donde(who, t);
+      if (!at?.parada || at.entre || !(at.en.viaje || at.en.origen === 'evento') || !at.en.lugar.id) continue;
+      const s = at.en, far = p && p.s.lugar !== s.lugar ? km(p.s.lugar, s.lugar) : 0, days = p ? (t - p.t) * DAYS : 0;
+      if (far >= HERE && far < Infinity && far > 60 * days + 1e-6 && !found.has(s.key)) found.set(`${p.s.key} ${s.key}`, `${who}, ${p.s.lugar.id} to ${s.lugar.id}, ${far.toFixed(0)} km in ${days.toFixed(2)} days`);
+      p = { s, t };
+    }
+  }
+  check('d', found, { ...SAME_DAYS, ...BY_SEA });
+  const pace = (v) => { const [, far, days] = v.match(/(\d+) km in ([\d.]+) days/); return far / days; };
+  assert.deepEqual([...found].filter(([k, v]) => BY_SEA[k] && pace(v) > SHIP).map(([k, v]) => `${k}: ${v}`), [], 'no ship is that fast');
+});
+
+// Counted, and not timed: the clock of a loaded machine says nothing.
+test('the first answer to «who is where» does not search the same data again for each person', () => {
+  const data = structuredClone(D), read = { passages: 0, owners: 0 };
+  const spy = (o, key, count) => { const v = o[key]; Object.defineProperty(o, key, { get() { read[count]++; return v; }, enumerable: true, configurable: true }); };
+  for (const e of data.eventos) spy(e, 'pasajes', 'passages');
+  for (const j of data.viajes) spy(j, 'persona', 'owners');
+  load(data).presentes(33);
+  const people = Object.keys(data.personas).length, per = (n, of) => Math.round(n / of);
+  assert.ok(read.passages < 6 * data.eventos.length, `the passages of each event are read ${per(read.passages, data.eventos.length)} times`);
+  assert.ok(read.owners < people * data.viajes.length / 4, `the owner of each journey is asked ${per(read.owners, data.viajes.length)} times, for ${people} people`);
+});
+test('«who is where» at a date does not place the journeys of other centuries', () => {
+  const data = structuredClone(D), old = data.viajes.filter((j) => j.fecha?.hasta < -100), placed = new Set();
+  for (const j of old) for (const s of j.paradas) { const v = s.referencia; Object.defineProperty(s, 'referencia', { get() { placed.add(j.id); return v; }, enumerable: true, configurable: true }); }
+  load(data).presentes(33);
+  assert.ok(old.length > 50, `only ${old.length} journeys to tell by`);
+  assert.ok(placed.size < old.length / 4, `${placed.size} of ${old.length} journeys of other centuries are placed to answer for 33`);
+});
+test('nobody who is somewhere at a date is left out of those near it', () => {
+  const lost = [];
+  const dates = [...new Set(events().flatMap(({ w }) => [w[0], (w[0] + w[1]) / 2, w[1] + 0.2]).map((t) => +t.toFixed(4)))].sort((x, y) => x - y).filter((t, i) => i % 7 === 0);
+  const everybody = BE.personasConEstancias();
+  for (const t of dates) {
+    const near = new Set(BE.personasCerca(t));
+    for (const id of everybody) if (!near.has(id) && BE.donde(id, t)) lost.push(`${id} at ${t}`);
+  }
+  assert.deepEqual(lost, []);
+});
+test('the time of an event does not depend on what was asked before', () => {
+  const back = load(D), late = [...D.eventos].reverse().filter((e) => String(back.ventanaEvento(e)) !== String(BE.ventanaEvento(e)));
+  assert.deepEqual(late.map((e) => e.id), []);
+});

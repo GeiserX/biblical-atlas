@@ -11,7 +11,7 @@ date:
   text: 'entre 1738 y 1728 a.e.c. (tiempo narrativo: tras morir Isaac y antes de que Jacob bajara a Egipto)'
 narrative_order:
   series: genesis
-  order: 36006
+  order: 40025
 places:
 - seir
 - canaan
@@ -41,5 +41,9 @@ links:
 - title: Génesis 36 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/36/
   type: bible
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-23'
+  change: 'Va después de la muerte de Isaac (Gé 35:28, 29), en 1738 a.e.c.: hasta entonces Esaú seguía viviendo en Canaán.'
+  source: it-edom
+checked_on: '2026-12-23'
 status: verified

@@ -45,7 +45,7 @@ stops:
     explanation: Lo guio Zorobabel con el sumo sacerdote Josué. Esdras llegó 69 años después, en 468 a.e.c., y Nehemías
       en 455.
 - sel: event:altar-reconstruido-537
-  t: -535.19533
+  t: -535.1765
   text: En el séptimo mes, tisri de 537, los repatriados levantan el altar en su sitio y celebran la fiesta de las Cabañas.
     Termina la desolación de setenta años.
   passages:
@@ -95,5 +95,8 @@ history:
   change: Cinco paradas caían unos días o unas semanas fuera de su suceso en la línea de tiempo. Cada una queda dentro del
     suyo, con el regreso antes que el altar.
   source: si-3
-checked_on: '2026-10-14'
+- date: '2026-12-23'
+  change: La parada del altar toma la hora nueva de su suceso, que deja tiempo para el viaje desde Babilonia.
+  source: si-3
+checked_on: '2026-12-23'
 status: verified

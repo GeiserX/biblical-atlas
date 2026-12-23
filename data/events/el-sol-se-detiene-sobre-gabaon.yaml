@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: josue
   order: 10012
+  elapsed:
+    days: 0
+    reason: 'Jos 10:12: Josué lo pide el mismo día de la batalla.'
 places:
 - gabaon
 - valle-de-ayalon
@@ -33,5 +36,9 @@ links:
 - title: Josué 10 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Josu%C3%A9/10/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: josue-10

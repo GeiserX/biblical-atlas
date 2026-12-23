@@ -18,7 +18,7 @@ function precision(f) {
   return { s: '', t: BE.t('fecha exacta según la fuente') };
 }
 const marcaPrecision = (f) => { const p = precision(f); return p?.s ? `<span class="prec" title="${esc(p.t)}" aria-label="${esc(p.t)}">${esc(p.s)}</span>` : ''; };
-/** «14 de nisán», «mes de tisri», «otoño», a partir de fecha.detalle. */
+/** «14 de nisán», «14 y 15 de nisán», «mes de tisri», «otoño», a partir de fecha.detalle. */
 function detalleTexto(f) {
   const d = f?.detalle;
   if (!d) return '';
@@ -27,6 +27,8 @@ function detalleTexto(f) {
     // El nombre de la época (Abib antes del exilio, Nisán después). Sebat, Adar y Veadar caen ya en el año siguiente al de su Nisán.
     const y = Number.isInteger(f.desde) ? f.desde - (mes.orden >= 11 ? 1 : 0) : null;
     const nombre = (y != null && BE.nombreMes ? BE.nombreMes(mes, y).nombre : mes.nombre).toLowerCase();
+    // Dos días o más seguidos: el éxodo va de la noche del 14 de nisán a la salida del 15.
+    if (d.hasta_dia) return d.hasta_dia === d.dia + 1 ? BE.t('date.twoDays', '{a} y {b} de {month}', { a: d.dia, b: d.hasta_dia, month: nombre }) : BE.t('date.dayRange', 'del {a} al {b} de {month}', { a: d.dia, b: d.hasta_dia, month: nombre });
     return d.dia ? `${d.dia} de ${nombre}` : `mes de ${nombre}`;
   }
   return d.estacion || '';
@@ -69,13 +71,18 @@ function fechasHtml(o, momento) {
     ${alts.length ? '<p class="fecha-regla">Usamos la fecha de la cronología de la Traducción del Nuevo Mundo. La otra se enseña como nota y no mueve el cursor.</p>' : ''}`;
 }
 
-/** El plazo desde el suceso anterior del relato (orden_relato.elapsed): con su razón. Sin cifra, dice que el texto no la
-    da y que el día de la línea solo enseña el orden. */
+/** El plazo desde el suceso anterior del relato (orden_relato.elapsed), con su razón. Tres casos: la cifra es del texto,
+    la cifra es un cálculo nuestro (estimated) o no hay cifra y la separación de la línea es una estimación. */
 function plazoHtml(e) {
   const el = e.orden_relato?.elapsed;
   if (!el) return '';
   const cifra = ['days', 'months', 'years'].some((k) => typeof el[k] === 'number');
-  return `<p class="fecha-linea plazo-relato">${cifra ? 'Plazo que da el texto' : 'El texto no da cuánto tiempo pasa desde el suceso anterior; en la línea va un día después, solo para que se vea el orden'}. ${esc(el.reason || '')}</p>`;
+  const que = !cifra
+    ? BE.t('event.gapUnknown', 'El texto no da cuánto tiempo pasa desde el suceso anterior; la separación en la línea es una estimación y solo enseña el orden.')
+    : el.estimated
+      ? BE.t('event.gapEstimated', 'El texto no da una cifra exacta desde el suceso anterior; el plazo de la línea es un cálculo nuestro.')
+      : BE.t('event.gapStated', 'Plazo que da el texto.');
+  return `<p class="fecha-linea plazo-relato">${que} ${esc(el.reason || '')}</p>`;
 }
 
 function fichaEvento(id) {

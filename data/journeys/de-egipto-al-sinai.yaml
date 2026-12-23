@@ -30,7 +30,11 @@ sources:
 - si-3
 - it-exodo
 - tnm-b3
-checked_on: '2026-10-01'
+history:
+- date: '2026-12-23'
+  change: La razón de la salida de Ramesés dice que el suceso «Éxodo de Egipto» abarca el 14 y el 15 de nisán.
+  source: numeros-33
+checked_on: '2026-12-23'
 status: verified
 narrative_order:
   series: moises
@@ -51,15 +55,15 @@ stops:
       month: nisan
       day: 15
   note: Salen el día después de la Pascua con mucho ganado y con los huesos de José (Éx 13:19). Sin punto en el mapa.
-  reason: Nú 33:3 da el día 15 del primer mes, y Éx 12:37 el punto de partida. El suceso «Éxodo de Egipto» lleva el 14, día
-    de la liberación.
+  reason: Nú 33:3 da el día 15 del primer mes, y Éx 12:37 el punto de partida. El suceso «Éxodo de Egipto» empieza el 14,
+    con la liberación, y llega a este día.
   sources:
   - exodo-12
   - exodo-13
   - numeros-33
   - it-exodo
   - si-3
-  checked_on: '2026-09-30'
+  checked_on: '2026-12-23'
   status: verified
 - order: 2
   place: sucot-de-egipto

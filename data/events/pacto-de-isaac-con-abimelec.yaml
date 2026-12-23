@@ -12,8 +12,11 @@ date:
 narrative_order:
   series: genesis
   order: 26026
+  elapsed:
+    reason: 'Gé 26:25, 32: el pozo que empiezan al acampar da agua el día del juramento. El texto no da el plazo.'
 places:
 - beer-seba
+- guerar
 people:
 - isaac
 - abimelec-de-tiempos-de-isaac
@@ -35,5 +38,9 @@ links:
 - title: Génesis 26 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/26/
   type: bible
-checked_on: '2026-10-01'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años. Añade guerar a los lugares, de donde salen.'
+  source: genesis-26

@@ -13,6 +13,8 @@ date:
 narrative_order:
   series: genesis
   order: 35016
+  elapsed:
+    reason: 'Gé 35:16: Raquel da a luz de camino, al salir de Betel. El texto no dice cuánto se quedaron allí.'
 places:
 - belen
 people:
@@ -39,5 +41,9 @@ links:
 - title: Génesis 35 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/35/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: genesis-35
