@@ -1919,6 +1919,35 @@ test('with a journey chosen, playback rests at its stops, also when it is not on
   await p.context().close();
 });
 
+test('moving the date ends a rest: the button says «Reproducir» and the first Space plays', async () => {
+  const p = await open(DESKTOP, 't=-842.95&v=8&sel=viaje:viaje-de-jonas');
+  const [stop] = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => s.a));
+  const look = () => p.evaluate(() => { const b = document.querySelector('#reproducir'); return { play: window.BE.E.play, green: b.classList.contains('en-marcha'), label: b.getAttribute('aria-label') }; });
+  await p.evaluate((t) => window.BE.setT(t), stop - 0.03);
+  await frames(p);
+  await p.click('#reproducir');
+  // In the frame of the rest itself: a rest lasts a second and a half, less than a slow machine may take to come back.
+  const s = await p.evaluate(() => new Promise((ok, no) => {
+    const end = performance.now() + 15000, b = document.querySelector('#reproducir');
+    const wait = () => {
+      if (performance.now() > end) { no(new Error('it never rested')); return; }
+      if (window.BE.E.play || !b.classList.contains('en-marcha')) { requestAnimationFrame(wait); return; }
+      const rest = b.getAttribute('aria-label');
+      window.BE.setT(window.BE.E.t + 0.5);
+      requestAnimationFrame(() => requestAnimationFrame(() => ok({ rest, after: b.getAttribute('aria-label'), green: b.classList.contains('en-marcha') })));
+    };
+    requestAnimationFrame(wait);
+  }));
+  assert.deepEqual(s, { rest: 'Pausar (barra espaciadora)', after: 'Reproducir (barra espaciadora)', green: false });
+  await p.evaluate(() => document.activeElement?.blur());
+  await p.waitForTimeout(2800);   // longer than any rest: it does not go on by itself from the new date
+  assert.equal((await look()).play, false, 'the old rest started playback again');
+  await p.keyboard.press('Space');
+  await frames(p);
+  assert.equal((await look()).play, true, 'the first Space did not play');
+  await p.context().close();
+});
+
 test('a place opened has a stay in it in view, by its address and from another date, and no row is cut at the foot', async () => {
   for (const screen of [DESKTOP, PHONE]) {
     const p = await open(screen, 'sel=lugar:corinto');

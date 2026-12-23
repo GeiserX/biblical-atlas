@@ -495,6 +495,7 @@ let hold = null;
     y al reproducir se pinta en cada fotograma. */
 let anchoVentana = innerWidth;
 addEventListener('resize', () => { anchoVentana = innerWidth; });
+let tDescanso = 0;       // la fecha de esa parada
 let enParada = false;   // parada en un suceso que sigue sola (vigilarReproduccion): las filas siguen congeladas
 let carrilesAntes = [];   // cada carril que se veía en el último reparto, con su arriba y su alto (pintarFilas)
 let pintadoSpan = 0;   // la escala del último reparto de filas (pintarFilas)
@@ -2322,6 +2323,7 @@ function decirDePaso(ms, segundos) {
   setTimeout(() => a.removeAttribute('aria-live'), 150);
 }
 function vigilarReproduccion() {
+  if (enParada && Math.abs(E.t - tDescanso) > 1e-9) acabarDescanso();   // quien mueve la fecha ya no espera a que siga
   congelarAlReproducir();
   if (!E.play) { tAnterior = null; desdeParada = 0; porDecir = []; callado = Infinity; return; }
   if (tAnterior == null) tParada = E.t;
@@ -2371,10 +2373,10 @@ function vigilarReproduccion() {
       BE.avisar(todos.slice(0, 3).join(' / ') + (todos.length > 3 ? ' …' : '') + cuentaDelAnio(juntos));
       if (gruesa) { pasados.add(r.stop.sel); deDiana = true; marcarPasados(); } else if (pasados.size && !dePaso.length) { pasados.clear(); marcarPasados(); }
       clearTimeout(reanudar);
-      const t = E.t;
+      tDescanso = E.t;
       enParada = true;
       pintarReproducir();
-      reanudar = setTimeout(() => { enParada = false; pintarReproducir(); if (!E.play && Math.abs(E.t - t) < 1e-9) reproducir(true); else congelarAlReproducir(); }, gruesa ? FIL.STOP_MS.coarse : FIL.STOP_MS.fine);
+      reanudar = setTimeout(() => { enParada = false; pintarReproducir(); if (!E.play && Math.abs(E.t - tDescanso) < 1e-9) reproducir(true); else congelarAlReproducir(); }, gruesa ? FIL.STOP_MS.coarse : FIL.STOP_MS.fine);
       tAnterior = null;
       return;
     }
@@ -2565,10 +2567,13 @@ function pintarReproducir() {
 function pararLoQueSigueSolo() {
   if (BE.recorridos?.playing) { BE.recorridos.stop(); return true; }
   if (!enParada) return false;
+  acabarDescanso();
+  return true;
+}
+function acabarDescanso() {
   clearTimeout(reanudar);
   enParada = false;
   pintarReproducir(); congelarAlReproducir();
-  return true;
 }
 /** La medida en curso: el arrastre ({ a, el }) o, con el teclado, el primer extremo, puesto con Intro. */
 let regla = null, reglaTecla = null;
