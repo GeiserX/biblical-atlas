@@ -358,3 +358,19 @@ test('typing preserves rank, accents, aliases and ties without repainting the sa
   assert.deepEqual(typed, { repaints: 0, active: 'res-0' });
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('people type everyday words: a phrase finds what it tells, with typos and without accents (F-016)', async () => {
+  const PHRASES = [
+    // The phrase, and the row that has to be the first one.
+    ['salida de Egipto', 'evento:exodo'], ['cruzan el mar', 'evento:israel-cruza-el-mar-rojo'], ['regreso de Babilonia', 'evento:regreso-de-537'],
+    ['vuelta de Babilonia', 'evento:regreso-de-537'], ['cruce del jordán', 'evento:entrada-en-canaan'], ['salida de ejipto', 'evento:exodo'], ['templo de Jerusalén 587', 'evento:destruccion-de-jerusalen-607'],
+    ['tercer viaje de Pablo', 'viaje:tercer-viaje'], ['izmir', 'lugar:esmirna'], ['antakya', 'lugar:antioquia-de-siria'], ['ninive', 'lugar:ninive'],
+    // These already worked: their first row stays.
+    ['éxodo', 'libro:exodo'], ['mar rojo', 'lugar:mar-rojo'], ['Pedro', 'persona:pedro'], ['Hch 16', 'pasaje:hch-16'],
+  ];
+  const page = await openPage(DESKTOP, 't=50.3000');
+  const got = await page.evaluate((qs) => qs.map((q) => { const r = BE.buscar(q)[0]; return r?.sel ? BE.selTexto(r.sel) : r?.titulo ?? null; }), PHRASES.map((x) => x[0]));
+  assert.deepEqual(PHRASES.map(([q], i) => `${q} -> ${got[i]}`), PHRASES.map(([q, sel]) => `${q} -> ${sel}`));
+  assert.match(await page.evaluate(() => BE.buscar('607')[0].titulo), /^Ir a 607/);
+  assert.deepEqual(page.pageErrors, []);
+});

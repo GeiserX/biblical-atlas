@@ -428,6 +428,20 @@ const lugarFueraDeVista = (id) => {
   return todos.length > 0 && !hechosEnVista(cortos.length ? cortos : todos).length;
 };
 
+/** Los nombres por los que se busca cada lugar, que no cambian de una tecla a otra: se juntan una vez, y otra si llega
+    el detalle o cambia el idioma. */
+let searchIndex = null;
+function searchablePlaces() {
+  const language = BE.idioma?.current, detail = BE.chunks.loaded.length;
+  if (searchIndex?.source !== BE.L || searchIndex.language !== language || searchIndex.detail !== detail) {
+    const kinds = Object.fromEntries(Object.entries(TIPOS).map(([k, t]) => [k, () => [t]]));   // «isla de Patmos»
+    const places = Object.values(BE.L).map((l) => ({ l, kind: kinds[l.tipo],
+      names: [l.nombre, ...(l.nombres || []).map((n) => n.nombre), ...(BE.candidatosDe(l) || []).map((c) => c.nombre), ...(l._es || [])],
+      parts: (l.partes || []).filter((x) => !x.lugar).map((x) => ({ x, names: [x.nombre, ...(x._es || [])] })) }));
+    searchIndex = { source: BE.L, language, detail, places };
+  }
+  return searchIndex.places;
+}
 BE.tipo('lugar', {
   nodo: 'lugar',
   existe: (id) => !!BE.L[id],
@@ -445,12 +459,11 @@ BE.tipo('lugar', {
   details: placeDetails,
   buscar(q, nq, puntuar) {
     const out = [];
-    for (const l of Object.values(BE.L)) {
+    for (const { l, names, kind, parts } of searchablePlaces()) {
       // Una parte sin ficha propia es su propia fila, que abre la ficha del lugar; el lugar no se encuentra por ella.
       // La que tiene ficha (`lugar`) no añade fila: esa ficha ya sale con su nombre.
-      for (const parte of l.partes || []) {
-        if (parte.lugar) continue;
-        const pp = puntuar([parte.nombre, ...(parte._es || [])]);
+      for (const { x: parte, names: suyos } of parts) {
+        const pp = puntuar(suyos);
         if (pp) out.push({ grupo: 'Lugares', sel: { tipo: 'lugar', id: l.id }, parte: parte.nombre, titulo: parte.nombre, meta: BE.t(parte.cerca ? 'junto a {lugar}' : 'en {lugar}', { lugar: l.nombre }), puntos: pp });
       }
       const p = puntuar([l.nombre, ...(l.nombres || []).map((n) => n.nombre), ...(BE.candidatosDe(l) || []).map((c) => c.nombre), ...(l._es || [])]);

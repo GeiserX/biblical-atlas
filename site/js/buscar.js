@@ -30,29 +30,93 @@ const TIPO_TEXTO = { persona: 'persona', lugar: 'lugar', carta: 'carta', viaje: 
 
 // Only index candidate strings. Queries stay out of the cache, and translated
 // names added by the detail chunk use their own text as the key.
-const candidates = new Map();
+const candidates = new Map(), numbered = [];
 function normalizedCandidate(text) {
   let match = candidates.get(text);
   if (!match) {
     const name = norm(text);
-    match = { name, words: name.split(/[\s-]+/) };
+    match = { name, words: name.split(/[\s-]+/), i: numbered.length };
+    numbered.push(match);
     candidates.set(text, match);
   }
   return match;
 }
 
-function puntuador(nq) {
-  return (textos) => {
-    let mejor = 0;
+// ---------------------------------------------------------------------------
+// Con las palabras de cada uno: «templo de Jerusalén 587», «cruzan el mar». Lo escrito casi nunca es un trozo del título,
+// así que, si no lo es, valen sus palabras en cualquier orden y con otra terminación. Las otras maneras de llamar a algo
+// («la salida de Egipto») no están aquí: son datos, los `other_names` de su ficha.
+// ---------------------------------------------------------------------------
+const VACIAS = new Set(('a al ante como con cual cuales cuando cuanto cuantos de del desde donde el en entre era es esta estaba fue ha hasta hay la las le les lo los '
+  + 'mas me mi no o para pero por porque que quien quienes se si sin sobre son su sus tu u un una unas uno unos y ya').split(' '));
+/** Una palabra sin su terminación: «cruzan», «cruza» y «cruzó» son «cruz»; «leones» y «león», «leon». */
+function raiz(w) {
+  if (w.length < 4 || /\d/.test(w)) return w;
+  const r = w.replace(/(?:ieron|aron|iendo|ando|io|es|s)$|(?<=[a-z]{3}[ae])n$/, '');
+  return r.length > 3 ? r.replace(/[aeo]$/, '') : r.length === 3 ? r : w;
+}
+const limpia = (w) => w.replace(/[^a-z0-9]+/g, '');
+// Cada palabra del atlas, una vez, con los números de los nombres que la llevan: { w, r, en }. Así lo escrito se compara
+// con cada palabra una vez, y no con todas las de cada ficha en cada tecla.
+const palabras = new Map();
+let indexados = 0;
+function indexar() {
+  for (; indexados < numbered.length; indexados++) {
+    for (const x of numbered[indexados].words) {
+      const w = limpia(x);
+      if (!w) continue;
+      let p = palabras.get(w);
+      if (!p) palabras.set(w, p = { w, r: raiz(w), en: [] });
+      p.en.push(indexados);
+    }
+  }
+}
+/** Las palabras con contenido de lo escrito, ya normalizado; si no queda ninguna («los»), nada. */
+const palabrasDe = (nq) => nq.split(/[\s-]+/).map(limpia).filter((w) => w && !VACIAS.has(w)).slice(0, 12).map((w) => ({ w, r: raiz(w) }));
+/** ¿Es la palabra escrita `q` esta `p`? Su principio, o la misma raíz con otra terminación. */
+const mismaPalabra = (q, p) => p.w.startsWith(q.w) || p.r === q.r || (q.r.length > 3 && p.r.startsWith(q.r))
+  || (p.r.length > 3 && q.r.length - p.r.length <= 2 && q.r.startsWith(p.r));
+/** Qué palabras de lo escrito lleva cada nombre, un bit por palabra: marcas[número del nombre]. */
+function marcasDe(qs) {
+  indexar();
+  const marcas = new Uint16Array(numbered.length);
+  for (const p of palabras.values()) for (let i = 0; i < qs.length; i++) if (mismaPalabra(qs[i], p)) for (const k of p.en) marcas[k] |= 1 << i;
+  return marcas;
+}
+/** Las de un nombre leído después de contar, que solo pasa en la primera búsqueda. */
+const marcaNueva = (qs, c) => qs.reduce((m, q, i) => (c.words.some((x) => { const w = limpia(x); return w && mismaPalabra(q, { w, r: raiz(w) }); }) ? m | 1 << i : m), 0);
+
+const NINGUNA = new Uint16Array(0);
+const bits = (n) => { let k = 0; for (; n; n &= n - 1) k++; return k; };
+/** Cuánto se parece lo escrito a los nombres de una ficha (`textos`): 100 si es uno, 80 o 60 si uno, o una palabra suya,
+    empieza así, 30 si es un trozo. Si no, y son varias palabras, de 10 a 28 si las tiene todas: más cuanto menos nombre
+    sobra. `extra()` completa lo que le falte al nombre: el año de un suceso, de quién es un viaje; Con
+    `amplia` vale también `quien()`, quién es una persona, aunque el nombre no diga nada («madre de Timoteo», 5 puntos), y
+    puede faltar una palabra de tres o más (menos de 1 punto). */
+function puntuador(nq, { amplia = false } = {}) {
+  const qs = amplia || /\s/.test(nq) ? palabrasDe(nq) : [], todas = (1 << qs.length) - 1;
+  const marcas = todas ? marcasDe(qs) : NINGUNA, marca = (c) => (c.i < marcas.length ? marcas[c.i] : marcaNueva(qs, c));
+  return (textos, extra, quien) => {
+    let mejor = 0, hay = 0, largo = 0;
     for (const t of textos) {
-      const { name: n, words } = normalizedCandidate(t);
+      const c = normalizedCandidate(t), n = c.name;
       if (!n) continue;
       if (n === nq) mejor = Math.max(mejor, 100);
       else if (n.startsWith(nq)) mejor = Math.max(mejor, 80);
-      else if (words.some((p) => p.startsWith(nq))) mejor = Math.max(mejor, 60);
+      else if (c.words.some((p) => p.startsWith(nq))) mejor = Math.max(mejor, 60);
       else if (nq.length >= 3 && n.includes(nq)) mejor = Math.max(mejor, 30);
+      if (todas === 0) continue;
+      const m = marca(c);
+      if (m !== 0) { hay |= m; if (largo === 0 || c.words.length < largo) largo = c.words.length; }
     }
-    return mejor;
+    if (mejor || todas === 0) return mejor;
+    const enNombre = bits(hay);
+    if (hay !== 0 && hay !== todas && extra) for (const t of extra()) hay |= marca(normalizedCandidate(t));
+    if (amplia && hay !== todas && quien) for (const t of quien()) hay |= marca(normalizedCandidate(t));
+    if (hay === 0) return 0;
+    const puntos = largo ? 10 + 18 * Math.min(1, qs.length / largo) * enNombre / qs.length : 5, falta = todas & ~hay;
+    if (falta === 0) return puntos;
+    return amplia && largo && qs.length > 2 && !(falta & (falta - 1)) ? puntos / 100 : 0;
   };
 }
 /** Puntuación estricta para las preguntas de forma fija: el nombre entero (100) o el nombre al principio y hasta el
@@ -346,10 +410,42 @@ function recorridosGuiados(q) {
   return (BE.D.recorridos || []).filter((r) => r.paradas?.length).map((r) => ({ grupo: 'Recorridos', primero: true, sel: { tipo: 'recorrido', id: r.id },
     titulo: r.titulo, meta: BE.t('{n} paradas', { n: r.paradas.length }), puntos: 940 }));
 }
+/** Lo escrito con cada palabra que el atlas no conoce cambiada por la más parecida: «salida de ejipto» → «salida egipto». */
+function corregida(qs) {
+  indexar();
+  const todas = [...palabras.values()];
+  return qs.map((q) => {
+    if (q.w.length < 4 || /\d/.test(q.w) || todas.some((p) => p.w.startsWith(q.w) || p.r === q.r)) return q.w;
+    let d = q.w.length < 6 ? 2 : 3, mejor = q.w;
+    for (const p of todas) {
+      if (p.w.length < 3 || Math.abs(p.w.length - q.w.length) >= d) continue;
+      const x = distancia(q.w, p.w);
+      if (x < d) { d = x; mejor = p.w; }
+    }
+    return mejor;
+  }).join(' ');
+}
+/** Cuando nada se llama como lo escrito, una segunda vuelta más ancha: con las erratas corregidas, también por lo que se
+    dice de cada persona y, si aún no hay nada, con todas las palabras menos una (de tres o más). */
+function resultadosParecidos(q) {
+  const qs = palabrasDe(norm(q).trim());
+  if (!qs.length) return [];
+  const mejor = corregida(qs);
+  // Una sola palabra: si tiene una errata puede ser un nombre, y lo pregunta «¿Querías decir…?» en vez de decidirlo.
+  if (qs.length === 1 && (mejor === qs[0].w || sugerencias(q).length)) return [];
+  const rs = resultadosTipos(mejor, (nq) => puntuador(nq, { amplia: true })), enteros = rs.filter((r) => r.puntos >= 1);
+  return enteros.length ? enteros : rs;
+}
 function buscar(q) {
   const guiados = recorridosGuiados(q), ya = new Set(guiados.map((r) => BE.selTexto(r.sel)));
-  const out = [...guiados, ...preguntas(q), ...resultadosTipos(q).filter((r) => !ya.has(BE.selTexto(r.sel)))];
-  const orden = (r) => (r.primero ? -1 : r.alFinal ? ORDEN_GRUPOS.length + 1 : ordenGrupo(r.grupo));
+  let hallados = resultadosTipos(q);
+  const fijas = [...guiados, ...preguntas(q)];
+  if (!fijas.length && !hallados.some((r) => r.puntos >= 29)) { const mas = resultadosParecidos(q); if (mas.length) hallados = mas; }
+  const out = [...fijas, ...hallados.filter((r) => !ya.has(BE.selTexto(r.sel)))];
+  // Un grupo que solo tiene palabras sueltas de lo escrito va detrás de los que lo tienen entero, y antes cuanto más tenga.
+  const mejorDe = {};
+  for (const r of out) mejorDe[r.grupo] = Math.max(mejorDe[r.grupo] || 0, r.puntos);
+  const orden = (r) => (r.primero ? -1 : (r.alFinal ? ORDEN_GRUPOS.length + 1 : ordenGrupo(r.grupo)) + (mejorDe[r.grupo] >= 29 ? 0 : 100 * (30 - mejorDe[r.grupo])));
   // Lo que se llama exactamente como lo escrito va primero: «Jerusalén» es la ciudad, no «Ananías de Jerusalén»,
   // aunque las personas vayan antes que los lugares; con el grafo abierto, Intro lo pone en el centro (be-u66.1).
   // Entre los que se llaman así, primero el que más hechos tiene: «Juan» es el apóstol, no el gobernante de Hch 4:6.
@@ -365,10 +461,18 @@ function buscar(q) {
 // Sugerencias cuando no sale nada: los nombres más parecidos, a una o dos letras de distancia.
 function distancia(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 9;
-  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
-  for (let j = 1; j <= b.length; j++) d[0][j] = j;
-  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-  return d[a.length][b.length];
+  let fila = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let diagonal = fila[0], menor = fila[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const arriba = fila[j];
+      fila[j] = Math.min(arriba + 1, fila[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diagonal = arriba;
+      if (fila[j] < menor) menor = fila[j];
+    }
+    if (menor > 2) return 9;   // ya no puede bajar: nadie pregunta por más de dos letras
+  }
+  return fila[b.length];
 }
 function sugerencias(q) {
   const nq = norm(q).trim();
@@ -497,8 +601,9 @@ function pintarResultados() {
   if (!q.value.trim()) { cerrarResultados(); return; }
   if (!resultados.length) {
     const sug = sugerencias(q.value), tramo = avisoTramo(q.value);
-    caja.innerHTML = `<div class="sin-resultados">No encontramos «${esc(q.value.trim())}».${tramo ? ` ${esc(tramo)}` : ''}${sug.length ? ` ¿Querías decir ${sug.map((s) => `<button type="button" class="enlace-texto" data-sugerencia="${esc(s.n)}">${esc(s.n)}</button>`).join(', ')}?` : ''}
-      <span class="sin-resultados__pista">Prueba con una persona («Pedro»), un lugar («Filipos»), un capítulo («Hch 16»), un año («607 a.e.c.») o dos nombres («Loida y Pablo»).</span></div>`;
+    caja.innerHTML = `<div class="sin-resultados">${esc(BE.t('No encontramos «{texto}».', { texto: q.value.trim() }))}${tramo ? ` ${esc(tramo)}` : ''}${sug.length ? ` ¿Querías decir ${sug.map((s) => `<button type="button" class="enlace-texto" data-sugerencia="${esc(s.n)}">${esc(s.n)}</button>`).join(', ')}?` : ''}
+      <span class="sin-resultados__pista">${esc(BE.t('Prueba con una persona («Pedro»), un lugar («Filipos»), un suceso («el Diluvio»), un periodo («los jueces»), un capítulo («Hch 16»), un año («607 a.e.c.») o dos nombres («Loida y Pablo»).'))}
+      <button type="button" class="enlace-texto" data-sugerencia="recorridos guiados">${esc(BE.t('Ver los recorridos guiados'))}</button></span></div>`;
   } else {
     let grupo = '';
     caja.innerHTML = resultados.map((r, i) => {

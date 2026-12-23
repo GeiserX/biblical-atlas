@@ -17,8 +17,8 @@ const base = read('base.js'), buscar = read('buscar.js'), language = read('langu
 const FUNCS = [
   pick(base, /function norm\(s\) \{.*\}/, 'norm'),
   pick(base, /function esc\(s\) \{.*\}/, 'esc'),
-  pick(buscar, /const candidates = new Map\(\);[\s\S]*?\n\}/, 'normalizedCandidate'),
-  pick(buscar, /function puntuador\(nq\) \{[\s\S]*?\n\}/, 'puntuador'),
+  // normalizedCandidate, the index of words and puntuador, one after another in the file.
+  pick(buscar, /const candidates = new Map\(\)[\s\S]*?\nfunction puntuador\([\s\S]*?\n\}/, 'normalizedCandidate and puntuador'),
   pick(buscar, /function puntuadorEstricto\(nq\) \{[\s\S]*?\n\}/, 'puntuadorEstricto'),
   pick(buscar, /function resultadosTipos\(q, fabrica = puntuador\) \{[\s\S]*?\n\}/, 'resultadosTipos'),
   pick(buscar, /function entidad\(texto, tipos = [^)]*\]\) \{[\s\S]*?\n\}/, 'entidad'),
@@ -72,7 +72,7 @@ function load(L = fixture()) {
     fechaCorta: () => '', tramo: () => null, clamp: (x) => x, pintores: [], L, PERS: {}, P: [],
     D: { eventos: [], periodos: [], viajes: [], cartas: [], hallazgos: [] },
     tipos, tipo: (n, def) => (def ? tipos.set(n, def) : tipos.get(n)), selTexto: (s) => (s ? `${s.tipo}:${s.id}` : ''),
-    nombreHoy: () => null, candidatosDe: () => null, sinSitio: () => false,
+    chunks: { loaded: [] }, nombreHoy: () => null, candidatosDe: () => null, sinSitio: () => false,
   });
   ctx.BE = window.BE;
   ctx.current = 'en';

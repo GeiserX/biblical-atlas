@@ -1,6 +1,11 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: israel-cruza-el-mar-rojo
 title: Israel cruza el mar Rojo en seco
+other_names:
+- paso del mar Rojo
+- cruce del mar Rojo
+- Moisés abre el mar
+- separación de las aguas
 date:
   from: -1512
   to: -1512

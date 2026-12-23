@@ -95,6 +95,17 @@ function fichaEvento(id) {
 }
 
 const buscaEvento = (id) => BE.D.eventos.find((e) => e.id === id);
+/** Los nombres por los que se busca cada suceso: los suyos, los otros con que lo llama la gente y, en `when`, sus años.
+    Se juntan una vez, y otra si llega el detalle o cambia el idioma. */
+let searchIndex = null;
+function searchableEvents() {
+  const source = BE.D.eventos || [], language = BE.idioma?.current, detail = BE.chunks.loaded.length;
+  if (searchIndex?.source !== source || searchIndex.language !== language || searchIndex.detail !== detail) {
+    searchIndex = { source, language, detail, events: source.map((e) => ({ e, names: [e.titulo, e.buscar, ...(e.otros_nombres || []), ...(e._es || [])].filter(Boolean),
+      when: () => [e.fecha, ...(e.alternativas || []).map((a) => a.fecha)].map((f) => f?.texto).filter(Boolean) })) };
+  }
+  return searchIndex.events;
+}
 BE.tipo('evento', {
   nodo: 'evento',
   existe: (id) => (BE.D.eventos || []).some((e) => e.id === id),
@@ -108,8 +119,8 @@ BE.tipo('evento', {
   ficha: fichaEvento,
   buscar(q, nq, puntuar) {
     const out = [];
-    for (const e of BE.D.eventos || []) {
-      const pp = puntuar([e.titulo, e.buscar, ...(e._es || [])].filter(Boolean));
+    for (const { e, names, when } of searchableEvents()) {
+      const pp = puntuar(names, when);
       if (pp) out.push({ grupo: 'Sucesos', sel: { tipo: 'evento', id: e.id }, titulo: e.titulo, meta: e.fecha?.texto || '', puntos: pp });
     }
     return out;

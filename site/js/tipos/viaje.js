@@ -66,7 +66,7 @@ BE.tipo('viaje', {
   buscar(q, nq, puntuar) {
     const out = [];
     for (const v of BE.D.viajes) {
-      const pp = puntuar([v.nombre]);
+      const pp = puntuar([v.nombre, ...(v.otros_nombres || [])], () => [BE.nombreDueno(v, true)]);
       if (pp) out.push({ grupo: 'Viajes', sel: { tipo: 'viaje', id: v.id }, titulo: v.nombre, meta: `${v.referencia} · ${fechaCorta(v.fecha)}`, puntos: pp });
     }
     return out;

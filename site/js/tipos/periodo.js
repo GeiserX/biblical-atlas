@@ -80,7 +80,7 @@ BE.tipo('periodo', {
   buscar(q, nq, puntuar) {
     const out = [];
     for (const p of BE.D.periodos || []) {
-      const pp = puntuar([p.nombre, p.buscar].filter(Boolean));
+      const pp = puntuar([p.nombre, p.buscar, ...(p.otros_nombres || [])].filter(Boolean));
       // Quien busca «Babilonia» suele querer también la potencia: va justo debajo del lugar que fue su sede (be-64b.7).
       const sede = p.tipo === 'potencia' && BE.L[p.lugares?.[0]];
       const ps = sede && puntuar([sede.nombre]);
