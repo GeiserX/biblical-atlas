@@ -300,26 +300,6 @@ test('430: the tour card is one line with its arrows, opens on a tap and closes 
   await desk.context().close();
 });
 
-test('the open tour card stands whole over the sheet on a phone, so «Salir y explorar» can be tapped, with large text too', async () => {
-  for (const [width, height] of [[360, 740], [390, 844], [430, 932]]) {
-    const page = await open({ ...PHONE, viewport: { width, height } });
-    for (const large of [false, true]) {
-      await page.evaluate((on) => document.documentElement.classList.toggle('be-letra-grande', on), large);
-      for (const id of await page.evaluate(() => BE.D.recorridos.map((r) => r.id))) {
-        await choose(page, `recorrido:${id}`);
-        await page.waitForFunction(() => document.querySelector('[data-recorrido-abrir]')?.checkVisibility());
-        await page.evaluate(() => { const b = document.querySelector('[data-recorrido-abrir]'); if (b.getAttribute('aria-expanded') !== 'true') b.click(); });
-        const r = await page.evaluate(() => {
-          const b = document.querySelector('#recorrido-flota [data-recorrido-salir]').getBoundingClientRect(), sheet = document.querySelector('#panel').getBoundingClientRect();
-          return { room: Math.round(sheet.top - b.bottom), height: Math.round(b.height) };
-        });
-        assert.ok(r.room >= 0 && r.height >= 44, `${width} by ${height}, ${id}, large ${large}: ${JSON.stringify(r)}`);
-      }
-    }
-    await page.context().close();
-  }
-});
-
 test('430: «Las cartas de Pablo» opens with its eleven stops clear of the card, the controls and the sheet', async () => {
   const page = await open(PHONE);
   await choose(page, 'recorrido:cartas-y-ciudades');

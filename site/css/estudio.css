@@ -764,11 +764,6 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .vista-recorrido { top: 50px; left: 10px; right: 52px; max-width: none; }
   .recorrido-linea { display: flex; align-items: stretch; min-height: 40px; padding: 0; overflow: hidden; }
   .vista-recorrido:not(.abierta) .recorrido-flota { display: none; }
-  /* Abierta, solo lo que la línea de arriba no dice (el título entero y «Salir»): entera cabe sobre la hoja. */
-  .vista-recorrido.abierta { gap: 4px; }
-  .recorrido-flota { padding: 6px 12px; }
-  .recorrido-flota > :is(.be-caps, .be-muted) { display: none; }
-  .recorrido-flota .be-btn { margin-top: 0; }
   .recorrido-flecha { flex: none; width: 40px; border: 0; background: none; color: var(--ink); font: 600 24px/1 var(--font-sans); cursor: pointer; }
   .recorrido-flecha:disabled { color: var(--ink-4); cursor: default; }
   .recorrido-resumen { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px; border: 0; border-inline: 1px solid var(--line); background: none; color: var(--ink); font: 600 var(--fs-sm)/1.2 var(--font-sans); text-align: left; cursor: pointer; }
