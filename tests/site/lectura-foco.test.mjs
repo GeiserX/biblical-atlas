@@ -223,6 +223,23 @@ test('following Hechos 27 keeps the current passage and pause together through f
   assert.match(await page.locator('#aviso').textContent(), /terminado/i);
 });
 
+async function checkPhoneCardAndBack(page, name) {
+  await frames(page);
+  const title = await page.locator('#panel-cuerpo .be-card__title').first().textContent();
+  assert.ok(title.includes(name), title);
+  assert.ok(await page.locator('#vista-lectura').isHidden(), name);
+  // A “?” scrolls the card to its proposed site. Other markers open at the title.
+  await page.waitForFunction(() => {
+    const card = document.querySelector('#panel-cuerpo');
+    const target = card.querySelector('.candidato--foco') || card.querySelector('.be-card__title');
+    const r = target.getBoundingClientRect();
+    return target.contains(document.elementFromPoint(r.x + r.width / 2, r.top + 12));
+  });
+  await page.goBack();
+  await frames(page);
+  assert.ok(await page.locator('#vista-lectura').isVisible());
+}
+
 test('a place or person opens above the phone reading and Back restores the passage', async () => {
   const page = await openPage(phone(390), 'leer=hch-27');
   await page.waitForFunction(() => window.__be.map?.loaded() && !window.__be.map.isMoving());
@@ -233,19 +250,28 @@ test('a place or person opens above the phone reading and Back restores the pass
       await frames(page);
       await page.locator('.pasaje-detalle [data-sel^="persona:julio"]').tap();
     }
-    await frames(page);
-    const heading = page.locator('#panel-cuerpo .be-card__title').first();
-    assert.ok((await heading.textContent()).includes(name));
-    assert.ok(await heading.evaluate((e) => {
-      const r = e.getBoundingClientRect();
-      return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-    }), name);
-    await page.goBack();
-    await frames(page);
-    assert.ok(await page.locator('#vista-lectura').isVisible());
+    await checkPhoneCardAndBack(page, name);
   }
   assert.equal(await page.locator('.pasaje-item--abierto .pasaje-num').textContent(), '2');
 });
+
+for (const [chapter, marker, name] of [
+  ['hch-18', '.marca-hallazgo[data-sel="hallazgo:pavimento-de-erasto"]', 'Pavimento de Erasto'],
+  ['hch-18', '.pildora-carta[data-sel="carta:1-tesalonicenses"]', 'Tesalonicenses'],
+  ['eze-7-8&pas=2', '.cand[aria-label^="Tel-Abib"]', 'Tel-Abib'],
+]) {
+  test(`opening the ${name} marker reveals its card above the phone reading`, async () => {
+    const page = await openPage(phone(390), 'leer=' + chapter);
+    await page.waitForFunction(() => window.__be.map?.loaded() && !window.__be.map.isMoving());
+    const button = page.locator('#mapa ' + marker).first();
+    // The letter label can be hidden by a nearby place at the chapter's initial zoom.
+    if (marker.startsWith('.pildora-carta')) {
+      await page.keyboard.press('Tab');
+      await button.evaluate((b) => b.click());
+    } else await button.press('Enter');
+    await checkPhoneCardAndBack(page, name);
+  });
+}
 
 test('Tel-Abib is not numbered at the next place, Caldea', async () => {
   const page = await openPage(DESKTOP, 'leer=eze-7-8');

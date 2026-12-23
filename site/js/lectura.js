@@ -365,6 +365,13 @@ function mover(d) {
 
 function marcarTramo(si) { const x = tramoDeId(idTramo()); for (const c of capitulosDe(x)) marcarLeido(x.libro, c, si); }
 
+// Reveal the selected card in this history entry so Back restores the passage.
+function revealCard() {
+  if (!abierta() || !E.sel || !(foco || matchMedia('(max-width: 900px)').matches)) return;
+  if (E.hojaPlegada) $('#hoja-asa').click();
+  cerrar();
+}
+
 function iniciar() {
   const v = $('#vista-lectura');
   v.addEventListener('click', (e) => {
@@ -394,13 +401,7 @@ function iniciar() {
   });
   // «Modo lectura» desde cualquier ficha (pasaje, libro) o desde un número de capítulo.
   document.addEventListener('click', (e) => {
-    // The card is already selected. Reveal it in this same history entry, so Back restores the passage.
-    if (abierta() && (foco || matchMedia('(max-width: 900px)').matches) &&
-        e.target.closest('#vista-lectura [data-sel], #mapa .maplibregl-marker') && ['lugar', 'persona'].includes(E.sel?.tipo)) {
-      if (E.hojaPlegada) $('#hoja-asa').click();
-      cerrar();
-      return;
-    }
+    if (e.target.closest('#vista-lectura [data-sel], #mapa .maplibregl-marker[data-sel]')) revealCard();
     const b = e.target.closest('[data-leer]');
     if (b && !b.closest('#vista-lectura')) { e.preventDefault(); abrir(b.dataset.leer); }
   });
@@ -408,7 +409,13 @@ function iniciar() {
     if (e.key === 'Escape' && abierta() && v.contains(document.activeElement)) { e.stopImmediatePropagation(); cerrar(); }
   }, true);
   // El mapa llega después que la lectura abierta desde la portada o desde un enlace: se ponen las marcas cuando esté.
-  BE.mapa.conMapa(() => { if (abierta()) marcasMapa(L.ps || []); });
+  BE.mapa.conMapa((map) => {
+    if (abierta()) marcasMapa(L.ps || []);
+    // The map resolves overlapping targets first. A “?” stops propagation, so listen on that marker itself.
+    map.getContainer().addEventListener('click', (e) => {
+      if (abierta() && !e.defaultPrevented) e.target.closest('.cand')?.addEventListener('click', revealCard, { once: true });
+    }, true);
+  });
 }
 BE.inicios.push(iniciar);
 BE.estudio = BE.estudio || { vistas: {} };
