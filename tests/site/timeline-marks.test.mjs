@@ -1380,3 +1380,28 @@ test('the ruler names the years its ends lie in and counts from them, from any p
   assert.equal(await drawRuler(q, 0.2, 1.8), '1 a.e.c. → 1 e.c.: 1 año');
   await q.context().close();
 });
+
+test('the ruler works with the keyboard as with the mouse, says what it measures, and Escape leaves it', async () => {
+  const p = await open(DESKTOP, 't=-738.5&v=400&sel=evento:caida-de-samaria');
+  const start = async () => { await p.focus('#linea-menu-boton'); await p.keyboard.press('Enter'); await p.focus('#linea-menu [data-linea="regla"]'); await p.keyboard.press('Enter'); };
+  await start();
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'pista');
+  assert.match(await p.locator('#aviso').textContent(), /flechas.*Intro.*Esc/);
+  await p.keyboard.press('Enter');
+  for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('Enter');
+  await frames(p);
+  const text = await p.locator('.regla-texto').textContent();
+  assert.equal(text, '740 a.e.c. → 710 a.e.c.: 30 años');
+  assert.equal(await p.locator('#linea-vivo').textContent(), text);
+  assert.equal(await drawRuler(p, -738.7, -708.7), text, 'the same with the mouse');
+  await p.evaluate(() => { window.BE.lineaEstado.regla = null; window.BE.seleccionar({ tipo: 'evento', id: 'caida-de-samaria' }); });
+  await start();
+  await p.keyboard.press('Enter');
+  await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('Escape');
+  await frames(p);
+  const left = await p.evaluate(() => ({ regla: window.BE.lineaEstado.regla, modo: window.BE.lineaEstado.modoRegla, sel: window.BE.selTexto(window.BE.E.sel) }));
+  assert.deepEqual(left, { regla: null, modo: false, sel: 'evento:caida-de-samaria' });
+  await p.context().close();
+});
