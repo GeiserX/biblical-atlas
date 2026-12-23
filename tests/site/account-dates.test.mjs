@@ -265,6 +265,16 @@ test('Joab is on the way on every leg of the census, though it is told in Jerusa
   assert.deepEqual(stands, []);
 });
 
+test('Bernabé looks for Saulo in Tarso before their year in Antioquía, not after it', () => {
+  const goes = win('bernabe-busca-a-saulo-en-tarso'), year = win('cristianos-en-antioquia'), s = stops('bernabe', 'bernabe-a-antioquia-y-tarso');
+  assert.ok(goes[0] >= win('buenas-noticias-en-antioquia')[1] - 1e-9, 'he goes once many believe in Antioquía (11:24)');
+  assert.ok(goes[1] <= year[0] + 1e-9, `Tarso until ${goes[1]}, Antioquía from ${year[0]} (Hch 11:25, 26)`);
+  assert.ok(s.get(3).lugar.id === 'tarso' && s.get(3).b <= year[0] + 1e-9 && s.get(4).a >= s.get(3).b, `${s.get(3).a}..${s.get(3).b}, then ${s.get(4).a}`);
+  assert.equal(BE.donde('bernabe', mid('bernabe-busca-a-saulo-en-tarso')).en.lugar.id, 'tarso');
+  assert.equal(BE.donde('bernabe', mid('cristianos-en-antioquia')).en.lugar.id, 'antioquia-de-siria');
+  assert.equal(BE.donde('pablo', mid('cristianos-en-antioquia')).en.lugar.id, 'antioquia-de-siria');
+});
+
 test('Nabal dies ten days after Abigaíl goes out to meet David', () => {
   const days = (win('muerte-de-nabal')[0] - win('abigail-sale-al-encuentro-de-david')[0]) * 365.2425;
   assert.ok(Math.abs(days - 10) < 0.01, `${days} days (1Sa 25:37, 38)`);
