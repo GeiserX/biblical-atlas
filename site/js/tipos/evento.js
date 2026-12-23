@@ -52,7 +52,7 @@ function detalleTexto(f) {
   return d.estacion || '';
 }
 const fuentesCortas = (ids) => (ids || []).map((id) => BE.D.fuentes[id]).filter(Boolean)
-  .map((f) => `<a href="${esc(f.url)}" ${EXTERNO}><span class="be-tier be-tier--${f.nivel === 1 ? 1 : 2}" data-n="${f.nivel}"></span>${esc(f.titulo)}</a>`).join('');
+  .map((f) => `<a href="${esc(f.url)}" ${EXTERNO}><span class="be-tier be-tier--${f.nivel === 1 ? 1 : 2}" data-n="${f.nivel}"></span>${esc(f.titulo)}</a>${f.obra ? ` <span class="be-muted fuente-obra">${esc(f.obra)}</span>` : ''}`).join('');
 /** Tarjetas de fecha de un suceso o un periodo. La TNM manda y mueve el cursor. La secular, si difiere más de un año, va
     en su tarjeta discontinua, como nota; si difiere un año o menos, en una línea. Nunca mueve el cursor sin avisar. */
 function fechasHtml(o, momento) {

@@ -630,3 +630,15 @@ test('the date box of an event answers when the map is already there (F-192)', a
   await page.waitForFunction(() => [...document.querySelectorAll('[role="status"], [aria-live], .aviso')].some((x) => /El mapa ya está en/.test(x.textContent)), null, { timeout: 5000 });
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('each source of a secular note says which work or part it is (F-147)', async () => {
+  const page = await openCard('evento:destruccion-de-jerusalen-607', DESKTOP, -606.5);
+  const row = await page.evaluate(() => {
+    const as = [...document.querySelectorAll('#panel-cuerpo .fecha-fuentes a')];
+    return { links: as.map((a) => `${a.textContent.trim()} · ${a.nextElementSibling?.matches('.be-muted') ? a.nextElementSibling.textContent.trim() : ''}`),
+      note: document.querySelector('#panel-cuerpo').textContent, why: BE.D.eventos.find((x) => x.id === 'destruccion-de-jerusalen-607').razon };
+  });
+  assert.ok(row.links.length >= 2 && row.links.every((x) => !/ · $/.test(x)), row.links.join(' | '));
+  assert.match(row.note, /primera parte del artículo cuenta los setenta años desde el regreso de 537; la segunda/);
+  assert.match(row.why, /537.*setenta años.*607/s);
+});
