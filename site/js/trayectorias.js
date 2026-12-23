@@ -1251,8 +1251,9 @@ function dondeGeneral(persona, t) {
   let mejor = null;
   for (const s of L) if (s.a <= t && t <= s.b && (!mejor || largo(s) < largo(mejor))) mejor = s;
   // Entre dos paradas de un viaje va de camino, aunque un suceso largo o «vivió en» lo cubra (Joab, por Israel durante el
-  // censo, que se cuenta en Jerusalén). Otro viaje, un suceso que cabe dentro del tramo o su momento justo ganan.
-  if (enCamino && mejor && largo(mejor) >= 0 && !mejor.viaje && !(mejor.a >= enCamino[0].b && mejor.b <= enCamino[1].a)) mejor = null;
+  // censo, que se cuenta en Jerusalén). Otro viaje, un suceso que cabe dentro del tramo, uno que empieza durante él en el
+  // lugar adonde va (ya ha llegado) o su momento justo ganan.
+  if (enCamino && mejor && largo(mejor) >= 0 && !mejor.viaje && !(mejor.a >= enCamino[0].b && (mejor.b <= enCamino[1].a || mejor.lugar.id === enCamino[1].lugar.id))) mejor = null;
   if (mejor) {
     const sig = L.find((s) => s.a > mejor.b) || null;
     return { persona, en: mejor, sig, parada: true, estimada: mejor.narrativa, ...sitio(mejor.lugar), banda: mejor.narrativa ? [mejor.a, mejor.b] : null };
