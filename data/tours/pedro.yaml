@@ -36,7 +36,7 @@ stops:
   passages:
   - Mt 16:13-19
 - sel: passage:mt-26
-  t: 33.24946
+  t: 33.25004
   text: Ya de noche, el 14 de nisán de 33, en el patio del sumo sacerdote, Pedro niega tres veces conocer a Jesús y después
     llora amargamente.
   passages:
@@ -97,7 +97,7 @@ stops:
     answer: Eran los primeros gentiles incircuncisos
     explanation: 'Perspicacia «Cornelio»: no era prosélito; por eso los seis hermanos de Jope se asombraron.'
 - sel: event:pedro-liberado-de-la-carcel
-  t: 44.25
+  t: 44.22361
   text: Pascua de 44. Herodes Agripa I ha matado a Santiago y encierra a Pedro. Un ángel lo saca; Pedro avisa en casa de
     María y se va a otro lugar.
   passages:

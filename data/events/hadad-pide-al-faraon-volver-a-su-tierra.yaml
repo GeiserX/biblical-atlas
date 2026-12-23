@@ -12,6 +12,7 @@ date:
 narrative_order:
   series: 1-reyes
   order: 11021
+  after: benaya-mata-a-joab
 places:
 - egipto
 - edom
@@ -34,5 +35,9 @@ links:
 - title: 1 Reyes 11 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/1-reyes/11/
   type: bible
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-23'
+  change: 'Empieza tras la muerte de Joab, que Hadad ya conoce, aunque 1 Reyes lo cuente en la vejez de Salomón.'
+  source: 1-reyes-11
+checked_on: '2026-12-23'
 status: verified

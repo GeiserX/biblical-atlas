@@ -25,6 +25,9 @@ people:
 - timoteo
 - tiquico
 - trofimo
+present:
+- pablo
+- lucas
 passages:
 - Hch 20:4-6
 summary: Sópater, Aristarco, Segundo, Gayo, Timoteo, Tíquico y Trófimo se adelantan a Troas. Pablo y Lucas salen
@@ -43,5 +46,8 @@ history:
   change: El Gayo de Hch 20:4 es el de Derbe (Perspicacia «Gayo», núm. 2), no el macedonio de Hch 19:29; Perspicacia solo
     ve posible que sean el mismo.
   source: hch-20
-checked_on: '2026-09-29'
+- date: '2026-12-23'
+  change: 'En Filipos quedan Pablo y Lucas; los otros siete ya se habían adelantado a Troas.'
+  source: hch-20
+checked_on: '2026-12-23'
 status: verified

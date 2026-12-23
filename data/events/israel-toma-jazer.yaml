@@ -16,6 +16,7 @@ places:
 - jazer
 people:
 - moises
+present: []
 passages:
 - Nú 21:32
 summary: Moisés manda espiar Jazer. Los israelitas toman sus pueblos dependientes y echan a los amorreos que vivían allí.
@@ -28,5 +29,9 @@ links:
 - title: Números 21 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/N%C3%BAmeros/21/
   type: bible
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-23'
+  change: 'Moisés manda a los espías; el texto no dice que vaya él a Jazer.'
+  source: numeros-21
+checked_on: '2026-12-23'
 status: verified

@@ -22,6 +22,12 @@ people:
 - maria-magdalena
 - maria-esposa-de-clopas
 - nicodemo
+present:
+- jesus
+- jose-de-arimatea
+- maria-magdalena
+- maria-esposa-de-clopas
+- nicodemo
 passages:
 - Mt 27:57-61
 - Mr 15:42-47
@@ -49,5 +55,9 @@ narrative_order:
   series: a7
   order: 122
 search: Ponen su cuerpo en una tumba
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-23'
+  change: 'Pilato da el permiso, pero no va a la tumba.'
+  source: juan-19
+checked_on: '2026-12-23'
 status: verified

@@ -10,8 +10,8 @@ date:
   chronology: tnm
   text: 607 a.e.c.
 narrative_order:
-  series: 2-reyes
-  order: 25026
+  series: jeremias
+  order: 943004
 places:
 - egipto
 - tahpanhes
@@ -48,5 +48,8 @@ history:
 - date: '2026-10-12'
   change: El resumen añade a Baruc, que también va a Egipto, y la llegada a Tahpanhés, que cuenta Jer 43:6, 7.
   source: jeremias-43
-checked_on: '2026-10-12'
+- date: '2026-12-23'
+  change: 'Pasa a la serie de Jeremías, entre la acusación a Jeremías y las piedras de Tahpanhés: con el orden de 2 Reyes quedaba antes de la consulta a Jehová.'
+  source: jeremias-43
+checked_on: '2026-12-23'
 status: verified

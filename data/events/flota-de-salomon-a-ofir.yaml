@@ -16,6 +16,7 @@ places:
 people:
 - salomon
 - hiram-rey-de-tiro
+present: []
 passages:
 - 1Re 9:26-28
 - 1Re 10:11
@@ -46,5 +47,8 @@ history:
   change: «Madera de algum» pasa a «madera de sándalo», la palabra de la TNM en 1Re 10:11, 12 y 2Cr 9:10, 11; Perspicacia
     «Algum» dice que el árbol se identifica tradicionalmente con el sándalo. Ezión-Guéber, con la grafía de la TNM.
   source: 1-reyes-10
-checked_on: '2026-10-13'
+- date: '2026-12-23'
+  change: Van a Ofir los siervos de los dos reyes; ni Salomón ni Hiram hacen el viaje, y el mapa los ponía allí.
+  source: 1-reyes-9
+checked_on: '2026-12-23'
 status: verified
