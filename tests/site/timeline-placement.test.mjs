@@ -814,3 +814,9 @@ test('Salomón sees his two ports in one trip, and is in Jerusalén when the que
   assert.equal(seen.at, 'jerusalen');
   assert.ok(!seen.rules.includes('rehoboam'), `${seen.rules}`);
 });
+
+test('one meeting told in two journeys has one date', async () => {
+  const { stops } = await placed(['regreso-del-funcionario-etiope', 'viajes-de-felipe']);
+  assert.deepEqual(stops['regreso-del-funcionario-etiope/2'], stops['viajes-de-felipe/3']);
+  assert.ok(stops['regreso-del-funcionario-etiope/2'][0] - stops['regreso-del-funcionario-etiope/1'][1] < 0.1, 'he leaves Jerusalén days before, not years');
+});

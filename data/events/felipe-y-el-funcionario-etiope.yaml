@@ -13,8 +13,8 @@ narrative_order:
   series: hechos
   order: 826
 places:
-- jerusalen
 - gaza
+- jerusalen
 people:
 - felipe-evangelizador
 - eunuco-etiope
@@ -32,11 +32,16 @@ sources:
 - isaias-53
 note: El encuentro fue en algún punto del camino entre Jerusalén y Gaza; el lugar exacto del bautismo no se sabe.
 search: Felipe y el eunuco etíope
-present: []
+present:
+- felipe-evangelizador
+- eunuco-etiope
 history:
 - date: '2026-09-29'
   change: El encuentro y el bautismo pasan en un punto del camino que el texto no nombra (Hch 8:26, 36); con Jerusalén primero,
     el sitio ponía allí a Felipe y al etíope.
   source: hechos-8
-checked_on: '2026-09-30'
+- date: '2026-12-23'
+  change: 'Gaza va primero y los dos están presentes, como en la parada de cada uno: el mismo encuentro salía con una fecha en cada viaje.'
+  source: hechos-8
+checked_on: '2026-12-23'
 status: verified
