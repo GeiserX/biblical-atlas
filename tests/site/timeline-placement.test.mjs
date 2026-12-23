@@ -107,6 +107,8 @@ const EXPECTED_CHANGES = {
   // Judas put enoc-anuncia-el-juicio-de-jehova (Enoc's lifetime, until 3039) at 5020, just before God takes Enoc (5021):
   // the taking now shares its year with it and sits in the second half (5): [-3038, -3037] before, [-3037.5, -3037.001] now.
   'evento:dios-toma-a-enoc': 5,
+  // 8: the text of the date says a part of the year («finales de 538 o principios de 537 a.e.c.»), and the code reads it now.
+  'evento:decreto-de-ciro': 8,
   ...Object.fromEntries(`
     agricultores-asesinos-y-banquete-de-boda alimenta-a-5000 altar-reconstruido-537 ante-pilato-y-herodes
     aparicion-a-las-mujeres aparicion-a-los-discipulos-sin-tomas aparicion-a-maria-magdalena aparicion-a-pedro
@@ -390,7 +392,8 @@ test('the events of each series come in the order of the account, and «tras» i
       const v = BE.ventanaEvento(e), w = t && BE.ventanaEvento(t);
       if (!v || !w) continue;
       trasChecked++;
-      if (v[0] < w[0] - 1e-9 || v[1] < w[1] - 1e-9) tras.push(`${e.id} [${v.map((x) => x.toFixed(4))}] is not after ${t.id} [${w.map((x) => x.toFixed(4))}]`);
+      // 1e-3: the cut the code leaves at the end of an event in a shared stretch, when both end with the same season.
+      if (v[0] < w[0] - 1e-9 || v[1] < w[1] - 1.001e-3) tras.push(`${e.id} [${v.map((x) => x.toFixed(4))}] is not after ${t.id} [${w.map((x) => x.toFixed(4))}]`);
     }
     return { pairs, shared, wrong, shifted, tras, trasChecked };
   });
