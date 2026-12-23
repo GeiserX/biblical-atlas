@@ -1321,3 +1321,21 @@ test('1440: two lives and the kings fit on the screen, with no empty row and no 
   assert.ok(s.t >= at.t0 && s.t <= at.t1, `the cursor went to ${s.t}`);
   await p.context().close();
 });
+
+test('«Añadir persona» tells people of one name apart, the best known first, and the row added says which one', async () => {
+  const p = await open(DESKTOP, 't=-606.5&v=40');
+  await p.click('.carriles-boton');
+  await p.waitForFunction(() => /·/.test([...document.querySelectorAll('#linea-menu option')].find((o) => o.value === 'jeremias-profeta')?.textContent || ''));
+  const r = await p.evaluate(() => {
+    const o = [...document.querySelectorAll('#linea-menu select option')].map((x) => ({ id: x.value, text: x.textContent })), seen = new Set();
+    return { same: o.filter((x) => seen.size === seen.add(x.text).size).map((x) => x.text), jer: o.filter((x) => /^Jeremías( |$)/.test(x.text)), dan: o.filter((x) => /^Daniel( |$)/.test(x.text)) };
+  });
+  note(`«Añadir persona»: ${r.jer.map((x) => x.text).join(' / ')}`);
+  assert.deepEqual(r.same, [], 'options that read the same');
+  assert.equal(r.jer[0].id, 'jeremias-profeta');
+  assert.equal(r.dan[0].id, 'daniel');
+  await p.selectOption('#linea-menu select[data-linea="persona"]', 'jeremias-profeta');
+  await frames(p);
+  assert.match(await p.locator('#linea-filas .carril[data-carril="jeremias-profeta"] .carril-nombre').textContent(), /Jeremías.*Hilquías/);
+  await p.context().close();
+});

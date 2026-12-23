@@ -308,6 +308,25 @@ function personasConCarril() {
   for (const p of Object.values(BE.PERS)) if (p.fecha && tramo(p.fecha)) ids.add(p.id);
   return [...ids].map((id) => BE.PERS[id]).filter(Boolean).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 }
+/** Lo que distingue a una persona de otra con su mismo nombre («Hijo del sacerdote Hilquías»), o vacío si es la única. Sale
+    de la ficha, que llega con el detalle: si falta, se pide y `alLlegar` lo pinta otra vez. */
+let homonimos = null;
+function cualEs(p, alLlegar) {
+  if (homonimos?.D !== BE.D) {
+    const n = new Map();
+    for (const x of Object.values(BE.PERS)) n.set(x.nombre, (n.get(x.nombre) || 0) + 1);
+    homonimos = { D: BE.D, n };
+  }
+  if (homonimos.n.get(p.nombre) < 2 || !BE.chunks.ready(alLlegar)) return '';
+  return mayus(BE.distinguishingLine({ tipo: 'persona', id: p.id })) || p.fecha?.texto || '';
+}
+/** «Añadir persona»: por nombre y, entre los que se llaman igual, primero quien más sucesos tiene. */
+function opcionesPersona(personas) {
+  const n = new Map(personas.map((p) => [p.id, BE.eventsForPerson(p.id).length]));
+  const alLlegar = () => { if (menuAbierto()) abrirMenu(menuAbierto()); };
+  return [...personas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || n.get(b.id) - n.get(a.id))
+    .map((p) => { const cual = cualEs(p, alLlegar); return `<option value="${esc(p.id)}">${esc(p.nombre)}${cual ? ` · ${esc(cual)}` : ''}</option>`; }).join('');
+}
 /** Carriles de la línea, en su orden: los fijados arriba en el orden en que se fijaron; después los meses (solo a
     escala de meses y días) y el resto del catálogo. La persona elegida tiene su carril justo antes de «Viajes de
     Pablo». Sin tope ni prioridades: cada carril con algo en la vista enseña todas sus filas, y uno sin nada no ocupa
@@ -356,6 +375,7 @@ function rotuloHtml(c) {
   const n2 = c.n2 ? BE.marcaNivel(2) : '';
   const pin = `<button type="button" class="carril-pin${fijo ? ' on' : ''}" data-fijar="${esc(c.id)}" aria-pressed="${fijo}" aria-label="${fijo ? 'Soltar' : 'Fijar'} el carril ${esc(c.nombre)}" title="${fijo ? 'Soltar este carril' : 'Fijar este carril arriba'}">${ICONOS.alfiler}</button>`;
   const nombres = c.nombres || [c.nombre];
+  const cual = c.persona ? cualEs(BE.PERS[c.persona], () => { claveEtiquetas = ''; sucio.linea = true; programar(); }) : '';
   return nombres.map((nm, i) => {
     const ayuda = c.ayudas?.[i] || c.ayuda;
     const icono = c.iconos ? (ICONOS[c.iconos[i]] || '') : (ICONOS[c.icono] || '');
@@ -363,7 +383,7 @@ function rotuloHtml(c) {
     const mas = c.tipo === 'meses' && i === Math.max(0, (c.tiposFila || []).indexOf('hebreos')) ? enlaceCalendario('carril-ayuda', '?', '¿Qué meses son estos?') : '';
     const texto = c.cortos?.[i] ? `<span class="nombre-largo">${esc(nm)}</span><span class="nombre-corto" aria-hidden="true">${esc(c.cortos[i])}</span>` : esc(nm);
     const una = /\s/.test(nm.trim()) ? '' : ' una-palabra';   // solo un nombre de una palabra se parte con guion (linea.css)
-    return `<div class="be-lane-label${c.persona ? ' carril-persona' : ''}${clase}${una}"${ayuda ? ` title="${esc(ayuda)}"` : ''}>${icono}${c.persona ? `<button type="button" class="carril-nombre enlace-titulo" data-sel="persona:${esc(c.persona)}">${esc(nm)}</button><span class="edad" data-edad="${esc(c.persona)}"></span>` : `<span>${texto}</span>`}${mas}${i === 0 ? `${n2}${pin}` : ''}</div>`;
+    return `<div class="be-lane-label${c.persona ? ' carril-persona' : ''}${clase}${una}"${ayuda ? ` title="${esc(ayuda)}"` : ''}>${icono}${c.persona ? `<button type="button" class="carril-nombre enlace-titulo" data-sel="persona:${esc(c.persona)}">${esc(nm)}${cual ? `<small style="display:block;font-weight:500;line-height:1.1;color:var(--ink-3)">${esc(cual)}</small>` : ''}</button><span class="edad" data-edad="${esc(c.persona)}"></span>` : `<span>${texto}</span>`}${mas}${i === 0 ? `${n2}${pin}` : ''}</div>`;
   }).join('');
 }
 /** Un elemento por carril: su nombre a la izquierda y su franja, donde van las marcas. Se conservan entre pintados, así
@@ -1843,8 +1863,8 @@ function abrirMenu(seccion = 'todo') {
     <div class="be-card__eyebrow">Carriles</div>
     <p class="menu-ayuda">Los fijados van arriba y no se van al cambiar de escala. Los demás salen cuando tienen algo a la vista.</p>
     ${lanes.map((c) => { const on = L.fijados.includes(c.id); return `<button type="button" class="menu-fila menu-carril${on ? ' on' : ''}" data-fijar="${esc(c.id)}" aria-pressed="${on}">${ICONOS.alfiler}<span>${esc(c.nombre)}</span>${carrilesVista.includes(c) && c.alto ? '<small>a la vista</small>' : ''}</button>`; }).join('')}
-    ${L.fijados.filter((id) => BE.PERS[id] && id !== 'pablo').map((id) => `<button type="button" class="menu-fila menu-carril on" data-fijar="${esc(id)}" aria-pressed="true">${ICONOS.alfiler}<span>${esc(BE.PERS[id].nombre)}</span></button>`).join('')}
-    ${personas.length ? `<label class="menu-fila menu-persona"><span>Añadir persona</span><select data-linea="persona"><option value="">Elige…</option>${personas.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('')}</select></label>` : ''}`;
+    ${L.fijados.filter((id) => BE.PERS[id] && id !== 'pablo').map((id) => `<button type="button" class="menu-fila menu-carril on" data-fijar="${esc(id)}" aria-pressed="true">${ICONOS.alfiler}<span>${esc(BE.PERS[id].nombre)}${cualEs(BE.PERS[id]) ? ` · ${esc(cualEs(BE.PERS[id]))}` : ''}</span></button>`).join('')}
+    ${personas.length ? `<label class="menu-fila menu-persona"><span>Añadir persona</span><select data-linea="persona"><option value="">Elige…</option>${opcionesPersona(personas)}</select></label>` : ''}`;
   menuEl.hidden = false;
   const b = (seccion === 'carriles' ? $('.carriles-boton') : $('#linea-menu-boton')) || $('#linea-menu-boton');
   const r = b.getBoundingClientRect();
