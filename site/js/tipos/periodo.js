@@ -32,9 +32,11 @@ function fichaPeriodo(id) {
     const reyes = BE.D.periodos.filter((x) => (x.tipo === 'rey' || x.tipo === 'emperador') && solapa(x.fecha, suyo)).sort((a, b) => tramo(a.fecha)[0] - tramo(b.fecha)[0]);
     // Los de una potencia son los que reinaron en sus lugares; los demás solo coinciden con ella en el tiempo.
     const propio = (x) => p.tipo === 'era' || (x.lugares || []).some((l) => (p.lugares || []).includes(l));
-    const lista = (xs) => `<div class="be-list">${xs.map((x) => BE.botonSel(`periodo:${x.id}`, x.nombre, esc(x.fecha.texto || fechaCorta(x.fecha)))).join('')}</div>`;
+    // Los primeros a la vista y los demás detrás de «Ver los que faltan»: los 44 reyes de Israel y Judá tapaban el resto.
+    const filas = (xs) => `<div class="be-list">${xs.map((x) => BE.botonSel(`periodo:${x.id}`, x.nombre, esc(x.fecha.texto || fechaCorta(x.fecha)))).join('')}</div>`;
+    const lista = (xs, n) => (xs.length <= n + 2 ? filas(xs) : `${filas(xs.slice(0, n))}<details class="historial"><summary>${esc(BE.t('Ver los {n} que faltan', { n: xs.length - n }))}</summary>${filas(xs.slice(n))}</details>`);
     const suyos = reyes.filter(propio), otros = reyes.filter((x) => !propio(x));
-    if (suyos.length) seccion(BE.t('Gobernantes en orden'), suyos.length, lista(suyos));
+    if (suyos.length) seccion(BE.t('Gobernantes en orden'), suyos.length, lista(suyos, 12));
     // Sus sucesos y, detrás de un botón que lleva a la línea, los que solo son de su tiempo. Si no tiene ninguno propio
     // (una era no tiene lugares), los primeros de su tiempo, y el título lo dice.
     const ids = sucesosPropios(p), porFecha = (BE.D.eventos || []).map((e) => ({ e, m: BE.momentoEvento(e) })).filter((x) => x.m != null).sort((a, b) => a.m - b.m);
@@ -47,7 +49,7 @@ function fichaPeriodo(id) {
       .sort((a, b) => (tramo(a.fecha)?.[0] ?? 1e9) - (tramo(b.fecha)?.[0] ?? 1e9));
     if (personas.length) seccion('Personas de este tiempo', personas.length,
       `<div class="fila-chips">${personas.slice(0, 40).map((x) => `<button type="button" class="be-chip" data-sel="persona:${esc(x.id)}"><span class="be-chip__dot" style="background:${BE.colorPersona(x.id)}"></span>${esc(x.nombre)}</button>`).join('')}</div>`);
-    if (otros.length) seccion(BE.t('Reinaban en otros lugares en ese tiempo'), otros.length, lista(otros));
+    if (otros.length) seccion(BE.t('Reinaban en otros lugares en ese tiempo'), otros.length, lista(otros, 6));
   }
   // Para un rey o un gobernador, la sincronía se abre en el imperio que lo contiene.
   const contiene = (x) => { const tx = x.tipo === 'potencia' && tr && BE.tramoPeriodo(x); return !!tx && tx[1] > tr[0] && tx[0] < tr[0] + 0.5; };

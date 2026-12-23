@@ -262,6 +262,9 @@ test('a card of each kind offers a correction, of a file that exists, and says t
     assert.match(links[0].body, names, sel);
     assert.match(links[0].beside, /Se abre GitHub; hace falta una cuenta gratuita\./, sel);
   }
+  // The line about the account is under the link: beside it, it broke in the middle.
+  const place = await page.evaluate(() => { const a = document.querySelector('#panel-cuerpo a.proponer'); return { link: a.getBoundingClientRect().bottom, hint: a.nextElementSibling.getBoundingClientRect().top }; });
+  assert.ok(place.hint >= place.link - 1, `the line starts at ${place.hint}, the link ends at ${place.link}`);
   // A chapter the atlas says nothing about has nothing to correct.
   const empty = await page.evaluate(() => {
     const box = document.createElement('div'), r = { linked: [], plain: [] };
@@ -298,6 +301,17 @@ test('the card of a world power names its own rulers and its own events first (F
   assert.doesNotMatch(asiria.text, /más en la línea de tiempo\./, 'a line that says there is more and leads nowhere');
   const roma = await read('potencia-romana');
   assert.ok((roma.sections.find((s) => s.title === 'Gobernantes en orden')?.rows || []).length >= 3, 'the emperors of Rome');
+  // The card of an age with many kings shows the first ones and keeps the others behind one line.
+  const age = await page.evaluate(() => {
+    const div = document.createElement('div');
+    div.innerHTML = BE.tipo('periodo').ficha('reyes-de-israel-y-juda');
+    const rulers = [...div.querySelectorAll('.ficha-sec')].find((s) => /^Gobernantes/.test(s.querySelector('.be-card__eyebrow').textContent.trim()));
+    const all = rulers.querySelectorAll('[data-sel]').length, folded = rulers.querySelectorAll('details [data-sel]').length;
+    return { all, seen: all - folded, says: rulers.querySelector('details > summary')?.textContent, count: +rulers.querySelector('.cuenta').textContent };
+  });
+  assert.equal(age.seen, 12, `${age.seen} kings on screen at once`);
+  assert.equal(age.all, age.count, 'a king is missing');
+  assert.equal(age.says, `Ver los ${age.all - 12} que faltan`);
   // The last line is a button that moves the timeline.
   assert.match(asiria.more, /^-?\d/);
   const before = await page.evaluate(() => JSON.stringify(BE.E.vista));
