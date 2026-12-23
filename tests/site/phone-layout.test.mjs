@@ -538,24 +538,25 @@ test('360 px at the scale of days: no lane name falls on the next one', async ()
   }
 });
 
-test('an undated card: the flag of the timeline gives the date and names no place', async () => {
+test('an undated card: the flag of the timeline gives only the date, and what a screen reader hears names no place', async () => {
   const page = await openApp({ width: 1280, height: 800 }, 't=50.3000');
-  // The flag is painted some frames after the choice, later on a loaded machine: wait for what it must say, not for a time.
-  const flag = async (undated, text, message) => {
-    try {
-      await page.waitForFunction(([u, source]) => !!BE.E.sinFecha === u && new RegExp(source).test(document.querySelector('#linea-cursor .cursor-texto').textContent), [undated, text.source], { timeout: 15000 });
-    } catch (error) {
-      const now = await page.evaluate(() => `sinFecha ${BE.E.sinFecha}, «${document.querySelector('#linea-cursor .cursor-texto').textContent}»`);
-      assert.fail(`${message}: ${now} (${error.message.split('\n')[0]})`);
-    }
+  const flag = () => page.evaluate(() => ({ text: document.querySelector('#linea-cursor .cursor-texto').textContent, spoken: document.querySelector('#pista').getAttribute('aria-valuetext'), undated: BE.E.sinFecha }));
+  const before = await flag();
+  assert.equal(before.text, '50 e.c.');
+  assert.match(before.spoken, / · Pablo (en|hacia) /, 'the date has nobody on the way: this test proves nothing');
+  // The ruler is painted in the next frame, which on a busy machine can take more than a second.
+  const select = async (sel, who) => {
+    await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel);
+    await page.waitForFunction((w) => / · Pablo /.test(document.querySelector('#pista').getAttribute('aria-valuetext')) === w, who, { timeout: 10000 }).catch(() => {});
+    return flag();
   };
-  const select = (sel) => page.evaluate((s) => { BE.seleccionar(BE.parseSel(s)); }, sel);
-  const named = / · Pablo (en|hacia) /;
-  await flag(false, named, 'the date has nobody on the way: this test proves nothing');
-  await select('pasaje:pr-5');
-  await flag(true, /^(?!.*(?:Pablo|·)).*50 e\.c\./, 'the flag names a place that has nothing to do with the card, or lost its date');
-  await select('persona:pablo');
-  await flag(false, named, 'the flag did not name the place again');
+  const undated = await select('pasaje:pr-5', false);
+  assert.equal(undated.undated, true);
+  assert.equal(undated.text, '50 e.c.', 'the flag names something that has nothing to do with the card');
+  assert.doesNotMatch(undated.spoken, /Pablo|·/, 'the ruler names a place that has nothing to do with the card');
+  const again = await select('persona:pablo', true);
+  assert.match(again.text, /^(c\. )?\d+ e\.c\.$/, 'the flag says more than the date');
+  assert.match(again.spoken, / · Pablo (en|hacia) /, 'the ruler did not name the place again');
 });
 
 test('the top bar with a long date and a selection: nothing leaves it at any width, the search stays usable, and it gives way in order', async () => {

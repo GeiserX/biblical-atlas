@@ -37,15 +37,15 @@ const L = {
 };
 
 const ICONOS = {
-  persona: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
-  carta: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11h6M9 15h6" stroke="currentColor" stroke-width="1.6"/></svg>',
-  reloj: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
-  corona: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><path d="m4 17-1-9 5 4 4-6 4 6 5-4-1 9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
-  reloj2: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
-  templo: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><path d="M3 9 12 4l9 5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
-  calendario: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="1.7"/></svg>',
-  secular: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2.4"/></svg>',
-  alfiler: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3H7l3-3Zm3 9v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  persona: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  carta: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11h6M9 15h6" stroke="currentColor" stroke-width="1.6"/></svg>',
+  reloj: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  corona: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 17-1-9 5 4 4-6 4 6 5-4-1 9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+  reloj2: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
+  templo: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 12 4l9 5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
+  calendario: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="1.7"/></svg>',
+  secular: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2.4"/></svg>',
+  alfiler: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 3 3H7l3-3Zm3 9v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
   info: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.2" fill="currentColor"/></svg>',
   desplegar: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   menu: '<svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>',
@@ -117,6 +117,9 @@ function dim(clave) {
   return r.claves.has(clave) ? ' resaltado' : ' atenuado';
 }
 
+/** Una marca unida se resalta si algo suyo tiene que ver con lo elegido. */
+const dimUnida = (it) => (!E.resaltado ? '' : it.members.some((m) => E.resaltado.claves.has(m.sel)) ? ' resaltado' : ' atenuado');
+
 // ---------------------------------------------------------------------------
 // Marcas: lo que dibuja cada carril, sacado de los datos una vez por carga. Cada una es un momento (un punto con la
 // línea de las fechas entre las que pudo ser) o un tramo (una barra). linea-filas.js las reparte en filas.
@@ -167,6 +170,7 @@ function marcaEstancia(s, color, group, tipo) {
   let cert = FIL.certainty(f || {});
   if (s.narrativa && cert !== 'uncertain') cert = 'computed';
   const o = { id: `${s.sel}#${s.key}`, sel: s.sel, name: s.lugar.nombre, titulo: s.titulo && s.titulo !== s.lugar.nombre ? s.titulo : '',
+    place: s.lugar.id || s.lugar.nombre, within: group === 1 ? s.viaje?.id : '',
     cert, tipo, fecha: f ? textoFechaDe(f) : '', fechaTipo: f?.tipo === 'derivada' ? 'derivada' : s.narrativa ? 'narrativa' : f?.tipo, color, group };
   return s.b > s.a ? tramoMarca(o, [s.a, s.b]) : momentoMarca(o, [s.a, s.b]);
 }
@@ -187,9 +191,22 @@ function marcasViajes(P, colorDe) {
 }
 /** «Viajes de Pablo»: solo los suyos. Los de los demás van en el carril de cada persona, con la misma forma. */
 const marcasPablo = () => marcasViajes(BE.P, (v) => BE.colorViaje(v.id));
+/** Un cambio de potencia con día conocido (la caída de Babilonia, el 16 de tisri) acaba una barra y empieza la otra ese
+    día, no en enero o en diciembre: es el suceso de un día, de ese año, que está en los `sucesos` de las dos. */
+function tramoConDia(p, tr) {
+  if (p.tipo !== 'potencia') return tr;
+  const dia = (anio, vecina) => {
+    if (anio == null || !vecina) return null;
+    const e = BE.D.eventos.find((x) => x.fecha?.precision === 'día' && x.fecha.desde === anio && (p.sucesos || []).includes(x.id) && (vecina.sucesos || []).includes(x.id));
+    return e ? BE.momentoEvento(e) : null;
+  };
+  const otra = (si) => BE.D.periodos.find((x) => x !== p && x.tipo === 'potencia' && si(x.fecha || {}));
+  const a = dia(p.fecha?.desde, otra((f) => f.hasta === p.fecha?.desde)), b = dia(p.fecha?.hasta, otra((f) => f.desde === p.fecha?.hasta));
+  return a == null && b == null ? tr : Object.assign([a ?? tr[0], b ?? tr[1]], { abierto: tr.abierto });
+}
 function marcasPeriodos(c) {
   return c.ps.map((p) => {
-    const tr = BE.tramoPeriodo(p);
+    const base = BE.tramoPeriodo(p), tr = base && tramoConDia(p, base);
     if (!tr) return null;
     return tramoMarca({ id: `periodo:${p.id}`, sel: `periodo:${p.id}`, name: p.nombre, cert: FIL.certainty(p.fecha, tr.abierto),
       openEnd: extremoAbierto(p.fecha, tr), tipo: TIPO_PERIODO[p.tipo] || 'Periodo', fechaTipo: p.fecha?.tipo, fecha: textoFechaDe(p.fecha), color: () => colorPeriodo(c, p) }, tr);
@@ -272,7 +289,12 @@ function reinos() {
     const orden = [...cuenta.entries()].filter(([l]) => BE.L[l]).sort((a, b) => b[1] - a[1] || medio(a[0]) - medio(b[0]) || a[0].localeCompare(b[0]));
     const k = orden[0]?.[0] || '';
     const nombres = orden.slice(0, 2).filter(([, n], i) => i === 0 || n >= 3).map(([l]) => BE.L[l].nombre);
-    return { k, nombre: nombres.length ? `Reyes · ${nombres.join(' y ')}` : 'Reyes', ps };
+    // Y de quién son: Judá o Israel, si casi todos reinaron ahí («Reinado de Asá en Judá»); en Jerusalén reinaron también
+    // David y Agripa I. Sin ningún lugar (Tibní), su nombre.
+    const de = (r) => ps.filter((p) => p.nombre.endsWith(` en ${r}`)).length * 2 > ps.length;
+    const reino = ['Judá', 'Israel'].find(de), solo = ps.length === 1 && ps[0].nombre.match(/^Reinado de (.+?) (?:en|sobre) /)?.[1];
+    const que = nombres.length ? ` · ${nombres.join(' y ')}` : solo ? ` · ${solo}` : '';
+    return { k, nombre: `Reyes${que}${reino ? ` (${reino})` : ''}`, ps };
   });
 }
 const cachePersona = new Map();
@@ -303,6 +325,25 @@ function personasConCarril() {
   const ids = new Set(BE.personasConEstancias());
   for (const p of Object.values(BE.PERS)) if (p.fecha && tramo(p.fecha)) ids.add(p.id);
   return [...ids].map((id) => BE.PERS[id]).filter(Boolean).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
+/** Lo que distingue a una persona de otra con su mismo nombre («Hijo del sacerdote Hilquías»), o vacío si es la única. Sale
+    de la ficha, que llega con el detalle: si falta, se pide y `alLlegar` lo pinta otra vez. */
+let homonimos = null;
+function cualEs(p, alLlegar) {
+  if (homonimos?.D !== BE.D) {
+    const n = new Map();
+    for (const x of Object.values(BE.PERS)) n.set(x.nombre, (n.get(x.nombre) || 0) + 1);
+    homonimos = { D: BE.D, n };
+  }
+  if (homonimos.n.get(p.nombre) < 2 || !BE.chunks.ready(alLlegar)) return '';
+  return mayus(BE.distinguishingLine({ tipo: 'persona', id: p.id })) || p.fecha?.texto || '';
+}
+/** «Añadir persona»: por nombre y, entre los que se llaman igual, primero quien más sucesos tiene. */
+function opcionesPersona(personas) {
+  const n = new Map(personas.map((p) => [p.id, BE.eventsForPerson(p.id).length]));
+  const alLlegar = () => { if (menuAbierto()) abrirMenu(menuAbierto()); };
+  return [...personas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || n.get(b.id) - n.get(a.id))
+    .map((p) => { const cual = cualEs(p, alLlegar); return `<option value="${esc(p.id)}">${esc(p.nombre)}${cual ? ` · ${esc(cual)}` : ''}</option>`; }).join('');
 }
 /** Carriles de la línea, en su orden: los fijados arriba en el orden en que se fijaron; después los meses (solo a
     escala de meses y días) y el resto del catálogo. La persona elegida tiene su carril justo antes de «Viajes de
@@ -344,14 +385,15 @@ function elegirCarriles() {
 }
 /** Las marcas de un carril, hechas una vez: { id, items, packKey, medida }. */
 function marcasDe(c) {
-  if (!c.lane) c.lane = { id: c.id, items: c.marcas ? c.marcas() : [], packKey: null, medida: null };
+  if (!c.lane) c.lane = { id: c.id, items: c.marcas ? c.marcas() : [], packKey: null, medida: null, join: c.tipo === 'persona' };
   return c.lane;
 }
 function rotuloHtml(c) {
   const fijo = L.fijados.includes(c.id);
   const n2 = c.n2 ? BE.marcaNivel(2) : '';
-  const pin = `<button type="button" class="carril-pin${fijo ? ' on' : ''}" data-fijar="${esc(c.id)}" aria-pressed="${fijo}" aria-label="${fijo ? 'Soltar' : 'Fijar'} el carril ${esc(c.nombre)}" title="${fijo ? 'Soltar este carril' : 'Fijar este carril arriba'}">${ICONOS.alfiler}</button>`;
+  const pin = `<button type="button" class="carril-pin${fijo ? ' on' : ''}" data-fijar="${esc(c.id)}" aria-pressed="${fijo}" aria-label="${fijo ? 'Soltar' : 'Fijar'} la fila ${esc(c.nombre)}" title="${fijo ? 'Soltar esta fila' : 'Fijar esta fila arriba'}">${ICONOS.alfiler}</button>`;
   const nombres = c.nombres || [c.nombre];
+  const cual = c.persona ? cualEs(BE.PERS[c.persona], () => { claveEtiquetas = ''; sucio.linea = true; programar(); }) : '';
   return nombres.map((nm, i) => {
     const ayuda = c.ayudas?.[i] || c.ayuda;
     const icono = c.iconos ? (ICONOS[c.iconos[i]] || '') : (ICONOS[c.icono] || '');
@@ -359,7 +401,7 @@ function rotuloHtml(c) {
     const mas = c.tipo === 'meses' && i === Math.max(0, (c.tiposFila || []).indexOf('hebreos')) ? enlaceCalendario('carril-ayuda', '?', '¿Qué meses son estos?') : '';
     const texto = c.cortos?.[i] ? `<span class="nombre-largo">${esc(nm)}</span><span class="nombre-corto" aria-hidden="true">${esc(c.cortos[i])}</span>` : esc(nm);
     const una = /\s/.test(nm.trim()) ? '' : ' una-palabra';   // solo un nombre de una palabra se parte con guion (linea.css)
-    return `<div class="be-lane-label${c.persona ? ' carril-persona' : ''}${clase}${una}"${ayuda ? ` title="${esc(ayuda)}"` : ''}>${icono}${c.persona ? `<button type="button" class="carril-nombre enlace-titulo" data-sel="persona:${esc(c.persona)}">${esc(nm)}</button><span class="edad" data-edad="${esc(c.persona)}"></span>` : `<span>${texto}</span>`}${mas}${i === 0 ? `${n2}${pin}` : ''}</div>`;
+    return `<div class="be-lane-label${c.persona ? ' carril-persona' : ''}${clase}${una}"${ayuda ? ` title="${esc(ayuda)}"` : ''}>${icono}${c.persona ? `<button type="button" class="carril-nombre enlace-titulo" data-sel="persona:${esc(c.persona)}">${esc(nm)}${cual ? `<small style="display:block;font-weight:500;line-height:1.1;color:var(--ink-3)">${esc(cual)}</small>` : ''}</button><span class="edad" data-edad="${esc(c.persona)}"></span>` : `<span>${texto}</span>`}${mas}${i === 0 ? `${n2}${pin}` : ''}</div>`;
   }).join('');
 }
 /** Un elemento por carril: su nombre a la izquierda y su franja, donde van las marcas. Se conservan entre pintados, así
@@ -371,8 +413,14 @@ function pintarCarriles() {
   if (clave === claveEtiquetas) return;
   claveEtiquetas = clave;
   const filas = $('#linea-filas');
-  // «Carriles» abre el menú de los carriles: se dibuja como un botón, con su flecha, para que se vea que se pulsa.
-  if (!$('#carriles .carriles-boton')) $('#carriles').innerHTML = `<button type="button" class="carriles-boton" data-linea="carriles" aria-haspopup="dialog" aria-expanded="false" aria-label="Carriles: elegir cuáles se ven y fijarlos" title="Elegir qué carriles se ven y fijarlos arriba"><span>Carriles</span>${ICONOS.desplegar}</button>`;
+  // «Filas» abre el menú de los carriles, que quien usa el sitio ve como filas: se dibuja como un botón, con su flecha,
+  // para que se vea que se pulsa.
+  if (!$('#carriles .carriles-boton')) $('#carriles').insertAdjacentHTML('afterbegin', `<button type="button" class="carriles-boton" data-linea="carriles" aria-haspopup="dialog" aria-expanded="false" aria-label="Filas: fijar arriba" title="Fijar filas arriba, también las de una persona"><span>Filas</span>${ICONOS.desplegar}</button>`);
+  // El foco no se pierde al volver a pintar los nombres o al cambiar de sitio una fila: un alfiler pulsado con el teclado
+  // se puede volver a pulsar sin moverse.
+  const foco = filas.contains(document.activeElement) ? document.activeElement : null;
+  const mismo = foco && ['data-fijar', 'data-sel'].map((a) => (foco.closest('.carril-rotulo') && foco.hasAttribute(a) ? `.carril-rotulo [${a}="${CSS.escape(foco.getAttribute(a))}"]` : '')).find(Boolean);
+  const conTeclado = !!foco?.matches(':focus-visible');
   const vivos = new Set();
   for (const c of carrilesVista) {
     let x = carrilEls.get(c.id);
@@ -381,7 +429,7 @@ function pintarCarriles() {
       const el = document.createElement('div');
       el.className = `carril carril--${c.tipo}`;
       el.dataset.carril = c.id;
-      el.innerHTML = `<div class="carril-rotulo"></div><div class="carril-pista">${c.tipo === 'meses' ? '<svg class="meses-svg" aria-hidden="false"></svg>' : ''}</div>`;
+      el.innerHTML = `<div class="carril-rotulo"></div><div class="carril-pista">${c.tipo === 'meses' ? '<svg class="meses-svg" role="group" aria-label="Meses y fiestas"></svg>' : ''}</div>`;
       x = { c, el, rotulo: el.firstElementChild, pista: el.lastElementChild, shown: new Set() };
       carrilEls.set(c.id, x);
     }
@@ -390,7 +438,13 @@ function pintarCarriles() {
     vivos.add(c.id);
   }
   for (const [id, x] of carrilEls) if (!vivos.has(id)) x.el.remove();
+  if (foco && document.activeElement !== foco) {
+    const otra = foco.isConnected ? foco : mismo && filas.querySelector(mismo);
+    otra?.focus({ preventScroll: true });
+    if (otra?.dataset.fijar && conTeclado) filaConFoco = otra.dataset.fijar;   // y su fila se ve (pintarFilas)
+  }
 }
+let filaConFoco = null;
 
 // ---------------------------------------------------------------------------
 // Dibujo de la línea: la regla arriba (fija al bajar por los carriles), los carriles con sus marcas y, detrás de ellas,
@@ -441,6 +495,7 @@ let hold = null;
     y al reproducir se pinta en cada fotograma. */
 let anchoVentana = innerWidth;
 addEventListener('resize', () => { anchoVentana = innerWidth; });
+let tDescanso = 0;       // la fecha de esa parada
 let enParada = false;   // parada en un suceso que sigue sola (vigilarReproduccion): las filas siguen congeladas
 let carrilesAntes = [];   // cada carril que se veía en el último reparto, con su arriba y su alto (pintarFilas)
 let pintadoSpan = 0;   // la escala del último reparto de filas (pintarFilas)
@@ -449,6 +504,10 @@ let pintadoSpan = 0;   // la escala del último reparto de filas (pintarFilas)
 let desdeParada = 0, deDiana = false;
 const pasados = new Set();
 let desdeFranja = false, ultimaSel = '', lastClicked = null, carrilPorVer = null;   // la marca pulsada la última vez (FIL.nextSel)
+// Lo elegido, o la parada de un recorrido, hasta que se midan los nombres de las filas de encima y llegue la vista
+// (filaHasta): mientras, su fila se vuelve a traer. Quien recorre las filas a mano manda.
+let filaPorVer = '', filaHasta = 0;
+const LLEGADA_MS = 1000;
 /** La persona de un carril: el de los viajes de Pablo no lleva `persona`, solo su id. */
 const personaDeCarril = (c) => c.persona || (c.tipo === 'pablo' ? 'pablo' : null);
 // Each SVG layer owns its children. Keep the cursor, ticks and grid alive
@@ -489,12 +548,11 @@ function pintarLineaFija() {
   if (focoAntes && (!focoAntes.isConnected || focoAntes.closest('[hidden]'))) $('#linea-filas .m[tabindex="0"]')?.focus({ preventScroll: true });
   sucio.cursor = true;
   pintarVelocidad();
-  let zon = '';
+  // Entre dos escalas, la más cercana: siempre hay una marcada.
+  const zon = String(ZOOMS.reduce((a, z) => (Math.abs(Math.log(s / z.s)) < Math.abs(Math.log(s / a.s)) ? z : a)).s);
   document.querySelectorAll('[data-zoom]').forEach((b) => {
-    const z = +b.dataset.zoom;
-    const on = Math.abs(Math.log(s / z)) < Math.log(2.2);
+    const on = b.dataset.zoom === zon;
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-    if (on) zon = b.dataset.zoom;
   });
   const zsel = $('#zoom-select');
   if (zsel && zsel.value !== zon) zsel.value = zon;
@@ -531,6 +589,25 @@ function medirNombres() {
   }
   return faltan;
 }
+/** Los meses, fijos bajo la regla: a esa escala son lo que dice en qué mes se está, y al bajar por los carriles se iban.
+    Solo si son el primer carril y quedan 100 px o más para lo demás. `mesesFijos`: cuánto tapan, en px. */
+let mesesFijos = 0;
+function fijarMeses(vh) {
+  const c = carrilesVista.find((x) => x.alto), x = c?.tipo === 'meses' ? carrilEls.get(c.id) : null;
+  mesesFijos = x && vh - cabAlto - c.alto >= 100 ? c.alto : 0;
+  if (x) {
+    Object.assign(x.el.style, mesesFijos ? { position: 'sticky', top: `${cabAlto}px`, zIndex: '5', background: 'var(--surface)' } : { position: '', top: '', zIndex: '', background: '' });
+    // La línea del cursor del fondo queda detrás de ellos: aquí va la suya (pintarCursor la mueve).
+    if (!x.cursor) { x.cursor = document.createElement('span'); x.cursor.className = 'cursor-meses'; x.cursor.style.cssText = 'position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--gold);pointer-events:none'; }
+    if (!x.cursor.isConnected) x.pista.appendChild(x.cursor);
+  }
+  const top = mesesFijos ? `${cabAlto + mesesFijos + 1}px` : '';
+  for (const k of carrilesVista) {
+    if (k.tipo === 'meses' || !k.alto) continue;
+    const r = carrilEls.get(k.id)?.rotulo.firstElementChild;
+    if (r && r.style.top !== top) r.style.top = top;
+  }
+}
 function pintarFilas(V, med) {
   congelarAlReproducir();   // antes de repartir: el primer fotograma que se reproduce ya va con las filas congeladas
   const view = { v0: E.vista[0], span: span() };
@@ -557,13 +634,14 @@ function pintarFilas(V, med) {
       updateLayer(x.pista.firstElementChild, partes.join(''));
     } else {
       const lane = marcasDe(c);
-      if (lane.medida !== claveLetra) { FIL.measure(lane.items, medida, G); lane.medida = claveLetra; lane.packKey = null; }
+      const claveMedida = `${claveLetra}${view.span < 4 ? '|fina' : ''}`;
+      if (lane.medida !== claveMedida) { certezaPorEscala(lane.items, view.span); FIL.measure(lane.items, medida, G); lane.medida = claveMedida; lane.packKey = null; lane.meas = medida; lane.joins = null; }
       c.decor = decorDe(c);
       c.out = FIL.layoutLane(lane, view, geom, hold);
       c.alto = c.out.nRows ? Math.max(c.out.nRows * G.row + c.decor + 3, altoRotulo(), altosNombre.get(c.id) || 0) : 0;
       if (c.alto && faltan && !altosNombre.has(c.id)) otraVez = true;   // recién aparecido: se mide en el pintado siguiente
       if (!c.alto) vacios.push(c.nombre);
-      for (const it of c.out.visible) it._clase = dim(it.sel);
+      for (const it of c.out.visible) it._clase = it.members ? dimUnida(it) : dim(it.sel);
     }
     x.el.hidden = !c.alto;
     x.el.classList.toggle('par', !!c.alto && shownN++ % 2 === 1);   // el fondo alterno cuenta solo los carriles que se ven
@@ -581,6 +659,7 @@ function pintarFilas(V, med) {
     cuerpo.scrollTop = Math.max(0, med.top + anclado.top - ancla.top);
     med = { ...med, top: cuerpo.scrollTop };
   }
+  fijarMeses(med?.vh ?? $('#linea-cuerpo').clientHeight);
   if (otraVez) { sucio.linea = true; programar(); }
   const filas = $('#linea-filas');
   filas.style.setProperty('--fila', `${G.row}px`);
@@ -590,11 +669,17 @@ function pintarFilas(V, med) {
   vac.hidden = !vacios.length;
   pintarFondo();
   ventanaMarcas(true, V, selT, med);
+  if (marcaPorVer) {
+    const m = marcasVisibles().find(({ it }) => FIL.members(it).includes(marcaPorVer))?.it;
+    marcaPorVer = null;
+    if (m) { verFila(m); med = null; }
+  }
+  if (filaConFoco) { const c = carrilesVista.find((x) => x.id === filaConFoco && x.alto); filaConFoco = null; if (c) { verCarril(c); med = null; } }
   // Una selección que llega de fuera de la franja (la búsqueda, una ficha, el grafo, la dirección) baja los carriles
   // hasta su marca, una vez. Un clic en una marca nunca los mueve.
   if (selT !== ultimaSel) {
     if (!marcaPulsada()) lastClicked = null;   // Back may already have restored this selection's mark.
-    carrilPorVer = null;
+    carrilPorVer = null; filaPorVer = '';
     if (selT && !desdeFranja) {
       const it = marcasDeSel(selT)[0];
       const c = E.sel?.tipo === 'persona' ? carrilesVista.find((x) => personaDeCarril(x) === E.sel.id && x.alto) : null;
@@ -603,14 +688,19 @@ function pintarFilas(V, med) {
         med = null;
       } else if (esProfetaOReyBiblico(E.sel) && verCarrilesReyes(null)) {
         med = null;
-      } else if (it) {
-        verFila(it); med = null;
+      } else {
+        filaPorVer = selT; filaHasta = performance.now() + LLEGADA_MS;
+        if (it) { verFila(it); med = null; } else if (verLoSuyo()) med = null;
       }
       // Un carril recién aparecido mide su nombre en el pintado siguiente y puede crecer el de encima: hasta entonces se
       // vuelve a bajar hasta el de la persona.
       carrilPorVer = c && otraVez ? E.sel.id : null;
     }
     ultimaSel = selT;
+  } else if (otraEscala && mesesFijos && med && !hold) {
+    // Lo elegido que se veía no se queda debajo de los meses que acaban de aparecer.
+    const it = marcasDeSel(selT)[0], y = it && topDe(it);
+    if (it && y >= med.top - G.row && y < med.top + mesesFijos) { verFila(it); med = null; }
   } else if (carrilPorVer) {
     const c = E.sel?.tipo === 'persona' && E.sel.id === carrilPorVer ? carrilesVista.find((x) => personaDeCarril(x) === carrilPorVer && x.alto) : null;
     if (c) {
@@ -618,6 +708,10 @@ function pintarFilas(V, med) {
       med = null;
     }
     if (!c || !otraVez) carrilPorVer = null;
+  } else if (filaPorVer) {
+    const it = marcasDeSel(filaPorVer)[0];
+    if (it) { verFila(it); med = null; } else if (verLoSuyo()) med = null;
+    if (!otraVez && performance.now() > filaHasta) filaPorVer = '';
   }
   if (med === null) ventanaMarcas(false, V, selT);
   desdeFranja = false;
@@ -652,6 +746,30 @@ function pintarFondo() {
 // ---------------------------------------------------------------------------
 const colorDe = (it) => (typeof it.color === 'function' ? it.color() : it.color);
 const CERT_ARIA = { exact: 'fecha de la fuente', approx: 'fecha aproximada', computed: 'fecha calculada', uncertain: 'fecha dudosa' };
+/** Lo que la marca dice: su nombre con «aprox.» o «¿?», y su nombre accesible. */
+function rotular(it) {
+  // Lo calculado lo dice el nombre accesible con palabras: «situada por el orden del relato» si sale de él.
+  const cert = it.soloAnio ? 'fecha aproximada: sabemos el año, no el día' : it.cert === 'computed' && /narrativa/.test(it.fechaTipo || '') ? 'situada por el orden del relato' : CERT_ARIA[it.cert];
+  it._aria = it.members ? `${it.name.replace(/ · \d+$/, '')}, ${it.members.length} estancias, ${CERT_ARIA[it.cert]}. De ${fmtAnio(Math.floor(it.start))} a ${fmtAnio(Math.floor(it.end - 1e-6))}` : `${it.titulo ? `${it.titulo}, ` : ''}${it.name}. ${it.tipo}, ${it.shape === 'moment' ? 'momento' : 'tramo'}, ${cert}${it.fecha ? `. ${it.fecha}` : ''}${it.repite ? '. Se repetía cada año' : ''}`;
+  it.el?.setAttribute('aria-label', it._aria);
+  it._sigue = undefined;   // pintarSigue le vuelve a poner lo suyo
+  const txt = it.txtEl;
+  txt.textContent = it.name;
+  const tag = FIL.TAG[it.cert];
+  if (tag) { const i = document.createElement('i'); i.textContent = tag; txt.append(' ', i); }
+  if (it.repite) { const i = document.createElement('i'); i.className = 'm-repite'; i.textContent = FIL.REPEAT; txt.append(' ', i); }
+}
+/** Una barra de la que solo sabemos el año es exacta a la escala de años, pero a la de meses o de días no: ahí lleva
+    «aprox.» y sus extremos se difuminan a lo largo de ese año (FIL.yearOnly). */
+function certezaPorEscala(items, s) {
+  for (const it of items) {
+    if (it.cert !== 'exact' && !it.soloAnio) continue;
+    const solo = FIL.yearOnly(it, s).includes(true);
+    if (solo === !!it.soloAnio) continue;
+    it.soloAnio = solo; it.cert = solo ? 'approx' : 'exact';
+    if (it.el) rotular(it);
+  }
+}
 function crearMarca(it) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -659,14 +777,18 @@ function crearMarca(it) {
   b.dataset.sel = it.sel;
   b.dataset.id = it.id;
   b.tabIndex = -1;
-  // Lo calculado lo dice el nombre accesible con palabras: «situada por el orden del relato» si sale de él.
-  const cert = it.cert === 'computed' && /narrativa/.test(it.fechaTipo || '') ? 'situada por el orden del relato' : CERT_ARIA[it.cert];
-  it._aria = `${it.titulo ? `${it.titulo}, ` : ''}${it.name}. ${it.tipo}, ${it.shape === 'moment' ? 'momento' : 'tramo'}, ${cert}${it.fecha ? `. ${it.fecha}` : ''}${it.repite ? '. Se repetía cada año' : ''}`;
-  b.setAttribute('aria-label', it._aria);
+  it.el = b;
+  b._it = it;
+  it.txtEl = document.createElement('span');
+  it.txtEl.className = 't';
+  rotular(it);
   b.setAttribute('aria-pressed', 'false');
   if (it.shape === 'span') {
     it.barEl = document.createElement('span');
-    it.barEl.className = 'm-barra';
+    if (it.segs) {   // una marca unida: un tramo por estancia, con el hueco entre una y otra
+      Object.assign(it.barEl.style, { top: '0', height: '100%' });
+      it.segEls = it.segs.map((s) => { const e = document.createElement('span'); e.className = 'm-barra'; e.style.position = 'absolute'; it.barEl.appendChild(e); return e; });
+    } else it.barEl.className = 'm-barra';
     b.appendChild(it.barEl);
   } else {
     it.winEl = document.createElement('span');
@@ -677,16 +799,9 @@ function crearMarca(it) {
   }
   const lab = document.createElement('span');
   lab.className = 'm-nombre';
-  const txt = document.createElement('span');
-  txt.className = 't';
-  txt.textContent = it.name;
-  const tag = FIL.TAG[it.cert];
-  if (tag) { const i = document.createElement('i'); i.textContent = tag; txt.append(' ', i); }
-  if (it.repite) { const i = document.createElement('i'); i.className = 'm-repite'; i.textContent = FIL.REPEAT; txt.append(' ', i); }
-  lab.appendChild(txt);
+  lab.appendChild(it.txtEl);
   b.appendChild(lab);
   it.labEl = lab;
-  it.el = b;
   return b;
 }
 /** Colores de la marca, que dependen del tema: se vuelven a poner al cambiarlo. */
@@ -696,8 +811,8 @@ function colorear(it) {
   it._tema = tema;
   const c = colorDe(it), hueca = FIL.hollow(it);
   const forma = it.barEl || it.dotEl;
-  forma.style.borderColor = hueca ? c : '';
-  forma.style.background = hueca ? 'var(--surface)' : c;
+  if (it.segs) it.segs.forEach((s, i) => { const e = it.segEls[i]; e.style.border = s.hollow ? `1.5px solid ${c}` : '0'; e.style.background = s.hollow ? 'var(--surface)' : c; });
+  else { forma.style.borderColor = hueca ? c : ''; forma.style.background = hueca ? 'var(--surface)' : c; }
   // Atenuada, la marca se pinta con su color lavado hacia el fondo (linea.css): lo toma de --c.
   it.el.style.setProperty('--c', c);
   if (it.winEl) it.winEl.style.color = c;
@@ -705,16 +820,20 @@ function colorear(it) {
   const tn = it.secular ? { texto: '', forma: '' } : tonos(c);
   it.labEl.classList.toggle('sobre-claro', !!tn.texto);
   // Una forma llena que casi no se distingue del fondo de la línea lleva borde (be-64b.1).
-  forma.classList.toggle('con-borde', !hueca && !!tn.forma);
+  if (it.segs) it.segs.forEach((s, i) => it.segEls[i].classList.toggle('con-borde', !s.hollow && !!tn.forma));
+  else forma.classList.toggle('con-borde', !hueca && !!tn.forma);
 }
 /** Difumina los extremos de una barra o de la línea de un momento: l y r px que se desvanecen (fecha aproximada o
     dudosa). cl y cr: a cuántos px de su extremo está el borde de la franja que la corta, o null; de ese lado se aclara
-    hasta el borde, sin desaparecer, donde va la flecha de «sigue». */
+    hasta el borde, sin desaparecer, donde va la flecha de «sigue». `anio`: [x0, px, x1, px, ancho] de una barra de la que
+    solo sabemos el año, que se difumina a lo largo de él aunque parte quede fuera de la vista; si queda fuera entero, el
+    extremo es uno cortado como los demás. */
 const TENUE = 'rgba(0,0,0,.35)';
-function mascara(el, l, r, cl = null, cr = null) {
+function mascara(el, l, r, cl = null, cr = null, anio = null) {
   const E0 = FIL.EDGE;
-  const izq = cl != null ? `${TENUE} 0, ${TENUE} ${cl}px, #000 ${cl + E0}px` : l ? `transparent 0, #000 ${l}px` : '';
-  const der = cr != null ? `#000 calc(100% - ${cr + E0}px), ${TENUE} calc(100% - ${cr}px), ${TENUE} 100%` : r ? `#000 calc(100% - ${r}px), transparent 100%` : '';
+  const [x0, a0, x1, a1, w] = anio || [0, 0, 0, 0, 0];
+  const izq = a0 && (cl == null || x0 + a0 > cl) ? `transparent ${x0}px, #000 ${x0 + a0}px` : cl != null ? `${TENUE} 0, ${TENUE} ${cl}px, #000 ${cl + E0}px` : l ? `transparent 0, #000 ${l}px` : '';
+  const der = a1 && (cr == null || x1 - a1 < w - cr) ? `#000 ${x1 - a1}px, transparent ${x1}px` : cr != null ? `#000 calc(100% - ${cr + E0}px), ${TENUE} calc(100% - ${cr}px), ${TENUE} 100%` : r ? `#000 calc(100% - ${r}px), transparent 100%` : '';
   const v = izq || der ? `linear-gradient(90deg, ${izq || '#000 0'}, ${der || '#000 100%'})` : '';
   if (el._mascara === v) return;
   el._mascara = v;
@@ -729,6 +848,8 @@ function textoSigue(it, [c0, c1]) {
     : (c0 && c1 ? 'Empieza antes y sigue después de lo que se ve' : c0 ? 'Empieza antes de lo que se ve' : 'Sigue después de lo que se ve');
   return it.fecha ? `${t}: ${it.fecha}` : t;
 }
+/** Una estancia se llama como su lugar: qué pasó allí lo dice al pasar por encima y al tocarla. */
+const textoSuceso = (it) => (it.titulo ? `${it.titulo}${it.fecha ? ` · ${it.fecha}` : ''}` : '');
 function pintarSigue(it, h0) {
   const cut = it._cut || [false, false];
   if (!it.sigueEl && (cut[0] || cut[1])) {
@@ -743,7 +864,8 @@ function pintarSigue(it, h0) {
   const texto = textoSigue(it, cut);
   if (it._sigue === texto) return;
   it._sigue = texto;
-  if (texto) it.el.title = texto; else it.el.removeAttribute('title');
+  const titulo = [it.members ? '' : textoSuceso(it), texto].filter(Boolean).join('. ');
+  if (titulo) it.el.title = titulo; else it.el.removeAttribute('title');
   it.el.setAttribute('aria-label', texto ? `${it._aria}. ${texto}` : it._aria);
 }
 /** Pone una marca en su sitio: caja, dibujo, nombre y estado (elegida, resaltada, atenuada). */
@@ -758,9 +880,16 @@ function pintarMarca(it, top, selT, V) {
   el.style.top = `${top}px`; el.style.height = `${G.row}px`;
   const [cut0, cut1] = it._cut || [false, false];
   if (it.barEl) {
-    const [bx, bw, fl, fr] = it._bar;
+    let [bx, bw, fl, fr] = it._bar;
+    if (it.segs) {   // entera, también lo que sale de la vista: sus tramos van por su sitio dentro de ella
+      bx = it._x0; bw = Math.max((it.end - it.start) * it._ppy, 3);
+      if (it._segPpy !== it._ppy) {
+        it._segPpy = it._ppy;
+        it.segs.forEach((s, i) => { const w = Math.max((s.end - s.start) * it._ppy, 3); it.segEls[i].style.left = `${Math.min((s.start - it.start) * it._ppy, bw - w)}px`; it.segEls[i].style.width = `${w}px`; });
+      }
+    }
     it.barEl.style.left = `${bx - h0}px`; it.barEl.style.width = `${bw}px`;
-    mascara(it.barEl, fl, fr, cut0 ? -bx : null, cut1 ? bx + bw - anchoLinea : null);
+    mascara(it.barEl, fl, fr, cut0 ? -bx : null, cut1 ? bx + bw - anchoLinea : null, it._soft && [it._soft[0] - bx, it._soft[1], it._soft[2] - bx, it._soft[3], bw]);
   }
   if (it.winEl) {
     if (it._win) {
@@ -778,9 +907,15 @@ function pintarMarca(it, top, selT, V) {
   it.labEl.style.width = varias ? `${it.labelW}px` : '';
   it.labEl.classList.toggle('en-barra', it._labOnFill);
   it.labEl.classList.toggle('fuera', !it._labOnFill);
-  const elegida = it.sel === selT;
+  const elegida = !!selT && !it.secular && FIL.hasSel(it, selT);   // la nota secular acompaña: lo elegido es la fecha del atlas
   el.setAttribute('aria-pressed', String(elegida));
-  const clase = `m${it.secular ? ' m--secular' : ''}${FIL.hollow(it) ? ' m--hueca' : ''}${it._clase || ''}${V && it.sel === `viaje:${V.id}` ? ' activo' : ''}${pasados.has(it.sel) ? ' de-paso' : ''}`;
+  // El marco de lo elegido rodea el tiempo que dura, no su nombre: alrededor de las dos cosas parecía durar más.
+  if (elegida && it._bar) {
+    const w = h1 - h0, a = it.segs ? it._x0 : it._bar[0], b = it.segs ? it._x0 + Math.max((it.end - it.start) * it._ppy, 3) : a + it._bar[1];
+    el.style.setProperty('--marco-izq', `${clamp(a - h0 - 3, -3, w)}px`);
+    el.style.setProperty('--marco-der', `${clamp(h1 - b - 3, -3, w)}px`);
+  }
+  const clase = `m${it.secular ? ' m--secular' : ''}${FIL.hollow(it) ? ' m--hueca' : ''}${it._clase || ''}${V && it.sel === `viaje:${V.id}` ? ' activo' : ''}${FIL.members(it).some((m) => pasados.has(m.sel)) ? ' de-paso' : ''}`;
   if (el.className !== clase) el.className = clase;
 }
 /** Solo van en la página las marcas de las filas cercanas a lo que se ve (una altura del panel por arriba y otra por
@@ -817,29 +952,94 @@ function ventanaMarcas(repintar, V = BE.viajeActual(BE.dondeEsta(E.t)), selT = B
 }
 /** Señala en la página los sucesos que la reproducción pasó sin parar (vigilarReproduccion), sin repintar la franja. */
 function marcarPasados() {
-  for (const x of carrilEls.values()) for (const it of x.shown || []) it.el?.classList.toggle('de-paso', pasados.has(it.sel));
+  for (const x of carrilEls.values()) for (const it of x.shown || []) it.el?.classList.toggle('de-paso', FIL.members(it).some((m) => pasados.has(m.sel)));
 }
 const marcasVisibles = () => carrilesVista.flatMap((c) => (c.alto && c.out ? c.out.visible.map((it) => ({ it, c })) : []));
-const marcasDeSel = (selT) => marcasVisibles().filter(({ it }) => it.sel === selT).map(({ it }) => it);
+const marcasDeSel = (selT) => marcasVisibles().filter(({ it }) => !it.secular && FIL.hasSel(it, selT)).map(({ it }) => it);
 const carrilDe = (it) => carrilesVista.find((c) => c.out && c.out.visible.includes(it));
 const topDe = (it, c = carrilDe(it)) => c.top + c.decor + it._drow * G.row;
+/** El principio de fila más cercano a `y` (px de los carriles; con Math.ceil, el siguiente): la lista se para en filas
+    enteras, sin una partida bajo la regla. */
+function filaEntera(y, redondeo = Math.round) {
+  const c = carrilesVista.find((x) => x.alto && y < x.top + x.alto);
+  if (!c || y <= 0) return Math.max(0, y);
+  const meses = c.tipo === 'meses', cima = meses ? 0 : c.decor, fila = meses ? CARRIL : G.row;
+  const n = redondeo((y - c.top - cima) / fila);
+  if (n <= 0) return c.top;
+  return Math.min(c.top + cima + n * fila, c.top + c.alto);
+}
+/** Los px que se ven de una fila partida por el borde de abajo si ese borde cae en `y`; 0 si solo parte su margen. */
+function filaPartida(y) {
+  const c = carrilesVista.find((x) => x.alto && y < x.top + x.alto);
+  if (!c || c.tipo === 'meses') return 0;
+  const d = y - c.top - c.decor, r = d % G.row;
+  return d <= 0 || d >= c.out.nRows * G.row || r <= 3 || r >= G.row - 3 ? 0 : r;
+}
+let puestaEn = null;   // dónde dejó pararEn los carriles
+/** Para los carriles en un principio de fila entre `min` y `max`: el más cercano que no deja otra partida abajo o, si no
+    lo hay, el que menos deja ver de ella. */
+function pararEn(min, max) {
+  const cuerpo = $('#linea-cuerpo'), alto = cuerpo.clientHeight - cabAlto - mesesFijos, ahora = cuerpo.scrollTop + mesesFijos;
+  const sitios = [max];
+  for (const c of carrilesVista) {
+    if (!c.alto || c.tipo === 'meses') continue;
+    if (c.top >= min && c.top < max) sitios.push(c.top);
+    for (let n = 1; n < c.out.nRows; n++) { const y = c.top + c.decor + n * G.row; if (y >= max) break; if (y >= min) sitios.push(y); }
+  }
+  const orden = sitios.map((y) => [filaPartida(y + alto), Math.abs(y - ahora), y]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  cuerpo.scrollTop = Math.max(0, orden[0][2] - mesesFijos);
+  puestaEn = cuerpo.scrollTop;
+}
+/** Los carriles siguen donde los dejó pararEn, pero las filas de encima han crecido al medir sus nombres y ahora una
+    queda partida abajo: hay que volver a pararlos. */
+function descuadrada() {
+  const cuerpo = $('#linea-cuerpo');
+  return cuerpo.scrollTop === puestaEn && filaPartida(cuerpo.scrollTop + cuerpo.clientHeight - cabAlto) > 0;
+}
 /** Baja o sube los carriles lo justo para que se vea la fila de la marca. */
 function verFila(it) {
   const cuerpo = $('#linea-cuerpo');
   const y = topDe(it), alto = cuerpo.clientHeight - cabAlto, m = 4;
-  if (y - m < cuerpo.scrollTop) cuerpo.scrollTop = Math.max(0, y - m);
-  else if (y + G.row + m > cuerpo.scrollTop + alto) cuerpo.scrollTop = y + G.row + m - alto;
+  // Ya está en su tope, justo debajo de la regla: no hay que mover nada.
+  const tope = it._drow ? y : carrilDe(it).top;
+  if (cuerpo.scrollTop + mesesFijos === tope) return;
+  if (descuadrada() || y - m < cuerpo.scrollTop + mesesFijos || y + G.row + m > cuerpo.scrollTop + alto) pararEn(y + G.row + m - alto + mesesFijos, tope);
+}
+/** Lo elegido no tiene marca propia (un lugar): si no se ve ninguna estancia en él (o, si no hay, nada de lo suyo) y la
+    hay más arriba o más abajo, lleva a la más cercana. Devuelve si movió los carriles. */
+function verLoSuyo() {
+  if (E.sel?.tipo !== 'lugar') return false;
+  const cuerpo = $('#linea-cuerpo'), top = cuerpo.scrollTop + mesesFijos, fin = cuerpo.scrollTop + cuerpo.clientHeight - cabAlto;
+  const lejos = ({ it, c }) => { const y = topDe(it, c); return y < top ? top - y : y + G.row > fin ? y + G.row - fin : 0; };
+  const todas = marcasVisibles().filter(({ it }) => it._clase === ' resaltado' && it._hit[1] > 0 && it._hit[0] < anchoLinea);
+  const enEl = todas.filter(({ it }) => FIL.members(it).some((m) => m.place === E.sel.id));
+  const suyas = (enEl.length ? enEl : todas).sort((a, b) => lejos(a) - lejos(b));
+  if (!suyas.length || (!lejos(suyas[0]) && !descuadrada())) return false;
+  verFila(suyas[0].it);
+  return true;
+}
+/** En un recorrido guiado, lo elegido es el recorrido y su parada cambia sin elegir otra cosa: el suceso de la parada se
+    trae a la vista cada vez. */
+let paradaVista = '';
+function seguirParada() {
+  const rc = E.sel?.tipo === 'recorrido' && BE.recorridos?.pasoDe && BE.D.recorridos?.find((x) => x.id === E.sel.id);
+  const p = rc ? Math.min(rc.paradas.length - 1, BE.recorridos.pasoDe(rc.id)) : -1, clave = rc ? `${rc.id}/${p}` : '';
+  if (clave === paradaVista || sucio.linea) return;
+  const it = rc && marcasDeSel(rc.paradas[p].sel)[0];
+  if (rc && !it) return;   // la vista aún no ha llegado a esa fecha
+  paradaVista = clave;
+  if (it) { filaPorVer = rc.paradas[p].sel; filaHasta = performance.now() + LLEGADA_MS; verFila(it); ventanaMarcas(false); pintarIrSel(); }
 }
 
 /** Baja o sube los carriles lo justo para que se vea el principio de un carril y todo lo que quepa de él.
     Sin margen negativo por arriba: asomar 4 px del carril anterior hacía que anclas se agarrara a él al cambiar de letra. */
 function verCarril(c) {
   const cuerpo = $('#linea-cuerpo');
-  const alto = cuerpo.clientHeight - cabAlto, h = Math.min(c.alto, alto);
-  if (c.top < cuerpo.scrollTop) cuerpo.scrollTop = Math.max(0, c.top);
-  else if (c.top + h > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.max(0, c.top + h - alto);
+  const alto = cuerpo.clientHeight - cabAlto, h = Math.min(c.alto, alto - mesesFijos);
+  if (c.top < cuerpo.scrollTop + mesesFijos) cuerpo.scrollTop = Math.max(0, c.top - mesesFijos);
+  else if (descuadrada() || c.top + h > cuerpo.scrollTop + alto) pararEn(c.top + h - alto + mesesFijos, c.top);
 }
-const esCarrilReyesBiblicos = (c) => c.id.startsWith('reyes-') && /(jerusalen|juda|samaria|tirza|israel)/i.test(`${c.id} ${c.nombre}`);
+const esCarrilReyesBiblicos = (c) => c.id.startsWith('reyes-') && /(jerusalen|juda|samaria|tirza|israel)/i.test(c.id);
 function esProfetaOReyBiblico(sel) {
   if (!sel) return false;
   if (sel.tipo === 'periodo') return carrilesVista.some((c) => esCarrilReyesBiblicos(c) && c.ps?.some((p) => p.id === sel.id));
@@ -864,12 +1064,13 @@ function verCarrilesReyes(propio) {
   if (propio && bottom - top > alto) return false;   // manda el propio carril de la persona
   if (bottom - top <= alto) {
     if (top < cuerpo.scrollTop) cuerpo.scrollTop = Math.max(0, top);
-    else if (bottom > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.max(0, bottom - alto);
+    else if (bottom > cuerpo.scrollTop + alto) pararEn(bottom - alto + mesesFijos, top);
   } else {
     cuerpo.scrollTop = Math.max(0, top);
   }
   return true;
 }
+const movimiento = () => (!document.documentElement.classList.contains('be-reunion') && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto');
 let lastExtent;
 /** Aviso visible cuando siguen carriles debajo de la zona a la vista. */
 function pintarMasAbajo() {
@@ -899,7 +1100,7 @@ function filasTeclado() {
 function tabuladores() {
   const todas = marcasVisibles().filter(({ it }) => it.el?.isConnected).map(({ it }) => it);
   const selT = BE.selTexto(E.sel);
-  const objetivo = todas.find((it) => it.id === focoId) || todas.find((it) => it.sel === selT) || filasTeclado().flat().find((it) => it.el?.isConnected);
+  const objetivo = todas.find((it) => it.id === focoId) || todas.find((it) => FIL.hasSel(it, selT)) || filasTeclado().flat().find((it) => it.el?.isConnected);
   for (const it of todas) it.el.tabIndex = it === objetivo ? 0 : -1;
 }
 function enfocar(it) {
@@ -937,22 +1138,46 @@ const vivo = (texto) => { const v = $('#linea-vivo'); if (v) v.textContent = tex
     fecha secular no mueve el cursor.
     Pulsar otra vez la misma marca suelta lo elegido, como un segundo clic en el mapa, y el cursor no se mueve. Otra
     marca de lo elegido (otra estancia de la persona) lleva el cursor a ella y no suelta nada. */
-function elegirMarca(it, tSeñalado) {
+function elegirMarca(it, tSeñalado, conDedo = false) {
+  // En una marca unida se elige la estancia señalada; con el teclado, la más cercana al cursor.
+  it = FIL.memberAt(it, tSeñalado ?? E.t, (4 / anchoLinea) * span());
   if (FIL.nextSel(it.sel, it.id, BE.selTexto(E.sel), marcaPulsada()) == null) { BE.limpiarSeleccion(); vivo('Nada elegido.'); return; }
   lastClicked = { id: it.id, sel: it.sel };
   const t = it.sinCursor ? null : FIL.clickTarget(it, tSeñalado, E.t, { v0: E.vista[0], span: span() }, BE.DIA);
-  if (t != null) setT(t);
+  if (t != null) { setT(t); puesta = { sel: it.sel, t: E.t }; }
   else if (!it.sinCursor) traerMarca(it, (it.shape === 'moment' ? it.w0 : it.start) >= E.vista[1] ? 'der' : 'izq');
   desdeFranja = true;
   const sel = BE.parseSel(it.sel);
   if (sel && BE.selTexto(E.sel) !== it.sel) BE.seleccionar(sel, { mover: false });
   else { sucio.linea = true; programar(); }
-  vivo(`Elegido: ${it.name}.${it.fecha ? ` ${it.fecha}.` : ''}`);
+  if (conDedo && it.titulo) BE.avisar(`${it.name}: ${textoSuceso(it)}`);
+  else vivo(`${tr('Elegido')}: ${it.titulo ? `${it.titulo}, ` : ''}${it.name}.${it.fecha ? ` ${it.fecha}.` : ''}`);
 }
 
 // ---------------------------------------------------------------------------
 // La marca elegida fuera de la vista: un botón la trae sin cambiar la escala ni el cursor
 // ---------------------------------------------------------------------------
+/** Un lugar del que no se ve nada en estas fechas lo dice, y lleva a lo suyo más cercano al cursor. */
+function nadaALaVista(b, m) {
+  const suyas = carrilesVista.flatMap((c) => (c.lane && !c.lane.items[0]?.secular ? c.lane.items.filter((it) => E.resaltado?.claves.has(it.sel)) : []));
+  const lo = (it) => (it.shape === 'moment' ? it.w0 : it.start), hi = (it) => (it.shape === 'moment' ? it.w1 : it.end);
+  if (!suyas.length || suyas.some((it) => hi(it) > E.vista[0] && lo(it) < E.vista[1])) return;
+  const lejos = (it) => (lo(it) > E.t ? lo(it) - E.t : E.t - hi(it));
+  const enEl = suyas.filter((it) => it.place === E.sel.id);   // antes una estancia en él que un suceso que solo lo toca
+  const it = (enEl.length ? enEl : suyas).reduce((a, x) => (lejos(x) < lejos(a) ? x : a)), lado = hi(it) <= E.vista[0] ? 'izq' : 'der';
+  const texto = tr('Nada de {lugar} a la vista', { lugar: BE.nombreSel(E.sel) });
+  // En el teléfono no cabe la frase y se cortaba el nombre: ahí va solo el nombre, en las líneas que pida (linea.css).
+  const visible = estrecha() ? BE.nombreSel(E.sel) : texto;
+  b.classList.toggle('entero', estrecha());
+  b.hidden = false;
+  b.dataset.lado = lado;
+  b.innerHTML = lado === 'izq' ? `<span>← </span><span class="boton-nombre">${esc(visible)}</span>` : `<span class="boton-nombre">${esc(visible)}</span><span> →</span>`;
+  b.setAttribute('aria-label', `${texto}. ${tr('Ir a lo más cercano')}: ${it.name}${it.fecha ? `, ${it.fecha}` : ''}`);
+  b.style.left = b.style.right = b.style.top = b.style.bottom = '';
+  b.dataset.cab = m.cab; b.dataset.car = m.wCar;
+  ponerIrSelDeLado(b);
+  b._it = it;
+}
 function pintarIrSel(med) {
   paintDimming(med || medidasPanel());
   const b = $('#linea-ir-sel');
@@ -960,20 +1185,23 @@ function pintarIrSel(med) {
   const selT = BE.selTexto(E.sel);
   let it = null, c = null;
   if (selT) {
-    const todas = carrilesVista.flatMap((x) => (x.lane && x.alto !== undefined ? x.lane.items.filter((y) => y.sel === selT).map((y) => [y, x]) : []));
+    const todas = carrilesVista.flatMap((x) => (x.lane && x.alto !== undefined ? x.lane.items.filter((y) => y.sel === selT && !y.secular).map((y) => [y, x]) : []));
     if (todas.length === 1) [it, c] = todas[0];
   }
   b.hidden = true;
+  b.classList.remove('entero');
+  if (E.sel?.tipo === 'lugar') { nadaALaVista(b, med || medidasPanel()); return; }
   if (!it) return;
   const lo = it.shape === 'moment' ? it.w0 : it.start, hi = it.shape === 'moment' ? it.w1 : it.end;
+  const dibujada = c.out?.visible.find((x) => FIL.members(x).includes(it));
   const m = med || medidasPanel();
   const cab = m.cab;
   let lado = null;
   if (hi <= E.vista[0]) lado = 'izq';
   else if (lo >= E.vista[1]) lado = 'der';
-  else if (c.out?.visible.includes(it)) {
-    const y = topDe(it, c);
-    if (y + G.row <= m.top) lado = 'arriba';
+  else if (dibujada) {
+    const y = topDe(dibujada, c);
+    if (y + G.row <= m.top + mesesFijos) lado = 'arriba';
     else if (y >= m.top + m.vh - cabAlto) lado = 'abajo';
   }
   if (!lado) return;
@@ -986,27 +1214,27 @@ function pintarIrSel(med) {
   b.style.left = b.style.right = b.style.top = b.style.bottom = '';
   if (lado === 'izq' || lado === 'der') { b.dataset.cab = cab; b.dataset.car = m.wCar; ponerIrSelDeLado(b); }
   // Arriba y abajo, en la columna de los nombres de carril: ahí no tapa ninguna marca.
-  else if (lado === 'arriba') { b.style.left = '4px'; b.style.top = `${cab + cabAlto + 4}px`; }
+  else if (lado === 'arriba') { b.style.left = '4px'; b.style.top = `${cab + cabAlto + mesesFijos + 4}px`; }
   else { b.style.left = '4px'; b.style.bottom = `${m.hLinea - cab - m.vh + 6}px`; }
   if (lado === 'arriba' || lado === 'abajo') b.classList.add('en-rotulos');
-  b._it = it;
+  b._it = lado === 'arriba' || lado === 'abajo' ? dibujada : it;
 }
 /** Atenuar solo tiene sentido mientras se ve lo elegido (FIL.dimOthers). Si su marca sale entera de la vista, de lado o
     por arriba o por abajo del panel alto, las demás recuperan su color y la selección se queda; al volver, se atenúan
-    otra vez. Lo elegido sin marca propia (Edén en 1473 a.e.c.) atenúa mientras se ve algo que tiene que ver con él. Va
+    otra vez. Su nota secular también cuenta: quien la pulsa la está viendo. Lo elegido sin marca propia (Edén en 1473 a.e.c.) atenúa mientras se ve algo que tiene que ver con él. Va
     aquí porque el botón de traer la marca se decide con las mismas medidas: al pintar, al desplazar y al cambiar el alto. */
 function paintDimming(m) {
   const selT = BE.selTexto(E.sel);
-  const v = { w: anchoLinea, top: m.top, h: m.vh - cabAlto, row: G.row };
+  const v = { w: anchoLinea, top: m.top + mesesFijos, h: m.vh - cabAlto - mesesFijos, row: G.row };
   const s = { own: false, ownInView: false, relatedInView: false };
   let othersInView = false;
   for (const c of carrilesVista) {
     if (!c.lane || !c.out) continue;
-    if (selT && !s.own) s.own = c.lane.items.some((it) => it.sel === selT);
+    if (selT && !s.own) s.own = c.lane.items.some((it) => it.sel === selT && !it.secular);
     for (const it of c.out.visible) {
       if (it._clase === ' atenuado') othersInView = true;
       else if (it._clase === ' resaltado' && it._hit[1] > 0 && it._hit[0] < anchoLinea) s.relatedInView = true;
-      if (it.sel === selT && !s.ownInView) s.ownInView = FIL.inView(it._hit, topDe(it, c), v);
+      if (!s.ownInView && FIL.hasSel(it, selT)) s.ownInView = FIL.inView(it._hit, topDe(it, c), v);
     }
   }
   $('#linea-filas').classList.toggle('sin-foco', othersInView && !FIL.dimOthers(s));
@@ -1030,18 +1258,27 @@ function ajustarBarraAlta() {
   for (barra.dataset.cede = n; !estrecha() && n < 4 && !cabe(n);) barra.dataset.cede = ++n;
 }
 /** «← nombre» y «nombre →» van en la regla, en su lado. Si ahí tapan la bandera del cursor (en el teléfono casi no queda
-    regla libre), van a la columna de los nombres. Se decide otra vez cuando la bandera se mueve (pintarCursor). */
-function ponerIrSelDeLado(b = $('#linea-ir-sel')) {
+    regla libre), van a la columna de los nombres. Se decide otra vez cuando la bandera se mueve (pintarCursor), sin medir la
+    página en cada fotograma: solo se recoloca si la bandera empieza o deja de tapar su hueco en la regla (b._hueco). */
+let bandera = { x: 0, w: 0 };   // el sitio de la bandera del cursor en la regla (pintarCursor)
+const tapaHueco = ([a, z]) => a < bandera.x + bandera.w + 4 && z > bandera.x - 4;
+function ponerIrSelDeLado(b) {
+  const alMover = !b;
+  b = b || $('#linea-ir-sel');
   const lado = b?.dataset.lado;
   if (!b || b.hidden || (lado !== 'izq' && lado !== 'der')) return;
+  if (alMover && b._hueco && tapaHueco(b._hueco) === b._tapado) return;
   const cab = +b.dataset.cab;
   b.classList.remove('en-rotulos');
   b.style.left = lado === 'izq' ? `${+b.dataset.car + 4}px` : ''; b.style.right = lado === 'der' ? '6px' : ''; b.style.top = `${cab + 2}px`;
   const f = $('#linea-cursor .cursor-bandera')?.getBoundingClientRect(), r = b.getBoundingClientRect();
-  if (!f || r.left >= f.right + 4 || r.right <= f.left - 4) return;
+  b._hueco = f && [r.left - f.left + bandera.x, r.right - f.left + bandera.x];
+  b._tapado = !!f && tapaHueco(b._hueco);
+  if (!b._tapado) return;
   b.classList.add('en-rotulos');
   b.style.left = '4px'; b.style.right = '';
-  // Debajo del nombre del primer carril, si ese carril tiene sitio; si no, encima.
+  // Debajo del nombre del primer carril, si ese carril tiene sitio; si no, sobre su pista, debajo de la regla: encima del
+  // nombre lo tapaba.
   let y = cab + cabAlto + 4;
   const linea = $('#linea').getBoundingClientRect(), alto = r.height;
   for (const el of document.querySelectorAll('#linea-filas .carril:not([hidden])')) {
@@ -1049,6 +1286,7 @@ function ponerIrSelDeLado(b = $('#linea-ir-sel')) {
     if (c.bottom <= linea.top + y) continue;
     const n = el.querySelector('.be-lane-label > :is(.carril-nombre, span)')?.getBoundingClientRect();
     if (n && n.bottom + 2 + alto <= Math.min(c.bottom, linea.bottom)) y = Math.max(y, n.bottom + 2 - linea.top);
+    else if (n) { b.classList.remove('en-rotulos'); b.style.left = lado === 'izq' ? `${+b.dataset.car + 4}px` : ''; b.style.right = lado === 'der' ? '6px' : ''; }
     break;
   }
   b.style.top = `${y}px`;
@@ -1059,7 +1297,10 @@ function irASel(b) {
   const lado = b.dataset.lado;
   if (lado === 'arriba' || lado === 'abajo') { verFila(it); ventanaMarcas(false); pintarIrSel(); return; }
   traerMarca(it, lado);
+  marcaPorVer = it;
+  filaPorVer = BE.selTexto(E.sel); filaHasta = performance.now() + LLEGADA_MS;
 }
+let marcaPorVer = null;   // al llegar la vista, también su fila (pintarFilas)
 /** Mueve la vista lo justo para que se vea la marca entera, o su comienzo si no cabe; la escala no cambia. Lo usan el
     botón «← nombre» y el clic en una marca sin ninguna fecha en la vista (elegirMarca). */
 function traerMarca(it, lado) {
@@ -1079,12 +1320,12 @@ BE.lineaMarcas = () => {
   for (const c of carrilesVista) {
     if (!c.lane) continue;
     const vis = new Set(c.alto && c.out ? c.out.visible : []);
-    for (const it of c.lane.items) {
+    for (const it of c.lane.drawn || c.lane.items) {
       const v = vis.has(it);
       out.push({ id: it.id, sel: it.sel, lane: c.id, name: it.name, label: FIL.labelText(it), cert: it.cert, shape: it.shape, hollow: FIL.hollow(it), group: it.group || 0, rowWorld: it.row ?? null, repite: !!it.repite,
         t0: it.shape === 'moment' ? it.w0 : it.start, t1: it.shape === 'moment' ? it.w1 : it.end, anchor: it.anchor ?? null,
         visible: v, row: v ? it._drow : null, x: v ? it._hit[0] : null, w: v ? it._hit[1] - it._hit[0] : null, top: v ? topDe(it, c) : null,
-        labelX: v ? it._lx : null, labelW: v ? FIL.lwOf(it) : null, secular: !!it.secular, sigue: v && it._cut ? [...it._cut] : null });
+        labelX: v ? it._lx : null, labelW: v ? FIL.lwOf(it) : null, secular: !!it.secular, estancias: it.members?.length || 1, sigue: v && it._cut ? [...it._cut] : null });
     }
   }
   return out;
@@ -1344,12 +1585,17 @@ function marcasEje(pxAnio) {
   // Las barras de densidad ocupan los 7,5 px inferiores de ejeH: los años van siempre por encima, sin tocarlas.
   const ty = Math.round(Math.min(ejeH - 9 - Math.ceil(fs * 0.25), Math.max(fs + 1, (ejeH - 9) / 2 + fs * 0.25)));
   // Un rótulo que pisaría al anterior («ene. 1513 a.e.c.» antes de «feb.») se queda sin texto; la marca sí se dibuja.
+  // Esa marca se queda corta, debajo del rótulo: entera, lo cruzaba.
   let finRotulo = -Infinity;
+  const anchoRotulo = (n) => n * fs * 0.56;
+  // El paso se elige para que quepa el rótulo más largo («4000 a.e.c.») con la letra que haya: con la letra grande cabía
+  // uno sí y otro no, y al avanzar la vista cambiaba cuál.
+  const hueco = Math.max(70, Math.round(anchoRotulo(11)) + 6);
   const mayorTick = (x, texto) => {
     const cabe = x + 5 >= finRotulo + 6;
-    if (cabe) finRotulo = x + 5 + texto.length * (fs * 0.56);
+    if (cabe) finRotulo = x + 5 + anchoRotulo(texto.length);
     rejilla.push(x);
-    out.push(`<line x1="${x}" x2="${x}" y1="0" y2="${ejeH}" class="tick-mayor"/>${cabe ? `<text x="${x + 5}" y="${ty}" class="tick-texto">${esc(texto)}</text>` : ''}`);
+    out.push(`<line x1="${x}" x2="${x}" y1="${cabe ? 0 : ejeH - 9}" y2="${ejeH}" class="tick-mayor"/>${cabe ? `<text x="${x + 5}" y="${ty}" class="tick-texto">${esc(texto)}</text>` : ''}`);
   };
   const menorTick = (x) => out.push(`<line x1="${x}" x2="${x}" y1="${ejeH - 6}" y2="${ejeH}" class="tick-menor"/>`);
   if (span() < 0.35 && BE.calendario().meses.length) {
@@ -1373,9 +1619,9 @@ function marcasEje(pxAnio) {
         }
       }
     }
-  } else if (pxAnio * 1 < 70) {
-    // Años: la marca mayor es el paso más fino que deja 70 px entre etiquetas.
-    const mayor = [...PASOS_ANIO].reverse().find((p) => p * pxAnio >= 70) || 1000;
+  } else if (pxAnio * 1 < hueco) {
+    // Años: la marca mayor es el paso más fino que deja sitio a cada etiqueta (70 px con la letra normal).
+    const mayor = [...PASOS_ANIO].reverse().find((p) => p * pxAnio >= hueco) || 1000;
     const menor = [mayor / 10, mayor / 5, mayor / 2].find((p) => p >= 1 && Number.isInteger(p) && p * pxAnio >= 6);
     const mayores = multiplos(mayor, a - mayor, b + mayor);
     // Year ticks share one translation until the next tick enters the view.
@@ -1388,12 +1634,12 @@ function marcasEje(pxAnio) {
     }
     for (const t of mayores) mayorTick(offset(t), fmtAnio(t));
     // El paso de a.e.c. a e.c. se marca con «1 e.c.» si hay sitio.
-    if (mayor >= 10 && a < 1 && b > 1 && mayores.every((t) => Math.abs(xDe(t) - xDe(1)) > 64)) { finRotulo = -Infinity; mayorTick(offset(1), '1 e.c.'); }
+    if (mayor >= 10 && a < 1 && b > 1 && mayores.every((t) => Math.abs(xDe(t) - xDe(1)) > hueco - 7)) { finRotulo = -Infinity; mayorTick(offset(1), '1 e.c.'); }
   } else {
     // Años con meses (v0): de 5 en 5 años hasta mes a mes.
     const pasos = [5, 2, 1, 0.5, 0.25, 1 / 12];
-    let mayor = pasos.find((p, i) => (p * pxAnio < 70 ? false : (i === pasos.length - 1 || pasos[i + 1] * pxAnio < 70))) || 1 / 12;
-    if (mayor * pxAnio < 70) mayor = pasos.find((p) => p * pxAnio >= 70) || 5;
+    let mayor = pasos.find((p, i) => (p * pxAnio < hueco ? false : (i === pasos.length - 1 || pasos[i + 1] * pxAnio < hueco))) || 1 / 12;
+    if (mayor * pxAnio < hueco) mayor = pasos.find((p) => p * pxAnio >= hueco) || 5;
     const menor = mayor >= 5 ? 1 : mayor >= 1 ? (pxAnio > 140 ? 1 / 12 : 0.25) : 1 / 12;
     const inicio = Math.floor(a / menor) * menor;
     for (let t = inicio; t <= b + menor; t += menor) {
@@ -1487,14 +1733,24 @@ function duracion(d) {
   const anios = Math.round(d);
   return `${Math.abs(d - anios) < 0.05 ? '' : 'unos '}${anios} años`;
 }
-/** Redondea una fecha al año, al mes o al día según la escala. */
+/** El año, el mes o el día en que cae una fecha, según la escala, por su mitad: un extremo de la regla es de todo él. */
 function ajustar(t) {
-  const s = span();
-  if (s > 20) return Math.round(t);
-  if (s > 1.5) return Math.round(t * 12) / 12;
-  return Math.round(t / BE.DIA) * BE.DIA;
+  const s = span(), y = Math.floor(t);
+  if (s > 20) return y + 0.5;
+  if (s > 1.5) { const { m } = mesNuestro(t); return (inicioNuestro(y, m) + inicioNuestro(y, m + 1)) / 2; }
+  return Math.min(y + (Math.floor((t - y) / BE.DIA) + 0.5) * BE.DIA, y + 1 - 1e-6);
 }
-const textoFecha = (t) => { const s = span(); return s > 20 ? fmtAnio(Math.round(t)) : fmtMes(t + 1e-6, true); };
+/** Un año entero sigue siéndolo al acercar la línea: no gana un mes que nadie señaló. */
+const textoFecha = (t) => {
+  const s = span();
+  if (s > 20 || esAnioEntero(t)) return fmtAnio(Math.floor(t + 1e-6));
+  return s > 1.5 ? fmtMes(t + 1e-6, true) : `${mesNuestro(t + 1e-6).dia} ${fmtMes(t + 1e-6, true)}`;
+};
+/** Lo que mide la regla. Entre dos años enteros, la resta de los dos: los años astronómicos ya no cuentan un año cero. */
+function textoRegla([a, b]) {
+  const anios = span() > 20 || (esAnioEntero(a) && esAnioEntero(b)), n = Math.floor(b + 1e-6) - Math.floor(a + 1e-6);
+  return `${textoFecha(a)} → ${textoFecha(b)}: ${!anios ? duracion(b - a) : n ? `${n} ${n === 1 ? 'año' : 'años'}` : 'el mismo año'}`;
+}
 /** Lo medido con la regla, si cae en la vista: [a, b]. */
 function reglaVista() {
   if (!L.regla) return null;
@@ -1514,7 +1770,7 @@ function reglaEnRegla() {
   const r = reglaVista();
   if (!r) return '';
   const x0 = xDe(r[0]), x1 = xDe(r[1]);
-  const texto = `${textoFecha(r[0])} → ${textoFecha(r[1])}: ${duracion(r[1] - r[0])}`;
+  const texto = textoRegla(r);
   const w = anchoTexto(texto) + 30;
   const lx = clamp((x0 + x1) / 2 - w / 2, 2, anchoLinea - w - 2);
   return `<g class="regla"><rect x="${lx}" y="3" width="${w}" height="20" rx="10" class="regla-etiqueta"/><text x="${lx + 10}" y="17" class="regla-texto">${esc(texto)}</text>
@@ -1535,7 +1791,7 @@ function selEnRegla() {
   for (const c of carrilesVista) {
     if (c.tipo === 'meses') continue;
     for (const it of marcasDe(c).items) {
-      if (it.sel !== selT) continue;
+      if (it.sel !== selT || it.secular) continue;
       const a = xDe(it.shape === 'moment' ? it.w0 : it.start), b = xDe(it.shape === 'moment' ? it.w1 : it.end);
       const x0 = clamp(a, -4, anchoLinea + 4), x1 = clamp(Math.max(b, a + 3), -4, anchoLinea + 4);
       if (x1 > 0 && x0 < anchoLinea) out.push(`<rect x="${x0}" y="${EJE - 4}" width="${Math.max(3, x1 - x0)}" height="4" rx="2" class="sel-regla"/>`);
@@ -1548,7 +1804,8 @@ function marcadores() { try { return JSON.parse(localStorage.getItem(CLAVE_MARCA
 function guardarMarcadores(ms) { try { localStorage.setItem(CLAVE_MARCAS, JSON.stringify(ms)); } catch { BE.avisar('Este navegador no deja guardar marcadores.'); } }
 function nuevoMarcador() {
   const ms = marcadores();
-  const nombre = `${fmtMes(E.t, span() < 4)}${E.sel ? ` · ${BE.nombreSel(E.sel)}` : ''}`;
+  const f = fechaVisible(E.t, { fina: true });
+  const nombre = `${f.c}${f.primera}${E.sel ? ` · ${BE.nombreSel(E.sel)}` : ''}`;
   ms.push({ t: +E.t.toFixed(4), sel: E.sel ? BE.selTexto(E.sel) : null, nombre });
   guardarMarcadores(ms);
   BE.avisar(`Marcador guardado: ${nombre}`);
@@ -1574,70 +1831,106 @@ function pintarMarcadores() {
 // ---------------------------------------------------------------------------
 const estrecha = () => matchMedia('(max-width: 760px)').matches;
 const CURSIVA_CHIP = 'En cursiva: nombre de después del exilio; la Biblia de esa época no llama así a ese mes.';
-/** La fecha del cursor en los dos calendarios, según la escala y el selector «Meses». `primera` es la que manda (con su
-    año); `segunda`, la otra, sin año: en hebreo la equivalencia de la tabla B15 («marzo-abril»), en nuestro calendario
-    el día o el mes hebreo. A escala de años o más, solo el año. `anacronico`: el nombre hebreo no es de esa época. */
-function fechaCursor(t, corto = false) {
-  const s = span();
-  if (!(s < 4) || !BE.calendario().meses.length) return { primera: fmtMes(t, s < 4), segunda: '' };
-  const dias = s < 0.35, y = Math.floor(t);
+/** Un año entero: el sitio lo pone siempre a mitad («Ir a 1 a.e.c.», un suceso con solo el año). Ese medio año no es una
+    fecha: ni el mes ni el día en que cae se dicen. */
+const esAnioEntero = (t) => Math.abs(t - Math.floor(t) - 0.5) < 1e-6;
+/** La fecha de lo elegido mientras el cursor sigue donde lo puso elegirlo: { desde, hasta, aprox, detalle }, o null si no
+    hay nada elegido, no tiene fecha o alguien movió el cursor. Un viaje y un periodo dan solo si es aproximada: el cursor
+    va a su comienzo. */
+let cacheElegida = null, puesta = null;   // puesta: { sel, t }, dónde dejó el cursor un clic en una marca
+function fechaElegida(t = E.t) {
+  const selT = BE.selTexto(E.sel);
+  if (!selT || E.sinFecha) return null;
+  if (cacheElegida?.selT !== selT || cacheElegida.D !== BE.D) {
+    const { tipo, id } = E.sel;
+    let f = null, m = null;
+    if (tipo === 'evento') { const e = BE.D.eventos.find((x) => x.id === id); f = e?.fecha; m = e && BE.momentoEvento(e); }
+    else if (tipo === 'carta') { const c = BE.D.cartas.find((x) => x.id === id); f = c?.fecha; m = c && BE.momentoCarta(c); }
+    else if (tipo === 'parada') { const p = BE.buscaParada(id); f = p && (p.fecha || p.p?.fecha || { aprox: true }); m = p && BE.momentoDe(E.sel); }
+    else if (tipo === 'viaje') { const v = BE.D.viajes.find((x) => x.id === id); f = v && { aprox: v.fecha?.aprox }; m = v && BE.momentoDe(E.sel); }
+    else if (tipo === 'periodo') { const p = BE.D.periodos.find((x) => x.id === id), a = p && BE.inicioPeriodo(p); f = p && { aprox: p.fecha?.aprox }; m = a == null ? null : a + 0.01; }
+    cacheElegida = { selT, D: BE.D, f, t: m };
+  }
+  const c = cacheElegida;
+  // La dirección guarda t con cuatro decimales: al volver a ella el cursor sigue en su sitio.
+  const suya = (c.t != null && Math.abs(t - c.t) < 6e-5) || (puesta?.sel === selT && Math.abs(t - puesta.t) < 6e-5);
+  return c.f && suya ? c.f : null;
+}
+/** Los años de una fecha: «740 a.e.c.» o, si son varios, «740-732 a.e.c.». */
+function textoAnios(f, t) {
+  const a = f.desde ?? f.hasta ?? Math.floor(t), b = f.hasta ?? a;
+  if (a === b) return fmtAnio(a);
+  if (a > 0) return `${a}-${b} e.c.`;
+  return b <= 0 ? `${1 - a}-${1 - b} a.e.c.` : `${fmtAnio(a)} - ${fmtAnio(b)}`;
+}
+/** La fecha de arriba, la única que leen la barra, la bandera del cursor, el panel de la fecha y los marcadores. Dice lo
+    que se sabe y nada más: con algo elegido, su fecha, con mes o día solo si la fuente los da y con «c.» solo si es
+    aproximada; con el cursor movido a mano, el año o, de cerca, el mes y el día del calendario, que es aproximado («c.»).
+    `precision`: «year», «month» o «day». `primera` es la que manda (con su año); `segunda`, la del otro calendario, sin
+    año: en hebreo la equivalencia de la tabla B15 («marzo-abril»), en nuestro calendario el día o el mes hebreo.
+    `anacronico`: el nombre hebreo no es de esa época. `fina`: con toda la precisión que tenga, a cualquier escala. */
+function fechaVisible(t = E.t, { corto = false, fina = false } = {}) {
+  const f = fechaElegida(t), s = span(), d = f?.detalle;
+  const LEVELS = ['year', 'month', 'day'];
+  const porEscala = !BE.calendario().meses.length ? 0 : s < 0.35 ? 2 : s < 4 ? 1 : 0;
+  const porFecha = f ? (d?.mes ? (d.dia ? 2 : 1) : 0) : esAnioEntero(t) ? 0 : 2;
+  const nivel = fina && f ? porFecha : Math.min(porEscala, porFecha);
+  const out = { precision: LEVELS[nivel], elegida: !!f, segunda: '', anacronico: false };
+  if (!nivel) return { ...out, c: f?.aprox ? 'c. ' : '', primera: f ? textoAnios(f, t) : fmtAnio(Math.floor(t)) };
+  const dias = nivel === 2, y = Math.floor(t), nuestros = modoMeses() === 'nuestros';
+  out.c = f && !f.aprox && !nuestros ? '' : 'c. ';
   const h = BE.diaHebreo(t), n = mesNuestro(t);
-  const mesH = h.nombre.toLowerCase();   // sin abreviar: «abi.» o «kis.» no los reconoce nadie, y el más largo tiene seis letras
+  const mesH = nombresDelMes(h, corto).toLowerCase();   // sin abreviar: «abi.» o «kis.» no los reconoce nadie, y el más largo tiene seis letras
   const mesN = corto ? MESES[n.m] : MESES_LARGOS[n.m];
   const de = corto ? ' ' : ' de ';
-  const hebreo = dias ? `${h.dia}${de}${mesH}` : mesH;
-  const hebreoEntero = dias ? `${h.dia} de ${h.nombre.toLowerCase()}` : h.nombre.toLowerCase();
   const nuestro = dias ? `${n.dia}${de}${mesN}` : mesN;
-  if (modoMeses() === 'nuestros') return { primera: `${nuestro}${de}${fmtAnio(y)}`, segunda: hebreoEntero, anacronico: false, anacronicoSegunda: h.anacronico };
+  if (nuestros) return { ...out, primera: `${nuestro}${de}${fmtAnio(y)}`, segunda: dias ? `${h.dia} de ${mesH}` : mesH, anacronicoSegunda: h.anacronico };
   const eq = typeof h.mes.equivale === 'string' ? h.mes.equivale : nuestro;
-  return { primera: `${hebreo}${de}${fmtAnio(y)}`, segunda: eq, anacronico: h.anacronico };
+  return { ...out, primera: `${dias ? `${h.dia}${de}` : ''}${mesH}${de}${fmtAnio(y)}`, segunda: eq, anacronico: h.anacronico };
 }
-function textoCursor(t, fino, corto = false) {
-  const f = fechaCursor(t, corto);
-  return f.primera;
+/** «Tisri (etanim)»: el nombre de siempre, que es el que usan los sucesos, y entre paréntesis el que la Biblia le da en esa
+    época, si es otro. En corto, solo el de siempre. */
+function nombresDelMes(h, corto = false) {
+  const siempre = h.mes.nombre || h.nombre;
+  return corto || !h.nombre || norm(h.nombre) === norm(siempre) ? siempre : `${siempre} (${h.nombre.toLowerCase()})`;
 }
+BE.nombresDelMes = nombresDelMes;
 function pintarCursor() {
   const g = $('#linea-cursor');
   if (!g) return;
   const x = xDe(E.t);
-  // La bandera dice de quién es el lugar: la persona elegida o, si no, Pablo. Sale de BE.donde, como «Ahora mismo».
   const quien = E.sel?.tipo === 'persona' && BE.PERS[E.sel.id] ? E.sel.id : 'pablo';
   const w = BE.donde(quien, E.t);
-  const fino = span() < 4;
-  // «Juan, el apóstol en Patmos» se lee mal: la aclaración va entre paréntesis.
-  const nombre = (BE.PERS[quien]?.nombre || 'Pablo').replace(/^([^,]+), (.+)$/, '$1 ($2)');
-  // Con algo sin fecha elegido (E.sinFecha), la bandera dice solo la fecha: el lugar sería de otro suceso.
-  const lugar = w && !E.sinFecha ? `${nombre} ${w.parada ? 'en' : 'hacia'} ${(w.parada ? w.en : w.sig).lugar.nombre}` : '';
-  const aprox = w?.estimada || !fino || span() < 4;   // una fecha de mes o de día sale de un calendario aproximado
+  const fc = fechaVisible(E.t, { corto: estrecha() });
   const fs = fsAxis();
-  const baseBandera = `${aprox ? 'c. ' : ''}${textoCursor(E.t, fino, estrecha())}`;
-  let bandera = `${baseBandera}${lugar ? ` · ${lugar}` : ''}`;
-  let anchoB = anchoTexto(bandera, fs) + 14;
-  if (anchoB > anchoLinea - 4 && lugar) {
-    bandera = baseBandera;
-    anchoB = Math.min(anchoLinea - 4, anchoTexto(bandera, fs) + 14);
-  }
+  // Solo la fecha: quién está dónde lo dicen la ficha y «Ahora mismo», y aquí tapaba los años de al lado.
+  const entera = `${fc.c}${fc.primera}`, rotulo = entera.replace(/ \([^)]*\)/, '');
+  const anchoB = Math.min(anchoLinea - 4, anchoTexto(rotulo, fs) + 14);
   const bx = clamp(x - anchoB / 2, 0, Math.max(0, anchoLinea - anchoB));
+  bandera = { x: bx, w: anchoB };
   const altoB = Math.max(20, Math.min(cabAlto - 2, Math.ceil(fs * 1.55)));
   const by = Math.max(1, Math.round((cabAlto - altoB) / 2));
   const ty = Math.round(by + altoB / 2 + fs * 0.36);
   let banda = '';
   if (w?.estimada && w.banda) {
     const b0 = xDe(w.banda[0]), b1 = xDe(w.banda[1]);
-    banda = `<rect x="${b0}" y="0" width="${Math.max(0, b1 - b0)}" height="${Math.max(1, altoFilas)}" fill="url(#p-rayas)" class="banda-incierta"><title>Tiempo narrativo: sabemos el orden, no la fecha exacta</title></rect>`;
+    banda = `<rect x="${b0}" y="0" width="${Math.max(0, b1 - b0)}" height="${Math.max(1, altoFilas)}" fill="url(#p-rayas)" class="banda-incierta"><title>Orden cierto, fecha aproximada</title></rect>`;
   }
   // En el fondo, la línea del cursor de arriba abajo de los carriles (detrás de las marcas); en la regla, su bandera.
   const gf = $('#fondo-cursor');
   if (gf) gf.innerHTML = `${banda}<line x1="${x}" x2="${x}" y1="0" y2="${Math.max(1, altoFilas)}" class="cursor-linea"/>`;
   g.innerHTML = `<line x1="${x}" x2="${x}" y1="0" y2="${cabAlto}" class="cursor-linea"/>
-    <rect x="${bx}" y="${by}" width="${anchoB}" height="${altoB}" rx="5" class="cursor-bandera"/><text x="${bx + anchoB / 2}" y="${ty}" text-anchor="middle" class="cursor-texto${tonos('var(--gold)').texto}">${esc(bandera)}</text>`;
+    <rect x="${bx}" y="${by}" width="${anchoB}" height="${altoB}" rx="5" class="cursor-bandera"/><text x="${bx + anchoB / 2}" y="${ty}" text-anchor="middle" class="cursor-texto${tonos('var(--gold)').texto}">${esc(rotulo)}</text>`;
+  for (const k of carrilesVista) { const s = k.tipo === 'meses' && carrilEls.get(k.id)?.cursor; if (s) { s.style.left = `${x}px`; s.hidden = x < 0 || x > anchoLinea; } }
   const pista = $('#pista');
   pista.setAttribute('aria-valuenow', E.t.toFixed(2));
-  pista.setAttribute('aria-valuetext', bandera);
+  // Un lector de pantalla sí oye quién está dónde: ahí no tapa nada. «Juan, el apóstol en Patmos» se lee mal: la aclaración
+  // va entre paréntesis. Con algo sin fecha elegido (E.sinFecha) el lugar sería de otro suceso.
+  const nombre = (BE.PERS[quien]?.nombre || 'Pablo').replace(/^([^,]+), (.+)$/, '$1 ($2)');
+  const lugar = w && !E.sinFecha ? ` · ${nombre} ${w.parada ? 'en' : 'hacia'} ${(w.parada ? w.en : w.sig).lugar.nombre}` : '';
+  pista.setAttribute('aria-valuetext', entera + lugar);
   const pw = BE.dondeEsta(E.t);
-  const fc = fechaCursor(E.t, estrecha());
-  const c = pw?.estimada || !fino || span() < 4 ? 'c. ' : '';
-  const valor = `${c}${fc.anacronico ? `<i>${esc(fc.primera)}</i>` : esc(fc.primera)}`;
+  const valor = `${fc.c}${fc.anacronico ? `<i>${esc(fc.primera)}</i>` : esc(fc.primera)}`;
   if ($('#fecha-valor').innerHTML !== valor) $('#fecha-valor').innerHTML = valor;
   const otra = $('#fecha-otra');
   if (otra) {
@@ -1648,7 +1941,7 @@ function pintarCursor() {
     otra.title = !txt ? '' : modoMeses() === 'nuestros' ? `Fecha hebrea aproximada.${fc.anacronicoSegunda ? ` ${CURSIVA_CHIP}` : ''}` : 'Nuestros meses, aproximados: el calendario gregoriano es de 1582 y aquí solo orienta';
   }
   // La cronología va en el texto emergente de la fecha, no en una pista visible: es jerga para quien lee.
-  const ayuda = `${pw?.estimada || BE.relatoEn?.(E.t) ? 'Fecha estimada: sabemos el orden del relato, no el día. ' : ''}${fc.anacronico ? `${CURSIVA_CHIP} ` : ''}Fechas según la cronología de la Traducción del Nuevo Mundo. Pulsa para ir a otra fecha.`;
+  const ayuda = `${!(fc.elegida && !fc.c) && (pw?.estimada || BE.relatoEn?.(E.t)) ? 'Fecha estimada: sabemos el orden del relato, no el día. ' : ''}${fc.anacronico ? `${CURSIVA_CHIP} ` : ''}Fechas según la cronología de la Traducción del Nuevo Mundo. Pulsa para ir a otra fecha.`;
   if ($('#fecha-valor').title !== ayuda) $('#fecha-valor').title = ayuda;
   // Detrás de la portada nadie la oye, y buscar dónde está cada persona es lo más caro del arranque: al quitarla se pinta.
   if (!BE.portada?.abierta) {
@@ -1697,8 +1990,8 @@ function encuadrarTiempo(a, b, ocupa = 1 / 1.08) {
 }
 /** La línea abre alta en la pantalla ancha de 1000 px de alto o más; en una más baja abre normal. A 1440 × 900 la línea
     alta dejaba al mapa 282 px, casi todos bajo la leyenda y «Mientras tanto»: un recorrido abierto desde la portada no
-    enseñaba mapa. */
-const altaDeInicio = () => !estrecha() && innerHeight >= 1000;
+    enseñaba mapa. En una tableta de pie, tampoco: el mapa y la ficha ya se reparten el alto. */
+const altaDeInicio = () => !estrecha() && innerHeight >= 1000 && innerWidth > innerHeight;
 /** Con el grafo o la conexión encima del mapa, la línea alta de inicio les deja su sitio (linea.css); pedida con la T,
     el botón o el menú, se ve alta también con ellos. */
 const grafoEncima = () => !!document.querySelector('.mapa > :is(.vista-grafo, .vista-conexion):not([hidden])');
@@ -1719,6 +2012,14 @@ function fijar(id) {
   if (i >= 0) L.fijados.splice(i, 1); else L.fijados.push(id);
   sucio.linea = true; programar(); BE.guardarHash();
   if (menuAbierto()) abrirMenu(menuAbierto());
+}
+/** Sube o baja una fila fijada un puesto entre las fijadas. */
+function moverFija(id, d) {
+  const i = L.fijados.indexOf(id), j = i + d;
+  if (i < 0 || j < 0 || j >= L.fijados.length) return;
+  [L.fijados[i], L.fijados[j]] = [L.fijados[j], L.fijados[i]];
+  sucio.linea = true; programar(); BE.guardarHash();
+  abrirMenu('carriles');
 }
 function rangoSeleccion() {
   if (!E.sel) return null;
@@ -1743,7 +2044,7 @@ function ponerBucle() {
   }
   sucio.linea = true; programar(); BE.guardarHash();
 }
-let menuEl = null;
+let menuEl = null, marcasMenu = null;
 const menuAbierto = () => (menuEl && !menuEl.hidden ? menuEl.dataset.seccion || 'todo' : null);
 let menuOrigen = null;   // botón que abrió el menú: al cerrar, el foco vuelve a él si estaba dentro del menú
 function cerrarMenu() {
@@ -1754,10 +2055,21 @@ function cerrarMenu() {
   $('.carriles-boton')?.setAttribute('aria-expanded', 'false');
   if (dentro) menuOrigen?.focus();
 }
+/** Entre la barra de arriba y el botón; si ahí no cabe (la línea a su mayor alto), debajo del botón. Su borde de arriba no
+    se mueve mientras el botón siga en su sitio: una fila que cambia de palabras o se va no corre las demás bajo el dedo. */
+const sitioMenu = {};
+function colocarMenu(b, seccion) {
+  const r = b.getBoundingClientRect(), w = Math.min(320, innerWidth - 16), techo = $('.be-topbar').getBoundingClientRect().bottom + 8;
+  const encima = r.top - 8 - techo, debajo = innerHeight - 8 - (r.bottom + 8), sube = encima >= Math.min(260, debajo);
+  Object.assign(menuEl.style, { width: `${w}px`, left: `${clamp(seccion === 'carriles' ? r.left : r.right - w, 8, innerWidth - w - 8)}px`, bottom: 'auto', maxHeight: `${Math.max(120, sube ? encima : debajo)}px` });
+  const clave = [Math.round(r.top), innerWidth, innerHeight].join('|'), alto = menuEl.offsetHeight, antes = sitioMenu[seccion];
+  if (antes?.clave !== clave || (sube && antes.top + alto > r.top - 7)) sitioMenu[seccion] = { clave, top: sube ? r.top - 8 - alto : r.bottom + 8 };
+  menuEl.style.top = `${sitioMenu[seccion].top}px`;
+}
 function abrirMenu(seccion = 'todo') {
-  const yaAbierto = !!menuEl && !menuEl.hidden;
+  const yaAbierto = !!menuEl && !menuEl.hidden && menuEl.dataset.seccion === seccion;
   const foco = yaAbierto && menuEl.contains(document.activeElement) ? document.activeElement : null;
-  const claveFoco = foco && ['data-fijar', 'data-linea', 'data-ir-marcador', 'data-meses', 'data-vel'].map((a) => foco.hasAttribute(a) ? `[${a}="${CSS.escape(foco.getAttribute(a))}"]` : '').find(Boolean);
+  const claveFoco = foco && ['data-fijar', 'data-mover', 'data-linea', 'data-ir-marcador', 'data-meses', 'data-vel'].map((a) => foco.hasAttribute(a) ? `[${a}="${CSS.escape(foco.getAttribute(a))}"]` : '').find(Boolean);
   if (!menuEl) {
     menuEl = document.createElement('div');
     menuEl.className = 'linea-menu be-card';
@@ -1768,50 +2080,58 @@ function abrirMenu(seccion = 'todo') {
     menuEl.addEventListener('click', clicMenu);
   }
   menuEl.dataset.seccion = seccion;
-  const ms = marcadores();
+  // Los marcadores de este menú, con los que se borran en él: su fila se queda con «Deshacer» hasta que se cierra.
+  if (!yaAbierto || !marcasMenu) marcasMenu = marcadores();
+  let vivas = 0;
+  const filaMarcador = (m, k) => (m.borrado
+    ? `<div class="menu-marcador"><s>${esc(m.nombre)}</s><button type="button" class="enlace-titulo" data-deshacer="${k}" aria-label="${esc(tr('Deshacer: recuperar el marcador {nombre}', { nombre: m.nombre }))}">${esc(tr('Deshacer'))}</button></div>`
+    : `<div class="menu-marcador"><button type="button" class="enlace-titulo" data-ir-marcador="${vivas++}">${esc(m.nombre)}</button><button type="button" class="menu-x" data-borrar-marcador="${k}" aria-label="Borrar el marcador ${esc(m.nombre)}">×</button></div>`);
   const sinc = BE.sincronia?.abierta?.();
   const casilla = (id, on, texto) => `<label class="menu-fila"><input type="checkbox" data-linea="${id}"${on ? ' checked' : ''}> ${texto}</label>`;
   const boton = (id, texto, extra = '') => `<button type="button" class="menu-fila menu-boton" data-linea="${id}"${extra}>${texto}</button>`;
   const lanes = catalogo().filter((c) => c.tipo !== 'pablo' || BE.P.length);
   const personas = personasConCarril().filter((p) => !L.fijados.includes(p.id) && p.id !== 'pablo');
-  menuEl.innerHTML = `
-    ${seccion === 'todo' ? `<div class="be-card__eyebrow">Línea de tiempo</div>
+  const nombreFija = (id) => { const p = id !== 'pablo' && BE.PERS[id]; return p ? `${p.nombre}${cualEs(p) ? ` · ${cualEs(p)}` : ''}` : lanes.find((c) => c.id === id)?.nombre; };
+  const fijas = L.fijados.map((id) => ({ id, nombre: nombreFija(id) })).filter((x) => x.nombre);
+  menuEl.setAttribute('aria-label', seccion === 'todo' ? 'Opciones de la línea de tiempo' : 'Filas de la línea de tiempo');
+  // Dos menús cortos y distintos: «Filas» es lo que se ve (filas y personas); «…», lo que se hace con el tiempo. Antes el
+  // de «…» llevaba dentro el otro entero.
+  menuEl.innerHTML = seccion === 'todo' ? `<div class="be-card__eyebrow">Línea de tiempo</div>
+    ${boton('regla', L.regla ? 'Quitar la medida' : 'Medir entre dos fechas')}
+    ${boton('bucle', L.bucle ? 'Quitar el bucle' : `Repetir en bucle ${L.regla ? 'lo medido' : (E.sel ? 'lo seleccionado' : 'el tramo a la vista')}`)}
+    ${boton('marcar', 'Guardar esta fecha como marcador')}
     ${boton('grande', `${grandeVista() ? 'Reducir' : 'Ampliar'} la línea <kbd class="be-kbd">T</kbd>`)}
-    ${BE.sincronia ? boton('sincronia', sinc ? 'Cerrar la sincronía' : '¿Quién había en un lugar? (sincronía)') : ''}
-    <div class="menu-sub">Velocidad al reproducir</div>
+    ${BE.sincronia ? boton('sincronia', sinc ? 'Cerrar «¿Quién había en un lugar?»' : '¿Quién había en un lugar?') : ''}
+    <div class="be-card__eyebrow">Velocidad al reproducir</div>
     <div class="velocidad menu-velocidad${L.vel != null ? ' manual' : ''}" role="group" aria-label="Velocidad de reproducción">${botonesVelocidad()}</div>
     ${casilla('vel-auto', L.vel == null, 'Según la escala de la línea')}
     ${casilla('pausa', L.pausa, 'Pausar un momento en cada suceso al reproducir')}
-    ${casilla('secular', L.secular, 'Fechas seculares como nota')}
-    ${boton('regla', L.regla ? 'Quitar la regla' : 'Medir entre dos fechas (regla) <kbd class="be-kbd">Alt</kbd>+arrastrar')}
-    ${boton('bucle', L.bucle ? 'Quitar el bucle' : `Repetir en bucle ${L.regla ? 'lo medido' : (E.sel ? 'lo seleccionado' : 'el tramo a la vista')}`)}
-    ${boton('marcar', 'Guardar esta fecha como marcador')}
-    ${boton('fechas', 'Sobre las fechas: de dónde salen y qué quiere decir cada marca')}
-    ${ms.length ? `<div class="menu-sub">Marcadores</div>${ms.map((m, i) => `<div class="menu-marcador"><button type="button" class="enlace-titulo" data-ir-marcador="${i}">${esc(m.nombre)}</button><button type="button" class="menu-x" data-borrar-marcador="${i}" aria-label="Borrar el marcador ${esc(m.nombre)}">×</button></div>`).join('')}` : ''}` : ''}
     ${BE.calendario().meses.length ? `<div class="be-card__eyebrow">Meses</div>
     <div class="menu-meses"><div class="be-seg meses-seg" role="radiogroup" aria-label="Meses">${MODOS_MESES.map(([k, t]) => `<button type="button" class="be-seg__opt${modoMeses() === k ? ' be-seg__opt--on' : ''}" role="radio" aria-checked="${modoMeses() === k}" data-meses="${k}">${t}</button>`).join('')}</div>${enlaceCalendario('meses-que', '¿Qué meses son estos?', 'Qué meses son estos: el calendario de la Biblia, explicado')}</div>` : ''}
-    <div class="be-card__eyebrow">Carriles</div>
-    <p class="menu-ayuda">Los fijados van arriba y no se van al cambiar de escala. Los demás salen cuando tienen algo a la vista.</p>
-    ${lanes.map((c) => { const on = L.fijados.includes(c.id); return `<button type="button" class="menu-fila menu-carril${on ? ' on' : ''}" data-fijar="${esc(c.id)}" aria-pressed="${on}">${ICONOS.alfiler}<span>${esc(c.nombre)}</span>${carrilesVista.includes(c) && c.alto ? '<small>a la vista</small>' : ''}</button>`; }).join('')}
-    ${L.fijados.filter((id) => BE.PERS[id] && id !== 'pablo').map((id) => `<button type="button" class="menu-fila menu-carril on" data-fijar="${esc(id)}" aria-pressed="true">${ICONOS.alfiler}<span>${esc(BE.PERS[id].nombre)}</span></button>`).join('')}
-    ${personas.length ? `<label class="menu-fila menu-persona"><span>Añadir persona</span><select data-linea="persona"><option value="">Elige…</option>${personas.map((p) => `<option value="${esc(p.id)}">${esc(p.nombre)}</option>`).join('')}</select></label>` : ''}`;
+    ${marcasMenu.length ? `<div class="be-card__eyebrow">Marcadores</div>${marcasMenu.map(filaMarcador).join('')}` : ''}`
+    : `<div class="be-card__eyebrow">Filas</div>
+    <p class="menu-ayuda">Las fijadas van arriba y no se van al cambiar de escala. Las demás salen cuando tienen algo a la vista.</p>
+    ${fijas.length ? `<div class="menu-sub">Fijadas arriba, en este orden</div>${fijas.map(({ id, nombre }, i) => `<div class="menu-fija">
+      <button type="button" class="menu-fila menu-carril on" data-fijar="${esc(id)}" aria-pressed="true" title="Soltar esta fila">${ICONOS.alfiler}<span>${esc(nombre)}</span></button>
+      <button type="button" class="menu-x" data-mover="-1:${esc(id)}" aria-label="Subir ${esc(nombre)}" title="Subir"${i ? '' : ' disabled'}>↑</button><button type="button" class="menu-x" data-mover="1:${esc(id)}" aria-label="Bajar ${esc(nombre)}" title="Bajar"${i < fijas.length - 1 ? '' : ' disabled'}>↓</button></div>`).join('')}<div class="menu-sub">Sin fijar</div>` : ''}
+    ${lanes.filter((c) => !L.fijados.includes(c.id)).map((c) => `<button type="button" class="menu-fila menu-carril" data-fijar="${esc(c.id)}" aria-pressed="false" title="Fijar esta fila arriba">${ICONOS.alfiler}<span>${esc(c.nombre)}</span>${carrilesVista.includes(c) && c.alto ? '<small>a la vista</small>' : ''}</button>`).join('')}
+    ${personas.length ? `<label class="menu-fila menu-persona"><span>Añadir persona</span><select data-linea="persona"><option value="">Elige…</option>${opcionesPersona(personas)}</select></label>` : ''}
+    ${casilla('secular', L.secular, 'Fechas seculares como nota')}`;
   menuEl.hidden = false;
   const b = (seccion === 'carriles' ? $('.carriles-boton') : $('#linea-menu-boton')) || $('#linea-menu-boton');
-  const r = b.getBoundingClientRect();
-  const w = Math.min(320, window.innerWidth - 16);
-  menuEl.style.width = `${w}px`;
-  menuEl.style.left = `${clamp(seccion === 'carriles' ? r.left : r.right - w, 8, window.innerWidth - w - 8)}px`;
-  menuEl.style.bottom = `${window.innerHeight - r.top + 8}px`;
-  menuEl.style.maxHeight = `${Math.max(160, r.top - 16)}px`;
-  $('#linea-menu-boton')?.setAttribute('aria-expanded', 'true');   // el diálogo es el suyo, lo abra quien lo abra
+  colocarMenu(b, seccion);
+  $('#linea-menu-boton')?.setAttribute('aria-expanded', String(seccion === 'todo'));
   $('.carriles-boton')?.setAttribute('aria-expanded', String(seccion === 'carriles'));
   // Es un diálogo: al abrirlo, el foco entra en su primer control (al repintarlo abierto no se mueve).
   if (!yaAbierto) { menuOrigen = b; menuEl.querySelector('button, input, select')?.focus(); }
-  else if (foco && !menuEl.contains(document.activeElement)) (menuEl.querySelector(claveFoco || 'button, input, select') || menuEl.querySelector('button, input, select'))?.focus();
+  // La fila que llega arriba o abajo del todo ya no se mueve más hacia ahí: el foco pasa a su otra flecha.
+  else if (foco && !menuEl.contains(document.activeElement)) (menuEl.querySelector(`${claveFoco || 'button, input, select'}:not(:disabled)`) || (foco.dataset.mover && menuEl.querySelector(`[data-mover="${CSS.escape(foco.dataset.mover.replace(/^(-?)1/, (_, m) => (m ? '1' : '-1')))}"]`)) || menuEl.querySelector('button, input, select'))?.focus();
 }
 function clicMenu(e) {
   const f = e.target.closest('[data-fijar]');
   if (f) { fijar(f.dataset.fijar); return; }
+  const mov = e.target.closest('[data-mover]');
+  if (mov) { const [, d, id] = mov.dataset.mover.match(/^(-?1):(.+)$/); moverFija(id, +d); return; }
   const mm = e.target.closest('[data-meses]');
   if (mm) { ponerMeses(mm.dataset.meses); abrirMenu(menuAbierto()); return; }
   const v = e.target.closest('[data-vel]');
@@ -1819,7 +2139,16 @@ function clicMenu(e) {
   const ir = e.target.closest('[data-ir-marcador]');
   if (ir) { cerrarMenu(); irAMarcador(+ir.dataset.irMarcador); return; }
   const borrar = e.target.closest('[data-borrar-marcador]');
-  if (borrar) { const ms = marcadores(); ms.splice(+borrar.dataset.borrarMarcador, 1); guardarMarcadores(ms); sucio.linea = true; programar(); abrirMenu(menuAbierto()); return; }
+  const deshacer = e.target.closest('[data-deshacer]');
+  if (borrar || deshacer) {
+    const k = +(borrar?.dataset.borrarMarcador ?? deshacer.dataset.deshacer), { borrado, ...m } = marcasMenu[k];
+    marcasMenu[k] = borrar ? { ...m, borrado: true } : m;
+    guardarMarcadores(marcasMenu.filter((x) => !x.borrado));
+    BE.avisar(`${borrar ? 'Marcador borrado' : 'Marcador recuperado'}: ${m.nombre}`);
+    sucio.linea = true; programar(); abrirMenu(menuAbierto());
+    menuEl.querySelector(borrar ? `[data-deshacer="${k}"]` : `[data-borrar-marcador="${k}"]`)?.focus();
+    return;
+  }
   const b = e.target.closest('[data-linea]');
   if (!b || b.tagName === 'SELECT') return;
   const que = b.dataset.linea;
@@ -1829,10 +2158,9 @@ function clicMenu(e) {
   cerrarMenu();
   if (que === 'grande') alternarGrande();
   else if (que === 'sincronia') BE.sincronia.alternar();
-  else if (que === 'regla') { if (L.regla) { L.regla = null; sucio.linea = true; programar(); BE.guardarHash(); } else { L.modoRegla = true; $('#pista').classList.add('modo-regla'); BE.avisar('Arrastra sobre la línea entre las dos fechas.'); } }
+  else if (que === 'regla') { if (L.regla) salirDeRegla(); else { L.modoRegla = true; $('#pista').classList.add('modo-regla'); vigilarVistas(); $('#pista').focus({ preventScroll: true }); BE.avisar('Arrastra sobre la línea entre las dos fechas. Con el teclado: ve a cada fecha con las flechas y pulsa Intro. Esc, salir.', 9000); } }
   else if (que === 'bucle') ponerBucle();
   else if (que === 'marcar') nuevoMarcador();
-  else if (que === 'fechas') abrirAyudaFechas($('#linea-menu-boton'));
 }
 function ponerSecular(on) {
   L.secular = on; cacheCat = null;
@@ -1844,7 +2172,9 @@ function ponerSecular(on) {
 // ---------------------------------------------------------------------------
 let ayudaFechas = null, origenAyuda = null;
 const muestra = (cuerpo) => `<svg class="fa-muestra" viewBox="0 0 34 14" width="34" height="14" aria-hidden="true">${cuerpo}</svg>`;
-function abrirAyudaFechas(origen) {
+const palabras = (filas) => filas.map(([a, b]) => `<div><dt>${esc(tr(a))}</dt><dd>${esc(tr(b))}</dd></div>`).join('');
+/** La abre el panel de la fecha (datepicker.js) y sale debajo de la fecha de arriba. */
+function abrirAyudaFechas(origen = $('#fecha')) {
   if (!ayudaFechas) {
     ayudaFechas = document.createElement('div');
     ayudaFechas.id = 'fechas-ayuda';
@@ -1852,7 +2182,6 @@ function abrirAyudaFechas(origen) {
     ayudaFechas.setAttribute('role', 'dialog');
     ayudaFechas.setAttribute('aria-labelledby', 'fechas-ayuda-titulo');
     document.body.appendChild(ayudaFechas);
-    ayudaFechas.addEventListener('change', (e) => { if (e.target.matches('[data-fa="secular"]')) ponerSecular(e.target.checked); });
     ayudaFechas.addEventListener('click', (e) => { if (e.target.closest('[data-fa="cerrar"]')) cerrarAyudaFechas(); });
     ayudaFechas.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarAyudaFechas(); return; }
@@ -1863,37 +2192,52 @@ function abrirAyudaFechas(origen) {
       if (e.key !== 'Tab') e.stopPropagation();   // las flechas y el espacio no mueven el cursor detrás
     });
   }
-  ayudaFechas.innerHTML = `<div class="fa-cabecera"><h2 class="be-card__eyebrow" id="fechas-ayuda-titulo">Sobre las fechas</h2><button type="button" class="menu-x" data-fa="cerrar" aria-label="Cerrar">×</button></div>
-    <p class="fa-texto">Las fechas siguen la cronología de la Traducción del Nuevo Mundo.</p>
+  ayudaFechas.innerHTML = `<div class="fa-cabecera"><h2 class="be-card__eyebrow" id="fechas-ayuda-titulo">${esc(tr('Sobre las fechas'))}</h2><button type="button" class="menu-x" data-fa="cerrar" aria-label="${esc(tr('Cerrar'))}">×</button></div>
+    <p class="fa-texto">${esc(tr('Las fechas siguen la cronología de la Traducción del Nuevo Mundo.'))}</p>
+    <dl class="fa-palabras">${palabras([
+    ['a.e.c.', 'Antes de la era común. Los años se cuentan hacia atrás: 607 a.e.c. es antes que 537 a.e.c.'],
+    ['e.c.', 'Era común: del año 1 en adelante. No hubo año cero.'],
+    ['Fecha exacta', 'La fuente da ese año, ese mes o ese día, sin decir «hacia».'],
+    ['Verificado', 'Alguien abrió la fuente enlazada y lo dice.'],
+    ['Pendiente de verificar', 'Todavía nadie lo ha comprobado en la fuente.'],
+  ])}</dl>
     <ul class="fa-lista">
-      <li><span class="fa-c">c.</span><span>Junto a la fecha de arriba: fecha aproximada. La fuente da el año más o menos, la sacamos del orden del relato, o es un mes o un día de un calendario que solo podemos aproximar.</span></li>
-      <li>${muestra('<rect x="3" y="6" width="28" height="2" fill="var(--gold)" opacity=".75"/><rect x="2" y="3" width="2" height="8" fill="var(--gold)"/><rect x="30" y="3" width="2" height="8" fill="var(--gold)"/><circle cx="17" cy="7" r="4.5" fill="var(--gold)"/>')}<span>Un punto es algo que pasó en un momento. La línea fina de debajo marca entre qué fechas pudo ser.</span></li>
-      <li>${muestra('<rect x="1" y="2" width="32" height="10" rx="3" fill="var(--emp-persia)"/>')}<span>Una barra es algo que duró, de su principio a su fin.</span></li>
-      <li>${muestra('<defs><linearGradient id="fa-dif"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fa-m"><rect width="34" height="14" fill="url(#fa-dif)"/></mask></defs><rect x="1" y="2" width="32" height="10" rx="3" fill="var(--emp-persia)" mask="url(#fa-m)"/>')}<span>Con los extremos que se desvanecen y la palabra «aprox.»: fecha aproximada.</span></li>
-      <li>${muestra('<rect x="1.75" y="2.75" width="30.5" height="8.5" rx="3" fill="var(--surface)" stroke="var(--emp-persia)" stroke-width="1.5"/>')}<span>Hueca: la fecha la calculamos nosotros o sale del orden del relato. La ficha explica la cuenta.</span></li>
-      <li>${muestra('<defs><linearGradient id="fa-dud"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fa-md"><rect width="34" height="14" fill="url(#fa-dud)"/></mask></defs><rect x="1" y="2" width="32" height="10" rx="3" fill="var(--emp-persia)" mask="url(#fa-md)"/>')}<span>Desvanecida y con «¿?»: fecha dudosa, o de la que no sabemos cuándo empezó o acabó.</span></li>
-      <li>${muestra('<defs><linearGradient id="fa-sig"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff"/></linearGradient><mask id="fa-ms"><rect width="34" height="14" fill="url(#fa-sig)"/></mask></defs><rect x="0" y="2" width="33" height="10" rx="3" fill="var(--emp-persia)" mask="url(#fa-ms)"/><path d="M7 3 3 7l4 4" fill="none" stroke="var(--ink-2)" stroke-width="2"/>')}<span>Con una flecha en el borde de la línea: sigue fuera de lo que se ve, no empieza ni acaba ahí. Arrastra la línea o aléjala para ver el resto.</span></li>
-      <li>${muestra('<rect x="1.5" y="2.5" width="31" height="9" rx="3" fill="var(--secular-soft)" stroke="var(--secular)" stroke-width="1.2" stroke-dasharray="4 3"/>')}<span>Borde de trazos gris azulado: fecha de la historia secular cuando difiere. Va solo como nota y no mueve el cursor.</span></li>
+      <li><span class="fa-c">c.</span><span>${esc(tr('Junto a la fecha de arriba: fecha aproximada. La fuente da el año más o menos, la sacamos del orden del relato, o es un mes o un día de un calendario que solo podemos aproximar.'))}</span></li>
+      <li>${muestra('<rect x="3" y="6" width="28" height="2" fill="var(--gold)" opacity=".75"/><rect x="2" y="3" width="2" height="8" fill="var(--gold)"/><rect x="30" y="3" width="2" height="8" fill="var(--gold)"/><circle cx="17" cy="7" r="4.5" fill="var(--gold)"/>')}<span>${esc(tr('Un punto es algo que pasó en un momento. La línea fina de debajo marca entre qué fechas pudo ser.'))}</span></li>
+      <li>${muestra('<rect x="1" y="2" width="32" height="10" rx="3" fill="var(--emp-persia)"/>')}<span>${esc(tr('Una barra es algo que duró, de su principio a su fin.'))}</span></li>
+      <li>${muestra('<defs><linearGradient id="fa-dif"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fa-m"><rect width="34" height="14" fill="url(#fa-dif)"/></mask></defs><rect x="1" y="2" width="32" height="10" rx="3" fill="var(--emp-persia)" mask="url(#fa-m)"/>')}<span>${esc(tr('Con los extremos que se desvanecen y la palabra «aprox.»: fecha aproximada.'))}</span></li>
+      <li>${muestra('<rect x="1.75" y="2.75" width="30.5" height="8.5" rx="3" fill="var(--surface)" stroke="var(--emp-persia)" stroke-width="1.5"/>')}<span>${esc(tr('Hueca: la fecha la calculamos nosotros o sale del orden del relato. La ficha explica la cuenta.'))}</span></li>
+      <li>${muestra('<defs><linearGradient id="fa-dud"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="fa-md"><rect width="34" height="14" fill="url(#fa-dud)"/></mask></defs><rect x="1" y="2" width="32" height="10" rx="3" fill="var(--emp-persia)" mask="url(#fa-md)"/>')}<span>${esc(tr('Desvanecida y con «¿?»: fecha dudosa, o de la que no sabemos cuándo empezó o acabó.'))}</span></li>
+      <li>${muestra('<defs><linearGradient id="fa-sig"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff"/></linearGradient><mask id="fa-ms"><rect width="34" height="14" fill="url(#fa-sig)"/></mask></defs><rect x="0" y="2" width="33" height="10" rx="3" fill="var(--emp-persia)" mask="url(#fa-ms)"/><path d="M7 3 3 7l4 4" fill="none" stroke="var(--ink-2)" stroke-width="2"/>')}<span>${esc(tr('Con una flecha en el borde de la línea: sigue fuera de lo que se ve, no empieza ni acaba ahí. Arrastra la línea o aléjala para ver el resto.'))}</span></li>
+      <li>${muestra('<rect x="1.5" y="2.5" width="31" height="9" rx="3" fill="var(--secular-soft)" stroke="var(--secular)" stroke-width="1.2" stroke-dasharray="4 3"/>')}<span>${esc(tr('Borde de trazos gris azulado: fecha de la historia secular cuando difiere. Va solo como nota y no mueve el cursor.'))}</span></li>
     </ul>
-    <label class="menu-fila fa-casilla"><input type="checkbox" data-fa="secular"${L.secular ? ' checked' : ''}> Enseñar las fechas seculares como nota</label>
-    <a class="fa-mas" href="acerca.html#datos">Cómo tratamos las fuentes y las fechas</a>`;
+    <h3 class="fa-titulo">${esc(tr('Teclas y gestos'))}</h3>
+    <dl class="fa-palabras">${palabras([
+    ['Espacio', 'Reproducir o pausar.'],
+    ['← →', 'Mover la fecha.'],
+    ['Mayús + ← →', 'Suceso anterior o siguiente.'],
+    ['T', 'Ampliar la línea o volver.'],
+    ['/', 'Buscar.'],
+    ['Esc', 'Quitar lo elegido o cerrar lo que esté abierto.'],
+    ['Alt + arrastrar', 'Medir entre dos fechas en la línea.'],
+    ['Rueda', 'Sobre las filas, recorrerlas.'],
+    ['Ctrl o ⌘ + rueda', 'Cambiar la escala. También la rueda sobre los años y pellizcar con dos dedos.'],
+    ['Flechas, + y −', 'Con el foco en el mapa, moverlo, acercarlo y alejarlo.'],
+  ])}</dl>
+    <a class="fa-mas" href="acerca.html#datos">${esc(tr('Cómo tratamos las fuentes y las fechas'))}</a>`;
   ayudaFechas.hidden = false;
-  const r = (origen && document.contains(origen) && origen.offsetParent ? origen : $('#linea-menu-boton')).getBoundingClientRect();
-  const w = Math.min(340, window.innerWidth - 16);
-  ayudaFechas.style.width = `${w}px`;
-  ayudaFechas.style.left = `${clamp(r.right - w, 8, window.innerWidth - w - 8)}px`;
-  ayudaFechas.style.bottom = `${window.innerHeight - r.top + 8}px`;
-  ayudaFechas.style.maxHeight = `${Math.max(160, r.top - 16)}px`;
+  const r = origen.getBoundingClientRect(), w = Math.min(360, innerWidth - 16), top = r.bottom + 8;
+  Object.assign(ayudaFechas.style, { width: `${w}px`, left: `${clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8)}px`, top: `${top}px`, bottom: 'auto', maxHeight: `${Math.max(160, innerHeight - top - 8)}px` });
   origenAyuda = origen;
-  $('#fechas-boton')?.setAttribute('aria-expanded', 'true');
-  ayudaFechas.querySelector('input').focus();
+  ayudaFechas.scrollTop = 0;
+  ayudaFechas.querySelector('[data-fa="cerrar"]').focus();
 }
+BE.sobreLasFechas = abrirAyudaFechas;
 function cerrarAyudaFechas() {
   if (!ayudaFechas || ayudaFechas.hidden) return;
   const dentro = ayudaFechas.contains(document.activeElement);
   ayudaFechas.hidden = true;
-  $('#fechas-boton')?.setAttribute('aria-expanded', 'false');
-  if (dentro) ((origenAyuda && origenAyuda.offsetParent && origenAyuda) || $('#linea-menu-boton'))?.focus();
+  if (dentro) origenAyuda?.focus();
 }
 
 // Velocidad (be-64b.2): cuánto tiempo pasa en cada segundo de reproducción, dicho con palabras. Sin elegir, sigue a la
@@ -1951,6 +2295,12 @@ function congelarAlReproducir() {
 const escalaGruesa = () => span() > Math.sqrt(8 * 40);
 let playbackEvents;
 function momentosFoco() {
+  // Con un viaje elegido se para en sus paradas, sea de quien sea. Con una persona ya paran sus sucesos: sus paradas
+  // dirían lo mismo dos veces.
+  const paradaDeOtro = (id) => {
+    const v = /^(viaje|parada)$/.test(E.sel?.tipo) && BE.D.viajes.find((x) => x.id === id.slice(0, id.lastIndexOf('/')));
+    return v && BE.paradasDe(v).find((x) => x.key === id);
+  };
   const foco = E.resaltado?.claves;
   if (!foco && span() > 60) return [];
   if (playbackEvents?.data === BE.D && playbackEvents.focus === foco) return playbackEvents.events;
@@ -1959,7 +2309,7 @@ function momentosFoco() {
     for (const k of foco) {
       const i = k.indexOf(':'), tipo = k.slice(0, i), id = k.slice(i + 1);
       if (tipo === 'evento') { const e = BE.D.eventos.find((x) => x.id === id); const m = e && BE.momentoEvento(e); if (m != null) out.push({ t: m, dia: dia(e), sel: k, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }
-      else if (tipo === 'parada') { const s = BE.P.find((x) => x.key === id); if (s) out.push({ t: s.a, sel: k, texto: `${s.lugar.nombre} · ${s.p.referencia}` }); }
+      else if (tipo === 'parada') { const s = BE.P.find((x) => x.key === id) || paradaDeOtro(id); if (s) out.push({ t: s.a, sel: k, texto: `${s.lugar.nombre} · ${s.p.referencia}` }); }
     }
   } else if (span() <= 60) {
     for (const e of BE.D.eventos || []) { const m = BE.momentoEvento(e); if (m != null) out.push({ t: m, dia: dia(e), sel: `evento:${e.id}`, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }
@@ -1967,9 +2317,33 @@ function momentosFoco() {
   playbackEvents = { data: BE.D, focus: foco, events: out };
   return out;
 }
+/** « (2 de 7 en 844 a.e.c.)»: cuál es, cuando un mismo año tiene varios y la reproducción descansa en cada uno. A la
+    escala de meses o de días manda el día, y no se cuenta. */
+function cuentaDelAnio(ms) {
+  const anio = Math.floor(ms[0].t), deEse = momentosFoco().filter((m) => m.sel.startsWith('evento:') && Math.floor(m.t) === anio).sort((a, b) => a.t - b.t);
+  const n = ms.map((m) => deEse.findIndex((x) => x.sel === m.sel) + 1).filter(Boolean);
+  if (span() < 4 || deEse.length < 2 || !n.length) return '';
+  const a = Math.min(...n), b = Math.max(...n);
+  return ` (${a === b ? a : `${a}–${b}`} de ${deEse.length} en ${BE.fmtAnio(anio)})`;
+}
+/** Lo que pasa sin parar se dice abajo cada 2,5 s de reproducción, hasta tres sucesos a la vez: uno por fotograma no había
+    quien lo leyera. Un lector de pantalla no lo lee: oye los descansos. */
+const DE_PASO_S = 2.5;
+let porDecir = [], callado = Infinity;
+function decirDePaso(ms, segundos) {
+  callado += Math.max(0, segundos);
+  porDecir.push(...ms.map((m) => m.texto));
+  if (!porDecir.length || callado < DE_PASO_S) return;
+  callado = 0;
+  const a = $('#aviso');
+  a.setAttribute('aria-live', 'off');
+  BE.avisar(porDecir.splice(0, 3).join(' / '));
+  setTimeout(() => a.removeAttribute('aria-live'), 150);
+}
 function vigilarReproduccion() {
+  if (enParada && Math.abs(E.t - tDescanso) > 1e-9) acabarDescanso();   // quien mueve la fecha ya no espera a que siga
   congelarAlReproducir();
-  if (!E.play) { tAnterior = null; desdeParada = 0; return; }
+  if (!E.play) { tAnterior = null; desdeParada = 0; porDecir = []; callado = Infinity; return; }
   if (tAnterior == null) tParada = E.t;
   if (L.bucle && (E.t >= L.bucle[1] || E.t < L.bucle[0] - 1e-6)) {
     tAnterior = null; setT(L.bucle[0]); BE.asegurarVisible(L.bucle[0], false); return;
@@ -1982,7 +2356,7 @@ function vigilarReproduccion() {
   if (paradoEnFin && (!tr || paradoEnFin !== p.id || E.t < tr[1] - Math.max(0.01, BE.velocidad() * 0.25))) paradoEnFin = null;
   if (tAnterior != null && tr && !paradoEnFin && tAnterior < tr[1] && E.t >= tr[1]) {
     reproducir(false);
-    clearTimeout(reanudar); enParada = false;
+    clearTimeout(reanudar); enParada = false; pintarReproducir();
     setT(tr[1] - 1e-4);
     paradoEnFin = p.id;
     BE.avisar(`${tr.abierto === 'd' ? `Aquí acaba lo que dibujamos de ${p.nombre}: no sabemos cuándo dejó de serlo.` : `Fin de ${p.nombre} (${p.fecha.texto || fechaCorta(p.fecha)}).`} Pulsa reproducir para seguir.`, 5000);
@@ -2001,23 +2375,26 @@ function vigilarReproduccion() {
     desdeParada = r.since;
     // Los que pasan a la vez que el que para (dos sucesos del mismo momento) tampoco se callan.
     const dePaso = [...mismoDia, ...(r.stop ? deOtroDia.slice(1) : r.passed)];
+    // Si a la vez otro para, su aviso de abajo los nombra a todos: dos seguidos se pisaban.
+    if (!r.stop) decirDePaso(dePaso, (E.t - tAnterior) / BE.velocidad());
     if (dePaso.length) {
       // De paso: el aviso de abajo va diciendo cada suceso y su marca se queda señalada, sin parar.
       if (deDiana) { pasados.clear(); deDiana = false; }
       for (const m of dePaso) pasados.add(m.sel);
-      // Si a la vez otro para, su aviso de abajo los nombra a todos: dos seguidos se pisaban.
-      if (!r.stop) BE.avisar(dePaso[dePaso.length - 1].texto);
       marcarPasados();
     }
     if (r.stop) {
-      reproducir(false);
-      const todos = [...mismoDia, ...deOtroDia].map((m) => m.texto);
-      BE.avisar(todos.slice(0, 3).join(' / ') + (todos.length > 3 ? ' …' : ''));
+      reproducir(false, true);
+      const juntos = [...mismoDia, ...deOtroDia], todos = juntos.map((m) => m.texto);
+      porDecir = [];
+      callado = Infinity;
+      BE.avisar(todos.slice(0, 3).join(' / ') + (todos.length > 3 ? ' …' : '') + cuentaDelAnio(juntos));
       if (gruesa) { pasados.add(r.stop.sel); deDiana = true; marcarPasados(); } else if (pasados.size && !dePaso.length) { pasados.clear(); marcarPasados(); }
       clearTimeout(reanudar);
-      const t = E.t;
+      tDescanso = E.t;
       enParada = true;
-      reanudar = setTimeout(() => { enParada = false; if (!E.play && Math.abs(E.t - t) < 1e-9) reproducir(true); else congelarAlReproducir(); }, gruesa ? FIL.STOP_MS.coarse : FIL.STOP_MS.fine);
+      pintarReproducir();
+      reanudar = setTimeout(() => { enParada = false; pintarReproducir(); if (!E.play && Math.abs(E.t - tDescanso) < 1e-9) reproducir(true); else congelarAlReproducir(); }, gruesa ? FIL.STOP_MS.coarse : FIL.STOP_MS.fine);
       tAnterior = null;
       return;
     }
@@ -2038,12 +2415,8 @@ function montarBarra() {
   zsel.innerHTML = `<option value="" disabled hidden>Escala</option>${ZOOMS.map((z) => `<option value="${z.s}">${z.n}</option>`).join('')}`;
   zoom.after(zsel);
   zsel.addEventListener('change', () => { if (zsel.value) ponerEscala(+zsel.value); });
-  const vel = document.createElement('div');
-  vel.className = 'velocidad'; vel.setAttribute('role', 'group'); vel.setAttribute('aria-label', 'Velocidad de reproducción');
-  vel.innerHTML = botonesVelocidad();
-  $('#velocidad').replaceWith(vel);
-  vel.addEventListener('click', (e) => { const b = e.target.closest('[data-vel]'); if (b) cambiarVelocidad(+b.dataset.vel); });
-  const crono = $('.linea-barra .cronologia');
+  // La velocidad se elige en el menú «…»: en la barra se llevaba el sitio de la escala y casi nadie la cambia.
+  $('#velocidad')?.remove();
   const mm = document.createElement('div');
   mm.id = 'minimapa'; mm.className = 'be-minimap minimapa';
   // Un atajo para el puntero: se pulsa o se arrastra, sin teclado. Un lector de pantalla no lo nombra; la regla de la
@@ -2051,20 +2424,10 @@ function montarBarra() {
   mm.setAttribute('aria-hidden', 'true');
   mm.title = 'Toda la historia, de Adán al año 100. El marco es lo que ves en la línea.';
   mm.innerHTML = '<span class="be-minimap__win"></span><span class="minimapa-cursor"></span>';
-  crono.before(mm);
   const botones = document.createElement('span');
   botones.className = 'linea-botones'; botones.id = 'linea-botones';
-  botones.innerHTML = `<button type="button" class="be-btn be-btn--icon be-btn--ghost linea-boton" id="linea-menu-boton" aria-haspopup="dialog" aria-expanded="false" aria-label="Opciones de la línea de tiempo" title="Opciones: ampliar, sincronía, regla, bucle, marcadores y carriles">${ICONOS.menu}</button>`;
-  crono.after(botones);
-  // «Sobre las fechas» (be-64b.6): la píldora «Cronología TNM» parecía un botón y no hacía nada. Ahora es un botón que
-  // dice lo que hace: explica de dónde salen las fechas y qué quiere decir cada marca de la línea.
-  const fechasBoton = document.createElement('button');
-  fechasBoton.type = 'button'; fechasBoton.className = 'cronologia fechas-boton'; fechasBoton.id = 'fechas-boton';
-  fechasBoton.setAttribute('aria-haspopup', 'dialog'); fechasBoton.setAttribute('aria-expanded', 'false');
-  fechasBoton.title = 'De dónde salen las fechas y qué quiere decir cada marca';
-  fechasBoton.innerHTML = `${ICONOS.info}<span>Sobre las fechas</span>`;
-  crono.replaceWith(fechasBoton);
-  fechasBoton.addEventListener('click', (e) => { e.stopPropagation(); if (ayudaFechas && !ayudaFechas.hidden) cerrarAyudaFechas(); else abrirAyudaFechas(fechasBoton); });
+  botones.innerHTML = `<button type="button" class="be-btn be-btn--icon be-btn--ghost linea-boton" id="linea-menu-boton" aria-haspopup="dialog" aria-expanded="false" aria-label="Opciones de la línea de tiempo" title="Opciones: medir, bucle, marcadores, velocidad y meses">${ICONOS.menu}</button>`;
+  $('#linea-alto').after(mm, botones);
   // Selector «Meses»: qué filas de meses enseña la regla y qué fecha va primero. Sale a escala de meses y de días.
   const meses = document.createElement('div');
   meses.className = 'meses-control';
@@ -2116,7 +2479,7 @@ function montarBarra() {
   mm.addEventListener('pointerdown', (e) => { arrastrando = true; try { mm.setPointerCapture(e.pointerId); } catch { /* puntero sintético */ } irMinimapa(e); });
   mm.addEventListener('pointermove', (e) => { if (arrastrando) irMinimapa(e); });
   mm.addEventListener('pointerup', () => { arrastrando = false; });
-  $('#linea-menu-boton').addEventListener('click', (e) => { e.stopPropagation(); if (menuAbierto()) cerrarMenu(); else abrirMenu('todo'); });
+  $('#linea-menu-boton').addEventListener('click', (e) => { e.stopPropagation(); if (menuAbierto() === 'todo') cerrarMenu(); else abrirMenu('todo'); });
   // La fecha abre el panel de la fecha (datepicker.js): qué quiere decir y cómo ir a otra, sin nada que escribir.
   $('#fecha').addEventListener('click', () => BE.datePicker?.open());
   $('#fecha').setAttribute('title', 'Pulsa para ir a otra fecha o ver qué quiere decir esta');
@@ -2125,7 +2488,7 @@ function montarBarra() {
   });
   document.addEventListener('pointerdown', (e) => {
     if (menuAbierto() && !e.target.closest('#linea-menu, #linea-menu-boton, .carriles-boton')) cerrarMenu();
-    if (ayudaFechas && !ayudaFechas.hidden && !e.target.closest('#fechas-ayuda, #fechas-boton, #linea-menu')) cerrarAyudaFechas();
+    if (ayudaFechas && !ayudaFechas.hidden && !e.target.closest('#fechas-ayuda')) cerrarAyudaFechas();
   });
   $('#linea-cuerpo').addEventListener('click', (e) => {
     const f = e.target.closest('[data-fijar]');
@@ -2141,8 +2504,17 @@ function montarBarra() {
   document.addEventListener('keydown', (e) => {
     if (BE.portada?.abierta || e.target.matches?.('input, textarea, select') || e.metaKey || e.ctrlKey) return;
     if (e.key === 't' || e.key === 'T') { e.preventDefault(); alternarGrande(); }
-    if (e.key === 'Escape') { cerrarMenu(); if (L.modoRegla) { L.modoRegla = false; $('#pista').classList.remove('modo-regla'); } }
   });
+  // Esc cierra lo que esté abierto, el menú (también desde una casilla o un desplegable suyo) o la regla, y no suelta además
+  // lo elegido (base.js). Otro diálogo o un campo de fuera tienen su propio Esc.
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || BE.portada?.abierta || (!menuAbierto() && !L.modoRegla)) return;
+    if (!menuEl?.contains(e.target) && e.target.closest?.('input, textarea, select, dialog, [role="dialog"]')) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!menuAbierto()) { salirDeRegla(); vivo('Regla cerrada.'); return; }
+    cerrarMenu();
+    if (document.activeElement === document.body) menuOrigen?.focus();
+  }, true);
 }
 function ponerMeses(modo) {
   if (!MODOS_MESES.some(([k]) => k === modo)) return;
@@ -2162,8 +2534,16 @@ function pintarSelectorMeses() {
 }
 /** La barra de la línea tiene un alto fijo: si lo que lleva no cabe a lo ancho, se compacta por pasos hasta que cabe, en
     vez de dejar el menú (…) fuera de la pantalla. 1: el selector «Meses» sin su rótulo ni su enlace (el «?» va al carril);
-    2: las escalas abreviadas («Mil», «Sig»…); 3: la velocidad y «Sobre las fechas» pasan al menú de la línea. */
+    2: las escalas abreviadas («Mil», «Sig»…); 3: el reloj sin sus palabras. */
 let claveBarra = '';
+/** El reloj de «Ahora mismo» (lo pone ahora.js) dice lo que es: solo, nadie sabía qué abría. */
+function relojConPalabras(b, on) {
+  if (!b) return;
+  const t = b.querySelector('.reloj-texto');
+  if (on === !!t) return;
+  if (t) t.remove(); else b.insertAdjacentHTML('beforeend', `<span class="reloj-texto" style="font: 600 var(--fs-xs) var(--font-sans); white-space: nowrap">${esc(tr('Ahora mismo'))}</span>`);
+  Object.assign(b.style, on ? { width: 'auto', padding: '0 10px', gap: '6px' } : { width: '', padding: '', gap: '' });
+}
 function ajustarBarra() {
   const barra = $('.linea-barra');
   if (!barra) return;
@@ -2171,12 +2551,14 @@ function ajustarBarra() {
   // página una vez más por fotograma. Mientras tanto basta con el ancho de la ventana (anchoVentana).
   const meses = $('#meses-control')?.hidden;
   if (hold?.juego && claveBarra.endsWith(`|${meses}|${anchoVentana}`)) return;
-  const clave = `${barra.clientWidth}|${meses}|${anchoVentana}`;
+  const reloj = $('#ahora-boton');
+  const clave = `${barra.clientWidth}|${!!reloj}${document.documentElement.className}|${meses}|${anchoVentana}`;
   if (clave === claveBarra) return;
   claveBarra = clave;
   let n = 0;
   barra.dataset.compacta = '0';
-  while (barra.scrollWidth > barra.clientWidth + 1 && n < 3) barra.dataset.compacta = String(++n);
+  relojConPalabras(reloj, !estrecha());
+  while (barra.scrollWidth > barra.clientWidth + 1 && n < 3) { barra.dataset.compacta = String(++n); if (n === 3) relojConPalabras(reloj, false); }
 }
 
 /** Escala de la línea (años que abarca), con el cursor a un 40 % del borde izquierdo. */
@@ -2184,18 +2566,57 @@ function ponerEscala(s) {
   const v0 = clamp(E.t - s * 0.4, BE.T_MIN, BE.T_MAX - s);
   E.vista = [v0, v0 + s]; sucio.linea = true; programar();
 }
+/** El botón verde para lo que está en marcha: también un recorrido guiado que avanza solo (recorridos.js) y la
+    reproducción que descansa en un suceso, que sigue sola. Un descanso no es el final. */
+let enMarcha = '';
+function pintarReproducir() {
+  const que = BE.recorridos?.playing ? 'recorrido' : enParada ? 'descanso' : '';
+  if (que === enMarcha && !(que && !$('#reproducir').classList.contains('en-marcha'))) return;
+  enMarcha = que;
+  const b = $('#reproducir');
+  b.classList.toggle('en-marcha', !!que || E.play);
+  b.setAttribute('aria-label', que === 'recorrido' ? 'Pausar el recorrido guiado' : que || E.play ? 'Pausar (barra espaciadora)' : 'Reproducir (barra espaciadora)');
+}
+/** Para el recorrido guiado o el descanso, si hay uno; devuelve si paró algo. */
+function pararLoQueSigueSolo() {
+  if (BE.recorridos?.playing) { BE.recorridos.stop(); return true; }
+  if (!enParada) return false;
+  acabarDescanso();
+  return true;
+}
+function acabarDescanso() {
+  clearTimeout(reanudar);
+  enParada = false;
+  pintarReproducir(); congelarAlReproducir();
+}
+/** La medida en curso: el arrastre ({ a, el }) o, con el teclado, el primer extremo, puesto con Intro. */
+let regla = null, reglaTecla = null;
+/** Sale de la regla y no deja nada de ella: sin esto, la medida siguiente empezaba en la fecha de la anterior. */
+function salirDeRegla(medida = null) {
+  regla = reglaTecla = null;
+  L.regla = medida; L.modoRegla = false; $('#pista').classList.remove('modo-regla');
+  alAbrirVista.disconnect();
+  sucio.linea = true; programar(); BE.guardarHash();
+}
+/** Mientras se mide, abrir un recorrido, la lectura, el menú «Estudio» u otra vista acaba la regla: el Esc siguiente es
+    de lo que se acaba de abrir, no de una regla que ya no se mira. Cada vista se abre quitándose `hidden`. */
+const alAbrirVista = new MutationObserver((cambios) => { if (cambios.some((c) => !c.target.hidden)) salirDeRegla(); });
+function vigilarVistas() {
+  for (const v of document.querySelectorAll('.vista, #estudio-menu')) alAbrirVista.observe(v, { attributes: true, attributeFilter: ['hidden'] });
+}
 function iniciarLinea() {
   montarBarra();
   const pista = $('#pista'), cuerpo = $('#linea-cuerpo'), filas = $('#linea-filas');
   pista.setAttribute('aria-valuemin', String(BE.T_MIN));
   pista.setAttribute('aria-valuemax', String(BE.T_MAX));
   const moverVista = (v0) => { v0 = clamp(v0, BE.T_MIN, BE.T_MAX - span()); E.vista = [v0, v0 + span()]; sucio.linea = true; programar(); };
-  // Rueda sobre la regla y los carriles: arriba y abajo cambian la escala en el puntero, como siempre; de lado o con
-  // Mayúsculas mueve la vista; Ctrl o ⌘ (y la pinza del trackpad) también cambia la escala. Sobre los nombres de los
-  // carriles, la rueda los recorre de arriba abajo (lo hace el navegador); también la barra y arrastrar en vertical.
+  // Rueda sobre los carriles: los recorre de arriba abajo si hay más de los que se ven (lo hace el navegador), como en
+  // cualquier lista. Sobre la regla, o con Ctrl o ⌘ (y la pinza del trackpad), cambia la escala en el puntero; también
+  // sobre los carriles cuando caben todos. De lado o con Mayúsculas mueve la vista.
   cuerpo.addEventListener('wheel', (e) => {
     const conTecla = e.ctrlKey || e.metaKey || e.shiftKey;
     if (!conTecla && e.target.closest('.carril-rotulo, #carriles')) return;
+    if (!conTecla && Math.abs(e.deltaX) <= Math.abs(e.deltaY) && !e.target.closest('.linea-cabeza') && cuerpo.scrollHeight > cuerpo.clientHeight + 1) return;
     e.preventDefault();
     const x = clamp(e.clientX - pista.getBoundingClientRect().left, 0, anchoLinea);
     if (!e.ctrlKey && !e.metaKey && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) {
@@ -2204,6 +2625,20 @@ function iniciarLinea() {
       zoomEn(Math.exp((e.deltaY || e.deltaX) * (e.ctrlKey ? 0.01 : 0.0015)), tDe(x));
     }
   }, { passive: false });
+  // Quien recorre los carriles con la rueda, el dedo o la barra se para en una fila entera; lo que mueve el sitio ya va
+  // a una.
+  let aMano = false;
+  for (const tipo of ['wheel', 'touchmove']) cuerpo.addEventListener(tipo, () => { aMano = true; filaPorVer = ''; }, { passive: true });
+  cuerpo.addEventListener('pointerdown', () => { filaPorVer = ''; });
+  cuerpo.addEventListener('pointerdown', (e) => { if (e.target === cuerpo) aMano = true; });   // la barra; un clic en una marca no mueve nada
+  const cuadrarFila = () => {
+    if (!aMano || arrastre || punteros.size) return;
+    aMano = false;
+    if (cuerpo.scrollTop + cuerpo.clientHeight >= cuerpo.scrollHeight - 1) return;   // al final manda la última fila
+    const y = filaEntera(cuerpo.scrollTop + mesesFijos) - mesesFijos;
+    if (Math.abs(y - cuerpo.scrollTop) > 0.5) cuerpo.scrollTo({ top: y, behavior: movimiento() });
+  };
+  cuerpo.addEventListener('scrollend', cuadrarFila);
   let scrollPendiente = false;
   cuerpo.addEventListener('scroll', () => {
     if (scrollPendiente) return;
@@ -2212,20 +2647,16 @@ function iniciarLinea() {
   });
 
   // La regla: pulsar o arrastrar mueve el cursor; la vista no se mueve. Con Alt (o el modo regla), mide.
-  let enRegla = null, regla = null;
+  let enRegla = null;
   const empezarRegla = (e, el) => {
     const t = ajustar(tDe(e.clientX - pista.getBoundingClientRect().left));
-    regla = { a: t, el };
+    regla = { a: t, el }; reglaTecla = null;
     L.regla = [t, t];
     try { el.setPointerCapture(e.pointerId); } catch { /* puntero sintético */ }
     sucio.linea = true; programar();
   };
   const moverRegla = (e) => { L.regla = [regla.a, ajustar(tDe(e.clientX - pista.getBoundingClientRect().left))]; sucio.linea = true; programar(); };
-  const acabarRegla = () => {
-    if (Math.abs(L.regla[1] - L.regla[0]) < 1e-6) L.regla = null;
-    regla = null; L.modoRegla = false; pista.classList.remove('modo-regla');
-    sucio.linea = true; programar(); BE.guardarHash();
-  };
+  const acabarRegla = () => salirDeRegla(Math.abs(L.regla[1] - L.regla[0]) < 1e-6 ? null : L.regla);
   pista.addEventListener('pointerdown', (e) => {
     if (e.button > 0 || e.target.closest('[data-marcador], [data-linea]')) return;
     if (e.altKey || L.modoRegla) { empezarRegla(e, pista); return; }
@@ -2256,9 +2687,37 @@ function iniciarLinea() {
   pista.addEventListener('pointerup', soltarRegla);
   pista.addEventListener('pointercancel', soltarRegla);
   pista.addEventListener('click', (e) => {
-    if (e.target.closest('[data-linea="quitar-regla"]')) { L.regla = null; sucio.linea = true; programar(); BE.guardarHash(); return; }
+    if (e.target.closest('[data-linea="quitar-regla"]')) { salirDeRegla(); return; }
     const m = e.target.closest('[data-marcador]');
     if (m) irAMarcador(+m.dataset.marcador);
+  });
+  // La regla con el teclado: las flechas mueven el cursor (base.js), Intro pone cada extremo y Esc sale sin medir (arriba).
+  pista.addEventListener('keydown', (e) => {
+    if (!L.modoRegla || e.target !== pista) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const t = ajustar(E.t);
+      if (reglaTecla == null) {
+        reglaTecla = t; L.regla = [t, t]; sucio.linea = true; programar();
+        vivo(`Desde ${textoFecha(t)}. Ve a la otra fecha con las flechas y pulsa Intro.`);
+      } else {
+        L.regla = [reglaTecla, t];
+        const texto = textoRegla([Math.min(reglaTecla, t), Math.max(reglaTecla, t)]);
+        acabarRegla(); vivo(texto);
+      }
+    } else if (reglaTecla != null && /^(Arrow|Home$|End$|Page)/.test(e.key)) {
+      setTimeout(() => { if (reglaTecla != null) { L.regla = [reglaTecla, ajustar(E.t)]; sucio.linea = true; programar(); } });
+    }
+  });
+  // Las teclas de un deslizador: Inicio y Fin, los extremos; Av Pág y Re Pág, un cuarto de lo que se ve (una flecha es un
+  // cuarentavo, base.js). El tabulador pasa de la regla a la marca elegida, que en la página va detrás de todas las filas.
+  pista.addEventListener('keydown', (e) => {
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    const t = { Home: BE.T_MIN, End: BE.T_MAX, PageUp: E.t + span() / 4, PageDown: E.t - span() / 4 }[e.key];
+    if (t != null) { e.preventDefault(); setT(t); BE.asegurarVisible(E.t, false); return; }
+    if (e.key !== 'Tab' || e.shiftKey || e.target !== ([...pista.querySelectorAll('[tabindex="0"]')].at(-1) || pista)) return;
+    const it = E.sel && marcasDeSel(BE.selTexto(E.sel))[0];
+    if (it) { e.preventDefault(); enfocar(it); }
   });
   pista.addEventListener('keydown', (e) => {
     const g = e.target.closest?.('[data-marcador], [data-linea]');
@@ -2339,13 +2798,14 @@ function iniciarLinea() {
     if (!a || a.id !== e.pointerId) return;
     arrastre = null;
     if (a.movido) { hold = null; sucio.linea = true; programar(); return; }
-    if (a.top != null || e.type !== 'pointerup' || a.cancelado) return;
+    if (a.top != null) { aMano = true; cuadrarFila(); return; }
+    if (e.type !== 'pointerup' || a.cancelado) return;
     // Con el dedo decide esta línea, no el navegador, que ajusta el toque a su manera y a veces a la marca de al lado: la
     // marca bajo el dedo o, si no hay, la de esa fila a menos de 12 px. El clic que da después el navegador no cuenta.
     if (!a.raton) {
       const it = a.marca && marcasVisibles().find(({ it: x }) => x.id === a.marca.dataset.id)?.it;
       const cerca = it ? { it, t: tDe(e.clientX - pista.getBoundingClientRect().left) } : tocarCerca(e, a.pista);
-      if (cerca) { tragarClic = true; elegirMarca(cerca.it, cerca.t); return; }
+      if (cerca) { tragarClic = true; elegirMarca(cerca.it, cerca.t, true); return; }
     }
     if (a.marca) return;   // con el ratón, una marca la elige su clic
     // Un mes con el nombre cortado lo nombra entero.
@@ -2363,6 +2823,17 @@ function iniciarLinea() {
     const it = marcasVisibles().find(({ it: x }) => x.id === b.dataset.id)?.it;
     if (it) elegirMarca(it, e.detail === 0 ? null : tDe(e.clientX - pista.getBoundingClientRect().left));
   });
+  // Una marca unida («Babilonia · 15») dice la estancia que hay debajo del puntero.
+  // Pasa con cada movimiento del ratón: no busca la marca ni mide la página más que al entrar en ella.
+  let bajoRaton = null, izqPista = 0;
+  filas.addEventListener('mousemove', (e) => {
+    const b = arrastre ? null : e.target.closest('.m'), it = b?._it;
+    if (!it?.members) { bajoRaton = null; return; }
+    if (b !== bajoRaton) { bajoRaton = b; izqPista = pista.getBoundingClientRect().left; }
+    const m = FIL.memberAt(it, tDe(e.clientX - izqPista), (4 / anchoLinea) * span());
+    const texto = textoSuceso(m) || `${m.name}${m.fecha ? ` · ${m.fecha}` : ''}`;
+    if (b.title !== texto) { b.title = texto; it._sigue = undefined; }
+  });
   filas.addEventListener('dblclick', (e) => { if (e.target.closest('.carril-pista')) e.preventDefault(); });
   filas.addEventListener('keydown', teclaMarca);
   filas.addEventListener('keydown', (e) => { if (e.key === 'Escape' && E.sel && e.target.closest('.m')) vivo('Nada elegido.'); });
@@ -2370,15 +2841,16 @@ function iniciarLinea() {
   $('#linea-ir-sel').addEventListener('click', (e) => irASel(e.currentTarget));
   const masAbajo = document.createElement('button');
   masAbajo.type = 'button'; masAbajo.id = 'linea-mas-abajo'; masAbajo.className = 'linea-mas-abajo'; masAbajo.hidden = true;
-  // Solo la flecha, al final de la columna: con palabras tapaba el nombre del último carril.
+  // En la fila de la regla, junto al botón de las filas: al pie de la columna tapaba el nombre y el alfiler del último
+  // carril. El velo que colgaba de ella (linea.css, ::before) se queda dentro del botón y no se ve.
+  Object.assign(masAbajo.style, { position: 'relative', left: 'auto', bottom: 'auto', flex: 'none', marginLeft: 'auto', overflow: 'hidden' });
   masAbajo.innerHTML = '<span aria-hidden="true">↓</span>';
-  masAbajo.title = tr('Ver más carriles abajo');
-  masAbajo.setAttribute('aria-label', tr('Ver más carriles abajo'));
-  $('#linea').appendChild(masAbajo);
+  masAbajo.title = tr('Ver más filas abajo');
+  masAbajo.setAttribute('aria-label', tr('Ver más filas abajo'));
+  $('#carriles').appendChild(masAbajo);
   masAbajo.addEventListener('click', () => {
     const paso = Math.max(48, Math.round((cuerpo.clientHeight - cabAlto) * 0.7));
-    const suave = !document.documentElement.classList.contains('be-reunion') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    cuerpo.scrollBy({ top: paso, behavior: suave ? 'smooth' : 'auto' });
+    cuerpo.scrollTo({ top: filaEntera(cuerpo.scrollTop + mesesFijos + paso) - mesesFijos, behavior: movimiento() });
   });
   // En pantallas estrechas, toda la fila superior de la hoja (.sobre-hoja) permite arrastrar su altura, no solo la barra gris.
   const sobreHoja = $('.sobre-hoja');
@@ -2418,7 +2890,12 @@ function iniciarLinea() {
   }
 
   document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => ponerEscala(+b.dataset.zoom)));
-  $('#reproducir').addEventListener('click', () => reproducir(!E.play));
+  $('#reproducir').addEventListener('click', () => { if (!pararLoQueSigueSolo()) reproducir(!E.play); });
+  // La barra espaciadora hace lo mismo que el botón: base.js solo sabe de la reproducción.
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== ' ' || BE.portada?.abierta || e.target.closest?.('input, textarea, select, button, a, [role="button"], dialog, [role="dialog"], .maplibregl-map')) return;
+    if (pararLoQueSigueSolo()) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   $('#anterior').addEventListener('click', () => saltar(-1));
   $('#siguiente').addEventListener('click', () => saltar(1));
   new ResizeObserver(() => { sucio.linea = true; programar(); }).observe(pista);
@@ -2430,16 +2907,25 @@ function iniciarLinea() {
   // Con la letra ya cargada, los anchos cambian: la barra se vuelve a ajustar y los nombres se vuelven a medir.
   BE.conLetra(() => {
     claveBarra = claveBarraAlta = claveLetra = ''; ajustarBarra();
-    if (E.sel?.tipo === 'persona') carrilPorVer = E.sel.id;
+    if (E.sel?.tipo === 'persona') carrilPorVer = E.sel.id; else filaPorVer = BE.selTexto(E.sel);
     sucio.linea = sucio.etiquetas = true; programar();
   });
   BE.pintores.push(ajustarBarraAlta);
   BE.pintores.push(() => vigilarReproduccion());
+  BE.pintores.push(pintarReproducir, seguirParada);
 }
 
 /** Momentos a los que saltan «anterior» y «siguiente» (T-13): con algo seleccionado, lo suyo; sin selección, las paradas,
     las cartas, los sucesos y el comienzo de cada periodo. */
+/** Los sucesos de la persona abierta, uno a uno y en el orden de su ficha. Los cambios de estancia no: no enseñaban nada.
+    Dos del mismo momento quedan a unas horas uno de otro, un poco más de lo que `saltar` (base.js) toma por el mismo. */
+function hitosDePersona(id) {
+  const ms = BE.eventsForPerson(id).map((e) => ({ t: BE.momentoEvento(e), n: e.orden_relato?.orden ?? 0 })).filter((m) => m.t != null).sort((a, b) => a.t - b.t || a.n - b.n);
+  let antes = -Infinity;
+  return ms.map(({ t }) => (antes = Math.max(t, antes + 0.0012)));
+}
 BE.hitos = () => {
+  if (E.sel?.tipo === 'persona') { const suyos = hitosDePersona(E.sel.id); if (suyos.length) return suyos; }
   let ts = [];
   const r = E.resaltado;
   if (r) {
@@ -2488,7 +2974,7 @@ function ponerMarcaPulsada(id, persona = null) {
 }
 
 Object.assign(BE, {
-  pintarLineaFija, pintarCursor, iniciarLinea, irA, encuadrarTiempo, duracion, ponerGrande, alternarGrande, colorPotencia, fmtMes,
+  pintarLineaFija, pintarCursor, fechaVisible, iniciarLinea, irA, encuadrarTiempo, duracion, ponerGrande, alternarGrande, colorPotencia, fmtMes,
   marcaPulsada, carrilPulsado, ponerMarcaPulsada, lineaEstado: L, SPAN_MIN,
 });
 })();

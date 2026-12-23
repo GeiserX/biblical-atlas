@@ -111,6 +111,32 @@ const cursor = (page) => page.evaluate(() => ({ t: BE.E.t, span: BE.span(), chip
 /** Where the data puts an event: the moment the site computes for it. */
 const momentOf = (page, id) => page.evaluate((x) => BE.momentoEvento(BE.D.eventos.find((e) => e.id === x)), id);
 
+test('the targets for a finger also grow on a tablet with a trackpad, whose main pointer is fine', () => {
+  // A browser under test cannot have both pointers, so this reads the rules: one query for the whole file.
+  const css = fs.readFileSync(path.join(ROOT, 'site/css/datepicker.css'), 'utf8');
+  assert.ok((css.match(/\(any-pointer: coarse\)/g) || []).length >= 3);
+  assert.deepEqual(css.match(/\(pointer: coarse\)/g), null);
+});
+
+test('«Sobre las fechas» fits a phone at any size of text: no word is cut and no column is a sliver', async () => {
+  const page = await openSite({ width: 390, height: 844, touch: true }, 't=50.3&v=40');
+  for (const [name, factor] of [['normal', 1], ['large', 1.36], ['twice', 2]]) {
+    const r = await page.evaluate(async (k) => {
+      const root = document.documentElement;
+      for (const [v, px] of Object.entries({ '2xs': 12.5, xs: 13.5, sm: 15, md: 16.5 })) root.style.setProperty(`--fs-${v}`, `${px * k}px`);
+      window.BE.sobreLasFechas();
+      await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      const box = document.querySelector('#fechas-ayuda'), em = parseFloat(getComputedStyle(box).fontSize);
+      return { over: box.scrollWidth - box.clientWidth, narrow: [...box.querySelectorAll('.fa-palabras dd')].map((d) => d.getBoundingClientRect().width / em).reduce((a, b) => Math.min(a, b)),
+        side: [...box.querySelectorAll('.fa-palabras > div')].filter((d) => Math.abs(d.children[0].getBoundingClientRect().top - d.children[1].getBoundingClientRect().top) < 2).length };
+    }, factor);
+    assert.ok(r.over <= 0, `${name}: ${r.over} px do not fit`);
+    assert.ok(r.narrow >= 7.9, `${name}: a column of ${r.narrow.toFixed(1)} em`);
+    if (factor === 1) assert.ok(r.side >= 14, `normal text: only ${r.side} words have their meaning beside them`);
+  }
+  await page.context().close();
+});
+
 test('touching the date opens a named dialog with only the year input inside it', async () => {
   const page = await openSite(DESKTOP, 't=49.05&v=0.2');
   await openPanel(page, DESKTOP);
@@ -491,6 +517,12 @@ test('Space opens; the title has the focus; ×, a close request and «Sobre las 
   await page.waitForTimeout(300);
   const help = await page.evaluate(() => ({ open: !!document.querySelector('#date-picker[open]'), help: !!document.querySelector('#fechas-ayuda:not([hidden])'), inside: !!document.activeElement?.closest('#fechas-ayuda') }));
   assert.deepEqual(help, { open: false, help: true, inside: true }, '«Sobre las fechas» opens the help with the focus inside');
+  // The one place that says what the words of a date mean and which keys there are.
+  const words = await page.evaluate(() => { const h = document.querySelector('#fechas-ayuda'), r = h.getBoundingClientRect(); return { terms: [...h.querySelectorAll('dt')].map((x) => x.textContent), boxes: h.querySelectorAll('input').length, inWindow: r.top >= 0 && r.bottom <= innerHeight }; });
+  for (const w of ['a.e.c.', 'e.c.', 'Fecha exacta', 'Verificado', 'Pendiente de verificar', 'Espacio', 'Mayús + ← →', 'T', '/', 'Esc', 'Alt + arrastrar']) assert.ok(words.terms.includes(w), `the help does not say «${w}»`);
+  assert.deepEqual([words.boxes, words.inWindow], [0, true]);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'fecha', 'the focus goes back to the date');
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
@@ -558,7 +590,7 @@ test('at the edges: the steps stop at the first and last year, the last moment o
   await page.click('#date-picker [data-dp-step="-1"]');
   await page.click('#date-picker [data-dp-era="ce"]');
   assert.equal((await panel(page)).year, '100 e.c.', 'e.c. stops at the last year of the data');
-  assert.match(await page.textContent('#date-picker [data-dp-part="choose"]'), /van de 4026 a\.e\.c\. a 100 e\.c\./, 'and says why');
+  assert.match(await page.textContent('#date-picker [data-dp-part="year"]'), /van de 4026 a\.e\.c\. a 100 e\.c\./, 'and says why');
   await page.click('#date-picker [data-dp-era="bce"]');
   assert.equal((await panel(page)).year, '608 a.e.c.', 'switching back gives the number the person had');
   assert.deepEqual(page.pageErrors, []);
@@ -655,6 +687,95 @@ test('the words fit the date: «Meses: Nuestros», and the full date on a phone 
     assert.equal(r.date, 'c. 26 de tebet de 49 e.c.', `${width}: the panel gives the date in full (the top: ${r.chip})`);
     assert.deepEqual(r.small, [], `${width}: every target is at least 44 x 44 px`);
     assert.equal(r.overflow, 0, `${width}: nothing spills sideways`);
+    await page.context().close();
+  }
+});
+
+/** Opens an event at a scale and reads the date at the top and the label of the cursor. */
+async function shownDate(page, id, span) {
+  return page.evaluate(async ([id, span]) => {
+    BE.limpiarSeleccion();
+    BE.seleccionar({ tipo: 'evento', id });
+    BE.E.vista = [BE.E.t - span * 0.4, BE.E.t + span * 0.6];
+    BE.sucio.linea = BE.sucio.cursor = true; BE.programar();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+    return { chip: document.querySelector('#fecha-valor').textContent, flag: document.querySelector('#linea-cursor .cursor-texto').textContent };
+  }, [id, span]);
+}
+test('the date at the top says «c.» only for an approximate date, and a month or a day only when the source gives it', async () => {
+  const page = await openSite(DESKTOP, 't=50.3&v=40');
+  const cases = [
+    ['caida-de-babilonia', { 400: /^539 a\.e\.c\.$/, 40: /^539 a\.e\.c\.$/, 8: /^539 a\.e\.c\.$/, 1.5: /^\S.* de 539 a\.e\.c\.$/, 0.12: /^16 de \S.* de 539 a\.e\.c\.$/ }],
+    ['destruccion-de-jerusalen-607', { 400: /^607 a\.e\.c\.$/, 40: /^607 a\.e\.c\.$/, 8: /^607 a\.e\.c\.$/ }],
+    ['caida-de-samaria', { 400: /^740 a\.e\.c\.$/, 40: /^740 a\.e\.c\.$/, 8: /^740 a\.e\.c\.$/, 1.5: /^740 a\.e\.c\.$/, 0.12: /^740 a\.e\.c\.$/ }],
+    ['sargon-toma-asdod', { 40: /^c\. 740-732 a\.e\.c\.$/, 1.5: /^c\. 740-732 a\.e\.c\.$/, 0.12: /^c\. 740-732 a\.e\.c\.$/ }],
+    ['david-mata-a-goliat', { 400: /^c\. 1107-1078 a\.e\.c\.$/, 1.5: /^c\. 1107-1078 a\.e\.c\.$/ }],
+  ];
+  for (const [id, scales] of cases) for (const [span, want] of Object.entries(scales)) {
+    const { chip, flag } = await shownDate(page, id, +span);
+    assert.match(chip, want, `${id} at ${span}: «${chip}»`);
+    assert.ok(!/^c\./.test(chip) || /^c\./.test(flag), `${id} at ${span}: the label says «${flag}»`);
+    assert.ok(/^c\./.test(chip) || !/^c\./.test(flag), `${id} at ${span}: the label says «${flag}»`);
+  }
+  // Moved by hand, the cursor has a month again, of a calendar that is approximate.
+  await shownDate(page, 'caida-de-samaria', 1.5);
+  await page.focus('#pista');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(100);
+  assert.match((await cursor(page)).chip, /^c\. \S+ de 740 a\.e\.c\.$/);
+  // Without anything chosen a year is a year.
+  await page.evaluate(() => { BE.limpiarSeleccion(); BE.irA(-605.7, 40); });
+  await page.waitForTimeout(100);
+  assert.equal((await cursor(page)).chip, '607 a.e.c.');
+  // Going to a year at the scale of days claims no day of it.
+  await page.evaluate(() => BE.irA(0.5, 0.12));
+  await page.waitForTimeout(100);
+  assert.equal((await cursor(page)).chip, '1 a.e.c.');
+  await openPanel(page, DESKTOP);
+  assert.equal(await page.locator('#date-picker .date-picker__date').textContent(), '1 a.e.c.', 'the panel says the same');
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the year field is in view at the top, follows «607 a.e.c.», asks about the era, says what it cannot read, and its note has one full stop', async () => {
+  for (const screen of [DESKTOP, PHONE]) {
+    const page = await openSite(screen, 't=50.3&v=40');
+    await openPanel(page, screen);
+    const input = page.locator('#date-picker [data-dp-year-input]');
+    const look = () => page.evaluate(() => {
+      const d = document.querySelector('#date-picker'), r = document.querySelector('[data-dp-year-input]')?.getBoundingClientRect(), top = d.querySelector('.date-picker__top')?.getBoundingClientRect(), g = d.querySelector('[data-dp="go"]')?.getBoundingClientRect(), box = d.getBoundingClientRect();
+      return { open: d.open, value: document.querySelector('[data-dp-year-input]')?.value, note: document.querySelector('#date-picker-year-note:not([hidden])')?.textContent.trim() || '', chosen: document.querySelector('#date-picker-choice strong')?.textContent, field: !!r && r.top >= top.bottom - 1 && r.bottom <= box.bottom, go: !!g && g.bottom <= box.bottom + 1 && g.top >= box.top, year: Math.floor(BE.E.t) };
+    });
+    let l = await look();
+    assert.ok(l.field && l.go, `${screen.name}: the field or «Ir» is out of view: ${JSON.stringify(l)}`);
+    await input.fill('607 a.e.c.');
+    l = await look();
+    assert.deepEqual([l.chosen, l.note], ['607 a.e.c.', '']);
+    assert.equal(await page.getAttribute('#date-picker [data-dp-era="bce"]', 'aria-checked'), 'true');
+    await page.click('#date-picker [data-dp-era="ce"]');
+    await input.fill('607');
+    l = await look();
+    assert.match(l.note, /¿607 a\.e\.c\.\?$/);
+    await input.press('Enter');
+    assert.equal((await look()).open, true, 'an open question went somewhere');
+    await page.click('#date-picker [data-dp-ask]');
+    assert.equal((await look()).chosen, '607 a.e.c.');
+    for (const [typed, why] of [['0', /No hubo año 0/], ['abc', /No se entiende/]]) {
+      await input.fill(typed);
+      await input.press('Enter');
+      l = await look();
+      assert.deepEqual([l.open, l.value, l.year], [true, typed, 50], `«${typed}» did not stay in the box`);
+      assert.match(l.note, why);
+      assert.equal(await input.getAttribute('aria-invalid'), 'true');
+    }
+    await input.fill('5000');
+    l = await look();
+    assert.match(l.note, /a 100 e\.c\.$/);
+    assert.doesNotMatch(l.note, /\.\./, 'two full stops');
+    await input.fill('607 a.e.c.');
+    await input.press('Enter');
+    await page.waitForTimeout(300);
+    assert.deepEqual([await page.evaluate(() => document.querySelector('#date-picker').open), await page.evaluate(() => Math.floor(BE.E.t))], [false, -606]);
+    assert.deepEqual(page.pageErrors, []);
     await page.context().close();
   }
 });

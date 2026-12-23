@@ -35,7 +35,6 @@
   .linea-botones .be-btn--icon, #ahora-boton, #linea-menu-boton { width: 44px; height: 44px; }
   .zoom button { min-width: 44px; min-height: 44px; }
   .zoom-select { height: 44px; }
-  .linea-barra .fechas-boton { min-height: 44px; }
   /* El separador de la ficha (tabletas): una zona de 44 × 88 px alrededor de su asa. */
   .separador--panel::before { opacity: 0 !important; left: -17px; width: 44px; top: 50%; bottom: auto; height: 88px; margin-top: -44px; background: transparent; }
 

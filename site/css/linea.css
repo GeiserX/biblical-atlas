@@ -31,10 +31,7 @@
 .menu-velocidad { padding: 2px 8px 4px; }
 .linea-estado { font-size: var(--fs-sm); color: var(--ink-2); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
 .linea-barra > .be-spacer { flex: 0 1 0; }
-.cronologia { flex: none; }
-/* «Sobre las fechas» (be-64b.6): un botón de texto que dice lo que hace, y su tarjeta. */
-.linea-barra .fechas-boton { border: 1px solid transparent; background: none; padding: 3px 8px; border-radius: var(--r-pill); color: var(--ink-2); font: 600 var(--fs-xs) var(--font-sans); cursor: pointer; white-space: nowrap; }
-.linea-barra .fechas-boton:hover, .linea-barra .fechas-boton[aria-expanded="true"] { background: var(--paper-2); border-color: var(--line); color: var(--ink); }
+/* «Sobre las fechas» (be-64b.6): la tarjeta que abre el panel de la fecha. */
 .fechas-ayuda { position: fixed; z-index: 30; overflow: auto; padding: 12px 14px; box-shadow: var(--shadow-3); display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-sm); color: var(--ink-2); }
 .fechas-ayuda[hidden] { display: none; }
 .fa-cabecera { display: flex; align-items: center; justify-content: space-between; }
@@ -44,7 +41,6 @@
 .fa-lista li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; }
 .fa-muestra { margin-top: 2px; }
 .fa-c { font: 700 var(--fs-sm) var(--font-sans); color: var(--ink); text-align: center; }
-.fa-casilla { padding: 4px 0; }
 .fa-mas { color: var(--link); font-weight: 600; }
 .linea-botones { display: inline-flex; gap: 2px; flex: none; }
 .linea-boton { width: 32px; height: 32px; cursor: pointer; }
@@ -190,7 +186,13 @@
 /* La flecha se ve siempre: si no cabe todo, se corta el nombre. */
 .linea-ir-sel > span { flex: none; white-space: pre; }
 .linea-ir-sel > .boton-nombre { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* El nombre de un lugar del que no se ve nada, en el teléfono: entero, en dos líneas si hace falta, con la
+   flecha detrás de la última palabra. */
+.linea-ir-sel.entero { display: inline-block; border-radius: 12px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.linea-ir-sel.entero[hidden] { display: none; }
+.linea-ir-sel.entero > span { white-space: normal; }
 .linea-ir-sel.en-rotulos { max-width: calc(var(--carril-w) - 8px); padding-inline: 6px; }
+.linea-ir-sel.entero.en-rotulos { padding-inline: 3px; }
 /* Aviso de más carriles: siempre dentro de la columna izquierda de nombres, nunca sobre las marcas ni sus textos. */
 .linea-mas-abajo { position: absolute; left: calc(var(--carril-w) - 26px); bottom: 4px; width: 22px; height: 22px; z-index: 8; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-2xs)/1.2 var(--font-sans); box-shadow: var(--shadow-1); cursor: pointer; }
 .linea-mas-abajo::before { content: ""; position: absolute; left: 25px; bottom: -5px; width: 100vw; height: 14px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--surface)); }   /* el velo de abajo; en .linea, axe dejaba de medir el contraste de todos los nombres */
@@ -370,18 +372,16 @@
 .linea-barra:not([data-compacta="0"]) ~ .linea-cuerpo .carril-ayuda { display: inline-grid; }
 .linea-barra[data-compacta="2"] .zoom .z-largo, .linea-barra[data-compacta="3"] .zoom .z-largo { display: none; }
 .linea-barra[data-compacta="2"] .zoom .z-corto, .linea-barra[data-compacta="3"] .zoom .z-corto { display: inline; }
-.linea-barra[data-compacta="3"] :is(.velocidad, .cronologia) { display: none; }
 
-/* ---------- Tabletas: la barra no cabe entera. La velocidad y «Sobre las fechas» pasan al menú de la línea (…), como en
-   el móvil, y la frase de contexto se va: así el menú no se sale por la derecha. ---------- */
+/* ---------- Tabletas: la barra no cabe entera, y la frase de contexto se va: así el menú no se sale por la derecha. ---------- */
 @media (max-width: 900px) {
-  .linea-barra .velocidad, .linea-barra .cronologia, .linea-estado { display: none !important; }
+  .linea-estado { display: none !important; }
   .linea-barra > .be-spacer { flex: 1 1 0; min-width: 0; }
 }
 
 /* ---------- Pantallas estrechas ---------- */
 @media (max-width: 760px) {
-  .linea-estado, .linea-barra .velocidad, .cronologia, .minimapa { display: none !important; }
+  .linea-estado, .minimapa { display: none !important; }
   .carril-rotulo .be-lane-label .be-i { display: none; }
   :root { --carril-w: 92px; }
   :root.be-letra-grande { --carril-w: 112px; }

@@ -8,7 +8,9 @@
    - cert: «exact» (la fuente la da), «approx» («c.»), «computed» (cuenta nuestra o el orden del relato), «uncertain»;
    - group: 0, 1 o 2; cada grupo va en filas propias, debajo del anterior: los viajes, sus paradas (1) y, en el carril
      de un viajero, sus sucesos y los sitios donde vivió (2);
-   - seq: orden del relato entre marcas de la misma ventana (storyOrder). */
+   - seq: orden del relato entre marcas de la misma ventana (storyOrder);
+   - place: el lugar de una estancia. En un carril con `join`, las estancias de un mismo lugar que no caben cada una con su
+     nombre en una fila van en una sola marca con la cuenta, «Jerusalén · 15» (joinPlaces), que las lleva en `members`. */
 'use strict';
 (() => {
 const BE = window.BE;
@@ -48,6 +50,11 @@ function softEnds(it, G) {
   if (it.cert === 'computed' && it.shape === 'moment') return [G.fade, G.fade];
   return [0, 0];
 }
+
+/** Los extremos [principio, fin] de una barra de los que solo sabemos el año, a la escala de meses o de días (menos de
+    cuatro años a la vista). Una barra que acaba en un año entero ocupa ese año entero: ahí, un borde seco diría
+    «1 de enero». */
+const yearOnly = (it, span) => (it.shape === 'span' && span < 4 && !it.secular && !it.openEnd && (it.cert === 'exact' || it.cert === 'approx') ? [Number.isInteger(it.start), Number.isInteger(it.end)] : [false, false]);
 
 /** Ancho de cada nombre con su palabra. `meas` = { name(texto), tag(texto), space }: anchos en px de la letra de verdad.
     En el teléfono (G.maxLabel) un nombre largo va en dos o tres líneas dentro de su fila. */
@@ -89,7 +96,8 @@ function extent(it, ppy, t0, G) {
     const s = softEnds(it, G);
     const pad = G.pad + Math.max(s[0], s[1]);
     // Dentro de la barra, en una sola línea, si la barra la cabe entera: nunca un nombre de dos líneas en una barra.
-    it.inside = x1 - x0 >= it.fullW + 2 * pad;
+    // En una marca unida, solo si una estancia las cubre todas: si no, taparía los huecos y los tramos.
+    it.inside = x1 - x0 >= it.fullW + 2 * pad && (!it.segs || it.whole);
     it._pad = pad;
     lx = it.inside ? x0 + pad : x1 + 4;
     g0 = x0; g1 = x1;
@@ -111,20 +119,80 @@ function extent(it, ppy, t0, G) {
 function packOrder(a, b) {
   return a.ext0 - b.ext0 || (a.seq != null && b.seq != null ? a.seq - b.seq : 0) || a.start - b.start || a.ext1 - b.ext1;
 }
+/** Las marcas que lleva una marca unida, o ella misma. */
+const members = (it) => it.members || [it];
+const hasSel = (it, sel) => (it.members ? it.members.some((m) => m.sel === sel) : it.sel === sel);
+/** Lo que se dibuja de una marca unida: un tramo por cada estancia, sin los que tapa otro. Entre uno y otro no se dibuja
+    nada: la marca no dice que siguiera allí. Si uno las cubre todas, va el primero y `whole` lo dice. */
+function segments(ms) {
+  const segs = ms.map((m) => ({ start: m.shape === 'moment' ? m.w0 : m.start, end: m.shape === 'moment' ? m.w1 : m.end, cert: m.cert, hollow: hollow(m) }))
+    .sort((a, b) => a.start - b.start || b.end - a.end);
+  const out = [];
+  for (const s of segs) {
+    if (out.some((o) => o.start <= s.start && o.end >= s.end && (o.hollow === s.hollow || !o.hollow))) continue;
+    const last = out[out.length - 1];
+    if (last && last.hollow === s.hollow && s.start <= last.end) { last.end = Math.max(last.end, s.end); continue; }
+    out.push(s);
+  }
+  const lo = segs[0].start, hi = Math.max(...segs.map((s) => s.end));
+  const base = out.find((s) => s.start === lo && s.end === hi);
+  if (base) { out.splice(out.indexOf(base), 1); out.unshift(base); }
+  return { segs: out, start: lo, end: hi, base };
+}
+/** Lo exacto y lo calculado no llevan palabra y se pueden unir; lo aproximado y lo dudoso, solo entre sí. */
+const joinKey = (it) => `${it.group || 0}|${it.within || ''}|${it.cert === 'computed' ? 'exact' : it.cert}|${it.openEnd || ''}|${it.place}`;
+/** Las marcas de un carril a esta escala, con las estancias de un mismo lugar unidas cuando la siguiente empieza antes de
+    que acabe el nombre de la anterior: repetido, el nombre abría una fila por estancia. Una marca unida no pasa de un
+    tercio de la franja (`w`), salvo que las estancias se pisen: así su nombre siempre cabe a un lado. */
+function joinPlaces(lane, ppy, t0, G, w) {
+  const open = new Map(), out = [];
+  const list = lane.items.filter((it) => it.place);
+  for (const it of list) extent(it, ppy, t0, G);
+  for (const it of list.sort((a, b) => a.ext0 - b.ext0)) {
+    const k = joinKey(it), g = open.get(k);
+    const lo = it.shape === 'moment' ? it.w0 : it.start, hi = it.shape === 'moment' ? it.w1 : it.end;
+    if (g && it.ext0 < g.ext1 && (lo <= g.end || (hi - g.start) * ppy <= w / 3)) {
+      g.ms.push(it); g.end = Math.max(g.end, hi); g.ext1 = Math.max(g.ext1, it.ext1);
+    } else { const n = { ms: [it], start: lo, end: hi, ext1: it.ext1 }; open.set(k, n); out.push(n); }
+  }
+  lane.joins ||= new Map();   // la misma unión a otra escala es la misma marca, con su botón
+  return [...lane.items.filter((it) => !it.place), ...out.map(({ ms }) => {
+    if (ms.length === 1) return ms[0];
+    const id = ms.map((m) => m.id).join('+');
+    let j = lane.joins.get(id);
+    if (!j) {
+      const { segs, start, end, base } = segments(ms), tag = ms[0].cert === 'approx' || ms[0].cert === 'uncertain';
+      j = { ...ms[0], id: ms[0].id, name: `${ms[0].name} · ${ms.length}`, titulo: '', shape: 'span', start, end, anchor: null, w0: null, w1: null,
+        cert: tag ? ms[0].cert : base ? base.cert : ms.every(hollow) ? 'computed' : 'exact', members: ms, segs, whole: !!base, el: null };
+      for (const k of ['barEl', 'winEl', 'dotEl', 'labEl', 'txtEl', 'sigueEl', '_tema', '_sigue', '_aria', '_mascara']) delete j[k];
+      measure([j], lane.meas, G);
+      lane.joins.set(id, j);
+    }
+    return j;
+  })];
+}
 /** Filas del mundo de un carril. Se guarda con su clave: no se repite al arrastrar, al mover el cursor ni al elegir. */
-function pack(lane, ppy, t0, G, key) {
+const STORY_PPY = 35;
+function pack(lane, ppy, t0, G, key, w = Infinity) {
   if (lane.packKey === key) return false;
   lane.packKey = key;
+  lane.drawn = lane.join && lane.meas ? joinPlaces(lane, ppy, t0, G, w) : lane.items;
   let base = 0;
   for (const g of [0, 1, 2]) {
-    const list = lane.items.filter((it) => (it.group || 0) === g);
+    const list = lane.drawn.filter((it) => (it.group || 0) === g);
     if (!list.length) continue;
     for (const it of list) extent(it, ppy, t0, G);
     list.sort(packOrder);
-    const ends = [];
+    const ends = [], before = new Map();
     for (const it of list) {
-      let r = 0;
+      // Las paradas de un viaje bajan en el orden del relato: la que pisa a la anterior va debajo de ella, no en la primera
+      // fila libre de más arriba. Con un año en menos de STORY_PPY px (décadas, siglos) caen casi en el mismo punto: ahí el
+      // orden no se leería y costaría casi la mitad más de filas.
+      const prev = it.within && ppy >= STORY_PPY && before.get(it.within);
+      let r = prev && prev.ext1 > it.ext0 ? prev.row - base + 1 : 0;
+      if (it.within) before.set(it.within, it);
       while (r < ends.length && ends[r] > it.ext0) r++;
+      while (ends.length < r) ends.push(-Infinity);
       ends[r] = it.ext1;
       it.row = base + r;
     }
@@ -157,7 +225,10 @@ function place(it, view, w, t0, G) {
     lx = it._lxw - (view.v0 - t0) * ppy;
     // El nombre dentro de la barra va con la parte que se ve, sin salir de la barra, y nunca encima de la flecha del borde.
     if (it._in) lx = clamp(Math.max(x0, cut0 ? EDGE : 4) + it._pad, x0 + it._pad, Math.min(x1, cut1 ? w - EDGE : Infinity) - it._pad - lw);
-    it._bar = [g0, g1 - g0, fl, fr];
+    const [y0, y1] = yearOnly(it, view.span), year = Math.min(ppy, (x1 - x0) / 2);
+    it._soft = y0 || y1 ? [x0, y0 ? year : 0, x1, y1 ? year : 0] : null;
+    it._bar = [g0, g1 - g0, y0 ? 0 : fl, y1 ? 0 : fr];   // el otro extremo se difumina como siempre
+    it._x0 = x0; it._ppy = ppy;
     it._cut = [cut0, cut1];
     it._win = null; it._dot = null;
   } else {
@@ -183,7 +254,8 @@ function hitOf(it, w, G) {
   const LIM0 = -60, LIM1 = w + 60;
   it._hit = [clamp(Math.min(it._g[0], it._lx), LIM0, LIM1), clamp(Math.max(it._g[1], it._lx + lwOf(it)), LIM0, LIM1)];
   if (G.coarse && it._hit[1] - it._hit[0] < 44) { const c = (it._hit[0] + it._hit[1]) / 2; it._hit = [c - 22, c + 22]; }
-  it._labOnFill = !!(it._bar && it._in && !hollow(it) && it._lx >= it._bar[0] && it._lx + lwOf(it) <= it._bar[0] + it._bar[1]);
+  it._labOnFill = !!(it._bar && it._in && !hollow(it) && it._lx >= it._bar[0] && it._lx + lwOf(it) <= it._bar[0] + it._bar[1]
+    && (!it._soft || (it._lx >= it._soft[0] + it._soft[1] * 0.6 && it._lx + lwOf(it) <= it._soft[2] - it._soft[3] * 0.6)));
 }
 /** Un nombre que se saldría por un borde de la franja se mete dentro si su fila tiene sitio (nunca encima de otra marca). */
 function rescueEdges(vis, w, G) {
@@ -289,29 +361,34 @@ function edgeRows(vis, w, G, holdEdge) {
 function layoutLane(lane, view, geom, hold) {
   const { w, t0, G } = geom;
   const ppy = w / view.span;
-  pack(lane, ppy, t0, G, `${view.span}|${w}|${geom.key || ''}`);
+  pack(lane, ppy, t0, G, `${view.span}|${w}|${geom.key || ''}`, w);
   const v0 = view.v0, v1 = v0 + view.span;
   const rr = G.dotR / ppy;
-  // Las filas que se reservan son las de lo que hay en la vista y en una pantalla a cada lado: así, al arrastrar hasta
-  // una pantalla, no aparece ninguna fila nueva que empuje lo de debajo.
-  const vis = [], near = new Set();
-  for (const it of lane.items) {
+  const vis = [];
+  for (const it of lane.drawn) {
     const a = it.shape === 'moment' ? Math.min(it.w0, it.anchor - rr) : it.start;
     const b = it.shape === 'moment' ? Math.max(it.w1, it.anchor + rr) : Math.max(it.end, it.start + 3 / ppy);
     if (b >= v0 && a <= v1) vis.push(it);
-    if (b >= v0 - view.span && a <= v1 + view.span) near.add(it.row);
   }
   for (const it of vis) place(it, view, w, t0, G);
   rescueEdges(vis, w, G);
   edgeRows(vis, w, G, hold ? hold.edge : null);
   const shown = vis.filter((it) => !it._gone);
-  // Las filas son las del mundo, sin los huecos de las que no tienen nada cerca.
-  const worldRows = [...new Set([...shown.map((it) => it._key), ...(shown.length ? near : [])])].sort((a, b) => a - b);
+  // Las filas son las del mundo, sin las que no tienen nada a la vista: una vida con una marca a la vista ocupa una fila.
+  const worldRows = [...new Set(shown.map((it) => it._key))].sort((a, b) => a - b);
   let rowMap;
   if (hold) {
     rowMap = hold.rows.get(lane.id) || new Map();
-    let next = rowMap.size ? Math.max(...rowMap.values()) + 1 : 0;
-    for (const r of worldRows) if (!rowMap.has(r)) rowMap.set(r, next++);
+    let next = Math.max(rowMap.size ? Math.max(...rowMap.values()) + 1 : 0, rowMap.next || 0);
+    // Lo que aparece toma primero una fila que se quedó vacía: así un carril congelado crece lo menos posible.
+    const live = new Set(worldRows), idle = [...rowMap].filter(([r]) => !live.has(r)).sort((a, b) => b[1] - a[1]);
+    for (const r of worldRows) {
+      if (rowMap.has(r)) continue;
+      const free = idle.pop();
+      if (free) rowMap.delete(free[0]);
+      rowMap.set(r, free ? free[1] : next++);
+    }
+    rowMap.next = next;
     hold.rows.set(lane.id, rowMap);
   } else rowMap = new Map(worldRows.map((r, i) => [r, i]));
   for (const it of shown) it._drow = rowMap.get(it._key);
@@ -422,5 +499,14 @@ function playStop(since, played, hits, coarse, gap = STOP_GAP) {
   return { stop: null, passed: hits, since: t };
 }
 
-BE.filas = { STOP_GAP, STOP_MS, playStop, TAG, REPEAT, EDGE, arrows, labelText, hollow, softEnds, measure, extent, packOrder, pack, place, hitOf, lwOf, rescueEdges, edgeRows, layoutLane, clickTarget, certainty, storyOrder, norm, nextSel, inView, dimOthers };
+/** La estancia de una marca unida que se señala en t: la más corta de las que lo contienen (con `slack` años de margen,
+    que un tramo corto se dibuja más ancho de lo que es) o, si no hay, la más cercana. */
+function memberAt(it, t, slack = 0) {
+  if (!it.members) return it;
+  const lo = (m) => (m.shape === 'moment' ? m.w0 : m.start), hi = (m) => (m.shape === 'moment' ? m.w1 : m.end);
+  const far = (m) => { const d = t < lo(m) ? lo(m) - t : t > hi(m) ? t - hi(m) : 0; return d <= slack ? 0 : d; };
+  return it.members.reduce((best, m) => (far(m) - far(best) || (hi(m) - lo(m)) - (hi(best) - lo(best))) < 0 ? m : best);
+}
+
+BE.filas = { members, hasSel, memberAt, joinPlaces, STOP_GAP, STOP_MS, playStop, TAG, REPEAT, EDGE, arrows, labelText, hollow, softEnds, yearOnly, measure, extent, packOrder, pack, place, hitOf, lwOf, rescueEdges, edgeRows, layoutLane, clickTarget, certainty, storyOrder, norm, nextSel, inView, dimOthers };
 })();

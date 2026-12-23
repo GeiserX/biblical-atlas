@@ -158,7 +158,7 @@ test('the buttons step through what the browser steps through, say where they go
     const { views, names } = await walk(page);
     const n = views.length - 1;
     assert.equal(new Set(views.map((v) => v.hash)).size, views.length, 'two steps gave the same view');
-    assert.equal(names[0], 'El mapa en c. 50 e.c.');
+    assert.equal(names[0], 'El mapa en 50 e.c.');
     assert.deepEqual(names.slice(1, 4), ['Pablo', 'Corinto', 'Samotracia']);
     assert.match(names[5], /^Ahora mismo en /);
     assert.deepEqual(views[5].open, ['#vista-ahora'], '«Ahora mismo» is not open in its own entry');
@@ -295,7 +295,7 @@ test('on the phone the pair sits in the sheet row, left of «Leyenda», also wit
     assert.ok(Math.abs(a.y + a.height / 2 - (l.y + l.height / 2)) < 2, `folded=${folded}: not on Leyenda's row`);
     assert.equal(a.width, 44); assert.equal(a.height, 44);
   }
-  assert.equal(await page.locator('#hoja-atras').getAttribute('aria-label'), 'Atrás: El mapa en c. 50 e.c.');
+  assert.equal(await page.locator('#hoja-atras').getAttribute('aria-label'), 'Atrás: El mapa en 50 e.c.');
   assert.equal(await page.locator('.atras-adelante--hoja').getAttribute('role'), 'group');
   assert.equal(await page.locator('.atras-adelante--hoja').getAttribute('aria-label'), 'Historial de la visita');
 });
@@ -336,7 +336,7 @@ test('with sessionStorage blocked, Back and Forward still know where they go', a
   assert.equal(h.state.step, 1);
   assert.equal(h.forward.off, false, 'Forward stayed off after Back');
   assert.equal(h.forward.label, 'Adelante: Corinto');
-  assert.equal(h.back.label, 'Atrás: El mapa en c. 50 e.c.');
+  assert.equal(h.back.label, 'Atrás: El mapa en 50 e.c.');
   await page.locator('#adelante').click();
   await settle(page);
   assert.equal((await snap(page)).sel, 'lugar:corinto');
@@ -648,14 +648,14 @@ test('entries that would read the same are told apart: a year searched over a ca
   await search(page, '607 a.e.c.');
   let h = await hist(page);
   assert.equal(h.state.step, 1);
-  assert.equal(h.state.name, 'Pedro en c. 607 a.e.c.', 'the year searched kept the card\'s name, or the date before the jump');
-  assert.equal(h.title, 'Pedro en c. 607 a.e.c. · biblical-atlas');
+  assert.equal(h.state.name, 'Pedro en 607 a.e.c.', 'the year searched kept the card\'s name, or the date before the jump');
+  assert.equal(h.title, 'Pedro en 607 a.e.c. · biblical-atlas');
   assert.equal(h.back.label, 'Atrás: Pedro');
   await page.locator('#ahora-boton').click();
   await settle(page);
   h = await hist(page);
-  assert.equal(h.state.name, 'Ahora mismo en c. 607 a.e.c.', '«Ahora mismo» over a card has the card\'s name');
-  assert.equal(h.back.label, 'Atrás: Pedro en c. 607 a.e.c.');
+  assert.equal(h.state.name, 'Ahora mismo en 607 a.e.c.', '«Ahora mismo» over a card has the card\'s name');
+  assert.equal(h.back.label, 'Atrás: Pedro en 607 a.e.c.');
 });
 
 test('a year searched over a reading closes the reading and shows that year, and Back opens it again', async () => {
