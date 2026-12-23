@@ -200,34 +200,40 @@ let candFoco = null;                 // { lugar, i }
 // ---------------------------------------------------------------------------
 // Creación del mapa
 // ---------------------------------------------------------------------------
-let conEstiloActual = false, estiloActualCargado = false, reintentadoEstilo = false, teselasFalladas = false, estiloTimer = 0;
-/** Aviso sobre el mapa cuando «Actual» o «Cortina» no pueden bajar el estilo o las teselas sin conexión. */
+let conEstiloActual = false, estiloActualCargado = false, reintentadoEstilo = false, teselasFalladas = false, estiloTimer = 0, estiloEstadoHttp = 0;
+/** Aviso sobre el mapa cuando «Actual» o «Cortina» no pueden bajar el estilo o las teselas. */
 function pintarAvisoActual() {
   const ver = !!map && E.mapa !== 'antiguo' && (estiloReserva || teselasFalladas);
   let el = $('#aviso-actual');
   if (!ver) { if (el) el.hidden = true; return; }
+  const texto = navigator.onLine === false || !(estiloEstadoHttp > 0)
+    ? BE.t('map.modernOffline', 'Sin conexión: falta este mapa.')
+    : BE.t('map.modernFailed', 'No se pudo cargar el mapa actual.');
   if (!el) {
-    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa" id="aviso-actual" role="status">${BE.t('map.modernOffline', 'Sin conexión: el mapa actual necesita internet.')} <button type="button" class="be-btn be-btn--sm" data-reintentar-actual>${BE.t('map.retry', 'Volver a intentarlo')}</button></p>`);
+    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa" id="aviso-actual" role="status"><span class="aviso-actual-txt"></span> <button type="button" class="be-btn be-btn--sm" data-reintentar-actual>${BE.t('map.retry', 'Volver a intentarlo')}</button></p>`);
     el = $('#aviso-actual');
-    el.querySelector('[data-reintentar-actual]').addEventListener('click', () => reintentarEstiloActual());
+    el.querySelector('[data-reintentar-actual]').addEventListener('click', () => reintentarEstiloActual(false));
   }
+  el.querySelector('.aviso-actual-txt').textContent = texto;
   el.hidden = false;
 }
 /** Vuelve a pedir el estilo actual al recuperar la conexión o al pulsar «Volver a intentarlo». */
-function reintentarEstiloActual() {
+function reintentarEstiloActual(porConexion = true) {
   clearTimeout(estiloTimer);
   estiloTimer = 0;
   if (!map) return;
   if (E.mapa === 'antiguo') {
-    if (estiloReserva || teselasFalladas) { conEstiloActual = false; estiloReserva = false; estiloActualCargado = false; reintentadoEstilo = false; teselasFalladas = false; }
+    if (estiloReserva || teselasFalladas) { conEstiloActual = false; estiloReserva = false; estiloActualCargado = false; reintentadoEstilo = false; teselasFalladas = false; estiloEstadoHttp = 0; }
     pintarAvisoActual();
     return;
   }
   if (!estiloReserva && estiloActualCargado && !teselasFalladas) return;
+  if (porConexion) avisar(BE.t('map.backOnline', 'Ha vuelto la conexión'));
   estiloReserva = false;
   estiloActualCargado = false;
   reintentadoEstilo = false;
   teselasFalladas = false;
+  estiloEstadoHttp = 0;
   conEstiloActual = true;
   mapaListo = false;
   pintarAvisoActual();
@@ -294,12 +300,14 @@ function crearMapa() {
         return;
       }
       console.warn('El estilo de OpenFreeMap no respondió; el mapa actual usa nuestro relieve.', e?.error?.message);
+      estiloEstadoHttp = Number(e?.error?.status || 0);
       estiloReserva = true;
       map.setStyle(estiloSinTeselas(), { diff: false });
       pintarAvisoActual();
       return;
     }
     if (conEstiloActual && estiloActualCargado && sinRed && (url.includes('openfreemap') || navigator.onLine === false)) {
+      estiloEstadoHttp = 0;
       teselasFalladas = true;
       pintarAvisoActual();
     }
@@ -2632,13 +2640,37 @@ let montado = null;
 const alCrear = [];
 /** Llama a `f` con el mapa creado: ya, o cuando se cree. Sin MapLibre no se llama. */
 const conMapa = (f) => { if (map) f(map); else alCrear.push(f); };
-const montar = () => (montado ??= window.loadMapLibre().then(() => { crear(); encuadreDeInicio(); if (map) for (const f of alCrear.splice(0)) f(map); }));
+const montar = () => {
+  if (!montado) {
+    const espera = setTimeout(() => {
+      if (!map && !$('#mapa .sin-mapa')) {
+        $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa" id="estado-mapa" role="status">${BE.t('map.loading', 'Cargando el mapa…')}</p>`);
+      }
+    }, 250);
+    montado = window.loadMapLibre().then(() => {
+      clearTimeout(espera);
+      $('#estado-mapa')?.remove();
+      crear();
+      encuadreDeInicio();
+      if (map) for (const f of alCrear.splice(0)) f(map);
+    });
+  }
+  return montado;
+};
 function crear() {
   if (window.maplibregl) { crearPanelesMapa(); crearMapa(); }
   if (!map) {
-    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa">${BE.t('map.engineMissing', 'No se pudo cargar el mapa. La línea de tiempo y las fichas funcionan sin él.')} <button type="button" class="be-btn be-btn--sm" data-atlas-reload>${BE.t('map.retry', 'Volver a intentarlo')}</button></p>`);
+    $('#estado-mapa')?.remove();
+    $('#mapa .sin-mapa')?.remove();
+    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa" role="status">${BE.t('map.engineMissing', 'No se pudo cargar el mapa. La línea de tiempo y las fichas funcionan sin él.')} <button type="button" class="be-btn be-btn--sm" data-reintentar-mapa>${BE.t('map.retry', 'Volver a intentarlo')}</button></p>`);
+    $('#mapa [data-reintentar-mapa]')?.addEventListener('click', () => {
+      $('#mapa .sin-mapa')?.remove();
+      montado = null;
+      montar();
+    });
     $('#leyenda-boton').disabled = true;   // sin mapa no hay nada que explicar: abría una caja vacía
   } else {
+    $('#leyenda-boton').disabled = false;
     // Con el encuadre de la entrada ya puesto (una recarga), Pablo no lo cambia.
     // Las marcas van con el estilo, sin esperar a que baje el relieve («load»).
     map.once('style.load', () => { crearMarcas(); encuadrarAlCargar(); sucio.mapa = sucio.etiquetas = true; programar(); pintarSituacion(); requestAnimationFrame(() => requestAnimationFrame(() => { if (!marcoDeInicio) mostrarPablo(); })); });

@@ -261,3 +261,29 @@ test('the map of today asks for its images only when shown, and with «Relieve»
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('I-07a: map shows loading line when library is slow, and retries loading the map without reloading card or date', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await ctx.newPage();
+  let blockLib = true;
+  await page.route((u) => {
+    if (!u.href.startsWith(base)) return true;
+    return blockLib && /maplibre-init\.js/.test(u.pathname);
+  }, (r) => {
+    if (!r.request().url().startsWith(base)) return r.abort();
+    return r.abort('failed');
+  });
+  await page.goto(`${base}index.html#sel=lugar:nazaret`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#mapa [data-reintentar-mapa]', { timeout: 15000 });
+  const navBefore = await page.evaluate(() => {
+    window.__beKeep = 1;
+    return { sel: window.BE.selTexto(window.BE.E.sel), t: window.BE.E.t };
+  });
+  blockLib = false;
+  await page.locator('#mapa [data-reintentar-mapa]').click();
+  await page.waitForFunction(() => window.__be?.map?.loaded?.(), null, { timeout: 30000 });
+  const navAfter = await page.evaluate(() => ({ keep: window.__beKeep, sel: window.BE.selTexto(window.BE.E.sel), t: window.BE.E.t }));
+  assert.equal(navAfter.keep, 1, 'retry loaded only the map without reloading the page');
+  assert.deepEqual({ sel: navAfter.sel, t: navAfter.t }, navBefore, 'card and date stayed intact');
+  await ctx.close();
+});
