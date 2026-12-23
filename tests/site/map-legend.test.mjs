@@ -495,8 +495,7 @@ test('legend and «Ahora mismo» close each other in both orders', async () => {
   const p = await open(ctx, 't=50.3000');
   // 1. Open legend, then open «Ahora mismo» -> legend folds.
   if (await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await p.click('#leyenda .leyenda-cabecera');
-  await p.click('#estudio-boton');
-  await p.click('[data-menu="ahora"]');
+  await p.click('#ahora-boton');
   await p.waitForTimeout(200);
   const s1 = await p.evaluate(() => ({ ley: document.querySelector('#leyenda .leyenda-cabecera')?.getAttribute('aria-expanded'), ahoraOpen: !document.querySelector('#vista-ahora')?.hidden }));
   assert.deepEqual(s1, { ley: 'false', ahoraOpen: true }, 'opening Ahora mismo closes legend');

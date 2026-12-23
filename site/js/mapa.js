@@ -2400,7 +2400,7 @@ function montarLeyenda() {
     + `<button type="button" class="leyenda-plegar" aria-controls="leyenda-filas" aria-label="Plegar la leyenda" title="Plegar la leyenda">${CHEVRON}</button></div>`;
   const cerrarAhora = () => {
     const ahora = $('#vista-ahora');
-    if (ahora && !ahora.hidden) (BE.estudio?.vistas?.ahora?.cerrar ? BE.estudio.vistas.ahora.cerrar() : ahora.querySelector('.vista-cerrar')?.click());
+    if (ahora && !ahora.hidden) (BE.estudio?.vistas?.ahora?.cerrar ? BE.estudio.vistas.ahora.cerrar() : ahora.querySelector('[data-ahora="cerrar"], .vista-cerrar')?.click());
   };
   const alternar = (abrir) => {
     // En el teléfono la leyenda abierta es la que abrió su botón: plegarla es cerrarla con él.
