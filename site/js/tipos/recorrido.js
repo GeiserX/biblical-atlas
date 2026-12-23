@@ -21,7 +21,7 @@ BE.tipo('recorrido', {
   momento: (id) => { const rc = busca(id); const p = rc.paradas[BE.recorridos?.pasoDe(id) ?? 0] || rc.paradas[0]; return p?.t ?? null; },
   ficha: (id) => BE.recorridos.ficha(id),
   buscar(q, nq, puntuar) {
-    return (BE.D.recorridos || []).map((r) => ({ r, p: puntuar([r.titulo]) })).filter((x) => x.p).map(({ r, p }) => ({ grupo: 'Recorridos', sel: { tipo: 'recorrido', id: r.id }, titulo: r.titulo, meta: `${r.paradas.length} paradas${r.resumen ? ` · ${r.resumen}` : ''}`, puntos: p }));
+    return (BE.D.recorridos || []).map((r) => ({ r, p: puntuar([r.titulo, r.buscar, ...(r.otros_nombres || [])].filter(Boolean)) })).filter((x) => x.p).map(({ r, p }) => ({ grupo: 'Recorridos', sel: { tipo: 'recorrido', id: r.id }, titulo: r.titulo, meta: `${r.paradas.length} paradas${r.resumen ? ` · ${r.resumen}` : ''}`, puntos: p }));
   },
 });
 })();

@@ -366,6 +366,35 @@ def validar_nombres(o, tipo, donde, err):
         err(f"{donde}: 'names' vacío")
 
 
+CON_OTROS_NOMBRES = ("events", "periods", "tours", "places", "people")
+
+
+def validar_otros_nombres(o, tipo, donde, err):
+    """Los `other_names` de una ficha: las maneras en que la gente la llama («salida de Egipto»), que usa la búsqueda
+    (modelo.md). Los de un mes siguen su propia regla en validar_nombres_mes."""
+    if "other_names" not in o:
+        return
+    if tipo not in CON_OTROS_NOMBRES:
+        err(f"{donde}: other_names no vale en {tipo}")
+        return
+    nombres = o["other_names"]
+    if not isinstance(nombres, list) or not nombres:
+        err(f"{donde}: other_names debe ser una lista con al menos un nombre")
+        return
+    principal = str(o.get("title") or o.get("name") or "").strip().casefold()
+    vistos = set()
+    for i, n in enumerate(nombres):
+        if not isinstance(n, str) or not n.strip():
+            err(f"{donde}: other_names[{i}] debe ser un texto que no esté vacío")
+            continue
+        clave = n.strip().casefold()
+        if clave == principal:
+            err(f"{donde}: other_names[{i}] repite '{n}', que es el nombre principal")
+        elif clave in vistos:
+            err(f"{donde}: other_names[{i}] repite '{n}'")
+        vistos.add(clave)
+
+
 def validar_partes(o, donde, err, lugares, alias=None):
     """Los `parts` de un lugar: sitios con nombre dentro de él o junto a él (una puerta, una torre, un estanque), que no
     son otro nombre del lugar entero (README de la investigación, «Identificadores»). Van justo después de `names`; cada
@@ -2011,6 +2040,7 @@ def validar(datos):
                 err(f"{donde}: id '{oid}' repetido")
             vistos.add(oid)
             validar_comun(limpio_, donde, err, fuentes)
+            validar_otros_nombres(limpio_, tipo, donde, err)
             for campo in ("date", "object_date"):
                 if campo in limpio_:
                     validar_fecha(limpio_[campo], donde, err, meses, limpio_.get("status"))

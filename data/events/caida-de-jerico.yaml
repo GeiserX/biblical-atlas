@@ -1,6 +1,10 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: caida-de-jerico
 title: Caen las murallas de Jericó
+other_names:
+- los muros de Jericó
+- la conquista de Jericó
+- las trompetas de Jericó
 date:
   from: -1472
   to: -1472

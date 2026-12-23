@@ -213,6 +213,8 @@ function fichaPasaje(id) {
   const eventos = (BE.D.eventos || []).filter((e) => r.claves.has(`evento:${e.id}`));
   const ya = new Set([...cartas.map((c) => `carta:${c.id}`), ...eventos.map((e) => `evento:${e.id}`)]);
   const sinDatos = !paradas.length && !cartas.length && !eventos.length;
+  // Un capítulo del que el atlas no cuenta ni cita nada no tiene dato que corregir.
+  const aparece = apareceEnHtml(lib, cap, ya), corregir = sinDatos && !aparece ? '' : BE.correccionHtml('pasaje', id, `${lib.nombre} ${cap}`);
   if (enLectura(lib, cap)) {
     return `${BE.migas('Pasajes', `${lib.nombre} ${cap}`)}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
@@ -220,7 +222,8 @@ function fichaPasaje(id) {
       <p class="be-card__body">${esc(BE.t('Aquí queda lo demás del atlas que cita este capítulo.'))} <button type="button" class="enlace-texto" data-sel="libro:${esc(lib.slug)}">${esc(BE.t('Ficha de {libro}', { libro: lib.nombre }))}</button></p>
     </div></section>
     ${cartasHtml(cartas)}
-    ${apareceEnHtml(lib, cap, ya)}`;
+    ${aparece}
+    ${corregir}`;
   }
   return `${BE.migas('Pasajes', `${lib.nombre} ${cap}`)}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
@@ -233,8 +236,9 @@ function fichaPasaje(id) {
       <div class="be-list">${paradas.map((s) => BE.botonSel(`parada:${s.key}`, s.lugar.nombre, `${esc(s.p.referencia)} · ${esc(s.viaje.nombre)}`)).join('')}</div></div></section>` : ''}
     ${cartasHtml(cartas)}
     ${eventos.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Sucesos <b class="cuenta">${eventos.length}</b></h3><div class="be-list">${eventos.map((e) => BE.botonSel(`evento:${e.id}`, e.titulo, esc([(e.pasajes || []).join('; '), e.fecha?.texto || ''].filter(Boolean).join(' · ')))).join('')}</div></div></section>` : ''}
-    ${apareceEnHtml(lib, cap, ya)}
-    ${VIDEOS_PASAJES || ES_FILE ? videosPasajeHtml(lib, cap) : `<template data-chapter-videos="${esc(id)}"></template>`}`;
+    ${aparece}
+    ${VIDEOS_PASAJES || ES_FILE ? videosPasajeHtml(lib, cap) : `<template data-chapter-videos="${esc(id)}"></template>`}
+    ${corregir}`;
 }
 
 /** Al elegir un capítulo, el cursor va al primer pasaje del relato con fecha (Génesis 12 empieza en 1943 a.e.c., aunque

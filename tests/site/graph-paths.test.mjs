@@ -64,7 +64,7 @@ after(async () => {
 });
 
 /** A fresh page with the data loaded and nothing open yet: the connection has not built its network. */
-async function openSite(screen = DESKTOP) {
+async function openSite(screen = DESKTOP, hash = '') {
   const context = await browser.newContext({ viewport: { width: screen.width, height: screen.height }, deviceScaleFactor: 1, isMobile: screen.touch, hasTouch: screen.touch });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
@@ -72,7 +72,7 @@ async function openSite(screen = DESKTOP) {
   page.on('pageerror', (e) => page.pageErrors.push(e.message));
   // Only the local site: map tiles and fonts from other hosts are not needed.
   await page.route((url) => !url.href.startsWith(base.slice(0, base.lastIndexOf('/'))), (route) => route.abort());
-  await page.goto(base);
+  await page.goto(base + hash);
   await page.waitForFunction(() => window.BE?.D && window.BE?.conexion && (!window.BE.chunks || window.BE.chunks.loaded.length), null, { timeout: 30000 });
   return page;
 }
@@ -208,6 +208,44 @@ test('the network is kept between openings and the list of names is built once',
   assert.ok(r.options > 500, `the list offers the names: ${r.options}`);
   assert.ok(r.sameList, 'a repaint (another tab) rebuilds the list of names');
   assert.ok(r.stillThere, 'reopening rebuilds the list of names');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('from the keyboard: the paths are said aloud and the focus stays where it was (F-056)', async () => {
+  const page = await openSite(DESKTOP, '#t=50.5');   // with an address there is no landing over the site, which would hold the focus
+  const now = () => page.evaluate(() => {
+    const el = document.activeElement;
+    return { id: el.id, data: [...el.attributes].filter((x) => x.name.startsWith('data-conexion-')).map((x) => `${x.name}=${x.value}`).join(' '), body: el === document.body,
+      shown: document.querySelector('#vista-conexion .grafo-filtros .be-muted')?.textContent.trim() ?? '', live: document.querySelector('#conexion-estado')?.textContent ?? null };
+  });
+  await page.evaluate(() => BE.conexion.abrir(null, null));
+  await page.locator('#conexion-a').focus();
+  await page.keyboard.type('Loida');
+  await page.keyboard.press('Enter');
+  // No click in between: the second box is where the hand already is.
+  await page.waitForFunction(() => document.activeElement.id === 'conexion-b', null, { timeout: 4000 });
+  await page.keyboard.type('Pablo');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#vista-conexion [data-conexion-camino]'));
+  let s = await now();
+  assert.match(s.shown, /^\d+ caminos/);
+  assert.equal(s.live, s.shown, 'the number on screen is the one said');
+  assert.ok(!s.body && s.id === 'conexion-b', `after choosing the second name the focus is on ${JSON.stringify(s)}`);
+  const steps = [['[data-conexion-cambiar]', 'Enter', /data-conexion-cambiar/], ['[data-conexion-opcion="lugares"]', 'Space', /data-conexion-opcion=lugares/], ['[data-conexion-camino="1"]', 'Enter', /data-conexion-camino=1/]];
+  for (const [control, key, expected] of steps) {
+    await page.locator(`#vista-conexion ${control}`).focus();
+    await page.keyboard.press(key);
+    s = await now();
+    assert.match(s.data, expected, `after ${control} the focus is on ${JSON.stringify(s)}`);
+    assert.equal(s.live, s.shown, control);
+  }
+  await page.locator('#vista-conexion [data-conexion-cerrar]').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#vista-conexion').hidden);
+  await page.waitForFunction(() => document.activeElement !== document.body, null, { timeout: 4000 });
+  s = await page.evaluate(() => { const el = document.activeElement; return { where: el.closest('#panel') ? 'card' : el.textContent.trim(), tag: el.outerHTML.slice(0, 160) }; });
+  assert.ok(s.where === 'card' || /Estudio/.test(s.where), `after closing the focus is on ${s.tag}`);
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });

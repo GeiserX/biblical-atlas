@@ -95,7 +95,7 @@ function fichaLibro(id) {
       <p class="be-muted leyenda-caps"><span class="cap cap--datos" aria-hidden="true"></span> con datos en el mapa <span class="cap cap--leido" aria-hidden="true"></span> leído en este navegador</p></div></section>` : ''}
     ${cartas.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Carta</h3><div class="be-list">${cartas.map((c) => BE.botonSel(`carta:${c.id}`, c.libro, esc(fechaCorta(c.fecha)))).join('')}</div></div></section>` : ''}
     ${recorridos.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Recorridos que lo usan</h3><div class="be-list">${recorridos.map((rc) => BE.botonSel(`recorrido:${rc.id}`, rc.titulo, `${rc.paradas.length} paradas`)).join('')}</div></div></section>` : ''}
-    ${tieneHechos(lib) ? BE.porQueHtml(lib) : ''}`;
+    ${tieneHechos(lib) ? BE.porQueHtml(lib, '', { tipo: 'libro', id: lib.slug, nombre: lib.nombre }) : BE.correccionHtml('libro', lib.slug, lib.nombre)}`;
 }
 
 /** La fecha de un libro en las listas y al elegirlo, una sola: lo que abarca y, si no se sabe, cuándo se terminó. */

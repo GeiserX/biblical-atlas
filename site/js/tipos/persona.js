@@ -523,7 +523,9 @@ function searchablePeople() {
     const people = Object.values(BE.PERS).map(person => {
       const key = BE.norm(person.nombre);
       counts.set(key, (counts.get(key) || 0) + 1);
-      return { person, key, names: [person.nombre, ...(person.nombres || []).map(n => n.nombre), ...(person._es || [])] };
+      return { person, key, names: [person.nombre, ...(person.nombres || []).map(n => n.nombre), ...(person.otros_nombres || []), ...(person._es || [])],
+        // Quién es, para buscarla sin su nombre («madre de Timoteo»): llega con el detalle.
+        about: [person.desambiguacion, person.resumen?.split(/[.;:]/, 1)[0]].filter(Boolean) };
     });
     searchIndex = { source: BE.PERS, language, detail, people, counts };
   }
@@ -542,8 +544,8 @@ BE.tipo('persona', {
   buscar(q, nq, puntuar) {
     const out = [];
     const { people, counts } = searchablePeople();
-    for (const { person: p, key, names } of people) {
-      const pp = puntuar(names);
+    for (const { person: p, key, names, about } of people) {
+      const pp = puntuar(names, null, () => about);
       if (!pp) continue;
       const n = counts.get(key);
       out.push({ grupo: 'Personas', sel: { tipo: 'persona', id: p.id }, titulo: p.nombre, meta: p.desambiguacion || p.resumen || '', puntos: pp, etiqueta: n > 1 ? `${n} con este nombre` : '' });

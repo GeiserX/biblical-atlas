@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: salomon-juzga-entre-dos-prostitutas
 title: Salomón juzga entre dos prostitutas
+other_names:
+- el juicio de Salomón
+- Salomón y las dos madres
 date:
   from: -1036
   to: -1033

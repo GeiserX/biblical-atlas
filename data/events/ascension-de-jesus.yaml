@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: ascension-de-jesus
 title: Ascensión de Jesús
+other_names:
+- Jesús sube al cielo
 date:
   from: 33
   to: 33

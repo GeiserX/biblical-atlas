@@ -428,6 +428,20 @@ const lugarFueraDeVista = (id) => {
   return todos.length > 0 && !hechosEnVista(cortos.length ? cortos : todos).length;
 };
 
+/** Los nombres por los que se busca cada lugar, que no cambian de una tecla a otra: se juntan una vez, y otra si llega
+    el detalle o cambia el idioma. */
+let searchIndex = null;
+function searchablePlaces() {
+  const language = BE.idioma?.current, detail = BE.chunks.loaded.length;
+  if (searchIndex?.source !== BE.L || searchIndex.language !== language || searchIndex.detail !== detail) {
+    const kinds = Object.fromEntries(Object.entries(TIPOS).map(([k, t]) => [k, () => [t]]));   // «isla de Patmos»
+    const places = Object.values(BE.L).map((l) => ({ l, kind: kinds[l.tipo],
+      names: [l.nombre, ...(l.nombres || []).map((n) => n.nombre), ...(BE.candidatosDe(l) || []).map((c) => c.nombre), ...(l._es || [])],
+      parts: (l.partes || []).filter((x) => !x.lugar).map((x) => ({ x, names: [x.nombre, ...(x._es || [])] })) }));
+    searchIndex = { source: BE.L, language, detail, places };
+  }
+  return searchIndex.places;
+}
 BE.tipo('lugar', {
   nodo: 'lugar',
   existe: (id) => !!BE.L[id],
@@ -445,21 +459,23 @@ BE.tipo('lugar', {
   details: placeDetails,
   buscar(q, nq, puntuar) {
     const out = [];
-    for (const l of Object.values(BE.L)) {
+    for (const { l, names, kind, parts } of searchablePlaces()) {
       // Una parte sin ficha propia es su propia fila, que abre la ficha del lugar; el lugar no se encuentra por ella.
       // La que tiene ficha (`lugar`) no añade fila: esa ficha ya sale con su nombre.
-      for (const parte of l.partes || []) {
-        if (parte.lugar) continue;
-        const pp = puntuar([parte.nombre, ...(parte._es || [])]);
+      for (const { x: parte, names: suyos } of parts) {
+        const pp = puntuar(suyos);
         if (pp) out.push({ grupo: 'Lugares', sel: { tipo: 'lugar', id: l.id }, parte: parte.nombre, titulo: parte.nombre, meta: BE.t(parte.cerca ? 'junto a {lugar}' : 'en {lugar}', { lugar: l.nombre }), puntos: pp });
       }
-      const p = puntuar([l.nombre, ...(l.nombres || []).map((n) => n.nombre), ...(BE.candidatosDe(l) || []).map((c) => c.nombre), ...(l._es || [])]);
+      // `otros_nombres` no son nombres suyos sino cómo lo busca la gente («frente a Mosul»): si se encuentra por uno, la
+      // fila lo dice, para que no parezca que Nínive se llama Mosul.
+      const nombre = puntuar(names, kind), otro = !nombre && l.otros_nombres ? l.otros_nombres.find((n) => puntuar([n])) : null;
+      const p = otro ? puntuar([otro]) : nombre;
       if (!p) continue;
       const hoy = BE.nombreHoy(l);
       // Cuántos hechos fechados tiene; sin ninguno no se dice «0» (be-u66.3), y uno es «1 hecho», no «1 paradas».
       const n = hechosDe(l.id).length;
       const cuantos = n ? `${n} ${n === 1 ? 'hecho' : 'hechos'}` : '';
-      out.push({ grupo: 'Lugares', sel: { tipo: 'lugar', id: l.id }, titulo: l.nombre, meta: [hoy ? `hoy ${hoy}` : '', BE.sinSitio(l) || l.precision === 'incierto' ? 'ubicación incierta' : '', cuantos].filter(Boolean).join(' · '), puntos: p });
+      out.push({ grupo: 'Lugares', sel: { tipo: 'lugar', id: l.id }, titulo: l.nombre, meta: [otro || (hoy ? `hoy ${hoy}` : ''), BE.sinSitio(l) || l.precision === 'incierto' ? 'ubicación incierta' : '', cuantos].filter(Boolean).join(' · '), puntos: p });
     }
     return out;
   },

@@ -1,6 +1,6 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: tormenta-y-naufragio
-title: La tormenta y el naufragio
+title: La tormenta arrastra el barco catorce noches
 date:
   from: 58
   to: 58
@@ -13,30 +13,28 @@ narrative_order:
   series: hechos
   order: 2713
 places:
-- malta
-- bellos-puertos
-- creta
 - cauda
 - mar-de-adria
+- creta
+- bellos-puertos
 people:
 - pablo
 - lucas
 - aristarco
 - julio
 passages:
-- Hch 27:13-44
-summary: Pasado el ayuno del Día de Expiación, zarpan de Bellos Puertos contra el consejo de Pablo. Un viento huracanado
-  los arrastra catorce noches y el barco encalla; los 276 llegan a tierra.
+- Hch 27:13-38
+summary: 'Pasado el ayuno del Día de Expiación, zarpan de Bellos Puertos contra el consejo de Pablo. Un viento huracanado
+  los arrastra catorce noches: pasan junto a Cauda y cruzan el mar de Adria hasta que notan tierra cerca.'
 reason: La nota de estudio de Hch 27:9 sitúa ese ayuno a fines de septiembre o principios de octubre; Perspicacia «Julio».
   El estudio 3 (párr. 27) da la salida en 58.
 sources:
 - nota-hechos-27
 - it-julio
 - hch-27
-- it-malta
 - bt-26
 - si-3
-search: naufragio Pablo Malta
+search: naufragio Pablo Cauda
 history:
 - date: '2026-09-29'
   change: Los versículos 7-12 (llegada a Bellos Puertos y aviso de Pablo) pasan a su propio suceso, pablo-advierte-en-bellos-puertos;
@@ -55,5 +53,9 @@ history:
 - date: '2026-09-29'
   change: La razón nombra la fuente del año.
   source: si-3
-checked_on: '2026-09-29'
+- date: '2026-12-23'
+  change: 'El naufragio (Hch 27:39-44) pasa a su propio suceso, el-barco-encalla-en-malta: aquí queda la tormenta, y Malta
+    deja de ser su sitio principal, que pasa a ser Cauda (Hch 27:16).'
+  source: hch-27
+checked_on: '2026-12-23'
 status: verified

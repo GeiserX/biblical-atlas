@@ -3,6 +3,8 @@ id: saul
 name: Saúl
 names:
 - name: Saúl
+other_names:
+- el rey Saúl
 date:
   from: -1116
   to: -1077

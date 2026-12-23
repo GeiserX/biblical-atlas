@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por periodo. Esquema en docs/investigacion/README.md.
 id: potencia-romana
 name: Roma, sexta potencia mundial
+other_names:
+- Imperio romano
 type: power
 date:
   from: -62

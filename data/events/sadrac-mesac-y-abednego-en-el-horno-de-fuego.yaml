@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: sadrac-mesac-y-abednego-en-el-horno-de-fuego
 title: Sadrac, Mesac y Abednego, librados del horno de fuego
+other_names:
+- los tres jóvenes hebreos en el horno
 date:
   from: -605
   to: -581

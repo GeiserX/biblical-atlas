@@ -1,6 +1,10 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: sus-hermanos-venden-a-jose
 title: Sus hermanos venden a José en Dotán
+other_names:
+- José y sus hermanos
+- José vendido como esclavo
+- la túnica de José
 date:
   from: -1749
   to: -1749

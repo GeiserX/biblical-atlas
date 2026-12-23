@@ -3,6 +3,8 @@ id: adan
 name: Adán
 names:
 - name: Adán
+other_names:
+- el primer hombre
 date:
   from: -4025
   to: -3095

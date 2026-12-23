@@ -358,3 +358,118 @@ test('typing preserves rank, accents, aliases and ties without repainting the sa
   assert.deepEqual(typed, { repaints: 0, active: 'res-0' });
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('people type everyday words: a phrase finds what it tells, with typos and without accents (F-016)', async () => {
+  const PHRASES = [
+    // The phrase, and the row that has to be the first one.
+    ['salida de Egipto', 'evento:exodo'], ['cruzan el mar', 'evento:israel-cruza-el-mar-rojo'], ['regreso de Babilonia', 'evento:regreso-de-537'],
+    ['vuelta de Babilonia', 'evento:regreso-de-537'], ['cruce del jordán', 'evento:entrada-en-canaan'], ['salida de ejipto', 'evento:exodo'], ['templo de Jerusalén 587', 'evento:destruccion-de-jerusalen-607'],
+    ['tercer viaje de Pablo', 'viaje:tercer-viaje'], ['izmir', 'lugar:esmirna'], ['antakya', 'lugar:antioquia-de-siria'], ['ninive', 'lugar:ninive'],
+    // These already worked: their first row stays.
+    ['éxodo', 'libro:exodo'], ['mar rojo', 'lugar:mar-rojo'], ['Pedro', 'persona:pedro'], ['Hch 16', 'pasaje:hch-16'],
+  ];
+  const page = await openPage(DESKTOP, 't=50.3000');
+  const got = await page.evaluate((qs) => qs.map((q) => { const r = BE.buscar(q)[0]; return r?.sel ? BE.selTexto(r.sel) : r?.titulo ?? null; }), PHRASES.map((x) => x[0]));
+  assert.deepEqual(PHRASES.map(([q], i) => `${q} -> ${got[i]}`), PHRASES.map(([q, sel]) => `${q} -> ${sel}`));
+  assert.match(await page.evaluate(() => BE.buscar('607')[0].titulo), /^Ir a 607/);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the search says aloud how many rows there are, or that there are none, once for each text (F-059)', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  const live = () => page.evaluate(() => { const e = document.querySelector('#busqueda-estado'); return e && { text: e.textContent, polite: e.getAttribute('aria-live') }; });
+  await page.locator('#q').fill('zzzqqq');
+  await page.locator('#resultados .sin-resultados').waitFor();
+  assert.deepEqual(await live(), { text: 'No encontramos «zzzqqq».', polite: 'polite' });
+  const none = await page.locator('#resultados .sin-resultados').textContent();
+  assert.ok(none.includes('No encontramos «zzzqqq».'), none);
+  assert.match(none, /un periodo \(«los jueces»\)/);
+  assert.match(none, /recorridos guiados/);
+  await page.locator('#resultados [data-sugerencia="recorridos guiados"]').click();
+  await page.locator('#resultados .be-result').first().waitFor();
+  await page.locator('#q').fill('Timoteo');
+  await page.waitForFunction(() => document.querySelector('#resultados .be-result__title')?.textContent.includes('Timoteo'));
+  const rows = await page.locator('#resultados .be-result').count();
+  assert.equal((await live()).text, rows === 1 ? '1 sugerencia' : `${rows} sugerencias`);
+  // The arrows repaint the list; the number is not written again, so it is not read again.
+  const writes = await page.evaluate(async () => {
+    let n = 0;
+    const o = new MutationObserver((m) => { n += m.length; });
+    o.observe(document.querySelector('#busqueda-estado'), { childList: true, characterData: true, subtree: true });
+    const q = document.querySelector('#q');
+    q.focus();
+    for (let i = 0; i < 3; i++) q.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return { n, active: q.getAttribute('aria-activedescendant') };
+  });
+  assert.deepEqual(writes, { n: 0, active: 'res-3' });
+});
+
+test('the row that opens a connection has no date; an event of the same names keeps its own (F-033)', async () => {
+  for (const list of LISTS) {
+    const page = await openPage(DESKTOP, list.hash);
+    await page.locator(list.box).fill('david y goliat');
+    const rows = page.locator(list.row);
+    await rows.first().waitFor();
+    const texts = await rows.evaluateAll((els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+    const question = texts.find((t) => t.includes('¿Cómo se relaciona')), fight = texts.find((t) => t.includes('David mata a Goliat'));
+    assert.ok(question, `${list.name}: ${texts}`);
+    assert.doesNotMatch(question, /\d|[ae]\.\s?e\.\s?c\./, `${list.name}: the question has a date`);
+    assert.match(fight || '', /1107 a\.e\.c\./, list.name);
+    await page.context().close();
+  }
+});
+
+test('«mosul» finds Nineveh with a line that says it was opposite, not that it is Mosul (F-044)', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  await page.locator('#q').fill('mosul');
+  const row = page.locator('#resultados .be-result').first();
+  await row.waitFor();
+  assert.equal(await row.locator('.be-result__title').textContent(), 'Nínive');
+  assert.match(await row.textContent(), /frente a Mosul/);
+  assert.doesNotMatch(await row.textContent(), /hoy Mosul/);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('«naufragio» finds the storm and the wreck of Acts 27 (F-032)', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  const wreck = await page.evaluate(() => BE.buscar('naufragio').filter((r) => r.sel?.tipo === 'evento').map((r) => r.sel.id));
+  // Malta belongs to the wreck: the storm passes by Cauda.
+  assert.doesNotMatch(await page.evaluate(() => BE.D.eventos.find((e) => e.id === 'tormenta-y-naufragio').buscar), /Malta/);
+  assert.ok(wreck.includes('tormenta-y-naufragio') && wreck.includes('el-barco-encalla-en-malta'), `naufragio: ${wreck}`);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a search with an answer asks each kind once, because the wide second round is only for one with none', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  const calls = await page.evaluate(() => {
+    const kind = BE.tipos.get('evento'), real = kind.buscar;
+    let n = 0;
+    kind.buscar = function (...a) { n++; return real.apply(this, a); };
+    const count = (q) => { n = 0; const rows = BE.buscar(q).length; return { n, rows: rows > 0 }; };
+    const r = { few: count('cruzan el mar'), none: count('zzzqqq') };
+    kind.buscar = real;
+    return r;
+  });
+  assert.deepEqual(calls, { few: { n: 1, rows: true }, none: { n: 1, rows: false } });
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a popular word leads to its event, and no other name says what the Bible does not', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  const FIRST = [
+    // Loose words of `search`: the event answers with its own title.
+    ['reyes magos', 'evento:astrologos-en-belen'], ['crucifixión', 'evento:muerte-de-jesus'], ['santa cena', 'evento:cena-del-senor'], ['domingo de ramos', 'evento:entrada-triunfal-en-jerusalen'],
+    ['semana santa', 'recorrido:la-ultima-semana'], ['matanza de los inocentes', 'evento:matanza-de-los-ninos-de-belen'], ['jonas y la ballena', 'evento:un-gran-pez-se-traga-a-jonas'],
+    // One main event for a name that fits several, or the earlier one first.
+    ['las diez plagas', 'evento:primera-plaga-el-agua-se-convierte-en-sangre'], ['la última cena', 'evento:cena-del-senor'], ['el arca de Noé', 'evento:dios-manda-construir-el-arca'],
+    ['David y Betsabé', 'evento:david-comete-adulterio-con-bat-seba'], ['el arca de la alianza', 'evento:los-filisteos-capturan-el-arca'],
+    ['Nehemías reconstruye las murallas', 'evento:muros-de-jerusalen-455'], ['caída de Jerusalén', 'evento:destruccion-de-jerusalen-607'],
+  ];
+  const got = await page.evaluate((qs) => qs.map((q) => { const r = BE.buscar(q).find((x) => x.sel && !x.accion); return r ? BE.selTexto(r.sel) : null; }), FIRST.map((x) => x[0]));
+  assert.deepEqual(FIRST.map(([q], i) => `${q} -> ${got[i]}`), FIRST.map(([q, sel]) => `${q} -> ${sel}`));
+  const names = await page.evaluate(() => [...BE.D.eventos, ...BE.D.recorridos, ...BE.D.periodos].flatMap((x) => (x.otros_nombres || []).map((n) => `${x.id}: ${n}`)));
+  assert.ok(names.length > 60, `${names.length} names`);
+  assert.deepEqual(names.filter((n) => /magos|crucifi|calvario|caballo|manzana|ramos|santa|inocentes|ballena|El[ií]as sube/i.test(n.split(': ')[1])), []);
+  assert.deepEqual(page.pageErrors, []);
+});

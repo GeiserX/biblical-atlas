@@ -7,7 +7,18 @@ const BE = window.BE;
 const { E, esc, citas, fmtDia, fmtAnio, EXTERNO, ES_FILE } = BE;
 
 const REPO = 'https://github.com/GeiserX/biblical-atlas';
-const CARPETA = { lugar: 'lugares', persona: 'personas', viaje: 'viajes', carta: 'cartas', evento: 'eventos', periodo: 'periodos', hallazgo: 'hallazgos', recorrido: 'recorridos' };
+// La carpeta de data/ de cada tipo que tiene un fichero por ficha.
+const CARPETA = { lugar: 'places', persona: 'people', viaje: 'journeys', carta: 'letters', evento: 'events', periodo: 'periods', hallazgo: 'finds', recorrido: 'tours' };
+/** El fichero de data/ donde se corrige una ficha, o null. La parada está en el de su viaje; los libros, todos en uno, y
+    un capítulo, en el de la cobertura de su libro. */
+function ficheroDe(tipo, id) {
+  if (!id) return null;
+  if (CARPETA[tipo]) return `data/${CARPETA[tipo]}/${id}.yaml`;
+  if (tipo === 'parada') return `data/${CARPETA.viaje}/${id.split('/')[0]}.yaml`;
+  if (tipo === 'libro') return 'data/books.yaml';
+  if (tipo === 'pasaje') { const p = BE.pasajeDeId(id); return p && `data/coverage/${p.libro.slug}.yaml`; }
+  return null;
+}
 
 /** Filtro «solo nivel 1» (C-09). Lo guarda la dirección (mapa.js); aquí solo se lee. */
 const soloNivel1 = () => !!BE.filtros?.nivel1;
@@ -63,18 +74,21 @@ function historialHtml(obj) {
 }
 /** «Proponer una corrección» (P-02): una incidencia de GitHub con el fichero y una plantilla ya escritos. */
 function proponerHtml(tipo, id, nombre) {
-  const carpeta = CARPETA[tipo];
-  if (!carpeta || !id) return '';
-  const fichero = `data/${carpeta}/${id}.yaml`;
+  const fichero = ficheroDe(tipo, id);
+  if (!fichero) return '';
   const titulo = `Corrección: ${nombre || id} (${tipo})`;
-  const cuerpo = `Fichero: \`${fichero}\`\nVista: ${location.href.split('?')[0].replace(/#.*$/, '')}#sel=${tipo}:${id}\n\n**Qué dato está mal**\n\n\n**Qué debería decir**\n\n\n**Fuente que lo sostiene** (enlace y párrafo)\n\n`;
+  const cuerpo = `Fichero: \`${fichero}\`\nDato: ${nombre || id}\nVista: ${location.href.split('?')[0].replace(/#.*$/, '')}#sel=${tipo}:${id}\n\n**Qué dato está mal**\n\n\n**Qué debería decir**\n\n\n**Fuente que lo sostiene** (enlace y párrafo)\n\n`;
   const url = `${REPO}/issues/new?title=${encodeURIComponent(titulo)}&body=${encodeURIComponent(cuerpo)}&labels=${encodeURIComponent('corrección')}`;
-  return `<a class="be-wol proponer" href="${esc(url)}" ${EXTERNO} title="${esc(BE.t('Abre una incidencia en GitHub con el fichero {fichero}', { fichero }))}">${BE.t('Proponer una corrección')}</a>`;
+  return `<a class="be-wol proponer" href="${esc(url)}" ${EXTERNO} title="${esc(BE.t('Abre una incidencia en GitHub con el fichero {fichero}', { fichero }))}">${BE.t('Proponer una corrección')}</a><p class="be-card__sub be-muted">${BE.t('Se abre GitHub; hace falta una cuenta gratuita.')}</p>`;
 }
-function porQueHtml(obj, extra = '') {
-  // El tipo y el nombre salen de la selección cuando la ficha es la del objeto seleccionado.
-  const deSel = E.sel && obj?.id && E.sel.id === obj.id;
-  const propuesta = deSel ? proponerHtml(E.sel.tipo, obj.id, BE.nombreSel(E.sel)) : '';
+/** Solo «Proponer una corrección», para una ficha sin «Por qué lo decimos»: la de un capítulo. */
+const correccionHtml = (tipo, id, nombre) => `<section class="be-card ficha-sec"><div class="be-card__pad">${proponerHtml(tipo, id, nombre)}</div></section>`;
+/** Por qué lo decimos: la razón, las fuentes, el historial y «Proponer una corrección». `correccion` ({ tipo, id, nombre })
+    dice qué se corrige cuando `obj` no lleva su id: una parada, por ejemplo. */
+function porQueHtml(obj, extra = '', correccion = null) {
+  // Si no se dice, el tipo y el nombre salen de la selección cuando la ficha es la del objeto seleccionado.
+  const c = correccion || (E.sel && obj?.id && E.sel.id === obj.id ? { tipo: E.sel.tipo, id: obj.id, nombre: BE.nombreSel(E.sel) } : null);
+  const propuesta = c ? proponerHtml(c.tipo, c.id, c.nombre) : '';
   return `<section class="be-card ficha-sec por-que"><div class="be-card__pad">
     <h3 class="be-card__eyebrow">${BE.t('Por qué lo decimos')}</h3>
     ${obj.razon ? `<p class="razon">${esc(obj.razon)}</p>` : ''}${extra}
@@ -144,7 +158,8 @@ function nombresHtml(obj) {
   }).join('')}</ul>`;
 }
 const botonSel = (sel, titulo, meta = '') => `<button type="button" class="be-row fila-boton" data-sel="${esc(sel)}"><span><span class="be-row__title">${esc(titulo)}</span>${meta ? `<span class="be-row__meta">${meta}</span>` : ''}</span><span class="be-row__end" aria-hidden="true">›</span></button>`;
-const migas = (...xs) => `<nav class="be-crumbs" aria-label="${esc(BE.t('Ruta'))}">${xs.map((x) => `<span>${esc(x)}</span>`).join('<span class="be-sep" aria-hidden="true">›</span>')}</nav>`;
+/** La ruta de una ficha. Un paso es un texto o, si lleva a otra ficha, { texto, sel }. */
+const migas = (...xs) => `<nav class="be-crumbs" aria-label="${esc(BE.t('Ruta'))}">${xs.map((x) => (x.sel ? `<button type="button" class="enlace-texto" data-sel="${esc(x.sel)}">${esc(x.texto)}</button>` : `<span>${esc(x)}</span>`)).join('<span class="be-sep" aria-hidden="true">›</span>')}</nav>`;
 /** «Cerrar ficha» y, a su lado, el lápiz de la nota privada de lo seleccionado (notes.js). */
 const cerrarHtml = () => {
   const cerrar = `<button type="button" class="be-btn be-btn--sm cerrar-ficha" data-accion="cerrar">${BE.t('Cerrar ficha')} <span aria-hidden="true">×</span></button>`;
@@ -153,7 +168,7 @@ const cerrarHtml = () => {
 };
 
 Object.assign(BE, {
-  chipsCitas, estadoHtml, fuentesHtml, porQueHtml, notaHtml, enlacesHtml, videosHtml, nombresHtml, notaTrasNombre, botonSel, migas, cerrarHtml,
+  chipsCitas, estadoHtml, fuentesHtml, porQueHtml, correccionHtml, ficheroDe, notaHtml, enlacesHtml, videosHtml, nombresHtml, notaTrasNombre, botonSel, migas, cerrarHtml,
   insigniaHtml, historialHtml, proponerHtml, noSabemosHtml, nivelDe, soloNivel1, marcaNivel,
 });
 })();

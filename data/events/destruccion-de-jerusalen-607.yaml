@@ -1,6 +1,10 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: destruccion-de-jerusalen-607
 title: Babilonia destruye Jerusalén
+other_names:
+- caída de Jerusalén
+- Nabucodonosor destruye el templo
+- destrucción del templo de Salomón
 date:
   from: -606
   to: -606

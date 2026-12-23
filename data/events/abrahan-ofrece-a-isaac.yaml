@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: abrahan-ofrece-a-isaac
 title: Abrahán ofrece a Isaac en Moria
+other_names:
+- Abrahán va a sacrificar a su hijo
 date:
   from: -1912
   to: -1880
@@ -42,5 +44,6 @@ links:
 - title: Génesis 22 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/22/
   type: bible
+search: '| sacrificio'
 checked_on: '2026-10-14'
 status: verified

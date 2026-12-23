@@ -3,6 +3,8 @@ id: david
 name: David
 names:
 - name: David
+other_names:
+- el rey David
 date:
   from: -1076
   to: -1037

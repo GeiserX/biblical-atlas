@@ -16,6 +16,7 @@ window.BE_I18N.en = {
   'Historial': 'History',
   'Abre una incidencia en GitHub con el fichero {fichero}': 'Opens a GitHub issue with the file {fichero}',
   'Proponer una corrección': 'Suggest a correction',
+  'Se abre GitHub; hace falta una cuenta gratuita.': 'This opens GitHub; you need a free account.',
   'Por qué lo decimos': 'Why we say this',
   'Nota:': 'Note:',
   'Lo que el texto no dice': 'What the text does not say',
@@ -37,6 +38,21 @@ window.BE_I18N.en = {
   'Suceso': 'Event',
   ' · fecha estimada': ' · estimated date',
   'Cuándo': 'When',
+  // Period card (js/tipos/periodo.js)
+  'Gobernantes en orden': 'Rulers in order',
+  'Ver los {n} que faltan': 'See the other {n}',
+  'Reinaban en otros lugares en ese tiempo': 'Ruling elsewhere at that time',
+  'Sucesos de este tiempo': 'Events of this time',
+  'Ver en la línea los demás sucesos de este tiempo ({n})': 'See the other events of this time on the timeline ({n})',
+  // Stop card (js/tipos/parada.js)
+  'Anterior: {lugar}': 'Previous: {lugar}',
+  'Siguiente: {lugar}': 'Next: {lugar}',
+  // Search (js/buscar.js)
+  'No encontramos «{texto}».': 'We did not find “{texto}”.',
+  '1 sugerencia': '1 suggestion',
+  '{n} sugerencias': '{n} suggestions',
+  'Prueba con una persona («Pedro»), un lugar («Filipos»), un suceso («el Diluvio»), un periodo («los jueces»), un capítulo («Hch 16»), un año («607 a.e.c.») o dos nombres («Loida y Pablo»).': 'Try a person (“Pedro”), a place (“Filipos”), an event (“el Diluvio”), a period (“los jueces”), a chapter (“Hch 16”), a year (“607 a.e.c.”) or two names (“Loida y Pablo”).',
+  'Ver los recorridos guiados': 'See the guided stories',
   // Place card (js/tipos/lugar.js)
   'Ciudad': 'City', 'Región': 'Region', 'Isla': 'Island', 'Provincia': 'Province', 'Puerto': 'Port', 'Cabo': 'Cape',
   'Monte': 'Mountain', 'Río': 'River', 'Mar': 'Sea', 'Lago': 'Lake', 'Desierto': 'Desert', 'Valle': 'Valley',

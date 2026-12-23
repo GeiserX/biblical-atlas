@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: nacimiento-de-jesus
 title: Nacimiento de Jesús
+other_names:
+- Jesús nació en Belén
+- el pesebre
 date:
   from: -1
   to: -1

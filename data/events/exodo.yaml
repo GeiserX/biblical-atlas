@@ -1,6 +1,10 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: exodo
 title: Éxodo de Egipto
+other_names:
+- salida de Egipto
+- los israelitas salen de Egipto
+- liberación de Egipto
 date:
   from: -1512
   to: -1512

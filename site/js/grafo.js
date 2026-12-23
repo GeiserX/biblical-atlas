@@ -1314,9 +1314,28 @@ function selDeTexto(texto) {
 }
 const textoDeSel = (sel) => opcionesConexion().find((x) => x.sel === sel)?.texto || (sel ? nombreDe(sel) : '');
 
+// Cuántos caminos hay, para quien no los ve. Está fuera de la vista, que se escribe entera cada vez: una región viva
+// recién puesta no se lee.
+const conexionEstado = document.createElement('p');
+conexionEstado.id = 'conexion-estado';
+conexionEstado.className = 'sr-only';
+conexionEstado.setAttribute('aria-live', 'polite');
+$('#vista-conexion').after(conexionEstado);
+const decirCaminos = (texto) => { if (texto !== conexionEstado.textContent) conexionEstado.textContent = texto; };
+/** El control de la conexión que tiene el foco, como selector: repintar los cambia todos por otros iguales. El botón que
+    enciende una opción desaparece al usarlo, y sigue en su casilla. Sin foco en la vista, null. */
+function controlConexion(v) {
+  const el = document.activeElement;
+  if (!el || !v.contains(el)) return null;
+  const { conexionActivar: activa } = el.dataset;
+  if (activa) return `[data-conexion-opcion="${activa}"]`;
+  if (el.id) return `#${el.id}`;
+  const d = [...el.attributes].find((x) => x.name.startsWith('data-conexion-'));
+  return d ? `[${d.name}="${d.value}"]` : null;
+}
 function pintarConexion() {
-  const v = $('#vista-conexion');
-  if (!conAbierta()) { if (!v.hidden) { v.hidden = true; v.innerHTML = ''; } return; }
+  const v = $('#vista-conexion'), foco = controlConexion(v);
+  if (!conAbierta()) { if (!v.hidden) { v.hidden = true; v.innerHTML = ''; decirCaminos(''); } return; }
   v.hidden = false;
   if (!BE.chunks.ready(pintarConexion)) { v.innerHTML = BE.chunks.waitingHtml('la conexión'); return; }
   ponerListaOpciones();
@@ -1341,6 +1360,8 @@ function pintarConexion() {
       ${listos ? `<span class="be-muted">${cuentaCaminos(hallado)}</span>` : ''}
     </div>
     <div class="conexion-cuerpo">${cuerpo}</div>`;
+  if (foco) (v.querySelector(foco) || v.querySelector('#conexion-b')).focus({ preventScroll: true });
+  decirCaminos(listos ? cuentaCaminos(hallado) : '');
 }
 /** Cuántos caminos hay, sin inventar: pasado el tope, «más de 300». */
 function cuentaCaminos({ total, cortado }) {
@@ -1510,7 +1531,7 @@ function iniciar() {
 
   vc.addEventListener('click', (e) => {
     const t = e.target;
-    if (t.closest('[data-conexion-cerrar]')) { cerrarConexion(); return; }
+    if (t.closest('[data-conexion-cerrar]')) { cerrarConexion(); focoTrasCerrar(); return; }
     if (t.closest('[data-conexion-cambiar]')) { [C.a, C.b] = [C.b, C.a]; C.camino = 0; pintarConexion(); BE.guardarHash(); return; }
     const cam = t.closest('[data-conexion-camino]');
     if (cam) { C.camino = +cam.dataset.conexionCamino; pintarConexion(); BE.guardarHash(); return; }
