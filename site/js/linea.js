@@ -1586,7 +1586,8 @@ function marcadores() { try { return JSON.parse(localStorage.getItem(CLAVE_MARCA
 function guardarMarcadores(ms) { try { localStorage.setItem(CLAVE_MARCAS, JSON.stringify(ms)); } catch { BE.avisar('Este navegador no deja guardar marcadores.'); } }
 function nuevoMarcador() {
   const ms = marcadores();
-  const nombre = `${fmtMes(E.t, span() < 4)}${E.sel ? ` · ${BE.nombreSel(E.sel)}` : ''}`;
+  const f = fechaVisible(E.t, { fina: true });
+  const nombre = `${f.c}${f.primera}${E.sel ? ` · ${BE.nombreSel(E.sel)}` : ''}`;
   ms.push({ t: +E.t.toFixed(4), sel: E.sel ? BE.selTexto(E.sel) : null, nombre });
   guardarMarcadores(ms);
   BE.avisar(`Marcador guardado: ${nombre}`);

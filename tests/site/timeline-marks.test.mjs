@@ -1339,3 +1339,18 @@ test('«Añadir persona» tells people of one name apart, the best known first, 
   assert.match(await p.locator('#linea-filas .carril[data-carril="jeremias-profeta"] .carril-nombre').textContent(), /Jeremías.*Hilquías/);
   await p.context().close();
 });
+
+test('a saved date has the date of the event, with the month or the day only when the source gives them', async () => {
+  const p = await open(DESKTOP, 't=-738.5&v=1.5&sel=evento:caida-de-samaria');
+  const save = async () => { await p.click('#linea-menu-boton'); await p.click('#linea-menu [data-linea="marcar"]'); return p.evaluate(() => [document.querySelector('#aviso').textContent, JSON.parse(localStorage.getItem('biblical-atlas:marcadores')).at(-1).nombre]); };
+  for (const span of [1.5, 3.589, 0.12, 40]) {
+    await scaleAt(p, span);
+    assert.deepEqual(await save(), ['Marcador guardado: 740 a.e.c. · Caída de Samaria', '740 a.e.c. · Caída de Samaria'], `at ${span}`);
+  }
+  await p.evaluate(() => window.BE.seleccionar({ tipo: 'evento', id: 'caida-de-babilonia' }));
+  await scaleAt(p, 40);
+  assert.match((await save())[1], /^16 de \S.* de 539 a\.e\.c\. · /);
+  await p.evaluate(() => window.BE.seleccionar({ tipo: 'evento', id: 'david-mata-a-goliat' }));
+  assert.match((await save())[1], /^c\. 1107-1078 a\.e\.c\. · /, 'an approximate date keeps «c.»');
+  await p.context().close();
+});
