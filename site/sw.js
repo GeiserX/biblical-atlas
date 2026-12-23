@@ -109,12 +109,13 @@ async function install() {
   for (const name of await others()) if (await (await caches.open(name)).match(PENDING)) await caches.delete(name);
 }
 const others = async () => (await caches.keys()).filter((k) => k.startsWith(PREFIX) && k !== CACHE);
-/** Copia de las versiones anteriores lo que sigue igual. Devuelve lo que guardaron porque el sitio lo pidió y cambió. */
+/** Copia de las versiones anteriores lo que sigue igual. Devuelve lo que guardaron porque el sitio lo pidió y cambió
+    (`changed`), y lo que les quedó sin bajar (`late`). */
 async function inherit(cache) {
-  const changed = [];
+  const changed = [], late = [];
   for (const name of await others()) {
     const old = await caches.open(name);
-    changed.push(...(await readLate(old)).filter((rel) => FILES[rel]));   // lo que a ella le quedó sin bajar
+    late.push(...(await readLate(old)).filter((rel) => FILES[rel]));
     await each(await old.keys(), 8, async (req) => {
       const rel = relPath(req.url);
       if (!rel || !FILES[rel] || await cache.match(req)) return;
@@ -123,7 +124,7 @@ async function inherit(cache) {
       else if (ON_DEMAND.test(rel)) changed.push(rel);
     });
   }
-  return changed;
+  return { changed, late };
 }
 const readLate = async (cache) => (await cache.match(LATE))?.json() ?? [];
 /** Apunta de `list` lo que aún no está en la caché; sin nada, borra la lista. */
@@ -134,12 +135,15 @@ async function writeLate(cache, list) {
 }
 async function collect(cache) {
   // Lo de las versiones anteriores que sigue igual pasa a esta: los mapas ya vistos, el detalle si no cambió, MapLibre.
-  const need = new Set([...SHELL, ...await inherit(cache)]);
+  const { changed, late } = await inherit(cache);
+  const need = new Set([...SHELL, ...changed]);
   if (self.registration.active) REST.forEach((rel) => need.add(rel));
   await each([...need], 6, async (rel) => {
     if (await cache.match(BASE + rel)) return;
     if (!(await fetchOwn(cache, rel))) throw new Error(`${rel} no es el de la versión ${VERSION}`);
   });
+  // Lo que la anterior no llegó a bajar tampoco lo exige esta: lo apunta, y «fill» lo vuelve a intentar.
+  await writeLate(cache, [...await readLate(cache), ...late]);
 }
 
 /** Guarda lo que falte de REST, dos a la vez para dejar sitio a lo que pida quien lee. Lo que falle se intenta en la
@@ -161,7 +165,8 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   // Mientras esta versión esperaba, la anterior pudo guardar más (el inglés, un mapa): se copia antes de borrarla. Lo que
   // cambió se baja con «fill», que la página pide al recargar: aquí la dejaría esperando a la red.
   const cache = await caches.open(CACHE);
-  await writeLate(cache, await inherit(cache));
+  const { changed, late } = await inherit(cache);
+  await writeLate(cache, [...await readLate(cache), ...changed, ...late]);   // también lo suyo: la misma versión instalada otra vez sigue en su caché
   for (const k of await others()) await caches.delete(k);
   await cache.delete(PENDING);
   await self.clients.claim();
