@@ -210,6 +210,14 @@ test('«En esos mismos años» shows people and events of other books, and nothi
   assert.equal(await onlyOrder.getByText('En esos mismos años').count(), 0);
 });
 
+test('the mark of a passage stands at its first place, the one of the card, also when that place is a region (F-102)', { timeout: 120000 }, async () => {
+  const page = await openPage('leer=eze-7');
+  await page.waitForFunction(() => document.querySelector('.marca-num'));
+  const marks = await page.evaluate(() => [...document.querySelectorAll('.marca-num')].map((b) => b.getAttribute('aria-label')));
+  assert.equal(marks[0], 'Pasaje 1: Israel. sitio aproximado', marks.join(' | '));
+  assert.deepEqual(page.pageErrors, []);
+});
+
 /** Inspect the prepared sheet while the print dialog is open. */
 async function prepareSheet(page) {
   await page.evaluate(() => BE.week.print());

@@ -128,26 +128,32 @@ const E = {
 // El núcleo, el detalle, ?datos= y file:// los lleva js/data-chunks.js (BE.chunks).
 async function cargarVideos() {
   const r = await fetch('videos.json', { cache: 'no-cache' });
+  if (r.status === 404) return {};   // un sitio sin esa lista: no se dice nada
   if (!r.ok) throw new Error(`videos.json respondió ${r.status}`);
   return r.json();
 }
 /** La lista de vídeos la leen la ficha de un lugar y la de una parada: se pide con la primera, no al arrancar, y la
     ficha a la vista los pone en su hueco, sin volver a pintarse: quien lee no pierde ni su sitio ni el foco. */
-let videosPedidos = false;
+let videosPedidos = false, videosFallo = null;   // qué ficha se veía cuando falló, y cuándo
 function lugarDeLaFicha() {
   if (E.sel?.tipo === 'lugar') return E.sel.id;
   const parada = E.sel?.tipo === 'parada' ? BE.buscaParada(E.sel.id) : E.sel ? null : BE.dondeEsta(E.t)?.en;
   return parada?.lugar?.id || null;
 }
+const fichaDeVideos = () => (E.sel ? selTexto(E.sel) : lugarDeLaFicha());
 function pedirVideos() {
-  if (ES_FILE || videosPedidos || BE.portada?.abierta || !lugarDeLaFicha()) return;   // desde file:// no hay fetch: BE.VIDEOS se queda en null y la ficha lo explica
+  if (ES_FILE || BE.portada?.abierta || !lugarDeLaFicha()) return;   // desde file:// no hay fetch: BE.VIDEOS se queda en null y la ficha lo explica
+  // Tras un fallo, la ficha lo dice con su botón; otra ficha, pasados unos segundos, lo intenta sola.
+  if (videosFallo && fichaDeVideos() !== videosFallo.ficha && Date.now() - videosFallo.t >= 5000) otraVezVideos();
+  if (videosPedidos) return;
   videosPedidos = true;
-  cargarVideos().then((v) => {
-    BE.VIDEOS = v || {};
+  cargarVideos().then((v) => v || {}, () => { videosFallo = { ficha: fichaDeVideos(), t: Date.now() }; return false; }).then((v) => {
+    BE.VIDEOS = v;
     const slot = $('#panel-cuerpo [data-place-videos]');
     if (slot) slot.outerHTML = BE.videosHtml(slot.dataset.placeVideos);
-  }).catch(() => setTimeout(() => { videosPedidos = false; }, 5000));   // la ficha que se abra después lo intenta otra vez
+  });
 }
+function otraVezVideos() { videosFallo = null; videosPedidos = false; BE.VIDEOS = undefined; }
 
 // ---------------------------------------------------------------------------
 // Registro de tipos
@@ -226,7 +232,7 @@ function seleccionar(sel, { mover = true, encuadrar = true, fromHash = false } =
   guardarHash();
 }
 function limpiarSeleccion() {
-  $('#q').value = '';
+  BE.ponerEnCaja('');
   BE.cerrarResultados();
   if (E.sel) seleccionar(null, { mover: false, encuadrar: false });
 }
@@ -454,7 +460,7 @@ function pintarPanel(forzar, preview = false) {
   cuerpo.innerHTML = html;
   if (conFoco && !cuerpo.contains(document.activeElement)) ((mismo && cuerpo.querySelector(mismo)) || cuerpo).focus({ preventScroll: true });
   if (forzar) cuerpo.scrollTop = 0;
-  programar();   // los pintores ponen «Citar» y los demás botones en la ficha nueva, la pinte quien la pinte
+  programar();   // los pintores ponen la fila de acciones en la ficha nueva, la pinte quien la pinte
 }
 
 // ---------------------------------------------------------------------------
@@ -872,7 +878,7 @@ Object.assign(BE, {
   E, tipo, tipos: TIPOS, existe, parseSel, selTexto, implicados, momentoDe, nombreSel, seleccionar, limpiarSeleccion,
   // cursor, reproducción, dirección y pintado
   sucio, programar, setT, span, asegurarVisible, reproducir, saltar, guardarHash, escribirHash, copiarEnlace, direccionPublica, textoHash, aplicarHash, parametros,
-  pintarPanel, pintores, inicios, avisar, ponerPreferencia,
+  pintarPanel, otraVezVideos, pintores, inicios, avisar, ponerPreferencia,
 });
 // Con defer, DOMContentLoaded llega cuando ya se han ejecutado todos los scripts de site/js/: todos los tipos están registrados.
 document.addEventListener('DOMContentLoaded', iniciar);

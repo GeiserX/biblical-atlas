@@ -128,7 +128,10 @@ function marcasMapa(ps) {
     el.type = 'button';
     el.className = `marca-num${is.includes(L.pas) ? ' marca-num--activa' : ''}${is.every((i) => i < L.pas) ? ' marca-num--vista' : ''}`;
     el.textContent = is.length > 3 ? BE.t('{n} pasajes', { n: is.length }) : is.map((i) => i + 1).join('·');
-    el.setAttribute('aria-label', `Pasaje ${is.map((i) => i + 1).join(' y ')}: ${BE.L[l].nombre}`);
+    // El primer lugar del pasaje, el mismo que la ficha y la hoja; sin sitio conocido, el pasaje no se numera en otro. Una
+    // región se marca en su punto aproximado.
+    el.setAttribute('aria-label', [`Pasaje ${is.map((i) => i + 1).join(' y ')}: ${BE.L[l].nombre}`, BE.puntoLugar(BE.L[l]).incierto ? BE.t('sitio aproximado') : ''].filter(Boolean).join('. '));
+    el.title = el.getAttribute('aria-label');
     el.addEventListener('click', (ev) => { ev.stopPropagation(); abrirPasaje(is[0]); });
     L.marcas.push(new ML.Marker({ element: el, anchor: 'bottom', offset: [0, -14] }).setLngLat(point).addTo(map));
   }

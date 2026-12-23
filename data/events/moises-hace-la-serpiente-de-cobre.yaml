@@ -1,8 +1,6 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: moises-hace-la-serpiente-de-cobre
 title: Moisés hace la serpiente de cobre
-other_names:
-- la serpiente de bronce
 date:
   from: -1473
   to: -1472
@@ -38,5 +36,6 @@ links:
 - title: Números 21 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/N%C3%BAmeros/21/
   type: bible
+search: '| bronce'
 checked_on: '2026-09-29'
 status: verified

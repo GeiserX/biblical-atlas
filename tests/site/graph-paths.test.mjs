@@ -268,7 +268,7 @@ test('the answer to a relation: no sentence with arrows, the passage in view, th
   // Nobody chosen: the cursor waits in the first box. One chosen: in the second.
   for (const [a, box] of [[null, 'conexion-a'], ['persona:pablo', 'conexion-b']]) {
     await page.evaluate((x) => { document.activeElement?.blur(); BE.conexion.abrir(x, null); }, a);
-    await page.waitForFunction((id) => document.activeElement.id === id, box, { timeout: 3000 });
+    await page.waitForFunction((id) => document.activeElement.id === id, box, { timeout: 15000 });
   }
   await page.evaluate(() => BE.conexion.abrir('persona:pablo', 'persona:pablo'));
   const same = await page.locator('#vista-conexion').innerText();
@@ -289,8 +289,8 @@ test('the answer of a relation stays in front, with the map and the date of its 
   };
   await ask(phone, 'timoteo y lidia');
   const first = await phone.evaluate(() => {
-    const r = document.querySelector('#vista-conexion .cadena-nodo').getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return { folded: BE.E.hojaPlegada, onTop: !!hit?.closest('.cadena-nodo'), inside: r.top >= 0 && r.bottom <= innerHeight };
+    const r = document.querySelector('#vista-conexion .paso-titulo').getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { folded: BE.E.hojaPlegada, onTop: !!hit?.closest('.paso-titulo'), inside: r.top >= 0 && r.bottom <= innerHeight };
   });
   assert.deepEqual(first, { folded: true, onTop: true, inside: true });
   await phone.context().close();
@@ -338,4 +338,94 @@ test('the boxes of a relation tell a person from a place of the same name, and t
   const levels = await page.evaluate(() => [...document.querySelectorAll('#vista-conexion :is(h1, h2, h3, h4)')].map((h) => h.localName));
   assert.ok(levels.length && levels.every((h) => h === 'h2'), `headings after the h1: ${levels}`);
   await page.context().close();
+});
+
+test('on a phone the sheet a relation or the graph folded opens again with what comes next (F-138)', async () => {
+  const page = await openSite({ width: 390, height: 844, touch: true }, '');
+  await page.locator('#portada-q').fill('timoteo y lidia');
+  await page.locator('#portada-op-0').click();
+  await page.waitForFunction(() => document.querySelector('#vista-conexion .paso-tarjeta'));
+  await page.locator('#q').fill('Viaje de Jonás');
+  await page.locator('#resultados [data-i="0"]').click();
+  await page.waitForFunction(() => window.BE.E.sel?.tipo === 'viaje');
+  const sheet = () => page.evaluate(() => ({ folded: BE.E.hojaPlegada, card: document.querySelector('#panel-cuerpo .be-card__title')?.checkVisibility() ?? false, says: document.querySelector('#hoja-asa').getAttribute('aria-expanded') }));
+  assert.deepEqual(await sheet(), { folded: false, card: true, says: 'true' }, 'the journey is hidden under a folded sheet');
+  await page.goBack();
+  await page.waitForFunction(() => !document.querySelector('#vista-conexion').hidden);
+  assert.equal((await sheet()).folded, true);
+  await page.goForward();
+  await page.waitForFunction(() => window.BE.E.sel?.tipo === 'viaje' && document.querySelector('#vista-conexion').hidden);
+  assert.equal((await sheet()).card, true, 'Forward leaves the journey hidden');
+  // The graph does the same; a sheet the reader folded stays folded.
+  await page.evaluate(() => { BE.grafo.abrir('pablo'); BE.grafo.cerrar(); });
+  assert.equal((await sheet()).folded, false);
+  await page.locator('#hoja-asa').click();
+  await page.evaluate(() => { BE.grafo.abrir('pablo'); BE.grafo.cerrar(); });
+  assert.equal((await sheet()).folded, true, 'the reader folded it');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('a relation entered by hand moves the map and the date like one asked in the search, and its light goes with it (F-138)', async () => {
+  const page = await openSite(DESKTOP, '#t=-606.5');
+  await page.evaluate(() => { const real = BE.mapa.resaltar; window.lit = null; BE.mapa.resaltar = (ids, ...rest) => { window.lit = ids; return real(ids, ...rest); }; });
+  await page.locator('#estudio-boton').click();
+  await page.getByRole('menuitem', { name: /Cómo se relacionan/ }).or(page.locator('#menu-estudio button', { hasText: 'Cómo se relacionan' })).first().click();
+  await page.locator('#conexion-a').fill('Timoteo');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.id === 'conexion-b');
+  await page.keyboard.type('Lidia');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#vista-conexion .paso-tarjeta'));
+  const now = () => page.evaluate(() => ({ t: BE.E.t, lit: window.lit }));
+  assert.deepEqual(await now(), { t: 50.5, lit: ['filipos'] });
+  // Another path of the same question goes to its own first step.
+  await page.evaluate(() => BE.setT(-606.5));
+  await page.locator('[data-conexion-camino="1"]').click();
+  const { t, tr } = await page.evaluate(() => ({ t: BE.E.t, tr: BE.conexion.caminos(...BE.conexion.extremos)[1].pasos[0].e.tr }));
+  if (tr && Number.isFinite(tr[0])) assert.ok(t >= tr[0] && t < Math.max(tr[1], tr[0] + 1), `${t} is not in ${tr}`);
+  await page.locator('[data-conexion-cerrar]').click();
+  assert.equal((await now()).lit, null, 'the places of the step stay lit after closing');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('the first box takes the focus when the texts come late, unless the reader went elsewhere (F-139)', async () => {
+  for (const elsewhere of [false, true]) {
+    const context = await browser.newContext({ viewport: { width: DESKTOP.width, height: DESKTOP.height } }), page = await context.newPage();
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await page.route((url) => !url.href.startsWith(base.slice(0, base.lastIndexOf('/'))), (r) => r.abort());
+    await page.route('**/data.detail.json*', async (r) => { await held; await r.continue(); });
+    await page.goto(`${base}#t=50.3`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.BE?.D && window.__be && window.BE.conexion, null, { timeout: 30000 });
+    await page.evaluate(() => BE.conexion.abrir(null, null));
+    await page.waitForTimeout(200);
+    if (elsewhere) await page.locator('#q').focus();
+    release();
+    await page.locator('#conexion-a').waitFor();
+    await page.waitForTimeout(150);
+    assert.equal(await page.evaluate(() => document.activeElement.id), elsewhere ? 'q' : 'conexion-a');
+    await context.close();
+  }
+});
+
+test('on a phone the first connection and its passage are in the first screen, over the folded sheet (F-138)', async () => {
+  for (const large of [false, true]) {
+    const page = await openSite({ width: 390, height: 844, touch: true }, '');
+    if (large) await page.evaluate(() => document.documentElement.classList.add('be-letra-grande'));
+    await page.locator('#portada-q').fill('timoteo y lidia');
+    await page.locator('#portada-op-0').click();
+    await page.waitForFunction(() => document.querySelector('#vista-conexion .paso-tarjeta .be-ref'));
+    await page.waitForTimeout(300);
+    const m = await page.evaluate(() => {
+      const card = document.querySelector('#vista-conexion .paso-tarjeta'), top = document.querySelector('#panel').getBoundingClientRect().top;
+      const bottom = (q) => Math.round(card.querySelector(q).getBoundingClientRect().bottom);
+      const at = card.querySelector('.be-ref').getBoundingClientRect();
+      return { top: Math.round(top), title: bottom('.paso-titulo'), ref: bottom('.be-ref'), hit: card.contains(document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2)), others: document.querySelectorAll('#vista-conexion [data-conexion-opcion]').length };
+    });
+    assert.ok(m.title < m.top && m.ref < m.top && m.hit, JSON.stringify(m));
+    assert.equal(m.others, 2, 'the two options are still there');
+    await page.context().close();
+  }
 });

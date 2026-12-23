@@ -26,10 +26,6 @@ BE.ajustarAyuda = (input, ...cortos) => {
   if (window.ResizeObserver) new ResizeObserver(poner).observe(input);
   BE.conLetra(poner);
 };
-// La misma ayuda en todos los tamaños: con una distinta en cada uno, en el teléfono no se sabía que también hay sucesos.
-// Donde no cabe (la caja del teléfono hasta que se toca, y entonces crece), «Buscar».
-document.getElementById('q')?.setAttribute('placeholder', BE.t('Nombre, lugar, suceso o año'));
-BE.ajustarAyuda(document.getElementById('q'), BE.t('Buscar'));
 const TIPO_TEXTO = { persona: 'persona', lugar: 'lugar', carta: 'carta', viaje: 'viaje', evento: 'suceso', periodo: 'periodo', pasaje: 'capítulo', libro: 'libro', hallazgo: 'hallazgo', recorrido: 'recorrido', parada: 'parada' };
 
 // Only index candidate strings. Queries stay out of the cache, and translated
@@ -174,10 +170,14 @@ function leerAnio(s) {
   return n < 1 ? null : m[2] ? 1 - n : n;   // no hubo año 0
 }
 const enRango = (y) => y >= BE.T_MIN && y <= BE.T_MAX;
-/** El libro y el capítulo de «hechos 29» cuando el libro no llega a ese capítulo: { lib, cap }, o null. */
+/** El libro y el capítulo de «hechos 29» o «Eze 47-49» cuando el libro no llega a ese capítulo: { lib, cap }, o null. */
 function capituloDeMas(q) {
-  const m = norm(q).trim().match(/^(.+?)\.?\s+(\d{1,3})(?:\s*[:.,]\s*\d.*)?$/), lib = m && BE.libro(m[1]);
-  return lib && (+m[2] > lib.capitulos || +m[2] === 0) ? { lib, cap: +m[2] } : null;
+  const m = norm(q).trim().match(/^(.+?)\.?\s+(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(\s*[:.,]\s*\d.*)?$/), lib = m && BE.libro(m[1]);
+  if (!lib) return null;
+  // En un libro de un solo capítulo un número suelto es un versículo: «Flm 23» y «Jud 3-5» son pasajes, y «Flm 26» no.
+  if (lib.capitulos === 1 && !(m[4] || '').includes(':')) return BE.tramosDe(q).length ? null : { lib, cap: 1, verso: true };
+  const cap = +m[2] && Math.max(+m[2], +(m[3] || 0));   // «Eze 47-49»: el último del tramo
+  return cap > lib.capitulos || cap === 0 ? { lib, cap } : null;
 }
 const ANIO_CERO = new RegExp(`^(?:(?:el|en|ano)\\s+)*0+\\s*(?:${ANTES_DE_CRISTO}|${DESPUES_DE_CRISTO})?$`);
 const esAnioCero = (q) => ANIO_CERO.test(norm(q).trim());
@@ -185,10 +185,11 @@ const esAnioCero = (q) => ANIO_CERO.test(norm(q).trim());
     («4027», «Babilonia en 150 e.c.»); si no, ''. */
 function avisoTramo(q) {
   const x = capituloDeMas(q);
+  if (x?.verso) return BE.t('{libro} tiene 1 capítulo de {n} versículos.', { libro: x.lib.nombre, n: x.lib.versiculos[0] });
   if (x) return x.lib.capitulos === 1 ? BE.t('{libro} tiene 1 capítulo.', { libro: x.lib.nombre }) : BE.t('{libro} tiene {n} capítulos.', { libro: x.lib.nombre, n: x.lib.capitulos });
   if (esAnioCero(q)) return BE.t('No hay año 0: después de 1 a.e.c. viene 1 e.c.');
   const nq = norm(q).trim().replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2');
-  const m = nq.match(/(?:^|\s)(\d{1,9}\s*[a-z.\s]*)$/), y = m && anioPregunta(m[1]);
+  const m = nq.match(/(?:^|\s)((?:a\.?\s?d\.?\s*)?\d{1,9}\s*[a-z.\s]*)$/), y = m && anioPregunta(m[1]);
   return y == null || enRango(y) ? '' : BE.t('La línea de tiempo va de {desde} a {hasta}.', { desde: fmtAnio(BE.T_MIN), hasta: fmtAnio(BE.T_MAX) }).replace(/\.\.$/, '.');
 }
 /** El año de una pregunta. Sin «a.e.c.» ni «e.c.», un número que no cabe después de Cristo y sí antes es de antes:
@@ -196,7 +197,7 @@ function avisoTramo(q) {
 function anioPregunta(s) {
   const y = leerAnio(s);
   if (y == null) return null;
-  const conEra = /\d\s*[a-z]/.test(norm(s).trim());
+  const conEra = /\d\s*[a-z]|(?:^|\s)a\.?\s?d\.?\s*\d/.test(norm(s).trim());   // «33 AD» y «AD 33»
   return !conEra && !enRango(y) && enRango(1 - y) ? 1 - y : y;
 }
 /** Una entidad por su nombre, exacto o por el principio hasta el final de una palabra: persona, lugar, periodo o suceso.
@@ -466,6 +467,20 @@ function resultadosParecidos(q) {
   const rs = resultadosTipos(mejor, (nq) => puntuador(nq, { amplia: true })), enteros = rs.filter((r) => r.puntos >= 1);
   return enteros.length ? enteros : rs;
 }
+/** Quien se llama justo como una de las palabras escritas («donde murió Moisés»: Moisés), detrás de lo que contesta a
+    todas. Con el índice de nombres, una palabra que no es ninguno no cuesta nada. */
+let nombresSueltos = null;
+function llamadosComo(q) {
+  if (nombresSueltos?.de !== BE.D) {
+    nombresSueltos = { de: BE.D, todos: new Set([...Object.values(BE.PERS), ...Object.values(BE.L)].map((o) => norm(o.nombre.split(',')[0]).trim())) };
+  }
+  const qs = palabrasDe(norm(q).trim()).filter((x) => x.w.length > 2 && nombresSueltos.todos.has(x.w)), out = [];
+  if (palabrasDe(norm(q).trim()).length < 2) return out;
+  for (const { w } of qs) for (const tipo of ['persona', 'lugar']) {
+    for (const r of BE.tipos.get(tipo).buscar(w, w, puntuadorEstricto(w)) || []) if (!r.parte && esExacta(r, w)) out.push({ ...r, puntos: 0.1 });
+  }
+  return out;
+}
 /** Cuando ni así sale nada: la pregunta con las erratas corregidas («timteo y lidai») y las filas de cada palabra que sí
     es un nombre o empieza uno. Solo con varias palabras: una sola la pregunta «¿Querías decir…?». */
 function resultadosPorPalabra(q) {
@@ -533,6 +548,10 @@ function buscar(q) {
   if (!fijas.length && !hallados.length) hallados = resultadosParecidos(q);
   if (!fijas.length && !hallados.length) hallados = resultadosPorPalabra(q);
   const out = [...fijas, ...hallados.filter((r) => !r.sel || !ya.has(BE.selTexto(r.sel)))];
+  if (!fijas.length && hallados.length && !hallados.some((r) => r.puntos >= 29)) {
+    const estan = new Set(out.map((r) => r.sel && BE.selTexto(r.sel)));
+    out.push(...llamadosComo(q).filter((r) => !estan.has(BE.selTexto(r.sel)) && estan.add(BE.selTexto(r.sel))));
+  }
   apartarOtrosNombres(out, norm(q).trim());
   // Un grupo que solo tiene palabras sueltas de lo escrito va detrás de los que lo tienen entero, y antes cuanto más tenga.
   const mejorDe = {};
@@ -693,7 +712,8 @@ function distinguishingClause(text, names, persona) {
     tiempos de Abrahán»), y si no hay, el de `resumen` («Ciudad de Benjamín»). Los dos textos llegan con el detalle;
     antes no hay línea. Que ningún grupo de homónimos de data/ repita la línea lo comprueba
     tests/site/search-namesakes.test.mjs con scripts/homonyms.py. */
-/** Antes de que llegue el detalle: dónde vivió la persona, o a qué distancia de Jerusalén y hacia dónde está el lugar. */
+/** Antes de que llegue el detalle: dónde vivió la persona, o hacia qué lado de Jerusalén está el lugar. La distancia la
+    dice luego su ficha, con la cifra de la fuente: la calculada aquí daba otra. */
 function sinDetalle(sel, o) {
   if (!o || BE.chunks?.loaded.length) return '';
   if (sel.tipo === 'persona') {
@@ -704,7 +724,7 @@ function sinDetalle(sel, o) {
   if (sel.tipo !== 'lugar' || !j || o === j || o.lat == null || o.precision !== 'punto') return '';
   const dy = (o.lat - j.lat) * 111.2, dx = (o.lon - j.lon) * 111.2 * Math.cos(j.lat * Math.PI / 180);
   const rumbo = ['norte', 'nordeste', 'este', 'sudeste', 'sur', 'sudoeste', 'oeste', 'noroeste'][Math.round(((Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360) / 45) % 8];
-  return BE.t('a unos {n} km de Jerusalén, al {rumbo}', { n: Math.max(1, Math.round(Math.hypot(dx, dy))), rumbo: BE.t(rumbo) });
+  return BE.t('al {rumbo} de Jerusalén', { rumbo: BE.t(rumbo) });
 }
 function distinguishingLine(sel) {
   const o = objetoSel(sel), names = [o?.nombre || o?.titulo, ...(o?.nombres || []).map((n) => n.nombre)];
@@ -740,7 +760,7 @@ function filaResultado(r, list = []) {
   if (r.accion && !r.sel) forma = r.grupo === 'Preguntas' ? 'conexion' : 'anio';
   else if (r.accion && r.grupo === 'Preguntas' && /^¿Cómo se relaciona/.test(r.titulo)) forma = 'conexion';
   else forma = FORMA_TIPO[r.sel?.tipo] || 'texto';
-  const tipo = deTipo ? (TIPO_TEXTO[r.sel.tipo] || '') : (TIPO_GRUPO[r.grupo] || '');
+  const tipo = deTipo ? BE.t(TIPO_TEXTO[r.sel.tipo] || '') : BE.t(TIPO_GRUPO[r.grupo] || '');
   let fecha = r.fechaTexto || '', meta = r.meta || '';
   if (fecha) {
     const o = objetoSel(r.sel), f = o?.fecha || o?.fecha_objeto;
@@ -775,19 +795,31 @@ function elegirPropuesta(x) {
   resultados = [{ sel: x.sel, titulo: x.n }];
   elegir(0);
 }
+/** En el teléfono, una fecha larga dejaba al título una columna de cuatro o cinco renglones cortos: si con ella al lado no
+    cabe en dos, la fecha pasa debajo. Se mide todo antes de cambiar nada. */
+function bajarFechas() {
+  if (!matchMedia('(max-width: 760px)').matches) return;
+  const largas = [...$('#resultados').querySelectorAll('.be-result')].filter((x) => {
+    const tit = x.querySelector('.res-fecha') && x.querySelector('.be-result__title');
+    return tit && tit.offsetHeight > 2.5 * parseFloat(getComputedStyle(tit).lineHeight);
+  });
+  for (const x of largas) x.classList.add('be-result--fecha-abajo');
+}
 function pintarResultados() {
   const caja = $('#resultados'), q = $('#q');
   if (!q.value.trim()) { cerrarResultados(); return; }
   const tramo = avisoTramo(q.value);
   if (!resultados.length) {
     const sug = propuestas = sugerencias(q.value);
-    caja.innerHTML = `<div class="sin-resultados">${esc(BE.t('No encontramos «{texto}».', { texto: q.value.trim() }))}${tramo ? ` ${esc(tramo)}` : ''}${sug.length ? ` ¿Querías decir ${sug.map((s, i) => `<button type="button" class="enlace-texto" data-propuesta="${i}">${esc(s.n)}</button>`).join(', ')}?` : ''}
+    activo = Math.max(0, Math.min(activo, sug.length - 1));
+    caja.innerHTML = `<div class="sin-resultados">${esc(BE.t('No encontramos «{texto}».', { texto: q.value.trim() }))}${tramo ? ` ${esc(tramo)}` : ''}${sug.length ? ` ¿Querías decir ${sug.map((s, i) => `<button type="button" role="option" id="res-${i}" aria-selected="${i === activo}" class="enlace-texto"${i === activo && sug.length > 1 ? ' style="outline:2px solid currentColor;outline-offset:2px;border-radius:4px"' : ''} data-propuesta="${i}">${esc(s.n)}</button>`).join(', ')}?` : ''}
       <span class="sin-resultados__pista">${esc(BE.t('Prueba con una persona («Pedro»), un lugar («Filipos»), un suceso («el Diluvio»), un periodo («los jueces»), un capítulo («Hch 16»), un año («607 a.e.c.») o dos nombres («Loida y Pablo»).'))}
       <button type="button" class="enlace-texto" data-sugerencia="recorridos guiados">${esc(BE.t('Ver los recorridos guiados'))}</button></span></div>`;
   } else {
+    propuestas = [];
     let grupo = '';
     caja.innerHTML = (tramo ? `<div class="sin-resultados" role="presentation">${esc(tramo)}</div>` : '') + resultados.map((r, i) => {
-      const cab = r.grupo !== grupo ? `<div class="be-results__group be-caps" role="presentation">${esc(r.grupo)}</div>` : '';
+      const cab = r.grupo !== grupo ? `<div class="be-results__group be-caps" role="presentation">${esc(BE.t(r.grupo))}</div>` : '';
       grupo = r.grupo;
       const tipoNodo = r.sel ? (BE.tipo(r.sel.tipo)?.nodo || 'evento') : 'evento';
       const inicial = r.accion && !r.sel ? (r.grupo === 'Fechas' || r.grupo === 'Meses hebreos' ? '◷' : '?') : r.titulo[0];
@@ -804,10 +836,11 @@ function pintarResultados() {
     }).join('');
   }
   const n = resultados.length;
-  decirResultados([!n ? BE.t('No encontramos «{texto}».', { texto: q.value.trim() }) : '', tramo, !n ? '' : n === 1 ? BE.t('1 sugerencia') : BE.t('{n} sugerencias', { n })].filter(Boolean).join(' '));
+  decirResultados([!n ? BE.t('No encontramos «{texto}».', { texto: q.value.trim() }) : '', tramo, !n && propuestas.length ? BE.t('¿Querías decir {nombre}?', { nombre: propuestas[activo].n }) : '', !n ? '' : n === 1 ? BE.t('1 sugerencia') : BE.t('{n} sugerencias', { n })].filter(Boolean).join(' '));
   caja.hidden = false;
+  bajarFechas();
   q.setAttribute('aria-expanded', 'true');
-  q.setAttribute('aria-activedescendant', resultados.length ? `res-${activo}` : '');
+  q.setAttribute('aria-activedescendant', resultados.length || propuestas.length ? `res-${activo}` : '');
   $('#caja-busqueda').classList.add('be-search--focus');
   vistaPrevia();
 }
@@ -832,6 +865,7 @@ function cerrarResultados() {
   caja.hidden = true;
   decirResultados('');
   $('#q').setAttribute('aria-expanded', 'false');
+  $('#q').removeAttribute('aria-activedescendant');
   $('#caja-busqueda').classList.remove('be-search--focus');
   if (previa) { previa = false; BE.mapa.resaltar(null); }
 }
@@ -890,7 +924,7 @@ const claveResultado = (r) => (r ? `${r.grupo}|${r.sel ? BE.selTexto(r.sel) : ''
 /** Repite la búsqueda sin mover el resultado activo: quien ya había bajado con las flechas no lo pierde. */
 function rebuscar() {
   const q = $('#q');
-  if (!q.value.trim() || document.activeElement !== q) return;
+  if (!q.value.trim() || document.activeElement !== q || $('#resultados').hidden) return;   // la lista que se cerró sigue cerrada
   const k = claveResultado(resultados[activo]);
   buscarYPintar(q.value);
   const i = resultados.findIndex((r) => claveResultado(r) === k);
@@ -898,6 +932,13 @@ function rebuscar() {
 }
 function iniciarBusqueda() {
   const q = $('#q');
+  // La misma ayuda en todos los tamaños: con una distinta en cada uno, en el teléfono no se sabía que también hay
+  // sucesos. Donde no cabe (la caja del teléfono hasta que se toca, y entonces crece), «Buscar», y la frase entera se
+  // oye igual. Aquí ya han llegado los textos del idioma.
+  const ayuda = BE.t('Nombre, lugar, suceso o año');
+  q.placeholder = ayuda;
+  q.setAttribute('aria-description', ayuda);
+  BE.ajustarAyuda(q, BE.t('Buscar'));
   // La ×, que vacía la caja. Es un botón de verdad: el que pone el navegador en una caja de búsqueda no tiene nombre ni
   // sitio para el dedo.
   const vaciar = document.createElement('button');
@@ -919,16 +960,22 @@ function iniciarBusqueda() {
   q.addEventListener('keydown', () => { recien = false; });
   q.addEventListener('focus', () => { if (q.value.trim()) { BE.chunks.ready(rebuscar); resultados = buscar(q.value); pintarResultados(); } });
   q.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown') { e.preventDefault(); activo = Math.min(activo + 1, resultados.length - 1); pintarResultados(); }
+    // Con la lista cerrada, las flechas e Intro la vuelven a abrir: no eligen lo que no se ve.
+    if (['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key) && $('#resultados').hidden) { e.preventDefault(); if (q.value.trim()) buscarYPintar(q.value); return; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); activo = Math.min(activo + 1, (resultados.length || propuestas.length) - 1); pintarResultados(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); activo = Math.max(activo - 1, 0); pintarResultados(); }
-    // Sin resultados, Intro abre lo primero que propone «¿Querías decir…?».
-    else if (e.key === 'Enter') { e.preventDefault(); if (resultados.length) elegir(activo); else if (!$('#resultados').hidden) elegirPropuesta(propuestas[0]); }
+    // Sin resultados, las flechas van por lo que propone «¿Querías decir…?» e Intro lo abre.
+    else if (e.key === 'Enter') { e.preventDefault(); if (resultados.length) elegir(activo); else elegirPropuesta(propuestas[activo]); }
     // Esc cierra solo la lista; sin lista, sale de la caja. La ficha abierta se queda.
     else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if ($('#resultados').hidden) q.blur(); else cerrarResultados(); }
   });
   // La lista se cierra un momento después de salir de la caja, para que la pulsación en un resultado llegue antes. Si
   // para entonces se ha vuelto a la caja (otra búsqueda escrita enseguida), la lista nueva se queda.
-  q.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== q) cerrarResultados(); }, 150));
+  // Con el tabulador se pasa a la × y a los botones de la propia lista, que sigue abierta mientras el foco esté en ellos.
+  const lista = $('#resultados'), dentro = () => { const el = document.activeElement; return el === q || el === vaciar || lista.contains(el); };
+  const alSalir = () => setTimeout(() => { if (!dentro()) cerrarResultados(); }, 150);
+  for (const el of [q, vaciar, lista]) el.addEventListener('focusout', alSalir);
+  lista.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); q.focus(); cerrarResultados(); } });
   // Se elige con el clic, no al bajar el dedo: la lista se cierra al elegir, y el clic que sigue al toque caía en el mapa
   // o en el botón de debajo. El mousedown no se lleva el foco de la caja, que cerraría la lista antes del clic.
   $('#resultados').addEventListener('mousedown', (e) => e.preventDefault());
@@ -1263,7 +1310,9 @@ const historia = (() => {
     marcar() { if (clave !== null && !quieto) { empujar(); absorber = true; BE.programar(); } },
     /** Entrar desde la portada: una sola entrada nueva, sea cual sea el destino y tarde lo que tarde. Se guarda la de
         la portada; fn pone el destino, y lo que cambie después sin que la persona toque nada es parte de él. */
-    entrar(fn) { empujar(); quedarse(); fn(); BE.programar(); },
+    // La dirección se escribe aquí mismo: si lo siguiente se elegía antes de los 250 ms, o más en un teléfono lento, esta
+    // entrada se quedaba con la dirección de la portada y Atrás volvía a ella.
+    entrar(fn) { empujar(); quedarse(); fn(); BE.escribirHash(); BE.guardarHash(); BE.programar(); },
     /** Lo que cambia sin que la persona elija nada nuevo (los pasajes que pasan solos o con «›»): sigue en la misma entrada. */
     seguir(fn) { if (BE.D && clave !== null && revisar(false)) BE.escribirHash(); fn(); if (!absorber) clave = claveActual(); },
     /** El encuadre que guarda la entrada de ahora, o null: base.js y mapa.js lo ponen al llegar a ella. */
@@ -1273,7 +1322,7 @@ const historia = (() => {
 })();
 
 // ---------------------------------------------------------------------------
-// «Citar» (B-11) y «Relacionar con…» en cualquier ficha, y el anuncio para lectores de pantalla (D-08)
+// La fila de acciones de cualquier ficha, con su cita (B-11) en «Compartir o imprimir», y el anuncio para lectores de pantalla (D-08)
 // ---------------------------------------------------------------------------
 function textoCita(sel) {
   const o = objetoSel(sel) || {};
@@ -1284,33 +1333,42 @@ function textoCita(sel) {
   const c = BE.citas(refs)[0] || (sel.tipo === 'pasaje' ? { libro: BE.pasajeDeId(sel.id).libro, cap: BE.pasajeDeId(sel.id).cap } : null);
   if (c) wol = c.texto ? BE.urlCita(c) : BE.urlCapitulo(c.libro, c.cap);
   const pasaje = BE.pasajeEnlace?.linkFor(sel);   // #p=Hch16:1, el enlace que abre el pasaje (passage-link.js)
-  return [`${nombre}${o.resumen ? `: ${o.resumen}` : ''}`, refs && `Referencias: ${refs}.`, wol && `Leer en jw.org: ${wol}`, fuentes.length && `Fuentes: ${fuentes.join('; ')}.`, `Vista en biblical-atlas: ${location.href}`,
+  return [`${nombre}${o.resumen ? `: ${o.resumen}` : ''}`, refs && `Referencias: ${refs}.`, wol && `Leer en jw.org: ${wol}`, fuentes.length && `Fuentes: ${fuentes.join('; ')}.`, `Vista en biblical-atlas: ${BE.direccionPublica()}`,
     pasaje && `Pasaje en biblical-atlas: ${pasaje.url}`].filter(Boolean).join('\n');
 }
 function accionesFicha() {
   const cuerpo = $('#panel-cuerpo');
-  // The share button looks up passages. Wait for the rest of the card.
+  // Los enlaces buscan pasajes: con el resto de la ficha, no con su cabecera.
   if (!E.sel || !cuerpo || cuerpo.hasAttribute('aria-busy') || cuerpo.querySelector('.acciones-estudio')) return;
   const primera = cuerpo.querySelector('.be-card');
   if (!primera) return;
   const s = BE.selTexto(E.sel);
-  const relacionar = ['lugar', 'carta'].includes(E.sel.tipo) ? `<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-relacionar="${esc(s)}">Relacionar con…</button>` : '';
-  // La persona ya lleva «Ver en el grafo» en su ficha; lo demás también puede ser el centro del grafo.
-  const grafo = E.sel.tipo !== 'persona' && BE.grafo ? `<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-grafo="${esc(s)}">Ver en el grafo</button>` : '';
-  // A story has one button for its link, its quote, its sheet and the presentation (recorridos.js).
-  const cite = E.sel.tipo === 'recorrido' ? BE.shareButton() : `<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-citar="${esc(s)}" title="Copia el resumen, las referencias, la fuente y el enlace a esta vista">Citar</button>`;
-  primera.insertAdjacentHTML('afterend', `<div class="acciones-estudio">${grafo}${relacionar}${cite}</div>`);
+  const boton = (atributos, texto) => `<button type="button" class="be-btn be-btn--sm be-btn--ghost" ${atributos}>${esc(texto)}</button>`;
+  // La misma fila en todas las fichas, con un solo botón de compartir; el de un recorrido trae además su hoja y la presentación (recorridos.js), y una relación solo se pregunta entre personas, lugares y cartas.
+  const grafo = BE.grafo ? boton(`data-grafo="${esc(s)}"`, BE.t('Ver en el grafo')) : '';
+  const relacionar = ['persona', 'lugar', 'carta'].includes(E.sel.tipo) ? boton(`data-relacionar="${esc(s)}"`, BE.t('Relacionar con…')) : '';
+  const share = E.sel.tipo === 'recorrido' ? BE.shareButton() : boton(`data-compartir-ficha="${esc(s)}" aria-haspopup="menu" aria-expanded="false"`, BE.t('Compartir'));
+  primera.insertAdjacentHTML('afterend', `<div class="acciones-estudio" style="flex-wrap:wrap">${grafo}${relacionar}${share}</div>`);
 }
 BE.pintores.push(accionesFicha);
-document.addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-citar]');
-  if (!b) return;
-  const sel = BE.parseSel(b.dataset.citar);
-  if (!sel) return;
+/** «Copiar enlace»: una sola dirección, la de esta ficha en la vista de ahora o, si la abrió un enlace a un pasaje, ese
+    enlace. El aviso dice qué abre. */
+async function copiarEnlaceFicha(sel) {
+  BE.escribirHash();
+  const url = BE.pasajeEnlace?.openedBy(sel) || BE.direccionPublica();
+  try { await navigator.clipboard.writeText(url); BE.avisar(BE.t('Enlace copiado: abre {nombre}.', { nombre: BE.nombreSel(sel) })); }
+  catch { window.prompt(BE.t('Copia el enlace:'), url); }
+}
+async function copiarCita(sel) {
   BE.escribirHash();   // la cita lleva la dirección de la vista de ahora
   const texto = textoCita(sel);
   try { await navigator.clipboard.writeText(texto); BE.avisar('Cita copiada: resumen, referencias, fuente y enlace.'); }
   catch { window.prompt('Copia la cita:', texto); }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-compartir-ficha]'), sel = b && BE.parseSel(b.dataset.compartirFicha);
+  if (!sel) return;
+  BE.shareMenu(b, { link: () => copiarEnlaceFicha(sel), quote: () => copiarCita(sel) });
 });
 
 let anuncioTimer = 0, ultimoAnuncio = '';
@@ -1341,7 +1399,8 @@ function anunciar() {
   }, 900);
 }
 BE.pintores.push((c) => { if (c.cursor || c.panel) anunciar(); });
+BE.anunciarVista = anunciar;   // el grafo lo pide al abrirse y al cambiar de centro: puede no cambiar nada más
 
-Object.assign(BE, { buscar, cerrarResultados, iniciarBusqueda, buscarTexto, leerAnio, anioPregunta, objetoSel, fechaSel, historia, textoCita,
+Object.assign(BE, { buscar, ponerEnCaja: (texto) => ponerEnCaja(texto), cerrarResultados, iniciarBusqueda, buscarTexto, leerAnio, anioPregunta, objetoSel, fechaSel, historia, textoCita,
   filaResultado, distinguishingLine, marcar, elegirResultado, enfocarElegido, claveResultado, avisoTramo, anioEnRango: enRango, sugerencias, esExacta, pesador });
 })();

@@ -798,6 +798,11 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .buscador { flex: 1; }
   /* La letra del dedo es mayor y «hijo de…» se cortaba antes de decir de quién: esa línea puede ocupar dos. */
   .res-texto .be-row__meta, .portada-op__meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+  /* La fecha debajo del título, a su misma altura de renglón, cuando con ella al lado no cabe en dos (buscar.js, bajarFechas). */
+  .be-result--fecha-abajo { flex-wrap: wrap; row-gap: 4px; }
+  .be-result--fecha-abajo .res-texto { flex-basis: calc(100% - 48px); }
+  .be-result--fecha-abajo .res-fecha { margin-inline: 34px auto; }
+  .be-letra-grande .be-result--fecha-abajo .res-fecha { margin-inline-start: 40px; }   /* el círculo del tipo también crece */
   .resultados { position: fixed; top: calc(var(--topbar-h) - 6px); left: 12px; right: 12px; width: auto; }
   .be-search input { font-size: 15px; }
   .estudio-menu { position: fixed; top: calc(var(--topbar-h) - 4px); right: 8px; width: min(300px, calc(100vw - 16px)); }

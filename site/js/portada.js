@@ -182,13 +182,13 @@ hoja.addEventListener('click', (e) => {
 // ---------------------------------------------------------------------------
 // La caja: contesta mientras se escribe, con la búsqueda del sitio
 // ---------------------------------------------------------------------------
-let filas = [], activa = 0, todas = 0;
+let filas = [], activa = 0, todas = 0, cerradaConEsc = false;
 let proposals = [];   // los nombres de «¿Querías decir…?» que hay a la vista
 const maxFilas = () => (estrecha() ? 4 : 6);
 /** La búsqueda contesta con el núcleo; el detalle (js/data-chunks.js) añade la línea que distingue a dos fichas del
     mismo nombre. Si aún no ha llegado, se pide y la lista se rehace al llegar. */
 function reactualizar() {
-  if (document.activeElement !== input || !input.value.trim()) return;
+  if (document.activeElement !== input || !input.value.trim() || lista.hidden) return;   // la lista que se cerró sigue cerrada
   const enTodo = activa > 0 && activa === filas.length, k = filas[activa]?.r && BE.claveResultado(filas[activa].r);
   actualizar();
   // La fila activa sigue siendo la misma: quien ya había bajado con las flechas no la pierde.
@@ -213,7 +213,7 @@ function pintarLista() {
   const tramo = BE.D ? BE.avisoTramo(q) : '';
   proposals = [];
   if (filas.length) {
-    html = (tramo ? `<li class="portada-op portada-op--vacia" role="presentation">${esc(tramo)}</li>` : '') + filas.map((f, i) => {
+    html = (tramo ? `<li class="portada-op portada-op--vacia" role="presentation"><span>${esc(tramo)}</span></li>` : '') + filas.map((f, i) => {
       // La fecha va en su píldora y no se repite en la línea (BE.filaResultado ya la quita de ahí).
       const fecha = f.fecha || '';
       // Si otra fila se llama igual, lo que la distingue va justo detrás del tipo, antes de que la corte el teléfono.
@@ -242,7 +242,7 @@ function pintarLista() {
   else input.removeAttribute('aria-activedescendant');
   // Lo que se anuncia es lo que se ofrece: en el teléfono, sin la fila «Ver los…», «4 de 14 sugerencias».
   const total = todas || filas.length, sinTodo = filas.length < total && n === filas.length;
-  const texto = filas.length ? `${sinTodo ? `${filas.length} de ${total}` : total} ${total === 1 ? 'sugerencia' : 'sugerencias'}` : (BE.D ? `No encontramos «${q.trim()}».` : 'Cargando los nombres…');
+  const texto = filas.length ? `${tramo ? `${tramo} ` : ''}${sinTodo ? `${filas.length} de ${total}` : total} ${total === 1 ? 'sugerencia' : 'sugerencias'}` : (BE.D ? `No encontramos «${q.trim()}».` : 'Cargando los nombres…');
   if (texto !== estado.textContent) estado.textContent = texto;
 }
 function cerrarLista() {
@@ -250,7 +250,7 @@ function cerrarLista() {
   input.setAttribute('aria-expanded', 'false');
   input.removeAttribute('aria-activedescendant');
 }
-function actualizar() { filas = filasDe(input.value); activa = 0; pintarLista(); }
+function actualizar() { cerradaConEsc = false; filas = filasDe(input.value); activa = 0; pintarLista(); }
 function ultimaFila() { return filas.length - 1 + (BE.D && todas > filas.length && !estrecha() ? 1 : 0); }
 /** La ficha que se abre elige su propia fecha: la que tiene el mapa detrás de la portada no la ha elegido nadie. */
 function openResult(r) {
@@ -283,7 +283,7 @@ input.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') {
     // La portada es una página, no un diálogo: Esc cierra la lista y, la segunda vez, borra lo escrito.
     e.stopPropagation();
-    if (!lista.hidden) { e.preventDefault(); cerrarLista(); }
+    if (!lista.hidden) { e.preventDefault(); cerrarLista(); cerradaConEsc = true; }
     else if (input.value) { e.preventDefault(); input.value = ''; }
   }
 });
@@ -311,6 +311,7 @@ $('#portada-busca').addEventListener('submit', (e) => {
   if (e.defaultPrevented) return;   // antes de los datos, js/early.js
   e.preventDefault();
   if (!input.value.trim()) { entrarEn(DEFAULT_VIEW, e.submitter || input); return; }
+  if (cerradaConEsc) { actualizar(); input.focus(); return; }   // Intro no elige una fila que no se ve: la enseña
   if (!filas.length) actualizar();
   if (filas.length) { elegir(Math.max(0, activa)); return; }
   pintarLista();

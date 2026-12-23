@@ -336,6 +336,17 @@ test('a card leads to what belongs to it: the letter, the powers beside it and w
   await page.waitForFunction(() => !BE.E.sel && /740 a\.e\.c\./.test(document.querySelector('#panel-cuerpo')?.textContent || ''));
   await page.evaluate(() => history.back());
   await page.waitForFunction(() => BE.E.sel?.id === 'caida-de-samaria');
+  // Paul has a stop on the day of Romans: the overview was asked for, not his stop. Moving the date gives the stop back.
+  await page.evaluate(() => BE.seleccionar({ tipo: 'evento', id: 'pablo-escribe-romanos' }));
+  await page.locator('#panel-cuerpo [data-que-mas]').click();
+  await page.waitForFunction(() => !BE.E.sel);
+  const card = () => page.evaluate(() => { const box = document.createElement('div'); box.innerHTML = BE.fichaAhora(); return { overview: document.querySelector('#panel-cuerpo .be-card__title')?.textContent === box.querySelector('.be-card__title')?.textContent, stop: !!document.querySelector('#panel-cuerpo [data-parada], #panel-cuerpo .parada-nav'), title: document.querySelector('#panel-cuerpo .be-card__title')?.textContent.trim(), at: BE.dondeEsta(BE.E.t)?.en.key }; });
+  await page.waitForTimeout(300);
+  const asked = await card();
+  assert.ok(asked.at, 'Paul has a stop on that day');
+  assert.doesNotMatch(asked.title, /Corinto/, JSON.stringify(asked));
+  await page.evaluate(() => BE.setT(BE.E.t + 0.01));
+  await page.waitForFunction(() => /Corinto/.test(document.querySelector('#panel-cuerpo .be-card__title')?.textContent || ''));
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
@@ -347,5 +358,22 @@ test('a journey shows that it is still to be checked, and its history (F-154)', 
   assert.ok(by.pending.length && by.history.length, JSON.stringify(by));
   for (const id of by.pending) assert.match((await read(id)).foot, /Pendiente de verificar/, id);
   for (const id of by.history) assert.match((await read(id)).text, /Historial/, id);
+  await page.context().close();
+});
+
+test('a person has one row of actions, the same and at the same place as a place (I-12, F-090)', async () => {
+  const page = await openCard('persona:ezequiel');
+  const row = async (sel) => {
+    await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel);
+    await page.waitForFunction((s) => document.querySelector('#panel-cuerpo [data-compartir-ficha]')?.dataset.compartirFicha === s, sel);
+    return page.evaluate(() => {
+      const body = document.querySelector('#panel-cuerpo'), rows = body.querySelectorAll('.acciones-estudio'), bs = [...rows[0].querySelectorAll('button')], card = body.querySelector('.be-card').getBoundingClientRect();
+      return { rows: rows.length, graphs: body.querySelectorAll('[data-grafo]').length, relations: body.querySelectorAll('[data-relacionar]').length,
+        look: bs.map((b) => `${b.textContent.trim()}|${b.className}`), left: Math.round(bs[0].getBoundingClientRect().left), under: Math.round(bs[0].getBoundingClientRect().top - card.bottom) };
+    });
+  };
+  const person = await row('persona:ezequiel');
+  assert.deepEqual([person.rows, person.graphs, person.relations, person.look.length], [1, 1, 1, 3], JSON.stringify(person));
+  assert.deepEqual(person, await row('lugar:listra'));
   await page.context().close();
 });

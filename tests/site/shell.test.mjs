@@ -436,7 +436,7 @@ test('the local copy (file://) shares the public address with the same view, and
   await started(english);
   assert.match(await english.evaluate(() => window.BE.direccionPublica()), /^https:\/\/biblical-atlas\.geiser\.cloud\/\?lang=en#(?=.*sel=lugar:filipos)/, 'the link lost its language');
   await page.goto(pathToFileURL(path.join(SITE, 'acerca.html')).href);
-  await page.waitForFunction(() => /^Datos del \d{4}-\d{2}-\d{2}$/.test(document.getElementById('acerca-version').textContent));
+  await page.waitForFunction(() => /^Datos del \d{1,2} [a-z]{3,4}\. \d{4}$/.test(document.getElementById('acerca-version').textContent));
   assert.deepEqual(page.errors, []);
   await ctx.close();
 });
@@ -605,23 +605,11 @@ test('BE.shareMenu renders only the options given, supports keyboard/touch/scree
   assert.ok(itemBox && itemBox.height >= 44, `touch menuitem too short: ${itemBox?.height}`);
 });
 
-test('review shell 6, 7, 9: no stacked Estudio/share menus, offline jw.org notice visible above reading panel, Copiar enlace copies while Compartir… uses native share', async () => {
+test('point 6: Estudio -> Compartir -> Estudio does not stack menus and restores aria-controls', async () => {
   const ctx = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await ctx.addInitScript(() => {
-    window.__shared = [];
-    window.__copied = [];
-    navigator.share = async (data) => { window.__shared.push(data); };
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText: async (txt) => { window.__copied.push(txt); } },
-    });
-  });
   const page = await newPage(ctx);
-  await page.goto(`${base}index.html#leer=hch-20`);
+  await page.goto(`${base}index.html#sel=lugar:filipos&t=50.5`);
   await started(page);
-  await page.locator('#vista-lectura').waitFor({ state: 'visible' });
-
-  // Point 6: Estudio -> Compartir -> Estudio must not stack menus, and must restore aria-controls.
   await page.locator('#estudio-boton').click();
   await page.locator('#estudio-menu [data-menu="compartir"]').click();
   await page.locator('#be-share-menu').waitFor({ state: 'visible' });
@@ -633,8 +621,62 @@ test('review shell 6, 7, 9: no stacked Estudio/share menus, offline jw.org notic
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#estudio-menu').isVisible(), false, 'point 6 Escape left Estudio open');
   assert.equal(await page.locator('#estudio-boton').getAttribute('aria-expanded'), 'false');
+});
 
-  // Point 9: With navigator.share present, menu has both «Copiar enlace» (copies!) and «Compartir…» (calls navigator.share).
+test('point 7: offline jw.org notice is visible above reading panel on phone', async () => {
+  const ctx = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await newPage(ctx);
+  await page.goto(`${base}index.html#leer=hch-20`);
+  await started(page);
+  await page.locator('#vista-lectura').waitFor({ state: 'visible' });
+  await ctx.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  const jwBtn = page.locator('#vista-lectura a[href*="jw.org"]').first();
+  await jwBtn.waitFor({ state: 'visible' });
+  await jwBtn.click();
+  const notice = page.locator('#be-shell-notice');
+  await notice.waitFor({ state: 'visible' });
+  const onTop = await page.evaluate(() => {
+    const el = document.getElementById('be-shell-notice');
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!hit && (hit === el || el.contains(hit));
+  });
+  assert.equal(onTop, true, 'point 7 offline jw.org notice is covered by the reading panel');
+});
+
+test('point h: shell notice stays clear of timeline controls on phone', async () => {
+  const ctx = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await newPage(ctx);
+  await page.goto(`${base}index.html#leer=hch-20`);
+  await started(page);
+  await page.locator('#vista-lectura').waitFor({ state: 'visible' });
+  await ctx.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  await page.locator('#vista-lectura a[href*="jw.org"]').first().click();
+  await page.locator('#be-shell-notice').waitFor({ state: 'visible' });
+  const overlapsTimeline = await page.evaluate(() => {
+    const r = document.getElementById('be-shell-notice').getBoundingClientRect();
+    const tl = document.getElementById('linea').getBoundingClientRect();
+    return r.bottom > tl.top + 1 && r.top < tl.bottom - 1;
+  });
+  assert.equal(overlapsTimeline, false, 'point h shell notice covers timeline controls on phone');
+});
+
+test('point 9: Copiar enlace copies while Compartir… uses native share only when available', async () => {
+  const ctx = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await ctx.addInitScript(() => {
+    window.__shared = [];
+    window.__copied = [];
+    navigator.share = async (data) => { window.__shared.push(data); };
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (txt) => { window.__copied.push(txt); } },
+    });
+  });
+  const page = await newPage(ctx);
+  await page.goto(`${base}index.html#sel=lugar:filipos&t=50.5`);
+  await started(page);
   await page.locator('#estudio-boton').click();
   await page.locator('#estudio-menu [data-menu="compartir"]').click();
   assert.deepEqual(
@@ -648,23 +690,6 @@ test('review shell 6, 7, 9: no stacked Estudio/share menus, offline jw.org notic
   await page.locator('#estudio-menu [data-menu="compartir"]').click();
   await page.locator('#be-share-menu [data-share-action="share"]').click();
   await page.waitForFunction(() => window.__shared.length === 1);
-
-  // Point 7: On phone with reading panel open (Hechos 20), offline jw.org warning is actually on top (elementFromPoint).
-  await ctx.setOffline(true);
-  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
-  const jwBtn = page.locator('#vista-lectura a[href*="jw.org"]').first();
-  await jwBtn.waitFor({ state: 'visible' });
-  await jwBtn.click();
-  const notice = page.locator('#be-shell-notice');
-  await notice.waitFor({ state: 'visible' });
-  const onTop = await page.evaluate(() => {
-    const el = document.getElementById('be-shell-notice');
-    if (!el) return false;
-    const r = el.getBoundingClientRect();
-    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return !!hit && (hit === el || el.contains(hit));
-  });
-  assert.equal(onTop, true, 'point 7 offline jw.org notice is covered by the reading panel');
 });
 
 test('all pages have og:image (our own social.png), og:url, description, and canonical', () => {
@@ -765,7 +790,7 @@ test('referrer policy, strict meta CSP (no unsafe-inline scripts), no inline scr
     assert.deepEqual(page.errors, [], `${rel} had console errors: ${page.errors.join('\n')}`);
     if (rel === 'acerca.html') {
       const ver = (await page.locator('#acerca-version').textContent()).trim();
-      assert.match(ver, /\d{4}-\d{2}-\d{2}/, `acerca.html version/date missing: ${ver}`);
+      assert.match(ver, /^Datos del \d{1,2} [a-z]{3,4}\. \d{4}$/, `acerca.html version/date missing: ${ver}`);
     }
     await page.close();
   }
@@ -819,7 +844,7 @@ test('BE.t supports stable keys with Spanish default alongside old calls, and ev
   }));
   assert.deepEqual(resEn, {
     oldCall: 'Event',
-    newKey: 'Share this view',
+    newKey: 'Share',
     fallbackKey: 'Texto en español',
   });
 });

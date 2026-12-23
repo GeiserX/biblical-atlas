@@ -279,7 +279,7 @@ test('Tel-Abib is not numbered at the next place, Caldea', async () => {
   await page.locator('[data-lectura-pasaje="1"]').click();
   const labels = await page.locator('#mapa .marca-num').evaluateAll((els) => els.map((e) => e.ariaLabel));
   assert.ok(!labels.some((s) => /\b2\b.*Caldea/.test(s)), labels.join(', '));
-  assert.ok(labels.includes('Pasaje 1: Israel'), 'the known region still has its number');
+  assert.ok(labels.includes('Pasaje 1: Israel. sitio aproximado'), 'the known region still has its number');
   assert.match(await page.locator('.pasaje-detalle').textContent(), /Lugar sin localizar con certeza: Tel-Abib\./);
 });
 

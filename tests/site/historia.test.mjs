@@ -1041,3 +1041,16 @@ test('a card opened from a tour or a reading writes the way back in words (I-08)
   assert.match(await page.evaluate(() => location.hash), /paso=7/);
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('a choice on the start page has its own address at once, so a quick second choice does not leave Back at the start page (I-08)', async () => {
+  const page = await openPage(PHONE);
+  await page.locator('#portada-q').fill('timoteo y lidia');
+  await page.locator('#portada-op-0').waitFor();
+  const at = await page.evaluate(() => {
+    document.querySelector('#portada-op-0').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    return location.hash;
+  });
+  assert.match(at, /conexion=persona:timoteo~persona:lidia/);
+  assert.doesNotMatch(at, /portada=1/);
+  await page.context().close();
+});
