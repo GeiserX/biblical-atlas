@@ -76,12 +76,12 @@ function step(d) {
 }
 function stop() {
   clearTimeout(S.timer);
-  if (S.timer) { S.timer = 0; S.key = ''; BE.programar(); }
+  if (S.timer) { S.timer = 0; S.key = null; BE.programar(); }
 }
 const rest = (f) => (f.kind === 'tour' ? 9000 : BE.reducido() ? 6000 : 4500);
 function wait() {
   const f = current();
-  Object.assign(S, { id: f.id, at: f.at, key: '', timer: setTimeout(() => {
+  Object.assign(S, { id: f.id, at: f.at, key: null, timer: setTimeout(() => {
     const next = current();
     if (!next || next.at >= next.items.length - 1) { stop(); BE.avisar(BE.t('follow.end', 'Has llegado al final.')); return; }
     go(next.at + 1, true);
