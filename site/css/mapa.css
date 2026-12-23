@@ -9,8 +9,8 @@
 .maplibregl-ctrl-attrib { font-size: 10px; background: color-mix(in srgb, var(--glass) 80%, transparent) !important; }
 .maplibregl-ctrl-group { border-radius: var(--r-md) !important; box-shadow: var(--shadow-2) !important; }
 .maplibregl-ctrl-scale { background: color-mix(in srgb, var(--glass) 90%, transparent); border-color: var(--ink-2); color: var(--ink-2); font: 600 10.5px var(--font-sans); }
-.sin-mapa { position: absolute; inset: auto 20px 20px; margin: 0; padding: 12px 14px; background: var(--surface); border-radius: var(--r-md); z-index: 3; }
-@media (max-width: 760px) { .sin-mapa { inset: 76px 10px auto; } }   /* bajo los botones del mapa: abajo la taparía la hoja */
+.sin-mapa { position: absolute; inset: auto auto 46px 14px; max-width: min(440px, calc(100% - 140px)); margin: 0; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-2); z-index: 3; font-size: var(--fs-sm); }
+@media (max-width: 760px) { .sin-mapa { inset: 58px 116px auto 10px; max-width: none; padding: 8px 10px; font-size: var(--fs-xs); } }   /* libre de los botones de la derecha, los créditos y el asa de la cortina */
 .leyenda:empty { opacity: 0; }   /* sin filas todavía, o sin mapa, era una caja vacía */
 .leyenda-boton:disabled { cursor: default; opacity: .4; }
 

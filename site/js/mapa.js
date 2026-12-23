@@ -200,7 +200,7 @@ let candFoco = null;                 // { lugar, i }
 // ---------------------------------------------------------------------------
 // Creación del mapa
 // ---------------------------------------------------------------------------
-let conEstiloActual = false, estiloActualCargado = false, reintentadoEstilo = false, teselasFalladas = false;
+let conEstiloActual = false, estiloActualCargado = false, reintentadoEstilo = false, teselasFalladas = false, estiloTimer = 0;
 /** Aviso sobre el mapa cuando «Actual» o «Cortina» no pueden bajar el estilo o las teselas sin conexión. */
 function pintarAvisoActual() {
   const ver = !!map && E.mapa !== 'antiguo' && (estiloReserva || teselasFalladas);
@@ -215,6 +215,8 @@ function pintarAvisoActual() {
 }
 /** Vuelve a pedir el estilo actual al recuperar la conexión o al pulsar «Volver a intentarlo». */
 function reintentarEstiloActual() {
+  clearTimeout(estiloTimer);
+  estiloTimer = 0;
   if (!map) return;
   if (E.mapa === 'antiguo') {
     if (estiloReserva || teselasFalladas) { conEstiloActual = false; estiloReserva = false; estiloActualCargado = false; reintentadoEstilo = false; teselasFalladas = false; }
@@ -234,6 +236,8 @@ function reintentarEstiloActual() {
 /** El estilo del mapa actual, la primera vez que se elige: montarCapas vuelve a poner encima lo nuestro. */
 function pedirEstiloActual() {
   if (!map || conEstiloActual) return;
+  clearTimeout(estiloTimer);
+  estiloTimer = 0;
   conEstiloActual = true;
   estiloActualCargado = false;
   reintentadoEstilo = false;
@@ -278,10 +282,15 @@ function crearMapa() {
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-right');
   map.on('error', (e) => {
     const url = String(e?.error?.url || '');
+    const sinRed = navigator.onLine === false || !(e?.error?.status > 0);
     if (conEstiloActual && !estiloActualCargado && !estiloReserva && (!url || url.includes('/styles/') || url.includes('openfreemap'))) {
       if (!reintentadoEstilo) {
         reintentadoEstilo = true;
-        setTimeout(() => { if (conEstiloActual && !estiloActualCargado && !estiloReserva) map.setStyle(ESTILO_ACTUAL, { diff: false }); }, 1000);
+        clearTimeout(estiloTimer);
+        estiloTimer = setTimeout(() => {
+          estiloTimer = 0;
+          if (conEstiloActual && !estiloActualCargado && !estiloReserva) map.setStyle(ESTILO_ACTUAL, { diff: false });
+        }, 1000);
         return;
       }
       console.warn('El estilo de OpenFreeMap no respondió; el mapa actual usa nuestro relieve.', e?.error?.message);
@@ -290,13 +299,21 @@ function crearMapa() {
       pintarAvisoActual();
       return;
     }
-    if (conEstiloActual && estiloActualCargado && (url.includes('openfreemap') || navigator.onLine === false)) {
+    if (conEstiloActual && estiloActualCargado && sinRed && (url.includes('openfreemap') || navigator.onLine === false)) {
       teselasFalladas = true;
       pintarAvisoActual();
     }
     if (e?.error?.message) console.warn('Mapa:', e.error.message, url);
   });
+  map.on('sourcedata', (e) => {
+    if (teselasFalladas && navigator.onLine !== false && e.isSourceLoaded && e.sourceId && !e.sourceId.startsWith('be-')) {
+      teselasFalladas = false;
+      pintarAvisoActual();
+    }
+  });
   map.on('style.load', () => {
+    clearTimeout(estiloTimer);
+    estiloTimer = 0;
     estiloActualCargado = conEstiloActual && !estiloReserva;
     if (estiloActualCargado) teselasFalladas = false;
     montarCapas();

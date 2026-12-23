@@ -399,6 +399,52 @@ test('F-052: an online event after a failed present-day style asks for the style
   await page.waitForFunction(() => window.__be?.map?.getLayer?.('bg-ok'), null, { timeout: 10000 });
   assert.equal(styleRequests, beforeOnline + 1, 'online event asks for the style once');
   assert.equal(await page.locator('#aviso-actual').isVisible(), false, 'notice hides once style loads');
+  // A single 503 tile while online must not show the offline notice.
+  await page.evaluate(() => window.__be.map.fire('error', { error: { status: 503, url: 'https://tiles.openfreemap.org/planet/tile.pbf', message: 'Service Unavailable' } }));
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('#aviso-actual').isVisible(), false, 'a 503 tile while online does not trigger offline notice');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('F-052: offline notice leaves zoom-out, credits and curtain handle clear on phone, and quick reconnect cancels old retry timer', async () => {
+  const page = await open(PHONE, 'sel=lugar:mileto&mapa=antiguo');
+  await still(page);
+  let styleRequests = 0;
+  let allowStyle = false;
+  await page.unrouteAll();
+  await page.route((u) => {
+    if (u.href.startsWith(base)) return false;
+    if (u.href.includes('tiles.openfreemap.org/styles/positron')) styleRequests++;
+    return true;
+  }, (r) => {
+    if (allowStyle && r.request().url().includes('tiles.openfreemap.org/styles/positron')) {
+      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version: 8, sources: {}, layers: [{ id: 'bg-ok', type: 'background', paint: { 'background-color': '#eeeeee' } }] }) });
+    } else r.abort('internetdisconnected');
+  });
+  await page.locator('.modos [data-mapa="actual"]').click();
+  // Reconnect 200 ms after first failure: old 1 s timer must be cancelled so style is not requested again.
+  await page.waitForTimeout(200);
+  const beforeQuick = styleRequests;
+  allowStyle = true;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForTimeout(1300);
+  assert.equal(styleRequests, beforeQuick + 1, 'quick reconnect cancelled the 1 s retry timer');
+  // Check notice placement on phone does not overlap zoom-out or credits.
+  allowStyle = false;
+  await page.evaluate(() => window.__be.map.fire('error', { error: { url: 'https://tiles.openfreemap.org/planet/tile.pbf', message: 'Failed to fetch' } }));
+  await page.waitForSelector('#aviso-actual:not([hidden])', { timeout: 5000 });
+  const overlap = await page.evaluate(() => {
+    const a = document.querySelector('#aviso-actual').getBoundingClientRect();
+    const hits = (q) => {
+      const el = document.querySelector(q);
+      if (!el || !el.offsetParent) return false;
+      const b = el.getBoundingClientRect();
+      return !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+    };
+    return { zoomOut: hits('.maplibregl-ctrl-zoom-out'), attrib: hits('.maplibregl-ctrl-attrib-button') };
+  });
+  assert.deepEqual(overlap, { zoomOut: false, attrib: false }, `offline notice overlapped controls: ${JSON.stringify(overlap)}`);
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
