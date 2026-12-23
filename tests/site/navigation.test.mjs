@@ -748,6 +748,26 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.evaluate(() => window.BE.setT(30));
     assert.equal(await before.count(), 0, 'it stays after an own change of date');
   }, { map: false }));
+  test('«Antes» measures the page when something moves it, and not on every frame', () => on(DESKTOP, 't=-518.5', async (page) => {
+    await page.evaluate(() => {
+      const date = document.getElementById('fecha'), left = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetLeft').get;
+      window.__reads = 0;
+      Object.defineProperty(date, 'offsetLeft', { configurable: true, get() { window.__reads += 1; return left.call(this); } });
+      window.BE.seleccionar({ tipo: 'evento', id: 'muerte-de-jesus' });
+    });
+    await page.locator('#fecha-antes').waitFor();
+    await page.waitForTimeout(1200);   // the card, the letters and the frame of the map are in place
+    const reads = (n) => page.evaluate(async (frames) => {
+      window.__reads = 0;
+      for (let i = 0; i < frames; i++) { window.BE.sucio.linea = true; window.BE.programar(); await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); }
+      return window.__reads;
+    }, n);
+    assert.equal(await reads(12), 0, 'it measured with nothing moved');
+    await page.setViewportSize({ width: 1100, height: 800 });
+    await page.waitForFunction(() => window.__reads > 0);   // a new width puts it in its place again
+    const box = await page.evaluate(() => { const r = (q) => document.querySelector(q).getBoundingClientRect(); return [r('#fecha-antes').top >= r('#fecha').bottom, r('#fecha-antes').right <= innerWidth]; });
+    assert.deepEqual(box, [true, true]);
+  }, { map: false }));
   test('«Antes» stays when a story opens, until its next stop, and goes with an address that has no date', () => on(DESKTOP, 't=-518.5', async (page) => {
     const before = page.locator('#fecha-antes');
     const open = async () => { await page.evaluate(() => window.BE.seleccionar({ tipo: 'recorrido', id: 'pedro' })); await frames(page); await frames(page); };

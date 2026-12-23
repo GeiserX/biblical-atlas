@@ -258,10 +258,20 @@ function programar() {
 }
 /** «Antes: 520 a.e.c.», bajo la fecha: la que había cuando algo que se abrió la movió más de un año. Pulsarla vuelve a ella y
     deja la ficha. Se quita con el siguiente cambio de fecha propio (setT) y al ir a otra dirección. */
-let fechaAntes = null;
+let fechaAntes = null, beforePlace = '';
+/** De qué depende el sitio de «Antes», leído sin medir nada: pintar() la llama en cada fotograma, y medir ahí obliga al navegador
+    a colocar toda la página otra vez. */
+const beforeKey = () => {
+  const root = document.documentElement, app = $('#app'), buttons = $('#mapa .maplibregl-ctrl-top-right');
+  return [fechaAntes, innerWidth, innerHeight, root.lang, root.className, app.className, app.style.cssText, $('.be-topbar').dataset.cede, $('#fecha').textContent,
+    buttons?.childElementCount, ...[...document.querySelectorAll('.vista')].map((v) => `${v.className}${v.hidden}${v.childElementCount}`)].join('|');
+};
 function pintarFechaAntes() {
   let b = $('#fecha-antes');
-  if (fechaAntes == null) { b?.remove(); return; }
+  if (fechaAntes == null) { b?.remove(); beforePlace = ''; return; }
+  const key = beforeKey();
+  if (b && key === beforePlace) return;
+  beforePlace = key;
   const caja = $('#fecha');
   if (!b) {
     caja.insertAdjacentHTML('afterend', '<button type="button" class="be-btn be-btn--sm" id="fecha-antes" style="position:absolute;z-index:4;white-space:nowrap"></button>');
@@ -642,6 +652,7 @@ function closePopups() {
 }
 function iniciarEventos() {
   window.addEventListener('keydown', closeTop, true);
+  BE.conLetra(() => { beforePlace = ''; programar(); });   // con otra letra, la fecha y los botones miden otra cosa
   window.addEventListener('pagehide', () => {
     try { history.replaceState({ ...history.state, cardTop: { de: fichaDe, top: $('#panel-cuerpo').scrollTop } }, ''); } catch { /* sin historial */ }
   });
