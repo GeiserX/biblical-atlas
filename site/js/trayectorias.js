@@ -283,7 +283,7 @@ function prepararParadas(persona = 'pablo') {
     // Entre los sucesos que la rodean, su momento de siempre (la mitad del año) si cae dentro; si no, el más cercano.
     if (r && !r.exacta) { const d = Math.min(b - a, w[1] - w[0]); a = clampT(a, w[0], w[1] - d); b = a + d; }
     const hi = finVida != null && finVida > w[0] && finVida < w[1] ? finVida : w[1];
-    return { a, b, fin: r?.exacta && r.en == null ? Math.min(b, hi) : null, lo: w[0], hi, clave: `${w[0]}|${w[1]}`, sale: r?.sale, g: TRAMO * (j - (k ? anclas[k - 1] : -1)) };
+    return { a, b, ini: a, s: out[j], fin: r?.exacta && r.en == null ? Math.min(b, hi) : null, lo: w[0], hi, clave: `${w[0]}|${w[1]}`, sale: r?.sale, g: TRAMO * (j - (k ? anclas[k - 1] : -1)), tramos: TRAMO * (j - (k ? anclas[k - 1] : -1)) };
   });
   // Quien sale hacia un suceso ya va con su camino hecho: no empuja al suceso.
   A.forEach((x, k) => {
@@ -306,6 +306,14 @@ function prepararParadas(persona = 'pablo') {
       if (x.a > tope) { x.a = Math.max(x.lo, tope); x.b = x.a + x.d; }
       tope = x.a - x.g;
     }
+    // Una estancia de años que la anterior empujó vuelve con ella si quedó más lejos que lo que dura el camino: empieza al
+    // acabarlo, a unos 30 km por día (de Antípatris a Cesarea llega al día siguiente, Hch 23:32, 33, y no en cinco meses).
+    A.forEach((x, k) => {
+      const y = A[k - 1];
+      if (!y || !(x.hi - x.lo > 1 + 1e-6) || x.a <= x.ini || x.a <= y.b + x.tramos + 1e-9) return;
+      const a = Math.max(x.ini, y.b + Math.min(x.g, kmEntre(y.s.lugar, x.s.lugar) / 30 * DIA));
+      if (a < x.a) { x.b = Math.max(a, x.b === x.a ? a : x.b); x.a = a; }
+    });
     // El empujón se comió el final de las que tienen sucesos: vuelven a durar hasta que acaba el último (el Arca sigue en
     // Ebenézer cuando la capturan). Lo que pase de la siguiente se corta aquí debajo.
     for (const x of A) if (x.fin != null && x.a < x.fin) x.b = Math.max(x.b, x.fin);

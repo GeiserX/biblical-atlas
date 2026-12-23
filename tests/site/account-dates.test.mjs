@@ -199,6 +199,11 @@ test('Sísara is in Haróset until he goes to the Cisón, and nobody puts him in
   assert.ok(!BE.estancias('sisara-de-haroset').some((x) => x.lugar.id === 'hazor'), 'Jabín reigned in Hazor; Sísara lived in Haróset (Jg 4:2)');
 });
 
+test('Pablo gets from Antípatris to Cesarea the next day', () => {
+  const s = stops('pablo', 'custodia-en-cesarea'), days = (s.get(3).a - s.get(2).b) / BE.DIA;
+  assert.ok(days > 0 && days < 2.5, `${days.toFixed(1)} days on the road (Acts 23:31-33)`);
+});
+
 test('a ruler seen away is not taken home by his office, nor put there in the year he got it', () => {
   const people = { ana: { id: 'ana', nombre: 'ana', relaciones: [{ tipo: 'vivio_en', lugar: 'a' }], offices: [{ office: 'king', place: 'a', date: range(-700, -661, { tipo: 'anclada' }) }] } };
   const at = (...events) => { const { M } = madeUp({ people, journeys: [], events }); return (t) => M.donde('ana', t)?.en.lugar.id ?? null; };
