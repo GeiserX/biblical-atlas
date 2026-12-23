@@ -2011,8 +2011,7 @@ function vigilarReproduccion() {
     }
     if (r.stop) {
       reproducir(false);
-      const todos = [...mismoDia, ...deOtroDia].map((m) => m.texto);
-      BE.avisar(todos.slice(0, 3).join(' / ') + (todos.length > 3 ? ' …' : ''));
+      BE.avisar(FIL.stopNotice([...mismoDia, ...deOtroDia].map((m) => m.texto), r.stop.texto));
       if (gruesa) { pasados.add(r.stop.sel); deDiana = true; marcarPasados(); } else if (pasados.size && !dePaso.length) { pasados.clear(); marcarPasados(); }
       clearTimeout(reanudar);
       const t = E.t;

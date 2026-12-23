@@ -421,6 +421,11 @@ function playStop(since, played, hits, coarse, gap = STOP_GAP) {
   if (!coarse || t >= gap) return { stop: hits[0], passed: [], since: 0 };
   return { stop: null, passed: hits, since: t };
 }
+/** El aviso de una parada: tres sucesos de los que pasaron en ese fotograma, y entre ellos siempre el que para (`stop`). */
+function stopNotice(texts, stop) {
+  const shown = texts.indexOf(stop) < 3 ? texts.slice(0, 3) : [...texts.slice(0, 2), stop];
+  return shown.join(' / ') + (texts.length > 3 ? ' …' : '');
+}
 
-BE.filas = { STOP_GAP, STOP_MS, playStop, TAG, REPEAT, EDGE, arrows, labelText, hollow, softEnds, measure, extent, packOrder, pack, place, hitOf, lwOf, rescueEdges, edgeRows, layoutLane, clickTarget, certainty, storyOrder, norm, nextSel, inView, dimOthers };
+BE.filas = { STOP_GAP, STOP_MS, playStop, stopNotice, TAG, REPEAT, EDGE, arrows, labelText, hollow, softEnds, measure, extent, packOrder, pack, place, hitOf, lwOf, rescueEdges, edgeRows, layoutLane, clickTarget, certainty, storyOrder, norm, nextSel, inView, dimOthers };
 })();

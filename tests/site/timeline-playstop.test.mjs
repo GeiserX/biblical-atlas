@@ -60,6 +60,14 @@ test('at «Años», «Meses» and «Días» every event stops playback, however 
   assert.ok(F.playStop(0, 1 / 60, [{ t: 1 }], false).stop, 'an event 1/60 s after a stop stops it again');
 });
 
+test('the notice of a stop always names the event that stops, also after three or more of the day before', () => {
+  assert.equal(F.stopNotice(['a', 'b', 'c', 'd', 'stop'], 'stop'), 'a / b / stop …');
+  assert.equal(F.stopNotice(['a', 'b', 'stop', 'd'], 'stop'), 'a / b / stop …');
+  assert.equal(F.stopNotice(['stop', 'b'], 'stop'), 'stop / b');
+  const line = fs.readFileSync(new URL('../../site/js/linea.js', import.meta.url), 'utf8');
+  assert.match(line, /FIL\.stopNotice\(.*r\.stop\.texto\)/, 'the timeline does not use it');
+});
+
 test('at «Décadas» and up a stop is earned: at least 3 s of playback since the last one, the rest pass in the message', () => {
   assert.equal(typeof F.playStop, 'function', 'linea-filas.js has no playStop');
   const r = play(JESUS, true);
