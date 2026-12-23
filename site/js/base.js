@@ -263,8 +263,12 @@ function pintarFechaAntes() {
     b.addEventListener('click', () => { const t = fechaAntes; setT(t); asegurarVisible(t, false); $('#fecha').focus({ preventScroll: true }); });
   }
   b.textContent = BE.t('date.before', 'Antes: {date}', { date: BE.fmtMes(fechaAntes) });
-  b.style.top = 'calc(100% + 8px)';
-  b.style.left = `${Math.max(8, Math.min(caja.offsetLeft, caja.parentElement.clientWidth - b.offsetWidth - 8))}px`;
+  // Con el mapa base fuera de la barra (pantalla estrecha), va debajo de él: bajo la fecha lo tapaban los botones del mapa.
+  const barra = caja.parentElement.getBoundingClientRect(), modos = $('.modos').getBoundingClientRect();
+  const estrecha = modos.top >= barra.bottom;
+  b.style.display = estrecha && [...document.querySelectorAll('.vista')].some((v) => v.childElementCount && v.checkVisibility()) ? 'none' : '';   // ahí va la tarjeta de «Ahora mismo» o del recorrido
+  b.style.top = estrecha ? `${modos.bottom - barra.top + 8}px` : 'calc(100% + 8px)';
+  b.style.left = `${estrecha ? modos.left - barra.left : Math.max(8, Math.min(caja.offsetLeft, caja.parentElement.clientWidth - b.offsetWidth - 8))}px`;
 }
 function setT(t) {
   if (fechaAntes != null) { fechaAntes = null; pintarFechaAntes(); }
@@ -536,6 +540,7 @@ function pintar() {
     finishCard();
   }
   const cambios = { ...sucio };
+  if (fechaAntes != null) pintarFechaAntes();
   // Un zoom sin mover el cursor también cambia la dirección: v guarda lo que abarca la línea.
   if (sucio.linea && (spanHash == null || Math.abs(span() - spanHash) > spanHash * 1e-4)) { spanHash = span(); guardarHash(); }
   if (sucio.linea || (BE.pintarLineaFija.claveV !== BE.viajeActual(BE.dondeEsta(E.t))?.id)) { sucio.linea = false; BE.pintarLineaFija(); }

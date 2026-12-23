@@ -624,6 +624,22 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.evaluate(() => window.BE.setT(30));
     assert.equal(await before.count(), 0, 'it stays after an own change of date');
   }, { map: false }));
+  test('on a phone «Antes» is clear of the buttons on the map, and gives way to «Ahora mismo»', () => on(PHONE, 't=-518.5', async (page) => {
+    await page.evaluate(() => window.BE.seleccionar({ tipo: 'persona', id: 'pablo' }));
+    const button = page.locator('#fecha-antes');
+    await button.waitFor();
+    await frames(page);
+    const covered = await button.evaluate((b) => {
+      const r = b.getBoundingClientRect(), hit = (x, y) => b.contains(document.elementFromPoint(x, y));
+      return [[r.left + 4, r.top + 4], [r.right - 4, r.top + 4], [r.left + 4, r.bottom - 4], [r.right - 4, r.bottom - 4]].filter(([x, y]) => !hit(x, y)).length;
+    });
+    assert.equal(covered, 0, 'something covers a corner of it');
+    const over = await button.evaluate((b) => { const r = b.getBoundingClientRect(); return [...document.querySelectorAll('.modos, #reunion-boton, .maplibregl-ctrl')].filter((x) => { const q = x.getBoundingClientRect(); return q.width && q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; }).map((x) => x.className || x.id); });
+    assert.deepEqual(over, []);
+    await page.locator('#ahora-boton').click();
+    await frames(page);
+    assert.equal(await button.isVisible(), false, 'it lies on the table of «Ahora mismo»');
+  }));
   test('from the card, Space scrolls it and + and − change the map; time starts from the time line', () => on(DESKTOP, 'sel=lugar:listra', async (page) => {
     await page.waitForFunction(() => window.BE.mapa.gl?.loaded(), null, { timeout: 30000 });
     const now = () => page.evaluate(() => ({ top: document.getElementById('panel-cuerpo').scrollTop, zoom: window.BE.mapa.gl.getZoom(), play: window.BE.E.play }));

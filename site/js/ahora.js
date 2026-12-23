@@ -287,6 +287,7 @@ function ponerAhora(on) {
   $('#ahora-boton')?.setAttribute('aria-pressed', String(on));
   claveVista = '';
   pintarVistaAhora();
+  BE.programar();
   BE.guardarHash();
 }
 /** Enseña todos los lugares, o vuelve a los primeros. El foco pasa al primero de los nuevos o se queda en el botón. */
