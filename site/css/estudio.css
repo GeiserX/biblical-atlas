@@ -955,7 +955,8 @@ details.grafo-leyenda[open] { padding-bottom: 8px; }
   .gnodo-centro .be-gnode__label { white-space: normal; max-width: 150px; }   /* un nombre largo parte en dos líneas */
   /* También el de un vecino: «Antioquía d…» no decía cuál. Los puntos solo salen si no cabe en dos. */
   .gnodo[data-gnodo]:not(.gnodo--suceso) { width: max-content; }   /* cerca del borde no encoge a lo que le queda */
-  .gnodo[data-gnodo]:not(.gnodo--suceso) .be-gnode__label { box-sizing: border-box; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-wrap: balance; text-align: center; line-height: 1.2; padding-inline: 4px; border-radius: var(--r-sm); overflow-wrap: break-word; }
+  .gnodo[data-gnodo]:not(.gnodo--suceso) .be-gnode__label { box-sizing: border-box; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; text-wrap: balance; text-align: center; line-height: 1.2; padding-inline: 4px; border-radius: var(--r-sm); overflow-wrap: break-word;
+    min-width: min-content; }   /* the longest word whole, some pixels wider with the letters of another system: «1 Tesalonicenses» */
 }
 /* Sucesos y paradas en el grafo: el título entero, en varias líneas, del ancho que da el lienzo (--ancho-suceso, que
    pone grafo.js); debajo, qué es la línea («ocurre aquí», «presente») y cuándo es frente al cursor («3 meses antes»). */

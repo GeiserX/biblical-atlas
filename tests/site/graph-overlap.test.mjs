@@ -174,13 +174,18 @@ test('430: «de camino desde aquí» and its passage take two lines, whole, and 
 
 test('430: the name of a neighbour takes a second line before it is cut, and no word is split', async () => {
   const page = await openGraph(SCREENS.find((s) => s.width === 430), 'grafo=pablo&gvista=grafo');
-  const names = await page.evaluate(() => [...document.querySelectorAll('#vista-grafo .gnodo[data-gnodo] .be-gnode__label')].map((el) => {
+  const read = () => page.evaluate(() => [...document.querySelectorAll('#vista-grafo .gnodo[data-gnodo] .be-gnode__label')].map((el) => {
     const text = el.firstChild, tops = (from, to) => { const r = document.createRange(); r.setStart(text, from); r.setEnd(text, to); return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size; };
     return { name: el.textContent, lines: tops(0, text.length), whole: el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1,
       split: [...el.textContent.matchAll(/\S+/g)].filter((m) => tops(m.index, m.index + m[0].length) > 1).map((m) => m[0]) };
   }));
+  const names = await read();
   assert.equal(names.find((x) => x.name === 'Antioquía de Siria')?.lines, 2, JSON.stringify(names));
   assert.deepEqual(names.filter((x) => !x.whole || x.split.length), []);
+  // On Linux the letters are some pixels wider than on a Mac, and the longest word was split there.
+  await page.addStyleTag({ content: '#vista-grafo .be-gnode__label { letter-spacing: .7px; }' });
+  await page.waitForTimeout(300);
+  assert.deepEqual((await read()).find((x) => x.name === '1 Tesalonicenses')?.split, [], 'wider letters');
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
