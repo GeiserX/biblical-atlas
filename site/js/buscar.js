@@ -471,6 +471,20 @@ function resultadosParecidos(q) {
   const rs = resultadosTipos(mejor, (nq) => puntuador(nq, { amplia: true })), enteros = rs.filter((r) => r.puntos >= 1);
   return enteros.length ? enteros : rs;
 }
+/** Quien se llama justo como una de las palabras escritas («donde murió Moisés»: Moisés), detrás de lo que contesta a
+    todas. Con el índice de nombres, una palabra que no es ninguno no cuesta nada. */
+let nombresSueltos = null;
+function llamadosComo(q) {
+  if (nombresSueltos?.de !== BE.D) {
+    nombresSueltos = { de: BE.D, todos: new Set([...Object.values(BE.PERS), ...Object.values(BE.L)].map((o) => norm(o.nombre.split(',')[0]).trim())) };
+  }
+  const qs = palabrasDe(norm(q).trim()).filter((x) => x.w.length > 2 && nombresSueltos.todos.has(x.w)), out = [];
+  if (palabrasDe(norm(q).trim()).length < 2) return out;
+  for (const { w } of qs) for (const tipo of ['persona', 'lugar']) {
+    for (const r of BE.tipos.get(tipo).buscar(w, w, puntuadorEstricto(w)) || []) if (!r.parte && esExacta(r, w)) out.push({ ...r, puntos: 0.1 });
+  }
+  return out;
+}
 /** Cuando ni así sale nada: la pregunta con las erratas corregidas («timteo y lidai») y las filas de cada palabra que sí
     es un nombre o empieza uno. Solo con varias palabras: una sola la pregunta «¿Querías decir…?». */
 function resultadosPorPalabra(q) {
@@ -538,6 +552,10 @@ function buscar(q) {
   if (!fijas.length && !hallados.length) hallados = resultadosParecidos(q);
   if (!fijas.length && !hallados.length) hallados = resultadosPorPalabra(q);
   const out = [...fijas, ...hallados.filter((r) => !r.sel || !ya.has(BE.selTexto(r.sel)))];
+  if (!fijas.length && hallados.length && !hallados.some((r) => r.puntos >= 29)) {
+    const estan = new Set(out.map((r) => r.sel && BE.selTexto(r.sel)));
+    out.push(...llamadosComo(q).filter((r) => !estan.has(BE.selTexto(r.sel)) && estan.add(BE.selTexto(r.sel))));
+  }
   apartarOtrosNombres(out, norm(q).trim());
   // Un grupo que solo tiene palabras sueltas de lo escrito va detrás de los que lo tienen entero, y antes cuanto más tenga.
   const mejorDe = {};

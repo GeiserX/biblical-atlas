@@ -497,7 +497,9 @@ test('the search never ends in a bare no: the words that fit, both wrong names, 
   const page = await openPage(DESKTOP, 't=50.3000');
   const rows = (q) => page.evaluate((x) => BE.buscar(x).map((r) => ({ sel: r.sel && !r.accion ? BE.selTexto(r.sel) : null, title: r.titulo })), q);
   const why = (q) => page.evaluate((x) => BE.avisoTramo(x), q);
-  assert.equal((await rows('donde murio moises'))[0]?.sel, 'evento:muerte-de-moises');
+  const died = (await rows('donde murio moises')).map((r) => r.sel);
+  assert.equal(died[0], 'evento:muerte-de-moises');
+  assert.equal(died.filter((s) => s === 'persona:moises').length, 1, `Moisés himself is not among the results: ${died}`);
   const two = await rows('timteo y lidai');
   assert.match(two[0]?.title ?? '', /^¿Cómo se relaciona Timoteo con Lidia\?/);
   for (const sel of ['persona:timoteo', 'persona:lidia']) assert.ok(two.some((r) => r.sel === sel), `${sel} is missing: ${JSON.stringify(two)}`);
