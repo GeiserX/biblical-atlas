@@ -731,3 +731,11 @@ test('a find says its role, and the mark stands at the date when only the date i
   const checked = finds.filter((h) => h.state === 'verificado');
   assert.ok(checked.length > 0 && checked.every((h) => !h.date && !h.foot));
 });
+
+test('the chapters of a book are buttons inside a list, and a book of one chapter says so (F-173, F-191)', async () => {
+  const page = await openCard('libro:hechos', DESKTOP, 50.5);
+  const list = await page.evaluate(() => { const bs = [...document.querySelectorAll('#panel-cuerpo button.cap')]; return { n: bs.length, roles: bs.filter((b) => b.hasAttribute('role')).length, items: bs.filter((b) => b.parentElement.getAttribute('role') === 'listitem' && b.closest('[role="list"]')).length }; });
+  assert.deepEqual(list, { n: 28, roles: 0, items: 28 });
+  const meta = await page.evaluate(() => BE.buscar('Filemón').find((r) => r.sel?.tipo === 'libro')?.meta);
+  assert.match(meta, /^1 capítulo( |$)/);
+});

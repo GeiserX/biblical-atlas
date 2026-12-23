@@ -90,7 +90,7 @@ function fichaLibro(id) {
     ${n ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Capítulos <b class="cuenta">${n}</b></h3>
       <div class="capitulos" role="list">${Array.from({ length: n }, (_, i) => i + 1).map((c) => {
         const d = conDatos[c] || 0, leido = leidos.has(`${lib.num}-${c}`);
-        return `<button type="button" role="listitem" class="cap${d ? ' cap--datos' : ''}${leido ? ' cap--leido' : ''}" data-leer="${esc(BE.idPasaje(lib, c))}" aria-label="${esc(lib.nombre)} ${c}${d ? `, ${d} ${d === 1 ? 'dato' : 'datos'} en el mapa` : ''}${leido ? ', leído' : ''}">${c}</button>`;
+        return `<span role="listitem"><button type="button" class="cap${d ? ' cap--datos' : ''}${leido ? ' cap--leido' : ''}" data-leer="${esc(BE.idPasaje(lib, c))}" aria-label="${esc(lib.nombre)} ${c}${d ? `, ${d} ${d === 1 ? 'dato' : 'datos'} en el mapa` : ''}${leido ? ', leído' : ''}">${c}</button></span>`;
       }).join('')}</div>
       <p class="be-muted leyenda-caps"><span class="cap cap--datos" aria-hidden="true"></span> con datos en el mapa <span class="cap cap--leido" aria-hidden="true"></span> leído en este navegador</p></div></section>` : ''}
     ${cartas.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Carta</h3><div class="be-list">${cartas.map((c) => BE.botonSel(`carta:${c.id}`, c.libro, esc(fechaCorta(c.fecha)))).join('')}</div></div></section>` : ''}
@@ -126,7 +126,7 @@ BE.tipo('libro', {
       if (!l.slug) continue;
       const pp = puntuar([l.nombre, l.abr]);
       // La fecha va aparte (fechaSel, con fechaLibro): la misma a la que lleva elegirlo.
-      if (pp >= 60) out.push({ grupo: 'Libros', sel: { tipo: 'libro', id: l.slug }, titulo: l.nombre, meta: [l.capitulos ? `${l.capitulos} capítulos` : '', l.escritor ? `escribió ${l.escritor}` : ''].filter(Boolean).join(' · '), puntos: pp });
+      if (pp >= 60) out.push({ grupo: 'Libros', sel: { tipo: 'libro', id: l.slug }, titulo: l.nombre, meta: [l.capitulos ? `${l.capitulos} ${l.capitulos === 1 ? 'capítulo' : 'capítulos'}` : '', l.escritor ? `escribió ${l.escritor}` : ''].filter(Boolean).join(' · '), puntos: pp });
     }
     return out;
   },
