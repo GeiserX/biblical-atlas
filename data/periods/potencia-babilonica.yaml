@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por periodo. Esquema en docs/investigacion/README.md.
 id: potencia-babilonica
 name: Babilonia, tercera potencia mundial
+other_names:
+- Imperio babilónico
 type: power
 date:
   from: -631

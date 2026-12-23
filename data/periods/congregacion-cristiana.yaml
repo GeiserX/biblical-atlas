@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por periodo. Esquema en docs/investigacion/README.md.
 id: congregacion-cristiana
 name: La congregación cristiana
+other_names:
+- primeros cristianos
 type: era
 date:
   from: 33
@@ -17,7 +19,7 @@ reason: 'Cuadro del estudio 3: el espíritu se derrama en 33 e.c. y, hacia 98, J
 sources:
 - si-3
 - hch-2
-search: congregación cristiana primitiva
+search: 'congregación cristiana primitiva | siglo primero'
 checked_on: '2026-09-29'
 status: verified
 note: 'El año frontera se repite a propósito: es el último de una época y el primero de la siguiente.'

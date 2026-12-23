@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: jerico-ciegos-zaqueo-y-minas
 title: 'En Jericó: dos ciegos, Zaqueo y la parábola de las minas'
+other_names:
+- Zaqueo sube al árbol
 date:
   from: 33
   to: 33

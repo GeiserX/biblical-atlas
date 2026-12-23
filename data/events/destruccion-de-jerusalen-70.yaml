@@ -1,6 +1,10 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: destruccion-de-jerusalen-70
 title: Los romanos destruyen Jerusalén
+other_names:
+- caída de Jerusalén
+- destrucción del segundo templo
+- Tito destruye Jerusalén
 date:
   from: 70
   to: 70

@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: david-mata-a-goliat
 title: David mata a Goliat
+other_names:
+- batalla de David y Goliat
+- David contra el gigante
 date:
   from: -1106
   to: -1077

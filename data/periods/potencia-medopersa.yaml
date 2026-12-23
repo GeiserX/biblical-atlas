@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por periodo. Esquema en docs/investigacion/README.md.
 id: potencia-medopersa
 name: Medopersia, cuarta potencia mundial
+other_names:
+- Imperio persa
+- Imperio medopersa
 type: power
 date:
   from: -538

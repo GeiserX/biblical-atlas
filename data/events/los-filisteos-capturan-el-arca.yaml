@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: los-filisteos-capturan-el-arca
 title: Los filisteos capturan el Arca y mueren Hofní y Finehás
+other_names:
+- robo del arca del pacto
+- el arca de la alianza
 date:
   from: -1172
   to: -1116

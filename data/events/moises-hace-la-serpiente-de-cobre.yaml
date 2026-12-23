@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: moises-hace-la-serpiente-de-cobre
 title: Moisés hace la serpiente de cobre
+other_names:
+- la serpiente de bronce
 date:
   from: -1473
   to: -1472

@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: resurreccion-de-jesus
 title: Resurrección de Jesús
+other_names:
+- Jesús resucita
+- la tumba vacía
 date:
   from: 33
   to: 33

@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: un-gran-pez-se-traga-a-jonas
 title: Un gran pez se traga a Jonás
+other_names:
+- Jonás en el vientre del pez
 date:
   from: -843
   to: -843
@@ -39,5 +41,6 @@ links:
 - title: 'Perspicacia: «Jonás, Libro de»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Jon%C3%A1s-Libro-de/
   type: perspicacia
+search: '| ballena'
 checked_on: '2026-09-29'
 status: verified

@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: cena-del-senor
 title: Establece la Cena del Señor
+other_names:
+- la última cena
 date:
   from: 33
   to: 33
@@ -36,7 +38,7 @@ sources:
 narrative_order:
   series: a7
   order: 113
-search: Establece la Cena del Señor
+search: 'Establece la Cena del Señor | santa cena'
 history:
 - date: '2026-09-29'
   change: La razón citaba la tabla A7-G, pero este suceso está en A7-H (parte 2), que es la que ya lleva en fuentes.

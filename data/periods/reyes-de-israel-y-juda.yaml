@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por periodo. Esquema en docs/investigacion/README.md.
 id: reyes-de-israel-y-juda
 name: Reyes de Israel y Judá
+other_names:
+- época de los reyes
+- la monarquía
 type: era
 date:
   from: -1116

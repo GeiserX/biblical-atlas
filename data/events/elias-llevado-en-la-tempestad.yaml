@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: elias-llevado-en-la-tempestad
 title: Elías es llevado en una tempestad; Eliseo lo sucede
+other_names:
+- el carro de fuego de Elías
 date:
   from: -916
   to: -916
@@ -35,7 +37,7 @@ links:
 - title: 2 Reyes 2 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/2-reyes/2/
   type: bible
-search: Elías tempestad Eliseo manto
+search: 'Elías tempestad Eliseo manto | carro fuego torbellino'
 history:
 - date: '2026-09-30'
   change: El suceso empezaba en 2Re 2:1. El paso por Betel y Jericó (2:1-5) tiene ahora sus propios sucesos, y este empieza

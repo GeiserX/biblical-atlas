@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por periodo. Esquema en docs/investigacion/README.md.
 id: potencia-asiria
 name: Asiria, segunda potencia mundial
+other_names:
+- Imperio asirio
 type: power
 date:
   from: null

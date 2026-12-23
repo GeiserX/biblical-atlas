@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: david-comete-adulterio-con-bat-seba
 title: David comete adulterio con Bat-Seba
+other_names:
+- David y Betsabé
 date:
   from: -1069
   to: -1039

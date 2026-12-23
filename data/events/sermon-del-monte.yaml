@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: sermon-del-monte
 title: El Sermón del Monte
+other_names:
+- el sermón de la montaña
+- las bienaventuranzas
 date:
   from: 31
   to: 31

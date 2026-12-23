@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: tentacion-en-el-desierto
 title: El Diablo tienta a Jesús
+other_names:
+- las tentaciones de Jesús
 date:
   from: 29
   to: 29

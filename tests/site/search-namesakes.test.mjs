@@ -454,3 +454,22 @@ test('a search with an answer asks each kind once, because the wide second round
   assert.deepEqual(calls, { few: { n: 1, rows: true }, none: { n: 1, rows: false } });
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('a popular word leads to its event, and no other name says what the Bible does not', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  const FIRST = [
+    // Loose words of `search`: the event answers with its own title.
+    ['reyes magos', 'evento:astrologos-en-belen'], ['crucifixión', 'evento:muerte-de-jesus'], ['santa cena', 'evento:cena-del-senor'], ['domingo de ramos', 'evento:entrada-triunfal-en-jerusalen'],
+    ['semana santa', 'recorrido:la-ultima-semana'], ['matanza de los inocentes', 'evento:matanza-de-los-ninos-de-belen'], ['jonas y la ballena', 'evento:un-gran-pez-se-traga-a-jonas'],
+    // One main event for a name that fits several, or the earlier one first.
+    ['las diez plagas', 'evento:primera-plaga-el-agua-se-convierte-en-sangre'], ['la última cena', 'evento:cena-del-senor'], ['el arca de Noé', 'evento:dios-manda-construir-el-arca'],
+    ['David y Betsabé', 'evento:david-comete-adulterio-con-bat-seba'], ['el arca de la alianza', 'evento:los-filisteos-capturan-el-arca'],
+    ['Nehemías reconstruye las murallas', 'evento:muros-de-jerusalen-455'], ['caída de Jerusalén', 'evento:destruccion-de-jerusalen-607'],
+  ];
+  const got = await page.evaluate((qs) => qs.map((q) => { const r = BE.buscar(q).find((x) => x.sel && !x.accion); return r ? BE.selTexto(r.sel) : null; }), FIRST.map((x) => x[0]));
+  assert.deepEqual(FIRST.map(([q], i) => `${q} -> ${got[i]}`), FIRST.map(([q, sel]) => `${q} -> ${sel}`));
+  const names = await page.evaluate(() => [...BE.D.eventos, ...BE.D.recorridos, ...BE.D.periodos].flatMap((x) => (x.otros_nombres || []).map((n) => `${x.id}: ${n}`)));
+  assert.ok(names.length > 60, `${names.length} names`);
+  assert.deepEqual(names.filter((n) => /magos|crucifi|calvario|caballo|manzana|ramos|santa|inocentes|ballena|El[ií]as sube/i.test(n.split(': ')[1])), []);
+  assert.deepEqual(page.pageErrors, []);
+});
