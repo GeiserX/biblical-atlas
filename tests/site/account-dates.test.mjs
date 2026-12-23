@@ -182,6 +182,16 @@ test('a king is at his seat only in the years that the source counts as his reig
     'rehoboam', 'salomon', 'saul', 'sedequias', 'uzias']);
 });
 
+test('who dies in an event of many years lives until its end, or until the date of the death', () => {
+  const last = (who, place) => Math.max(...BE.estancias(who).filter((s) => s.lugar.id === place).map((s) => s.b));
+  assert.ok(last('job', 'uz') > -1473, `Job is in Uz until ${last('job', 'uz')}`);   // 140 years after the trial (Job 42:16)
+  assert.ok(!BE.haMuerto('job', -1480) && BE.haMuerto('job', -1470.9));
+  for (const who of ['elimelec', 'mahlon', 'kilion']) assert.ok(Math.abs(last(who, 'moab') - win('elimelec-se-va-a-moab')[1]) < 1e-3, `${who} until ${last(who, 'moab')}`);
+  assert.ok(Math.abs(last('zacarias-hijo-de-jehoiada', 'monte-moria') - win('muerte-de-zacarias-hijo-de-jehoiada')[1]) < 1e-3);
+  // An event of one year or less keeps the moment of its card.
+  assert.ok(Math.abs(last('josue-hijo-de-nun', 'timnat-serah') - mid('muerte-de-josue')) < 1e-3);
+});
+
 test('a ruler seen away is not taken home by his office, nor put there in the year he got it', () => {
   const people = { ana: { id: 'ana', nombre: 'ana', relaciones: [{ tipo: 'vivio_en', lugar: 'a' }], offices: [{ office: 'king', place: 'a', date: range(-700, -661, { tipo: 'anclada' }) }] } };
   const at = (...events) => { const { M } = madeUp({ people, journeys: [], events }); return (t) => M.donde('ana', t)?.en.lugar.id ?? null; };
@@ -191,7 +201,16 @@ test('a ruler seen away is not taken home by his office, nor put there in the ye
 });
 
 test('nobody lives on after the event of his death: not at the events that start later, nor in the list without a place', () => {
-  const dead = D.eventos.flatMap((e) => Object.entries(e.roles || {}).filter(([, r]) => r.role === 'died').map(([who]) => ({ who, e, t: BE.momentoEvento(e) })))
+  // The date of the death itself wins (Hananías, two months after his words); an event of more than a year without it says
+  // only that the person had died by its end.
+  const width = (w) => w[1] - w[0];
+  const end = (e, r) => {
+    const v = BE.ventanaEvento(e), own = r.date && BE.ventanaFecha(r.date);
+    if (!v) return null;
+    if (own && width(own) < width(BE.ventanaFecha(e.fecha)) - 1e-6) return Math.min(own[1], v[1]);
+    return width(v) > 1 + 1e-6 ? v[1] : BE.momentoEvento(e);
+  };
+  const dead = D.eventos.flatMap((e) => Object.entries(e.roles || {}).filter(([, r]) => r.role === 'died').map(([who, r]) => ({ who, e, t: end(e, r) })))
     .filter((x) => x.t != null && x.e.fecha.tipo !== 'derivada');
   assert.ok(dead.length > 40, `${dead.length} deaths in the data`);
   const moments = D.eventos.map((e) => ({ e, t: BE.momentoEvento(e) })).filter((x) => x.t != null);

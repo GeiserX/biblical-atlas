@@ -1124,7 +1124,7 @@ function estancias(persona) {
   ajustarRelaciones(lista);
   // Nadie se sitúa después de su muerte: sus relaciones y sus viajes acaban ahí, aunque su fecha sea de todo el año.
   // Solo un suceso que la nombra la sitúa después (su entierro; Jesús resucitado).
-  const muerte = muerteDe(persona), finVida = finDeVida(muerte);
+  const muerte = muerteDe(persona), finVida = finDeVida(muerte, persona);
   // Un suceso empezado antes, que dura en la línea lo que dura su fecha, acaba para ella ahí. Lo de después empieza después.
   if (finVida != null) for (const s of lista) if (s.origen === 'evento' && s.a < finVida && s.b > finVida) s.b = finVida;
   const vivas = finVida == null ? lista : lista.filter((s) => s.origen === 'evento' || s.a < finVida);
@@ -1206,12 +1206,18 @@ const sucesoDe = (persona, re, idRe = null) => BE.eventsForPerson(persona).find(
     («Esteban muere apedreado», «Herodes Agripa I manda matar a Santiago»), su id empieza por «muerte-de-» o «muere-».
     Si el suceso le da el papel de quien muere (`died`), ese: Nadab y Abihú mueren a la vez, y solo uno va el primero. */
 const muerteDe = (persona) => BE.eventsForPerson(persona).find((e) => e.roles?.[persona]?.role === 'died' && e.fecha?.tipo !== 'derivada') || sucesoDe(persona, /^(muere|muerte)\b/i, /^(muerte-de|muere)-/);
-/** Cuándo deja de vivir quien muere en ese suceso: en la mitad de su ventana, el momento que dan su ficha y las flechas.
-    Lo que venga después, aunque caiga en esos mismos días, ya no lo encuentra. El margen es el redondeo de la fecha en
-    la dirección. null sin suceso. */
-const finDeVida = (muerte) => { const t = muerte && momentoEvento(muerte); return t == null ? null : t + 6e-5; };
+/** Cuándo deja de vivir la persona que muere en ese suceso: en la mitad de su ventana, el momento que dan su ficha y las
+    flechas. Lo que venga después, aunque caiga en esos mismos días, ya no la encuentra. Si el suceso cuenta más de un año,
+    la mitad no dice nada de su muerte: vive hasta la fecha de su papel, si la lleva (Job, 140 años después de la prueba),
+    o hasta que acaba el suceso (Elimélec, en Moab). El margen es el redondeo de la fecha en la dirección. null sin suceso. */
+function finDeVida(muerte, persona) {
+  const v = muerte && ventanaEvento(muerte);
+  if (!v) return null;
+  const suya = ventanaFecha(muerte.roles?.[persona]?.date || {}), toda = ventanaFecha(muerte.fecha);
+  return suya && suya[1] - suya[0] < toda[1] - toda[0] - 1e-6 ? Math.min(suya[1], v[1]) : v[1] - v[0] > 1 + 1e-6 ? v[1] : momentoEvento(muerte) + 6e-5;
+}
 /** ¿Ha muerto ya en t, según el suceso de su muerte? */
-const haMuerto = (persona, t) => { const fin = finDeVida(muerteDe(persona)); return fin != null && t > fin; };
+const haMuerto = (persona, t) => { const fin = finDeVida(muerteDe(persona), persona); return fin != null && t > fin; };
 /** Edad aproximada en t, solo con un nacimiento fechado: un nacio_en con fecha o un suceso «Nace…»/«Nacimiento de…» que
     la ponga primera (nunca se calcula de otra cosa). { n, texto, nacimiento, fuentes } o null. */
 function edad(persona, t) {
