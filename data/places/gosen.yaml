@@ -29,7 +29,7 @@ candidates:
   note: 'Centro: punto representativo de Gosén en OpenBible. Radio nuestro.'
   coord_source: openbible:a60f092
   coord_url: https://www.openbible.info/geo/ancient/a60f092/goshen-1
-- name: Uadi Tumilat
+- name: Wadi Tumilat
   geometry:
     type: zone
     lat: 30.5527
@@ -41,7 +41,7 @@ candidates:
   - it-gosen
   - openbible-geo
   reason: Según Perspicacia, la Septuaginta pone Gosén cerca de este valle, que también está en el este del delta (párr. 3).
-  note: 'Centro: punto de Tell el-Maskhuta en OpenBible, dentro del uadi; Perspicacia no nombra ese sitio.'
+  note: 'Centro: punto de Tell el-Maskhuta en OpenBible, dentro del valle torrencial; Perspicacia no nombra ese sitio.'
   coord_source: openbible:aa28709
   coord_url: https://www.openbible.info/geo/ancient/aa28709/succoth-2
 summary: Región de Egipto donde vivió Israel entre 1728 y 1513 a.e.c., 215 años. Era la mejor tierra de pastos, y desde la

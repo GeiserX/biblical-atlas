@@ -30,8 +30,7 @@ narrative_order:
   order: 921
 history:
 - date: '2026-09-29'
-  change: Recibe orden en la serie de Hechos, entre pablo-predica-en-damasco (919) y huida-de-damasco (923), y la razón dice
-    por qué.
+  change: Recibe su puesto en la serie de Hechos, entre pablo-predica-en-damasco y huida-de-damasco, y la razón dice por qué.
   source: galatas-1
 checked_on: '2026-09-29'
 status: verified

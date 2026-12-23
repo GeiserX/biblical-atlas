@@ -66,18 +66,17 @@ links:
 search: Ascensión de Jesús
 history:
 - date: '2026-09-29'
-  change: Hch 1:13 nombra a Bartolomé entre los once; sale natanael, que tiene ficha aparte con mismo_que pendiente.
+  change: Hch 1:13 nombra a Bartolomé entre los once; sale Natanael, que tiene ficha aparte, con la identidad pendiente.
   source: mateo-10
 - date: '2026-09-29'
-  change: orden 126 pasa a 131, tras las apariciones renumeradas (125-130).
+  change: Pasa detrás de las apariciones, que cambian de puesto.
   source: tnm-a7-h
 - date: '2026-09-29'
-  change: orden 131 pasa a 133, tras las tres apariciones que siguen al 16 de nisán, ahora numeradas 130-132 en el orden de
-    Jn 21:14 y de jy, cap. 135-137.
+  change: Pasa detrás de las tres apariciones que siguen al 16 de nisán, ahora en el orden de Jn 21:14 y de jy, cap. 135-137.
   source: juan-21
 - date: '2026-09-29'
-  change: orden 133 pasa a 134 para dejar sitio a la aparición a Santiago, que 1Co 15:7 pone tras la de los 500 y antes de
-    la de todos los apóstoles.
+  change: Pasa un puesto más adelante para dejar sitio a la aparición a Santiago, que 1Co 15:7 pone tras la de los 500 y antes
+    de la de todos los apóstoles.
   source: 1-corintios-15
 checked_on: '2026-10-14'
 status: verified

@@ -9,12 +9,12 @@ lon: 35.52
 precision: uncertain
 coord_source: openbible:a0d1977
 coord_url: https://www.openbible.info/geo/ancient/a0d1977/beth-barah
-coord_note: Punto de OpenBible en el uadi Farʽa, su primera identificación. Perspicacia lo cree entre ese uadi y el Jordán,
+coord_note: Punto de OpenBible en Wadi Farʽa, su primera identificación. Perspicacia lo cree entre ese cauce y el Jordán,
   sin precisar.
 summary: Lugar al oeste del Jordán hasta el que los efraimitas, a petición de Gedeón, controlaron los pasos del río y sus
   afluentes para cortar la huida de Madián.
-reason: 'Perspicacia «Bet-bará»; Jue 7:24. Como la batalla fue en la llanura de Jezreel, debió de estar al oeste del río; su
-  sitio exacto no se sabe. OpenBible: solo el punto.'
+reason: 'Perspicacia «Bet-bará»; Jue 7:24. Debió de estar al oeste del río, porque se luchó en la llanura de Jezreel; no se
+  conoce el punto exacto. OpenBible: solo el punto.'
 sources:
 - it-bet-bara
 - openbible-geo
