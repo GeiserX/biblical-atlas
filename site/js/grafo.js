@@ -1494,14 +1494,13 @@ function rellenarConexion(sel) {
   const lado = !C.a ? 'a' : !C.b ? 'b' : C.ultima;
   C[lado] = sel;
   C.camino = 0;
-  pintarConexion();
-  irAlPrimerPaso();
-  BE.guardarHash();
+  trasElegir();
   return true;
 }
 function cerrarConexion(silencioso) {
   if (!conAbierta()) return;
   C.a = C.b = null; C.forzada = false; clearTimeout(C.recorrer);
+  if (C.luz) { C.luz = false; BE.mapa.resaltar(null); }   // los lugares del paso no quedan encendidos sin la pregunta
   pintarConexion();
   desplegarHoja();
   estudio.relleno();
@@ -1517,6 +1516,7 @@ function ensenarPaso(p) {
   const ls = [p.de, p.a].filter((x) => x.startsWith('lugar:')).map((x) => x.slice(6));
   for (const x of [p.de, p.a]) if (x.startsWith('persona:')) { const w = BE.lugarActual(x.slice(8), BE.E.t); if (w) ls.push(w.id); }
   BE.mapa.resaltar(ls.length ? ls : null);
+  C.luz = true;
   if (ls.length) BE.mapa.encuadrar(ls);
 }
 /** Con la respuesta delante, el mapa y la fecha son los de su primer paso. Si ese paso no tiene fecha, caminoHtml dice
@@ -1525,6 +1525,14 @@ function irAlPrimerPaso() {
   if (!BE.chunks.ready(irAlPrimerPaso)) return;
   const paso = conAbierta() && C.caminos[C.camino]?.pasos[0];
   if (paso) ensenarPaso(paso);
+}
+/** Quien cambia los nombres, el camino o las opciones con la mano ve lo mismo que quien lo pregunta en la búsqueda: el
+    mapa y la fecha del primer paso. Una dirección con su propia fecha la conserva (abrirConexion). */
+function trasElegir() {
+  clearTimeout(C.recorrer);
+  pintarConexion();
+  irAlPrimerPaso();
+  BE.guardarHash();
 }
 function recorrerCamino() {
   const cam = C.caminos[C.camino];
@@ -1610,11 +1618,11 @@ function iniciar() {
   vc.addEventListener('click', (e) => {
     const t = e.target;
     if (t.closest('[data-conexion-cerrar]')) { cerrarConexion(); focoTrasCerrar(); return; }
-    if (t.closest('[data-conexion-cambiar]')) { [C.a, C.b] = [C.b, C.a]; C.camino = 0; pintarConexion(); BE.guardarHash(); return; }
+    if (t.closest('[data-conexion-cambiar]')) { [C.a, C.b] = [C.b, C.a]; C.camino = 0; trasElegir(); return; }
     const cam = t.closest('[data-conexion-camino]');
-    if (cam) { C.camino = +cam.dataset.conexionCamino; pintarConexion(); BE.guardarHash(); return; }
+    if (cam) { C.camino = +cam.dataset.conexionCamino; trasElegir(); return; }
     const act = t.closest('[data-conexion-activar]');
-    if (act) { C[act.dataset.conexionActivar] = true; pintarConexion(); BE.guardarHash(); return; }
+    if (act) { C[act.dataset.conexionActivar] = true; trasElegir(); return; }
     if (t.closest('[data-conexion-desplegar]')) { vc.querySelectorAll('.cadena--plegada').forEach((x) => x.classList.remove('cadena--plegada')); t.closest('[data-conexion-desplegar]').remove(); return; }
     const paso = t.closest('[data-conexion-paso]');
     if (paso) {
@@ -1635,12 +1643,12 @@ function iniciar() {
   });
   vc.addEventListener('change', (e) => {
     const t = e.target;
-    if (t.matches('[data-conexion-opcion]')) { C[t.dataset.conexionOpcion] = t.checked; C.camino = 0; pintarConexion(); BE.guardarHash(); return; }
+    if (t.matches('[data-conexion-opcion]')) { C[t.dataset.conexionOpcion] = t.checked; C.camino = 0; trasElegir(); return; }
     if (t.matches('.casilla')) {
       const sel = selDeTexto(t.value);
       if (!sel) { if (t.value.trim()) BE.avisar(`No sé a quién te refieres con «${t.value.trim()}»: elige un nombre de la lista.`); return; }
       if (t.id === 'conexion-a') C.a = sel; else C.b = sel;
-      C.camino = 0; pintarConexion(); BE.guardarHash();
+      C.camino = 0; trasElegir();
       if (!C.a || !C.b) $(C.a ? '#conexion-b' : '#conexion-a')?.focus();
     }
   });

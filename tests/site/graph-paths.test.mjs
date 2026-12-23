@@ -365,3 +365,27 @@ test('on a phone the sheet a relation or the graph folded opens again with what 
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('a relation entered by hand moves the map and the date like one asked in the search, and its light goes with it (F-138)', async () => {
+  const page = await openSite(DESKTOP, '#t=-606.5');
+  await page.evaluate(() => { const real = BE.mapa.resaltar; window.lit = null; BE.mapa.resaltar = (ids, ...rest) => { window.lit = ids; return real(ids, ...rest); }; });
+  await page.locator('#estudio-boton').click();
+  await page.getByRole('menuitem', { name: /Cómo se relacionan/ }).or(page.locator('#menu-estudio button', { hasText: 'Cómo se relacionan' })).first().click();
+  await page.locator('#conexion-a').fill('Timoteo');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.activeElement?.id === 'conexion-b');
+  await page.keyboard.type('Lidia');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#vista-conexion .paso-tarjeta'));
+  const now = () => page.evaluate(() => ({ t: BE.E.t, lit: window.lit }));
+  assert.deepEqual(await now(), { t: 50.5, lit: ['filipos'] });
+  // Another path of the same question goes to its own first step.
+  await page.evaluate(() => BE.setT(-606.5));
+  await page.locator('[data-conexion-camino="1"]').click();
+  const { t, tr } = await page.evaluate(() => ({ t: BE.E.t, tr: BE.conexion.caminos(...BE.conexion.extremos)[1].pasos[0].e.tr }));
+  if (tr && Number.isFinite(tr[0])) assert.ok(t >= tr[0] && t < Math.max(tr[1], tr[0] + 1), `${t} is not in ${tr}`);
+  await page.locator('[data-conexion-cerrar]').click();
+  assert.equal((await now()).lit, null, 'the places of the step stay lit after closing');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
