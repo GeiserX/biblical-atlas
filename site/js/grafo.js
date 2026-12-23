@@ -1114,6 +1114,7 @@ function abrirGrafo(x, { ruta = null, desdeHash = false } = {}) {
   if (!desdeHash) { BE.seleccionar(BE.parseSel(centro()), { mover: !BE.E.sel, encuadrar: true }); BE.guardarHash(); }
   else estudio.trasEnlace(() => { if (abierto() && !BE.E.sel) BE.seleccionar(BE.parseSel(centro()), { mover: true, encuadrar: true }); });
   $('#vista-grafo').focus?.();
+  BE.anunciarVista();
 }
 /** Pone `sel` en el centro. Si ya estaba en la ruta, la ruta vuelve hasta él (las migas). Con seleccionar = false es
     que la selección ya cambió fuera del grafo (búsqueda, mapa, ficha) y el grafo solo la sigue. */
@@ -1128,6 +1129,7 @@ function centrarEn(x, { seleccionar = true } = {}) {
   ocultarTarjeta();
   pintarGrafo(true);
   if (seleccionar) BE.seleccionar(s, { mover: false, encuadrar: true });
+  BE.anunciarVista();
 }
 /** «Jerusalén, 14 conexiones»: lo que oye quien no ve el lienzo cuando cambia el centro. */
 function decirCentro() {

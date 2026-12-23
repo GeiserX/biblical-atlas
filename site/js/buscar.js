@@ -1372,6 +1372,7 @@ function anunciar() {
   }, 900);
 }
 BE.pintores.push((c) => { if (c.cursor || c.panel) anunciar(); });
+BE.anunciarVista = anunciar;   // el grafo lo pide al abrirse y al cambiar de centro: puede no cambiar nada más
 
 Object.assign(BE, { buscar, ponerEnCaja: (texto) => ponerEnCaja(texto), cerrarResultados, iniciarBusqueda, buscarTexto, leerAnio, anioPregunta, objetoSel, fechaSel, historia, textoCita,
   filaResultado, distinguishingLine, marcar, elegirResultado, enfocarElegido, claveResultado, avisoTramo, anioEnRango: enRango, sugerencias, esExacta, pesador });
