@@ -796,3 +796,11 @@ test('what a letter asks for is dated with the letter', async () => {
   const [pardon, letter] = Object.values(events);
   assert.ok(pardon[0] >= letter[0] - 1e-9 && pardon[1] <= letter[1] + 1e-9, `${pardon} is not inside ${letter}`);
 });
+
+test('Manasés is taken to Babilonia, comes back and builds the wall at different dates of his reign', async () => {
+  const { stops, events } = await placed(['manases-llevado-a-babilonia'], ['manases-construye-una-muralla-exterior', 'manases-quita-los-dioses-extranjeros-del-templo']);
+  const [out, there, back] = [1, 2, 3].map((n) => stops[`manases-llevado-a-babilonia/${n}`]);
+  assert.ok(out[0] < there[0] && there[0] < back[0] && back[1] < -661, `${out} | ${there} | ${back}`);
+  const [wall, temple] = Object.values(events);
+  assert.ok(back[0] <= wall[0] && wall[1] <= temple[0] && temple[1] <= -659, `${back} | ${wall} | ${temple}`);
+});
