@@ -1,8 +1,6 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: tormenta-y-naufragio
 title: La tormenta arrastra el barco catorce noches
-other_names:
-- naufragio de Pablo
 date:
   from: 58
   to: 58
@@ -36,7 +34,7 @@ sources:
 - hch-27
 - bt-26
 - si-3
-search: naufragio Pablo Malta
+search: naufragio Pablo Cauda
 history:
 - date: '2026-09-29'
   change: Los versículos 7-12 (llegada a Bellos Puertos y aviso de Pablo) pasan a su propio suceso, pablo-advierte-en-bellos-puertos;
