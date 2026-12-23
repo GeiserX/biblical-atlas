@@ -574,6 +574,25 @@ function medirNombres() {
   }
   return faltan;
 }
+/** Los meses, fijos bajo la regla: a esa escala son lo que dice en qué mes se está, y al bajar por los carriles se iban.
+    Solo si son el primer carril y quedan 100 px o más para lo demás. `mesesFijos`: cuánto tapan, en px. */
+let mesesFijos = 0;
+function fijarMeses(vh) {
+  const c = carrilesVista.find((x) => x.alto), x = c?.tipo === 'meses' ? carrilEls.get(c.id) : null;
+  mesesFijos = x && vh - cabAlto - c.alto >= 100 ? c.alto : 0;
+  if (x) {
+    Object.assign(x.el.style, mesesFijos ? { position: 'sticky', top: `${cabAlto}px`, zIndex: '5', background: 'var(--surface)' } : { position: '', top: '', zIndex: '', background: '' });
+    // La línea del cursor del fondo queda detrás de ellos: aquí va la suya (pintarCursor la mueve).
+    if (!x.cursor) { x.cursor = document.createElement('span'); x.cursor.className = 'cursor-meses'; x.cursor.style.cssText = 'position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--gold);pointer-events:none'; }
+    if (!x.cursor.isConnected) x.pista.appendChild(x.cursor);
+  }
+  const top = mesesFijos ? `${cabAlto + mesesFijos + 1}px` : '';
+  for (const k of carrilesVista) {
+    if (k.tipo === 'meses' || !k.alto) continue;
+    const r = carrilEls.get(k.id)?.rotulo.firstElementChild;
+    if (r && r.style.top !== top) r.style.top = top;
+  }
+}
 function pintarFilas(V, med) {
   congelarAlReproducir();   // antes de repartir: el primer fotograma que se reproduce ya va con las filas congeladas
   const view = { v0: E.vista[0], span: span() };
@@ -625,6 +644,7 @@ function pintarFilas(V, med) {
     cuerpo.scrollTop = Math.max(0, med.top + anclado.top - ancla.top);
     med = { ...med, top: cuerpo.scrollTop };
   }
+  fijarMeses(med?.vh ?? $('#linea-cuerpo').clientHeight);
   if (otraVez) { sucio.linea = true; programar(); }
   const filas = $('#linea-filas');
   filas.style.setProperty('--fila', `${G.row}px`);
@@ -649,12 +669,16 @@ function pintarFilas(V, med) {
         med = null;
       } else if (it) {
         verFila(it); med = null;
-      }
+      } else if (verLoSuyo()) med = null;
       // Un carril recién aparecido mide su nombre en el pintado siguiente y puede crecer el de encima: hasta entonces se
       // vuelve a bajar hasta el de la persona.
       carrilPorVer = c && otraVez ? E.sel.id : null;
     }
     ultimaSel = selT;
+  } else if (otraEscala && mesesFijos && med && !hold) {
+    // Lo elegido que se veía no se queda debajo de los meses que acaban de aparecer.
+    const it = marcasDeSel(selT)[0], y = it && topDe(it);
+    if (it && y >= med.top - G.row && y < med.top + mesesFijos) { verFila(it); med = null; }
   } else if (carrilPorVer) {
     const c = E.sel?.tipo === 'persona' && E.sel.id === carrilPorVer ? carrilesVista.find((x) => personaDeCarril(x) === carrilPorVer && x.alto) : null;
     if (c) {
@@ -795,6 +819,8 @@ function textoSigue(it, [c0, c1]) {
     : (c0 && c1 ? 'Empieza antes y sigue después de lo que se ve' : c0 ? 'Empieza antes de lo que se ve' : 'Sigue después de lo que se ve');
   return it.fecha ? `${t}: ${it.fecha}` : t;
 }
+/** Una estancia se llama como su lugar: qué pasó allí lo dice al pasar por encima y al tocarla. */
+const textoSuceso = (it) => (it.titulo ? `${it.titulo}${it.fecha ? ` · ${it.fecha}` : ''}` : '');
 function pintarSigue(it, h0) {
   const cut = it._cut || [false, false];
   if (!it.sigueEl && (cut[0] || cut[1])) {
@@ -809,7 +835,8 @@ function pintarSigue(it, h0) {
   const texto = textoSigue(it, cut);
   if (it._sigue === texto) return;
   it._sigue = texto;
-  if (texto) it.el.title = texto; else it.el.removeAttribute('title');
+  const titulo = [it.members ? '' : textoSuceso(it), texto].filter(Boolean).join('. ');
+  if (titulo) it.el.title = titulo; else it.el.removeAttribute('title');
   it.el.setAttribute('aria-label', texto ? `${it._aria}. ${texto}` : it._aria);
 }
 /** Pone una marca en su sitio: caja, dibujo, nombre y estado (elegida, resaltada, atenuada). */
@@ -910,17 +937,40 @@ function filaEntera(y, redondeo = Math.round) {
 function verFila(it) {
   const cuerpo = $('#linea-cuerpo');
   const y = topDe(it), alto = cuerpo.clientHeight - cabAlto, m = 4;
-  if (y - m < cuerpo.scrollTop) cuerpo.scrollTop = it._drow ? y : carrilDe(it).top;
-  else if (y + G.row + m > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.min(y, filaEntera(y + G.row + m - alto, Math.ceil));
+  if (y - m < cuerpo.scrollTop + mesesFijos) cuerpo.scrollTop = (it._drow ? y : carrilDe(it).top) - mesesFijos;
+  else if (y + G.row + m > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.min(y, filaEntera(y + G.row + m - alto + mesesFijos, Math.ceil)) - mesesFijos;
+}
+/** Lo elegido no tiene marca propia (un lugar): si de lo suyo no se ve nada y hay algo más arriba o más abajo, lleva a lo
+    más cercano. Devuelve si movió los carriles. */
+function verLoSuyo() {
+  if (E.sel?.tipo !== 'lugar') return false;
+  const cuerpo = $('#linea-cuerpo'), top = cuerpo.scrollTop + mesesFijos, fin = cuerpo.scrollTop + cuerpo.clientHeight - cabAlto;
+  const lejos = ({ it, c }) => { const y = topDe(it, c); return y < top ? top - y : y + G.row > fin ? y + G.row - fin : 0; };
+  const suyas = marcasVisibles().filter(({ it }) => it._clase === ' resaltado' && it._hit[1] > 0 && it._hit[0] < anchoLinea).sort((a, b) => lejos(a) - lejos(b));
+  if (!suyas.length || !lejos(suyas[0])) return false;
+  verFila(suyas[0].it);
+  return true;
+}
+/** En un recorrido guiado, lo elegido es el recorrido y su parada cambia sin elegir otra cosa: el suceso de la parada se
+    trae a la vista cada vez. */
+let paradaVista = '';
+function seguirParada() {
+  const rc = E.sel?.tipo === 'recorrido' && BE.recorridos?.pasoDe && BE.D.recorridos?.find((x) => x.id === E.sel.id);
+  const p = rc ? Math.min(rc.paradas.length - 1, BE.recorridos.pasoDe(rc.id)) : -1, clave = rc ? `${rc.id}/${p}` : '';
+  if (clave === paradaVista || sucio.linea) return;
+  const it = rc && marcasDeSel(rc.paradas[p].sel)[0];
+  if (rc && !it) return;   // la vista aún no ha llegado a esa fecha
+  paradaVista = clave;
+  if (it) { verFila(it); ventanaMarcas(false); pintarIrSel(); }
 }
 
 /** Baja o sube los carriles lo justo para que se vea el principio de un carril y todo lo que quepa de él.
     Sin margen negativo por arriba: asomar 4 px del carril anterior hacía que anclas se agarrara a él al cambiar de letra. */
 function verCarril(c) {
   const cuerpo = $('#linea-cuerpo');
-  const alto = cuerpo.clientHeight - cabAlto, h = Math.min(c.alto, alto);
-  if (c.top < cuerpo.scrollTop) cuerpo.scrollTop = Math.max(0, c.top);
-  else if (c.top + h > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.min(c.top, filaEntera(c.top + h - alto, Math.ceil));
+  const alto = cuerpo.clientHeight - cabAlto, h = Math.min(c.alto, alto - mesesFijos);
+  if (c.top < cuerpo.scrollTop + mesesFijos) cuerpo.scrollTop = Math.max(0, c.top - mesesFijos);
+  else if (c.top + h > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.min(c.top, filaEntera(c.top + h - alto + mesesFijos, Math.ceil)) - mesesFijos;
 }
 const esCarrilReyesBiblicos = (c) => c.id.startsWith('reyes-') && /(jerusalen|juda|samaria|tirza|israel)/i.test(c.id);
 function esProfetaOReyBiblico(sel) {
@@ -1021,7 +1071,7 @@ const vivo = (texto) => { const v = $('#linea-vivo'); if (v) v.textContent = tex
     fecha secular no mueve el cursor.
     Pulsar otra vez la misma marca suelta lo elegido, como un segundo clic en el mapa, y el cursor no se mueve. Otra
     marca de lo elegido (otra estancia de la persona) lleva el cursor a ella y no suelta nada. */
-function elegirMarca(it, tSeñalado) {
+function elegirMarca(it, tSeñalado, conDedo = false) {
   // En una marca unida se elige la estancia señalada; con el teclado, la más cercana al cursor.
   it = FIL.memberAt(it, tSeñalado ?? E.t, (4 / anchoLinea) * span());
   if (FIL.nextSel(it.sel, it.id, BE.selTexto(E.sel), marcaPulsada()) == null) { BE.limpiarSeleccion(); vivo('Nada elegido.'); return; }
@@ -1033,12 +1083,30 @@ function elegirMarca(it, tSeñalado) {
   const sel = BE.parseSel(it.sel);
   if (sel && BE.selTexto(E.sel) !== it.sel) BE.seleccionar(sel, { mover: false });
   else { sucio.linea = true; programar(); }
-  vivo(`Elegido: ${it.name}.${it.fecha ? ` ${it.fecha}.` : ''}`);
+  if (conDedo && it.titulo) BE.avisar(`${it.name}: ${textoSuceso(it)}`);
+  else vivo(`Elegido: ${it.titulo ? `${it.titulo}, ` : ''}${it.name}.${it.fecha ? ` ${it.fecha}.` : ''}`);
 }
 
 // ---------------------------------------------------------------------------
 // La marca elegida fuera de la vista: un botón la trae sin cambiar la escala ni el cursor
 // ---------------------------------------------------------------------------
+/** Un lugar del que no se ve nada en estas fechas lo dice, y lleva a lo suyo más cercano al cursor. */
+function nadaALaVista(b, m) {
+  const suyas = carrilesVista.flatMap((c) => (c.lane && !c.lane.items[0]?.secular ? c.lane.items.filter((it) => E.resaltado?.claves.has(it.sel)) : []));
+  const lo = (it) => (it.shape === 'moment' ? it.w0 : it.start), hi = (it) => (it.shape === 'moment' ? it.w1 : it.end);
+  if (!suyas.length || suyas.some((it) => hi(it) > E.vista[0] && lo(it) < E.vista[1])) return;
+  const lejos = (it) => (lo(it) > E.t ? lo(it) - E.t : E.t - hi(it));
+  const it = suyas.reduce((a, x) => (lejos(x) < lejos(a) ? x : a)), lado = hi(it) <= E.vista[0] ? 'izq' : 'der';
+  const texto = tr('Nada de {lugar} a la vista', { lugar: BE.nombreSel(E.sel) });
+  b.hidden = false;
+  b.dataset.lado = lado;
+  b.innerHTML = lado === 'izq' ? `<span>← </span><span class="boton-nombre">${esc(texto)}</span>` : `<span class="boton-nombre">${esc(texto)}</span><span> →</span>`;
+  b.setAttribute('aria-label', `${texto}. ${tr('Ir a lo más cercano')}: ${it.name}${it.fecha ? `, ${it.fecha}` : ''}`);
+  b.style.left = b.style.right = b.style.top = b.style.bottom = '';
+  b.dataset.cab = m.cab; b.dataset.car = m.wCar;
+  ponerIrSelDeLado(b);
+  b._it = it;
+}
 function pintarIrSel(med) {
   paintDimming(med || medidasPanel());
   const b = $('#linea-ir-sel');
@@ -1050,6 +1118,7 @@ function pintarIrSel(med) {
     if (todas.length === 1) [it, c] = todas[0];
   }
   b.hidden = true;
+  if (E.sel?.tipo === 'lugar') { nadaALaVista(b, med || medidasPanel()); return; }
   if (!it) return;
   const lo = it.shape === 'moment' ? it.w0 : it.start, hi = it.shape === 'moment' ? it.w1 : it.end;
   const dibujada = c.out?.visible.find((x) => FIL.members(x).includes(it));
@@ -1060,7 +1129,7 @@ function pintarIrSel(med) {
   else if (lo >= E.vista[1]) lado = 'der';
   else if (dibujada) {
     const y = topDe(dibujada, c);
-    if (y + G.row <= m.top) lado = 'arriba';
+    if (y + G.row <= m.top + mesesFijos) lado = 'arriba';
     else if (y >= m.top + m.vh - cabAlto) lado = 'abajo';
   }
   if (!lado) return;
@@ -1073,7 +1142,7 @@ function pintarIrSel(med) {
   b.style.left = b.style.right = b.style.top = b.style.bottom = '';
   if (lado === 'izq' || lado === 'der') { b.dataset.cab = cab; b.dataset.car = m.wCar; ponerIrSelDeLado(b); }
   // Arriba y abajo, en la columna de los nombres de carril: ahí no tapa ninguna marca.
-  else if (lado === 'arriba') { b.style.left = '4px'; b.style.top = `${cab + cabAlto + 4}px`; }
+  else if (lado === 'arriba') { b.style.left = '4px'; b.style.top = `${cab + cabAlto + mesesFijos + 4}px`; }
   else { b.style.left = '4px'; b.style.bottom = `${m.hLinea - cab - m.vh + 6}px`; }
   if (lado === 'arriba' || lado === 'abajo') b.classList.add('en-rotulos');
   b._it = lado === 'arriba' || lado === 'abajo' ? dibujada : it;
@@ -1084,7 +1153,7 @@ function pintarIrSel(med) {
     aquí porque el botón de traer la marca se decide con las mismas medidas: al pintar, al desplazar y al cambiar el alto. */
 function paintDimming(m) {
   const selT = BE.selTexto(E.sel);
-  const v = { w: anchoLinea, top: m.top, h: m.vh - cabAlto, row: G.row };
+  const v = { w: anchoLinea, top: m.top + mesesFijos, h: m.vh - cabAlto - mesesFijos, row: G.row };
   const s = { own: false, ownInView: false, relatedInView: false };
   let othersInView = false;
   for (const c of carrilesVista) {
@@ -1146,7 +1215,9 @@ function irASel(b) {
   const lado = b.dataset.lado;
   if (lado === 'arriba' || lado === 'abajo') { verFila(it); ventanaMarcas(false); pintarIrSel(); return; }
   traerMarca(it, lado);
+  marcaPorVer = it;
 }
+let marcaPorVer = null;   // al llegar la vista, también su fila (pintarFilas)
 /** Mueve la vista lo justo para que se vea la marca entera, o su comienzo si no cabe; la escala no cambia. Lo usan el
     botón «← nombre» y el clic en una marca sin ninguna fecha en la vista (elegirMarca). */
 function traerMarca(it, lado) {
@@ -1761,6 +1832,7 @@ function pintarCursor() {
   if (gf) gf.innerHTML = `${banda}<line x1="${x}" x2="${x}" y1="0" y2="${Math.max(1, altoFilas)}" class="cursor-linea"/>`;
   g.innerHTML = `<line x1="${x}" x2="${x}" y1="0" y2="${cabAlto}" class="cursor-linea"/>
     <rect x="${bx}" y="${by}" width="${anchoB}" height="${altoB}" rx="5" class="cursor-bandera"/><text x="${bx + anchoB / 2}" y="${ty}" text-anchor="middle" class="cursor-texto${tonos('var(--gold)').texto}">${esc(bandera)}</text>`;
+  for (const k of carrilesVista) { const s = k.tipo === 'meses' && carrilEls.get(k.id)?.cursor; if (s) { s.style.left = `${x}px`; s.hidden = x < 0 || x > anchoLinea; } }
   const pista = $('#pista');
   pista.setAttribute('aria-valuenow', E.t.toFixed(2));
   pista.setAttribute('aria-valuetext', entera);
@@ -2391,7 +2463,7 @@ function iniciarLinea() {
     if (!aMano || arrastre || punteros.size) return;
     aMano = false;
     if (cuerpo.scrollTop + cuerpo.clientHeight >= cuerpo.scrollHeight - 1) return;   // al final manda la última fila
-    const y = filaEntera(cuerpo.scrollTop);
+    const y = filaEntera(cuerpo.scrollTop + mesesFijos) - mesesFijos;
     if (Math.abs(y - cuerpo.scrollTop) > 0.5) cuerpo.scrollTo({ top: y, behavior: movimiento() });
   };
   cuerpo.addEventListener('scrollend', cuadrarFila);
@@ -2560,7 +2632,7 @@ function iniciarLinea() {
     if (!a.raton) {
       const it = a.marca && marcasVisibles().find(({ it: x }) => x.id === a.marca.dataset.id)?.it;
       const cerca = it ? { it, t: tDe(e.clientX - pista.getBoundingClientRect().left) } : tocarCerca(e, a.pista);
-      if (cerca) { tragarClic = true; elegirMarca(cerca.it, cerca.t); return; }
+      if (cerca) { tragarClic = true; elegirMarca(cerca.it, cerca.t, true); return; }
     }
     if (a.marca) return;   // con el ratón, una marca la elige su clic
     // Un mes con el nombre cortado lo nombra entero.
@@ -2578,6 +2650,14 @@ function iniciarLinea() {
     const it = marcasVisibles().find(({ it: x }) => x.id === b.dataset.id)?.it;
     if (it) elegirMarca(it, e.detail === 0 ? null : tDe(e.clientX - pista.getBoundingClientRect().left));
   });
+  // Una marca unida («Babilonia · 15») dice la estancia que hay debajo del puntero.
+  filas.addEventListener('mousemove', (e) => {
+    const b = !arrastre && e.target.closest('.m'), it = b && marcasVisibles().find(({ it: x }) => x.el === b)?.it;
+    if (!it?.members) return;
+    const m = FIL.memberAt(it, tDe(e.clientX - pista.getBoundingClientRect().left), (4 / anchoLinea) * span());
+    const texto = textoSuceso(m) || `${m.name}${m.fecha ? ` · ${m.fecha}` : ''}`;
+    if (b.title !== texto) { b.title = texto; it._sigue = undefined; }
+  });
   filas.addEventListener('dblclick', (e) => { if (e.target.closest('.carril-pista')) e.preventDefault(); });
   filas.addEventListener('keydown', teclaMarca);
   filas.addEventListener('keydown', (e) => { if (e.key === 'Escape' && E.sel && e.target.closest('.m')) vivo('Nada elegido.'); });
@@ -2594,7 +2674,7 @@ function iniciarLinea() {
   $('#carriles').appendChild(masAbajo);
   masAbajo.addEventListener('click', () => {
     const paso = Math.max(48, Math.round((cuerpo.clientHeight - cabAlto) * 0.7));
-    cuerpo.scrollTo({ top: filaEntera(cuerpo.scrollTop + paso), behavior: movimiento() });
+    cuerpo.scrollTo({ top: filaEntera(cuerpo.scrollTop + mesesFijos + paso) - mesesFijos, behavior: movimiento() });
   });
   // En pantallas estrechas, toda la fila superior de la hoja (.sobre-hoja) permite arrastrar su altura, no solo la barra gris.
   const sobreHoja = $('.sobre-hoja');
@@ -2656,7 +2736,7 @@ function iniciarLinea() {
   });
   BE.pintores.push(ajustarBarraAlta);
   BE.pintores.push(() => vigilarReproduccion());
-  BE.pintores.push(pintarReproducir);
+  BE.pintores.push(pintarReproducir, seguirParada);
 }
 
 /** Momentos a los que saltan «anterior» y «siguiente» (T-13): con algo seleccionado, lo suyo; sin selección, las paradas,

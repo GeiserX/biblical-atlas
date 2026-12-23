@@ -1605,3 +1605,63 @@ test('an upright tablet opens with a time line of normal height, a wide screen o
   assert.ok(!tablet.tall && tablet.map > 1 / 3, JSON.stringify(tablet));
   assert.equal(desk.tall, true);
 });
+
+/** Is the mark of `sel` inside the panel, below the ruler and the month rows that stay under it? */
+const seen = (p, sel) => p.evaluate((s) => {
+  const m = document.querySelector(`#linea-filas .m[data-sel="${CSS.escape(s)}"]`), body = document.querySelector('#linea-cuerpo').getBoundingClientRect();
+  const months = document.querySelector('.carril--meses:not([hidden])'), top = Math.max(document.querySelector('.linea-cabeza').getBoundingClientRect().bottom, months && getComputedStyle(months).position === 'sticky' ? months.getBoundingClientRect().bottom : 0);
+  const r = m?.getBoundingClientRect();
+  return !!r && r.top >= top - 1 && r.bottom <= body.bottom + 1;
+}, sel);
+
+test('what was chosen has its rows in view: the months at «Meses», the event of each stop of a story, the facts of a place', async () => {
+  const p = await open(DESKTOP, 'v=1.5&sel=evento:caida-de-babilonia');
+  await tallest(p);
+  assert.ok(await seen(p, 'evento:caida-de-babilonia'), 'the event is not in view');
+  await p.evaluate(() => { const c = document.querySelector('#linea-cuerpo'); c.scrollTop = c.scrollHeight; });
+  await frames(p);
+  const months = await p.evaluate(() => { const m = document.querySelector('.carril--meses'), h = document.querySelector('.linea-cabeza').getBoundingClientRect(), r = m.getBoundingClientRect(); return { rows: m.querySelectorAll('.be-lane-label').length, below: Math.round(r.top - h.bottom), inside: r.bottom <= document.querySelector('#linea-cuerpo').getBoundingClientRect().bottom, scrolled: document.querySelector('#linea-cuerpo').scrollTop }; });
+  assert.ok(months.rows >= 2 && Math.abs(months.below) <= 1 && months.inside, JSON.stringify(months));
+  await p.context().close();
+
+  const q = await open(DESKTOP, 'sel=recorrido:pedro');
+  const stops = await q.evaluate(() => window.BE.D.recorridos.find((r) => r.id === 'pedro').paradas.map((x) => x.sel));
+  for (let i = 6; i <= 10; i++) {
+    await q.evaluate((k) => window.BE.recorridos.irA(k), i);
+    await q.waitForTimeout(500);
+    assert.equal(await q.evaluate(() => window.BE.recorridos.pasoDe('pedro')), i, 'the story did not reach the stop: this test proves nothing');
+    assert.ok(await seen(q, stops[i]), `stop ${i + 1}: ${stops[i]} is not in view`);
+  }
+  await q.context().close();
+
+  const r = await open(DESKTOP, 't=-1500.5&v=40&sel=lugar:cesarea');
+  const said = await r.evaluate(() => { const b = document.querySelector('#linea-ir-sel'); return b.hidden ? '' : b.textContent.trim(); });
+  assert.match(said, /^Nada de Cesarea.* a la vista →$/);
+  await r.click('#linea-ir-sel');
+  await frames(r, 6);
+  assert.ok(await r.evaluate(() => document.querySelector('#linea-ir-sel').hidden && [...document.querySelectorAll('#linea-filas .m.resaltado')].length > 0), 'the button did not lead to a fact of the place');
+  await r.context().close();
+});
+
+test('a stay says its event: on hover, for each stay of a joined mark, and on a tap', async () => {
+  const p = await open(DESKTOP, 't=-575.5&v=400&carriles=daniel');
+  const box = await p.evaluate(() => { const m = [...document.querySelectorAll('.carril[data-carril="daniel"] .m')].filter((x) => /^Babilonia · \d+/.test(x.textContent)); const r = m[0]?.getBoundingClientRect(); return { n: m.length, x: r?.left, w: r?.width, y: r && r.top + r.height / 2 }; });
+  assert.equal(box.n, 1, '«Babilonia» is not one mark with a number');
+  const said = new Set();
+  for (let i = 1; i < 20; i++) { await p.mouse.move(box.x + (box.w * i) / 20, box.y); said.add(await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.m')?.title || '', [box.x + (box.w * i) / 20, box.y])); }
+  said.delete('');
+  assert.ok(said.size >= 2, `the joined mark says only ${[...said].join(' | ')}`);
+  await p.context().close();
+  const q = await open(PHONE, 't=-604.5&v=8&carriles=daniel');
+  // At this scale his stays are one mark, «Babilonia · 16»: a tap on it says the event of the stay under the finger.
+  const stay = await q.evaluate(() => {
+    const r = document.querySelector('.carril[data-carril="daniel"] .m').getBoundingClientRect();
+    const events = window.BE.D.eventos.map((e) => e.titulo);
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, events };
+  });
+  await q.touchscreen.tap(stay.x, stay.y);
+  await frames(q);
+  const told = await q.locator('#aviso').textContent();
+  assert.ok(stay.events.some((x) => told.includes(x)), `the tap says no event: «${told}»`);
+  await q.context().close();
+});
