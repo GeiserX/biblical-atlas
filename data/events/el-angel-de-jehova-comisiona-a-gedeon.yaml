@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: jueces
   order: 6011
+  elapsed:
+    reason: 'Jue 6:7-11: Gedeón recibe el encargo después de que hable el profeta, con Madián aún en el país; el texto no dice cuánto después.'
 places:
 - ofra-de-gedeon
 people:
@@ -40,5 +42,9 @@ links:
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Gede%C3%B3n/
   type: perspicacia
 search: ángel de Jehová Gedeón Ofrá Jehová-salom
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
+  source: jueces-6
