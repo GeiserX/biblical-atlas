@@ -104,9 +104,9 @@ const MONTHS = ['nisan', 'iyar', 'sivan', 'tamuz', 'ab', 'elul', 'tisri', 'bul',
 const range = (desde, hasta, extra = {}) => ({ desde, hasta, tipo: 'narrativa', texto: '', ...extra });
 const act = (id, lugares, orden, fecha, pasaje, extra = {}) => ({ id, titulo: id, personas: ['ana'], presentes: ['ana'], lugares, pasajes: [pasaje], fecha, ...(orden ? { orden_relato: { serie: 's', orden } } : {}), ...extra });
 const stop = (orden, lugar, referencia, fecha) => ({ orden, lugar, referencia, fecha });
-function madeUp({ who = 'ana', events, stops: paradas, date, people = {}, journeys }) {
+function madeUp({ who = 'ana', events, stops: paradas, date, people = {}, places = {}, journeys }) {
   const personas = { [who]: { id: who, nombre: who }, ...people };
-  const M = load({ eventos: events, personas, lugares: Object.fromEntries(['a', 'b', 'c', 'd'].map((id, i) => [id, { id, nombre: id, lat: 31 + i, lon: 35 }])),
+  const M = load({ eventos: events, personas, lugares: { ...Object.fromEntries(['a', 'b', 'c', 'd'].map((id, i) => [id, { id, nombre: id, lat: 31 + i, lon: 35 }])), ...places },
     viajes: journeys || [{ id: 'j', persona: who, fecha: date, paradas }], cartas: [], periodos: [], calendario: { meses: MONTHS } });
   const w = (id) => M.ventanaEvento(events.find((e) => e.id === id));
   return { M, w, s: new Map((who === 'pablo' ? M.P : M.estancias(who)).filter((x) => x.viaje).map((x) => [x.p.orden, x])) };
@@ -156,6 +156,76 @@ test('who has to be at the next event of a block has the days to walk there', ()
   assert.ok(none.road > walk - 0.2 && none.from < walk + 2, `no figure: ${none.road} days on the road, the event ${none.from} days later`);
   assert.ok(some.road > walk - 0.2 && Math.abs(some.from - 20) < 1e-6, `twenty days: ${some.road} on the road`);
   assert.ok(Math.abs(few.from - 2) < 1e-6 && few.road > 1.5, `the figure of the text rules, and the road takes what it leaves: ${few.road}`);
+});
+
+/** An event tied to the one before, or to `since`, with the time of the text if it gives one. */
+const tiedAct = (id, place, order, date, elapsed, extra) => { const e = act(id, [place], order, date, `2Sa 11:${order}`, extra); e.orden_relato.elapsed = { reason: 'x', ...elapsed }; return e; };
+
+test('a figure of the text wins over the walks and the untimed steps before it', () => {
+  const f = range(-1070, -1050);
+  const { M, w } = madeUp({ date: f, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('walk', 'd', 2, f), tiedAct('back', 'a', 3, f), tiedAct('told', 'a', 4, f, { since: 'head', days: 5 })] });
+  const days = ['walk', 'back', 'told'].map((id) => (w(id)[0] - w('head')[0]) * 365.2425);
+  assert.ok(Math.abs(days[2] - 5) < 1e-6 && days[0] > 0 && days[0] < days[1] && days[1] < days[2], `${days} days after the head`);
+  assert.deepEqual([...M.bloquesSinSitio()], []);
+});
+
+test('months and days of one figure add up', () => {
+  const f = range(-1070, -1050);
+  const { w } = madeUp({ date: f, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('told', 'a', 2, f, { months: 9, days: 20 })] });
+  assert.ok(Math.abs((w('told')[0] - w('head')[0]) * 365.2425 - (9 * 29.530556 + 20)) < 0.01);
+});
+
+test('an event without a date does not take the days of the walk from who arrives', () => {
+  const f = range(-1070, -1050), arrives = (extra) => {
+    // The event of b names d, where the journey goes after it.
+    const there = tiedAct('there', 'b', 2, f); there.lugares = ['b', 'd'];
+    const { s, w } = madeUp({ date: f, events: [act('here', ['a'], 1, f, '2Sa 11:1'), there, ...extra], stops: [stop(1, 'b', '2Sa 11:2', f), stop(2, 'd', '2Sa 11:2', f)] });
+    return (s.get(2).a - w('there')[1]) * 365.2425;
+  };
+  const alone = arrives([]), undated = act('undated', ['c'], 0, null, 'Sl 1:1');
+  assert.ok(alone > 7, `${alone} days from b to d`);
+  assert.ok(Math.abs(arrives([undated]) - alone) < 1e-6, 'the same with an event that has no date');
+});
+
+test('a place known only by its candidates counts with the point where it is drawn', () => {
+  const f = range(-1070, -1050), near = { id: 'near', nombre: 'near', candidatos: [{ estado: 'preferido', geometria: { tipo: 'punto', lat: 32.1, lon: 35 } }] };
+  const at = (places, from) => { const there = act('there', ['b', from], 2, f, '2Sa 11:2'); const { s, w } = madeUp({ date: f, places, events: [there], stops: [stop(1, from, '2Sa 11:2', f), stop(2, 'b', '2Sa 11:2', f)] }); return w('there')[0] - s.get(1).b; };
+  const plain = { near: { id: 'near', nombre: 'near', lat: 32.1, lon: 35 } };
+  assert.ok(Math.abs(at({ near }, 'near') - at(plain, 'near')) < 1e-9, 'eleven kilometres are the same day in both');
+});
+
+test('who is on the way is drawn between the two places', () => {
+  let looked = 0; const lost = [];
+  for (const id of BE.personasConEstancias()) {
+    const xs = BE.estancias(id);
+    for (let i = 1; i < xs.length; i++) for (const f of [0.1, 0.5, 0.9]) {
+      const t = xs[i - 1].b + (xs[i].a - xs[i - 1].b) * f, w = xs[i].a > xs[i - 1].b && BE.donde(id, t);
+      if (!w || w.parada) continue;
+      const a = BE.puntoLugar(w.en.lugar)?.c, b = BE.puntoLugar(w.sig.lugar)?.c;
+      if (!a || !b) continue;
+      looked++;
+      if (!(Array.isArray(w.pos) && [0, 1].every((k) => w.pos[k] >= Math.min(a[k], b[k]) - 1 && w.pos[k] <= Math.max(a[k], b[k]) + 1))) lost.push(`${id} ${t.toFixed(3)} ${w.pos}`);
+    }
+  }
+  assert.ok(looked > 500, `${looked} moments on the way`);
+  assert.deepEqual(lost, []);
+});
+
+test('no file of the site declares two functions with one name in one scope: the second would replace the first', () => {
+  const dir = path.join(ROOT, 'site/js'), twice = [];
+  for (const file of fs.readdirSync(dir, { recursive: true }).filter((x) => x.endsWith('.js'))) {
+    const seen = new Set(), open = [];   // the scope is the nearest line above with less indent
+    fs.readFileSync(path.join(dir, file), 'utf8').split('\n').forEach((line, n) => {
+      const indent = line.search(/\S/);
+      if (indent < 0 || /^\s*(\/\/|\/?\*)/.test(line)) return;
+      while (open.length && open.at(-1).indent >= indent) open.pop();
+      const name = line.match(/^\s*(?:async )?function\*? ([\w$]+)/)?.[1], key = `${open.at(-1)?.n ?? -1} ${name}`;
+      if (name && seen.has(key)) twice.push(`${file}:${n + 1} ${name}`);
+      if (name) seen.add(key);
+      open.push({ indent, n });
+    });
+  }
+  assert.deepEqual(twice, []);
 });
 
 test('what lasts two years in one stop keeps them', () => {
