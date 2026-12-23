@@ -148,13 +148,15 @@ test('Mefibóset: each of the two rows says whose son it is, on top and on the l
   await checkNamesakes('Mefibóset', ['Jonatán', 'Saúl'], { absent: ['cojo desde niño', 'entrada núm. 1'] });
 });
 
-test('Mefibóset typed before the detail arrives: the two rows get their line when it does, on the phone', async () => {
+test('Mefibóset typed before the detail arrives: a home tells the two rows apart, and whose son each is comes with it, on the phone', async () => {
   // A cold open on a slow phone, as in the demo: the list answers with the core and is painted again with the detail.
+  // The core knows where the son of Jonatán lived (F-137), and nothing of the son of Saúl: his row has no line yet.
   for (const list of LISTS) {
     const page = await openPage(PHONE, list.hash, { slowDetail: true });
     await page.locator(list.box).fill('Mefibóset');
     await page.locator(list.row).nth(1).waitFor();
-    assert.equal(await page.locator(`${list.row} .be-distinguisher`).count(), 0, `${list.name}: a line before the detail`);
+    assert.deepEqual(await page.locator(`${list.row} .be-distinguisher`).allTextContents(), ['vivió en Lo-Debar'], `${list.name}: before the detail`);
+    assert.equal(await page.evaluate(() => BE.chunks.loaded.length), 0, `${list.name}: the detail came: this test proves nothing`);
     page.releaseDetail();
     await page.waitForFunction((sel) => document.querySelectorAll(`${sel} .be-distinguisher`).length >= 2, list.row);
     const lines = await page.locator(`${list.row} .be-distinguisher`).allTextContents();
