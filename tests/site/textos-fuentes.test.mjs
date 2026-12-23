@@ -81,3 +81,12 @@ test('«Proponer una corrección» names a file that exists, for one record of e
     assert.ok(fs.existsSync(ROOT + fichero), fichero);
   }
 });
+
+test('one wording for a doubtful date and one name for the reading, on the cards (I-19)', () => {
+  const tipos = ['evento', 'parada', 'hallazgo', 'viaje', 'libro', 'pasaje', 'persona', 'periodo', 'lugar', 'carta'];
+  for (const t of tipos) {
+    const js = sinComentarios(`site/js/tipos/${t}.js`, fs.readFileSync(`${ROOT}site/js/tipos/${t}.js`, 'utf8'));
+    assert.doesNotMatch(js, /orden seguro/, `${t}.js`);
+    assert.doesNotMatch(js, />Modo lectura</, `${t}.js`);
+  }
+});

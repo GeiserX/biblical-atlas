@@ -86,7 +86,7 @@ function fichaLibro(id) {
       <div><div class="be-card__eyebrow">Libro de la Biblia</div><h2 class="be-card__title">${esc(lib.nombre)}</h2></div></div>
       ${hechosLibroHtml(lib)}
     </div><div class="be-card__foot">${tieneHechos(lib) ? BE.estadoHtml(lib.estado) : ''}<span class="be-spacer"></span>
-      <button type="button" class="be-btn be-btn--sm" data-leer="${esc(BE.idPasaje(lib, 1))}">Modo lectura</button></div></section>
+      <button type="button" class="be-btn be-btn--sm" data-leer="${esc(BE.idPasaje(lib, 1))}">${BE.t('El capítulo en el mapa')}</button></div></section>
     ${n ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Capítulos <b class="cuenta">${n}</b></h3>
       <div class="capitulos" role="list">${Array.from({ length: n }, (_, i) => i + 1).map((c) => {
         const d = conDatos[c] || 0, leido = leidos.has(`${lib.num}-${c}`);

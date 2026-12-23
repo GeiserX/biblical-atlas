@@ -13,21 +13,41 @@ function precision(f) {
   if (f.tipo === 'derivada') return { s: '?', t: BE.t('cálculo nuestro, sin verificar') };
   if (/^a\.\s|^antes de/.test(tx)) return { s: 'a.', t: BE.t('antes de esta fecha') };
   if (/^d\.\s|^despues de/.test(tx)) return { s: 'd.', t: BE.t('después de esta fecha') };
-  if (f.tipo === 'narrativa') return { s: 'c.', t: BE.t('orden seguro, fecha aproximada') };
+  if (f.tipo === 'narrativa') return { s: 'c.', t: BE.t('orden cierto, fecha aproximada') };
   if (f.aprox) return { s: 'c.', t: BE.t('fecha aproximada') };
   return { s: '', t: BE.t('fecha exacta según la fuente') };
 }
-const marcaPrecision = (f) => { const p = precision(f); return p?.s ? `<span class="prec" title="${esc(p.t)}" aria-label="${esc(p.t)}">${esc(p.s)}</span>` : ''; };
-/** «14 de nisán», «mes de tisri», «otoño», a partir de fecha.detalle. */
+// La «c.» va delante de un número. «c. 56 e.c.» ya la lleva, y con «principios de 56» no se lee.
+const marcaPrecision = (f) => { const p = precision(f); return p?.s && (p.s === '?' || /^(\d|$)/.test(f.texto || '')) ? `<span class="prec" title="${esc(p.t)}" aria-label="${esc(p.t)}">${esc(p.s)}</span>` : ''; };
+const MESES_NUESTROS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+/** El mes hebreo de una fecha con sus dos nombres si el de su época no es el de siempre («tisri (etanim)»), o null. */
+function mesDe(f) {
+  const mes = f?.detalle?.mes && BE.D.calendario?.meses?.find((m) => m.id === f.detalle.mes);
+  if (!mes) return null;
+  // Sebat, Adar y Veadar caen ya en el año siguiente al de su Nisán.
+  const y = Number.isInteger(f.desde) ? f.desde - (mes.orden >= 11 ? 1 : 0) : null;
+  const uno = mes.nombre.toLowerCase(), epoca = (y != null && BE.nombreMes ? BE.nombreMes(mes, y).nombre : mes.nombre).toLowerCase();
+  // El nuestro: con el día, el que tocaba ese año por lunas medias, así que «hacia»; sin él, los dos en los que cae.
+  let nuestro = String(mes.equivale || '');
+  const M = f.detalle.dia && y != null && BE.anioHebreo?.(y).meses[mes.orden - 1];
+  if (M) { const t = M.a + (f.detalle.dia - 0.5) * BE.DIA; nuestro = BE.t('hacia {mes}', { mes: MESES_NUESTROS[Math.floor((t - Math.floor(t)) * 12)] }); }
+  return { uno, nombre: epoca === uno ? uno : `${uno} (${epoca})`, nuestro };
+}
+/** El texto de la fecha con el segundo nombre del mes detrás del primero: «día 16 de tisri (etanim)». */
+function textoConMes(f) {
+  const tx = f.texto || fechaCorta(f), m = mesDe(f);
+  return m && m.nombre !== m.uno && !tx.toLowerCase().includes(m.nombre) ? tx.replace(new RegExp(`\\b${m.uno}\\b`, 'i'), m.nombre) : tx;
+}
+/** «14 de nisán, abril», «mes de tisri (etanim), septiembre-octubre», «otoño», a partir de fecha.detalle. Lo que el texto
+    de la fecha ya dice no se repite. */
 function detalleTexto(f) {
   const d = f?.detalle;
   if (!d) return '';
-  const mes = d.mes && BE.D.calendario?.meses?.find((m) => m.id === d.mes);
-  if (mes) {
-    // El nombre de la época (Abib antes del exilio, Nisán después). Sebat, Adar y Veadar caen ya en el año siguiente al de su Nisán.
-    const y = Number.isInteger(f.desde) ? f.desde - (mes.orden >= 11 ? 1 : 0) : null;
-    const nombre = (y != null && BE.nombreMes ? BE.nombreMes(mes, y).nombre : mes.nombre).toLowerCase();
-    return d.dia ? `${d.dia} de ${nombre}` : `mes de ${nombre}`;
+  const m = mesDe(f);
+  if (m) {
+    const tx = (f.texto || '').toLowerCase();
+    return [tx.includes(m.uno) ? '' : d.dia ? `${d.dia} de ${m.nombre}` : `mes de ${m.nombre}`,
+      m.nuestro && !m.nuestro.split('-').some((x) => tx.includes(x)) && !MESES_NUESTROS.some((x) => new RegExp(`\\b${x}\\b`).test(tx)) ? m.nuestro : ''].filter(Boolean).join(', ');
   }
   return d.estacion || '';
 }
@@ -45,7 +65,7 @@ function fechasHtml(o, momento) {
   const t = momento ?? (tr ? (tr[0] + tr[1]) / 2 : null);
   const tarjetas = [`<button type="button" class="fecha-tarjeta fecha-tnm${calc ? ' fecha-calculo' : ''}" ${t != null ? `data-ir-t="${t}"` : ''} title="${esc(BE.t('Llevar el cursor a esta fecha'))}">
       <span class="fecha-eyebrow">${BE.t(calc ? 'Cálculo nuestro · sin verificar' : 'Fecha según la fuente')}</span>
-      <span class="fecha-grande${(f.texto || '').length > 16 ? ' fecha-grande--larga' : ''}">${marcaPrecision(f)}${esc(f.texto || fechaCorta(f))}</span>
+      <span class="fecha-grande${(f.texto || '').length > 16 ? ' fecha-grande--larga' : ''}">${marcaPrecision(f)}${esc(textoConMes(f))}</span>
       <span class="fecha-sub">${esc([det, pr?.t].filter(Boolean).join(' · '))}</span>
       ${calc && f.nota ? `<span class="fecha-nota">${esc(f.nota)}</span>` : ''}</button>`];
   const notas = [];

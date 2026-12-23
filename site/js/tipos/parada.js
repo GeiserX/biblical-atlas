@@ -71,7 +71,7 @@ function fichaArea(s) {
       <h2 class="be-card__title">${esc(s.lugar.nombre)}</h2>
       <p class="be-card__body"><b>La fuente no dice dónde.</b> ${a.rumbo ? `Solo da el rumbo: el ${esc(RUMBOS[a.rumbo] || a.rumbo)}. ` : ''}${esc(lineaArea(a, llega))}</p>
       ${s.p.nota ? `<p class="be-card__body">${esc(s.p.nota)}</p>` : ''}
-      <div class="fila-chips">${BE.chipsCitas(s.p.referencia)}<span class="be-chrono be-chrono--tnm">${esc(fechaCorta(f))}</span><span class="be-chrono be-chrono--approx">orden seguro, fecha aproximada</span></div>
+      <div class="fila-chips">${BE.chipsCitas(s.p.referencia)}<span class="be-chrono be-chrono--tnm">${esc(fechaCorta(f))}</span><span class="be-chrono be-chrono--approx">${BE.t('orden cierto, fecha aproximada')}</span></div>
       ${k ? `<div class="be-list">${botonVecina(k, llega)}</div>` : ''}
     </div><div class="be-card__foot">${BE.estadoHtml(s.p.estado)}<span class="be-spacer"></span>${citas(s.p.referencia)[0] ? `<a class="be-wol" href="${BE.urlCita(citas(s.p.referencia)[0])}" ${EXTERNO}>Leer en jw.org</a>` : ''}</div></section>
     ${a.zonas?.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Dónde pudo estar: una conjetura</h3>
@@ -98,7 +98,7 @@ function fichaParada(s, w) {
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="icono-lugar" aria-hidden="true"></span>${esc(eyebrow)}${duda ? ` <span class="insignia-incierta">${esc(duda)}</span>` : ''}</div>
       <h2 class="be-card__title"><button type="button" class="enlace-titulo" data-sel="lugar:${esc(s.lugar.id)}">${esc(s.lugar.nombre)}</button></h2>
-      <div class="fila-chips"><span class="be-chrono be-chrono--tnm">${esc(s.narrativa ? fechaCorta(f) : (f.texto || fechaCorta(f)))}</span>${s.narrativa ? '<span class="be-chrono be-chrono--approx">orden seguro, fecha aproximada</span>' : ''}</div>
+      <div class="fila-chips"><span class="be-chrono be-chrono--tnm">${esc(s.narrativa ? fechaCorta(f) : (f.texto || fechaCorta(f)))}</span>${s.narrativa ? `<span class="be-chrono be-chrono--approx">${BE.t('orden cierto, fecha aproximada')}</span>` : ''}</div>
       ${paralelo ? `<p class="be-card__sub paralelos">${esc(paralelo.texto)}</p>` : ''}
       ${s.p.nota ? `<p class="be-card__body">${esc(s.p.nota)}</p>` : ''}
       <div class="fila-chips">${BE.pasajesHtml(s.p.referencia)}</div>

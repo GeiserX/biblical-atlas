@@ -603,3 +603,20 @@ test('a person keeps the date you have when their life covers it, and coming fro
   assert.ok(await at('ezequiel', 50.5) < -500, 'a date outside the life of Ezequiel stays');
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('the card of an event says the month once with its two names and ours, and one «c.» (I-19, F-190)', async () => {
+  const page = await openCard('evento:caida-de-babilonia', DESKTOP, -538.5);
+  const when = () => page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo .ficha-sec')].find((s) => /^Cuándo/.test(s.textContent.trim())).textContent.replace(/\s+/g, ' '));
+  const fall = await when();
+  assert.match(fall, /16 de tisri \(etanim\)/i);
+  assert.equal(fall.match(/etanim/gi).length, 1, fall);
+  assert.match(fall, /octubre/);
+  const cs = await page.evaluate(() => ['llegada-a-roma', 'pablo-escribe-romanos'].map((id) => {
+    const box = document.createElement('div');
+    box.innerHTML = BE.tipo('evento').ficha(id);
+    return box.querySelector('.fecha-tnm .fecha-grande').textContent.replace(/\s+/g, ' ').trim();
+  }));
+  assert.ok(cs.every((x) => (x.match(/(^|\s)c\./g) || []).length <= 1), cs.join(' | '));
+  assert.match(cs[1], /^principios de/, 'a «c.» before words does not read');
+  assert.deepEqual(page.pageErrors, []);
+});
