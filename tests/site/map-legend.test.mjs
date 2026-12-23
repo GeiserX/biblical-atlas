@@ -334,6 +334,8 @@ test('I-08b/F-169b: ticking a layer keeps focus, and Escape closes the legend an
     t: window.BE.E.t,
   }));
   assert.deepEqual(afterArrow, { tab: 'capas', t: t0 }, 'ArrowRight in legend tablist switches tab without moving date');
+  await page.keyboard.press('Alt+ArrowLeft');
+  assert.equal(await page.evaluate(() => document.querySelector('#leyenda [data-leyenda-tab][aria-selected="true"]')?.dataset.leyendaTab), 'capas', 'Alt+ArrowLeft must not switch legend tab');
   await ctx.close();
 });
 

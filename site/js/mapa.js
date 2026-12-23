@@ -2413,6 +2413,7 @@ function montarLeyenda() {
   ley.querySelector('.leyenda-plegar').addEventListener('click', () => alternar(false));
   for (const b of ley.querySelectorAll('[data-leyenda-tab]')) b.addEventListener('click', () => ponerTabLeyenda(b.dataset.leyendaTab));
   ley.querySelector('.leyenda-tabs')?.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!dir) return;
     const btns = [...ley.querySelectorAll('[data-leyenda-tab]')];
