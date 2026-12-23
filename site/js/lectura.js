@@ -101,26 +101,37 @@ function pasajeArea(s, aqui, lib, cap) {
     vecina: s.vecina?.lugar.id, resumen: s.p.nota || '', lugares: [], personas: [BE.duenoViaje(s.viaje)].filter((x) => BE.PERS[x]), fecha: s.p.fecha, narrativa: true, orden: llega ? -1e9 : 1e9 };
 }
 
+// A known region has a label position, even when its shape has no single coordinate.
+const passagePoint = (place) => place && !BE.sinSitio(place) && BE.puntoLugar(place)?.c;
 function marcasMapa(ps) {
   for (const m of L.marcas) m.remove();
   L.marcas = [];
   const map = BE.mapa.gl, ML = window.maplibregl;
   if (!abierta() || !map || !ML?.Marker) return;
   const por = new Map();
-  ps.forEach((p, i) => { const l = p.lugares.find((x) => BE.L[x]?.lat != null); if (l) { if (!por.has(l)) por.set(l, []); por.get(l).push(i); } });
+  ps.forEach((p, i) => {
+    const place = p.lugares[0];
+    if (!place) return;
+    if (!por.has(place)) por.set(place, []);
+    por.get(place).push(i);
+  });
   for (const [l, is] of por) {
+    const point = passagePoint(BE.L[l]);
+    if (!point) continue;
     const el = document.createElement('button');
     el.type = 'button';
     el.className = `marca-num${is.includes(L.pas) ? ' marca-num--activa' : ''}${is.every((i) => i < L.pas) ? ' marca-num--vista' : ''}`;
     el.textContent = is.length > 3 ? BE.t('{n} pasajes', { n: is.length }) : is.map((i) => i + 1).join('·');
     el.setAttribute('aria-label', `Pasaje ${is.map((i) => i + 1).join(' y ')}: ${BE.L[l].nombre}`);
     el.addEventListener('click', (ev) => { ev.stopPropagation(); abrirPasaje(is[0]); });
-    L.marcas.push(new ML.Marker({ element: el, anchor: 'bottom', offset: [0, -14] }).setLngLat([BE.L[l].lon, BE.L[l].lat]).addTo(map));
+    L.marcas.push(new ML.Marker({ element: el, anchor: 'bottom', offset: [0, -14] }).setLngLat(point).addTo(map));
   }
 }
 
 function passageDetails(x) {
-  return `<div class="pasaje-detalle">${x.resumen ? `<p>${esc(x.resumen)}</p>` : ''}
+  const place = BE.L[x.lugares[0]];
+  return `<div class="pasaje-detalle">${place && !passagePoint(place) ? `<p class="be-muted">${esc(BE.t('reading.unknownPlace', 'No se sabe con certeza dónde estaba {place}.', { place: place.nombre }))}</p>` : ''}
+        ${x.resumen ? `<p>${esc(x.resumen)}</p>` : ''}
         ${x.lugares.length ? `<div class="fila-chips"><span class="be-muted">Lugares</span>${x.lugares.map((l) => `<button type="button" class="be-chip" data-sel="lugar:${esc(l)}">${esc(BE.L[l].nombre)}</button>`).join('')}</div>` : '<p class="be-muted">Lugar no indicado: el mapa se queda en el último lugar cierto.</p>'}
         ${x.personas.length ? `<div class="fila-chips"><span class="be-muted">Personas</span>${x.personas.map((pp) => `<button type="button" class="be-chip" data-sel="persona:${esc(pp)}">${esc(BE.PERS[pp].nombre)}</button>`).join('')}</div>` : ''}
         <div class="fila-chips">${BE.chipsCitas(x.ref)}</div></div>`;

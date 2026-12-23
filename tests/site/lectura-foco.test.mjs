@@ -247,6 +247,16 @@ test('a place or person opens above the phone reading and Back restores the pass
   assert.equal(await page.locator('.pasaje-item--abierto .pasaje-num').textContent(), '2');
 });
 
+test('Tel-Abib is not numbered at the next place, Caldea', async () => {
+  const page = await openPage(DESKTOP, 'leer=eze-7-8');
+  await page.waitForFunction(() => window.__be.map?.loaded());
+  await page.locator('[data-lectura-pasaje="1"]').click();
+  const labels = await page.locator('#mapa .marca-num').evaluateAll((els) => els.map((e) => e.ariaLabel));
+  assert.ok(!labels.some((s) => /\b2\b.*Caldea/.test(s)), labels.join(', '));
+  assert.ok(labels.includes('Pasaje 1: Israel'), 'the known region still has its number');
+  assert.match(await page.locator('.pasaje-detalle').textContent(), /No se sabe.*Tel-Abib/);
+});
+
 test('closing a reading with Enter or Escape returns the keyboard to the card or Estudio', async () => {
   for (const key of ['Enter', 'Escape']) {
     const page = await openPage(DESKTOP, 'leer=hch-16');
