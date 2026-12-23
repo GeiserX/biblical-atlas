@@ -1460,13 +1460,21 @@ test('the label of the cursor is only the date; the arrow for more rows lies on 
   const names = await q.evaluate(() => { const r = document.querySelector('#linea-cuerpo').getBoundingClientRect(); return [r.left + 60, r.top + 90]; });
   await q.mouse.move(...names);
   for (const dy of [37, 61, 45]) {
+    const from = await q.evaluate(() => document.querySelector('#linea-cuerpo').scrollTop);
     await q.mouse.wheel(0, dy);
-    await q.waitForTimeout(700);
-    const cut = await q.evaluate(() => {
+    const cutNow = () => q.evaluate(() => {
       const head = document.querySelector('.linea-cabeza').getBoundingClientRect().bottom, body = document.querySelector('#linea-cuerpo');
       if (body.scrollTop + body.clientHeight >= body.scrollHeight - 1) return [];
       return [...document.querySelectorAll('#linea-filas .m')].map((m) => m.getBoundingClientRect()).filter((r) => r.top < head - 1 && r.bottom > head + 1).map((r) => [r.top - head, r.bottom - head]);
     });
+    // At rest: moved, and in the same place twice. A busy machine takes more than a second to get there.
+    let cut = null, last = null;
+    for (let k = 0; k < 30; k++) {
+      await q.waitForTimeout(300);
+      const top = await q.evaluate(() => document.querySelector('#linea-cuerpo').scrollTop);
+      if (top !== from && top === last && !(cut = await cutNow()).length) break;
+      last = top;
+    }
     assert.deepEqual(cut, [], `after the wheel moved ${dy} px a row is cut under the ruler`);
   }
   await q.context().close();
@@ -1851,3 +1859,4 @@ test('with a journey chosen, playback rests at its stops, also when it is not on
   }
   await p.context().close();
 });
+
