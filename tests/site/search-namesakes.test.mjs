@@ -375,6 +375,21 @@ test('people type everyday words: a phrase finds what it tells, with typos and w
   assert.deepEqual(page.pageErrors, []);
 });
 
+test('the row that opens a connection has no date; an event of the same names keeps its own (F-033)', async () => {
+  for (const list of LISTS) {
+    const page = await openPage(DESKTOP, list.hash);
+    await page.locator(list.box).fill('david y goliat');
+    const rows = page.locator(list.row);
+    await rows.first().waitFor();
+    const texts = await rows.evaluateAll((els) => els.map((e) => e.textContent.replace(/\s+/g, ' ').trim()));
+    const question = texts.find((t) => t.includes('¿Cómo se relaciona')), fight = texts.find((t) => t.includes('David mata a Goliat'));
+    assert.ok(question, `${list.name}: ${texts}`);
+    assert.doesNotMatch(question, /\d|[ae]\.\s?e\.\s?c\./, `${list.name}: the question has a date`);
+    assert.match(fight || '', /1107 a\.e\.c\./, list.name);
+    await page.context().close();
+  }
+});
+
 test('«mosul» finds Nineveh with a line that says it was opposite, not that it is Mosul (F-044)', async () => {
   const page = await openPage(DESKTOP, 't=50.3000');
   await page.locator('#q').fill('mosul');

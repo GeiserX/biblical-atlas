@@ -328,7 +328,7 @@ function preguntas(q) {
   if (m) {
     const a = entidad(m[1], ['persona', 'lugar']), b = entidad(m[2], ['persona', 'lugar']);
     if (a && b && BE.selTexto(a.sel) !== BE.selTexto(b.sel)) {
-      out.push({ grupo: 'Preguntas', titulo: `¿Cómo se relaciona ${a.titulo} con ${b.titulo}?`, meta: 'caminos con cada paso, su fecha y su referencia', puntos: 950, sel: a.sel, accion: () => BE.conexion.abrir(BE.selTexto(a.sel), BE.selTexto(b.sel)) });
+      out.push({ grupo: 'Preguntas', titulo: `¿Cómo se relaciona ${a.titulo} con ${b.titulo}?`, meta: 'caminos con cada paso, su fecha y su referencia', puntos: 950, sel: a.sel, fechaTexto: '', accion: () => BE.conexion.abrir(BE.selTexto(a.sel), BE.selTexto(b.sel)) });
     }
   }
   // «qué pasaba en X en tiempos de Y», «quién había en X en la época de Y»
