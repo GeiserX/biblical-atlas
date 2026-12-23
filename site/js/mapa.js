@@ -2375,7 +2375,7 @@ function montarLeyenda() {
   if (ley.querySelector('.leyenda-cabecera')) return ley;
   ley.innerHTML = `<button type="button" class="leyenda-cabecera" aria-controls="leyenda-filas" aria-expanded="false"><span class="be-card__eyebrow">Leyenda</span>${CHEVRON}</button>`
     + `<div class="leyenda-filas" id="leyenda-filas">`
-    + `<div class="be-seg leyenda-tabs" role="tablist" aria-label="Secciones de la leyenda">`
+    + `<div class="be-seg leyenda-tabs" role="tablist" aria-label="${esc(BE.t('map.legend.tabsLabel', 'Secciones de la leyenda'))}">`
     + `<button type="button" class="be-seg__opt be-seg__opt--on" role="tab" aria-selected="true" data-leyenda-tab="signos">${BE.t('map.legend.tabSigns', 'Signos')}</button>`
     + `<button type="button" class="be-seg__opt" role="tab" aria-selected="false" data-leyenda-tab="capas">${BE.t('map.legend.tabLayers', 'Capas')}</button>`
     + `<button type="button" class="be-seg__opt" role="tab" aria-selected="false" data-leyenda-tab="nombres">${BE.t('map.legend.tabNames', 'Nombres')}</button>`

@@ -439,7 +439,10 @@ test('F-052: offline notice leaves zoom-out, credits and curtain handle clear on
     return true;
   }, (r) => {
     if (allowStyle && r.request().url().includes('tiles.openfreemap.org/styles/positron')) {
-      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version: 8, sources: {}, layers: [{ id: 'bg-ok', type: 'background', paint: { 'background-color': '#eeeeee' } }] }) });
+      // Delay the style response past the 1 s retry timer so an uncancelled timer fires mid-flight and fails the test.
+      setTimeout(() => {
+        r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version: 8, sources: {}, layers: [{ id: 'bg-ok', type: 'background', paint: { 'background-color': '#eeeeee' } }] }) }).catch(() => {});
+      }, 1100);
     } else r.abort('internetdisconnected');
   });
   await page.locator('.modos [data-mapa="actual"]').click();
@@ -448,7 +451,7 @@ test('F-052: offline notice leaves zoom-out, credits and curtain handle clear on
   const beforeQuick = styleRequests;
   allowStyle = true;
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  await page.waitForTimeout(1300);
+  await page.waitForTimeout(1500);
   assert.equal(styleRequests, beforeQuick + 1, 'quick reconnect cancelled the 1 s retry timer');
   // Check notice placement on phone does not overlap zoom-out or credits.
   allowStyle = false;
