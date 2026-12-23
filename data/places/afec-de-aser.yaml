@@ -18,8 +18,8 @@ precision: point
 coord_source: openbible:ac4f712
 coord_url: https://www.openbible.info/geo/ancient/ac4f712/aphek-1
 coord_note: Punto de OpenBible en Tell Kurdaneh (Tel Afeq).
-summary: Ciudad del territorio de Aser que la tribu no llegó a conquistar; Jue 1:31 la llama Afic. Está unos 8 km al SSE de
-  Akkó.
+summary: Localidad asignada a Aser, tribu que no expulsó a sus habitantes; en Jueces 1:31 aparece con el nombre de Afic.
+  Queda a unos 8 km al sur-sureste de Akkó.
 reason: 'Perspicacia «Afeq», núm. 2; Jos 19:30; Jue 1:31. OpenBible: solo el punto.'
 sources:
 - it-afeq
