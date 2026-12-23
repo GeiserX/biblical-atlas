@@ -49,7 +49,7 @@ function fichaViaje(id) {
       ${BE.frasesParalelos(v).map((f) => `<p class="be-card__sub paralelos">${esc(f.texto)}</p>`).join('')}
       ${comp.length ? `<p class="be-card__sub">Con ${comp.map((p) => `<button type="button" class="enlace-titulo" data-sel="persona:${esc(p.id)}">${esc(p.nombre)}</button>${tramo(p)}`).join(', ')}</p>` : ''}
       <div class="fila-chips">${BE.chipsCitas(v.referencia)}<span class="be-chrono be-chrono--tnm">${esc(v.fecha?.texto || fechaCorta(v.fecha))}</span></div>
-    </div><div class="be-card__foot">${BE.estadoHtml(v.estado)}</div></section>
+    </div>${BE.pieHtml(BE.estadoHtml(v.estado))}</section>
     <section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Paradas</h3>
       <ol class="be-list paradas">${filas.map((f) => `<li>${f}</li>`).join('')}</ol></div></section>
     ${BE.porQueHtml({ ...v, razon: v.razon || 'La referencia del viaje enlaza el relato; cada parada lleva su propia fuente.' }, '', { tipo: 'viaje', id: v.id, nombre: v.nombre })}`;

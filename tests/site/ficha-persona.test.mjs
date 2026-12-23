@@ -739,7 +739,7 @@ test('a find says its role, and the mark stands at the date when only the date i
     box.innerHTML = BE.tipo('hallazgo').ficha(h.id);
     const dd = [...box.querySelectorAll('dt')].find((x) => x.textContent === 'Fecha del objeto').nextElementSibling;
     return { id: h.id, state: h.estado, own: h.fecha_objeto?.tipo === 'derivada', role: /Un hallazgo acompaña al relato: ni lo prueba ni lo corrige\./.test(box.querySelector('.be-card').textContent),
-      date: /Pendiente de verificar/.test(dd.textContent), foot: /Pendiente de verificar/.test(box.querySelector('.be-card__foot').textContent) };
+      date: /Pendiente de verificar/.test(dd.textContent), foot: /Pendiente de verificar/.test(box.querySelector('.be-card__foot')?.textContent || '') };
   }));
   assert.deepEqual(finds.filter((h) => !h.role), []);
   const pilate = finds.find((h) => h.id === 'inscripcion-de-poncio-pilato');

@@ -372,7 +372,7 @@ function fichaLugar(id, headerOnly = false) {
       ${l.resumen ? `<p class="be-card__body">${esc(l.resumen)}</p>` : ''}
       ${BE.nombresHtml(l)}
       ${BE.enlacesHtml(enlacesConVersiculos(l))}
-    </div><div class="be-card__foot">${BE.estadoHtml(l.estado)}<span class="be-spacer"></span>${l.coord_url ? `<a class="be-wol" href="${esc(l.coord_url)}" ${EXTERNO} title="${esc(BE.t('Solo tomamos el punto, nunca su identificación'))}">${BE.t('Coordenada:')} ${/^openbible/.test(l.coord_fuente || '') ? 'OpenBible.info (CC BY 4.0)' : esc(String(l.coord_fuente || 'fuente').split(':')[0])}</a>` : ''}</div></section>`;
+    </div>${BE.pieHtml(BE.estadoHtml(l.estado), l.coord_url ? `<a class="be-wol" href="${esc(l.coord_url)}" ${EXTERNO} title="${esc(BE.t('Solo tomamos el punto, nunca su identificación'))}">${BE.t('Coordenada:')} ${/^openbible/.test(l.coord_fuente || '') ? 'OpenBible.info (CC BY 4.0)' : esc(String(l.coord_fuente || 'fuente').split(':')[0])}</a>` : '')}</section>`;
   return headerOnly ? header : header + placeDetails(id);
 }
 

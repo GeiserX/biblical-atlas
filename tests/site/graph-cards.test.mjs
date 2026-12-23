@@ -366,3 +366,32 @@ test('a person has one row of actions, the same and at the same place as a place
   assert.deepEqual(person, await row('lugar:listra'));
   await page.context().close();
 });
+
+test('a card marks only what is still to be checked, and has no empty foot (I-16)', async () => {
+  const page = await openCard('persona:pedro');
+  const seen = await page.evaluate(() => {
+    const D = BE.D, lists = { persona: Object.values(BE.PERS), lugar: Object.values(BE.L), evento: D.eventos, periodo: D.periodos, carta: D.cartas, viaje: D.viajes, hallazgo: D.hallazgos,
+      parada: BE.P.map((s) => ({ id: s.key, estado: s.p.estado })), libro: BE.LIBROS.map((l) => ({ id: l.slug, estado: 'verificado' })) };
+    const out = {};
+    for (const [kind, all] of Object.entries(lists)) {
+      const r = out[kind] = { checked: 0, pending: 0, wrong: [] };
+      for (const state of ['verificado', 'pendiente']) {
+        for (const x of all.filter((o) => (o.estado === 'verificado') === (state === 'verificado')).slice(0, 25)) {
+          const box = document.createElement('div');
+          box.innerHTML = BE.tipo(kind).ficha(x.id);
+          const marks = [...box.querySelectorAll('.estado')].map((e) => e.textContent), feet = [...box.querySelectorAll('.be-card__foot')];
+          const right = state === 'verificado' ? !marks.includes('Pendiente de verificar') : marks.includes('Pendiente de verificar');
+          if (!right || marks.includes('Verificado') || feet.some((f) => !f.textContent.trim() && !f.querySelector('a, button, [title], [aria-label]'))) r.wrong.push(x.id);
+          r[state === 'verificado' ? 'checked' : 'pending']++;
+        }
+      }
+    }
+    return out;
+  });
+  for (const [kind, r] of Object.entries(seen)) { assert.ok(r.checked > 0, `${kind}: none was read`); assert.deepEqual(r.wrong, [], kind); }
+  assert.ok(Object.values(seen).some((r) => r.pending > 0), 'no pending record was read');
+  // The sources stay where they were.
+  assert.ok(await page.locator('#panel-cuerpo .por-que, #panel-cuerpo [class*="fuente"]').count() > 0);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});

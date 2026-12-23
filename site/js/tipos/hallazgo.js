@@ -34,7 +34,7 @@ function fichaHallazgo(id) {
       </dl>
       ${pasajes.length ? `<div class="fila-chips">${pasajes.map((s) => `<button type="button" class="be-ref" data-sel="${esc(BE.selTexto(s))}">${esc(BE.nombreSel(s))}</button>`).join('')}</div>` : ''}
       ${BE.enlacesHtml(h.enlaces)}
-    </div><div class="be-card__foot">${soloFecha ? '' : BE.estadoHtml(h.estado)}<span class="be-spacer"></span>${BE.insigniaHtml(h.fuentes)}</div></section>
+    </div>${BE.pieHtml(soloFecha ? '' : BE.estadoHtml(h.estado), BE.insigniaHtml(h.fuentes))}</section>
     ${BE.noSabemosHtml([...(incierta ? ['No sabemos con seguridad a quién o a qué se refiere: la identificación es incierta.'] : []), ...(h.no_afirmamos || [])])}
     ${BE.porQueHtml(h)}`;
 }

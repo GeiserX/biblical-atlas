@@ -177,7 +177,7 @@ test('a place without parts has no section, and its names stay as they were', ()
 
 test('the card of a place opens with the parts right after its main card', () => {
   const { BE } = load();
-  BE.migas = () => ''; BE.cerrarHtml = () => ''; BE.estadoHtml = () => '';
+  BE.migas = () => ''; BE.cerrarHtml = () => ''; BE.estadoHtml = () => ''; BE.pieHtml = () => '';
   BE.mapa = {}; BE.nombreEn = (l) => l.nombre; BE.noSabemosHtml = () => ''; BE.porQueHtml = () => ''; BE.videosHtml = () => '';
   const html = BE.tipo('lugar').ficha('jerusalen');
   const main = html.indexOf('</section>');
@@ -189,7 +189,7 @@ test('the card of a place opens with the parts right after its main card', () =>
 function withFacts() {
   const { BE, api } = load({ cesarea: lugar('cesarea', 'Cesarea', 'puerto', { enlaces: [{ tipo: 'biblia', titulo: 'Hechos 25 (TNM)', url: 'https://x/hechos/25/' }, { tipo: 'biblia', titulo: 'Hechos 9 (TNM)', url: 'https://x/hechos/9/' }] }) });
   const f = { desde: 58, hasta: 58, texto: 'c. 58 e.c.' };
-  Object.assign(BE, { migas: () => '', cerrarHtml: () => '', estadoHtml: () => '', mapa: {}, nombreEn: (l) => l.nombre, noSabemosHtml: () => '', porQueHtml: () => '', videosHtml: () => '', nivelDe: () => 1,
+  Object.assign(BE, { migas: () => '', cerrarHtml: () => '', estadoHtml: () => '', pieHtml: () => '', mapa: {}, nombreEn: (l) => l.nombre, noSabemosHtml: () => '', porQueHtml: () => '', videosHtml: () => '', nivelDe: () => 1,
     insigniaHtml: () => '', duenoViaje: () => 'festo', nombreDueno: () => 'Festo', ventanaEvento: (e) => (e.fecha ? [58, 59] : null), origenesCarta: () => [], destinosCarta: () => [],
     citas: (s) => { const m = /^Hch (\d+):(\d+)(?:-(\d+))?/.exec(s); return m ? [{ libro: { slug: 'hechos' }, cap: +m[1], capFin: +m[1], verso: +m[2], versoFin: +(m[3] || m[2]), texto: s }] : []; },
     urlCapitulo: (b, c) => `https://x/${b.slug}/${c}/`, urlCita: (c) => `https://x/hechos/${c.cap}/#v${c.verso}-${c.versoFin}` });

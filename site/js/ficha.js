@@ -56,10 +56,10 @@ document.addEventListener('click', (e) => {
   b.replaceWith(...resto);
   resto[0]?.focus();
 });
-function estadoHtml(estado) {
-  const v = estado === 'verificado';
-  return `<span class="estado estado--${v ? 'verificado' : 'pendiente'}" title="${BE.t(v ? 'Alguien abrió la fuente enlazada y lo dice.' : 'Todavía nadie lo ha comprobado en la fuente.')}">${BE.t(v ? 'Verificado' : 'Pendiente de verificar')}</span>`;
-}
+/** Solo se marca lo que falta por comprobar: sin marca, el dato está comprobado con sus fuentes («Acerca de» lo dice). */
+const estadoHtml = (estado) => (estado === 'verificado' ? '' : `<span class="estado estado--pendiente" title="${BE.t('Todavía nadie lo ha comprobado en la fuente.')}">${BE.t('Pendiente de verificar')}</span>`);
+/** El pie de una ficha: la marca a un lado y el enlace o el botón al otro. Sin ninguno de los dos no hay pie. */
+const pieHtml = (marca, resto = '') => (marca || resto ? `<div class="be-card__foot">${marca}${resto ? `<span class="be-spacer"></span>${resto}` : ''}</div>` : '');
 /** Aviso de fuente sustituida por una publicación más reciente (C-10). La fecha de consulta se queda en los datos, no en la ficha. */
 const avisoFuenteHtml = (f) => (f.nota === 'sustituida' ? '<span class="fuente-fecha"><b class="fuente-aviso">Sustituida por una publicación más reciente</b></span>' : '');
 function fuentesHtml(ids) {
@@ -211,7 +211,7 @@ const cerrarHtml = () => {
 };
 
 Object.assign(BE, {
-  chipsCitas, pasajesHtml, estadoHtml, fuentesHtml, porQueHtml, correccionHtml, falloHtml, videosFallidosHtml, ficheroDe, notaHtml, enlacesHtml, videosHtml, nombresHtml, notaTrasNombre, botonSel, migas, cerrarHtml,
+  chipsCitas, pasajesHtml, estadoHtml, pieHtml, fuentesHtml, porQueHtml, correccionHtml, falloHtml, videosFallidosHtml, ficheroDe, notaHtml, enlacesHtml, videosHtml, nombresHtml, notaTrasNombre, botonSel, migas, cerrarHtml,
   insigniaHtml, historialHtml, proponerHtml, noSabemosHtml, nivelDe, soloNivel1, marcaNivel,
 });
 })();

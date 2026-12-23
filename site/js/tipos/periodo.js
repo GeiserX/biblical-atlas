@@ -70,7 +70,7 @@ function fichaPeriodo(id) {
         ${epoca && BE.sincronia ? `<button type="button" class="be-btn be-btn--sm" data-sinc-abrir="${esc(epoca.id)}">¿Quién había? Sincronía</button>` : ''}
       </div>
       ${potencias.length > 1 ? `<div class="be-list">${vecina(potencias[i - 1], 'Antes:')}${vecina(potencias[i + 1], 'Después:')}</div>` : ''}
-    </div><div class="be-card__foot">${BE.estadoHtml(p.estado)}</div></section>
+    </div>${BE.pieHtml(BE.estadoHtml(p.estado))}</section>
     <section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Cuándo</h3>${BE.fechasHtml(p, tr ? BE.inicioPeriodo(p) + 0.01 : null)}</div></section>
     ${secciones.join('')}
     ${BE.porQueHtml(p, BE.notaHtml(p.nota))}`;

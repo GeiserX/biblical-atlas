@@ -378,7 +378,7 @@ function fichaPersona(id, headerOnly = false) {
       ${p.desambiguacion ? `<div class="be-note"><span aria-hidden="true">≠</span><span>${esc(p.desambiguacion)}</span></div>` : ''}
       ${familiaCargoHtml(id)}
       ${BE.enlacesHtml(p.enlaces)}
-    </div><div class="be-card__foot">${BE.estadoHtml(p.estado)}</div></section>`;
+    </div>${BE.pieHtml(BE.estadoHtml(p.estado))}</section>`;
   return headerOnly ? header : header + personDetails(id);
 }
 

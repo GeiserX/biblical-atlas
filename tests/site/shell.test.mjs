@@ -713,6 +713,11 @@ test('independence notice, referral/ShinyProxy removal, robots.txt, sitemap.xml,
   assert.doesNotMatch(fechaTag, /aria-live/, '#fecha must not have aria-live');
 });
 
+test('«Acerca de» says what a record without a mark means (I-16)', () => {
+  const about = fs.readFileSync(path.join(SITE, 'acerca.html'), 'utf8');
+  assert.match(about, /Un dato sin marca está comprobado con sus fuentes; el que aún no hemos comprobado lleva la marca «Pendiente de verificar»\./);
+});
+
 test('404.html works at any depth: every address in it is absolute', () => {
   const html = fs.readFileSync(path.join(SITE, '404.html'), 'utf8');
   const relative = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]).filter((u) => !/^(\/|https:)/.test(u));

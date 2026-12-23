@@ -8,9 +8,7 @@ window.BE_I18N.en = {
   'Esta ficha aún no está traducida: la ves en español.': 'This card is not translated yet: you are reading it in Spanish.',
   // Shared pieces of a card (js/ficha.js)
   'Leer {cita} en jw.org': 'Read {cita} on jw.org',
-  'Alguien abrió la fuente enlazada y lo dice.': 'Someone opened the linked source and it says so.',
   'Todavía nadie lo ha comprobado en la fuente.': 'Nobody has checked it against the source yet.',
-  'Verificado': 'Verified',
   'Pendiente de verificar': 'Not yet verified',
   'Sin fuente todavía.': 'No source yet.',
   'Historial': 'History',
