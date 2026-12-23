@@ -503,6 +503,7 @@ let pintadoSpan = 0;   // la escala del último reparto de filas (pintarFilas)
 let desdeParada = 0, deDiana = false;
 const pasados = new Set();
 let desdeFranja = false, ultimaSel = '', lastClicked = null, carrilPorVer = null;   // la marca pulsada la última vez (FIL.nextSel)
+let filaPorVer = '';   // la marca elegida, hasta que se midan los nombres de las filas de encima
 /** La persona de un carril: el de los viajes de Pablo no lleva `persona`, solo su id. */
 const personaDeCarril = (c) => c.persona || (c.tipo === 'pablo' ? 'pablo' : null);
 // Each SVG layer owns its children. Keep the cursor, ticks and grid alive
@@ -674,7 +675,7 @@ function pintarFilas(V, med) {
   // hasta su marca, una vez. Un clic en una marca nunca los mueve.
   if (selT !== ultimaSel) {
     if (!marcaPulsada()) lastClicked = null;   // Back may already have restored this selection's mark.
-    carrilPorVer = null;
+    carrilPorVer = null; filaPorVer = '';
     if (selT && !desdeFranja) {
       const it = marcasDeSel(selT)[0];
       const c = E.sel?.tipo === 'persona' ? carrilesVista.find((x) => personaDeCarril(x) === E.sel.id && x.alto) : null;
@@ -687,8 +688,9 @@ function pintarFilas(V, med) {
         verFila(it); med = null;
       } else if (verLoSuyo()) med = null;
       // Un carril recién aparecido mide su nombre en el pintado siguiente y puede crecer el de encima: hasta entonces se
-      // vuelve a bajar hasta el de la persona.
+      // vuelve a bajar hasta el de la persona o hasta la fila de lo elegido.
       carrilPorVer = c && otraVez ? E.sel.id : null;
+      filaPorVer = !c && it && otraVez ? selT : '';
     }
     ultimaSel = selT;
   } else if (otraEscala && mesesFijos && med && !hold) {
@@ -702,6 +704,10 @@ function pintarFilas(V, med) {
       med = null;
     }
     if (!c || !otraVez) carrilPorVer = null;
+  } else if (filaPorVer) {
+    const it = filaPorVer === selT && marcasDeSel(selT)[0];
+    if (it) { verFila(it); med = null; }
+    if (!it || !otraVez) filaPorVer = '';
   }
   if (med === null) ventanaMarcas(false, V, selT);
   desdeFranja = false;
@@ -2039,7 +2045,7 @@ function abrirMenu(seccion = 'todo') {
     <div class="menu-meses"><div class="be-seg meses-seg" role="radiogroup" aria-label="Meses">${MODOS_MESES.map(([k, t]) => `<button type="button" class="be-seg__opt${modoMeses() === k ? ' be-seg__opt--on' : ''}" role="radio" aria-checked="${modoMeses() === k}" data-meses="${k}">${t}</button>`).join('')}</div>${enlaceCalendario('meses-que', '¿Qué meses son estos?', 'Qué meses son estos: el calendario de la Biblia, explicado')}</div>` : ''}
     ${marcasMenu.length ? `<div class="be-card__eyebrow">Marcadores</div>${marcasMenu.map(filaMarcador).join('')}` : ''}`
     : `<div class="be-card__eyebrow">Filas</div>
-    <p class="menu-ayuda">Los fijados van arriba y no se van al cambiar de escala. Los demás salen cuando tienen algo a la vista.</p>
+    <p class="menu-ayuda">Las fijadas van arriba y no se van al cambiar de escala. Las demás salen cuando tienen algo a la vista.</p>
     ${fijas.length ? `<div class="menu-sub">Fijadas arriba, en este orden</div>${fijas.map(({ id, nombre }, i) => `<div class="menu-fija">
       <button type="button" class="menu-fila menu-carril on" data-fijar="${esc(id)}" aria-pressed="true" title="Soltar esta fila">${ICONOS.alfiler}<span>${esc(nombre)}</span></button>
       <button type="button" class="menu-x" data-mover="-1:${esc(id)}" aria-label="Subir ${esc(nombre)}" title="Subir"${i ? '' : ' disabled'}>↑</button><button type="button" class="menu-x" data-mover="1:${esc(id)}" aria-label="Bajar ${esc(nombre)}" title="Bajar"${i < fijas.length - 1 ? '' : ' disabled'}>↓</button></div>`).join('')}<div class="menu-sub">Sin fijar</div>` : ''}
@@ -2810,7 +2816,7 @@ function iniciarLinea() {
   // Con la letra ya cargada, los anchos cambian: la barra se vuelve a ajustar y los nombres se vuelven a medir.
   BE.conLetra(() => {
     claveBarra = claveBarraAlta = claveLetra = ''; ajustarBarra();
-    if (E.sel?.tipo === 'persona') carrilPorVer = E.sel.id;
+    if (E.sel?.tipo === 'persona') carrilPorVer = E.sel.id; else filaPorVer = BE.selTexto(E.sel);
     sucio.linea = sucio.etiquetas = true; programar();
   });
   BE.pintores.push(ajustarBarraAlta);

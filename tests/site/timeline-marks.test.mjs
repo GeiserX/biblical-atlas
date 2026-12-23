@@ -247,7 +247,9 @@ for (const screen of [DESKTOP, PHONE]) {
         const target = await p.evaluate(([id, top, onLabel]) => {
           const cuerpo = document.querySelector('#linea-cuerpo');
           const head = document.querySelector('.linea-cabeza').offsetHeight;
-          if (top < cuerpo.scrollTop || top + 44 > cuerpo.scrollTop + cuerpo.clientHeight - head) cuerpo.scrollTop = Math.max(0, top - 30);
+          // The rows of the months stay under the ruler, over the others.
+          const months = [...document.querySelectorAll('#linea-filas .carril')].filter((c) => c.style.position === 'sticky').reduce((h, c) => h + c.offsetHeight, 0);
+          if (top < cuerpo.scrollTop + months || top + 44 > cuerpo.scrollTop + cuerpo.clientHeight - head) cuerpo.scrollTop = Math.max(0, top - 30 - months);
           return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => {
             const b = document.querySelector(`#linea-filas .m[data-id="${CSS.escape(id)}"]`);
             if (!b) return r(null);
@@ -1517,7 +1519,7 @@ test('the two menus have different rows, lie between the top bar and the foot, a
 });
 
 test('a rest at an event is not the end: the button says «Pausar», one press or Space stops for good, and the message counts the events of one year', async () => {
-  const p = await open(DESKTOP, 't=-842.9&v=8&sel=viaje:viaje-de-jonas');   // 844 a.e.c. is -843 to -842
+  const p = await open(DESKTOP, 't=-842.95&v=8&sel=persona:jonas-profeta');   // 844 a.e.c. is -843 to -842
   const watch = () => p.evaluate(() => { const b = document.querySelector('#reproducir'); return { name: b.getAttribute('aria-label'), on: b.classList.contains('en-marcha'), play: window.BE.E.play, t: window.BE.E.t, said: document.querySelector('#aviso')?.textContent || '' }; });
   const toRest = async () => {
     for (let i = 0; i < 1500; i++) {
@@ -1615,6 +1617,12 @@ const seen = (p, sel) => p.evaluate((s) => {
 }, sel);
 
 test('what was chosen has its rows in view: the months at «Meses», the event of each stop of a story, the facts of a place', async () => {
+  // The names of the rows are measured after the first paint and push down the ones below: the event stays in view.
+  const e = await open(DESKTOP, 'sel=evento:destruccion-de-jerusalen-607&v=40');
+  await frames(e, 10);
+  const at = await e.evaluate(() => { const b = document.querySelector('#linea-cuerpo').getBoundingClientRect(), m = [...document.querySelectorAll('#linea-filas .m[aria-pressed="true"]')].map((x) => x.getBoundingClientRect())[0]; return m && { top: m.top - b.top, over: m.bottom - b.bottom }; });
+  assert.ok(at && at.top > 0 && at.over <= 1, `the event opened by its address is out of view: ${JSON.stringify(at)}`);
+  await e.context().close();
   const p = await open(DESKTOP, 'v=1.5&sel=evento:caida-de-babilonia');
   await tallest(p);
   assert.ok(await seen(p, 'evento:caida-de-babilonia'), 'the event is not in view');
@@ -1655,14 +1663,16 @@ test('a stay says its event: on hover, for each stay of a joined mark, and on a 
   const q = await open(PHONE, 't=-604.5&v=8&carriles=daniel');
   // At this scale his stays are one mark, «Babilonia · 16»: a tap on it says the event of the stay under the finger.
   const stay = await q.evaluate(() => {
-    const r = document.querySelector('.carril[data-carril="daniel"] .m').getBoundingClientRect();
-    const events = window.BE.D.eventos.map((e) => e.titulo);
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, events };
+    const track = document.querySelector('.carril[data-carril="daniel"] .carril-pista').getBoundingClientRect(), r = document.querySelector('.carril[data-carril="daniel"] .m').getBoundingClientRect();
+    const [v0, v1] = window.BE.E.vista, x = (e) => track.left + ((window.BE.momentoEvento(e) - v0) / (v1 - v0)) * track.width;
+    const e = window.BE.D.eventos.find((q) => JSON.stringify(q.lugares || []).includes('"babilonia') && JSON.stringify(q.personas || []).includes('"daniel"') && x(q) > track.left + 20 && x(q) < track.right - 20);
+    return e && { x: x(e), y: r.top + r.height / 2, titles: window.BE.D.eventos.map((q) => q.titulo) };
   });
+  assert.ok(stay, 'no event of Daniel in Babylon in view');
   await q.touchscreen.tap(stay.x, stay.y);
   await frames(q);
   const told = await q.locator('#aviso').textContent();
-  assert.ok(stay.events.some((x) => told.includes(x)), `the tap says no event: «${told}»`);
+  assert.ok(stay.titles.some((x) => told.includes(x)), `the tap says no event: «${told}»`);
   await q.context().close();
 });
 
