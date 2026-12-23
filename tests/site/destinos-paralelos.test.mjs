@@ -365,5 +365,6 @@ test('no stop in the list of a journey says «fecha aproximada» without a date 
   assert.ok(rows.length > 100, `${rows.length} rows`);
   assert.deepEqual(rows.filter((r) => /fecha aproximada$/.test(r)), []);
   const first = rows.filter((r) => /^primer-viaje: /.test(r));
-  assert.ok(first.every((r) => /\d\s*e\.c\./.test(r)), first.join('\n'));
+  // The first and the last say the season, as their source: «primavera de 47».
+  assert.ok(first.length > 10 && first.every((r) => / · (c\. \d[\d-]* e\.c\.|.* de \d+)/.test(r)), first.join('\n'));
 });
