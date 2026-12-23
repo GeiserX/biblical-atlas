@@ -1213,7 +1213,7 @@ function crearMarcas() {
   const q = document.createElement('button');
   q.type = 'button'; q.className = 'proxima';
   marcaProxima = new maplibregl.Marker({ element: q, anchor: 'bottom', offset: [0, -14] }).setLngLat([0, 0]);
-  q.addEventListener('click', (e) => { e.stopPropagation(); const s = BE.P.find((x) => x.key === q.dataset.key); if (s) { setT((s.a + s.b) / 2); asegurarVisible(E.t, false); } });
+  q.addEventListener('click', (e) => { e.stopPropagation(); const s = BE.P.find((x) => x.key === q.dataset.key); if (s) { BE.historia?.marcar?.(); setT((s.a + s.b) / 2); asegurarVisible(E.t, false); } });
 }
 function ponerMarca(m) {
   if (!m.el) {
