@@ -467,6 +467,19 @@ for (const [width, height] of [[390, 844], [820, 1180]]) {
   });
 }
 
+test('the name of the story is on the screen once: in the head of the card or, on a phone, in the bar over the map', async () => {
+  for (const screen of [DESKTOP, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]) {
+    const page = await open(screen, 'sel=recorrido:de-babilonia-a-jerusalen&paso=3');
+    const seen = await page.evaluate(() => {
+      const name = BE.D.recorridos.find((r) => r.id === 'de-babilonia-a-jerusalen').titulo;
+      return [...document.querySelectorAll('.recorrido-nombre, .recorrido-resumen b')].filter((e) => e.checkVisibility() && e.textContent === name)
+        .map((e) => { const r = e.getBoundingClientRect(); return { lines: Math.round(r.height / parseFloat(getComputedStyle(e).lineHeight)), inside: r.top >= 0 && r.bottom <= innerHeight && r.width > 60 }; });
+    });
+    assert.deepEqual(seen, [{ lines: 1, inside: true }], String(screen.viewport.width));
+    await page.context().close();
+  }
+});
+
 test('a presentation starts at the top of the card, with the map as wide as before and the stop in it', async () => {
   for (const screen of [DESKTOP, { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }]) {
     const page = await open(screen, 'sel=recorrido:pedro&paso=6');

@@ -332,6 +332,8 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .recorrido-sig { flex: 1; height: auto; min-height: 48px; flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px 14px; white-space: normal; text-align: left; }
 .recorrido-sig .be-caps { color: #d8cfbf; font-size: var(--fs-2xs); }
 .recorrido-ant { height: auto; min-height: 48px; white-space: normal; text-align: left; }
+/* El nombre de la historia, en una línea. En el teléfono ya lo dice la barra sobre el mapa. */
+.recorrido-nombre { margin: 0 0 4px; color: var(--ink); font: 700 var(--fs-md)/1.3 var(--font-sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Pin the whole row so touch targets can keep their own positioning and leave the stop in view. */
 .panel-cuerpo > .card-tools.recorrido-tools {
   grid-column: 1 / -1; position: sticky; inset-block-start: 0; z-index: 1; margin-block-end: 0;
@@ -831,6 +833,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .recorrido-resumen[aria-expanded="true"]::after { margin-top: 4px; transform: rotate(-135deg); }
   .recorrido-flecha:focus-visible, .recorrido-resumen:focus-visible { outline-offset: -3px; }
   .recorrido-texto { font-size: var(--fs-lg); }
+  .recorrido-nombre { display: none; }
 }
 
 /* ---------- Marca del tipo de fuente, sin jerga ---------- */
