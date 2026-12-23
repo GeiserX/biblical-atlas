@@ -628,8 +628,8 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 /* ---------- Hoja de impresión del recorrido (A-16) ---------- */
 .hoja-impresion { display: none; }
 @media print {
-  body > *:not(.hoja-impresion) { display: none !important; }
-  .hoja-impresion { display: block; font: 11pt/1.45 var(--font-serif); color: #000; }
+  body:has(> .hoja-impresion.print-ready) > *:not(.hoja-impresion) { display: none !important; }
+  .hoja-impresion.print-ready { display: block; font: 11pt/1.45 var(--font-serif); color: #000; }
   .hoja-impresion h1 { font-size: 20pt; margin: 0 0 4pt; }
   .hoja-impresion h2 { font-size: 13pt; margin: 14pt 0 4pt; }
   .hoja-meta { font: 9pt var(--font-sans); color: #444; }

@@ -32,7 +32,7 @@
 .week-map span { position: absolute; transform: translate(-50%, -50%); padding: 1pt 4pt; border: 1pt solid #000; border-radius: 9pt; background: #fff; font: 700 9pt/1.2 var(--font-sans); }
 @media print {
   @page week { size: A4; margin: 14mm; }
-  html, body { height: auto; overflow: visible; background: #fff; }
+  html:has(.hoja-impresion.print-ready), body:has(> .hoja-impresion.print-ready) { height: auto; overflow: visible; background: #fff; }
   .week-sheet { page: week; font-size: 10.5pt; line-height: 1.35; }
   .week-sheet p { margin: 0 0 4pt; }
   .week-sheet ol { margin: 0; padding-inline-start: 16pt; }

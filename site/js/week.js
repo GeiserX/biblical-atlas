@@ -199,12 +199,13 @@ let reading = null;   // the last reading painted: { x, ps }
 async function printReading() {
   let sheet = $('#hoja-recorrido');
   if (!sheet) { sheet = document.createElement('div'); sheet.id = 'hoja-recorrido'; sheet.className = 'hoja-impresion'; document.body.appendChild(sheet); }
+  sheet.classList.remove('print-ready');
   sheet.innerHTML = sheetHtml(reading.x, reading.ps);
   // Without its relief the map is only loose numbers: it goes with its credit, and the list of places stays.
   const mine = sheet.firstElementChild, img = mine.querySelector('.week-map img');
   if (img) await Promise.race([img.decode(), new Promise((_, no) => setTimeout(no, 5000))]).catch(() => { for (const e of mine.querySelectorAll('.week-map, .week-credit')) e.remove(); });
   if (sheet.firstElementChild !== mine) return;   // another sheet took its place while the relief came, and prints itself
-  window.print();
+  BE.printSheet(sheet);
 }
 
 // The menu row and the buttons of the reading.

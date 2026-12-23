@@ -154,19 +154,20 @@ test('«En esos mismos años» shows people and events of other books, and nothi
   assert.equal(await onlyOrder.getByText('En esos mismos años').count(), 0);
 });
 
-/** Presses «Imprimir» and gives the sheet and its number of pages. */
-async function print(page) {
+/** Inspect the prepared sheet while the print dialog is open. */
+async function prepareSheet(page) {
   await page.locator('[data-week-print]').click();
   await page.waitForFunction(() => window.printed === 1);
+  return page.locator('#hoja-recorrido');
+}
+async function printPdf(page) {
   const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
-  return { sheet: page.locator('#hoja-recorrido'), pages: pdf.match(/\/Type\s*\/Page\b/g).length, a4: /\/MediaBox\s*\[0 0 59[45](\.\d+)? 84[12](\.\d+)?\]/.test(pdf) };
+  return { pages: pdf.match(/\/Type\s*\/Page\b/g).length, a4: /\/MediaBox\s*\[0 0 59[45](\.\d+)? 84[12](\.\d+)?\]/.test(pdf) };
 }
 test('«Imprimir» makes the page for the family: places on a map, people, dates, questions, room to write and jw.org', { timeout: 150000 }, async () => {
   const page = await openPage('leer=eze-7-8');
   await page.waitForFunction(() => window.BE.distinguishingLine({ tipo: 'persona', id: 'jaazanias-hijo-de-azur' }));   // the detail has arrived
-  const { sheet, pages, a4 } = await print(page);
-  assert.ok(pages <= 2, `${pages} pages`);
-  assert.ok(a4, 'not A4');
+  const sheet = await prepareSheet(page);
   assert.equal(await text(sheet.locator('h1')), 'Ezequiel 7, 8');
   const all = await text(sheet);
   for (const s of ['Lectura de la semana del 21 de diciembre de 2026', 'Jerusalén', 'Ezequiel', '612 a.e.c.', 'orden seguro, fecha aproximada', 'Jaazanías (hijo de Safán)', 'Jaazanías (hijo de Azur)', 'Lo que hemos aprendido']) assert.ok(all.includes(s), `«${s}» is not on the sheet`);
@@ -176,6 +177,9 @@ test('«Imprimir» makes the page for the family: places on a map, people, dates
   await page.emulateMedia({ media: 'print' });
   const [map, whole] = await sheet.evaluate((s) => ['.week-map', '.week-sheet'].map((q) => s.querySelector(q).getBoundingClientRect().width));
   assert.ok(Math.abs(map - whole) < 1, `the map is ${map} px wide and the text ${whole}`);
+  const { pages, a4 } = await printPdf(page);
+  assert.ok(pages <= 2, `${pages} pages`);
+  assert.ok(a4, 'not A4');
   assert.deepEqual(page.pageErrors, []);
 });
 
@@ -216,7 +220,7 @@ test('the sheet has the questions of the tours for those chapters; without the r
   });
   // The relief may be in the memory of the page already: a name that was never loaded fails for sure.
   await page.evaluate(() => { const p = HTMLImageElement.prototype.decode; HTMLImageElement.prototype.decode = function () { return this.closest('.week-map') ? Promise.reject(new Error('no relief')) : p.call(this); }; });
-  const { sheet } = await print(page);
+  const sheet = await prepareSheet(page);
   const all = await text(sheet);
   assert.ok(all.includes('¿Qué pregunta la prueba? (Una · Dos)') && all.includes('Respuestas:'), all);
   assert.ok(!all.includes('¿De otro libro?'));
@@ -249,7 +253,8 @@ test('every week of the table opens as a reading, with its name, and prints on o
   }
   // The fullest one is the one that could run on to a third page.
   await page.evaluate((m) => { window.BE.week.open(m); window.printed = 0; }, worst.monday);
-  const { pages } = await print(page);
+  await prepareSheet(page);
+  const { pages } = await printPdf(page);
   assert.ok(pages <= 2, `${worst.title} (${worst.events} events) takes ${pages} pages`);
 });
 
@@ -348,5 +353,37 @@ test('on a phone every target is 44 px and nothing scrolls sideways', { timeout:
     await other.locator('#estudio-boton').click();
     const [rows, bad] = await tiny('#estudio-menu [role="menuitem"]');
     assert.ok(rows > 3 && !bad, `${now}: ${bad} of the ${rows} rows of the menu`);
+  }
+});
+
+test('browser print keeps the current home, map, card or reading visible', async () => {
+  for (const [hash, selector] of [['', '#portada-titulo'], ['t=50.3', '#fecha-valor'], ['sel=persona:pablo', '#panel-cuerpo .be-card__title'], ['leer=hch-16', '.lectura-titulo']]) {
+    const page = await openPage(hash);
+    const content = page.locator(selector).first();
+    await content.waitFor();
+    await page.emulateMedia({ media: 'print' });
+    assert.ok(await content.isVisible() && (await content.innerText()).trim(), selector);
+    await page.context().close();
+  }
+});
+
+test('afterprint discards only the prepared reading or tour and a second press prints again', async () => {
+  for (const [hash, selector] of [['leer=hch-16', '[data-week-print]'], ['sel=recorrido:pedro&paso=1', '[data-recorrido-imprimir]']]) {
+    const page = await openPage(hash);
+    for (const n of [1, 2]) {
+      await page.locator(selector).click();
+      await page.waitForFunction((count) => window.printed === count, n);
+      await page.emulateMedia({ media: 'print' });
+      assert.ok(await page.locator('#hoja-recorrido').isVisible());
+      assert.ok(await page.locator('#app').isHidden());
+      await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+      await page.emulateMedia({ media: 'screen' });
+      assert.equal(await page.locator('#hoja-recorrido').count(), 0);
+    }
+    await page.evaluate(() => { location.hash = 'leer=rut-1'; });
+    await page.waitForFunction(() => document.querySelector('.lectura-titulo')?.textContent === 'Rut 1');
+    await page.emulateMedia({ media: 'print' });
+    assert.equal(await title(page).innerText(), 'Rut 1');
+    await page.context().close();
   }
 });

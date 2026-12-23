@@ -289,6 +289,12 @@ function reproducir() {
 // ---------------------------------------------------------------------------
 // Hoja de impresión (A-16): la historia, las fechas en su escala, las referencias y las preguntas con su respuesta
 // ---------------------------------------------------------------------------
+// Browser print uses the current view. Only a completed sheet takes its place, for one dialog.
+function printSheet(sheet) {
+  sheet.classList.add('print-ready');
+  window.addEventListener('afterprint', () => sheet.remove(), { once: true });
+  window.print();
+}
 function hojaImpresion(id) {
   const rc = busca(id);
   const ts = rc.paradas.map((p) => p.t);
@@ -304,7 +310,7 @@ function hojaImpresion(id) {
     ${qs.length ? `<h2>Preguntas</h2><ol class="hoja-preguntas">${qs.map(({ p }) => `<li>${esc(p.pregunta.texto)} <span class="hoja-opciones">(${esc(p.pregunta.opciones.join(' · '))})</span></li>`).join('')}</ol>
       <h2>Respuestas</h2><ol class="hoja-respuestas">${qs.map(({ p }) => `<li><b>${esc(p.pregunta.respuesta)}.</b> ${esc(p.pregunta.explicacion)}</li>`).join('')}</ol>` : ''}
     <p class="hoja-meta">El relato se lee en jw.org. Vista en línea: ${esc(BE.direccionPublica())}</p>`;
-  window.print();
+  printSheet(h);
 }
 
 // ---------------------------------------------------------------------------
@@ -500,6 +506,7 @@ BE.parametros.push({ nombre: 'paso', historia: true, escribir: pasoEscrito,
     if (abierto && n != null && n !== R.paso) irA(n, { historia: false, fecha: !R.conFecha });
   } });
 
+BE.printSheet = printSheet;
 BE.recorridos = { focusNext, get playing() { return !!R.play; }, stop: parar, reviewNote, ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas };
 BE.reducido = reducido;
 })();
