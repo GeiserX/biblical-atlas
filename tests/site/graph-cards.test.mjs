@@ -339,3 +339,13 @@ test('a card leads to what belongs to it: the letter, the powers beside it and w
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('a journey shows that it is still to be checked, and its history (F-154)', async () => {
+  const page = await openCard('viaje:abrahan-de-ur-a-haran');
+  const read = (id) => page.evaluate((id) => { const box = document.createElement('div'); box.innerHTML = BE.tipo('viaje').ficha(id); return { foot: box.querySelector('.be-card__foot')?.textContent.trim() || '', text: box.textContent }; }, id);
+  const by = await page.evaluate(() => ({ pending: BE.D.viajes.filter((v) => v.estado === 'pendiente').map((v) => v.id), history: BE.D.viajes.filter((v) => v.historial?.length || v.historia?.length).map((v) => v.id) }));
+  assert.ok(by.pending.length && by.history.length, JSON.stringify(by));
+  for (const id of by.pending) assert.match((await read(id)).foot, /Pendiente de verificar/, id);
+  for (const id of by.history) assert.match((await read(id)).text, /Historial/, id);
+  await page.context().close();
+});
