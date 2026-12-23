@@ -193,7 +193,7 @@ function avisoTramo(q) {
   if (x) return x.lib.capitulos === 1 ? BE.t('{libro} tiene 1 capítulo.', { libro: x.lib.nombre }) : BE.t('{libro} tiene {n} capítulos.', { libro: x.lib.nombre, n: x.lib.capitulos });
   if (esAnioCero(q)) return BE.t('No hay año 0: después de 1 a.e.c. viene 1 e.c.');
   const nq = norm(q).trim().replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2');
-  const m = nq.match(/(?:^|\s)(\d{1,9}\s*[a-z.\s]*)$/), y = m && anioPregunta(m[1]);
+  const m = nq.match(/(?:^|\s)((?:a\.?\s?d\.?\s*)?\d{1,9}\s*[a-z.\s]*)$/), y = m && anioPregunta(m[1]);
   return y == null || enRango(y) ? '' : BE.t('La línea de tiempo va de {desde} a {hasta}.', { desde: fmtAnio(BE.T_MIN), hasta: fmtAnio(BE.T_MAX) }).replace(/\.\.$/, '.');
 }
 /** El año de una pregunta. Sin «a.e.c.» ni «e.c.», un número que no cabe después de Cristo y sí antes es de antes:
@@ -201,7 +201,7 @@ function avisoTramo(q) {
 function anioPregunta(s) {
   const y = leerAnio(s);
   if (y == null) return null;
-  const conEra = /\d\s*[a-z]/.test(norm(s).trim());
+  const conEra = /\d\s*[a-z]|(?:^|\s)a\.?\s?d\.?\s*\d/.test(norm(s).trim());   // «33 AD» y «AD 33»
   return !conEra && !enRango(y) && enRango(1 - y) ? 1 - y : y;
 }
 /** Una entidad por su nombre, exacto o por el principio hasta el final de una palabra: persona, lugar, periodo o suceso.

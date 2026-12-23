@@ -553,6 +553,10 @@ test('years as other books write them, and English names, find the Spanish entry
     ['1.513 a.e.c.', '1513 a.e.c.'], ['33 AD', '33 e.c.'], ['33 CE', '33 e.c.'], ['33 d. de C.', '33 e.c.'], ['607 a.e.c.', '607 a.e.c.'], ['51 e.c.', '51 e.c.']]) {
     assert.equal((await first(q))?.title, `Ir a ${year}`, q);
   }
+  // An era written before the number counts too: AD 607 is not 607 a.e.c.
+  assert.equal((await first('AD 33'))?.title, 'Ir a 33 e.c.');
+  assert.ok(!/607/.test((await first('AD 607'))?.title ?? ''), 'AD 607 offers another year');
+  assert.match(await page.evaluate(() => BE.avisoTramo('AD 607')), /^La línea de tiempo va de 4026 a\.e\.c\. a 100 e\.c\.$/);
   for (const [q, sel] of [['Paul', 'persona:pablo'], ['John', 'persona:juan-apostol'], ['Acts 16', 'pasaje:hch-16'], ['Matt 5', 'pasaje:mt-5'], ['Ephesus', 'lugar:efeso']]) {
     const r = await first(q);
     assert.equal(r?.sel, sel, q);
