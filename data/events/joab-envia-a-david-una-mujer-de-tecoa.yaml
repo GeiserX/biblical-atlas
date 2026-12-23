@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: 2-samuel
   order: 14001
+  elapsed:
+    years: 3
+    reason: '2Sa 13:38, 39; 14:1: Absalón lleva tres años en Guesur, y Joab ve que David lo echa de menos.'
 places:
 - jerusalen
 - tecoa
@@ -42,5 +45,9 @@ links:
 - title: 'Perspicacia: «Joab»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Joab/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-samuel-14

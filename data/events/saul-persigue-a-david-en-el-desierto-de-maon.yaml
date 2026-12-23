@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: 1-samuel
   order: 23024
+  elapsed:
+    reason: '1Sa 23:19, 24, 25: los de Zif van delante de Saúl, que sale a buscar a David. El texto no da el plazo.'
 places:
 - maon
 - penasco-de-las-divisiones
@@ -39,5 +41,9 @@ links:
 - title: 1 Samuel 23 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/1-samuel/23/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-samuel-23

@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: 1-samuel
   order: 24001
+  elapsed:
+    reason: '1Sa 24:1: Saúl lo busca al volver de perseguir a los filisteos. El texto no da el plazo.'
 places:
 - en-guedi
 people:
@@ -37,5 +39,9 @@ links:
 - title: 1 Samuel 24 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/1-samuel/24/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-samuel-24

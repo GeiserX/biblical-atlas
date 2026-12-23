@@ -12,6 +12,7 @@ date:
   detail:
     month: iyar
     day: 15
+    to_day: 16
 narrative_order:
   series: exodo
   order: 16001
@@ -45,7 +46,7 @@ links:
   type: bible
 history:
 - date: '2026-12-23'
-  change: 'La fecha empieza el día 15, el de la llegada a Sin (Éx 16:1), con el maná a la mañana siguiente. Sin día duraba todo el mes y no dejaba tiempo para ir a Refidim.'
+  change: 'La fecha empieza el día 15, el de la llegada a Sin (Éx 16:1), y acaba el 16, con el maná de la mañana siguiente. Sin día duraba todo el mes y no dejaba tiempo para ir a Refidim.'
   source: exodo-16
 checked_on: '2026-12-23'
 status: verified

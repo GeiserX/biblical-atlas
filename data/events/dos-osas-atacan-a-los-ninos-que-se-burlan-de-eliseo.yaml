@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: 2-reyes
   order: 2023
+  elapsed:
+    reason: '2Re 2:23: de Jericó sube a Betel. El texto no dice cuánto después.'
 places:
 - betel
 people:
@@ -31,5 +33,9 @@ links:
 - title: 2 Reyes 2 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/2-reyes/2/
   type: bible
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-reyes-2
