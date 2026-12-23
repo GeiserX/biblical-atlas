@@ -101,7 +101,8 @@ async function still(page) {
 /** Clicks a link of the landing, as a person does, with the map in whatever state it is. */
 async function fromLanding(screen, href) {
   const page = await open(screen);
-  await page.evaluate((h) => document.querySelector(`#vista-portada a[href="${h}"]`).click(), href);
+  // «Ver en el mapa» with the empty box is a button of the form; the rest are links.
+  await page.evaluate((h) => (document.querySelector(`#vista-portada a[href="${h}"]`) || document.querySelector(`#portada-busca[action="${h}"] button[type="submit"]`)).click(), href);
   await still(page);
   return page;
 }
@@ -160,8 +161,8 @@ async function assertFramed(page, what) {
 const TOUR = 'sel=recorrido:de-babilonia-a-jerusalen&paso=1';
 const LANDING = [
   ['the tour «De Babilonia a Jerusalén»', `#${TOUR}`],
-  ['the place card, Jerusalén in 520 a.e.c.', '#sel=lugar:jerusalen&t=-518.5000'],
-  ['the question about Babilonia in 30 e.c.', '#sel=lugar:babilonia&t=30.5000'],
+  // The question on Judá opens a date with nothing chosen: landing.test.mjs checks that Jerusalén is in view.
+  ['the question about Babilonia in 30 e.c.', '#sel=evento:colonia-judia-en-babilonia&t=30.5000'],
   ['the example Pedro, a person', '#sel=persona:pedro'],
   ['the question about the letters', '#sel=carta:1-tesalonicenses&cartas=todas'],
 ];

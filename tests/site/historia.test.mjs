@@ -957,7 +957,7 @@ test('«Volver al mapa» goes back to the entry the map was on, with its Back; f
   // From the landing, Back would be the landing: the button leads to the map, as a link.
   const land = await openPage(DESKTOP);
   assert.equal((await snap(land)).landing, true);
-  await Promise.all([land.waitForURL(/acerca\.html/, { waitUntil: 'domcontentloaded' }), land.locator('a[href^="acerca.html"]', { hasText: 'Qué es biblical-atlas' }).click()]);
+  await Promise.all([land.waitForURL(/acerca\.html/, { waitUntil: 'domcontentloaded' }), land.locator('.portada-gratis a[href^="acerca.html"]').click()]);
   await volver(land);
   await ready(land);
   assert.equal((await snap(land)).landing, false, 'from the landing «Volver al mapa» went back to the landing');
