@@ -98,9 +98,12 @@ function fichaRecorrido(id) {
   const sig = rc.paradas[i + 1], ant = rc.paradas[i - 1];
   const nombreDe = (x) => { const y = BE.parseSel(x.sel); return y ? BE.nombreSel(y) : x.sel; };
   const libros = librosDe(rc);
-  return `${BE.migas('Recorridos', rc.titulo)}
-    <div class="card-tools">${BE.notes?.pencilForSel({ tipo: 'recorrido', id }) || ''}<button type="button" class="be-btn be-btn--sm cerrar-ficha" data-recorrido-salir>Salir y explorar <span aria-hidden="true">×</span></button></div>
-    <button type="button" class="be-btn be-btn--sm" data-recorrido-play>${esc(playLabel())}</button>
+  return `<div class="card-tools recorrido-tools">
+      <button type="button" class="be-btn be-btn--sm" data-recorrido-play>${esc(playLabel())}</button>
+      ${BE.notes?.pencilForSel({ tipo: 'recorrido', id }) || ''}
+      <button type="button" class="be-btn be-btn--sm cerrar-ficha" data-recorrido-salir>Salir y explorar <span aria-hidden="true">×</span></button>
+    </div>
+    ${BE.migas('Recorridos', rc.titulo)}
     <section class="be-card recorrido"><div class="be-card__pad">
       <div class="be-card__eyebrow">Recorrido guiado · parada ${i + 1} de ${n}${libros.length ? ` · ${esc(libros.slice(0, 3).join(', '))}` : ''}</div>
       <div class="progreso" role="list" aria-label="Paradas del recorrido">${rc.paradas.map((x, k) => `<button type="button" role="listitem" class="progreso-tramo${k < i ? ' progreso-tramo--visto' : ''}${k === i ? ' progreso-tramo--actual' : ''}" data-recorrido-ir="${k}" aria-label="Parada ${k + 1}: ${esc(nombreDe(x))}"${k === i ? ' aria-current="step"' : ''}><span class="progreso-barra"></span><span class="progreso-anio">${esc(fmtAnio(Math.floor(x.t)))}</span></button>`).join('')}</div>
