@@ -583,11 +583,11 @@ for (const how of ['fails', 'never comes']) {
     else go = keep(LIB);
     // The half minute the library has, in half a second.
     const page = await open('t=50.3000', { init: () => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 30000 ? 500 : ms, ...a); } });
-    const button = page.locator('.sin-mapa [data-atlas-reload]');
+    const button = page.locator('.sin-mapa [data-reintentar-mapa]');
     await button.waitFor();
     await page.waitForFunction(() => window.BE.chunks.loaded.length);
     broken.clear(); go();
-    await Promise.all([page.waitForEvent('load'), button.click()]);
+    await button.click();
     await page.waitForFunction(() => document.querySelectorAll('#mapa-gl .maplibregl-marker').length > 0);
   });
 }

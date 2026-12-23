@@ -118,14 +118,14 @@ test('1440: a long legend opens folded; the title unfolds it, the arrow folds it
   await context.close();
 });
 
-test('1440: a short legend opens unfolded', async () => {
+test('1440: an empty or one-row legend stays closed (I-13b)', async () => {
   const context = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
-  // 3000 a.e.c., before the Flood: no journey near, one row or two.
+  // 3000 a.e.c., before the Flood: no journey near, one row at most.
   const page = await open(context, 't=-3000.0000');
   const a = await state(page);
   console.log(`short: ${a.rows} rows, «${a.text}»`);
-  assert.ok(a.rows <= 3, `${a.rows} rows`);
-  assert.deepEqual([a.expanded, a.shown], ['true', true]);
+  assert.ok(a.rows <= 1, `${a.rows} rows`);
+  assert.deepEqual([a.expanded, a.shown], ['false', false]);
   assert.deepEqual(page.pageErrors, []);
   await context.close();
 });
@@ -225,4 +225,290 @@ test('«Mientras tanto» offers no event of over five years, and goes when the s
   assert.deepEqual(undated, { before: false, after: [true, true] });
   assert.deepEqual(page.pageErrors, []);
   await context.close();
+});
+
+test('F-047: legend explains active journey signs (ring, visited dot, cluster disc, arrow, person dot), omits absent ones, and has no duplicate samples', async () => {
+  const context = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await open(context, 'sel=viaje:primer-viaje&ocultas=cartas,hallazgos,pendientes');
+  await page.locator('.maplibregl-ctrl-zoom-out').click();
+  await page.waitForTimeout(700);
+  await page.waitForFunction(() => !window.__be.map.isMoving(), null, { timeout: 30000 });
+  const exp = await page.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded');
+  if (exp !== 'true') await page.click('#leyenda .leyenda-cabecera');
+  const active = await page.evaluate(() => {
+    const ley = document.querySelector('#leyenda');
+    const samples = [...ley.querySelectorAll('.be-legend__row > :first-child')].map((el) => `${el.tagName}:${el.className}:${el.getAttribute('style') || ''}`);
+    return {
+      hasArrow: !!ley.querySelector('.leyenda-flecha'),
+      hasRing: !!ley.querySelector('.leyenda-parada'),
+      hasVisited: !!ley.querySelector('.leyenda-visitado'),
+      hasPlace: !!ley.querySelector('.leyenda-lugar'),
+      hasPerson: !!ley.querySelector('.leyenda-persona'),
+      hasCluster: !!ley.querySelector('.leyenda-grupo'),
+      samples,
+    };
+  });
+  assert.equal(active.hasArrow, true, 'legend explains route arrow');
+  assert.equal(active.hasRing, true, 'legend explains upcoming stop ring');
+  assert.equal(active.hasVisited, true, 'legend explains visited stop dot');
+  assert.equal(active.hasPlace, true, 'legend explains plain white place dot');
+  assert.equal(active.hasPerson, true, 'legend explains large person dot');
+  assert.equal(active.hasCluster, true, 'legend explains numbered cluster disc');
+  assert.equal(new Set(active.samples).size, active.samples.length, `duplicate samples in legend: ${active.samples.join(' | ')}`);
+  // Panning away to empty ocean removes route arrows and estimated position from the legend.
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [-10, -25], zoom: 5 }));
+  await page.waitForTimeout(400);
+  const away = await page.evaluate(() => {
+    const ley = document.querySelector('#leyenda');
+    return ['.leyenda-flecha', '.leyenda-estimada', '.leyenda-persona', '.leyenda-parada', '.leyenda-visitado', '.leyenda-lugar', '.leyenda-grupo'].filter((s) => ley.querySelector(s));
+  });
+  assert.deepEqual(away, [], `signs stayed in legend over empty sea: ${away.join(', ')}`);
+  // Without a journey (3000 a.e.c.), none of these journey/cluster/person rows appear.
+  const quiet = await open(context, 't=-3000.0000');
+  const absent = await quiet.evaluate(() => {
+    const ley = document.querySelector('#leyenda');
+    return ['.leyenda-flecha', '.leyenda-parada', '.leyenda-visitado', '.leyenda-persona', '.leyenda-grupo'].filter((s) => ley.querySelector(s));
+  });
+  assert.deepEqual(absent, [], `unexpected legend rows without a journey: ${absent.join(', ')}`);
+  assert.deepEqual(page.pageErrors, []);
+  await context.close();
+});
+
+test('I-01c/F-083b/F-088a: no event box for the same open event, folded for another card, phone strip shows title without prefix', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const same = await open(ctx, 'sel=evento:destruccion-de-jerusalen-607');
+  assert.equal(await same.evaluate(() => document.querySelector('#mientras').hidden), true, 'same event hides #mientras');
+  const other = await open(ctx, 'sel=lugar:babilonia&t=-606.5');
+  const otherState = await card(other);
+  assert.equal(otherState.shown, true, '#mientras must be shown for babilonia at -606.5');
+  assert.equal(otherState.expanded, 'false', 'another card keeps #mientras folded');
+  await ctx.close();
+  const pCtx = await browser.newContext({ deviceScaleFactor: 1, ...PHONE });
+  const phone = await open(pCtx, 'sel=lugar:babilonia&t=-606.5');
+  const strip = await phone.evaluate(() => {
+    const el = document.querySelector('#tira-suceso');
+    return { hidden: el.hidden, text: el.textContent.trim() };
+  });
+  assert.equal(strip.hidden, false, 'phone event strip must be visible for babilonia at -606.5');
+  assert.doesNotMatch(strip.text, /^Suceso ·|^Mientras tanto ·/i, `strip has prefix: ${strip.text}`);
+  await pCtx.close();
+});
+
+test('I-08b/F-169b: ticking a layer keeps focus, and Escape closes the legend and returns focus to its button without closing the card', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await open(ctx, 'sel=lugar:corinto&t=50.3000');
+  if (await page.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await page.click('#leyenda .leyenda-cabecera');
+  await page.click('#leyenda [data-leyenda-tab="capas"]');
+  await page.waitForSelector('#capas-menu:not([hidden])');
+  const cb = page.locator('#capas-menu input[name="capa"][value="viajes"]');
+  await cb.focus();
+  await page.keyboard.press('Space');
+  const afterTick = await page.evaluate(() => ({
+    focused: document.activeElement?.name === 'capa' && document.activeElement?.value === 'viajes',
+    checked: document.activeElement?.checked,
+    dotCab: getComputedStyle(document.querySelector('#leyenda .leyenda-cabecera .be-card__eyebrow'), '::after').content !== 'none',
+    dotBtn: document.querySelector('#leyenda-boton')?.classList.contains('con-filtros'),
+  }));
+  assert.deepEqual(afterTick, { focused: true, checked: false, dotCab: true, dotBtn: true }, 'ticking a layer keeps keyboard focus and shows active-filter dot on legend button');
+  await page.keyboard.press('Escape');
+  const afterEsc = await page.evaluate(() => ({
+    legendExpanded: document.querySelector('#leyenda .leyenda-cabecera')?.getAttribute('aria-expanded'),
+    focusOnBtn: document.activeElement === document.querySelector('#leyenda .leyenda-cabecera'),
+    cardStillOpen: window.BE.selTexto(window.BE.E.sel) === 'lugar:corinto',
+  }));
+  assert.deepEqual(afterEsc, { legendExpanded: 'false', focusOnBtn: true, cardStillOpen: true });
+  // Escape with focus in #q (outside legend) must NOT close the legend.
+  await page.click('#leyenda .leyenda-cabecera');
+  await page.click('#leyenda [data-leyenda-tab="capas"]');
+  await page.locator('#q').focus();
+  await page.locator('#q').fill('Pab');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded'), 'true', 'Escape in #q leaves legend open');
+  // Arrow keys inside .leyenda-tabs switch tabs without moving the date.
+  const t0 = await page.evaluate(() => window.BE.E.t);
+  await page.locator('#leyenda [data-leyenda-tab="signos"]').click();
+  await page.locator('#leyenda [data-leyenda-tab="signos"]').focus();
+  await page.keyboard.press('ArrowRight');
+  const afterArrow = await page.evaluate(() => ({
+    tab: document.querySelector('#leyenda [data-leyenda-tab][aria-selected="true"]')?.dataset.leyendaTab,
+    t: window.BE.E.t,
+  }));
+  assert.deepEqual(afterArrow, { tab: 'capas', t: t0 }, 'ArrowRight in legend tablist switches tab without moving date');
+  await page.keyboard.press('Alt+ArrowLeft');
+  assert.equal(await page.evaluate(() => document.querySelector('#leyenda [data-leyenda-tab][aria-selected="true"]')?.dataset.leyendaTab), 'capas', 'Alt+ArrowLeft must not switch legend tab');
+  await ctx.close();
+});
+
+test('I-13b/I-19c/F-086: legend owns Signos/Capas/Nombres tabs with stable title, no floating capas/nombres buttons, and straight-line note on journeys', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await open(ctx, 'sel=viaje:viaje-de-jonas');
+  if (await page.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await page.click('#leyenda .leyenda-cabecera');
+  const info = await page.evaluate(() => ({
+    title: document.querySelector('#leyenda .leyenda-cabecera .be-card__eyebrow')?.textContent?.trim(),
+    tabs: [...document.querySelectorAll('#leyenda [data-leyenda-tab]')].map((b) => b.dataset.leyendaTab),
+    oldButtons: document.querySelectorAll('#capas-boton, #nombres-boton').length,
+    straightLine: document.querySelector('#leyenda')?.textContent?.includes('Línea recta: une dos paradas, no es el camino'),
+  }));
+  assert.equal(info.title, 'Leyenda');
+  assert.deepEqual(info.tabs, ['signos', 'capas', 'nombres']);
+  assert.equal(info.oldButtons, 0);
+  assert.equal(info.straightLine, true, 'journey legend explains straight line');
+  await ctx.close();
+});
+
+test('F-171a/F-172a/F-173c: arrows switch map mode without moving date, #app has no aria-checked, and zoom announces scale', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await open(ctx, 't=50.3000');
+  await page.click('.maplibregl-ctrl-zoom-in');
+  await page.waitForTimeout(500);
+  await page.waitForFunction(() => !window.__be.map.isMoving(), null, { timeout: 10000 });
+  const status = await page.evaluate(() => document.querySelector('#aviso')?.textContent?.trim() || '');
+  assert.match(status, /\d+\s*(?:k?m)/i, `zoom announced scale in #aviso: "${status}"`);
+  const tBefore = await page.evaluate(() => window.BE.E.t);
+  await page.focus('.modos [data-mapa="antiguo"]');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(200);
+  const afterArrow = await page.evaluate(() => ({
+    mapa: window.BE.E.mapa,
+    t: window.BE.E.t,
+    appChecked: document.querySelector('#app').hasAttribute('aria-checked'),
+  }));
+  assert.deepEqual(afterArrow, { mapa: 'actual', t: tBefore, appChecked: false });
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => document.querySelector('#app').hasAttribute('aria-checked')), false, '#app has no aria-checked in cortina');
+  await ctx.close();
+});
+
+test('phone: «Créditos» button matches dark map buttons (44 px, centered, not inverted)', async () => {
+  const pCtx = await browser.newContext({ deviceScaleFactor: 1, ...PHONE });
+  const p = await pCtx.newPage();
+  await p.addInitScript(() => localStorage.setItem('biblical-atlas:pref:reunion', '1'));
+  await p.route((u) => !u.href.startsWith(base) && !u.hostname.endsWith('unpkg.com'), (r) => r.abort());
+  await p.goto(`${base}index.html#t=50.3000`, { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.__be?.map?.loaded?.(), null, { timeout: 60000 });
+  await p.waitForTimeout(400);
+  const btn = await p.evaluate(() => {
+    const el = document.querySelector('.maplibregl-ctrl-attrib-button');
+    const cs = el && getComputedStyle(el);
+    return { height: Math.round(el?.getBoundingClientRect().height || 0), filter: cs?.filter, bg: cs?.backgroundColor, display: cs?.display, label: el?.dataset.creditos || '' };
+  });
+  assert.ok(btn.height >= 44, `Créditos height ${btn.height} < 44`);
+  assert.equal(btn.filter, 'none', 'Créditos is not inverted in dark mode');
+  assert.notEqual(btn.bg, 'rgb(255, 255, 255)', `Créditos background is white in dark mode: ${btn.bg}`);
+  assert.equal(btn.display, 'inline-flex', 'Créditos text is vertically centered');
+  assert.equal(btn.label, 'Créditos', 'Créditos button text comes from BE.t via data-creditos');
+  await pCtx.close();
+});
+
+test('phone: initial load on #t=50.3&v=40 shows no scale notice without a user zoom', async () => {
+  const pCtx = await browser.newContext({ deviceScaleFactor: 1, ...PHONE });
+  const p = await pCtx.newPage();
+  await p.route((u) => !u.href.startsWith(base) && !u.hostname.endsWith('unpkg.com'), (r) => r.abort());
+  await p.goto(`${base}index.html#t=50.3&v=40`, { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.__be?.map?.loaded?.(), null, { timeout: 60000 });
+  await p.waitForTimeout(600);
+  const spurious = await p.evaluate(() => {
+    const a = document.querySelector('#aviso');
+    return !!a && !a.hidden && /\d+\s*k?m/i.test(a.textContent || '');
+  });
+  assert.equal(spurious, false, 'no scale notice shown on load without user zoom');
+  await pCtx.close();
+});
+
+test('phone: long event strip clips cleanly at two lines inside .tira-suceso__txt', async () => {
+  const pCtx = await browser.newContext({ deviceScaleFactor: 1, ...PHONE });
+  const p = await open(pCtx, 'sel=lugar:babilonia&t=-606.5');
+  const strip = await p.evaluate(() => {
+    const el = document.querySelector('#tira-suceso'), txt = el?.querySelector('.tira-suceso__txt');
+    if (!el || el.hidden || !txt) return { hidden: true };
+    const lh = parseFloat(getComputedStyle(txt).lineHeight);
+    return { hidden: false, h: txt.getBoundingClientRect().height, max2: lh * 2 + 2 };
+  });
+  assert.equal(strip.hidden, false, 'phone event strip must be visible for babilonia at t=-606.5');
+  assert.ok(strip.h <= strip.max2, `strip text height ${strip.h} > 2 lines (${strip.max2})`);
+  await pCtx.close();
+});
+
+test('desktop: open legend at year 50 stays narrow (<= 270 px), wraps long rows, and scrolls', async () => {
+  const dCtx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const d = await open(dCtx, 't=50.3000');
+  if (await d.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await d.click('#leyenda .leyenda-cabecera');
+  const ley = await d.evaluate(() => {
+    const el = document.querySelector('#leyenda'), filas = el.querySelector('.leyenda-filas');
+    const row = el.querySelector('.be-legend__row');
+    return { width: Math.round(el.getBoundingClientRect().width), overflowY: getComputedStyle(filas).overflowY, wrap: getComputedStyle(row).whiteSpace };
+  });
+  assert.ok(ley.width <= 270, `legend width ${ley.width} > 270`);
+  assert.equal(ley.overflowY, 'auto', 'legend rows scroll cleanly when tall');
+  assert.equal(ley.wrap, 'normal', 'long legend rows wrap instead of clipping');
+  await dCtx.close();
+});
+
+test('legend hides letters, regions, yearly repeat, and companion route when panned to empty sea, and keeps empty-date note date-based', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  // Letters & Timoteo route at year 50.8
+  const p = await open(ctx, 'sel=persona:timoteo&t=50.8000');
+  await p.evaluate(() => window.__be.map.jumpTo({ center: [-14, -30], zoom: 6 }));
+  await p.waitForTimeout(400);
+  const sea1 = await p.evaluate(() => {
+    const ley = document.querySelector('#leyenda');
+    return {
+      letter: !!ley.querySelector('.be-legend__line--letter, .be-legend__line--pendiente'),
+      timoteo: /Recorrido de Timoteo/i.test(ley.textContent || ''),
+    };
+  });
+  assert.deepEqual(sea1, { letter: false, timoteo: false }, 'letters and Timoteo route disappear over empty sea');
+  // Region shape (Galilea) disappears over empty sea
+  const pReg = await open(ctx, 'sel=lugar:galilea');
+  await pReg.evaluate(() => window.__be.map.jumpTo({ center: [-14, -30], zoom: 6 }));
+  await pReg.waitForTimeout(400);
+  assert.equal(await pReg.evaluate(() => !!document.querySelector('#leyenda .leyenda-forma')), false, 'region shape row disappears over empty sea');
+  // Daniel at -560: panning to empty sea must NOT introduce «Ningún viaje cerca de esta fecha»
+  const pDan = await open(ctx, 't=-560');
+  await pDan.evaluate(() => window.__be.map.jumpTo({ center: [-14, -30], zoom: 6 }));
+  await pDan.waitForTimeout(400);
+  assert.equal(await pDan.evaluate(() => /Ningún viaje cerca de esta fecha/i.test(document.querySelector('#leyenda')?.textContent || '')), false, 'panning to sea does not add Ningún viaje cerca de esta fecha when a traveller is on that date');
+  await ctx.close();
+});
+
+test('toggling Cartas off then on at t=50.8 does not show false «No hay ninguna a la vista»', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const p = await open(ctx, 't=50.8000');
+  if (await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await p.click('#leyenda .leyenda-cabecera');
+  await p.click('#leyenda [data-leyenda-tab="capas"]');
+  await p.waitForSelector('#capas-menu:not([hidden])');
+  const cb = p.locator('#capas-menu input[name="capa"][value="cartas"]');
+  await cb.click(); // off
+  await p.waitForTimeout(250);
+  await cb.click(); // on again
+  await p.waitForTimeout(300);
+  const res = await p.evaluate(() => ({
+    marks: document.querySelectorAll('.pildora-carta').length,
+    msg: document.querySelector('#aviso')?.textContent?.trim() || '',
+  }));
+  assert.ok(res.marks > 0, `expected letters on map at t=50.8, got ${res.marks}`);
+  assert.doesNotMatch(res.msg, /No hay ninguna a la vista/i, `false empty-layer notice: "${res.msg}"`);
+  await ctx.close();
+});
+
+test('legend and «Ahora mismo» close each other in both orders', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const p = await open(ctx, 't=50.3000');
+  // 1. Open legend, then open «Ahora mismo» -> legend folds.
+  if (await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await p.click('#leyenda .leyenda-cabecera');
+  await p.click('#ahora-boton');
+  await p.waitForTimeout(200);
+  const s1 = await p.evaluate(() => ({ ley: document.querySelector('#leyenda .leyenda-cabecera')?.getAttribute('aria-expanded'), ahoraOpen: !document.querySelector('#vista-ahora')?.hidden }));
+  assert.deepEqual(s1, { ley: 'false', ahoraOpen: true }, 'opening Ahora mismo closes legend');
+  // Moving the date while «Ahora mismo» is open (without saved legend preference) must not auto-unfold the legend.
+  await p.evaluate(() => { sessionStorage.removeItem('biblical-atlas:leyenda'); window.__be.setT(31.5); });
+  await p.waitForTimeout(300);
+  assert.equal(await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded'), 'false', 'legend stays folded beside Ahora mismo on date change');
+  // 2. Now open legend while «Ahora mismo» is open -> «Ahora mismo» closes.
+  await p.click('#leyenda .leyenda-cabecera');
+  await p.waitForTimeout(200);
+  const s2 = await p.evaluate(() => ({ ley: document.querySelector('#leyenda .leyenda-cabecera')?.getAttribute('aria-expanded'), ahoraOpen: !document.querySelector('#vista-ahora')?.hidden }));
+  assert.deepEqual(s2, { ley: 'true', ahoraOpen: false }, 'opening legend closes Ahora mismo');
+  await ctx.close();
 });

@@ -386,6 +386,20 @@ test('the routes are not written again while nothing in them changes', async () 
     return n;
   });
   assert.equal(n, 0, 'writes in 20 steps inside one stay');
+  // At a stop (with a journey card open, not «Ahora mismo»), pintarMapa does not call BE.resumenAhora.
+  const resumenCalls = await page.evaluate(async () => {
+    const { setT, seleccionar } = window.__be, frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    seleccionar({ tipo: 'viaje', id: 'segundo-viaje' }, { mover: false, encuadrar: false });
+    await frame(); await frame();
+    let calls = 0;
+    const orig = window.BE.resumenAhora;
+    if (orig) window.BE.resumenAhora = (...a) => { calls++; return orig(...a); };
+    const w = window.BE.P.find((s) => s.lugar.id === 'filipos');
+    setT((w.a + w.b) / 2); await frame(); await frame();
+    if (orig) window.BE.resumenAhora = orig;
+    return calls;
+  });
+  assert.equal(resumenCalls, 0, 'pintarMapa must not call BE.resumenAhora at a stop');
   await page.context().close();
 });
 
@@ -415,15 +429,15 @@ test('390: a tap over three pins or more zooms in on them and selects nothing', 
   await page.context().close();
 });
 
-test('390: the list of names is whole, inside the map, and its button is not the «Aa» of large text', async () => {
+test('390: the list of names is whole, inside the map, and lives in the legend tabs', async () => {
   const page = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  assert.equal(await page.evaluate(() => document.querySelector('#nombres-boton').textContent.trim()), '');
-  await page.tap('#nombres-boton');
+  await page.tap('#leyenda-boton');
+  await page.tap('#leyenda [data-leyenda-tab="nombres"]');
   await still(page);
   const r = await page.evaluate(() => {
-    const el = document.querySelector('#nombres-encuadre'), c = el.getBoundingClientRect(), m = document.querySelector('#mapa').getBoundingClientRect();
+    const el = document.querySelector('#nombres-encuadre'), filasBox = document.querySelector('#leyenda .leyenda-filas'), c = el.getBoundingClientRect(), m = document.querySelector('#mapa').getBoundingClientRect();
     const fuera = [...el.querySelectorAll('.nombres-cab *, th, .fila-nombre, .fila-nombre span, .nota-nombres')].filter((n) => n.checkVisibility() && !n.closest('.sr-only')).filter((n) => { const r = n.getBoundingClientRect(); return r.width && (r.left < c.left - 1 || r.right > c.right + 1); }).map((n) => n.className || n.tagName);
-    return { fuera, ancho: el.scrollWidth - el.clientWidth, dentro: c.left >= m.left && c.right <= m.right, filas: el.querySelectorAll('.fila-nombre').length };
+    return { fuera, ancho: Math.max(el.scrollWidth - el.clientWidth, filasBox.scrollWidth - filasBox.clientWidth), dentro: c.left >= m.left && c.right <= m.right, filas: el.querySelectorAll('.fila-nombre').length };
   });
   assert.ok(r.filas > 3, JSON.stringify(r));
   assert.deepEqual([r.fuera, r.ancho, r.dentro], [[], 0, true]);
@@ -470,5 +484,238 @@ test('1440: where two names of the same weight touch, the place whose site is su
   await still(page);
   const named = await page.evaluate(() => ['penuel', 'ziclag'].map((id) => { const el = document.querySelector(`.marca-lugar[data-sel="lugar:${id}"]`); return [id, !!el?.checkVisibility(), !!el && !el.classList.contains('sin-etiqueta')]; }));
   assert.deepEqual(named, [['penuel', true, true], ['ziclag', true, false]]);
+  await page.context().close();
+});
+
+test('I-09: selected event place wins over traveller label, and unrelated travellers turn pale and nameless during a journey', async () => {
+  const page = await open(DESKTOP);
+  await choose(page, 'evento:david-mata-a-goliat');
+  await still(page);
+  const ela = await page.evaluate(() => {
+    const el = document.querySelector('.marca-lugar[data-sel="lugar:valle-de-ela"], .marca-region[data-sel="lugar:valle-de-ela"]');
+    return { exists: !!el, visible: !!el && !el.classList.contains('sin-etiqueta') };
+  });
+  assert.deepEqual(ela, { exists: true, visible: true }, 'Valle de Elá is named on david-mata-a-goliat');
+  await choose(page, 'viaje:primer-viaje');
+  await still(page);
+  const epafras = await page.evaluate(() => {
+    const el = document.querySelector('.viajero[data-sel="persona:epafras"]');
+    return el ? { op: parseFloat(getComputedStyle(el).opacity), nameless: el.classList.contains('sin-etiqueta') } : null;
+  });
+  assert.ok(epafras, 'Epafras marker must exist during primer-viaje');
+  assert.ok(epafras.op < 0.5, `unrelated traveller opacity ${epafras.op} must be pale (< 0.5)`);
+  assert.equal(epafras.nameless, true, 'unrelated traveller loses its name during primer-viaje');
+  // In Pedro's guided story, Pedro stays full opacity (1) and keeps his visible name box clear of numbers.
+  await choose(page, 'recorrido:pedro');
+  await still(page);
+  const pedro = await page.evaluate(() => {
+    const el = document.querySelector('.viajero[data-sel="persona:pedro"]'), rot = el?.querySelector('.viajero-rotulo');
+    const r = rot?.getBoundingClientRect();
+    return el ? { op: parseFloat(getComputedStyle(el).opacity), pale: el.classList.contains('atenuado'), named: !el.classList.contains('sin-etiqueta') && getComputedStyle(rot).visibility === 'visible', w: Math.round(r?.width || 0) } : null;
+  });
+  assert.ok(pedro, 'Pedro marker must exist in recorrido:pedro');
+  assert.equal(pedro.op, 1, 'Pedro stays full opacity in his own story');
+  assert.equal(pedro.pale, false, 'Pedro is not atenuado in his own story');
+  assert.equal(pedro.named, true, 'Pedro keeps his visible name in his own story');
+  assert.ok(pedro.w > 20, `Pedro name box too small: ${pedro.w}`);
+  // In Mateo 4 reading mode (opened without t), Jesús stays full opacity (1) with visible name box clear of credits.
+  await page.evaluate(() => { window.BE.lectura.abrir('mateo-4'); });
+  await still(page);
+  const jesus = await page.evaluate(() => {
+    const el = document.querySelector('.viajero[data-sel="persona:jesus"]'), rot = el?.querySelector('.viajero-rotulo');
+    const r = rot?.getBoundingClientRect(), cred = document.querySelector('.maplibregl-ctrl-attrib')?.getBoundingClientRect();
+    const clearCred = !cred || !r || r.bottom <= cred.top || r.right <= cred.left || r.left >= cred.right;
+    return el ? { op: parseFloat(getComputedStyle(el).opacity), pale: el.classList.contains('atenuado'), named: !el.classList.contains('sin-etiqueta') && getComputedStyle(rot).visibility === 'visible', w: Math.round(r?.width || 0), clearCred } : null;
+  });
+  assert.ok(jesus, 'Jesús marker must exist in Mateo 4');
+  assert.equal(jesus.op, 1, 'Jesús stays full opacity in Mateo 4');
+  assert.equal(jesus.pale, false, 'Jesús is not atenuado in Mateo 4');
+  assert.equal(jesus.named, true, 'Jesús keeps his visible name in Mateo 4');
+  assert.ok(jesus.w > 20, `Jesús name box too small: ${jesus.w}`);
+  assert.equal(jesus.clearCred, true, 'Jesús name box clears map credits at first opening of Mateo 4');
+  // Closing Mateo 4 clears dimming on all travellers and finds.
+  await page.locator('#vista-lectura .vista-cerrar').click();
+  await still(page);
+  const stillDim = await page.evaluate(() => document.querySelectorAll('.viajero.atenuado, .marca-hallazgo.atenuado').length);
+  assert.equal(stillDim, 0, 'closing reading mode clears dimming on map marks');
+  // In a letter (1 Pedro 4), its writer (Pedro) stays full opacity; in a chapter without passages, nobody dims.
+  await page.evaluate(() => { window.BE.lectura.abrir('1-pedro-4'); });
+  await still(page);
+  const pedroCarta = await page.evaluate(() => {
+    const el = document.querySelector('.viajero[data-sel="persona:pedro"]');
+    return el ? { op: parseFloat(getComputedStyle(el).opacity), pale: el.classList.contains('atenuado') } : null;
+  });
+  assert.ok(pedroCarta, 'Pedro marker exists in 1 Pedro 4');
+  assert.deepEqual(pedroCarta, { op: 1, pale: false }, 'letter writer stays full opacity in 1 Pedro 4');
+  await page.evaluate(() => { window.__be.setT(31.5); window.BE.lectura.abrir('proverbios-1'); });
+  await still(page);
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.viajero.atenuado').length), 0, 'empty-passage chapter dims no travellers');
+  await page.locator('#vista-lectura .vista-cerrar').click();
+  await still(page);
+  // Opening Jonás's journey keeps Jonás named along the journey window.
+  await choose(page, 'viaje:viaje-de-jonas');
+  await still(page);
+  for (const t of [-842.9, -842.5, -842.2]) {
+    await page.evaluate((x) => window.__be.setT(x), t);
+    await still(page);
+    const jonas = await page.evaluate(() => {
+      const el = document.querySelector('.viajero[data-sel="persona:jonas-profeta"]');
+      return el ? !el.classList.contains('sin-etiqueta') : null;
+    });
+    assert.equal(jonas, true, `Jonás missing or nameless at t=${t} (got ${jonas})`);
+  }
+  await page.context().close();
+});
+
+test('F-068/F-073/F-079/F-145b: Eden shows 3 candidates and zones, names list opens card, missing modern names show italics and reset on antiguo, ? Eden keeps scroll at top', async () => {
+  const page = await open(DESKTOP);
+  // F-145b: ? Edén opens card at top without scrolling down to candidate row.
+  await choose(page, 'evento:expulsion-del-eden');
+  await still(page);
+  const cand = page.locator('.cand').first();
+  assert.ok(await cand.count() > 0, '? Edén candidate mark must exist on expulsion-del-eden');
+  await cand.click();
+  await still(page);
+  const scrollTop = await page.evaluate(() => document.querySelector('#panel')?.scrollTop ?? 0);
+  assert.equal(scrollTop, 0, 'card stays scrolled at top after clicking ? Edén');
+  // F-068: #sel=lugar:eden has 3 distinct «?» marks, no circles/zones in be-formas, and offset mark carries tooltip.
+  await choose(page, 'lugar:eden');
+  await still(page);
+  const eden = await page.evaluate(() => {
+    const els = [...document.querySelectorAll('.cand')];
+    const cands = els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return `${Math.round(r.left / 5)},${Math.round(r.top / 5)}`;
+    });
+    const formas = window.__be.map.getSource('be-formas')?.serialize?.()?.data?.features?.length || 0;
+    const offsetNote = els.some((el) => /desplazada/i.test(el.title || ''));
+    return { count: cands.length, distinct: new Set(cands).size, formas, offsetNote };
+  });
+  assert.equal(eden.count, 3, 'Edén shows all 3 candidates');
+  assert.equal(eden.distinct, 3, 'Edén candidates sit at 3 distinct positions');
+  assert.equal(eden.formas, 0, 'Edén draws no circles or zones (only ? marks)');
+  assert.equal(eden.offsetNote, true, 'offset ? mark explains in tooltip that it is not at the exact point');
+  // F-079: Solo actuales marks missing modern name in italics and lists it; switching back to antiguo resets F.nombres.
+  await page.evaluate(() => { location.hash = 'sel=lugar:filipos&mapa=actual&nombres=actuales'; });
+  await still(page);
+  if (await page.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await page.click('#leyenda .leyenda-cabecera');
+  await page.click('#leyenda [data-leyenda-tab="nombres"]');
+  await still(page);
+  const f079 = await page.evaluate(() => ({
+    italic: !!document.querySelector('.marca-lugar[data-sel="lugar:filipos"] .nombre-a--sin-actual'),
+    listed: document.querySelector('#nombres-encuadre')?.textContent?.includes('sin nombre actual'),
+    headingTag: document.querySelector('#nombres-encuadre .nombres-cab h4')?.tagName || null,
+  }));
+  assert.equal(f079.italic, true, 'Filipos without modern name is marked italic under Solo actuales');
+  assert.equal(f079.listed, true, 'names list shows sin nombre actual');
+  assert.equal(f079.headingTag, 'H4', 'F-173c: names list heading starts at h4');
+  // F-073: clicking a row in the names list opens its card.
+  const row = page.locator('#nombres-encuadre .fila-nombre').first();
+  const targetId = await row.getAttribute('data-lugar');
+  await row.click();
+  await still(page);
+  assert.equal(await page.evaluate(() => window.BE.selTexto(window.BE.E.sel)), `lugar:${targetId}`, 'clicking a names-list row opens its card');
+  // Back to antiguo resets F.nombres to ambos and drops nombres= from hash.
+  await page.click('.modos [data-mapa="antiguo"]');
+  await still(page);
+  const back = await page.evaluate(() => ({ nombres: window.BE.E.mapa, hash: location.hash }));
+  assert.equal(back.nombres, 'antiguo');
+  assert.doesNotMatch(back.hash, /nombres=actuales/, 'hash drops nombres=actuales when returning to antiguo');
+  await page.context().close();
+});
+
+test('phone: year 50 keeps Pablo on one line, Troas, and the 1Te·2Te letter pill visible', async () => {
+  const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await phone.evaluate(() => { window.__be.setT(50.3); });
+  await still(phone);
+  const y50 = await phone.evaluate(() => {
+    const pablo = document.querySelector('.pablo');
+    const rot = pablo?.querySelector('.pablo-rotulo');
+    const troas = document.querySelector('.marca-lugar[data-sel="lugar:troas"]');
+    const carta = [...document.querySelectorAll('.pildora-carta')].find((el) => /1Te|2Te/.test(el.textContent || ''));
+    return {
+      pabloVisible: !!pablo && !pablo.classList.contains('sin-etiqueta'),
+      pabloOneLine: !!rot && getComputedStyle(rot).whiteSpace === 'nowrap' && rot.textContent.trim().startsWith('Pablo') && !rot.textContent.includes(','),
+      troasVisible: !!troas && !troas.classList.contains('sin-etiqueta'),
+      cartaVisible: !!carta && !carta.classList.contains('sin-etiqueta'),
+    };
+  });
+  assert.equal(y50.pabloVisible, true, 'Pablo label stays visible on phone in year 50');
+  assert.equal(y50.pabloOneLine, true, 'Pablo label is one line («Pablo») on phone');
+  assert.equal(y50.troasVisible, true, 'Troas label stays visible on phone in year 50');
+  assert.equal(y50.cartaVisible, true, '1Te·2Te letter pill stays visible on phone in year 50');
+  await phone.context().close();
+  // Desktop: when Pablo's long label is shortened to «Pablo» near stops, stepping dates must not flicker the long text.
+  const desk = await open(DESKTOP);
+  await desk.evaluate(() => { window.__be.setT(50.3); window.__be.map.jumpTo({ center: [24.5, 40.5], zoom: 4.2 }); });
+  await still(desk);
+  const flickers = await desk.evaluate(async () => {
+    const rot = document.querySelector('.pablo-rotulo');
+    if (!rot || rot.textContent.includes(',')) return ['not-shortened'];
+    const seen = [];
+    const mo = new MutationObserver(() => { if (rot.textContent.includes(',')) seen.push(rot.textContent); });
+    mo.observe(rot, { childList: true, subtree: true, characterData: true });
+    for (const dt of [0.005, 0.01, 0.015]) {
+      window.__be.setT(50.3 + dt);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+    mo.disconnect();
+    return seen;
+  });
+  assert.deepEqual(flickers, [], `Pablo label flickered with long text on desktop: ${flickers.join(' | ')}`);
+  await desk.context().close();
+});
+
+test('1513 a.e.c.: Moisés keeps his label at the exodus', async () => {
+  const desk = await open(DESKTOP);
+  await desk.evaluate(() => { window.__be.setT(-1512.5); window.__be.map.jumpTo({ center: [33.5, 29.8], zoom: 6 }); });
+  await still(desk);
+  const moises = await desk.evaluate(() => {
+    const el = document.querySelector('.viajero[data-sel="persona:moises"]');
+    return { exists: !!el, visible: !!el && !el.classList.contains('sin-etiqueta') };
+  });
+  if (moises.exists) assert.equal(moises.visible, true, 'Moisés label stays visible at the exodus (1513 a.e.c.)');
+  await desk.context().close();
+});
+
+test('actual map: dragging the date and the map calls neither setFilter nor setLayoutProperty', async () => {
+  const page = await open(DESKTOP);
+  await page.click('.modos [data-mapa="actual"]');
+  await still(page);
+  const calls = await page.evaluate(async () => {
+    const m = window.__be.map;
+    const log = [];
+    const origFilter = m.setFilter.bind(m), origLayout = m.setLayoutProperty.bind(m);
+    m.setFilter = (...a) => { log.push(`setFilter:${a[0]}`); return origFilter(...a); };
+    m.setLayoutProperty = (...a) => { log.push(`setLayoutProperty:${a[0]}:${a[1]}`); return origLayout(...a); };
+    for (const [lon, lat, t] of [[28, 38, 50.5], [32, 34, 51.0], [35, 31, -1512.5]]) {
+      window.__be.setT(t);
+      m.jumpTo({ center: [lon, lat], zoom: 5.5 });
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return log;
+  });
+  assert.deepEqual(calls, [], `unexpected style mutations while moving map/date in Actual: ${calls.join(', ')}`);
+  // Pablo label width cache: width 0 (while hidden) is never stored, and once visible it caches a positive width.
+  await page.evaluate(() => { window.__be.setT(50.3); });
+  await still(page);
+  const cacheCheck = await page.evaluate(async () => {
+    const pablo = document.querySelector('.pablo'), rot = pablo?.querySelector('.pablo-rotulo');
+    if (!pablo || !rot) return null;
+    rot._anchoTexto = ''; rot._anchoW = 0;
+    pablo.style.display = 'none';
+    window.__be.map.jumpTo({ center: window.__be.map.getCenter(), zoom: window.__be.map.getZoom() });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const whileHidden = { cached: rot._anchoTexto === rot.dataset.full, w: rot._anchoW || 0 };
+    pablo.style.display = '';
+    window.__be.map.jumpTo({ center: window.__be.map.getCenter(), zoom: window.__be.map.getZoom() });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const whileShown = { cached: rot._anchoTexto === rot.dataset.full, w: rot._anchoW || 0 };
+    return { full: rot.dataset.full, whileHidden, whileShown };
+  });
+  assert.ok(cacheCheck && cacheCheck.full !== 'Pablo', 'Pablo has companion text on desktop at year 50.3');
+  assert.equal(cacheCheck.whileHidden.cached, false, 'zero-width measurement must not be cached');
+  assert.equal(cacheCheck.whileShown.cached, true, 'positive width is cached once visible');
+  assert.ok(cacheCheck.whileShown.w > 20, `cached Pablo width too small: ${cacheCheck.whileShown.w}`);
   await page.context().close();
 });

@@ -436,17 +436,27 @@ function momentoLugar(id) {
   const hs = cortos.length ? cortos : todos;
   const t = E.t;
   if (hs.some((h) => t >= h.tr[0] && t < h.tr[1])) return null;
-  const en = (h) => (h.tr[1] - h.tr[0] > 3 ? h.tr[0] + 0.01 : (h.tr[0] + h.tr[1]) / 2);
+  const elegir = (h, desdeInicio) => {
+    // Si un suceso y una parada del mismo sitio coinciden en la misma estación, vamos al instante de la parada (F-085):
+    // así abrir Mileto desde su ficha o desde el tercer viaje muestra el mismo tramo y el mismo estado de llegada.
+    const p = h.tipo === 'parada' ? h : hs.find((x) => x.tipo === 'parada' && x.tr[0] >= h.tr[0] - 0.15 && x.tr[0] <= h.tr[1] + 0.15);
+    if (p) {
+      const s = p.sel?.startsWith('parada:') && BE.P.find((x) => `parada:${x.key}` === p.sel);
+      if (s) return (s.a + s.b) / 2;
+    }
+    if (h.tr[1] - h.tr[0] > 3) return desdeInicio || t < h.tr[0] ? h.tr[0] + 0.01 : h.tr[1] - 0.01;
+    return (h.tr[0] + h.tr[1]) / 2;
+  };
   if (!hechosEnVista(hs).length) {
     const pot = (BE.D.periodos || []).find((p) => p.tipo === 'potencia' && p.lugares?.[0] === id);
     const trp = pot && BE.tramoPeriodo(pot);
     const a = trp && (t < trp[0] || t >= trp[1]) ? BE.inicioPeriodo(pot) : null;
     if (a != null) return a + 0.01;
-    return en(hs.reduce((m, x) => (x.tr[0] < m.tr[0] || (x.tr[0] === m.tr[0] && x.tr[1] < m.tr[1]) ? x : m)));
+    return elegir(hs.reduce((m, x) => (x.tr[0] < m.tr[0] || (x.tr[0] === m.tr[0] && x.tr[1] < m.tr[1]) ? x : m)), true);
   }
   const d = (h) => (t < h.tr[0] ? h.tr[0] - t : t - h.tr[1]);
   const h = hs.reduce((m, x) => (d(x) < d(m) ? x : m));
-  return h.tr[1] - h.tr[0] > 3 ? (t < h.tr[0] ? h.tr[0] + 0.01 : h.tr[1] - 0.01) : (h.tr[0] + h.tr[1]) / 2;
+  return elegir(h, false);
 }
 /** ¿Tiene el lugar hechos fechados y ninguno en la vista? Entonces elegirlo en el mapa también mueve el cursor. */
 const lugarFueraDeVista = (id) => {

@@ -3,14 +3,16 @@
 /* ---------- Mapa ---------- */
 .mapa { background: var(--map-sea); }   /* el mar del relieve antiguo, por si asoma en una animación */
 .app[data-mapa="actual"] .mapa, .app[data-mapa="cortina"] .mapa { background: var(--map-sea-actual); }
+.be-reunion .app[data-mapa="actual"] .mapa-gl .maplibregl-canvas { filter: none; }
 .mapa::after { z-index: 1; }
 .mapa-gl { position: absolute; inset: 0; isolation: isolate; }   /* los marcadores del mapa quedan debajo de las tarjetas que flotan encima (suceso, leyenda, vistas), no por medio */
 .antiguo-dom { position: absolute; max-width: none; pointer-events: none; user-select: none; }
 .maplibregl-ctrl-attrib { font-size: 10px; background: color-mix(in srgb, var(--glass) 80%, transparent) !important; }
 .maplibregl-ctrl-group { border-radius: var(--r-md) !important; box-shadow: var(--shadow-2) !important; }
 .maplibregl-ctrl-scale { background: color-mix(in srgb, var(--glass) 90%, transparent); border-color: var(--ink-2); color: var(--ink-2); font: 600 10.5px var(--font-sans); }
-.sin-mapa { position: absolute; inset: auto 20px 20px; margin: 0; padding: 12px 14px; background: var(--surface); border-radius: var(--r-md); z-index: 3; }
-@media (max-width: 760px) { .sin-mapa { inset: 76px 10px auto; } }   /* bajo los botones del mapa: abajo la taparía la hoja */
+.sin-mapa { position: absolute; inset: 14px auto auto 50%; transform: translateX(-50%); max-width: min(440px, calc(100% - 140px)); margin: 0; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-2); z-index: 3; font-size: var(--fs-sm); }
+.app[data-mapa="cortina"] .sin-mapa { inset: auto auto 28px 50%; transform: translateX(-50%); }
+@media (max-width: 760px) { .sin-mapa, .app[data-mapa="cortina"] .sin-mapa { inset: 60px 116px auto 10px; transform: none; max-width: none; padding: 8px 10px; font-size: var(--fs-xs); } }   /* libre de los botones de la derecha, los créditos y el asa de la cortina */
 .leyenda:empty { opacity: 0; }   /* sin filas todavía, o sin mapa, era una caja vacía */
 .leyenda-boton:disabled { cursor: default; opacity: .4; }
 
@@ -42,8 +44,9 @@
 .marca-lugar.resaltado .punto { box-shadow: 0 0 0 2px var(--halo), 0 0 0 4px var(--gold); }
 /* Un lugar de la persona elegida que no es de los principales: el mismo aro, más fino y claro. */
 .marca-lugar.resaltado-suave .punto { box-shadow: 0 0 0 1.5px var(--halo), 0 0 0 2.5px color-mix(in srgb, var(--gold) 60%, transparent); }
+.marca-lugar .nombre-a--sin-actual { font-style: italic; }
 .marca-lugar.atenuado { opacity: .38; }
-.marca-lugar.atenuado .punto { border-color: var(--ink-4); background: var(--surface); box-shadow: none; }
+.marca-lugar.atenuado:not(.visitado, .futuro) .punto { border-color: var(--ink-4); background: var(--surface); box-shadow: none; }
 /* Junto al borde derecho o a una tarjeta, el nombre va a la izquierda del punto, a la misma distancia (pintarEtiquetas). */
 .marca-lugar.rotulo-izq .etiqueta { left: auto; right: 14px; align-items: flex-end; text-align: right; }
 .marca-lugar.menor.rotulo-izq .etiqueta { left: auto; right: 11px; }
@@ -66,6 +69,7 @@
   text-shadow: 0 0 3px var(--map-label-halo), 0 0 8px var(--map-label-halo); opacity: .9; }
 .marca-region.atenuado { opacity: .4; }
 .app[data-mapa="actual"] .region-texto { color: #6d6280; }
+.be-reunion .app[data-mapa="actual"] .region-texto { color: #c7bdd6; text-shadow: 0 0 3px #141816, 0 0 7px #141816; }
 
 /* Pablo */
 .pablo { width: 16px; height: 16px; pointer-events: none; z-index: 4; }
@@ -74,6 +78,7 @@
 .pablo.estimada .pablo-halo { inset: -13px; background: color-mix(in srgb, var(--accent) 8%, transparent); border: 2px dashed var(--accent); }
 .pablo-rotulo { position: absolute; right: 22px; top: -18px; text-align: right; font: 700 12px/1.1 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: color-mix(in srgb, var(--accent), #fff var(--aclarar)); white-space: nowrap;
   text-shadow: 0 0 2px var(--halo), 0 0 4px var(--halo), 0 0 6px var(--halo); }
+.pablo.pablo--der .pablo-rotulo { left: 22px; right: auto; text-align: left; }
 .pablo-rotulo small { display: none; font: italic 500 11.5px var(--font-serif); letter-spacing: 0; text-transform: none; color: var(--ink-2); margin-top: 1px; }
 .pablo.estimada .pablo-rotulo small { display: block; }
 .pablo.sin-etiqueta .pablo-rotulo { visibility: hidden; }
@@ -106,19 +111,27 @@
 /* Toda la tarjeta elige su suceso, como un clic en la línea, no solo el título; los pasajes siguen siendo enlaces. */
 .mientras-titulo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .mientras .fila-chips { position: relative; z-index: 1; }
-.leyenda { position: absolute; left: 14px; bottom: 28px; z-index: 2; max-height: calc(100% - 120px); overflow: auto; }   /* con el mapa bajo (línea ampliada), la leyenda se desplaza en vez de tapar los botones del mapa */
+.leyenda { position: absolute; left: 14px; bottom: 28px; z-index: 2; max-width: 268px; max-height: calc(100% - 88px); display: flex; flex-direction: column; overflow: hidden; }   /* estrecha y con desplazamiento claro si hay muchas filas */
 .leyenda .be-card__eyebrow { margin: 0; }
 /* Plegable (mapa.js, montarLeyenda): la cabecera es un botón con el título y una flecha; abajo, otra flecha la pliega. */
 .leyenda-cabecera, .leyenda-plegar { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; color: var(--ink-2); font: inherit; cursor: pointer; border-radius: var(--r-sm, 6px); }
-.leyenda-cabecera { justify-content: space-between; width: 100%; min-height: 28px; text-align: left; }
+.leyenda-cabecera { flex: none; justify-content: space-between; width: 100%; min-height: 28px; text-align: left; }
 .leyenda-plegar { justify-self: center; justify-content: center; width: 44px; min-height: 24px; margin-top: -2px; }
 .leyenda-cabecera:hover, .leyenda-plegar:hover { color: var(--ink); }
 .leyenda-cabecera:hover .be-card__eyebrow { color: var(--ink); }
 .leyenda-chevron { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
 .leyenda-cabecera[aria-expanded="true"] .leyenda-chevron, .leyenda-plegar .leyenda-chevron { transform: rotate(180deg); }
-.leyenda-filas { display: grid; gap: 6px; }
+.leyenda-filas { display: grid; gap: 4px; overflow-y: auto; min-height: 0; scrollbar-gutter: stable; }
 .leyenda-filas[hidden] { display: none; }
-.leyenda-cuerpo { display: grid; gap: 6px; }
+.leyenda-tabs { width: fit-content; max-width: 100%; }
+.leyenda-tabs .be-seg__opt { height: 24px; padding: 0 9px; font-size: var(--fs-2xs); border: 0; background: transparent; cursor: pointer; }
+.leyenda-tabs .be-seg__opt--on { background: var(--surface); }
+.leyenda-sub { font-size: var(--fs-xs); font-weight: 600; color: var(--ink); margin-bottom: 1px; }
+.leyenda-cuerpo { display: grid; gap: 3px; font-size: var(--fs-xs); line-height: 1.3; }
+.leyenda .be-legend__row { font-size: var(--fs-xs); line-height: 1.3; white-space: normal; align-items: flex-start; }
+.leyenda .be-legend__row > :first-child { margin-top: 3px; }
+.leyenda-cuerpo[hidden], #capas-menu[hidden], #nombres-encuadre[hidden] { display: none; }
+.leyenda-recta { width: 26px; height: 0; border-top: 2px solid var(--ink-3); flex: none; }
 .leyenda--plegada { padding-block: 4px; }
 @media (prefers-reduced-motion: reduce) { .leyenda-chevron { transition: none; } }
 .leyenda-rastro { width: 26px; border-top: 2px solid var(--ink-3); opacity: .5; }
@@ -139,11 +152,11 @@
 .icono-lugar--area { border-radius: 50%; border-style: dashed; transform: none; }
 
 /* Cortina */
-.cortina { position: absolute; inset: 0; z-index: 2; pointer-events: none; --x: 50%; }
+.cortina { position: absolute; inset: 0; z-index: 2; pointer-events: none; --x: 50%; --cortina-top: 14px; --cortina-mid-y: 50%; --cortina-mid-x: 50%; }
 .cortina::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--x); border-left: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .12); }
-.cortina-asa { position: absolute; top: 50%; left: calc(var(--x) - 19px); width: 38px; height: 38px; margin-top: -19px; border-radius: 50%; border: 2px solid var(--gold); background: var(--surface);
+.cortina-asa { position: absolute; top: var(--cortina-mid-y); left: calc(var(--x) - 19px); width: 38px; height: 38px; margin-top: -19px; border-radius: 50%; border: 2px solid var(--gold); background: var(--surface);
   box-shadow: var(--shadow-2); display: grid; place-items: center; color: var(--gold); cursor: ew-resize; pointer-events: auto; touch-action: none; }
-.cortina-tag { top: 14px; pointer-events: auto; cursor: pointer; }
+.cortina-tag { top: var(--cortina-top); pointer-events: auto; cursor: pointer; }
 .cortina-tag--izq { left: calc(var(--x) - 12px); transform: translateX(-100%); }
 .cortina-tag--der { left: calc(var(--x) + 12px); }
 
@@ -200,15 +213,24 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 /* ---------- Pantallas estrechas ---------- */
 @media (max-width: 760px) {
   .leyenda, .mientras { display: none !important; }
-  .tira-suceso { flex: 1; min-width: 0; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-sm)/1 var(--font-sans); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .tira-suceso { flex: 1; min-width: 0; min-height: 32px; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 600 var(--fs-xs)/1.25 var(--font-sans); text-align: left; cursor: pointer; }
+  .tira-suceso__txt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .tira-suceso[hidden] { display: none; }
   .tira-suceso__tipo { color: var(--ink-3); font-weight: 700; font-size: var(--fs-2xs); letter-spacing: .04em; text-transform: uppercase; }
   .leyenda-boton { flex: none; margin-left: auto; height: 32px; }
-  .leyenda.abierta { display: block !important; position: absolute; top: 54px; left: 10px; bottom: auto !important; max-width: calc(100% - 20px); z-index: 4; gap: 3px; }
+  .leyenda.abierta { display: flex !important; position: absolute; top: 54px; left: 10px; bottom: auto !important; max-width: calc(100% - 20px); z-index: 4; padding: 8px 10px; gap: 3px; }
+  .leyenda.abierta .leyenda-cuerpo { gap: 3px; }
+  .leyenda.abierta .be-legend__row { line-height: 1.25; }
   .leyenda.abierta { max-height: calc(100% - 72px - var(--hoja-max, 0px)); }   /* no se mete bajo la hoja */
   .be-ends { grid-template-columns: 1fr; }
   .be-ends__arrow { transform: rotate(90deg); padding: 4px 0; }
   .maplibregl-ctrl-attrib { font-size: 9px; }
+  .maplibregl-ctrl-attrib.maplibregl-compact { background: var(--surface) !important; border: 1px solid var(--line); border-radius: var(--r-md) !important; box-shadow: var(--shadow-2); padding: 0 !important; min-height: 44px; }
+  .maplibregl-ctrl-attrib.maplibregl-compact-show { padding: 4px 10px !important; }
+  .maplibregl-ctrl-attrib-button { position: static !important; width: auto !important; min-height: 44px; height: 44px !important; padding: 0 12px !important; background-image: none !important; background-color: var(--surface) !important; border: 0; border-radius: var(--r-md) !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }
+  .maplibregl-ctrl-attrib-button::-webkit-details-marker { display: none; }
+  .be-reunion .maplibregl-ctrl-attrib-button { filter: none !important; }
+  .maplibregl-ctrl-attrib-button::after { content: attr(data-creditos); font: 600 12px/1 var(--font-sans); color: var(--ink); }
   /* Abierta, la atribución queda por encima de las píldoras y los rótulos del mapa, que si no la tapan. */
   .maplibregl-ctrl-top-right:has(.maplibregl-compact-show) { z-index: 6; }
   .maplibregl-ctrl-scale { display: none; }
@@ -216,10 +238,19 @@ ol.paradas li:first-child .be-row { border-top: 0; }
   .marca-lugar.es-actual .etiqueta { font-size: calc(17px * var(--map-label-scale, 1)); }
 }
 
-/* La leyenda sigue el color del viaje activo también en el tramo sin trazado conocido. */
-#leyenda .be-legend__line--approx { border-color: var(--accent); }
-/* El tramo hacia una parada deducida (pendiente) va de puntos, como en el mapa. */
-.be-legend__line--deducida { border-top-style: dotted; }
+/* La leyenda sigue el color del viaje activo; en modo reunión aclara los tonos oscuros (como el azul petróleo). */
+.be-reunion #leyenda { --leyenda-accent: color-mix(in srgb, var(--accent), #fff 42%); }
+#leyenda .be-legend__line, #leyenda .be-legend__line--approx, #leyenda .be-legend__line--todo { border-top-color: var(--leyenda-accent, var(--accent)); }
+/* El tramo hacia una parada deducida (pendiente) va de puntos, en gris para no confundirse con lo que falta del viaje. */
+.be-legend__line--deducida { border-top: 2px dotted var(--ink-3); }
+/* Signos activos del viaje y del mapa (F-047): cada uno con su propia muestra. */
+.leyenda-flecha { width: 12px; height: 12px; margin: 0 7px; flex: none; background: var(--leyenda-accent, var(--accent)); clip-path: polygon(10% 10%, 95% 50%, 10% 90%, 30% 50%); }
+.leyenda-visitado { width: 10px; height: 10px; margin: 0 8px; flex: none; border-radius: 50%; background: var(--leyenda-accent, var(--accent)); border: 2px solid var(--halo); box-shadow: 0 0 0 1.5px var(--leyenda-accent, var(--accent)); }
+.leyenda-parada { width: 10px; height: 10px; margin: 0 8px; flex: none; border-radius: 50%; background: var(--surface); border: 2px dashed var(--leyenda-accent, var(--accent)); }
+.leyenda-lugar { width: 10px; height: 10px; margin: 0 8px; flex: none; border-radius: 50%; background: var(--surface); border: 2px solid var(--ink-2); }
+.leyenda-persona { width: 14px; height: 14px; margin: 0 6px; flex: none; border-radius: 50%; background: var(--leyenda-accent, var(--accent)); border: 2.5px solid var(--halo); box-shadow: 0 0 0 1.5px var(--leyenda-accent, var(--accent)), 0 0 0 4px color-mix(in srgb, var(--leyenda-accent, var(--accent)) 28%, transparent); }
+.leyenda-grupo { min-width: 20px; height: 20px; margin: 0 3px; padding: 0 5px; flex: none; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: var(--ink-2); color: var(--on-ink); font: 700 10.5px/1 var(--font-sans); }
+.be-reunion .leyenda-estimada { border-color: var(--leyenda-accent, var(--accent)); }
 
 /* ---------- app-mapa v1: extensiones, capas, inciertos, hallazgos ---------- */
 .app.sin-relieve .mapa { background: var(--paper); }
@@ -281,9 +312,11 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .viajero-rotulo small { display: none; font: italic 500 11.5px var(--font-serif); letter-spacing: 0; text-transform: none; color: var(--ink-2); margin-top: 2px; }
 /* La persona elegida va encima del marcador de Pablo (z-index 4), con su nombre algo mayor y, mientras viaja con él,
    «con Pablo» debajo: así se ve a quién se sigue aunque los dos estén en el mismo sitio. */
+.viajero.atenuado, .marca-hallazgo.atenuado { opacity: .28 !important; }
 .viajero--elegido { z-index: 5; }
 /* Debajo del punto, centrado: a la derecha va el nombre del lugar y arriba a la izquierda el de Pablo. */
-.viajero--elegido .viajero-rotulo { font-size: 12.5px; left: 50%; top: 22px; transform: translateX(-50%); text-align: center; }
+.viajero--elegido .viajero-rotulo, .viajero--abajo .viajero-rotulo { left: 50%; top: 22px; transform: translateX(-50%); text-align: center; }
+.viajero--elegido .viajero-rotulo { font-size: 12.5px; }
 .viajero--elegido .viajero-punto { box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 5px color-mix(in srgb, var(--accent) 28%, transparent); }
 .viajero--elegido.con-pablo .viajero-rotulo small { display: block; }
 
@@ -298,16 +331,18 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 /* Control de capas y paneles sobre el mapa */
 .control-capas button { display: grid; place-items: center; }
 .control-capas .be-i { width: 18px; height: 18px; color: var(--ink-2); }
-.control-capas .con-filtros { background: var(--gold-soft); }
+.leyenda-cabecera.con-filtros .be-card__eyebrow::after,
+.leyenda-tabs .con-filtros::after,
+.leyenda-boton.con-filtros::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--gold); vertical-align: middle; }
 .control-capas [aria-expanded="true"] { background: var(--paper-2); }
 .panel-mapa { position: absolute; top: 14px; right: 62px; z-index: 5; max-height: calc(100% - 60px); overflow: auto; padding: 12px 14px; font-size: var(--fs-sm); color: var(--ink-2); }
-.capas-menu { width: 250px; display: grid; gap: 10px; }
+.capas-menu { width: auto; max-width: 100%; display: grid; gap: 10px; }
 .capas-menu fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 4px; }
 .capas-menu legend { margin-bottom: 4px; padding: 0; }
 .capa-opcion { display: flex; align-items: center; gap: 7px; cursor: pointer; }
 .capa-opcion input { accent-color: var(--ink); margin: 0; }
 .muestra-pendiente { width: 12px; height: 12px; border-radius: 50%; border: 2px dashed var(--ink-3); }
-.nombres-encuadre { width: 330px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.nombres-encuadre { width: auto; max-width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .nombres-cab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .nombres-seg { width: fit-content; max-width: 100%; flex-wrap: wrap; }
 .nombres-seg .be-seg__opt { height: 26px; padding: 0 9px; font-size: var(--fs-xs); cursor: pointer; }
@@ -330,7 +365,7 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 /* Cortina horizontal en pantallas estrechas: arriba el mapa antiguo, abajo el actual */
 .cortina--h { --y: 50%; }
 .cortina--h::before { top: var(--y); bottom: auto; left: 0; right: 0; border-left: 0; border-top: 2px solid #fff; }
-.cortina--h .cortina-asa { top: calc(var(--y) - 19px); left: 50%; margin: 0 0 0 -19px; cursor: ns-resize; transform: rotate(90deg); }
+.cortina--h .cortina-asa { top: calc(var(--y) - 19px); left: var(--cortina-mid-x); margin: 0 0 0 -19px; cursor: ns-resize; transform: rotate(90deg); }
 .cortina--h .cortina-tag--izq { top: calc(var(--y) - 34px); left: 12px; transform: none; }
 .cortina--h .cortina-tag--der { top: calc(var(--y) + 10px); left: 12px; }
 
@@ -431,6 +466,8 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .app.mapa-bajo .mientras, .app.situacion-tapada .situacion { display: none !important; }
 /* El mapa de situación (arriba a la izquierda) no queda debajo de la tarjeta del recorrido o de «Ahora mismo». */
 .mapa > :is(#vista-recorrido, #vista-ahora):not([hidden]) ~ .situacion { display: none !important; }
+/* En escritorio «Ahora mismo» deja libre la cabecera de la leyenda (abajo a la izquierda) para poder abrirla. */
+@media (min-width: 761px) { #vista-ahora { max-height: calc(100% - 92px); } }
 .be-card__eyebrow .insignia-incierta { margin-left: 0; margin-top: 4px; }
 .nota-tira { margin: 2px 0 0; font-size: var(--fs-xs); }
 .acompana { font-size: var(--fs-xs); margin-left: 6px; }
@@ -441,7 +478,7 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 /* Tabletas en vertical: los tres mapas y el modo reunión están arriba a la izquierda del mapa (base.css), así que lo
    que flota arriba baja por debajo de ellos. */
 @media (min-width: 761px) and (max-width: 900px) {
-  .mientras, .situacion, .cortina-tag, .panel-mapa { top: 64px; }
+  .mientras, .situacion, .panel-mapa { top: 64px; }
 }
 /* Con el recorrido o «Ahora mismo» abiertos, su tarjeta ya dice qué pasa: la del suceso no se pone debajo. */
 @media (min-width: 761px) and (max-width: 900px) {

@@ -363,6 +363,16 @@ BE.parametros.push(
 );
 
 BE.lectura = { abrir, abrirTramo, tramoDeId, nombreTramo, cerrar, mover, pasajes, leerSel,
+  /** Personas que aparecen en los pasajes del capítulo abierto y, si es una carta, su escritor. */
+  personas: () => {
+    const s = new Set((L.ps || []).flatMap((x) => x.personas || []));
+    const lib = L.id && BE.pasajeDeId(L.id)?.libro?.nombre;
+    if (lib) {
+      const c = (BE.D.cartas || []).find((x) => x.libro === lib);
+      if (c?.escritor) s.add(c.escritor);
+    }
+    return s;
+  },
   /** ¿Se está leyendo este capítulo? */
   abarca: (lib, cap) => { const x = tramoDeId(idTramo()); return !!x && x.libro.num === lib.num && cap >= x.cap && cap <= x.fin; },
   repintar: () => { if (abierta()) pintar(); }, get abierta() { return abierta(); } };

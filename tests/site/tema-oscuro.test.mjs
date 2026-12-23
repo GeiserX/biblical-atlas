@@ -113,8 +113,8 @@ const SURFACES = [
   { name: 'mapa', open: app(T) },
   { name: 'mapa con la leyenda', open: app(`sel=viaje:segundo-viaje&${T}`, async (p, s) => { if (s === '430') await press(p, s, '#leyenda-boton'); }) },
   { name: 'mapa actual', open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '.modos [data-mapa="actual"]')) },
-  { name: 'capas y filtros', open: app(T, (p, s) => press(p, s, '#capas-boton')) },
-  { name: 'nombres del encuadre', open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '#nombres-boton')) },
+  { name: 'capas y filtros', open: app(T, async (p, s) => { if (s === '430') await press(p, s, '#leyenda-boton'); else if (await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await press(p, s, '#leyenda .leyenda-cabecera'); await press(p, s, '#leyenda [data-leyenda-tab="capas"]'); }) },
+  { name: 'nombres del encuadre', open: app(`sel=lugar:corinto&${T}`, async (p, s) => { if (s === '430') await press(p, s, '#leyenda-boton'); else if (await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await press(p, s, '#leyenda .leyenda-cabecera'); await press(p, s, '#leyenda [data-leyenda-tab="nombres"]'); }) },
   { name: 'menú de la línea', open: app(T, (p, s) => press(p, s, '#linea-menu-boton')) },
   { name: 'fuentes de un dato', open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '#panel-cuerpo details.insignia summary')) },
   { name: 'cortina', screens: ['1440'], open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '.modos [data-mapa="cortina"]')) },
@@ -526,4 +526,135 @@ test('a hardcoded light colour in the dark look is flagged', { timeout: 180000 }
 
 test('every allowlist entry says why', () => {
   for (const a of ALLOW) assert.ok(a.reason && a.reason.length > 20 && a.sel && a.rule, `allowlist entry ${a.rule} ${a.sel} without a reason`);
+});
+
+test('F-049: calendario.html keeps large text and its Aa button toggles it with the start page', { timeout: 120000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    await page.route((u) => !u.href.startsWith(base) && !u.hostname.endsWith('unpkg.com'), (r) => r.abort());
+    await page.goto(`${base}calendario.html`, { waitUntil: 'load' });
+    await page.waitForFunction(() => !document.querySelector('.cal-cargando') && document.querySelector('.cal-tabla small'), null, { timeout: 20000 });
+    const sizes = () => page.evaluate(() => {
+      const note = document.querySelector('.cal-tabla small');
+      const td = document.querySelector('.cal-tabla td[data-t]');
+      const btn = document.querySelector('#letra-boton');
+      const tw = document.createTreeWalker(document.querySelector('.cal-tabla tbody'), NodeFilter.SHOW_TEXT);
+      const rg = document.createRange();
+      let cardOverflow = 0;
+      while (tw.nextNode()) {
+        const n = tw.currentNode, edge = n.parentElement?.closest('tr')?.getBoundingClientRect().right;
+        if (!edge) continue;
+        rg.selectNodeContents(n);
+        for (const rc of rg.getClientRects()) if (rc.right > edge + 0.5) cardOverflow++;
+      }
+      return {
+        on: document.documentElement.classList.contains('be-letra-grande'),
+        pressed: btn?.getAttribute('aria-pressed') ?? null,
+        note: parseFloat(getComputedStyle(note).fontSize),
+        label: parseFloat(getComputedStyle(td, '::before').fontSize),
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        cardOverflow,
+      };
+    });
+    const off = await sizes();
+    assert.equal(off.on, false, 'opened with large text off');
+    assert.equal(off.pressed, 'false', 'Aa button starts unpressed');
+    await page.locator('#letra-boton').tap();
+    const on = await sizes();
+    assert.equal(on.on, true, 'Aa button turned large text on');
+    assert.equal(on.pressed, 'true');
+    assert.ok(on.note > 12.5 && on.note > off.note, `note size with large text: ${on.note} px (was ${off.note} px)`);
+    assert.ok(on.label > 11.5 && on.label > off.label, `label size with large text: ${on.label} px (was ${off.label} px)`);
+    assert.equal(on.overflow, false, 'no horizontal overflow at 390 px with large text');
+    assert.equal(on.cardOverflow, 0, `${on.cardOverflow} text pieces left their month cards at 390 px with large text`);
+    // Persists to the start page and back off.
+    await page.goto(`${base}index.html`, { waitUntil: 'domcontentloaded' });
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('be-letra-grande')), true, 'start page kept large text');
+    await page.goto(`${base}calendario.html`, { waitUntil: 'load' });
+    await page.waitForFunction(() => !document.querySelector('.cal-cargando'), null, { timeout: 20000 });
+    await page.locator('#letra-boton').tap();
+    assert.equal(await page.evaluate(() => localStorage.getItem('biblical-atlas:pref:letra-grande')), '0');
+  } finally {
+    await context.close();
+  }
+});
+
+test('F-053: calendario.html shows plain Spanish and a retry button when core data fails (500, HTML, cut)', { timeout: 120000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    let mode = '500';
+    await page.route((u) => {
+      if (!u.href.startsWith(base)) return true;
+      return mode !== 'ok' && /data(?:\.core)?\.json$/.test(u.pathname);
+    }, (r) => {
+      if (!r.request().url().startsWith(base)) return r.abort();
+      if (mode === '500') return r.fulfill({ status: 500, contentType: 'text/plain', body: 'boom' });
+      if (mode === 'html') return r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><p>oops</p>' });
+      return r.abort('failed');
+    });
+    for (const m of ['500', 'html', 'cut']) {
+      mode = m;
+      await page.goto(`${base}calendario.html`, { waitUntil: 'load' });
+      await page.waitForSelector('#contenido [data-cal-reintentar]', { timeout: 10000 });
+      const text = await page.locator('#contenido').textContent();
+      assert.match(text, /No se pudieron cargar los datos/, `${m}: plain Spanish heading`);
+      assert.match(text, /Volver a intentarlo/, `${m}: retry button`);
+      assert.doesNotMatch(text, /README|data\.core|\.json|Unexpected|Failed to fetch|500/i, `${m}: no filename or English: ${text}`);
+    }
+    mode = 'ok';
+    await page.locator('#contenido [data-cal-reintentar]').tap();
+    await page.waitForSelector('#contenido .cal-tabla', { timeout: 20000 });
+  } finally {
+    await context.close();
+  }
+});
+
+test('F-091/F-076c: calendario.html fits 320 px with large text, and detail 500 shows plain Spanish with a working retry button', { timeout: 120000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    let failDetail = true;
+    await page.route((u) => !u.href.startsWith(base) || (failDetail && /data\.detail\.json$/.test(u.pathname)), (r) => {
+      if (!r.request().url().startsWith(base)) return r.abort();
+      return r.fulfill({ status: 500, contentType: 'text/plain', body: 'boom' });
+    });
+    await page.goto(`${base}calendario.html`, { waitUntil: 'load' });
+    await page.waitForSelector('#contenido [data-cal-reintentar-fuentes]', { timeout: 20000 });
+    await page.locator('#letra-boton').tap();
+    const fit = await page.evaluate(() => {
+      const volver = document.querySelector('.cal-cab [data-volver]');
+      const vr = volver?.getBoundingClientRect();
+      const notice = document.querySelector('#fuentes [role="status"]')?.textContent || '';
+      return {
+        overflow: document.documentElement.scrollWidth > window.innerWidth,
+        volverWhole: !!vr && vr.left >= 0 && vr.right <= window.innerWidth + 1 && volver.scrollWidth <= volver.clientWidth + 1,
+        notice,
+      };
+    });
+    assert.equal(fit.overflow, false, 'no sideways scroll at 320 px with large text');
+    assert.equal(fit.volverWhole, true, '"Volver al mapa" is whole at 320 px');
+    assert.match(fit.notice, /No se pudieron cargar los enlaces a las fuentes/);
+    assert.doesNotMatch(fit.notice, /data\.detail|\.json|500/i, `filename leaked: ${fit.notice}`);
+    failDetail = false;
+    await page.locator('[data-cal-reintentar-fuentes]').tap();
+    await page.waitForFunction(() => !document.querySelector('[data-cal-reintentar-fuentes]') && document.querySelectorAll('#fuentes a[href^="https://"]').length > 0, null, { timeout: 20000 });
+  } finally {
+    await context.close();
+  }
+});
+
+test('calendar: be-letra-grande is set by tema.js before deferred calendario.js runs (no small-text flash)', { timeout: 60000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(() => localStorage.setItem('biblical-atlas:pref:letra-grande', '1'));
+    await page.route((u) => !u.href.startsWith(base) || /\/js\/calendario\.js$/.test(u.pathname), (r) => r.abort());
+    await page.goto(`${base}calendario.html`, { waitUntil: 'domcontentloaded' });
+    const hasClass = await page.evaluate(() => document.documentElement.classList.contains('be-letra-grande'));
+    assert.equal(hasClass, true, 'tema.js must add be-letra-grande before first paint / before calendario.js runs');
+  } finally {
+    await context.close();
+  }
 });

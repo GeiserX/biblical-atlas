@@ -230,6 +230,8 @@ async function everyTourStop(screen) {
       if (f.free.length) bad.push(`${id} ${i + 1} (zoom ${f.zoom}): ${f.free.join(', ')}`);
       f.lost.push(...await lostForNothing(page, f.waiting));
       if (f.lost.length) lost.push(`${id} ${i + 1} (zoom ${f.zoom}): ${f.lost.join(', ')}`);
+      const malConPablo = await page.evaluate(() => [...document.querySelectorAll('.viajero .viajero-rotulo')].filter((el) => /con Pablo/i.test(el.textContent || '')).map((el) => `${el.closest('.viajero')?.dataset.sel}:${el.textContent.trim()}`));
+      if (malConPablo.length) bad.push(`${id} ${i + 1} conPablo: ${malConPablo.join(', ')}`);
     }
     await choose(page, null);
   }
