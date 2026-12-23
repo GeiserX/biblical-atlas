@@ -220,7 +220,7 @@ const enLista = (xs) => xs.map((x, i) => `<span style="display:inline-block">${x
 /** El nombre de una persona en la tabla: el profeta lo dice, y dos que se llaman igual llevan lo que los distingue. */
 function nombreEnTabla(id, ids, t) {
   const p = BE.PERS[id];
-  const profeta = !/profeta/i.test(p.nombre) && (p.offices || []).some((o) => o.office === 'prophet' && o.date && cubre(o.date, t));
+  const profeta = !/profeta|prophet/i.test(p.nombre) && (p.offices || []).some((o) => o.office === 'prophet' && o.date && cubre(o.date, t));
   const otro = ids.some((x) => x !== id && BE.PERS[x].nombre === p.nombre);
   const linea = otro ? BE.distinguishingLine({ tipo: 'persona', id }) : '';
   const dice = linea ? linea.charAt(0).toLowerCase() + linea.slice(1) : profeta ? BE.t('now.prophet', 'profeta') : '';

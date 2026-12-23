@@ -69,3 +69,13 @@ test('who begins and ends a reign in the same year has both said', () => {
   assert.deepEqual([said(-521, 'Cambises II'), said(-521, 'Bardiya'), said(-521, 'Darío I')], ['acaba este año', both, 'empieza este año']);
   assert.equal(said(-627, 'Jehoacaz'), 'acaba este año', 'his reign begins with the death of Josías, which has its own date');
 });
+
+test('a name that already says prophet, in Spanish or in English, does not say it twice', () => {
+  const zechariah = Object.values(BE.PERS).find((p) => p.nombre === 'Zacarías (profeta)');
+  assert.ok(zechariah, 'the prophet Zacarías is in the data');
+  const twice = () => /\(prof?p?h?eta?\) ?\((?:profeta|prophet)\)|\(prophet\) ?\(profeta\)/.test(table(-518.5).text);
+  assert.match(table(-518.5).text, /Zacarías \(profeta\)/);
+  assert.equal(twice(), false);
+  zechariah.nombre = 'Zechariah (prophet)';
+  try { assert.match(table(-518.5).text, /Zechariah \(prophet\)/); assert.equal(twice(), false); } finally { zechariah.nombre = 'Zacarías (profeta)'; }
+});
