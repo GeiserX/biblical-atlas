@@ -10,9 +10,9 @@ date:
   chronology: tnm
   text: 'entre 858 y c. 844 a.e.c. (tiempo narrativo: mientras Amasías combate contra Edom)'
 narrative_order:
-  series: 2-cronicas
-  order: 25013
-  after: amasias-despide-a-los-soldados-de-israel
+  series: 2-reyes
+  order: 14007
+  after: amasias-derrota-a-edom-en-el-valle-de-la-sal
 places:
 - juda
 - samaria
@@ -38,5 +38,9 @@ links:
 - title: 'Perspicacia: «Bet-horón»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Bet-hor%C3%B3n/
   type: perspicacia
-checked_on: '2026-10-13'
+history:
+- date: '2026-12-23'
+  change: 'Sigue a la guerra con Edom en una sola serie: los despedidos saquean mientras Amasías está allí.'
+  source: 2-cronicas-25
+checked_on: '2026-12-23'
 status: verified

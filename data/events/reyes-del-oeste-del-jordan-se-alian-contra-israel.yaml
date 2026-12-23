@@ -12,6 +12,7 @@ date:
 narrative_order:
   series: josue
   order: 9001
+  after: josue-lee-la-ley-entre-el-ebal-y-el-guerizim
 places:
 - rio-jordan
 - sefela
@@ -35,5 +36,9 @@ links:
 - title: Josué 9 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Josu%C3%A9/9/
   type: bible
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-23'
+  change: 'Va después de la toma de Hai y de la lectura de la Ley, que Josué cuenta justo antes: los gabaonitas llegaban antes de caer Hai.'
+  source: josue-9
+checked_on: '2026-12-23'
 status: verified

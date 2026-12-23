@@ -10,9 +10,8 @@ date:
   chronology: tnm
   text: 'entre 1070 y c. 1040 a.e.c. (tiempo narrativo: tras la victoria de David sobre Edom)'
 narrative_order:
-  series: 1-reyes-hadad
-  order: 11015
-  after: david-derrota-a-edom-en-el-valle-de-la-sal
+  series: 2-samuel
+  order: 8014
 places:
 - edom
 people:
@@ -33,5 +32,9 @@ links:
 - title: 1 Reyes 11 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/1-reyes/11/
   type: bible
-checked_on: '2026-10-01'
+history:
+- date: '2026-12-23'
+  change: 'Entra en la serie de 2 Samuel, tras la victoria del valle de la Sal: suelta, duraba diez años y ponía a Joab en Edom durante el sitio de Rabá.'
+  source: 1-reyes-11
+checked_on: '2026-12-23'
 status: verified

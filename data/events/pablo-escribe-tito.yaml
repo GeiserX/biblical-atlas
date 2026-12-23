@@ -11,7 +11,7 @@ date:
   text: c. 61-64 e.c.
 narrative_order:
   series: hechos
-  order: 2851
+  order: 2850
 places:
 - macedonia
 - creta
@@ -46,8 +46,11 @@ links:
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Tito-Carta-a/
   type: perspicacia
 search: carta a Tito
-note: 'Orden 2851 de la serie hechos, elegido por nosotros: ninguna fuente ordena esta carta frente a 1 Timoteo (2850), de
-  las mismas fechas según Perspicacia «Tito, Carta a», ni frente a Troas (2852) o Mileto (2853),
-  de 2Ti 4:13, 20.'
-checked_on: '2026-10-14'
+note: 'Orden 2850 de la serie hechos, el mismo que 1 Timoteo: ninguna fuente ordena una carta frente a la otra, de las mismas
+  fechas según Perspicacia «Tito, Carta a».'
+history:
+- date: '2026-12-23'
+  change: 'Lleva el mismo número que 1 Timoteo, porque ninguna fuente dice cuál fue antes: iba detrás y el mapa ponía a Pablo ya en Nicópolis.'
+  source: it-tito
+checked_on: '2026-12-23'
 status: verified

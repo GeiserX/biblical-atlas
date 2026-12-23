@@ -10,8 +10,8 @@ date:
   chronology: tnm
   text: c. 1037 a.e.c.
 narrative_order:
-  series: 1-cronicas
-  order: 26001
+  series: 1-reyes
+  order: 1064
 places:
 - jerusalen
 people:
@@ -33,5 +33,9 @@ sources:
 - si-3
 - it-meselemias
 - it-obed-edom
-checked_on: '2026-10-12'
+history:
+- date: '2026-12-23'
+  change: 'Las asambleas de 1 Crónicas 22-29 entran en el orden de 1 Reyes, entre el refugio de Adonías en el altar y las últimas palabras de David: el sitio lo daba por muerto antes.'
+  source: 1-cronicas-26
+checked_on: '2026-12-23'
 status: verified

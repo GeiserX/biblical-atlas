@@ -4,11 +4,14 @@ title: Siete compañeros van con Pablo hacia Asia
 date:
   from: 56
   to: 56
-  precision: season
+  precision: day
   approx: true
   type: anchored
   chronology: tnm
   text: Pascua de 56 e.c.
+  detail:
+    month: nisan
+    day: 14
 narrative_order:
   series: hechos
   order: 2004
@@ -48,6 +51,9 @@ history:
   source: hch-20
 - date: '2026-12-23'
   change: 'En Filipos quedan Pablo y Lucas; los otros siete ya se habían adelantado a Troas.'
+  source: hch-20
+- date: '2026-12-23'
+  change: 'La Pascua lleva su día, el 14 de nisán: sin él, el sitio leía finales del mes anterior.'
   source: hch-20
 checked_on: '2026-12-23'
 status: verified

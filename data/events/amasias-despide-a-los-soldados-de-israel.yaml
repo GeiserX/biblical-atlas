@@ -10,9 +10,8 @@ date:
   chronology: tnm
   text: 'entre 858 y c. 844 a.e.c. (tiempo narrativo: reinando Amasías, antes de su campaña contra Edom)'
 narrative_order:
-  series: 2-cronicas
-  order: 25005
-  after: amasias-ejecuta-a-los-asesinos-de-su-padre
+  series: 2-reyes
+  order: 14006
 places:
 - juda
 - benjamin
@@ -37,5 +36,9 @@ links:
 - title: 'Perspicacia: «Amasías»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Amas%C3%ADas/
   type: perspicacia
-checked_on: '2026-10-13'
+history:
+- date: '2026-12-23'
+  change: 'Va antes de la guerra con Edom, en la misma serie: el rey los despide antes de salir.'
+  source: 2-cronicas-25
+checked_on: '2026-12-23'
 status: verified

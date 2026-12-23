@@ -10,9 +10,8 @@ date:
   chronology: tnm
   text: 'entre 858 y c. 844 a.e.c. (tiempo narrativo: tras vencer a Edom y antes de la batalla de Bet-Semes)'
 narrative_order:
-  series: 2-cronicas
-  order: 25014
-  after: amasias-derrota-a-edom-en-el-valle-de-la-sal
+  series: 2-reyes
+  order: 14008
 places:
 - jerusalen
 people:
@@ -35,5 +34,9 @@ links:
 - title: 'Perspicacia: «Amasías»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Amas%C3%ADas/
   type: perspicacia
-checked_on: '2026-10-13'
+history:
+- date: '2026-12-23'
+  change: 'La reprensión del profeta va entre la guerra con Edom y la batalla con Jehoás, en una sola serie, como la cuenta 2 Crónicas 25: coincidía con la batalla.'
+  source: 2-cronicas-25
+checked_on: '2026-12-23'
 status: verified

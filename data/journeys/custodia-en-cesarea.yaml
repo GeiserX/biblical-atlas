@@ -27,7 +27,10 @@ history:
 - date: '2026-09-29'
   change: La parada de Antípatris heredaba c. 56-58; el traslado sigue al arresto de 56 (estudio 3, párr. 27).
   source: si-3
-checked_on: '2026-09-29'
+- date: '2026-12-23'
+  change: 'Las dos primeras paradas llevan su mes, siván: el traslado a Cesarea fue a los pocos días de Pentecostés (Hch 24:11).'
+  source: hch-24
+checked_on: '2026-12-23'
 status: verified
 stops:
 - order: 1
@@ -36,17 +39,20 @@ stops:
   date:
     from: 56
     to: 56
-    precision: year
+    precision: month
     approx: true
     type: anchored
     chronology: tnm
     text: 56 e.c.
+    detail:
+      month: sivan
   note: null
-  reason: 'Hch 21:27–23:30 nombra Jerusalén en el recorrido. El estudio 3 da la fecha: 56 e.c.'
+  reason: 'Hch 21:27–23:30 nombra Jerusalén en el recorrido. El estudio 3 da la fecha: 56 e.c. No habían pasado más de doce
+    días desde que llegó (Hch 24:11).'
   sources:
   - hch-21
   - si-3
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 2
   place: antipatris
@@ -54,18 +60,20 @@ stops:
   date:
     from: 56
     to: 56
-    precision: year
+    precision: month
     approx: true
     type: anchored
     chronology: tnm
     text: c. 56 e.c.
+    detail:
+      month: sivan
   note: 'OpenBible une Antípatris con Afec 2 (Tell Ras el Ain): un mismo sitio con nombres de épocas distintas.'
   reason: 'Hch 23:31: los soldados lo llevan de noche hasta Antípatris. El traslado sigue al arresto de 56 (estudio 3, párr.
-    27).'
+    27). No habían pasado más de doce días desde que llegó (Hch 24:11).'
   sources:
   - hch-23
   - si-3
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-23'
   status: verified
 - order: 3
   place: cesarea

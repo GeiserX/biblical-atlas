@@ -4,11 +4,13 @@ title: Israel sale de Sitim y acampa junto al Jordán
 date:
   from: -1472
   to: -1472
-  precision: year
+  precision: month
   approx: false
   type: anchored
   chronology: tnm
   text: 1473 a.e.c.
+  detail:
+    month: nisan
 narrative_order:
   series: numeros
   order: 203001
@@ -33,5 +35,9 @@ links:
 - title: Josué 3 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Josu%C3%A9/3/
   type: bible
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-23'
+  change: 'Lleva su mes, nisán: acampan tres días junto al río antes de cruzar el día 10 (Jos 3:2; 4:19).'
+  source: josue-3
+checked_on: '2026-12-23'
 status: verified

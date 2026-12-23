@@ -18,7 +18,8 @@ people:
 - nehemias
 - sanbalat
 - tobias-el-ammonita
-present: []
+present:
+- nehemias
 passages:
 - Ne 2:9, 10
 summary: Con una escolta de jefes militares y jinetes del rey, Nehemías da las cartas de Artajerjes a los gobernadores al
@@ -37,5 +38,9 @@ links:
 - title: Nehemías 2 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Nehem%C3%ADas/2/
   type: bible
-checked_on: '2026-10-14'
+history:
+- date: '2026-12-23'
+  change: 'Se dice quién estaba: Nehemías, que llega a la región con las cartas (Ne 2:9). El mapa lo dejaba en Susa.'
+  source: nehemias-2
+checked_on: '2026-12-23'
 status: verified

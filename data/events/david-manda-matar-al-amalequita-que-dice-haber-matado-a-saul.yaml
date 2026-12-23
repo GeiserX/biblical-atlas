@@ -12,6 +12,7 @@ date:
 narrative_order:
   series: 2-samuel
   order: 1001
+  after: muerte-de-saul
 places:
 - ziclag
 people:
@@ -35,5 +36,9 @@ links:
 - title: 'Perspicacia: «David»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/David/
   type: perspicacia
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-23'
+  change: 'Va después de la muerte de Saúl, que cuenta 1 Samuel: el sitio la ponía meses más tarde.'
+  source: 2-samuel-1
+checked_on: '2026-12-23'
 status: verified
