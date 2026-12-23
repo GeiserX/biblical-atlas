@@ -21,6 +21,11 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SITE_DIR = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+/** With the Estudio menu open: «Recorridos guiados» lists the tours in the search box, and one press opens this one. */
+async function chooseTour(page, title) {
+  await page.locator('#estudio-menu [data-menu="recorridos"]').click();
+  await page.locator('#resultados [data-i]', { hasText: title }).first().click();
+}
 const START = 't=30.0000';   // a view with a date and nothing chosen: the map, without the landing page
 
 function loadChromium() {
@@ -157,13 +162,11 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.ok(r.length >= 3 && r.every(Boolean), `a name is cut off: ${r}`);
   }));
 
-  test('the Estudio menu lists the tours, and it fits a small phone', () => on({ ...PHONE, viewport: { width: 360, height: 640 } }, START, async (page) => {
+  test('«Recorridos guiados» lists the tours in the search, and the menu fits a small phone', () => on({ ...PHONE, viewport: { width: 360, height: 640 } }, START, async (page) => {
     await page.locator('#estudio-boton').click();
-    const items = page.locator('#estudio-menu [data-menu^="recorrido:"]');
-    assert.equal(await items.count(), await page.evaluate(() => window.BE.D.recorridos.length));
     const box = await page.locator('#estudio-menu').boundingBox();
     assert.ok(box.y >= 0 && box.y + box.height <= 640, `the menu leaves the screen: ${JSON.stringify(box)}`);
-    await page.locator('#estudio-menu [data-menu="recorrido:pedro"]').click();
+    await chooseTour(page, 'Pedro');
     await frames(page);
     assert.equal((await view(page)).sel, 'recorrido:pedro');
   }));
@@ -235,11 +238,11 @@ describe('navigation', { concurrency: 4 }, () => {
       for (const m of marks[kind]) assert.match(m.text, m.n > 3 ? new RegExp(`^${m.n} ${word}$`) : /^\d+(·\d+)*$/);
     }
   }, { map: false }));
-  test('a tour opened from the Estudio menu has the focus, and the arrows go from stop to stop', async () => {
+  test('a tour opened from «Recorridos guiados» has the focus, and the arrows go from stop to stop', async () => {
     for (const screen of [DESKTOP, PHONE]) {
       await on(screen, START, async (page) => {
         await page.locator('#estudio-boton').click();
-        await page.locator('#estudio-menu [data-menu="recorrido:pedro"]').click();
+        await chooseTour(page, 'Pedro');
         await page.waitForFunction(() => document.activeElement?.matches('#vista-recorrido [data-foco], #panel-cuerpo [data-foco]'), null, { timeout: 3000 });
         assert.equal(await page.evaluate(() => document.activeElement.checkVisibility()), true);
         const stop = () => page.evaluate(() => { const { BE } = window; return [BE.recorridos.pasoDe('pedro') + 1, BE.E.t === BE.D.recorridos.find((r) => r.id === 'pedro').paradas[BE.recorridos.pasoDe('pedro')].t]; });
@@ -252,7 +255,7 @@ describe('navigation', { concurrency: 4 }, () => {
         const last = await page.evaluate(() => { const { BE } = window, n = BE.D.recorridos.find((r) => r.id === 'pedro').paradas.length; BE.seleccionar(null, { mover: false }); localStorage.setItem('biblical-atlas:recorrido:pedro', String(n - 1)); return n; });
         await frames(page);
         await page.locator('#estudio-boton').click();
-        await page.locator('#estudio-menu [data-menu="recorrido:pedro"]').click();
+        await chooseTour(page, 'Pedro');
         await page.waitForFunction(() => document.activeElement?.matches('#vista-recorrido [data-foco], #panel-cuerpo [data-foco]'), null, { timeout: 3000 });
         await page.keyboard.press('ArrowLeft'); await frames(page);
         assert.deepEqual(await stop(), [last - 1, true]);

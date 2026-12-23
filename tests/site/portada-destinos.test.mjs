@@ -50,6 +50,7 @@ function existe(sel) {
     case 'lugar': return !!D.lugares[id];
     case 'persona': return !!D.personas[id];
     case 'carta': return D.cartas.some((c) => c.id === id);
+    case 'evento': return D.eventos.some((e) => e.id === id);
     case 'pasaje': return pasaje(id);
     default: return false;
   }
@@ -60,9 +61,9 @@ function pasaje(id) {
   return !!l && +m[2] >= 1 && +m[2] <= l.capitulos;
 }
 
-test('the landing writes out its controls: the plain entry, three examples, three cards and two more', () => {
+test('the landing writes out its controls: three examples, three cards and two more, and no plain «Abrir el mapa»', () => {
   const clases = controles.map((c) => c.clase);
-  assert.equal(clases.filter((c) => c === 'portada-abrir').length, 1);
+  assert.equal(clases.filter((c) => c === 'portada-abrir').length, 0);
   assert.equal(clases.filter((c) => c === 'portada-chip').length, 3);
   assert.equal(clases.filter((c) => c === 'portada-tarjeta').length, 3);
   assert.equal(clases.filter((c) => c === 'portada-mas__item').length, 2);
@@ -84,8 +85,6 @@ test('every address uses parameters the site reads, and every id it names is in 
 test('the dates on the labels are the dates their addresses set', () => {
   const t = (c) => Math.floor(+new URLSearchParams(c.href.slice(1)).get('t'));
   const por = (cls, trozo) => controles.find((c) => c.clase === cls && c.texto.includes(trozo));
-  const abrir = por('portada-abrir', 'Abrir el mapa');
-  assert.match(abrir.texto, new RegExp(`\\(c\\. ${fmtAnio(t(abrir)).replace(/\./g, '\\.')}\\)`));
   const y607 = por('portada-chip', '607');
   assert.ok(y607.texto.includes(fmtAnio(t(y607))), `${y607.texto} vs ${fmtAnio(t(y607))}`);
   for (const c of controles.filter((x) => /portada-(tarjeta|mas__item)/.test(x.clase) && new URLSearchParams(x.href.slice(1)).has('t'))) {
@@ -93,6 +92,12 @@ test('the dates on the labels are the dates their addresses set', () => {
     if (/-/.test(fecha)) continue;   // a span: the address sits inside it
     assert.equal(`c. ${fecha}`, `c. ${fmtAnio(t(c))}`, c.href);
   }
+});
+
+test('the questions on Judá and Babilonia open their answer, not the card of the place', () => {
+  const of = (word) => controles.find((c) => /portada-(tarjeta|mas__item)/.test(c.clase) && c.texto.includes(word)).href;
+  assert.equal(of('Judá'), '#t=-518.5000');   // «Ahora mismo» at that date: who was where
+  assert.equal(of('en Babilonia'), '#sel=evento:colonia-judia-en-babilonia&t=30.5000');
 });
 
 test('each card and question starts its link text with the date and the question', () => {

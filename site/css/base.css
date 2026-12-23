@@ -13,6 +13,8 @@ html, body { height: 100%; overflow: hidden; overscroll-behavior-y: none; }
 .salto:focus { transform: none; pointer-events: auto; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Sin JavaScript la aplicación, vacía, llena la ventana: el aviso va encima. */
+.sin-js { position: fixed; inset: 0 0 auto; z-index: 100; margin: 0; padding: 12px 16px; background: var(--ink); color: var(--on-ink); font: 600 var(--fs-md)/1.4 var(--font-sans); }
 a { color: var(--link); }
 :root:not(.be-reunion) ::selection { background: var(--accent-soft); color: var(--ink); }
 
@@ -27,11 +29,9 @@ a { color: var(--link); }
 .fecha { min-width: 0; flex-shrink: 0; }   /* la fecha no se encoge: cede la búsqueda */
 .modos .be-seg__opt { border: 0; background: transparent; cursor: pointer; }
 .modos .be-seg__opt--on { background: var(--surface); }
-#compartir { cursor: pointer; flex: none; }
-.filtro { min-width: 0; flex-shrink: 0; max-width: 24ch; overflow: hidden; }
-.filtro > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* En la barra de la línea de tiempo, el botón «Sobre las fechas» (linea.js; estilo en linea.css, .fechas-boton). */
 .linea-barra .cronologia { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-3); font-size: var(--fs-xs); font-weight: 600; cursor: help; }
+.bar-word, .menu-phone { display: none; }   /* solo en el teléfono */
 .acerca-enlace { flex: none; gap: 6px; text-decoration: none; color: var(--ink-2); }
 .be-presentando .acerca-enlace { display: none; }
 /* Con poco sitio la búsqueda se queda en la lupa: el texto de ayuda cortado a media palabra no ayuda. */
@@ -40,9 +40,8 @@ a { color: var(--link); }
 /* Prioridad en la barra superior: la búsqueda no baja de 140 px (en el teléfono, su lupa) y la barra no se sale. Con poco
    sitio, linea.js (ajustarBarraAlta) sube data-cede y cede, en este orden: 1, los nombres de los modos del mapa y «Acerca
    de»; 2, «Ir a otra fecha»; 3, la fecha en el otro calendario, que la línea ya enseña; 4, los huecos, el icono de la
-   fecha y las palabras del logo y de «Estudio». Después solo se encoge la selección, con puntos suspensivos. */
+   fecha y las palabras del logo y de «Estudio». */
 .be-topbar > .buscador { flex-shrink: 1000; min-width: 140px; }
-.be-topbar > .filtro { flex-shrink: 1; min-width: 84px; }
 .be-topbar:is([data-cede="1"], [data-cede="2"], [data-cede="3"], [data-cede="4"]) .acerca-texto { display: none; }
 .be-topbar:is([data-cede="1"], [data-cede="2"], [data-cede="3"], [data-cede="4"]) .acerca-enlace { padding-inline: 6px; }
 .be-topbar:is([data-cede="1"], [data-cede="2"], [data-cede="3"], [data-cede="4"]) .modos .be-seg__opt { font-size: 0; gap: 0; padding-block: 0; padding-inline: 10px; }
@@ -58,7 +57,6 @@ a { color: var(--link); }
 .be-topbar[data-cede="4"] .fecha-ir { display: none; }
 @media (max-width: 1440px) {
   .be-topbar { gap: 10px; padding-inline: 14px; }
-  .be-topbar > #filtro { max-width: 210px; }
 }
 @media (max-width: 1360px) {
   .acerca-texto { display: none; }
@@ -145,14 +143,22 @@ a { color: var(--link); }
      al menos 200 px de mapa para sus botones y espacio suficiente para el resumen de la ficha. */
   .be-app { --hoja-max: max(96px, min(var(--hoja-h, min(36vh, calc(100dvh - var(--topbar-h) - var(--timeline-h) - 200px))), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 16px))); }
   .be-topbar { gap: 8px; padding-block: 0; padding-inline: 10px; }
-  .logo-text, .be-date__hint, #compartir, .acerca-texto { display: none !important; }
+  .logo-text, .be-date__hint, .acerca-texto { display: none !important; }
   .acerca-enlace { width: 30px; padding: 0; justify-content: center; }
+  /* La hoja y el libro, con su palabra debajo: solos no decían adónde llevan. La luna no cabe en el mapa: es «Fondo oscuro», en «Estudio». */
+  .be-topbar #inicio, .be-topbar #estudio-boton { flex-direction: column; justify-content: center; gap: 1px; width: auto; min-width: 40px; height: 44px; padding: 0 2px; color: var(--ink-2); }
+  .bar-word, .be-topbar .estudio-texto { display: block; font: 600 11px/1.1 var(--font-sans); letter-spacing: 0; }
+  .be-topbar .be-logo__mark { width: 24px; height: 24px; }
+  .menu-phone { display: block; }
+  #reunion-boton { display: none; }
+  /* Los avisos, arriba del mapa: abajo tapaban las primeras líneas de la ficha o quedaban detrás de la lectura. */
+  .aviso { inset-block: 64px auto; }
   #fecha { gap: 5px; }
   .fecha-ir { border: 0; background: none; padding: 0; margin-inline-start: 0; }   /* solo el icono: la búsqueda necesita el sitio */
   .be-topbar > .buscador { min-width: 44px; }   /* y la búsqueda se queda en su lupa, entera */
   /* Al escribir ocupa toda la barra: en su lupa no se leía lo escrito. Los modos del mapa cuelgan de la barra y siguen. */
-  .be-topbar > .buscador:focus-within { position: absolute; inset-inline: 10px; z-index: 5; }   /* encima de .modos y #reunion-boton (z-index 4): tapaban el primer resultado */
-  .be-topbar:has(> .buscador:focus-within) > :not(.buscador, .modos, #reunion-boton) { visibility: hidden; }
+  .be-topbar > .buscador:focus-within { position: absolute; inset-inline: 10px; z-index: 5; }   /* encima de .modos (z-index 4): tapaba el primer resultado */
+  .be-topbar:has(> .buscador:focus-within) > :not(.buscador, .modos) { visibility: hidden; }
   .be-topbar > .be-spacer { display: none; }
   .be-date { padding-block: 4px; padding-inline: 10px; }
   .be-date__value { font-size: 17px; }

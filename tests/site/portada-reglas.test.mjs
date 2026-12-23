@@ -53,6 +53,11 @@ test('«Juan»: the name up to its first comma is exact too, and among exact nam
   assert.deepEqual(R.ordenPortada(rs, 'juan').map((r) => r.sel.id), ['juan-gobernante-judio', 'juan-apostol', 'juan', 'juan-el-bautista']);
 });
 
+test('«Febe» is the person before the journey of the same name, whatever each one weighs', () => {
+  const rs = [{ grupo: 'Viajes', titulo: 'Febe', sel: { tipo: 'viaje', id: 'febe' }, puntos: 100 }, { grupo: 'Personas', titulo: 'Febe', sel: { tipo: 'persona', id: 'febe' }, puntos: 100 }];
+  for (const weight of [() => 0, (r) => (r.sel.tipo === 'viaje' ? 9 : 2)]) assert.deepEqual(R.ordenPortada(rs, 'febe', weight).map((r) => r.sel.tipo), ['persona', 'viaje']);
+});
+
 test('the addresses of an era, a tour and the whole line', () => {
   const era = { id: 'destierro-y-regreso', fecha: { desde: -606, hasta: -442 } };
   assert.equal(R.dirPeriodo(era, -4025, 100), 'sel=periodo:destierro-y-regreso&t=-605.9900&v=275');

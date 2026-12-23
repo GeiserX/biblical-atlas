@@ -856,6 +856,7 @@ function elegir(i) {
     («¿Cómo se relaciona…?» abre la conexión) no abre ficha: el foco no va a la anterior. Con el modo lectura recién
     abierto, el foco va a su título: en el teléfono la lectura tapa la ficha. */
 function enfocarElegido(r) {
+  if (r.sel?.tipo === 'recorrido') { document.activeElement.blur(); BE.recorridos.focusNext(); return true; }   // las flechas pasan de parada
   const ficha = $('#panel-cuerpo'), lectura = BE.lectura?.abierta && $('#vista-lectura .lectura-titulo');
   const el = lectura && ['libro', 'pasaje'].includes(r.sel?.tipo) ? lectura : !r.accion && E.sel && ficha.checkVisibility() ? ficha : null;
   el?.focus({ preventScroll: true });

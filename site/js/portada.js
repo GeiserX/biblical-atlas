@@ -2,7 +2,7 @@
    ejemplos, tres preguntas) está escrita en index.html y pinta antes que los datos; aquí vive lo que se mueve: la caja
    que contesta con la búsqueda del sitio, entrar en cada destino con una sola entrada de historial, «Seguir donde lo
    dejaste», las épocas, los recorridos y las cifras (con los datos), la luna y la letra grande.
-   Sale al abrir el sitio sin dirección (o con #portada=1) y desde el logo o el menú «Estudio».
+   Sale al abrir el sitio sin dirección (o con #portada=1) y desde el logo.
    Las reglas puras van en BE.portada.reglas y se prueban sin navegador (tests/site/portada-reglas.test.mjs). */
 'use strict';
 (() => {
@@ -14,12 +14,13 @@ const BE = window.BE;
 const normal = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 /** La lista de la portada es plana: primero lo que se llama exactamente así (el título, o el título hasta la primera
     coma: «Juan, el apóstol» es «Juan»), y entre ellos el que más hechos tiene (peso); después por puntos y, a igualdad,
-    en el orden de grupos del sitio (el que trae BE.buscar). Así «Corin» da primero el lugar Corinto (empieza así) y no
+    en el orden de grupos del sitio (el que trae BE.buscar). Un viaje que se llama como su persona va detrás de ella:
+    «Febe» es la persona, como en el mapa. Así «Corin» da primero el lugar Corinto (empieza así) y no
     una persona con una palabra que empieza así, y «Juan» da el apóstol y el libro antes que el gobernante de Hch 4:6. */
 function ordenPortada(resultados, nq, peso = () => 0) {
-  const exacta = (r) => (r.sel && (normal(r.titulo) === nq || normal(r.titulo.split(',')[0]).trim() === nq) ? 0 : 1);
+  const exacta = (r) => (!r.sel || (normal(r.titulo) !== nq && normal(r.titulo.split(',')[0]).trim() !== nq) ? 2 : r.sel.tipo === 'viaje' ? 1 : 0);
   return resultados.map((r, i) => ({ r, i, e: exacta(r) }))
-    .sort((a, b) => a.e - b.e || (a.e ? (b.r.puntos || 0) - (a.r.puntos || 0) : peso(b.r) - peso(a.r)) || a.i - b.i)
+    .sort((a, b) => a.e - b.e || (a.e === 2 ? (b.r.puntos || 0) - (a.r.puntos || 0) : peso(b.r) - peso(a.r)) || a.i - b.i)
     .map((x) => x.r);
 }
 const t4 = (t) => t.toFixed(4);
@@ -37,7 +38,7 @@ function vueltaValida(u) {
   return !!u && typeof u === 'object' && typeof u.hash === 'string' && u.hash.startsWith('#') && u.hash.length > 1
     && !/[#&]portada=1(&|$)/.test(u.hash);
 }
-/** Se guarda la vista cuando hay algo elegido o el modo lectura abierto, y la portada no está puesta. */
+/** Se guarda la vista cuando hay algo elegido o un capítulo abierto, y la portada no está puesta. */
 const debeGuardar = ({ abierta, sel, lectura }) => !abierta && (!!sel || !!lectura);
 /** La línea de una época: la última frase de su resumen que nombra un libro de la Biblia («Lo cuentan Josué, Jueces y
     Rut.»); si ninguna lo nombra, la primera («Cuatro siglos sin libro bíblico.»). */
@@ -90,19 +91,21 @@ if (typeof document === 'undefined') { BE.portada = { reglas }; return; }
 // ---------------------------------------------------------------------------
 const { E, esc, $, fechaCorta, tramo } = BE;
 const CLAVE_ULTIMA = 'biblical-atlas:ultima';
+const DEFAULT_VIEW = '#t=50.3000';   // «Ver en el mapa» con la caja vacía: c. 50 e.c. (también en js/early.js)
 const raiz = document.documentElement;
 const hoja = $('#vista-portada');
 const input = $('#portada-q'), lista = $('#portada-lista'), estado = $('#portada-estado'), aviso = $('#portada-aviso');
 const estrecha = () => matchMedia('(max-width: 760px)').matches;
 const tactil = () => matchMedia('(pointer: coarse)').matches;
 let abierta = raiz.classList.contains('be-con-portada');
-let vuelta = { p: null, scroll: 0 };   // lo que se pulsó para entrar y dónde estaba la hoja, para volver igual
+// Lo que se pulsó para entrar, dónde estaba la hoja y qué había en la caja del mapa, para volver igual.
+let vuelta = { p: null, scroll: 0, mapBox: '' };
 
 function ultima() { try { return JSON.parse(localStorage.getItem(CLAVE_ULTIMA) || 'null'); } catch { return null; } }
 
 /** Pone o quita la hoja. Nunca la vacía: al volver está igual, con lo escrito en la caja. Lo de detrás queda inert. */
 function mostrar(on) {
-  if (!on) vuelta.scroll = hoja.scrollTop;
+  if (!on) Object.assign(vuelta, { scroll: hoja.scrollTop, mapBox: $('#q').value });
   raiz.classList.toggle('be-con-portada', on);
   for (const el of document.querySelectorAll('#app > *:not(#vista-portada)')) el.inert = on;
   if (on) hoja.scrollTop = vuelta.scroll;
@@ -111,8 +114,10 @@ function mostrar(on) {
 function abrir({ desdeHash = false } = {}) {
   if (abierta) return;
   abierta = true;
+  if ($('#q').value !== vuelta.mapBox) input.value = '';   // después de otra búsqueda en el mapa, la de antes ya no dice nada
   mostrar(true);
   pintarDatos();
+  pintarSeguir();
   if (!desdeHash) BE.guardarHash();
   cerrarLista();
   let f = vuelta.p && hoja.querySelector(`[data-p="${CSS.escape(vuelta.p)}"]`);
@@ -128,6 +133,7 @@ function cerrarHoja({ foco = true } = {}) {
   abierta = false;
   cerrarLista();
   mostrar(false);
+  forgotten = null;
   if (foco) $('#inicio')?.focus({ preventScroll: true });
 }
 
@@ -163,7 +169,7 @@ function enfocarDestino() {
   const ficha = $('#panel-cuerpo');
   (ficha?.checkVisibility() ? ficha : $('#inicio'))?.focus({ preventScroll: true });
 }
-BE.alFallar = () => { if (abierta) window.atlasFail(); };
+BE.alFallar = () => { if (abierta) { cerrarLista(); estado.textContent = ''; window.atlasFail(); } };   // un solo aviso, el que lleva el botón
 
 hoja.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]');
@@ -177,6 +183,7 @@ hoja.addEventListener('click', (e) => {
 // La caja: contesta mientras se escribe, con la búsqueda del sitio
 // ---------------------------------------------------------------------------
 let filas = [], activa = 0, todas = 0;
+let proposals = [];   // los nombres de «¿Querías decir…?» que hay a la vista
 const maxFilas = () => (estrecha() ? 4 : 6);
 /** La búsqueda contesta con el núcleo; el detalle (js/data-chunks.js) añade la línea que distingue a dos fichas del
     mismo nombre. Si aún no ha llegado, se pide y la lista se rehace al llegar. */
@@ -201,10 +208,12 @@ function filasDe(q) {
 }
 function pintarLista() {
   const q = input.value;
-  if (!q.trim()) { cerrarLista(); return; }
+  if (!q.trim() || (!BE.D && BE.fallo)) { cerrarLista(); return; }
   let html;
+  const tramo = BE.D ? BE.avisoTramo(q) : '';
+  proposals = [];
   if (filas.length) {
-    html = filas.map((f, i) => {
+    html = (tramo ? `<li class="portada-op portada-op--vacia" role="presentation">${esc(tramo)}</li>` : '') + filas.map((f, i) => {
       // La fecha va en su píldora y no se repite en la línea (BE.filaResultado ya la quita de ahí).
       const fecha = f.fecha || '';
       // Si otra fila se llama igual, lo que la distingue va justo detrás del tipo, antes de que la corte el teléfono.
@@ -217,10 +226,10 @@ function pintarLista() {
       html += `<li role="option" id="portada-op-todo" class="portada-op portada-op--todo${activa === filas.length ? ' portada-op--activa' : ''}" aria-selected="${activa === filas.length}" data-todo="1"><span class="portada-op__texto"><span class="portada-op__tit">Ver los ${todas} resultados en el mapa</span></span></li>`;
     }
   } else if (!BE.D) {
-    html = `<li class="portada-op portada-op--vacia" role="presentation">${BE.fallo ? 'No se ha podido abrir el mapa.' : 'Cargando los nombres…'}</li>`;
+    html = `<li class="portada-op portada-op--vacia" role="presentation">Cargando los nombres…</li>`;
   } else {
-    const sug = BE.sugerencias(q), tramo = BE.avisoTramo(q);
-    html = `<li class="portada-op portada-op--vacia" role="presentation"><span>No encontramos «${esc(q.trim())}».</span>${tramo ? `<span>${esc(tramo)}</span>` : ''}${sug.length ? `<span>¿Querías decir ${sug.map((s) => `<button type="button" class="portada-sugerencia" data-sugerencia="${esc(s.n)}">${esc(s.n)}</button>`).join(', ')}?</span>` : ''}<span>Prueba con una persona, un lugar, un capítulo o un año.</span></li>`;
+    const sug = proposals = BE.sugerencias(q);
+    html = `<li class="portada-op portada-op--vacia" role="presentation"><span>No encontramos «${esc(q.trim())}».</span>${tramo ? `<span>${esc(tramo)}</span>` : ''}${sug.length ? `<span>¿Querías decir ${sug.map((s, i) => `<button type="button" class="portada-sugerencia" data-sugerencia="${i}">${esc(s.n)}</button>`).join(', ')}?</span>` : ''}<span>Prueba con una persona, un lugar, un suceso, un capítulo o un año.</span></li>`;
   }
   lista.innerHTML = html;
   lista.hidden = false;
@@ -243,6 +252,11 @@ function cerrarLista() {
 }
 function actualizar() { filas = filasDe(input.value); activa = 0; pintarLista(); }
 function ultimaFila() { return filas.length - 1 + (BE.D && todas > filas.length && !estrecha() ? 1 : 0); }
+/** La ficha que se abre elige su propia fecha: la que tiene el mapa detrás de la portada no la ha elegido nadie. */
+function openResult(r) {
+  E.fromStart = true;
+  try { BE.elegirResultado(r); } finally { E.fromStart = false; }
+}
 function elegir(i) {
   const q = input.value;
   vuelta.p = 'q';
@@ -256,7 +270,7 @@ function elegir(i) {
   if (f.anio != null) { entrarEn(`#t=${t4(f.anio + 0.5)}`, input); return; }
   BE.historia.entrar(() => {
     cerrarHoja({ foco: false });
-    BE.elegirResultado(f.r);
+    openResult(f.r);
     BE.guardarHash();
     if (!BE.enfocarElegido(f.r)) enfocarDestino();
   });
@@ -276,30 +290,34 @@ input.addEventListener('keydown', (e) => {
 input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input && !lista.contains(document.activeElement)) cerrarLista(); }, 150));
 let tragarClic = false;
 document.addEventListener('click', (e) => { if (tragarClic) { tragarClic = false; e.preventDefault(); e.stopPropagation(); } }, true);
-const probarSugerencia = (s) => { input.value = s.dataset.sugerencia; actualizar(); input.focus(); };
+/** «¿Querías decir Nabucodonosor?» abre su ficha si solo uno se llama así; con varios, enseña sus filas. */
+function probarSugerencia(s) {
+  const x = proposals[+s.dataset.sugerencia];
+  if (x.sel) { filas = [{ r: { sel: x.sel, titulo: x.n } }]; todas = 0; elegir(0); return; }
+  input.value = x.n; actualizar(); input.focus();
+}
 // «¿Querías decir…?» también con el teclado (Tab hasta el botón e Intro).
 lista.addEventListener('click', (e) => { const s = e.target.closest('[data-sugerencia]'); if (s && !e.detail) probarSugerencia(s); });
 lista.addEventListener('pointerdown', (e) => {
-  const s = e.target.closest('[data-sugerencia]');
-  if (s) { e.preventDefault(); probarSugerencia(s); return; }
-  const o = e.target.closest('[data-i], [data-todo]');
-  if (!o) return;
+  const s = e.target.closest('[data-sugerencia]'), o = e.target.closest('[data-i], [data-todo]');
+  if (!s && !o) return;
   e.preventDefault();
   // Al elegir se cierra la lista; el clic que sigue al toque caería en la tarjeta de debajo.
   tragarClic = true;
   setTimeout(() => { tragarClic = false; }, 600);
-  elegir(o.dataset.todo ? filas.length : +o.dataset.i);
+  if (s) probarSugerencia(s); else elegir(o.dataset.todo ? filas.length : +o.dataset.i);
 });
 $('#portada-busca').addEventListener('submit', (e) => {
   if (e.defaultPrevented) return;   // antes de los datos, js/early.js
   e.preventDefault();
-  if (!input.value.trim()) { entrarEn($('.portada-abrir').getAttribute('href'), e.submitter || input); return; }
+  if (!input.value.trim()) { entrarEn(DEFAULT_VIEW, e.submitter || input); return; }
   if (!filas.length) actualizar();
   if (filas.length) { elegir(Math.max(0, activa)); return; }
   pintarLista();
   input.focus();
 });
-BE.ajustarAyuda(input, 'Pedro, Hechos 16, 607 a.e.c.', 'Pedro, Hechos 16…', 'Pregunta aquí');
+input.placeholder = BE.t('Nombre, lugar, suceso o año');
+BE.ajustarAyuda(input, BE.t('Buscar'));
 // «/» busca en la caja de la portada mientras está puesta (la de arriba está detrás).
 document.addEventListener('keydown', (e) => {
   if (!abierta || e.key !== '/' || e.target.matches?.('input, textarea, select')) return;
@@ -335,19 +353,31 @@ pintarAjustes();
 // ---------------------------------------------------------------------------
 // «Seguir donde lo dejaste»: la última vista con algo elegido, solo en este navegador
 // ---------------------------------------------------------------------------
+let forgotten = null;   // lo olvidado, mientras se puede deshacer: hasta salir de la portada
+/** La última vista y, si las hay, «Mis notas (2)»: solo el número, nunca lo escrito. */
 function pintarSeguir() {
   const u = ultima(), caja = $('#portada-seguir');
   // Con los datos se comprueba también que lo guardado siga existiendo (una persona renombrada, un capítulo quitado).
-  if (!vueltaValida(u) || (BE.D && !destinoExiste(u.hash))) { caja.hidden = true; caja.innerHTML = ''; raiz.classList.remove('be-vuelve'); return; }
-  caja.innerHTML = `<a class="portada-seguir__ir" href="${esc(u.hash)}" data-p="seguir"><span>Seguir donde lo dejaste</span><b>${esc(u.texto || 'tu última vista')}</b></a><button type="button" class="portada-seguir__olvidar" data-p="olvidar">Olvidar</button>`;
-  caja.hidden = false;
+  const last = vueltaValida(u) && !(BE.D && !destinoExiste(u.hash)), n = Object.keys(BE.notes?.all() || {}).length;
+  const html = (last ? `<a class="portada-seguir__ir" href="${esc(u.hash)}" data-p="seguir"><span>Seguir donde lo dejaste</span><b>${esc(u.texto || 'tu última vista')}</b></a>` : '')
+    + (n ? `<button type="button" class="portada-seguir__ir" data-p="notas">${esc(BE.t('start.myNotes', 'Mis notas ({n})', { n }))}</button>` : '')
+    + (last ? `<button type="button" class="portada-seguir__olvidar" data-p="olvidar">${esc(BE.t('start.forget', 'Olvidar esta vista'))}</button>`
+      : forgotten ? `<span class="be-muted">${esc(BE.t('start.forgotten', 'Vista olvidada.'))}</span><button type="button" class="portada-seguir__olvidar" data-p="deshacer">${esc(BE.t('start.undo', 'Deshacer'))}</button>` : '');
+  caja.innerHTML = html;
+  caja.hidden = !html;
+  if (!html) raiz.classList.remove('be-vuelve');
 }
 $('#portada-seguir').addEventListener('click', (e) => {
-  if (!e.target.closest('[data-p="olvidar"]')) return;
-  try { localStorage.removeItem(CLAVE_ULTIMA); } catch { /* sin almacenamiento */ }
+  const what = e.target.closest('button')?.dataset.p;
+  if (what === 'notas') { BE.notes.openList(); return; }
+  if (what !== 'olvidar' && what !== 'deshacer') return;
+  try {
+    if (what === 'olvidar') { forgotten = localStorage.getItem(CLAVE_ULTIMA); localStorage.removeItem(CLAVE_ULTIMA); }
+    else { localStorage.setItem(CLAVE_ULTIMA, forgotten); forgotten = null; }
+  } catch { /* sin almacenamiento */ }
   pintarSeguir();
-  (tactil() ? $('#portada-titulo') : input).focus();
-  anunciar('Olvidado.');
+  $(`#portada-seguir [data-p="${what === 'olvidar' ? 'deshacer' : 'olvidar'}"]`)?.focus();
+  anunciar(what === 'olvidar' ? BE.t('start.forgotten', 'Vista olvidada.') : '');
 });
 pintarSeguir();
 // La vista se guarda un poco después de pintarla, con la dirección de ese momento (no con la que base.js escribe
@@ -443,7 +473,7 @@ function responder(q) {
     actualizar();
     return;
   }
-  BE.elegirResultado(r);
+  openResult(r);
   BE.guardarHash();
   if (!BE.enfocarElegido(r)) enfocarDestino();
 }

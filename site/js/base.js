@@ -210,14 +210,6 @@ function nombreSel(sel) {
 function seleccionar(sel, { mover = true, encuadrar = true, fromHash = false } = {}) {
   E.sel = sel;
   E.resaltado = sel ? implicados(sel) : null;
-  const filtro = $('#filtro');
-  if (sel) {
-    filtro.hidden = false;
-    filtro.innerHTML = `<span>${esc(nombreSel(sel))} y su cronología</span><span class="filtro-x" aria-hidden="true">×</span>`;
-    filtro.setAttribute('aria-label', `Quitar el resaltado de ${nombreSel(sel)}`);
-  } else {
-    filtro.hidden = true;
-  }
   // Elegir algo desde fuera de la línea (la búsqueda, una ficha, el grafo, un recorrido) lleva el cursor a su momento,
   // pero la escala no cambia y la vista solo se mueve si ese momento queda fuera. Una marca de la línea no pasa por
   // aquí con `mover`: linea.js pone el cursor donde se pulsó.
@@ -577,7 +569,7 @@ function iniciarEventos() {
     if (destino && !destino.checkVisibility() && E.hojaPlegada) $('#hoja-asa').click();
     destino?.focus();
   }));
-  $('#compartir').addEventListener('click', () => copiarEnlace(BE.t('Enlace copiado: abre esta misma vista.')));
+  $('#compartir')?.addEventListener('click', () => copiarEnlace(BE.t('Enlace copiado: abre esta misma vista.')));
   $('#inicio').addEventListener('click', (e) => { e.preventDefault(); limpiarSeleccion(); setT(T_INICIAL); E.vista = [...VISTA_INICIAL]; sucio.linea = true; BE.mapa.volverAlInicio(); });
   $('#leyenda-boton').addEventListener('click', () => {
     const abierta = $('#leyenda').classList.toggle('abierta');

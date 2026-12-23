@@ -1017,14 +1017,14 @@ function paintDimming(m) {
 let claveBarraAlta = '';
 function ajustarBarraAlta() {
   const barra = $('.be-topbar'), chip = $('#filtro'), caja = $('#buscador');
-  const clave = [anchoVentana, document.documentElement.className, chip.hidden ? '' : chip.textContent, $('#fecha').textContent.length, E.play].join('|');
+  const clave = [anchoVentana, document.documentElement.className, !chip || chip.hidden ? '' : chip.textContent, $('#fecha').textContent.length, E.play].join('|');
   if (clave === claveBarraAlta) return;
   claveBarraAlta = clave;
   const cabe = (n) => {
     const fin = barra.getBoundingClientRect().right;
     if ([...barra.children].some((x) => x.getBoundingClientRect().right > fin)) return false;
     if (caja.checkVisibility() && caja.offsetWidth < (n < 3 ? 215 : 140)) return false;
-    return n < 3 || !chip.checkVisibility() || chip.offsetWidth >= 100;
+    return n < 3 || !chip?.checkVisibility() || chip.offsetWidth >= 100;
   };
   let n = E.play && !estrecha() ? +barra.dataset.cede || 0 : 0;
   for (barra.dataset.cede = n; !estrecha() && n < 4 && !cabe(n);) barra.dataset.cede = ++n;

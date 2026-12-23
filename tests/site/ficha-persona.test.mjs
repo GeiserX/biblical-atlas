@@ -305,7 +305,7 @@ test('what ties a place to a person goes with the click that opened it, not with
   await frames(page); await frames(page);
   assert.equal(await lazo.count(), 1);
   // Nothing chosen, and then Jerusalem on its own, from the search and from another card.
-  await page.locator('#filtro').click();
+  await page.evaluate(() => window.BE.seleccionar(null));
   await page.waitForFunction(() => !window.BE.E.sel);
   await page.locator('#q').fill('Jerusalén');
   await page.locator('#resultados [data-i]').first().waitFor();

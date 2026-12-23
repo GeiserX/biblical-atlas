@@ -119,7 +119,7 @@ const VIEWS = [
   { name: 'ficha de lugar', open: app('sel=lugar:corinto&t=50.3000') },
   { name: 'línea de tiempo', open: app('sel=viaje:segundo-viaje&t=50.3000&linea=grande') },
   { name: 'grafo', open: app('grafo=pablo&t=50.3000') },
-  { name: 'modo lectura', open: app('leer=hch-16') },
+  { name: 'lectura', open: app('leer=hch-16') },
   // On the phone the tour card is one line, and a tap opens it whole; at 1440 it is always whole.
   { name: 'recorrido', open: app(TOUR) },
   { name: 'recorrido abierto', screens: ['430'], open: app(TOUR, (p) => p.locator('[data-recorrido-abrir]').click()) },
@@ -327,18 +327,60 @@ const focused = (page) => page.evaluate(() => {
 const outline = (page) => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
 const where = (page) => page.evaluate(() => ({ t: window.BE.E.t, sel: window.BE.E.sel ? `${window.BE.E.sel.tipo}:${window.BE.E.sel.id}` : null, step: window.BE.recorridos.pasoDe('cartas-y-ciudades') }));
 
-test('the first two Tab stops skip the map: «Ir a la ficha» and «Ir a la línea de tiempo»', async () => {
+test('the first three Tab stops are the jumps: «Ir a la ficha», «Ir al mapa» and «Ir a la línea de tiempo»', async () => {
   const page = await keyboardPage('1440', 'sel=persona:pablo&t=50.3000');
   await page.keyboard.press('Tab');
   assert.equal((await focused(page)).salto, '#panel-cuerpo');
   await page.keyboard.press('Tab');
+  assert.deepEqual([(await focused(page)).salto, (await focused(page)).text], ['.maplibregl-canvas', 'Ir al mapa']);
+  await page.keyboard.press('Tab');
   assert.equal((await focused(page)).salto, '#pista');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  assert.ok(await page.evaluate(() => document.activeElement.matches('.maplibregl-canvas')), '«Ir al mapa» did not move the focus to the map');
+  await page.locator('.salto[data-salto=".maplibregl-canvas"]').focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Enter');
   assert.equal((await focused(page)).id, 'panel-cuerpo', '«Ir a la ficha» did not move the focus to the card');
   assert.notEqual(await outline(page), 'none', 'the focus on the card is not drawn');
   assert.deepEqual(page.errors, []);
   await page.context().close();
+});
+
+test('the keyboard in «Estudio»: End, Home, a tick that keeps its row, and Tab that closes it', async () => {
+  const page = await keyboardPage('1440', 't=50.3000');
+  const row = () => page.evaluate(() => document.activeElement.dataset.menu ?? document.activeElement.id);
+  await page.locator('#estudio-boton').press('Enter');
+  const first = await row();
+  await page.keyboard.press('End');
+  assert.ok(await page.evaluate(() => { const r = [...document.querySelectorAll('#estudio-menu [role^="menuitem"]')].filter((x) => x.checkVisibility()); return document.activeElement === r.at(-1); }), 'End');
+  await page.keyboard.press('Home');
+  assert.equal(await row(), first);
+  await page.locator('[data-menu="letra-grande"]').press('Enter');
+  assert.equal(await row(), 'letra-grande');
+  assert.equal(await page.locator('[data-menu="letra-grande"]').getAttribute('aria-checked'), 'true');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator('#estudio-menu').isVisible(), false);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
+test('the stops of a story are buttons inside a list, and the reading jumps no heading level', async () => {
+  const page = await keyboardPage('1440', 'sel=recorrido:pedro&paso=1');
+  const list = page.getByRole('list', { name: 'Paradas del recorrido' });
+  const n = await page.evaluate(() => BE.D.recorridos.find((r) => r.id === 'pedro').paradas.length);
+  assert.equal(await list.getByRole('listitem').count(), n);
+  assert.equal(await list.getByRole('button').count(), n);
+  await page.context().close();
+  const reading = await keyboardPage('1440', 'leer=hch-16');
+  const levels = await reading.locator('#vista-lectura :is(h1, h2, h3, h4, h5, h6)').evaluateAll((hs) => hs.filter((h) => h.checkVisibility()).map((h) => +h.localName[1]));
+  assert.equal(levels[0], 2);
+  levels.forEach((l, i) => assert.ok(!i || l <= levels[i - 1] + 1, `levels ${levels}`));
+  // The title shows a whole frame when the keyboard is on it.
+  await reading.locator('[data-lectura-elegir]').focus();
+  await reading.keyboard.press('Tab'); await reading.keyboard.press('Shift+Tab');
+  assert.notEqual(await outline(reading), 'none');
+  await reading.context().close();
 });
 
 test('430: with the sheet folded, «Ir a la ficha» unfolds it and moves the focus to the card', async () => {
@@ -402,15 +444,16 @@ test('Enter twice on «Parada siguiente» in the card goes two stops on, with th
 for (const screen of ['1440', '430']) {
   test(`${screen}: on the tour card ← and → change the stop, not the date`, async () => {
     const page = await keyboardPage(screen, TOUR);
-    // At 1440 the card shows «Salir y explorar»; on the phone it is one line, with the title button.
-    const button = screen === '1440' ? '[data-recorrido-salir]' : '[data-recorrido-abrir]';
-    await page.locator(`#vista-recorrido ${button}`).focus();
+    // At 1440 the story is only in the card of the panel; on the phone it is also one line over the map.
+    const box = screen === '1440' ? '#panel-cuerpo' : '#vista-recorrido', button = screen === '1440' ? '.recorrido-sig' : '[data-recorrido-abrir]';
+    if (screen === '1440') assert.equal(await page.locator('#vista-recorrido').isVisible(), false, 'the story is on the map too');
+    await page.locator(`${box} ${button}`).focus();
     const a = await where(page);
     await page.keyboard.press('ArrowRight');
     await settle(page);
     const b = await where(page);
     assert.equal(b.step, a.step + 1, 'ArrowRight did not go to the next stop');
-    assert.ok(await page.evaluate(() => document.querySelector('#vista-recorrido').contains(document.activeElement)), 'the focus left the card');
+    assert.ok(await page.evaluate((b) => document.querySelector(b).contains(document.activeElement), box), 'the focus left the card');
     await page.keyboard.press('ArrowLeft');
     await settle(page);
     const c = await where(page);
