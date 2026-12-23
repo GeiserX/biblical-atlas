@@ -110,7 +110,7 @@ En el teléfono, el Arca en Gat: [despues-arca-430.png](img/fechas-relato/despue
 
 ## Lo que queda
 
-- **Más relatos del mismo tipo.** La campaña de Gedeón (63,6 años), Barac y Sísara (18,7), la guerra de Abimelec (15,0) y Sansón están dentro de las tandas de Jueces 2 a 11 y 12 a 16, que abarcan siglos de verdad. Con el bloque en el trozo de sus sucesos, atarlos ya no mueve el resto de la era; queda escribir sus plazos, junto con los años que el libro sí da (veinte de Jabín, cuarenta de paz, siete de Madián, tres de Abimelec).
-- **Rut sigue ocupando 173 años.** No se tocó: el nacimiento de Obed no tiene fecha en el texto tras la boda, y con un paso de un día parecería del día siguiente. Pide un plazo derivado con su cuenta y `status: pending`, que `elapsed` hoy no tiene.
+- **Más relatos del mismo tipo: hecho en parte.** Gedeón, Barac y Sísara, la guerra de Abimelec, Sansón y los viajes de Samuel a Crónicas llevan ya sus plazos (`elapsed`), con el versículo que los da o la frase de que el texto no los da. Los cuarenta años de paz y otras cuentas largas del libro siguen sin plazo propio.
+- **Rut: falta el nacimiento de Obed.** La vuelta a Belén, la cosecha, la era y la puerta llevan ya su plazo. El nacimiento no tiene fecha en el texto tras la boda y sigue sin él.
 - **Epafras llega a Roma al final de su ventana.** Su parada de Colosas va de 59 a casi 61,5 y la de Roma es un instante al final, mientras la carta a los Colosenses saluda de su parte desde Roma y su suceso en Roma va de 59,5 a 61,5. El mapa lo pone en Roma por ese suceso, pero el viaje se dibuja tarde. Viene del empujón mínimo entre paradas de `prepararParadas`, que borra la duración de una parada empujada; arreglarlo mueve cientos de paradas y es otro cambio.
 - **El empujón de quince días por tramo** de `prepararParadas` se nota ahora que el relato va por días: el Arca tarda casi un mes de Bet-Semes a Quiryat-Jearim en el mapa. En `main` el desajuste era el mismo en proporción.
