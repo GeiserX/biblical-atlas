@@ -225,6 +225,14 @@ function pintarAvisoActual() {
   }
   el.querySelector('.aviso-actual-txt').textContent = texto;
   el.hidden = false;
+  if (!estrecha()) {
+    const z = zonaLibre();
+    el.style.left = `${Math.round((z.x0 + z.x1) / 2)}px`;
+    el.style.maxWidth = `${Math.max(200, Math.round(z.x1 - z.x0 - 24))}px`;
+  } else {
+    el.style.left = '';
+    el.style.maxWidth = '';
+  }
   if (E.mapa === 'cortina') pintarCortina();
   pintarAvisoRelieve();
 }
@@ -2610,6 +2618,7 @@ function crearPanelesMapa() {
       else if (!estrecha() && leyendaDesplegada()) { guardarLeyenda('plegada'); aplicarLeyenda(); }
     }
     pintarMientras(E.t);
+    pintarAvisoActual();
     if (E.mapa === 'cortina') pintarCortina();
     sucio.mapa = sucio.etiquetas = true;
     programar();

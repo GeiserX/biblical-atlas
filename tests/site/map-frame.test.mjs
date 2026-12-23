@@ -499,6 +499,17 @@ test('F-052: offline notice leaves zoom-out, credits and curtain handle clear on
     return { ok: !!top && (top === cab || cab.contains(top)), topId: top?.id || top?.className || '' };
   });
   assert.equal(legHit.ok, true, `desktop closed legend heading covered: ${JSON.stringify(legHit)}`);
+  // In Cortina at 1440 px with the reading panel open, #aviso-actual centres in the free area clear of #vista-lectura.
+  await desk.locator('.modos [data-mapa="cortina"]').click();
+  await desk.evaluate(() => { window.BE.lectura.abrir('mateo-4'); });
+  await desk.waitForSelector('#vista-lectura:not([hidden])', { timeout: 5000 });
+  await desk.waitForTimeout(200);
+  const clearLectura = await desk.evaluate(() => {
+    const a = document.querySelector('#aviso-actual').getBoundingClientRect();
+    const l = document.querySelector('#vista-lectura').getBoundingClientRect();
+    return { left: Math.round(a.left), lecturaRight: Math.round(l.right), ok: a.left >= l.right - 1 };
+  });
+  assert.equal(clearLectura.ok, true, `#aviso-actual cut by reading panel in Cortina: ${JSON.stringify(clearLectura)}`);
   await desk.context().close();
 });
 
