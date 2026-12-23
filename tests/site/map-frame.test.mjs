@@ -595,16 +595,18 @@ test('F-069/F-078/F-170b: Nazaret stays in free area after + x3, curtain tags st
   });
   assert.equal(offscreen, 0, 'no offscreen map mark has tabIndex 0');
   await p2.context().close();
-  // F-078: 820x1180 curtain with card open — tags and handle sit inside the map container.
+  // F-078: 820x1180 curtain with card open — tags and handle sit inside the map frame and are not covered.
   const p3 = await open({ name: '820', viewport: { width: 820, height: 1180 } }, 'sel=evento:dioses-en-listra&mapa=cortina');
   await still(p3);
   const cortina = await p3.evaluate(() => {
     const c = document.querySelector('#mapa').getBoundingClientRect();
     return ['.cortina-tag--izq', '.cortina-tag--der', '#cortina-asa'].every((s) => {
-      const r = document.querySelector(s)?.getBoundingClientRect();
-      return !!r && r.width > 0 && r.top >= c.top && r.bottom <= c.bottom;
+      const el = document.querySelector(s), r = el?.getBoundingClientRect();
+      if (!r || !r.width || r.top < c.top || r.bottom > c.bottom) return false;
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !!top && (top === el || el.contains(top));
     });
   });
-  assert.equal(cortina, true, 'curtain tags and handle stay inside the map frame');
+  assert.equal(cortina, true, 'curtain tags and handle stay inside the map frame and uncovered at 820x1180');
   await p3.context().close();
 });

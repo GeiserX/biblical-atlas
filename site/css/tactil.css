@@ -120,7 +120,7 @@
   .modos .be-seg__opt { height: 44px; padding: 0; }
   #reunion-boton { left: 162px; width: 44px; height: 44px; }
   /* Lo que flota arriba del mapa baja por debajo de la fila de los tres mapas, que ahora mide 50 px. */
-  .mientras, .situacion, .cortina-tag, .panel-mapa, .vista-ahora, .vista-recorrido, .leyenda.abierta { top: 64px; }
+  .mientras, .situacion, .panel-mapa, .vista-ahora, .vista-recorrido, .leyenda.abierta { top: 64px; }
 }
 @media (pointer: coarse) and (max-width: 760px) {
   /* En la barra del móvil, «Estudio» y «Acerca de» se dibujan de 36 px y su zona de toque llega a 44 por los lados,

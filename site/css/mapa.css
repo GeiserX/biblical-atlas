@@ -475,7 +475,7 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 /* Tabletas en vertical: los tres mapas y el modo reunión están arriba a la izquierda del mapa (base.css), así que lo
    que flota arriba baja por debajo de ellos. */
 @media (min-width: 761px) and (max-width: 900px) {
-  .mientras, .situacion, .cortina-tag, .panel-mapa { top: 64px; }
+  .mientras, .situacion, .panel-mapa { top: 64px; }
 }
 /* Con el recorrido o «Ahora mismo» abiertos, su tarjeta ya dice qué pasa: la del suceso no se pone debajo. */
 @media (min-width: 761px) and (max-width: 900px) {
