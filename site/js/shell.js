@@ -128,7 +128,7 @@
     const url = BE?.direccionPublica?.() ?? location.href;
     try {
       await navigator.clipboard.writeText(url);
-      shellNotice(t('shell.linkCopied', 'Enlace copiado: abre esta misma vista.'));
+      shellNotice(t('shell.linkCopied', 'Enlace copiado: abre este tema, esta fecha y esta escala.'));
     } catch {
       shellNotice(t('shell.copyAddressFallback', 'Copia la dirección de la barra del navegador: guarda la fecha, la selección y el mapa.'));
     }

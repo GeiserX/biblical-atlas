@@ -171,7 +171,7 @@ window.BE_I18N.en = {
   // Shell: offline notice and Estudio menu share (js/shell.js)
   'shell.offlineNotice': 'Offline: saved content works',
   'shell.shareView': 'Share',
-  'shell.linkCopied': 'Link copied: opens this exact view.',
+  'shell.linkCopied': 'Link copied: it opens this subject, this date and this scale.',
   'shell.copyAddressFallback': 'Copy the address from the browser bar: it saves the date, selection and map.',
   'shell.closeNotice': 'Close notice',
   'shell.onlineNotice': 'You are back online',
