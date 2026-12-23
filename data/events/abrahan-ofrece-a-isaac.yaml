@@ -16,6 +16,7 @@ narrative_order:
   order: 22004
   elapsed:
     days: 2
+    travel: true
     reason: 'Gé 22:3, 4: Abrahán sale de madrugada y ve el lugar al tercer día, dos días después.'
 places:
 - monte-moria

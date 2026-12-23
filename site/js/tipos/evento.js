@@ -69,13 +69,18 @@ function fechasHtml(o, momento) {
     ${alts.length ? '<p class="fecha-regla">Usamos la fecha de la cronología de la Traducción del Nuevo Mundo. La otra se enseña como nota y no mueve el cursor.</p>' : ''}`;
 }
 
-/** El plazo desde el suceso anterior del relato (orden_relato.elapsed): con su razón. Sin cifra, dice que el texto no la
-    da y que el día de la línea solo enseña el orden. */
+/** El plazo desde el suceso anterior del relato (orden_relato.elapsed), con su razón. Tres casos: la cifra es del texto,
+    la cifra es un cálculo nuestro (estimated) o no hay cifra y la separación de la línea es una estimación. */
 function plazoHtml(e) {
   const el = e.orden_relato?.elapsed;
   if (!el) return '';
   const cifra = ['days', 'months', 'years'].some((k) => typeof el[k] === 'number');
-  return `<p class="fecha-linea plazo-relato">${cifra ? 'Plazo que da el texto' : 'El texto no da cuánto tiempo pasa desde el suceso anterior; en la línea va un día después, solo para que se vea el orden'}. ${esc(el.reason || '')}</p>`;
+  const que = !cifra
+    ? BE.t('event.gapUnknown', 'El texto no da cuánto tiempo pasa desde el suceso anterior; la separación en la línea es una estimación y solo enseña el orden.')
+    : el.estimated
+      ? BE.t('event.gapEstimated', 'El texto no da una cifra exacta desde el suceso anterior; el plazo de la línea es un cálculo nuestro.')
+      : BE.t('event.gapStated', 'Plazo que da el texto.');
+  return `<p class="fecha-linea plazo-relato">${que} ${esc(el.reason || '')}</p>`;
 }
 
 function fichaEvento(id) {
