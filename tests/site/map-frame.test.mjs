@@ -351,3 +351,18 @@ test('without WebGL the page says that the map could not be loaded, and the time
     await page.context().close();
   }
 });
+
+test('F-050: at zoom 14 the curtain hides coarse grounds covered by a finer one', async () => {
+  const page = await open(DESKTOP, 't=33.6&v=40&sel=lugar:jerusalen&mapa=cortina');
+  await still(page);
+  await page.waitForFunction(() => window.__be?.map?.getLayer?.('be-cortina-jerusalen'), null, { timeout: 30000 });
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [35.235, 31.778], zoom: 14 }));
+  await page.waitForTimeout(400);
+  const vis = await page.evaluate(() => {
+    const m = window.__be.map;
+    return Object.fromEntries(['mundo', 'mediterraneo', 'israel', 'jerusalen'].map((id) => [id, m.getLayoutProperty(`be-cortina-${id}`, 'visibility')]));
+  });
+  assert.deepEqual(vis, { mundo: 'none', mediterraneo: 'none', israel: 'none', jerusalen: 'visible' });
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});

@@ -497,7 +497,6 @@ async function montarCortina() {
     });
   }
   if (E.mapa !== 'cortina') return;
-  for (const c of cortina) map.setLayoutProperty(`be-cortina-${c.base.id}`, 'visibility', 'visible');
   pintarCortina();
 }
 let cortinaPausa = 0;
@@ -512,18 +511,24 @@ function pintarCortina() {
   if (!cortina) return;
   for (const c of cortina) {
     const { canvas, ctx, img, base } = c;
+    const id = `be-cortina-${base.id}`;
+    const ver = fondoALaVista(base);
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', ver ? 'visible' : 'none');
+    if (!ver) continue;
     const e = base.ext;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     if (h) {
       const lat = map.unproject([cont.clientWidth / 2, pos]).lat;
       const f = clamp((mercY(e.norte) - mercY(lat)) / (mercY(e.norte) - mercY(e.sur)), 0, 1);
-      if (f > 0) ctx.drawImage(img, 0, 0, img.naturalWidth, f * img.naturalHeight, 0, 0, canvas.width, f * canvas.height);
+      const ch = Math.floor(f * canvas.height);
+      if (ch > 0) ctx.drawImage(img, 0, 0, img.naturalWidth, (ch / canvas.height) * img.naturalHeight, 0, 0, canvas.width, ch);
     } else {
       const lon = map.unproject([pos, cont.clientHeight / 2]).lng;
       const f = clamp((lon - e.oeste) / (e.este - e.oeste), 0, 1);
-      if (f > 0) ctx.drawImage(img, 0, 0, f * img.naturalWidth, img.naturalHeight, 0, 0, f * canvas.width, canvas.height);
+      const cw = Math.floor(f * canvas.width);
+      if (cw > 0) ctx.drawImage(img, 0, 0, (cw / canvas.width) * img.naturalWidth, img.naturalHeight, 0, 0, cw, canvas.height);
     }
-    const fuente = map.getSource(`be-cortina-${base.id}`);
+    const fuente = map.getSource(id);
     fuente?.play();                     // sube el lienzo a la GPU en los próximos fotogramas
   }
   clearTimeout(cortinaPausa);
