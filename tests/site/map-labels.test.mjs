@@ -493,6 +493,18 @@ test('I-09: selected event place wins over traveller label, and unrelated travel
   await still(page);
   const stillDim = await page.evaluate(() => document.querySelectorAll('.viajero.atenuado, .marca-hallazgo.atenuado').length);
   assert.equal(stillDim, 0, 'closing reading mode clears dimming on map marks');
+  // Opening Jonás's journey keeps Jonás named along the journey window.
+  await choose(page, 'viaje:viaje-de-jonas');
+  await still(page);
+  for (const t of [-842.9, -842.5, -842.2]) {
+    await page.evaluate((x) => window.__be.setT(x), t);
+    await still(page);
+    const jonas = await page.evaluate(() => {
+      const el = document.querySelector('.viajero[data-sel="persona:jonas-profeta"]');
+      return el ? !el.classList.contains('sin-etiqueta') : null;
+    });
+    if (jonas !== null) assert.equal(jonas, true, `Jonás lost his name at t=${t}`);
+  }
   await page.context().close();
 });
 

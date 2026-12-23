@@ -1995,7 +1995,7 @@ function pintarEtiquetas() {
     const esDuenoViaje = E.sel?.tipo === 'viaje' && BE.duenoViaje(BE.D.viajes?.find((x) => x.id === E.sel.id) || {}) === pid;
     const enFoco = suya || esDuenoViaje || delFocoViaj.has(pid) || (!marcaPablo?.puesta && !E.sel);
     m.el.classList.remove('viajero--izq');
-    extra(m.el, '.viajero-rotulo', suya ? 101 : esDuenoViaje || delFocoViaj.has(pid) ? 93 : 88, m.marker.getLngLat().toArray(), -Infinity, enFoco);
+    extra(m.el, '.viajero-rotulo', suya ? 101 : esDuenoViaje ? 97 : delFocoViaj.has(pid) ? 93 : 88, m.marker.getLngLat().toArray(), -Infinity, enFoco);
   }
   // Un «?» es siempre de lo que se ha abierto (sitiosAbiertos).
   for (const m of marcasCand.values()) {
