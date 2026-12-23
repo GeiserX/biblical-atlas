@@ -1139,6 +1139,33 @@ class OutsideSinUso(unittest.TestCase):
         self.assertEqual(self.correr(con_vocabulario=False), [])
 
 
+class Presence(unittest.TestCase):
+    """present: nobody stands at an event before being born, after dying, or for decades without the data saying so."""
+    def errors(self, year=(-616, -616), people=("ana",), **fields):
+        event = {"id": "e", "_fichero": "data/events/e.yaml", "places": ["jerusalen"], "people": list(people),
+                 "date": {"from": year[0], "to": year[1], "type": "anchored"}, **fields}
+        death = {"id": "d", "_fichero": "data/events/d.yaml", "people": ["ana"], "roles": {"ana": "died"},
+                 "date": {"from": -617, "to": -617, "type": "anchored"}}
+        born = {"id": "leo", "relations": [{"type": "born_in", "date": {"from": -600, "to": -600, "type": "anchored"}}]}
+        out = []
+        validate.check_presence({"events": [event, death], "people": [born]}, out.append)
+        return out
+
+    def test_after_death_and_before_birth(self):
+        self.assertIn("después de su muerte", self.errors()[0])
+        self.assertEqual(self.errors((-617, -617)), [], "the year of the death is not after it")
+        self.assertEqual(self.errors(present=[]), [], "named, not placed")
+        self.assertIn("antes de nacer", self.errors(people=("leo",))[0])
+        self.assertEqual(self.errors((-600, -600), people=("leo",)), [])
+
+    def test_decades_need_present(self):
+        fleet = {"people": ("salomon", "hiram")}
+        self.assertIn("40 años", self.errors((-1036, -997), **fleet)[0])
+        self.assertEqual(self.errors((-1036, -997), present=[], **fleet), [])
+        self.assertEqual(self.errors((-1036, -1020), **fleet), [])
+        self.assertEqual(self.errors((-1036, -997), date={"from": -1036, "to": -997, "type": "narrative"}, **fleet), [])
+
+
 class Transcurrido(unittest.TestCase):
     """narrative_order.elapsed: lo que validate.py deja escribir es lo que el sitio sabe dibujar (be-64b.15)."""
     def suceso(self, sid, orden, elapsed=None, desde=-1449, hasta=-1399, detalle=None):

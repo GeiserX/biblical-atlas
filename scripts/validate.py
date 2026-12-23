@@ -2096,6 +2096,7 @@ def validar(datos):
     check_relations(datos, err, warn)
     check_weekly_reading(datos, err)
     validar_transcurrido(datos, err)
+    check_presence(datos, err)
     validar_consta_desde(datos, err)
     puntos_compartidos(datos, warn)
     validar_claves_perspicacia(datos, err)
@@ -2127,6 +2128,48 @@ def _tramo(o):
     f = o.get("date") or {}
     a, b = f.get("from", f.get("to")), f.get("to", f.get("from"))
     return None if a is None or b is None else (a, b + 1)
+
+
+LONG_ACT = 20   # years; trayectorias.js, SUELTO
+
+
+def check_presence(datos, err):
+    """Who an event places at its first place (`present`, or everyone in `people` without it) was alive then, as far as
+    the data dates births and deaths. An event of many years that is not a narrative date (Solomon's fleet, 1037-998)
+    is drawn over all of them, so it must say in `present` who stood there all that time."""
+    events, born, died = datos.get("events") or [], {}, {}
+
+    def years(f):
+        if not isinstance(f, dict) or f.get("type") == "derived":
+            return None
+        a, b = f.get("from", f.get("to")), f.get("to", f.get("from"))
+        return (a, b) if _entero(a) and _entero(b) else None
+
+    for p in datos.get("people") or []:
+        for r in p.get("relations") or []:
+            when = years(r.get("date")) if isinstance(r, dict) else None
+            if when and r.get("type") in ("born_in", "died_in"):
+                (born if r["type"] == "born_in" else died)[p.get("id")] = when
+    for o in events:
+        when = years(o.get("date"))
+        for pid, v in (o.get("roles") if isinstance(o.get("roles"), dict) else {}).items():
+            role = v.get("role") if isinstance(v, dict) else v
+            if when and role in ("born", "died"):
+                (born if role == "born" else died)[pid] = when
+    for o in events:
+        when = years(o.get("date"))
+        if not when or not o.get("places"):
+            continue
+        there = o["present"] if "present" in o else o.get("people")
+        if not isinstance(there, list):
+            continue
+        for pid in there:
+            if pid in died and when[0] > died[pid][1]:
+                err(f"{o.get('_fichero')}: sitúa a '{pid}' en {o['places'][0]} después de su muerte; si solo se le nombra, déjalo fuera de present")
+            if pid in born and when[1] < born[pid][0]:
+                err(f"{o.get('_fichero')}: sitúa a '{pid}' en {o['places'][0]} antes de nacer; si solo se le nombra, déjalo fuera de present")
+        if there and "present" not in o and o["date"].get("type") != "narrative" and when[1] - when[0] >= LONG_ACT:
+            err(f"{o.get('_fichero')}: dura {when[1] - when[0] + 1} años y sitúa a todas sus personas en {o['places'][0]} todo ese tiempo; di en present quién estuvo allí ([] si nadie)")
 
 
 def validar_transcurrido(datos, err):
