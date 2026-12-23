@@ -1689,3 +1689,16 @@ test('pinned rows look pinned and can be moved with the keyboard, and a tablet s
   assert.deepEqual(hidden, []);
   await q.context().close();
 });
+
+test('«Viajes de Pablo»: the stops go down in their order, and the frame of a journey ends where the journey ends', async () => {
+  const p = await open(DESKTOP, 'sel=viaje:viaje-a-roma&v=1.5');
+  const rows = await p.evaluate(() => { const ms = window.BE.lineaMarcas().filter((m) => m.lane === 'pablo'), of = (n) => ms.find((m) => m.name.startsWith(n) && m.group === 1 && m.t0 > 57)?.rowWorld; return ['Mira', 'Cnido', 'Salmone', 'Bellos Puertos'].map(of); });
+  note(`rows of Mira, Cnido, Salmone, Bellos Puertos: ${rows}`);
+  assert.ok(rows.every((r, i) => r != null && (!i || r > rows[i - 1])), String(rows));
+  await p.context().close();
+  const q = await open(DESKTOP, 'sel=viaje:primer-viaje&v=8');
+  const f = await q.evaluate(() => { const m = document.querySelector('#linea-filas .m[data-sel="viaje:primer-viaje"]'), s = getComputedStyle(m, '::after'), r = m.getBoundingClientRect(), b = m.querySelector('.m-barra').getBoundingClientRect(); return { left: r.left + parseFloat(s.left) - b.left, right: r.right - parseFloat(s.right) - b.right, pressed: m.getAttribute('aria-pressed') }; });
+  assert.equal(f.pressed, 'true');
+  assert.ok(Math.abs(f.left + 3) < 1.5 && Math.abs(f.right - 3) < 1.5, `the frame leaves the bar: ${JSON.stringify(f)}`);
+  await q.context().close();
+});

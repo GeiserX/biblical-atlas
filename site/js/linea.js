@@ -880,6 +880,12 @@ function pintarMarca(it, top, selT, V) {
   it.labEl.classList.toggle('fuera', !it._labOnFill);
   const elegida = !!selT && FIL.hasSel(it, selT);
   el.setAttribute('aria-pressed', String(elegida));
+  // El marco de lo elegido rodea el tiempo que dura, no su nombre: alrededor de las dos cosas parecía durar más.
+  if (elegida && it._bar) {
+    const w = h1 - h0, a = it.segs ? it._x0 : it._bar[0], b = it.segs ? it._x0 + Math.max((it.end - it.start) * it._ppy, 3) : a + it._bar[1];
+    el.style.setProperty('--marco-izq', `${clamp(a - h0 - 3, -3, w)}px`);
+    el.style.setProperty('--marco-der', `${clamp(h1 - b - 3, -3, w)}px`);
+  }
   const clase = `m${it.secular ? ' m--secular' : ''}${FIL.hollow(it) ? ' m--hueca' : ''}${it._clase || ''}${V && it.sel === `viaje:${V.id}` ? ' activo' : ''}${FIL.members(it).some((m) => pasados.has(m.sel)) ? ' de-paso' : ''}`;
   if (el.className !== clase) el.className = clase;
 }

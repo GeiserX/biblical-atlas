@@ -183,10 +183,16 @@ function pack(lane, ppy, t0, G, key, w = Infinity) {
     if (!list.length) continue;
     for (const it of list) extent(it, ppy, t0, G);
     list.sort(packOrder);
-    const ends = [];
+    const ends = [], before = new Map();
     for (const it of list) {
-      let r = 0;
+      // Las paradas de un viaje bajan en el orden del relato: la que pisa a la anterior va debajo de ella, no en la primera
+      // fila libre de más arriba. Con un año en menos de STORY_PPY px (décadas, siglos) caen casi en el mismo punto: ahí el
+      // orden no se leería y costaría casi la mitad más de filas.
+      const prev = it.within && ppy >= STORY_PPY && before.get(it.within);
+      let r = prev && prev.ext1 > it.ext0 ? prev.row - base + 1 : 0;
+      if (it.within) before.set(it.within, it);
       while (r < ends.length && ends[r] > it.ext0) r++;
+      while (ends.length < r) ends.push(-Infinity);
       ends[r] = it.ext1;
       it.row = base + r;
     }

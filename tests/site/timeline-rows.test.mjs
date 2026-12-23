@@ -486,3 +486,19 @@ test('T21: at the scale of months or days, an end that is a whole year is known 
   assert.deepEqual(y({ cert: 'computed' }, 1.5), [false, false], 'hollow already says it');
   assert.deepEqual(y({ openEnd: 'end' }, 1.5), [false, false]);
 });
+
+test('T22: the stops of a journey go down in the order of the account; a stop clear of the one before starts at the top', () => {
+  const G = { row: 22, dotR: 5, pad: 6, fade: 14, fadeOpen: 36, gap: 10, maxLabel: 0 };
+  const stop = (id, start, end, within = 'a-roma') => ({ id, name: id, sel: id, cert: 'exact', shape: 'span', start, end, group: 1, within });
+  // Two journeys at once: the end of the first leaves the top row free under the stops of the second.
+  const items = [stop('Antioquía de Siria', 0, 1, 'otro'), stop('Mira', 0.5, 0.6), stop('Cnido', 0.6, 0.7), stop('Salmone', 1.4, 1.5), stop('Buenos Puertos', 1.5, 1.6), stop('Roma', 9, 11)];
+  const lane = { id: 'x', items };
+  F.measure(items, { name: (s) => s.length * 7, tag: (s) => s.length * 6, space: 3 }, G);
+  F.pack(lane, 60, 0, G, 'k');
+  const row = Object.fromEntries(items.map((x) => [x.id, x.row]));
+  assert.ok(row.Mira < row.Cnido && row.Cnido < row.Salmone && row.Salmone < row['Buenos Puertos'], JSON.stringify(row));
+  assert.equal(row.Roma, 0);
+  // At decades the stops of a journey fall on one spot: an order nobody can read must not cost rows.
+  const rows = (within) => { const xs = Array.from({ length: 12 }, (_, i) => stop(`p${i}`, i * 0.3, i * 0.3 + 0.1, within)); F.measure(xs, { name: (s) => s.length * 7, tag: (s) => s.length * 6, space: 3 }, G); F.pack({ id: 'y', items: xs }, 20, 0, G, 'k'); return Math.max(...xs.map((x) => x.row)) + 1; };
+  assert.equal(rows('un-viaje'), rows(undefined));
+});
