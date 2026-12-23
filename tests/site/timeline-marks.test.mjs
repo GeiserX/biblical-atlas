@@ -301,11 +301,11 @@ for (const screen of [DESKTOP, PHONE]) {
 }
 
 test('1440: with a person selected, a click on another of their stays moves the cursor there; a second click on the same stay releases the person', async () => {
-  // Moisés selected by the address, so no mark was clicked yet. His lane goes away when he is released: the click that
-  // releases him must not select him again on its way up the page.
-  const p = await open(DESKTOP, 't=-1480&v=100&sel=persona:moises');
-  const own = (await hookView(p)).visible.filter((x) => x.sel === 'persona:moises' && x.x > 0 && x.x + x.w < 1200);
-  assert.ok(own.length >= 2, `only ${own.length} stays of Moisés in view`);
+  // Áquila selected by the address, so no mark was clicked yet. His lane goes away when he is released: the click that
+  // releases him must not select him again on its way up the page. Two stays with a mark of their own, «Roma» and «Éfeso».
+  const p = await open(DESKTOP, 't=50.7415&v=100&sel=persona:aquila');
+  const own = (await hookView(p)).visible.filter((x) => x.sel === 'persona:aquila' && !/ · \d+$/.test(x.name) && x.x > 0 && x.x + x.w < 1200);
+  assert.ok(own.length >= 2, `only ${own.length} stays of Áquila in view`);
   const [A, B] = own;
   const clickOn = async (m) => {
     await p.evaluate((id) => { const c = document.querySelector('#linea-cuerpo'); const x = window.BE.lineaMarcas().find((q) => q.id === id); c.scrollTop = Math.max(0, x.top - 120); }, m.id);
@@ -315,10 +315,10 @@ test('1440: with a person selected, a click on another of their stays moves the 
     return state(p);
   };
   const a = await clickOn(A);
-  assert.equal(a.sel, 'persona:moises', 'a click on stay A keeps the person');
+  assert.equal(a.sel, 'persona:aquila', 'a click on stay A keeps the person');
   assert.ok(a.t >= A.t0 - 1e-9 && a.t <= A.t1 + 1e-9, 'the cursor is inside stay A');
   const b = await clickOn(B);
-  assert.equal(b.sel, 'persona:moises', 'a click on stay B keeps the person');
+  assert.equal(b.sel, 'persona:aquila', 'a click on stay B keeps the person');
   assert.ok(b.t >= B.t0 - 1e-9 && b.t <= B.t1 + 1e-9, 'the cursor is inside stay B');
   const again = await clickOn(B);
   assert.equal(again.sel, '', 'a second click on stay B releases the person');
