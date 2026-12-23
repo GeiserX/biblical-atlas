@@ -177,6 +177,22 @@ test('each card of the landing opens with every stop clear of the cards, at 1440
   }
 });
 
+test('390 by 844: a stop of a story and the ones beside it are clear of the bar, the buttons and the sheet', async () => {
+  const small = { ...PHONE, name: '390', viewport: { width: 390, height: 844 } };
+  for (const [story, stop] of [['cartas-y-ciudades', 5], ['cartas-y-ciudades', 9], ['pedro', 11], ['de-babilonia-a-jerusalen', 4]]) {
+    const page = await open(small, `sel=recorrido:${story}&paso=${stop}`);
+    await still(page);
+    await assertFramed(page, `390, ${story}, stop ${stop}`);
+    await page.context().close();
+  }
+  // The card behind a reading is not taller than the reading: it would stick out, and take the room of the map.
+  const page = await open(small, 'leer=hch-27');
+  await still(page);
+  const [card, reading, malta] = await page.evaluate(() => ['#panel', '#vista-lectura', '#mapa [data-sel="lugar:malta"] .punto'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.x, y: r.y }; }));
+  assert.ok(card.y >= reading.y, `the card starts at ${card.y} and the reading at ${reading.y}`);
+  assert.ok(malta.x > 0 && malta.x < 390 && malta.y > 56 && malta.y < reading.y, `Malta is at ${JSON.stringify(malta)}`);
+});
+
 test('the tour the owner opened, at 1730 by 1170, shows Babilonia and Jerusalén clear of the cards', async () => {
   const page = await fromLanding(WIDE, `#${TOUR}`);
   const r = await assertFramed(page, '1730, landing, the tour');
