@@ -401,7 +401,7 @@ function rotuloHtml(c) {
     const mas = c.tipo === 'meses' && i === Math.max(0, (c.tiposFila || []).indexOf('hebreos')) ? enlaceCalendario('carril-ayuda', '?', '¿Qué meses son estos?') : '';
     const texto = c.cortos?.[i] ? `<span class="nombre-largo">${esc(nm)}</span><span class="nombre-corto" aria-hidden="true">${esc(c.cortos[i])}</span>` : esc(nm);
     const una = /\s/.test(nm.trim()) ? '' : ' una-palabra';   // solo un nombre de una palabra se parte con guion (linea.css)
-    return `<div class="be-lane-label${c.persona ? ' carril-persona' : ''}${clase}${una}"${ayuda ? ` title="${esc(ayuda)}"` : ''}>${icono}${c.persona ? `<button type="button" class="carril-nombre enlace-titulo" data-sel="persona:${esc(c.persona)}">${esc(nm)}${cual ? `<small style="display:block;font-weight:500;line-height:1.1;color:var(--ink-3)">${esc(cual)}</small>` : ''}</button><span class="edad" data-edad="${esc(c.persona)}"></span>` : `<span>${texto}</span>`}${mas}${i === 0 ? `${n2}${pin}` : ''}</div>`;
+    return `<div class="be-lane-label${c.persona ? ' carril-persona' : ''}${clase}${una}"${ayuda ? ` title="${esc(ayuda)}"` : ''}>${icono}${c.persona ? `<button type="button" class="carril-nombre enlace-titulo" data-sel="persona:${esc(c.persona)}">${esc(nm)}${cual ? `<small>${esc(cual)}</small>` : ''}</button><span class="edad" data-edad="${esc(c.persona)}"></span>` : `<span>${texto}</span>`}${mas}${i === 0 ? `${n2}${pin}` : ''}</div>`;
   }).join('');
 }
 /** Un elemento por carril: su nombre a la izquierda y su franja, donde van las marcas. Se conservan entre pintados, así
@@ -596,9 +596,10 @@ function fijarMeses(vh) {
   const c = carrilesVista.find((x) => x.alto), x = c?.tipo === 'meses' ? carrilEls.get(c.id) : null;
   mesesFijos = x && vh - cabAlto - c.alto >= 100 ? c.alto : 0;
   if (x) {
-    Object.assign(x.el.style, mesesFijos ? { position: 'sticky', top: `${cabAlto}px`, zIndex: '5', background: 'var(--surface)' } : { position: '', top: '', zIndex: '', background: '' });
+    x.el.classList.toggle('meses-fijos', !!mesesFijos);
+    x.el.style.top = mesesFijos ? `${cabAlto}px` : '';
     // La línea del cursor del fondo queda detrás de ellos: aquí va la suya (pintarCursor la mueve).
-    if (!x.cursor) { x.cursor = document.createElement('span'); x.cursor.className = 'cursor-meses'; x.cursor.style.cssText = 'position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--gold);pointer-events:none'; }
+    if (!x.cursor) { x.cursor = document.createElement('span'); x.cursor.className = 'cursor-meses'; }
     if (!x.cursor.isConnected) x.pista.appendChild(x.cursor);
   }
   const top = mesesFijos ? `${cabAlto + mesesFijos + 1}px` : '';
@@ -2841,8 +2842,7 @@ function iniciarLinea() {
   const masAbajo = document.createElement('button');
   masAbajo.type = 'button'; masAbajo.id = 'linea-mas-abajo'; masAbajo.className = 'linea-mas-abajo'; masAbajo.hidden = true;
   // En la fila de la regla, junto al botón de las filas: al pie de la columna tapaba el nombre y el alfiler del último
-  // carril. El velo que colgaba de ella (linea.css, ::before) se queda dentro del botón y no se ve.
-  Object.assign(masAbajo.style, { position: 'relative', left: 'auto', bottom: 'auto', flex: 'none', marginLeft: 'auto', overflow: 'hidden' });
+  // carril.
   masAbajo.innerHTML = '<span aria-hidden="true">↓</span>';
   masAbajo.title = tr('Ver más filas abajo');
   masAbajo.setAttribute('aria-label', tr('Ver más filas abajo'));
