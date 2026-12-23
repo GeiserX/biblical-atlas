@@ -512,3 +512,19 @@ test('the keyboard stays on reading controls through changes and when the last p
   assert.ok(await page.evaluate(() => document.activeElement.matches('.pasaje-item--abierto .pasaje-boton')));
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('the legend stands at the side of the reading, whole and never behind it; where it does not fit it is not there', async () => {
+  for (const width of [1440, 1180, 1024]) {
+    const page = await openPage({ viewport: { width, height: 900 } }, 'leer=hch-16');
+    await page.waitForFunction(() => document.querySelector('#leyenda .leyenda-cabecera'));
+    const boxes = () => page.evaluate(() => ['#leyenda', '#vista-lectura', '#mapa'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width }; }));
+    if (width < 1160) { assert.equal((await boxes())[0].width, 0, `${width}`); continue; }
+    const head = page.locator('#leyenda .leyenda-cabecera');
+    if (await head.getAttribute('aria-expanded') === 'false') await head.click();
+    const [legend, reading, map] = await boxes();
+    assert.ok(legend.width > 100 && legend.left >= reading.right && legend.right <= map.right, `${width}: ${JSON.stringify({ legend, reading, map })}`);
+    await page.locator('[data-lectura-cerrar]').click();
+    assert.ok((await boxes())[0].left < 60, 'back at the edge of the map when the reading closes');
+    assert.deepEqual(page.pageErrors, []);
+  }
+});

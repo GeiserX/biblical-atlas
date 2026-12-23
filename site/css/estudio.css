@@ -244,6 +244,9 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 
 /* ---------- El capítulo en el mapa (12) ---------- */
 .vista-lectura { position: absolute; top: var(--topbar-h); left: 0; bottom: var(--timeline-h); width: 390px; z-index: 6; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); box-shadow: var(--shadow-2); }
+/* La leyenda, a la derecha de la lectura: detrás de ella no se veía plegada y, abierta, asomaba su borde. Donde no cabe a su lado, no sale. */
+@media (min-width: 1160px) { .app:has(#vista-lectura:not([hidden])) .leyenda { inset-inline-start: 404px; max-inline-size: calc(100% - 418px); } }
+@media (min-width: 901px) and (max-width: 1159px) { .app:has(#vista-lectura:not([hidden])) .leyenda { display: none; } }
 /* La cabecera no se desplaza: «Hechos 27 ▾ ‹ ›» con «Cerrar», y debajo el enlace a jw.org con «Compartir o imprimir». */
 .lectura-cab { position: relative; z-index: 2; display: block; padding: 8px 12px 6px 16px; border-bottom: 1px solid var(--line); }
 .lectura-linea, .lectura-sub { display: flex; align-items: center; gap: 8px; }
