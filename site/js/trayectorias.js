@@ -939,7 +939,8 @@ function cadenas(tanda) {
     if (C && C.xs.length > 1) {
       const xs = C.xs, ini = xs.map((y) => C.off.get(y)), largo = ini.at(-1) + DIA;
       const dur = ini.map((a, k) => (k + 1 < ini.length ? ini[k + 1] : largo) - a);
-      xs.forEach((x, k) => { for (const [n, c] of viajesHasta(xs.slice(0, k), x)) dur[n] = Math.min(dur[n], Math.max(DIA / 4, ini[k] - c - ini[n])); });
+      // Si la cifra es de camino (`travel`: cuarenta días hasta Horeb), quien va sale enseguida y el camino dura esa cifra.
+      xs.forEach((x, k) => { for (const [n, pie] of viajesHasta(xs.slice(0, k), x)) { const el = x.e.orden_relato?.elapsed, c = el?.travel ? plazo(el) : pie; dur[n] = Math.min(dur[n], Math.max(DIA / 4, ini[k] - c - ini[n])); } });
       out.push({ xs, ini, dur, largo });
     }
     C = null;

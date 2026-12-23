@@ -186,6 +186,17 @@ test('every stop is found with its own date, rounded to the four decimals of the
   assert.deepEqual(lost, []);
 });
 
+test('a figure that the text gives for the walk belongs to the road, and any other to the time between the events', () => {
+  const f = range(-1070, -1050), stops = [stop(1, 'a', '2Sa 11:1', f), stop(2, 'd', '2Sa 11:14', f)];
+  const gap = (elapsed) => {
+    const { w, s } = madeUp({ date: f, events: [act('here', ['a'], 1, f, '2Sa 11:1'), tiedAct('there', 'd', 14, f, elapsed)], stops });
+    return { road: (s.get(2).a - s.get(1).b) * 365.2425, from: (w('there')[0] - w('here')[0]) * 365.2425 };
+  };
+  const walk = gap({ days: 40, travel: true }), stay = gap({ days: 40 });
+  assert.ok(Math.abs(walk.from - 40) < 1e-6 && walk.road > 39, `forty days of walk: ${walk.road} on the road`);
+  assert.ok(Math.abs(stay.from - 40) < 1e-6 && stay.road < 13, `forty days between two events: ${stay.road} on the road`);
+});
+
 test('months and days of one figure add up', () => {
   const f = range(-1070, -1050);
   const { w } = madeUp({ date: f, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('told', 'a', 2, f, { months: 9, days: 20 })] });
