@@ -1219,21 +1219,39 @@ function estancias(persona) {
     («de camino», estimado). En el mismo lugar, hasta medio año lo damos por una estancia seguida (estimada). Más largo:
     no sabemos dónde estaba y BE.donde devuelve null. */
 const HUECO_CAMINO = 0.25, HUECO_MISMO = 0.5;
+/** Las dos paradas seguidas de un mismo viaje entre las que cae t, si el camino entre las dos se dibuja; o null. */
+const tramosCache = new WeakMap();
+function tramoEn(L, t) {
+  if (!tramosCache.has(L)) {
+    const ultima = new Map(), tramos = [];
+    for (const s of L.filter((x) => x.viaje).sort((x, y) => x.a - y.a || x.b - y.b)) {
+      const p = ultima.get(s.viaje);
+      if (p && s.a > p.b && s.a - p.b <= HUECO_CAMINO && s.lugar.id !== p.lugar.id) tramos.push([p, s]);
+      ultima.set(s.viaje, s);
+    }
+    tramosCache.set(L, tramos);
+  }
+  return tramosCache.get(L).find(([p, s]) => p.b < t && t < s.a) || null;
+}
 function dondeGeneral(persona, t) {
   const L = estancias(persona);
   if (!L.length) return null;
+  const enCamino = tramoEn(L, t);
   // La estancia más corta que cubre t: un suceso gana a «vivió en». Pero en el momento justo de un suceso (su mitad,
   // adonde llevan su ficha y las flechas, con los cuatro decimales de la dirección) manda ese suceso: quien estuvo en él
   // está allí, aunque otro libro cuente otra cosa del mismo año.
   const largo = (s) => (s.origen === 'evento' && Math.abs(s.momento - t) < 5.1e-5 ? -1 / (1 + s.b - s.a) : s.b - s.a);
   let mejor = null;
   for (const s of L) if (s.a <= t && t <= s.b && (!mejor || largo(s) < largo(mejor))) mejor = s;
+  // Entre dos paradas de un viaje va de camino, aunque un suceso largo o «vivió en» lo cubra (Joab, por Israel durante el
+  // censo, que se cuenta en Jerusalén). Otro viaje, un suceso que cabe dentro del tramo o su momento justo ganan.
+  if (enCamino && mejor && largo(mejor) >= 0 && !mejor.viaje && !(mejor.a >= enCamino[0].b && mejor.b <= enCamino[1].a)) mejor = null;
   if (mejor) {
     const sig = L.find((s) => s.a > mejor.b) || null;
     return { persona, en: mejor, sig, parada: true, estimada: mejor.narrativa, ...sitio(mejor.lugar), banda: mejor.narrativa ? [mejor.a, mejor.b] : null };
   }
-  let prev = null, sig = null;
-  for (const s of L) { if (s.b < t && (!prev || s.b > prev.b)) prev = s; if (s.a > t && (!sig || s.a < sig.a)) sig = s; }
+  let [prev, sig] = enCamino || [null, null];
+  if (!prev) for (const s of L) { if (s.b < t && (!prev || s.b > prev.b)) prev = s; if (s.a > t && (!sig || s.a < sig.a)) sig = s; }
   if (!prev || !sig) return null;
   const hueco = sig.a - prev.b;
   if (prev.lugar.id === sig.lugar.id) {

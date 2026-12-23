@@ -197,6 +197,27 @@ test('a figure that the text gives for the walk belongs to the road, and any oth
   assert.ok(Math.abs(stay.from - 40) < 1e-6 && stay.road < 13, `forty days between two events: ${stay.road} on the road`);
 });
 
+test('between two stops of a journey the traveller is on the way, also when a longer event or a home covers it', () => {
+  let looked = 0; const hidden = [];
+  for (const [o, xs] of travelled()) {
+    const last = new Map();
+    for (const s of [...xs].sort((x, y) => x.a - y.a || x.b - y.b)) {
+      const p = last.get(s.viaje); last.set(s.viaje, s);
+      if (!p || !(s.a > p.b) || s.a - p.b > 0.25 || p.lugar.id === s.lugar.id) continue;
+      for (const f of [0.1, 0.5, 0.9]) {
+        const t = p.b + (s.a - p.b) * f, w = BE.donde(o, t);
+        looked++;
+        if (w && !w.parada) continue;
+        // Another journey, an event that fits on the road and the very moment of an event are told more precisely.
+        if (w && (w.en.viaje || (w.en.a >= p.b && w.en.b <= s.a) || Math.abs(w.en.momento - t) < 5.1e-5)) continue;
+        hidden.push(`${s.key} ${t.toFixed(4)}: ${w ? `at ${w.en.lugar.id}` : 'nowhere'}`);
+      }
+    }
+  }
+  assert.ok(looked > 1000, `${looked} moments between two stops`);
+  assert.deepEqual(hidden, []);
+});
+
 test('months and days of one figure add up', () => {
   const f = range(-1070, -1050);
   const { w } = madeUp({ date: f, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('told', 'a', 2, f, { months: 9, days: 20 })] });
