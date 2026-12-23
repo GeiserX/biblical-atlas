@@ -140,10 +140,17 @@ test('(b) the stops of a journey keep their order and never overlap, and a stop 
   check('b', found, {});
 });
 
-test('(c) nobody is at two events in two places at once', () => {
-  const found = new Map(), by = new Map();
+/** The stops of the journeys of a person, with a place on record. */
+const stopsOf = (who) => (who === 'pablo' ? BE.P : BE.estancias(who)).filter((s) => s.viaje && s.lugar.id);
+/** The events each person is present at: Map(person -> [{ e, w }]). */
+function attended() {
+  const by = new Map();
   for (const x of events()) for (const who of presentAt(x.e)) (by.get(who) || by.set(who, []).get(who)).push(x);
-  for (const [who, xs] of by) {
+  return by;
+}
+test('(c) nobody is at two events in two places at once', () => {
+  const found = new Map();
+  for (const [who, xs] of attended()) {
     xs.sort((x, y) => x.w[0] - y.w[0]);
     xs.forEach((x, i) => {
       for (let k = i + 1; k < xs.length && xs[k].w[0] < x.w[1] - 1e-9; k++) {
@@ -156,6 +163,7 @@ test('(c) nobody is at two events in two places at once', () => {
 
 // Legs on land that the text itself puts in a day, or in the days it says.
 const SAME_DAYS = {
+  'evento:exodo de-egipto-al-sinai/1': 'Éx 12:37: they leave Rameses, a town of Egipto, and the event is told in the country',
   'saul-contra-los-filisteos-en-micmash/6': '1Sa 14:23: the battle reaches Bet-Aven that day',
   'saul-contra-los-filisteos-en-micmash/7': '1Sa 14:31: that day they strike the Philistines from Micmash to Ayalón',
   'israel-contra-benjamin/4': 'Jue 20:21, 23: they go up to ask between two days of fighting',
@@ -169,10 +177,14 @@ const SAME_DAYS = {
   'david-vuelve-a-jerusalen/3': '2Sa 19:39, 40: he crosses the Jordan and goes on to Guilgal',
   'david-con-akis-en-afec/3': '1Sa 30:1: they arrive at Ziclag on the third day',
   'campana-central-de-josue/3': 'Jos 4:19: they come up from the Jordan on the tenth, and that day they camp in Guilgal',
+  'evento:barzilai-se-despide-de-david-en-el-jordan evento:juda-e-israel-discuten-por-el-rey-en-guilgal': '2Sa 19:39, 40: they cross the Jordan and go on to Guilgal',
+  'evento:camino-de-emaus evento:aparicion-a-los-discipulos-sin-tomas': 'Lu 24:29-36: that same evening he is with the disciples in Jerusalén',
+  'viaje-a-emaus/2 evento:aparicion-a-los-discipulos-sin-tomas': 'Lu 24:33: they go back to Jerusalén that same hour',
 };
 // Legs by sea, at the speed of a ship.
 const BY_SEA = {
   'segundo-viaje/19': 'Hch 18:21, 22', 'tercer-viaje/15': 'Hch 21:1', 'tercer-viaje/16': 'Hch 21:1', 'tercer-viaje/17': 'Hch 21:1', 'tercer-viaje/18': 'Hch 21:2, 3',
+  'evento:despedida-en-mileto evento:despedida-en-tiro': 'Hch 21:1-3', 'evento:pablo-advierte-en-bellos-puertos evento:tormenta-y-naufragio': 'Hch 27:13-44',
   'viaje-a-roma/3': 'Hch 27:4, 5', 'viaje-a-roma/8': 'Hch 27:27; 28:1', 'ultimos-anos-de-pablo/2': 'Tit 1:5', 'ultimos-anos-de-pablo/3': '1Ti 1:3', 'ultimos-anos-de-pablo/4': '1Ti 1:3',
 };
 test('(d) no leg on land is faster than somebody can walk, unless the text says so', () => {
@@ -180,6 +192,19 @@ test('(d) no leg on land is faster than somebody can walk, unless the text says 
   for (const j of journeys()) for (let i = 1; i < j.stops.length; i++) {
     const p = j.stops[i - 1], s = j.stops[i], far = km(p.lugar, s.lugar), days = (s.a - p.b) * DAYS;
     if (far >= HERE && far < Infinity && far > (j.group ? 40 : 60) * days) found.set(s.key, `${p.lugar.id} to ${s.lugar.id}, ${far.toFixed(0)} km in ${days.toFixed(2)} days`);
+  }
+  // And from one place to the next one where anybody is known to be, at an event or at a stop, in one journey or between two.
+  const by = attended();
+  for (const who of new Set([...by.keys(), ...D.viajes.map((j) => BE.duenoViaje(j))])) {
+    const turns = [...new Set([...stopsOf(who).flatMap((s) => [s.a, s.b]), ...(by.get(who) || []).flatMap(({ w }) => w)])].sort((x, y) => x - y);
+    let p = null;
+    for (const t of turns.flatMap((x, i) => (i + 1 < turns.length ? [x, (x + turns[i + 1]) / 2] : [x]))) {
+      const at = BE.donde(who, t);
+      if (!at?.parada || at.entre || !(at.en.viaje || at.en.origen === 'evento') || !at.en.lugar.id) continue;
+      const s = at.en, far = p && p.s.lugar !== s.lugar ? km(p.s.lugar, s.lugar) : 0, days = p ? (t - p.t) * DAYS : 0;
+      if (far >= HERE && far < Infinity && far > 60 * days + 1e-6 && !found.has(s.key)) found.set(`${p.s.key} ${s.key}`, `${who}, ${p.s.lugar.id} to ${s.lugar.id}, ${far.toFixed(0)} km in ${days.toFixed(2)} days`);
+      p = { s, t };
+    }
   }
   check('d', found, { ...SAME_DAYS, ...BY_SEA });
 });
