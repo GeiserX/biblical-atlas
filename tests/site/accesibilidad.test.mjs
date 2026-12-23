@@ -320,6 +320,12 @@ async function keyboardPage(screen, hash) {
   await app(hash)(page);
   return page;
 }
+/** Whether the control with the focus shows: at the middle of its part inside the window there is itself, or a child. */
+const focusOnScreen = (page) => page.evaluate(() => {
+  const a = document.activeElement, r = a.getBoundingClientRect();
+  const l = Math.max(0, r.left), t = Math.max(0, r.top), right = Math.min(innerWidth, r.right), b = Math.min(innerHeight, r.bottom);
+  return a !== document.body && right - l > 20 && b - t > 20 && a.contains(document.elementFromPoint((l + right) / 2, (t + b) / 2));
+});
 const focused = (page) => page.evaluate(() => {
   const a = document.activeElement;
   return { id: a?.id || '', foco: a?.dataset?.foco || '', salto: a?.dataset?.salto || '', text: (a?.getAttribute('aria-label') || a?.textContent || '').trim().slice(0, 60) };
@@ -461,7 +467,8 @@ for (const [screen, want, folded] of [['1440', 'panel-cuerpo'], ['430', 'panel-c
     await page.locator('#vista-conexion button:not(.casilla)').first().focus();
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => document.querySelector('#vista-conexion').checkVisibility()), false, 'Escape did not close the connection');
-    assert.equal((await focused(page)).id, want, 'the focus fell to the start of the page');
+    assert.equal((await focused(page)).id, want, 'the focus is somewhere else');
+    assert.ok(await focusOnScreen(page), `${want} has the focus and is not on screen`);
     assert.deepEqual(page.errors, []);
     await page.context().close();
   });
@@ -473,7 +480,8 @@ for (const [screen, want] of [['1440', 'panel-cuerpo'], ['430', 'panel-cuerpo']]
     await page.locator('#vista-grafo button').first().focus();
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => document.querySelector('#vista-grafo').checkVisibility()), false, 'Escape did not close the graph');
-    assert.equal((await focused(page)).id, want, 'the focus fell to the start of the page');
+    assert.equal((await focused(page)).id, want, 'the focus is somewhere else');
+    assert.ok(await focusOnScreen(page), `${want} has the focus and is not on screen`);
     assert.deepEqual(page.errors, []);
     await page.context().close();
   });
