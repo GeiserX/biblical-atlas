@@ -469,3 +469,17 @@ test('«Ahora mismo» shows the one place that is left, and a button opens the r
   assert.equal(await p.evaluate(() => document.activeElement.textContent.trim()), names[4], 'the keys go to the first place that was hidden');
   await p.context().close();
 });
+
+test('at a rest the play button still says «Pausar», and a press there stops for good', async () => {
+  const p = await open('t=50.3');
+  const label = () => p.evaluate(() => { const b = document.querySelector('#reproducir'); return [b.getAttribute('aria-label').split(' ')[0], b.classList.contains('en-marcha'), BE.E.play]; });
+  await p.evaluate(() => BE.reproducir(true));
+  assert.deepEqual(await label(), ['Pausar', true, true]);
+  await p.evaluate(() => { BE.reproducir(false, true); document.activeElement.blur(); });
+  assert.deepEqual(await label(), ['Pausar', true, false], 'the label changed at a rest');
+  await p.keyboard.press('Space');
+  assert.deepEqual([...await label(), await p.evaluate(() => BE.E.rest)], ['Reproducir', false, false, false], 'the press went on playing');
+  await p.keyboard.press('Space');
+  assert.deepEqual(await label(), ['Pausar', true, true]);
+  await p.context().close();
+});

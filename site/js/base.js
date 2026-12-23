@@ -268,10 +268,16 @@ function asegurarVisible(t, centrar) {
   }
 }
 let ultimoFrame = 0;
-function reproducir(on) {
+/** Lo que hace pulsar el botón o la barra espaciadora: en una parada, parar. */
+const alternarReproduccion = () => reproducir(!(E.play || E.rest));
+/** rest: se para un momento en un suceso y seguirá solo (linea.js). El botón sigue diciendo «Pausar», y pulsarlo ahí para
+    de verdad: E.rest queda en false y nadie reanuda. */
+function reproducir(on, rest = false) {
   E.play = on;
-  $('#reproducir').classList.toggle('en-marcha', on);
-  $('#reproducir').setAttribute('aria-label', on ? 'Pausar (barra espaciadora)' : 'Reproducir (barra espaciadora)');
+  E.rest = !on && rest;
+  const enMarcha = on || E.rest;
+  $('#reproducir').classList.toggle('en-marcha', enMarcha);
+  $('#reproducir').setAttribute('aria-label', enMarcha ? 'Pausar (barra espaciadora)' : 'Reproducir (barra espaciadora)');
   if (on) { ultimoFrame = performance.now(); requestAnimationFrame(paso); }
   sucio.panel = true; programar();
 }
@@ -552,7 +558,7 @@ function iniciarEventos() {
     if (t.closest?.('.maplibregl-map') && !t.closest('.maplibregl-marker')) return;   // el mapa usa sus flechas
     if (e.key === ' ' || e.code === 'Space') {
       if (t.matches?.('button, a, [role="button"]')) return;
-      e.preventDefault(); reproducir(!E.play); return;
+      e.preventDefault(); alternarReproduccion(); return;
     }
     // Con Alt, ⌘ o Ctrl las flechas son del navegador (Alt + ← y ⌘ + ←, atrás): no mueven el cursor.
     if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.altKey && !e.metaKey && !e.ctrlKey) {
@@ -873,7 +879,7 @@ Object.assign(BE, {
   // estado, registro y selección
   E, tipo, tipos: TIPOS, existe, parseSel, selTexto, implicados, momentoDe, nombreSel, seleccionar, limpiarSeleccion,
   // cursor, reproducción, dirección y pintado
-  sucio, programar, setT, span, asegurarVisible, reproducir, saltar, guardarHash, escribirHash, copiarEnlace, direccionPublica, textoHash, aplicarHash, parametros,
+  sucio, programar, setT, span, asegurarVisible, reproducir, alternarReproduccion, saltar, guardarHash, escribirHash, copiarEnlace, direccionPublica, textoHash, aplicarHash, parametros,
   pintarPanel, pintores, inicios, avisar, ponerPreferencia,
 });
 // Con defer, DOMContentLoaded llega cuando ya se han ejecutado todos los scripts de site/js/: todos los tipos están registrados.
