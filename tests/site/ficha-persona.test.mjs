@@ -372,12 +372,12 @@ test('one timeline paint per selection frame and late videos preserve the open c
     if (document.querySelector('#panel-cuerpo[aria-busy=true]')) await new Promise(requestAnimationFrame);
     return count;
   });
-  await page.waitForSelector('#panel-cuerpo [data-grafo="pedro"]');
+  await page.waitForSelector('#panel-cuerpo [data-grafo="persona:pedro"]');
   await frames(page);
   const scroll = await page.evaluate(() => {
     const body = document.querySelector('#panel-cuerpo');
     window.cardHeading = body.querySelector('h2');
-    body.querySelector('[data-grafo="pedro"]').focus({ preventScroll: true });
+    body.querySelector('[data-grafo="persona:pedro"]').focus({ preventScroll: true });
     body.scrollTop = 60;
     return body.scrollTop;
   });
@@ -389,7 +389,7 @@ test('one timeline paint per selection frame and late videos preserve the open c
     scroll: document.querySelector('#panel-cuerpo').scrollTop,
   }));
   assert.ok(scroll > 0);
-  assert.deepEqual({ paints, ...after }, { paints: 1, heading: true, focus: 'pedro', scroll });
+  assert.deepEqual({ paints, ...after }, { paints: 1, heading: true, focus: 'persona:pedro', scroll });
   assert.deepEqual(page.pageErrors, []);
 });
 
@@ -419,7 +419,7 @@ test('the first frame keeps the selected heading while details arrive and Back c
   await page.waitForFunction(() => BE.E.sel?.id === 'jerusalen' && !document.querySelector('#panel-cuerpo[aria-busy]'));
   await frames(page);
   assert.equal(await page.locator('#panel-cuerpo h2').first().textContent(), 'Jerusalén');
-  assert.equal(await page.locator('#panel-cuerpo [data-grafo="pedro"]').count(), 0);
+  assert.equal(await page.locator('#panel-cuerpo [data-grafo="persona:pedro"]').count(), 0);
   assert.deepEqual(page.pageErrors, []);
 });
 
@@ -553,8 +553,8 @@ const orderOf = (page, sel, blocks) => page.evaluate(async ([x, bs]) => {
 
 test('a card says first who or what it is, then up to four passages, then the rest, and hides nothing (I-05)', async () => {
   const page = await openCard('persona:pedro', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, 50.5);
-  const person = { title: '.be-card__title', dates: '.vida, .be-chrono', summary: '.en-una-frase', names: '.nombres', actions: '.acciones-persona' };
-  assert.deepEqual((await orderOf(page, 'persona:pedro', person)).filter((x) => x !== 'dates: missing' && x !== 'dates'), ['title', 'summary', 'names', 'actions']);
+  const person = { title: '.be-card__title', dates: '.vida, .be-chrono', summary: '.en-una-frase', names: '.nombres' };
+  assert.deepEqual((await orderOf(page, 'persona:pedro', person)).filter((x) => x !== 'dates: missing' && x !== 'dates'), ['title', 'summary', 'names']);
   // The other names stand in one line, and open with their period and their note.
   const names = await page.evaluate(() => {
     const d = document.querySelector('#panel-cuerpo .otros-nombres'), p = window.BE.PERS.pedro;

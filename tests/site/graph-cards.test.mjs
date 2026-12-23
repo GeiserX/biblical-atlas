@@ -349,3 +349,20 @@ test('a journey shows that it is still to be checked, and its history (F-154)', 
   for (const id of by.history) assert.match((await read(id)).text, /Historial/, id);
   await page.context().close();
 });
+
+test('a person has one row of actions, the same and at the same place as a place (I-12, F-090)', async () => {
+  const page = await openCard('persona:ezequiel');
+  const row = async (sel) => {
+    await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel);
+    await page.waitForFunction((s) => document.querySelector('#panel-cuerpo [data-compartir-ficha]')?.dataset.compartirFicha === s, sel);
+    return page.evaluate(() => {
+      const body = document.querySelector('#panel-cuerpo'), rows = body.querySelectorAll('.acciones-estudio'), bs = [...rows[0].querySelectorAll('button')], card = body.querySelector('.be-card').getBoundingClientRect();
+      return { rows: rows.length, graphs: body.querySelectorAll('[data-grafo]').length, relations: body.querySelectorAll('[data-relacionar]').length,
+        look: bs.map((b) => `${b.textContent.trim()}|${b.className}`), left: Math.round(bs[0].getBoundingClientRect().left), under: Math.round(bs[0].getBoundingClientRect().top - card.bottom) };
+    });
+  };
+  const person = await row('persona:ezequiel');
+  assert.deepEqual([person.rows, person.graphs, person.relations, person.look.length], [1, 1, 1, 3], JSON.stringify(person));
+  assert.deepEqual(person, await row('lugar:listra'));
+  await page.context().close();
+});

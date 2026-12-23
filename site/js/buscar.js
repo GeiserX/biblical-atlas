@@ -1270,7 +1270,7 @@ const historia = (() => {
 })();
 
 // ---------------------------------------------------------------------------
-// «Citar» (B-11) y «Relacionar con…» en cualquier ficha, y el anuncio para lectores de pantalla (D-08)
+// La fila de acciones de cualquier ficha, con su cita (B-11) en «Compartir o imprimir», y el anuncio para lectores de pantalla (D-08)
 // ---------------------------------------------------------------------------
 function textoCita(sel) {
   const o = objetoSel(sel) || {};
@@ -1281,31 +1281,42 @@ function textoCita(sel) {
   const c = BE.citas(refs)[0] || (sel.tipo === 'pasaje' ? { libro: BE.pasajeDeId(sel.id).libro, cap: BE.pasajeDeId(sel.id).cap } : null);
   if (c) wol = c.texto ? BE.urlCita(c) : BE.urlCapitulo(c.libro, c.cap);
   const pasaje = BE.pasajeEnlace?.linkFor(sel);   // #p=Hch16:1, el enlace que abre el pasaje (passage-link.js)
-  return [`${nombre}${o.resumen ? `: ${o.resumen}` : ''}`, refs && `Referencias: ${refs}.`, wol && `Leer en jw.org: ${wol}`, fuentes.length && `Fuentes: ${fuentes.join('; ')}.`, `Vista en biblical-atlas: ${location.href}`,
+  return [`${nombre}${o.resumen ? `: ${o.resumen}` : ''}`, refs && `Referencias: ${refs}.`, wol && `Leer en jw.org: ${wol}`, fuentes.length && `Fuentes: ${fuentes.join('; ')}.`, `Vista en biblical-atlas: ${BE.direccionPublica()}`,
     pasaje && `Pasaje en biblical-atlas: ${pasaje.url}`].filter(Boolean).join('\n');
 }
 function accionesFicha() {
   const cuerpo = $('#panel-cuerpo');
-  // The share button looks up passages. Wait for the rest of the card.
+  // Los enlaces buscan pasajes: con el resto de la ficha, no con su cabecera.
   if (!E.sel || !cuerpo || cuerpo.hasAttribute('aria-busy') || cuerpo.querySelector('.acciones-estudio')) return;
   const primera = cuerpo.querySelector('.be-card');
   if (!primera) return;
   const s = BE.selTexto(E.sel);
-  const relacionar = ['lugar', 'carta'].includes(E.sel.tipo) ? `<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-relacionar="${esc(s)}">Relacionar con…</button>` : '';
-  // La persona ya lleva «Ver en el grafo» en su ficha; lo demás también puede ser el centro del grafo.
-  const grafo = E.sel.tipo !== 'persona' && BE.grafo ? `<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-grafo="${esc(s)}">Ver en el grafo</button>` : '';
-  primera.insertAdjacentHTML('afterend', `<div class="acciones-estudio">${grafo}${relacionar}<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-citar="${esc(s)}" title="Copia el resumen, las referencias, la fuente y el enlace a esta vista">Citar</button></div>`);
+  const boton = (atributos, texto) => `<button type="button" class="be-btn be-btn--sm be-btn--ghost" ${atributos}>${esc(texto)}</button>`;
+  // La misma fila en todas las fichas; una relación solo se pregunta entre personas, lugares y cartas.
+  const grafo = BE.grafo ? boton(`data-grafo="${esc(s)}"`, BE.t('Ver en el grafo')) : '';
+  const relacionar = ['persona', 'lugar', 'carta'].includes(E.sel.tipo) ? boton(`data-relacionar="${esc(s)}"`, BE.t('Relacionar con…')) : '';
+  primera.insertAdjacentHTML('afterend', `<div class="acciones-estudio" style="flex-wrap:wrap">${grafo}${relacionar}${boton(`data-compartir-ficha="${esc(s)}" aria-haspopup="menu" aria-expanded="false"`, BE.t('Compartir o imprimir'))}</div>`);
 }
 BE.pintores.push(accionesFicha);
-document.addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-citar]');
-  if (!b) return;
-  const sel = BE.parseSel(b.dataset.citar);
-  if (!sel) return;
+/** «Copiar enlace»: una sola dirección, la de esta ficha en la vista de ahora o, si la abrió un enlace a un pasaje, ese
+    enlace. El aviso dice qué abre. */
+async function copiarEnlaceFicha(sel) {
+  BE.escribirHash();
+  const url = BE.pasajeEnlace?.openedBy(sel) || BE.direccionPublica();
+  try { await navigator.clipboard.writeText(url); BE.avisar(BE.t('Enlace copiado: abre {nombre}.', { nombre: BE.nombreSel(sel) })); }
+  catch { window.prompt(BE.t('Copia el enlace:'), url); }
+}
+async function copiarCita(sel) {
   BE.escribirHash();   // la cita lleva la dirección de la vista de ahora
   const texto = textoCita(sel);
   try { await navigator.clipboard.writeText(texto); BE.avisar('Cita copiada: resumen, referencias, fuente y enlace.'); }
   catch { window.prompt('Copia la cita:', texto); }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-compartir-ficha]'), sel = b && BE.parseSel(b.dataset.compartirFicha);
+  if (!sel) return;
+  const hoja = document.querySelector('#panel-cuerpo [data-recorrido-imprimir]');   // solo un recorrido tiene hoja
+  BE.shareMenu(b, { link: () => copiarEnlaceFicha(sel), quote: () => copiarCita(sel), print: hoja && (() => hoja.click()) });
 });
 
 let anuncioTimer = 0, ultimoAnuncio = '';

@@ -304,7 +304,7 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.deepEqual([v.reading, v.leer], [null, null], 'a year left the reading open');
   }));
   test('with a chapter open in the reading, its card is not repeated beside it, and comes back on closing', () => on(DESKTOP, 'leer=hch-16', async (page) => {
-    const card = () => page.evaluate(() => { const p = document.getElementById('panel-cuerpo'); return { title: [...p.querySelectorAll('.be-card__title')].some((x) => x.textContent === 'Hechos 16'), cite: !!p.querySelector('[data-citar]') }; });
+    const card = () => page.evaluate(() => { const p = document.getElementById('panel-cuerpo'); return { title: [...p.querySelectorAll('.be-card__title')].some((x) => x.textContent === 'Hechos 16'), cite: !!p.querySelector('[data-compartir-ficha]') }; });
     assert.deepEqual(await card(), { title: false, cite: true });
     await page.locator('[data-lectura-cerrar]').click();
     await frames(page);

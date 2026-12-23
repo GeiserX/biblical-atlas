@@ -211,7 +211,7 @@ const card = async (page) => {
 async function paint(page, sel) {
   await page.goto('about:blank');
   await page.goto(`${base}#sel=${sel}`);
-  await page.locator('#panel-cuerpo .acciones-estudio').waitFor({ state: 'attached' });   // «Citar» comes with the next frame
+  await page.locator('#panel-cuerpo .acciones-estudio').waitFor({ state: 'attached' });   // the row of actions comes with the next frame
   return card(page);
 }
 test('a card painted from its own file is the one the whole detail paints', { timeout: 240000 }, async () => {
@@ -542,11 +542,11 @@ for (const [sel, file, slot] of [['persona:pedro', 'videos-personas.json', 'data
     broken.add('vendor/maplibre-gl/maplibre-gl.mjs');   // the frames of the map would put them back
     const page = await open(`sel=${sel}&t=33.3000`);
     const buttons = () => page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo .acciones-estudio button')].map((b) => b.textContent.trim()));
-    await page.locator('#panel-cuerpo [data-citar]').waitFor({ state: 'attached' });
+    await page.locator('#panel-cuerpo [data-compartir-ficha]').waitFor({ state: 'attached' });
     await page.waitForFunction(() => window.BE.chunks.loaded.length);
     await page.waitForTimeout(500);
     const all = await buttons();
-    assert.ok(all.includes('Citar') && (all.length > 1 || sel.startsWith('persona:')), all.join(', '));   // the person has its graph button higher in the card
+    assert.ok(all.includes('Compartir o imprimir') && all.length > 1, all.join(', '));
     assert.equal(await page.locator(`#panel-cuerpo [${slot}]`).count(), 1, 'the list was there before: this test proves nothing');
     await page.evaluate(() => { document.querySelector('#panel-cuerpo').firstElementChild.dataset.before = '1'; });
     release();
@@ -556,7 +556,7 @@ for (const [sel, file, slot] of [['persona:pedro', 'videos-personas.json', 'data
     // Painted again by itself, with nobody asking for a frame: a card whose texts come late, a language.
     await page.evaluate(() => window.BE.pintarPanel(true));
     assert.equal(await page.locator('#panel-cuerpo > [data-before]').count(), 0);
-    await page.locator('#panel-cuerpo [data-citar]').waitFor({ state: 'attached', timeout: 3000 });
+    await page.locator('#panel-cuerpo [data-compartir-ficha]').waitFor({ state: 'attached', timeout: 3000 });
     assert.deepEqual(await buttons(), all);
   });
 }

@@ -462,7 +462,7 @@ function pintarPanel(forzar, preview = false) {
   cuerpo.innerHTML = html;
   if (conFoco && !cuerpo.contains(document.activeElement)) ((mismo && cuerpo.querySelector(mismo)) || cuerpo).focus({ preventScroll: true });
   if (forzar) cuerpo.scrollTop = 0;
-  programar();   // los pintores ponen «Citar» y los demás botones en la ficha nueva, la pinte quien la pinte
+  programar();   // los pintores ponen la fila de acciones en la ficha nueva, la pinte quien la pinte
 }
 
 // ---------------------------------------------------------------------------

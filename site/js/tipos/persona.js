@@ -378,7 +378,6 @@ function fichaPersona(id, headerOnly = false) {
       ${p.desambiguacion ? `<div class="be-note"><span aria-hidden="true">≠</span><span>${esc(p.desambiguacion)}</span></div>` : ''}
       ${familiaCargoHtml(id)}
       ${BE.enlacesHtml(p.enlaces)}
-      <div class="acciones-persona"><button type="button" class="be-btn be-btn--sm" data-grafo="${esc(id)}">${BE.t('Ver en el grafo')}</button><button type="button" class="be-btn be-btn--sm" data-relacionar="persona:${esc(id)}">${BE.t('Relacionar con…')}</button></div>
     </div><div class="be-card__foot">${BE.estadoHtml(p.estado)}</div></section>`;
   return headerOnly ? header : header + personDetails(id);
 }
