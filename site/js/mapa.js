@@ -3016,9 +3016,9 @@ const montar = () => {
   }
   return montado;
 };
-let intentosMapa = 0;
+let intentosMapa = 0, panelesCreados = false;
 function crear() {
-  if (window.maplibregl) { crearPanelesMapa(); crearMapa(); }
+  if (window.maplibregl) crearMapa();
   if (!map) {
     const falloReintento = intentosMapa > 0;
     intentosMapa++;
@@ -3040,6 +3040,7 @@ function crear() {
     $('#leyenda-boton').disabled = true;   // sin mapa no hay nada que explicar: abría una caja vacía
   } else {
     intentosMapa = 0;
+    if (!panelesCreados) { panelesCreados = true; crearPanelesMapa(); }
     $('#leyenda-boton').disabled = false;
     // Con el encuadre de la entrada ya puesto (una recarga), Pablo no lo cambia.
     // Las marcas van con el estilo, sin esperar a que baje el relieve («load»).
