@@ -130,7 +130,7 @@ function marcasMapa(ps) {
 
 function passageDetails(x) {
   const place = BE.L[x.lugares[0]];
-  return `<div class="pasaje-detalle">${place && !passagePoint(place) ? `<p class="be-muted">${esc(BE.t('reading.unknownPlace', 'No se sabe con certeza dónde estaba {place}.', { place: place.nombre }))}</p>` : ''}
+  return `<div class="pasaje-detalle">${place && !passagePoint(place) ? `<p class="be-muted">${esc(BE.t('reading.unknownPlace', 'Lugar sin localizar con certeza: {place}.', { place: place.nombre }))}</p>` : ''}
         ${x.resumen ? `<p>${esc(x.resumen)}</p>` : ''}
         ${x.lugares.length ? `<div class="fila-chips"><span class="be-muted">Lugares</span>${x.lugares.map((l) => `<button type="button" class="be-chip" data-sel="lugar:${esc(l)}">${esc(BE.L[l].nombre)}</button>`).join('')}</div>` : '<p class="be-muted">Lugar no indicado: el mapa se queda en el último lugar cierto.</p>'}
         ${x.personas.length ? `<div class="fila-chips"><span class="be-muted">Personas</span>${x.personas.map((pp) => `<button type="button" class="be-chip" data-sel="persona:${esc(pp)}">${esc(BE.PERS[pp].nombre)}</button>`).join('')}</div>` : ''}
