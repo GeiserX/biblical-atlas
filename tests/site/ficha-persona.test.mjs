@@ -563,7 +563,7 @@ test('a card says first who or what it is, then up to four passages, then the re
   assert.match(names.line, /^Otros nombres: Simón, /);
   assert.deepEqual([names.open, names.listed], [false, names.all]);
 
-  assert.deepEqual(await orderOf(page, 'evento:destruccion-de-jerusalen-607', { title: '.be-card__title', date: '.be-chrono', place: '[data-sel="lugar:jerusalen"]', summary: '.be-card__body', passages: 'a.be-ref' }), ['title', 'date', 'place', 'summary', 'passages']);
+  assert.deepEqual(await orderOf(page, 'evento:destruccion-de-jerusalen-607', { title: '.be-card__title', date: '.be-chrono', place: '[data-sel="lugar:jerusalen"]', summary: '.be-card__body', passages: 'a.be-ref' }), ['title', 'date', 'place', 'passages', 'summary']);
   const fold = await page.evaluate(() => {
     const BE = window.BE, box = document.createElement('div'), refs = BE.D.eventos.find((e) => e.id === 'destruccion-de-jerusalen-607').pasajes.join('; ');
     box.innerHTML = BE.chipsCitas(refs);

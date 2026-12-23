@@ -122,8 +122,8 @@ function fichaEvento(id) {
       <div class="be-card__eyebrow">${BE.t('Suceso')}${BE.eventoEstimado(e) ? BE.t(' · fecha estimada') : ''}</div>
       <h2 class="be-card__title">${esc(e.titulo)}</h2>
       ${e.fecha || lugares.length ? `<div class="fila-chips">${e.fecha ? `<span class="be-chrono be-chrono--${e.fecha.tipo === 'derivada' ? 'approx' : 'tnm'}">${esc(fechaCorta(e.fecha))}</span>` : ''}${lugares.map((x) => `<button type="button" class="be-chip" data-sel="lugar:${esc(x)}">${esc(BE.L[x].nombre)}</button>`).join('')}</div>` : ''}
-      ${e.resumen ? `<p class="be-card__body">${esc(e.resumen)}</p>` : ''}
       ${(e.pasajes || []).length ? `<div class="fila-chips">${BE.pasajesHtml(e.pasajes.join('; '))}</div>` : ''}
+      ${e.resumen ? `<p class="be-card__body">${esc(e.resumen)}</p>` : ''}
       ${personas.length ? `<div class="fila-chips">${personas.map((x) => `<button type="button" class="be-chip" data-sel="persona:${esc(x)}"><span class="be-chip__dot" style="background:${BE.colorPersona(x)}"></span>${esc(nombre(x))}</button>`).join('')}</div>` : ''}
       ${cartas.length ? `<div class="be-list">${cartas.map((c) => BE.botonSel(`carta:${c.id}`, BE.t('Abrir la carta: {libro}', { libro: c.libro }), esc(c.fecha?.texto || ''))).join('')}</div>` : ''}
     </div><div class="be-card__foot">${BE.estadoHtml(e.estado)}</div></section>
