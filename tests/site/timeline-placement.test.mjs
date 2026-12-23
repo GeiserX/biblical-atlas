@@ -469,6 +469,7 @@ test('an old link to an event of a block takes the cursor to the event; the card
   const id = 'israel-se-reune-en-mizpa-contra-guibea';
   const p = await open('', `t=-1432.7&sel=evento:${id}`);
   await p.waitForFunction(() => document.querySelector('#panel')?.textContent.includes('Cuándo'), null, { timeout: BOOT });
+  await p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));   // the card is painted first, the header in the next frame
   const r = await p.evaluate((id) => {
     const BE = window.BE, e = BE.D.eventos.find((x) => x.id === id), w = BE.ventanaEvento(e), t = window.__be.E.t;
     return { w, t, panel: document.querySelector('#panel').textContent.replace(/\s+/g, ' '), ayuda: document.querySelector('#fecha-valor').title };
