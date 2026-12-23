@@ -356,3 +356,53 @@ test('F-171a/F-172a/F-173c: arrows switch map mode without moving date, #app has
   assert.equal(await page.evaluate(() => document.querySelector('#app').hasAttribute('aria-checked')), false, '#app has no aria-checked in cortina');
   await ctx.close();
 });
+
+test('visual fixes 1, 3, 4, 5: Créditos button matches dark map buttons (>=44px, no invert), no spurious scale notice on load, 2-line event strip clip, narrower scrollable legend', async () => {
+  // Points 1 & 3: phone, dark theme, #t=50.3&v=40
+  const pCtx = await browser.newContext({ deviceScaleFactor: 1, ...PHONE });
+  const p = await pCtx.newPage();
+  await p.addInitScript(() => localStorage.setItem('biblical-atlas:pref:reunion', '1'));
+  await p.route((u) => !u.href.startsWith(base) && !u.hostname.endsWith('unpkg.com'), (r) => r.abort());
+  await p.goto(`${base}index.html#t=50.3&v=40`, { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.__be?.map?.loaded?.(), null, { timeout: 60000 });
+  await p.waitForTimeout(600);
+  const phoneCheck = await p.evaluate(() => {
+    const btn = document.querySelector('.maplibregl-ctrl-attrib-button');
+    const cs = btn && getComputedStyle(btn);
+    const r = btn?.getBoundingClientRect();
+    const aviso = document.querySelector('#aviso');
+    return {
+      height: r ? Math.round(r.height) : 0,
+      filter: cs?.filter,
+      bg: cs?.backgroundColor,
+      spuriousAviso: !!aviso && !aviso.hidden && /\d+\s*k?m/i.test(aviso.textContent || ''),
+    };
+  });
+  assert.ok(phoneCheck.height >= 44, `Créditos button height ${phoneCheck.height} < 44`);
+  assert.equal(phoneCheck.filter, 'none', 'Créditos button is not inverted in dark mode');
+  assert.notEqual(phoneCheck.bg, 'rgb(255, 255, 255)', `Créditos button is white in dark mode: ${phoneCheck.bg}`);
+  assert.equal(phoneCheck.spuriousAviso, false, 'no scale notice shown on load without user zoom');
+  // Point 4: Pedro, year 29 — event strip clips cleanly inside .tira-suceso__txt.
+  await p.evaluate(() => { location.hash = 'sel=persona:pedro&t=29.5'; });
+  await p.waitForTimeout(500);
+  const strip = await p.evaluate(() => {
+    const el = document.querySelector('#tira-suceso');
+    const txt = el?.querySelector('.tira-suceso__txt');
+    if (!el || el.hidden || !txt) return { hidden: true };
+    const lh = parseFloat(getComputedStyle(txt).lineHeight);
+    return { hidden: false, h: txt.getBoundingClientRect().height, max2: lh * 2 + 2 };
+  });
+  if (!strip.hidden) assert.ok(strip.h <= strip.max2, `strip text height ${strip.h} > 2 lines (${strip.max2})`);
+  await pCtx.close();
+  // Point 5: Desktop 1440x900, year 50, legend open — narrower (<=270px) and scrollable.
+  const dCtx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const d = await open(dCtx, 't=50.3000');
+  if (await d.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await d.click('#leyenda .leyenda-cabecera');
+  const ley = await d.evaluate(() => {
+    const el = document.querySelector('#leyenda'), filas = el.querySelector('.leyenda-filas');
+    return { width: Math.round(el.getBoundingClientRect().width), overflowY: getComputedStyle(filas).overflowY };
+  });
+  assert.ok(ley.width <= 270, `legend width ${ley.width} > 270`);
+  assert.equal(ley.overflowY, 'auto', 'legend rows scroll cleanly when tall');
+  await dCtx.close();
+});

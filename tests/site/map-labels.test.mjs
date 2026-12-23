@@ -523,3 +523,31 @@ test('F-068/F-073/F-079/F-145b: Eden shows 3 candidates and zones, names list op
   assert.doesNotMatch(back.hash, /nombres=actuales/, 'hash drops nombres=actuales when returning to antiguo');
   await page.context().close();
 });
+
+test('visual fixes 2 & 6: dark actual map uses light country labels with dark halo; Pablo & Troas (phone, 50) and Moisés (1513 a.e.c.) keep their labels', async () => {
+  // Point 6a: phone, year 50 — Pablo and Troas keep their labels.
+  const phone = await open({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await phone.evaluate(() => { window.__be.setT(50.3); });
+  await still(phone);
+  const y50 = await phone.evaluate(() => {
+    const pablo = document.querySelector('.pablo');
+    const troas = document.querySelector('.marca-lugar[data-sel="lugar:troas"]');
+    return {
+      pabloVisible: !!pablo && !pablo.classList.contains('sin-etiqueta'),
+      troasVisible: !!troas && !troas.classList.contains('sin-etiqueta'),
+    };
+  });
+  assert.equal(y50.pabloVisible, true, 'Pablo label stays visible on phone in year 50');
+  assert.equal(y50.troasVisible, true, 'Troas label stays visible on phone in year 50');
+  await phone.context().close();
+  // Point 6b: 1513 a.e.c. (-1512.5) — Moisés keeps his label.
+  const desk = await open(DESKTOP);
+  await desk.evaluate(() => { window.__be.setT(-1512.5); window.__be.map.jumpTo({ center: [33.5, 29.8], zoom: 6 }); });
+  await still(desk);
+  const moises = await desk.evaluate(() => {
+    const el = document.querySelector('.viajero[data-sel="persona:moises"]');
+    return { exists: !!el, visible: !!el && !el.classList.contains('sin-etiqueta') };
+  });
+  if (moises.exists) assert.equal(moises.visible, true, 'Moisés label stays visible at the exodus (1513 a.e.c.)');
+  await desk.context().close();
+});

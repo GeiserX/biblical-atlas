@@ -3,6 +3,7 @@
 /* ---------- Mapa ---------- */
 .mapa { background: var(--map-sea); }   /* el mar del relieve antiguo, por si asoma en una animación */
 .app[data-mapa="actual"] .mapa, .app[data-mapa="cortina"] .mapa { background: var(--map-sea-actual); }
+.be-reunion .app[data-mapa="actual"] .mapa-gl .maplibregl-canvas { filter: none; }
 .mapa::after { z-index: 1; }
 .mapa-gl { position: absolute; inset: 0; isolation: isolate; }   /* los marcadores del mapa quedan debajo de las tarjetas que flotan encima (suceso, leyenda, vistas), no por medio */
 .antiguo-dom { position: absolute; max-width: none; pointer-events: none; user-select: none; }
@@ -73,8 +74,9 @@
 .pablo-punto { position: absolute; inset: 0; border-radius: 50%; background: var(--accent); border: 3px solid var(--halo); box-shadow: 0 0 0 1.5px var(--accent), 0 2px 6px rgba(0, 0, 0, .3); }
 .pablo-halo { position: absolute; inset: -16px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%); }
 .pablo.estimada .pablo-halo { inset: -13px; background: color-mix(in srgb, var(--accent) 8%, transparent); border: 2px dashed var(--accent); }
-.pablo-rotulo { position: absolute; right: 22px; top: -18px; text-align: right; font: 700 12px/1.1 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: color-mix(in srgb, var(--accent), #fff var(--aclarar)); white-space: nowrap;
+.pablo-rotulo { position: absolute; right: 22px; top: -18px; max-width: 155px; text-align: right; font: 700 12px/1.15 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: color-mix(in srgb, var(--accent), #fff var(--aclarar)); white-space: normal;
   text-shadow: 0 0 2px var(--halo), 0 0 4px var(--halo), 0 0 6px var(--halo); }
+.pablo.pablo--der .pablo-rotulo { left: 22px; right: auto; text-align: left; }
 .pablo-rotulo small { display: none; font: italic 500 11.5px var(--font-serif); letter-spacing: 0; text-transform: none; color: var(--ink-2); margin-top: 1px; }
 .pablo.estimada .pablo-rotulo small { display: block; }
 .pablo.sin-etiqueta .pablo-rotulo { visibility: hidden; }
@@ -107,23 +109,25 @@
 /* Toda la tarjeta elige su suceso, como un clic en la línea, no solo el título; los pasajes siguen siendo enlaces. */
 .mientras-titulo::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .mientras .fila-chips { position: relative; z-index: 1; }
-.leyenda { position: absolute; left: 14px; bottom: 28px; z-index: 2; max-height: calc(100% - 120px); overflow: auto; }   /* con el mapa bajo (línea ampliada), la leyenda se desplaza en vez de tapar los botones del mapa */
+.leyenda { position: absolute; left: 14px; bottom: 28px; z-index: 2; max-width: 268px; max-height: calc(100% - 88px); display: flex; flex-direction: column; overflow: hidden; }   /* estrecha y con desplazamiento claro si hay muchas filas */
 .leyenda .be-card__eyebrow { margin: 0; }
 /* Plegable (mapa.js, montarLeyenda): la cabecera es un botón con el título y una flecha; abajo, otra flecha la pliega. */
 .leyenda-cabecera, .leyenda-plegar { display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; color: var(--ink-2); font: inherit; cursor: pointer; border-radius: var(--r-sm, 6px); }
-.leyenda-cabecera { justify-content: space-between; width: 100%; min-height: 28px; text-align: left; }
+.leyenda-cabecera { flex: none; justify-content: space-between; width: 100%; min-height: 28px; text-align: left; }
 .leyenda-plegar { justify-self: center; justify-content: center; width: 44px; min-height: 24px; margin-top: -2px; }
 .leyenda-cabecera:hover, .leyenda-plegar:hover { color: var(--ink); }
 .leyenda-cabecera:hover .be-card__eyebrow { color: var(--ink); }
 .leyenda-chevron { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
 .leyenda-cabecera[aria-expanded="true"] .leyenda-chevron, .leyenda-plegar .leyenda-chevron { transform: rotate(180deg); }
-.leyenda-filas { display: grid; gap: 6px; }
+.leyenda-filas { display: grid; gap: 4px; overflow-y: auto; min-height: 0; scrollbar-gutter: stable; }
 .leyenda-filas[hidden] { display: none; }
 .leyenda-tabs { width: fit-content; max-width: 100%; }
 .leyenda-tabs .be-seg__opt { height: 24px; padding: 0 9px; font-size: var(--fs-2xs); border: 0; background: transparent; cursor: pointer; }
 .leyenda-tabs .be-seg__opt--on { background: var(--surface); }
-.leyenda-sub { font-size: var(--fs-xs); font-weight: 600; color: var(--ink); margin-bottom: 2px; }
-.leyenda-cuerpo { display: grid; gap: 6px; }
+.leyenda-sub { font-size: var(--fs-xs); font-weight: 600; color: var(--ink); margin-bottom: 1px; }
+.leyenda-cuerpo { display: grid; gap: 3px; font-size: var(--fs-xs); line-height: 1.3; }
+.leyenda .be-legend__row { font-size: var(--fs-xs); line-height: 1.3; white-space: normal; align-items: flex-start; }
+.leyenda .be-legend__row > :first-child { margin-top: 3px; }
 .leyenda-cuerpo[hidden], #capas-menu[hidden], #nombres-encuadre[hidden] { display: none; }
 .leyenda-recta { width: 26px; height: 0; border-top: 2px solid var(--ink-3); flex: none; }
 .leyenda--plegada { padding-block: 4px; }
@@ -208,19 +212,24 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 /* ---------- Pantallas estrechas ---------- */
 @media (max-width: 760px) {
   .leyenda, .mientras { display: none !important; }
-  .tira-suceso { flex: 1; min-width: 0; min-height: 32px; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 600 var(--fs-xs)/1.25 var(--font-sans); text-align: left; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+  .tira-suceso { flex: 1; min-width: 0; min-height: 32px; padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 600 var(--fs-xs)/1.25 var(--font-sans); text-align: left; cursor: pointer; }
+  .tira-suceso__txt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .tira-suceso[hidden] { display: none; }
   .tira-suceso__tipo { color: var(--ink-3); font-weight: 700; font-size: var(--fs-2xs); letter-spacing: .04em; text-transform: uppercase; }
   .leyenda-boton { flex: none; margin-left: auto; height: 32px; }
-  .leyenda.abierta { display: block !important; position: absolute; top: 54px; left: 10px; bottom: auto !important; max-width: calc(100% - 20px); z-index: 4; padding: 8px 10px; gap: 3px; }
+  .leyenda.abierta { display: flex !important; position: absolute; top: 54px; left: 10px; bottom: auto !important; max-width: calc(100% - 20px); z-index: 4; padding: 8px 10px; gap: 3px; }
   .leyenda.abierta .leyenda-cuerpo { gap: 3px; }
   .leyenda.abierta .be-legend__row { line-height: 1.25; }
   .leyenda.abierta { max-height: calc(100% - 72px - var(--hoja-max, 0px)); }   /* no se mete bajo la hoja */
   .be-ends { grid-template-columns: 1fr; }
   .be-ends__arrow { transform: rotate(90deg); padding: 4px 0; }
   .maplibregl-ctrl-attrib { font-size: 9px; }
-  .maplibregl-ctrl-attrib-button { width: auto !important; padding: 0 8px !important; background-image: none !important; background-color: var(--surface) !important; border: 1px solid var(--line); display: inline-flex; align-items: center; }
-  .maplibregl-ctrl-attrib-button::after { content: "Créditos"; font: 600 10.5px/1 var(--font-sans); color: var(--ink); }
+  .maplibregl-ctrl-attrib.maplibregl-compact { background: var(--surface) !important; border: 1px solid var(--line); border-radius: var(--r-md) !important; box-shadow: var(--shadow-2); padding: 0 !important; min-height: 44px; }
+  .maplibregl-ctrl-attrib.maplibregl-compact-show { padding: 4px 10px !important; }
+  .maplibregl-ctrl-attrib-button { position: static !important; width: auto !important; min-height: 44px; height: 44px !important; padding: 0 12px !important; background-image: none !important; background-color: var(--surface) !important; border: 0; border-radius: var(--r-md) !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }
+  .maplibregl-ctrl-attrib-button::-webkit-details-marker { display: none; }
+  .be-reunion .maplibregl-ctrl-attrib-button { filter: none !important; }
+  .maplibregl-ctrl-attrib-button::after { content: "Créditos"; font: 600 12px/1 var(--font-sans); color: var(--ink); }
   /* Abierta, la atribución queda por encima de las píldoras y los rótulos del mapa, que si no la tapan. */
   .maplibregl-ctrl-top-right:has(.maplibregl-compact-show) { z-index: 6; }
   .maplibregl-ctrl-scale { display: none; }
@@ -298,6 +307,7 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .viajero-punto { position: absolute; inset: 0; border-radius: 50%; background: var(--accent); border: 2.5px solid var(--halo); box-shadow: 0 0 0 1.5px var(--accent); }
 .viajero.estimada .viajero-punto { outline: 2px dashed var(--accent); outline-offset: 4px; }
 .viajero-rotulo { position: absolute; left: 16px; top: -14px; font: 700 11px/1 var(--font-sans); letter-spacing: .04em; text-transform: uppercase; color: color-mix(in srgb, var(--accent), #fff var(--aclarar)); white-space: nowrap; text-shadow: 0 0 2px var(--halo), 0 0 4px var(--halo); }
+.viajero.viajero--izq .viajero-rotulo { left: auto; right: 16px; text-align: right; }
 .viajero.sin-etiqueta .viajero-rotulo { visibility: hidden; }
 .viajero-rotulo small { display: none; font: italic 500 11.5px var(--font-serif); letter-spacing: 0; text-transform: none; color: var(--ink-2); margin-top: 2px; }
 /* La persona elegida va encima del marcador de Pablo (z-index 4), con su nombre algo mayor y, mientras viaja con él,

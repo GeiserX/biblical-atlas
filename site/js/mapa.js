@@ -379,14 +379,19 @@ function crearMapa() {
     BE.historia?.encuadre({ lon: c.lng, lat: c.lat, zoom: map.getZoom() });
   });
   let zoomAnunciado = Math.round(map.getZoom() * 10), zoomManual = false;
-  map.getContainer().addEventListener('click', (e) => {
+  const contMapa = map.getContainer();
+  contMapa.addEventListener('click', (e) => {
     if (e.target.closest?.('.maplibregl-ctrl-zoom-in, .maplibregl-ctrl-zoom-out')) zoomManual = true;
   }, true);
-  map.on('zoomend', (e) => {
+  contMapa.addEventListener('wheel', () => { zoomManual = true; }, { passive: true });
+  contMapa.addEventListener('dblclick', () => { zoomManual = true; });
+  contMapa.addEventListener('touchstart', (e) => { if (e.touches.length >= 2) zoomManual = true; }, { passive: true });
+  contMapa.addEventListener('keydown', (e) => { if ('+=-_'.includes(e.key)) zoomManual = true; });
+  map.on('zoomend', () => {
     const z = Math.round(map.getZoom() * 10);
-    if (z !== zoomAnunciado && (zoomManual || !e?.vuelo)) {
+    if (z !== zoomAnunciado && zoomManual) {
       zoomManual = false;
-      const sc = map?.getContainer().querySelector('.maplibregl-ctrl-scale')?.textContent?.trim();
+      const sc = contMapa.querySelector('.maplibregl-ctrl-scale')?.textContent?.trim();
       if (sc) avisar(sc);
     }
     zoomAnunciado = z;
@@ -432,11 +437,39 @@ function alternar(sel, opciones = {}) {
 function estiloSinTeselas() {
   return { version: 8, sources: {}, layers: [{ id: 'fondo', type: 'background', paint: { 'background-color': '#dfe8ec' } }] };
 }
+let estilosActualBase = new Map(), filtrosPaisBase = new Map();
+function aplicarTemaActual() {
+  if (!mapaListo || !map) return;
+  const oscuro = document.documentElement.classList.contains('be-reunion') && E.mapa === 'actual';
+  for (const [id, orig] of estilosActualBase) {
+    if (!map.getLayer(id)) continue;
+    for (const [prop, val] of Object.entries(oscuro ? orig.oscuro : orig.claro)) {
+      if (val !== undefined) map.setPaintProperty(id, prop, val);
+    }
+  }
+}
 function montarCapas() {
   capasBase = map.getStyle().layers.map((l) => ({ id: l.id, min: l.minzoom ?? 0, max: l.maxzoom ?? 24 }));
+  estilosActualBase = new Map();
+  filtrosPaisBase = new Map();
+  const guardarPintura = (id, oscuro) => {
+    const claro = {};
+    for (const prop of Object.keys(oscuro)) claro[prop] = map.getPaintProperty(id, prop);
+    estilosActualBase.set(id, { claro, oscuro });
+  };
   for (const l of map.getStyle().layers) {
     if (l.type === 'symbol' && /^(label_country|label_city|label_town|water_name)/.test(l.id)) {
       map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:es'], ['get', 'name:latin'], ['get', 'name']]);
+      guardarPintura(l.id, { 'text-color': '#e5dfd2', 'text-halo-color': '#141816', 'text-halo-width': 1.8 });
+      if (/^label_country/.test(l.id)) filtrosPaisBase.set(l.id, map.getFilter(l.id) || null);
+    } else if (l.type === 'background') {
+      guardarPintura(l.id, { 'background-color': '#262b28' });
+    } else if (l.type === 'fill') {
+      const col = l.id === 'water' ? '#172129' : /wood|park|grass|wetland/.test(l.id) ? '#232c26' : /sand|ice/.test(l.id) ? '#2c2f2b' : '#292e2b';
+      guardarPintura(l.id, { 'fill-color': col });
+    } else if (l.type === 'line' && /^(boundary|waterway|highway|road|tunnel|bridge)/.test(l.id)) {
+      const col = /^waterway/.test(l.id) ? '#1f303d' : /^boundary/.test(l.id) ? '#55605a' : '#383e3b';
+      guardarPintura(l.id, { 'line-color': col });
     }
   }
   // Los fondos (be-antiguo-*, y be-actual-* con el estilo de reserva) los pone cargarFondos cuando se ven.
@@ -497,6 +530,7 @@ function montarCapas() {
   mapaListo = true;
   cortina = null;
   aplicarModoMapa();
+  aplicarTemaActual();
   aplicarRelieve();
   claveDesconocidos = ''; claveFormas = ''; pintarMapa.claveCartas = null;
   sucio.mapa = sucio.etiquetas = true;
@@ -539,6 +573,7 @@ function aplicarModoMapa() {
     if (c.visible) map.setLayerZoomRange(capa.id, c.min, c.max);
   }
   aplicarRelieve();
+  aplicarTemaActual();
   if (E.mapa === 'cortina') montarCortina();
   else if (cortina) for (const c of cortina) if (map.getLayer(`be-cortina-${c.base.id}`)) map.setLayoutProperty(`be-cortina-${c.base.id}`, 'visibility', 'none');
 }
@@ -1848,16 +1883,27 @@ function pintarEtiquetas() {
   // Siguiendo una ruta, el nombre de Pablo cede ante la parada actual, la de antes y la de después, como el de cualquier
   // otro viajero: en el recorrido de Pedro tapaba Jope, la parada de ese paso. Entre ellos y los números de las otras
   // paradas (89) se guarda el orden de fuera de una ruta: Pablo empata con un número y un viajero va detrás de los dos.
-  if (marcaPablo?.puesta) extra(marcaPablo.getElement(), '.pablo-rotulo', vecinos || E.sel ? 82 : 95, marcaPablo.getLngLat().toArray());
+  if (marcaPablo?.puesta) {
+    const pEl = marcaPablo.getElement();
+    const pPos = marcaPablo.getLngLat().toArray();
+    const pPx = map.project(pPos);
+    pEl.classList.toggle('pablo--der', pPx.x < 175);
+    const pFoco = !personaElegida() && (!E.sel || E.sel.tipo === 'viaje' || E.sel.tipo === 'parada');
+    extra(pEl, '.pablo-rotulo', vecinos || E.sel ? 82 : 95, pPos, -Infinity, pFoco);
+  }
   if (marcaProxima?.puesta) extra(marcaProxima.getElement(), null, 70, marcaProxima.getLngLat().toArray());
   // El nombre de la persona elegida no cede ante nadie, tampoco ante el de Pablo cuando va con él.
   // Con un viaje, recorrido o capítulo abierto, los viajeros ajenos (atenuado) pierden su rótulo para dejar sitio a las paradas (I-09).
+  const delFocoViaj = personasDelFoco();
   for (const m of marcasViajero.values()) {
     if (!m.puesta) continue;
     if (m.el.classList.contains('atenuado')) { m.el.classList.add('sin-etiqueta'); continue; }
+    const pid = m.el.dataset.sel?.slice(8);
     const suya = m.el.classList.contains('viajero--elegido');
-    const esDuenoViaje = E.sel?.tipo === 'viaje' && BE.duenoViaje(BE.D.viajes?.find((x) => x.id === E.sel.id) || {}) === m.el.dataset.sel?.slice(8);
-    extra(m.el, '.viajero-rotulo', suya ? 101 : esDuenoViaje ? 84 : 80, m.marker.getLngLat().toArray(), -Infinity, suya || esDuenoViaje);
+    const esDuenoViaje = E.sel?.tipo === 'viaje' && BE.duenoViaje(BE.D.viajes?.find((x) => x.id === E.sel.id) || {}) === pid;
+    const enFoco = suya || esDuenoViaje || delFocoViaj.has(pid) || (!marcaPablo?.puesta && !E.sel);
+    m.el.classList.remove('viajero--izq');
+    extra(m.el, '.viajero-rotulo', suya ? 101 : esDuenoViaje || delFocoViaj.has(pid) ? 93 : 88, m.marker.getLngLat().toArray(), -Infinity, enFoco);
   }
   // Un «?» es siempre de lo que se ha abierto (sitiosAbiertos).
   for (const m of marcasCand.values()) {
@@ -2017,6 +2063,40 @@ function pintarEtiquetas() {
     }
   }
   items.forEach((x, i) => { if (!x.ajeno || x.num) x.el.classList.toggle('sin-etiqueta', !ver[i]); if (x.deLugar) x.el.classList.toggle('rotulo-izq', izq.has(x)); });
+  // En «Actual», los nombres de país modernos ceden ante nuestros rótulos y marcas visibles (p. ej. Chipre, Grecia, Líbano).
+  if (E.mapa === 'actual' && filtrosPaisBase.size) {
+    const nuestros = items.map((x, i) => (ver[i] && !x.ajeno && !x.obstaculo && x.medir ? x.medir.getBoundingClientRect() : null)).filter((r) => r && r.width > 0);
+    for (const { m } of marcas) {
+      if (m.region || m.clase === 'agua' || m.el.classList.contains('agrupado')) continue;
+      const p = map.project(m.pos);
+      nuestros.push({ left: marco.left + p.x - 10, right: marco.left + p.x + 10, top: marco.top + p.y - 10, bottom: marco.top + p.y + 10 });
+    }
+    const ls = [...filtrosPaisBase.keys()].filter((id) => map.getLayer(id));
+    if (ls.length) {
+      const ocultar = new Set();
+      for (const f of map.queryRenderedFeatures({ layers: ls })) {
+        if (f.geometry?.type !== 'Point') continue;
+        const nombre = f.properties?.['name:es'] || f.properties?.name || '';
+        if (!nombre) continue;
+        const p = map.project(f.geometry.coordinates);
+        const box = { left: marco.left + p.x - 42, right: marco.left + p.x + 42, top: marco.top + p.y - 14, bottom: marco.top + p.y + 14 };
+        if (nuestros.some((r) => choca(r, box))) ocultar.add(nombre);
+      }
+      const clavePais = [...ocultar].sort().join('|');
+      if (clavePais !== pintarEtiquetas.clavePais) {
+        pintarEtiquetas.clavePais = clavePais;
+        for (const id of ls) {
+          const orig = filtrosPaisBase.get(id);
+          if (!ocultar.size) { map.setFilter(id, orig); continue; }
+          const excl = ['!', ['in', ['coalesce', ['get', 'name:es'], ['get', 'name']], ['literal', [...ocultar]]]];
+          map.setFilter(id, orig ? ['all', orig, excl] : excl);
+        }
+      }
+    }
+  } else if (pintarEtiquetas.clavePais) {
+    pintarEtiquetas.clavePais = '';
+    for (const [id, orig] of filtrosPaisBase) if (map.getLayer(id)) map.setFilter(id, orig);
+  }
   for (const { m, it } of marcas) m.el.classList.toggle('agrupado', agrupables.has(it) && zoom < grupos.libre.get(it.id));
   // El nombre de una región se aparta si pisa un punto de lugar visible (p. ej. VALLE DE ELÁ sobre un aro, F-067).
   const ptsVis = marcas.filter(({ m }) => !m.region && m.clase !== 'agua' && !m.el.classList.contains('agrupado')).map(({ m }) => {
@@ -2388,7 +2468,7 @@ function pintarMientras(t) {
   const tipo = lugar ? (propio ? BE.t('Suceso · {lugar}', { lugar }) : BE.t('Mientras tanto · {lugar}', { lugar }))
     : propio ? BE.t('Suceso') : BE.t('Mientras tanto');
   tira.dataset.sel = `evento:${ev.id}`;
-  tira.textContent = ev.titulo;
+  tira.innerHTML = `<span class="tira-suceso__txt">${esc(ev.titulo)}</span>`;
   tira.setAttribute('aria-label', `${tipo}: ${ev.titulo}`);
   el.classList.toggle('mientras--plegada', plegada);
   const accion = esc(plegada ? BE.t('Desplegar la tarjeta del suceso') : BE.t('Plegar la tarjeta del suceso'));
@@ -2873,6 +2953,8 @@ function iniciar() {
   BE.pintores.push((c) => { if (c.linea && !c.mapa && mapaListo) { pintarMientras(E.t); sucio.mapa = true; programar(); } });
   // Al cambiar de selección, el candidato marcado deja de valer.
   BE.pintores.push(() => { if (candFoco && !(E.sel?.tipo === 'lugar' && E.sel.id === candFoco.lugar)) { candFoco = null; sucio.mapa = true; } });
+  // Al cambiar entre tema claro y modo reunión, se repintan los nombres del mapa actual.
+  new MutationObserver(() => aplicarTemaActual()).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   // Las flechas dentro de .modos cambian el modo de mapa sin mover la fecha en base.js (F-171a).
   $('.modos')?.addEventListener('keydown', (e) => {
     const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
