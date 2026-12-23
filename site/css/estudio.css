@@ -548,12 +548,13 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 /* Recorridos */
 .portada-recorridos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 /* Las tarjetas llegan con los datos: hasta entonces su sitio queda guardado, para que lo de debajo no salte. El alto es el
-   de los cuatro recorridos en cuatro, tres, dos y una columnas; el segundo, con letra grande. */
-.portada-recorridos:empty { min-height: 254px; }
-.be-letra-grande .portada-recorridos:empty { min-height: 339px; }
-@media (max-width: 1087px) { .portada-recorridos:empty { min-height: 524px; } .be-letra-grande .portada-recorridos:empty { min-height: 674px; } }
-@media (max-width: 831px) { .portada-recorridos:empty { min-height: 562px; } .be-letra-grande .portada-recorridos:empty { min-height: 597px; } }
-@media (max-width: 527px) { .portada-recorridos:empty { min-height: 880px; } .be-letra-grande .portada-recorridos:empty { min-height: 930px; } }
+   de los cuatro recorridos en cuatro, tres, dos y una columnas, con sitio para la letra más ancha de otros sistemas; el
+   segundo, con letra grande. Se queda con las tarjetas puestas: si ocupan menos, crecen ellas. */
+.portada-recorridos { min-height: 282px; }
+.be-letra-grande .portada-recorridos { min-height: 366px; }
+@media (max-width: 1087px) { .portada-recorridos { min-height: 524px; } .be-letra-grande .portada-recorridos { min-height: 674px; } }
+@media (max-width: 831px) { .portada-recorridos { min-height: 562px; } .be-letra-grande .portada-recorridos { min-height: 597px; } }
+@media (max-width: 527px) { .portada-recorridos { min-height: 880px; } .be-letra-grande .portada-recorridos { min-height: 930px; } }
 /* Sin datos (el aviso con «Reintentar»), ni hueco ni título suelto. */
 .portada:has([data-atlas-reload]) .portada-zona:has(.portada-recorridos:empty) { display: none; }
 .portada-recorrido { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; height: 100%; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-1); color: var(--ink); text-decoration: none; }
