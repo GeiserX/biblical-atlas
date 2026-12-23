@@ -1426,8 +1426,7 @@ function pintarConexion() {
       <label class="interruptor"><input type="checkbox" data-conexion-opcion="deducciones" ${C.deducciones ? 'checked' : ''}> Incluir deducciones</label>
       <label class="interruptor"><input type="checkbox" data-conexion-opcion="lugares" ${C.lugares ? 'checked' : ''}> Incluir lugares compartidos</label>
       ${listos ? `<span class="be-muted">${cuentaCaminos(hallado)}</span>` : ''}
-      ${cam ? '' : enlaceGrafo()}
-    </div>`;
+    </div>${cam ? '' : `<div class="fila-chips conexion-puerta">${enlaceGrafo()}</div>`}`;
   v.innerHTML = `<header class="vista-cab conexion-cab">
       <div class="pregunta-fija"><span>¿Cómo se relaciona</span>${casilla('a', C.a)}<button type="button" class="be-btn be-btn--icon be-btn--sm be-btn--ghost" data-conexion-cambiar aria-label="Intercambiar los extremos" title="Intercambiar">⇄</button><span>con</span>${casilla('b', C.b)}<span>?</span></div>
       <button type="button" class="be-btn be-btn--sm be-btn--ghost vista-cerrar" data-conexion-cerrar aria-label="Cerrar la conexión">Cerrar <span aria-hidden="true">×</span></button>
@@ -1437,8 +1436,8 @@ function pintarConexion() {
   decirCaminos(listos ? cuentaCaminos(hallado) : '');
   if (C.sinFoco) setTimeout(enfocarVacia, 0);
 }
-/** La puerta al grafo: con un camino a la vista, entre sus botones; si no, junto a las opciones. */
-const enlaceGrafo = () => `<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-grafo>${esc(BE.t('Ver el grafo'))}</button>`;
+/** La puerta al grafo: con un camino a la vista, entre sus botones; si no, en su propia línea debajo de las opciones. */
+const enlaceGrafo = (clase = '') => `<button type="button" class="be-btn be-btn--sm${clase}" data-conexion-grafo>${esc(BE.t('Ver el grafo'))}</button>`;
 /** Cuántos caminos hay, sin inventar: pasado el tope, «más de 300». */
 function cuentaCaminos({ total, cortado }) {
   if (!total) return 'Ningún camino';
@@ -1492,7 +1491,7 @@ function caminoHtml(cam, vistos) {
     <div class="be-tabs pestanas-camino" role="tablist">${pestanas}</div>
     <div class="cadena" style="flex-wrap:wrap;row-gap:12px" aria-label="Camino">${cadena}${largo ? '<button type="button" class="be-chip cadena-desplegar" data-conexion-desplegar>… ver todos los pasos …</button>' : ''}</div>
     ${Number.isFinite(cam.pasos[0].e.tr?.[0]) ? '' : `<p class="be-muted">${esc(BE.t('El primer paso no tiene fecha: la fecha del mapa sigue como estaba.'))}</p>`}
-    <div class="fila-chips acciones-camino"><button type="button" class="be-btn be-btn--sm" data-conexion-recorrer>Recorrer el camino en la línea de tiempo</button>${enlaceGrafo()}<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar>Copiar enlace</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar-texto>${esc(BE.t('Copiar en una frase'))}</button></div>
+    <div class="fila-chips acciones-camino"><button type="button" class="be-btn be-btn--sm" data-conexion-recorrer>Recorrer el camino en la línea de tiempo</button>${enlaceGrafo(' be-btn--ghost')}<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar>Copiar enlace</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar-texto>${esc(BE.t('Copiar en una frase'))}</button></div>
     ${tel ? '' : pasos}`;
 }
 function abrirConexion(a, b, { desdeHash = false } = {}) {
