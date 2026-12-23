@@ -74,6 +74,7 @@ const BOOT = 60000;
 // months its journey gives it.
 // 8: the account says how much time passes since the event before (narrative_order.elapsed), or one more event shares
 // its years.
+// 9: the event leaves its people the time to walk to it or from it, or its share of the year gives room to that walk.
 // Only events and letters that existed at REFERENCE_REV are listed: the record compares no other.
 const EXPECTED_CHANGES = {
   'evento:creacion-de-eva': 1, 'evento:pecado-de-adan-y-eva': 1, 'evento:juicio-en-eden': 1, 'evento:expulsion-del-eden': 1,
@@ -88,7 +89,7 @@ const EXPECTED_CHANGES = {
   'evento:dedo-de-dios-y-senal-de-jonas': 1, 'evento:come-con-un-fariseo': 1, 'evento:rico-insensato-y-mayordomo-fiel': 1,
   'evento:mujer-encorvada-y-grano-de-mostaza': 1,
   'evento:tito-trae-noticias-de-corinto': 2, 'evento:segundo-encierro-en-roma': 2, 'carta:2-corintios': 2, 'carta:2-timoteo': 2,
-  'evento:muere-isaac': 3, 'evento:hombres-de-ezequias-copian-proverbios-de-salomon': 3,
+  'evento:hombres-de-ezequias-copian-proverbios-de-salomon': 3,
   'evento:pablo-corrige-a-pedro-en-antioquia': 4,
   // 2 Reyes gave these a series (2-reyes): the «tras» of Ahaz in Damascus (2Re 16) bounded its old group (1), and
   // Jehoiakim differs only by the cut at its end (3).
@@ -119,20 +120,20 @@ const EXPECTED_CHANGES = {
     cesar-resurreccion-y-mandamiento conversacion-con-nicodemo cuestionan-su-autoridad cumpleanos-del-faraon
     david-rey-en-hebron decima-plaga-mueren-los-primogenitos denuncia-a-escribas-y-fariseos despide-a-judas
     diez-mandamientos donativo-de-la-viuda entrada-triunfal-en-jerusalen higuera-maldita-y-limpieza-del-templo
-    hijo-de-david israel-llega-al-sinai israel-se-santifica-ante-el-sinai jacob-llega-a-hebron
-    jacob-llora-a-jose jehova-desciende-sobre-el-monte-sinai jehova-habla-desde-el-cielo
-    jehova-ofrece-su-pacto-a-israel jose-cuenta-sus-suenos jose-en-casa-de-potifar jose-encarcelado-en-egipto
+    hijo-de-david israel-llega-al-sinai israel-se-santifica-ante-el-sinai 
+    jehova-desciende-sobre-el-monte-sinai jehova-habla-desde-el-cielo
+    jehova-ofrece-su-pacto-a-israel 
     jose-interpreta-los-suenos-del-copero-y-el-panadero juda-reconoce-a-tamar juda-se-casa-con-la-hija-de-sua
     juda-y-tamar-en-enaim judas-acuerda-la-traicion juicio-ante-el-sanedrin
     la-gloria-de-jehova-llena-el-tabernaculo lava-los-pies-a-los-apostoles leccion-de-la-higuera-seca
     luz-del-mundo-y-ciego-de-nacimiento maria-unge-a-jesus moises-recibe-las-decisiones-judiciales
     muerte-de-jesus nacimiento-de-jesus nacimiento-de-perez-y-zerah pan-de-la-vida pastores-visitan-a-jesus
     planean-matarlo-10-de-nisan planean-matarlo-12-de-nisan predice-las-negaciones-de-pedro
-    primera-limpieza-del-templo primera-pascua regreso-de-537 ruben-se-acuesta-con-bilha se-monta-el-tabernaculo
+    primera-limpieza-del-templo primera-pascua regreso-de-537 se-monta-el-tabernaculo
     senal-de-su-presencia tamar-enviuda-de-er-y-onan ultima-pascua ultimo-discurso-y-oracion
     virgenes-talentos-ovejas-y-cabras`.trim().split(/\s+/).map((id) => [`evento:${id}`, 6])),
   ...Object.fromEntries(`
-    consagracion-de-los-primogenitos division-del-reino fiesta-de-los-tabernaculos-32 jehova-instituye-la-pascua
+    division-del-reino fiesta-de-los-tabernaculos-32 jehova-instituye-la-pascua
     noche-en-betania-10-de-nisan primera-carta-de-pablo`.trim().split(/\s+/).map((id) => [`evento:${id}`, 7])),
   ...Object.fromEntries(`
     abrahan-compra-la-cueva-de-macpela abrahan-ofrece-a-isaac abran-rescata-a-lot batalla-del-valle-de-sidim
@@ -141,6 +142,25 @@ const EXPECTED_CHANGES = {
     melquisedec-bendice-a-abran muere-raquel-al-dar-a-luz-a-benjamin noemi-y-rut-llegan-a-belen
     orpa-vuelve-y-rut-se-queda pacto-de-isaac-con-abimelec rut-en-la-era-de-boaz rut-espiga-en-el-campo-de-boaz
     simeon-y-levi-matan-a-los-hombres-de-siquem elias-en-el-carmelo muerte-de-josias pacto-con-david`.trim().split(/\s+/).map((id) => [`evento:${id}`, 8])),
+  ...Object.fromEntries(`
+    aaron-sale-al-encuentro-de-moises abran-acampa-entre-betel-y-hai abran-llega-a-siquem abran-y-lot-se-separan
+    abran-y-sarai-en-egipto agua-de-la-roca-en-horeb anuncio-del-reino-en-galilea aparicion-a-tomas
+    batalla-contra-amalec-en-refidim bautismo-de-jesus calma-la-tormenta cura-al-muchacho-endemoniado
+    curacion-de-un-leproso curacion-de-un-paralitico curaciones-en-capernaum david-rey-de-todo-israel
+    demonios-a-los-cerdos dos-ciegos-y-un-mudo duelo-en-la-era-de-atad el-faraon-persigue-a-israel
+    el-siervo-de-abrahan-encuentra-a-rebeca esau-se-traslada-a-seir fiesta-de-la-dedicacion-32
+    hijo-del-funcionario-y-sinagoga-de-nazaret israel-acampa-en-elim israel-acampa-en-ezam
+    israel-canta-junto-al-mar-rojo jacob-decide-volver-a-canaan jacob-huye-de-laban jacob-lucha-con-un-angel
+    jacob-ofrece-sacrificios-en-beer-seba jacob-se-establece-en-sucot jacob-se-prepara-para-ver-a-esau
+    jacob-suena-con-una-escalera-en-betel jacob-ve-a-los-angeles-en-mahanaim jacob-y-esau-se-reconcilian
+    jehova-endulza-el-agua-de-mara jerico-ciegos-zaqueo-y-minas jesus-en-el-templo-a-los-12 jesus-en-sicar
+    jetro-visita-a-moises juda-responde-por-benjamin laban-alcanza-a-jacob-en-galaad llamada-de-cuatro-pescadores
+    llamada-de-mateo llaves-del-reino llegada-a-betania-8-de-nisan lot-huye-a-zoar moises-nombra-jefes-para-juzgar
+    muerte-de-moises no-hacer-tropezar-perdonar-y-fe pacto-de-jacob-y-laban-en-galeed peticion-de-santiago-y-juan
+    predica-en-judea primer-sabado-en-el-desierto primera-gira-por-galilea primeros-discipulos
+    rechazado-otra-vez-en-nazaret resurreccion-en-nain sarai-da-a-agar-a-abran segundo-anuncio-de-su-muerte
+    siervo-del-oficial sirofenicia-y-4000 sisaq-invade-juda tradiciones-humanas transfiguracion
+    va-a-betania-del-otro-lado-del-jordan`.trim().split(/\s+/).map((id) => [`evento:${id}`, 9])),
 };
 // Deaths named by the id of their event, not by the rule of the code: the person dies in that event.
 const DEATHS = {
