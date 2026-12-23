@@ -471,6 +471,9 @@ for (const [name, screen] of [['desktop', DESKTOP], ['phone', PHONE]]) {
     // core: the detail never arrives. whole: data.json from the start, as before the chunks.
     const core = await openPage({ screen, detail: 'abort' });
     const whole = await openPage({ screen, url: `index.html?datos=${WHOLE}` });
+    // On the phone the sheet is as tall as its card, and it covers the map. Without the texts it is shorter, so more signs are
+    // in sight and the legend rightly names more (Felipe beside Pablo). The same height for both compares only the data.
+    for (const p of [core, whole]) await p.addStyleTag({ content: '@media (max-width: 760px) { .be-app > .be-panel { min-height: var(--hoja-max) !important; } }' });
     await frames(core); await frames(whole);
     assert.equal((await snapshot(core)).landing, (await snapshot(whole)).landing);
     assert.match((await snapshot(core)).landing, /enlazados a [\d.]+ fuentes/);
@@ -495,6 +498,8 @@ for (const [name, screen] of [['desktop', DESKTOP], ['phone', PHONE]]) {
         }, [sel, f == null ? null : t0 + f * (t1 - t0)]);
       }
       await settle(core); await settle(whole);
+      const sheet = (p) => p.evaluate(() => document.querySelector('#panel').offsetHeight);
+      if (name === 'phone') assert.equal(await sheet(core), await sheet(whole), `${sel || f}: the sheets are not equal, so the legends cannot be compared`);
       const a = await snapshot(core), b = await snapshot(whole);
       for (const k of ['timeline', 'leyenda', 'mientras', 'panel']) assert.equal(a[k], b[k], `${sel || f}: ${k} differs`);
       assert.deepEqual(a.markers, b.markers, `${sel || f}: map markers differ`);
