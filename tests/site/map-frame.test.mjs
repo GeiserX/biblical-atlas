@@ -366,3 +366,39 @@ test('F-050: at zoom 14 the curtain hides coarse grounds covered by a finer one'
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('F-052: an online event after a failed present-day style asks for the style once and shows a notice while offline', async () => {
+  const page = await open(DESKTOP, 'sel=lugar:mileto&mapa=antiguo');
+  await still(page);
+  let styleRequests = 0;
+  let allowStyle = false;
+  await page.unrouteAll();
+  await page.route((u) => {
+    if (u.href.startsWith(base)) return false;
+    if (u.href.includes('tiles.openfreemap.org/styles/positron')) {
+      styleRequests++;
+      return true;
+    }
+    return true;
+  }, (r) => {
+    if (allowStyle && r.request().url().includes('tiles.openfreemap.org/styles/positron')) {
+      r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ version: 8, sources: {}, layers: [{ id: 'bg-ok', type: 'background', paint: { 'background-color': '#eeeeee' } }] }) });
+    } else {
+      r.abort('internetdisconnected');
+    }
+  });
+  await page.locator('.modos [data-mapa="actual"]').click();
+  // Wait for the two initial attempts to fail and fall back.
+  await page.waitForSelector('#aviso-actual:not([hidden])', { timeout: 10000 });
+  const beforeOnline = styleRequests;
+  assert.ok(beforeOnline >= 1, `expected style request(s) before online, got ${beforeOnline}`);
+  assert.match(await page.locator('#aviso-actual').textContent(), /Sin conexión.*Volver a intentarlo/);
+  // Now connection returns: online event asks for the style once and hides the notice.
+  allowStyle = true;
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.waitForFunction(() => window.__be?.map?.getLayer?.('bg-ok'), null, { timeout: 10000 });
+  assert.equal(styleRequests, beforeOnline + 1, 'online event asks for the style once');
+  assert.equal(await page.locator('#aviso-actual').isVisible(), false, 'notice hides once style loads');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});

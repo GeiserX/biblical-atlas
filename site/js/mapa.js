@@ -200,11 +200,44 @@ let candFoco = null;                 // { lugar, i }
 // ---------------------------------------------------------------------------
 // Creación del mapa
 // ---------------------------------------------------------------------------
-let conEstiloActual = false;
+let conEstiloActual = false, estiloActualCargado = false, reintentadoEstilo = false, teselasFalladas = false;
+/** Aviso sobre el mapa cuando «Actual» o «Cortina» no pueden bajar el estilo o las teselas sin conexión. */
+function pintarAvisoActual() {
+  const ver = !!map && E.mapa !== 'antiguo' && (estiloReserva || teselasFalladas);
+  let el = $('#aviso-actual');
+  if (!ver) { if (el) el.hidden = true; return; }
+  if (!el) {
+    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa" id="aviso-actual" role="status">${BE.t('map.modernOffline', 'Sin conexión: el mapa actual necesita internet.')} <button type="button" class="be-btn be-btn--sm" data-reintentar-actual>${BE.t('map.retry', 'Volver a intentarlo')}</button></p>`);
+    el = $('#aviso-actual');
+    el.querySelector('[data-reintentar-actual]').addEventListener('click', () => reintentarEstiloActual());
+  }
+  el.hidden = false;
+}
+/** Vuelve a pedir el estilo actual al recuperar la conexión o al pulsar «Volver a intentarlo». */
+function reintentarEstiloActual() {
+  if (!map) return;
+  if (E.mapa === 'antiguo') {
+    if (estiloReserva || teselasFalladas) { conEstiloActual = false; estiloReserva = false; estiloActualCargado = false; reintentadoEstilo = false; teselasFalladas = false; }
+    pintarAvisoActual();
+    return;
+  }
+  if (!estiloReserva && estiloActualCargado && !teselasFalladas) return;
+  estiloReserva = false;
+  estiloActualCargado = false;
+  reintentadoEstilo = false;
+  teselasFalladas = false;
+  conEstiloActual = true;
+  mapaListo = false;
+  pintarAvisoActual();
+  map.setStyle(ESTILO_ACTUAL, { diff: false });
+}
 /** El estilo del mapa actual, la primera vez que se elige: montarCapas vuelve a poner encima lo nuestro. */
 function pedirEstiloActual() {
   if (!map || conEstiloActual) return;
   conEstiloActual = true;
+  estiloActualCargado = false;
+  reintentadoEstilo = false;
+  teselasFalladas = false;
   mapaListo = false;
   map.setStyle(ESTILO_ACTUAL, { diff: false });
 }
@@ -243,17 +276,33 @@ function crearMapa() {
   // taparía la hoja de la ficha, y las licencias piden que se vea.
   map.addControl(new maplibregl.AttributionControl({ compact: estrecha(), customAttribution: ATRIBUCION }), estrecha() ? 'top-right' : 'bottom-right');
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-right');
-  let cargado = false, reintentado = false;
   map.on('error', (e) => {
     const url = String(e?.error?.url || '');
-    if (!cargado && !estiloReserva && url.includes('/styles/')) {
-      if (!reintentado) { reintentado = true; setTimeout(() => map.setStyle(ESTILO_ACTUAL, { diff: false }), 1000); return; }
+    if (conEstiloActual && !estiloActualCargado && !estiloReserva && (!url || url.includes('/styles/') || url.includes('openfreemap'))) {
+      if (!reintentadoEstilo) {
+        reintentadoEstilo = true;
+        setTimeout(() => { if (conEstiloActual && !estiloActualCargado && !estiloReserva) map.setStyle(ESTILO_ACTUAL, { diff: false }); }, 1000);
+        return;
+      }
       console.warn('El estilo de OpenFreeMap no respondió; el mapa actual usa nuestro relieve.', e?.error?.message);
-      estiloReserva = true; map.setStyle(estiloSinTeselas(), { diff: false }); return;
+      estiloReserva = true;
+      map.setStyle(estiloSinTeselas(), { diff: false });
+      pintarAvisoActual();
+      return;
+    }
+    if (conEstiloActual && estiloActualCargado && (url.includes('openfreemap') || navigator.onLine === false)) {
+      teselasFalladas = true;
+      pintarAvisoActual();
     }
     if (e?.error?.message) console.warn('Mapa:', e.error.message, url);
   });
-  map.on('style.load', () => { cargado = conEstiloActual; montarCapas(); });
+  map.on('style.load', () => {
+    estiloActualCargado = conEstiloActual && !estiloReserva;
+    if (estiloActualCargado) teselasFalladas = false;
+    montarCapas();
+    pintarAvisoActual();
+  });
+  window.addEventListener('online', reintentarEstiloActual);
   // Un movimiento que pide el sitio (easeTo, flyTo, fitBounds) va marcado como vuelo. Los gestos que MapLibre anima con
   // easeTo (teclado, doble clic, inercia) llevan su evento y no se marcan; la rueda, el arrastre y los botones + y −
   // no pasan por aquí. No vale mirar originalEvent en movestart: la rueda lo empieza sin él.
@@ -399,6 +448,7 @@ function ponerMapa(modo, guardar = true) {
   $('#cortina').hidden = modo !== 'cortina' || !map;   // sin mapa no hay nada que repartir
   if (modo !== 'antiguo') pedirEstiloActual();
   if (mapaListo) aplicarModoMapa();
+  pintarAvisoActual();
   sucio.etiquetas = true; programar();
   pintarNombresEncuadre();
   if (guardar) guardarHash();
