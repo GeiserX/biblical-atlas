@@ -14,6 +14,7 @@ narrative_order:
   order: 19009
   elapsed:
     days: 40
+    travel: true
     reason: '1Re 19:8: camina cuarenta días y cuarenta noches hasta Horeb.'
 places:
 - monte-sinai

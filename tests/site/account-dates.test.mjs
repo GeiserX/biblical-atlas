@@ -238,6 +238,27 @@ test('the card of a tied event says whose figure it is', () => {
   assert.doesNotMatch(line('noemi-y-rut-llegan-a-belen'), /un día después/);
 });
 
+test('Elías walks for the forty days to Horeb, and does not wait in Beer-Seba', () => {
+  const s = stops('elias-profeta', 'elias-huye-al-horeb'), from = [...s.values()].find((x) => x.lugar.id === 'beer-seba'), to = [...s.values()].find((x) => x.lugar.id === 'monte-sinai');
+  assert.ok((to.a - from.b) / BE.DIA > 38.9, `${(to.a - from.b) / BE.DIA} days on the road (1Re 19:8), and a night in the cave (19:9)`);
+  assert.equal(BE.donde('elias-profeta', to.a - 20 * BE.DIA).parada, false, 'halfway he is on the way');
+});
+
+test('the events after Urías is called, the three days of Amasá and the census keep the days of the text', () => {
+  const days = (a, b) => (win(b)[0] - win(a)[0]) / BE.DIA, month = 29.530556;
+  const s = stops('urias-el-hitita', 'urias-va-a-jerusalen').get(2);
+  assert.ok((s.b - s.a) / BE.DIA > 2, `Urías spends ${(s.b - s.a) / BE.DIA} days in Jerusalén (2Sa 11:9-14)`);
+  assert.ok(days('david-recluye-a-sus-diez-concubinas', 'joab-mata-a-amasa') > 3, 'Amasá is later than his three days (2Sa 20:4, 5)');
+  assert.ok(Math.abs(days('david-manda-censar-a-israel-y-a-juda', 'gad-da-a-elegir-a-david-un-castigo') - (9 * month + 20)) < 0.1, 'nine months and twenty days (2Sa 24:8)');
+});
+
+test('Joab is on the way on every leg of the census, though it is told in Jerusalén', () => {
+  const xs = [...stops('joab-hijo-de-zeruya', 'censo-de-david').values()].sort((x, y) => x.a - y.a), stands = [];
+  for (let i = 1; i < xs.length; i++) if (xs[i].a > xs[i - 1].b && BE.donde('joab-hijo-de-zeruya', (xs[i - 1].b + xs[i].a) / 2)?.parada !== false) stands.push(`${xs[i - 1].lugar.id} to ${xs[i].lugar.id}`);
+  assert.ok(xs.length > 10, `${xs.length} stops`);
+  assert.deepEqual(stands, []);
+});
+
 test('Nabal dies ten days after Abigaíl goes out to meet David', () => {
   const days = (win('muerte-de-nabal')[0] - win('abigail-sale-al-encuentro-de-david')[0]) * 365.2425;
   assert.ok(Math.abs(days - 10) < 0.01, `${days} days (1Sa 25:37, 38)`);

@@ -13,7 +13,9 @@ narrative_order:
   series: 2-samuel
   order: 20004
   elapsed:
-    reason: '2Sa 20:4-10: Amasá tenía tres días para reunir a Judá y tarda más; el texto no dice cuánto.'
+    days: 4
+    estimated: true
+    reason: '2Sa 20:4-10: Amasá tenía tres días para reunir a Judá y tarda más. Contamos cuatro, lo mínimo; el texto no dice cuántos son.'
 places:
 - gabaon
 - jerusalen
@@ -49,5 +51,5 @@ checked_on: '2026-12-23'
 status: verified
 history:
 - date: '2026-12-23'
-  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
+  change: 'Va atado al suceso anterior, con cuatro días calculados porque Amasá pasa del plazo de tres: el sitio repartía los dos por todo el tramo de años.'
   source: 2-samuel-20
