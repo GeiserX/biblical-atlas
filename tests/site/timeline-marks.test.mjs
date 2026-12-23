@@ -1515,3 +1515,32 @@ test('the two menus have different rows, lie between the top bar and the foot, a
   assert.deepEqual((await look()).at, before, 'the rows moved after a measure was drawn');
   await p.context().close();
 });
+
+test('a rest at an event is not the end: the button says «Pausar», one press or Space stops for good, and the message counts the events of one year', async () => {
+  const p = await open(DESKTOP, 't=-842.9&v=8&sel=viaje:viaje-de-jonas');   // 844 a.e.c. is -843 to -842
+  const watch = () => p.evaluate(() => { const b = document.querySelector('#reproducir'); return { name: b.getAttribute('aria-label'), on: b.classList.contains('en-marcha'), play: window.BE.E.play, t: window.BE.E.t, said: document.querySelector('#aviso')?.textContent || '' }; });
+  const toRest = async () => {
+    for (let i = 0; i < 1500; i++) {
+      const s = await watch();
+      assert.deepEqual([s.name, s.on], ['Pausar (barra espaciadora)', true], `at ${s.t} the button does not say that it plays`);
+      if (!s.play) return s;
+      await p.waitForTimeout(20);
+    }
+    throw new Error('it never rested');
+  };
+  await p.click('#reproducir');
+  const said = [(await toRest()).said];
+  await p.waitForFunction(() => window.BE.E.play);
+  said.push((await toRest()).said);
+  assert.ok(said.every((x) => /\(\d+(–\d+)? de \d+ en 844 a\.e\.c\.\)$/.test(x)), said.join(' | '));
+  assert.notEqual(said[0], said[1]);
+  for (const stop of ['button', 'Space']) {
+    if (stop === 'button') await p.click('#reproducir'); else { await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press(' '); }
+    const a = await watch();
+    await p.waitForTimeout(2800);
+    const b = await watch();
+    assert.deepEqual([b.t, b.play, b.on, b.name], [a.t, false, false, 'Reproducir (barra espaciadora)'], `${stop}: it went on after the rest`);
+    if (stop === 'button') { await p.click('#reproducir'); await toRest(); }
+  }
+  await p.context().close();
+});

@@ -2071,6 +2071,15 @@ function momentosFoco() {
   playbackEvents = { data: BE.D, focus: foco, events: out };
   return out;
 }
+/** « (2 de 7 en 844 a.e.c.)»: cuál es, cuando un mismo año tiene varios y la reproducción descansa en cada uno. A la
+    escala de meses o de días manda el día, y no se cuenta. */
+function cuentaDelAnio(ms) {
+  const anio = Math.floor(ms[0].t), deEse = momentosFoco().filter((m) => m.sel.startsWith('evento:') && Math.floor(m.t) === anio).sort((a, b) => a.t - b.t);
+  const n = ms.map((m) => deEse.findIndex((x) => x.sel === m.sel) + 1).filter(Boolean);
+  if (span() < 4 || deEse.length < 2 || !n.length) return '';
+  const a = Math.min(...n), b = Math.max(...n);
+  return ` (${a === b ? a : `${a}–${b}`} de ${deEse.length} en ${BE.fmtAnio(anio)})`;
+}
 function vigilarReproduccion() {
   congelarAlReproducir();
   if (!E.play) { tAnterior = null; desdeParada = 0; return; }
@@ -2086,7 +2095,7 @@ function vigilarReproduccion() {
   if (paradoEnFin && (!tr || paradoEnFin !== p.id || E.t < tr[1] - Math.max(0.01, BE.velocidad() * 0.25))) paradoEnFin = null;
   if (tAnterior != null && tr && !paradoEnFin && tAnterior < tr[1] && E.t >= tr[1]) {
     reproducir(false);
-    clearTimeout(reanudar); enParada = false;
+    clearTimeout(reanudar); enParada = false; pintarReproducir();
     setT(tr[1] - 1e-4);
     paradoEnFin = p.id;
     BE.avisar(`${tr.abierto === 'd' ? `Aquí acaba lo que dibujamos de ${p.nombre}: no sabemos cuándo dejó de serlo.` : `Fin de ${p.nombre} (${p.fecha.texto || fechaCorta(p.fecha)}).`} Pulsa reproducir para seguir.`, 5000);
@@ -2113,14 +2122,15 @@ function vigilarReproduccion() {
       marcarPasados();
     }
     if (r.stop) {
-      reproducir(false);
-      const todos = [...mismoDia, ...deOtroDia].map((m) => m.texto);
-      BE.avisar(todos.slice(0, 3).join(' / ') + (todos.length > 3 ? ' …' : ''));
+      reproducir(false, true);
+      const juntos = [...mismoDia, ...deOtroDia], todos = juntos.map((m) => m.texto);
+      BE.avisar(todos.slice(0, 3).join(' / ') + (todos.length > 3 ? ' …' : '') + cuentaDelAnio(juntos));
       if (gruesa) { pasados.add(r.stop.sel); deDiana = true; marcarPasados(); } else if (pasados.size && !dePaso.length) { pasados.clear(); marcarPasados(); }
       clearTimeout(reanudar);
       const t = E.t;
       enParada = true;
-      reanudar = setTimeout(() => { enParada = false; if (!E.play && Math.abs(E.t - t) < 1e-9) reproducir(true); else congelarAlReproducir(); }, gruesa ? FIL.STOP_MS.coarse : FIL.STOP_MS.fine);
+      pintarReproducir();
+      reanudar = setTimeout(() => { enParada = false; pintarReproducir(); if (!E.play && Math.abs(E.t - t) < 1e-9) reproducir(true); else congelarAlReproducir(); }, gruesa ? FIL.STOP_MS.coarse : FIL.STOP_MS.fine);
       tAnterior = null;
       return;
     }
@@ -2287,15 +2297,25 @@ function ponerEscala(s) {
   const v0 = clamp(E.t - s * 0.4, BE.T_MIN, BE.T_MAX - s);
   E.vista = [v0, v0 + s]; sucio.linea = true; programar();
 }
-/** Mientras avanza solo un recorrido guiado (recorridos.js), el botón verde lo para: es lo que está en marcha. */
-let recorridoEnMarcha = false;
+/** El botón verde para lo que está en marcha: también un recorrido guiado que avanza solo (recorridos.js) y la
+    reproducción que descansa en un suceso, que sigue sola. Un descanso no es el final. */
+let enMarcha = '';
 function pintarReproducir() {
-  const on = !!BE.recorridos?.playing;
-  if (on === recorridoEnMarcha) return;
-  recorridoEnMarcha = on;
+  const que = BE.recorridos?.playing ? 'recorrido' : enParada ? 'descanso' : '';
+  if (que === enMarcha && !(que && !$('#reproducir').classList.contains('en-marcha'))) return;
+  enMarcha = que;
   const b = $('#reproducir');
-  b.classList.toggle('en-marcha', on || E.play);
-  b.setAttribute('aria-label', on ? 'Pausar el recorrido guiado' : E.play ? 'Pausar (barra espaciadora)' : 'Reproducir (barra espaciadora)');
+  b.classList.toggle('en-marcha', !!que || E.play);
+  b.setAttribute('aria-label', que === 'recorrido' ? 'Pausar el recorrido guiado' : que || E.play ? 'Pausar (barra espaciadora)' : 'Reproducir (barra espaciadora)');
+}
+/** Para el recorrido guiado o el descanso, si hay uno; devuelve si paró algo. */
+function pararLoQueSigueSolo() {
+  if (BE.recorridos?.playing) { BE.recorridos.stop(); return true; }
+  if (!enParada) return false;
+  clearTimeout(reanudar);
+  enParada = false;
+  pintarReproducir(); congelarAlReproducir();
+  return true;
 }
 function iniciarLinea() {
   montarBarra();
@@ -2569,7 +2589,12 @@ function iniciarLinea() {
   }
 
   document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => ponerEscala(+b.dataset.zoom)));
-  $('#reproducir').addEventListener('click', () => { if (BE.recorridos?.playing) BE.recorridos.stop(); else reproducir(!E.play); });
+  $('#reproducir').addEventListener('click', () => { if (!pararLoQueSigueSolo()) reproducir(!E.play); });
+  // La barra espaciadora hace lo mismo que el botón: base.js solo sabe de la reproducción.
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== ' ' || BE.portada?.abierta || e.target.closest?.('input, textarea, select, button, a, [role="button"], dialog, [role="dialog"], .maplibregl-map')) return;
+    if (pararLoQueSigueSolo()) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   $('#anterior').addEventListener('click', () => saltar(-1));
   $('#siguiente').addEventListener('click', () => saltar(1));
   new ResizeObserver(() => { sucio.linea = true; programar(); }).observe(pista);
