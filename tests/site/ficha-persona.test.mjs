@@ -618,20 +618,24 @@ test('on a phone what a person came for is in the first screen of the card, with
 
 test('a person keeps the date you have when their life covers it, and coming from the start page goes to their own time (I-04)', async () => {
   const page = await openCard('lugar:babilonia', DESKTOP, -606.5);
-  const at = (id, t, fromStart) => page.evaluate(([id, t, fromStart]) => {
-    BE.setT(t); BE.E.fromStart = fromStart;
-    const to = BE.tipo('persona').momento(id);
-    BE.E.fromStart = undefined;
-    return to;
-  }, [id, t, fromStart]);
+  const at = (id, t) => page.evaluate(([id, t]) => { BE.setT(t); return BE.tipo('persona').momento(id); }, [id, t]);
   // -605.5 is the middle of 607 a.e.c., with Ezequiel at Tel-Abib; -606.5 is 608.
   for (const [id, t] of [['ezequiel', -605.5], ['jeremias-profeta', -606.7], ['loida', 50.5]]) {
     assert.equal(await at(id, t), null, `${id} leaves ${t}, a date of their own life`);
-    assert.equal(typeof await at(id, t, true), 'number', `${id}: from the start page nobody chose ${t}`);
   }
   // In the middle of 608 the data place Jeremías nowhere for some weeks: the nearest moment of that year, not 647.
   assert.equal(Math.floor(await at('jeremias-profeta', -606.5)), -607);
   assert.ok(await at('ezequiel', 50.5) < -500, 'a date outside the life of Ezequiel stays');
+  // On the start page nobody chose the date of the map behind it: Loida, looked up there, goes to her own time.
+  await page.evaluate(() => BE.setT(50.5));
+  await page.locator('#inicio').click();
+  await page.waitForFunction(() => BE.portada.abierta);
+  const behind = await page.evaluate(() => BE.E.t);
+  assert.equal(await at('loida', behind), null, `${behind} is not a date Loida keeps: this test proves nothing`);
+  await page.locator('#portada-q').fill('Loida');
+  await page.locator('#portada-op-0').click();
+  await page.waitForFunction(() => BE.E.sel?.id === 'loida' && !BE.portada.abierta);
+  assert.notEqual(await page.evaluate(() => BE.E.t), behind, 'from the start page Loida keeps a date nobody chose');
   assert.deepEqual(page.pageErrors, []);
 });
 
