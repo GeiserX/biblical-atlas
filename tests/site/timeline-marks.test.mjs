@@ -973,8 +973,8 @@ test('«Carriles» is a button that looks like one and says what it does; a clic
     let l = await look();
     assert.ok(l.open, `${screen.name}: a ${screen.hasTouch ? 'tap' : 'click'} did not open the lane chooser`);
     assert.equal(l.expanded, 'true');
-    // The dialog belongs to the «…» button too: it says it is open, whichever button opened it.
-    assert.equal(await p.evaluate(() => document.querySelector('#linea-menu-boton').getAttribute('aria-expanded')), 'true');
+    // Each button says it is open only for its own list.
+    assert.equal(await p.evaluate(() => document.querySelector('#linea-menu-boton').getAttribute('aria-expanded')), 'false');
     if (screen.hasTouch) await b.tap(); else await b.click();
     await frames(p);
     l = await look();
@@ -1480,5 +1480,38 @@ test('the page works without the pill of the selection (#filtro)', async () => {
   });
   assert.deepEqual(said[0], []);
   assert.notEqual(said[1], null, 'the bar was not adjusted: this test proves nothing');
+  await p.context().close();
+});
+
+test('the two menus have different rows, lie between the top bar and the foot, and keep their rows still; the clock has words', async () => {
+  const p = await open(DESKTOP, 't=50.5&v=8');
+  const look = () => p.evaluate(() => {
+    const m = document.querySelector('#linea-menu'), r = m.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, bar: document.querySelector('.be-topbar').getBoundingClientRect().bottom, foot: innerHeight,
+      rows: [...m.querySelectorAll('.menu-fila, .meses-seg, .velocidad')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()),
+      at: Object.fromEntries([...m.querySelectorAll('button[data-linea]')].map((x) => [x.dataset.linea, Math.round(x.getBoundingClientRect().top)])),
+      open: ['#linea-menu-boton', '.carriles-boton'].map((s) => document.querySelector(s).getAttribute('aria-expanded')).join() };
+  });
+  assert.match(await p.locator('#ahora-boton').innerText(), /Ahora mismo/);
+  assert.equal(await p.evaluate(() => document.querySelectorAll('.linea-barra .velocidad, .linea-barra #velocidad, #fechas-boton').length), 0, 'the speed or the help are still in the bar');
+  for (const size of ['as it opens', 'at its greatest height']) {
+    if (size !== 'as it opens') await tallest(p);
+    await p.click('.carriles-boton');
+    const rows = await look();
+    await p.click('#linea-menu-boton');
+    const more = await look();
+    await p.keyboard.press('Escape');
+    for (const [name, m] of [['rows', rows], ['«…»', more]]) assert.ok(m.top >= m.bar && m.bottom <= m.foot, `${size}: the menu of ${name} is at ${m.top}–${m.bottom}, the bar ends at ${m.bar}`);
+    assert.deepEqual([rows.open, more.open], ['false,true', 'true,false']);
+    assert.deepEqual(rows.rows.filter((x) => more.rows.includes(x)), [], 'the two menus repeat rows');
+    assert.ok(rows.rows.length > 5 && more.rows.length > 5);
+  }
+  await p.click('#linea-menu-boton');
+  const before = (await look()).at;
+  await p.keyboard.press('Escape');
+  await p.evaluate(() => { window.BE.lineaEstado.regla = [48, 52]; window.BE.sucio.linea = true; window.BE.programar(); });
+  await frames(p);
+  await p.click('#linea-menu-boton');
+  assert.deepEqual((await look()).at, before, 'the rows moved after a measure was drawn');
   await p.context().close();
 });

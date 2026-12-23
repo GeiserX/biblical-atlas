@@ -1837,8 +1837,19 @@ function cerrarMenu() {
   $('.carriles-boton')?.setAttribute('aria-expanded', 'false');
   if (dentro) menuOrigen?.focus();
 }
+/** Entre la barra de arriba y el botón; si ahí no cabe (la línea a su mayor alto), debajo del botón. Su borde de arriba no
+    se mueve mientras el botón siga en su sitio: una fila que cambia de palabras o se va no corre las demás bajo el dedo. */
+const sitioMenu = {};
+function colocarMenu(b, seccion) {
+  const r = b.getBoundingClientRect(), w = Math.min(320, innerWidth - 16), techo = $('.be-topbar').getBoundingClientRect().bottom + 8;
+  const encima = r.top - 8 - techo, debajo = innerHeight - 8 - (r.bottom + 8), sube = encima >= Math.min(260, debajo);
+  Object.assign(menuEl.style, { width: `${w}px`, left: `${clamp(seccion === 'carriles' ? r.left : r.right - w, 8, innerWidth - w - 8)}px`, bottom: 'auto', maxHeight: `${Math.max(120, sube ? encima : debajo)}px` });
+  const clave = [Math.round(r.top), innerWidth, innerHeight].join('|'), alto = menuEl.offsetHeight, antes = sitioMenu[seccion];
+  if (antes?.clave !== clave || (sube && antes.top + alto > r.top - 7)) sitioMenu[seccion] = { clave, top: sube ? r.top - 8 - alto : r.bottom + 8 };
+  menuEl.style.top = `${sitioMenu[seccion].top}px`;
+}
 function abrirMenu(seccion = 'todo') {
-  const yaAbierto = !!menuEl && !menuEl.hidden;
+  const yaAbierto = !!menuEl && !menuEl.hidden && menuEl.dataset.seccion === seccion;
   const foco = yaAbierto && menuEl.contains(document.activeElement) ? document.activeElement : null;
   const claveFoco = foco && ['data-fijar', 'data-linea', 'data-ir-marcador', 'data-meses', 'data-vel'].map((a) => foco.hasAttribute(a) ? `[${a}="${CSS.escape(foco.getAttribute(a))}"]` : '').find(Boolean);
   if (!menuEl) {
@@ -1857,36 +1868,32 @@ function abrirMenu(seccion = 'todo') {
   const boton = (id, texto, extra = '') => `<button type="button" class="menu-fila menu-boton" data-linea="${id}"${extra}>${texto}</button>`;
   const lanes = catalogo().filter((c) => c.tipo !== 'pablo' || BE.P.length);
   const personas = personasConCarril().filter((p) => !L.fijados.includes(p.id) && p.id !== 'pablo');
-  menuEl.innerHTML = `
-    ${seccion === 'todo' ? `<div class="be-card__eyebrow">Línea de tiempo</div>
+  menuEl.setAttribute('aria-label', seccion === 'todo' ? 'Opciones de la línea de tiempo' : 'Carriles de la línea de tiempo');
+  // Dos menús cortos y distintos: «Carriles» es lo que se ve (filas y personas); «…», lo que se hace con el tiempo. Antes el
+  // de «…» llevaba dentro el otro entero.
+  menuEl.innerHTML = seccion === 'todo' ? `<div class="be-card__eyebrow">Línea de tiempo</div>
+    ${boton('regla', L.regla ? 'Quitar la medida' : 'Medir entre dos fechas')}
+    ${boton('bucle', L.bucle ? 'Quitar el bucle' : `Repetir en bucle ${L.regla ? 'lo medido' : (E.sel ? 'lo seleccionado' : 'el tramo a la vista')}`)}
+    ${boton('marcar', 'Guardar esta fecha como marcador')}
     ${boton('grande', `${grandeVista() ? 'Reducir' : 'Ampliar'} la línea <kbd class="be-kbd">T</kbd>`)}
-    ${BE.sincronia ? boton('sincronia', sinc ? 'Cerrar la sincronía' : '¿Quién había en un lugar? (sincronía)') : ''}
-    <div class="menu-sub">Velocidad al reproducir</div>
+    ${BE.sincronia ? boton('sincronia', sinc ? 'Cerrar «¿Quién había en un lugar?»' : '¿Quién había en un lugar?') : ''}
+    <div class="be-card__eyebrow">Velocidad al reproducir</div>
     <div class="velocidad menu-velocidad${L.vel != null ? ' manual' : ''}" role="group" aria-label="Velocidad de reproducción">${botonesVelocidad()}</div>
     ${casilla('vel-auto', L.vel == null, 'Según la escala de la línea')}
     ${casilla('pausa', L.pausa, 'Pausar un momento en cada suceso al reproducir')}
-    ${casilla('secular', L.secular, 'Fechas seculares como nota')}
-    ${boton('regla', L.regla ? 'Quitar la regla' : 'Medir entre dos fechas (regla) <kbd class="be-kbd">Alt</kbd>+arrastrar')}
-    ${boton('bucle', L.bucle ? 'Quitar el bucle' : `Repetir en bucle ${L.regla ? 'lo medido' : (E.sel ? 'lo seleccionado' : 'el tramo a la vista')}`)}
-    ${boton('marcar', 'Guardar esta fecha como marcador')}
-    ${boton('fechas', 'Sobre las fechas: de dónde salen y qué quiere decir cada marca')}
-    ${ms.length ? `<div class="menu-sub">Marcadores</div>${ms.map((m, i) => `<div class="menu-marcador"><button type="button" class="enlace-titulo" data-ir-marcador="${i}">${esc(m.nombre)}</button><button type="button" class="menu-x" data-borrar-marcador="${i}" aria-label="Borrar el marcador ${esc(m.nombre)}">×</button></div>`).join('')}` : ''}` : ''}
     ${BE.calendario().meses.length ? `<div class="be-card__eyebrow">Meses</div>
     <div class="menu-meses"><div class="be-seg meses-seg" role="radiogroup" aria-label="Meses">${MODOS_MESES.map(([k, t]) => `<button type="button" class="be-seg__opt${modoMeses() === k ? ' be-seg__opt--on' : ''}" role="radio" aria-checked="${modoMeses() === k}" data-meses="${k}">${t}</button>`).join('')}</div>${enlaceCalendario('meses-que', '¿Qué meses son estos?', 'Qué meses son estos: el calendario de la Biblia, explicado')}</div>` : ''}
-    <div class="be-card__eyebrow">Carriles</div>
+    ${ms.length ? `<div class="be-card__eyebrow">Marcadores</div>${ms.map((m, i) => `<div class="menu-marcador"><button type="button" class="enlace-titulo" data-ir-marcador="${i}">${esc(m.nombre)}</button><button type="button" class="menu-x" data-borrar-marcador="${i}" aria-label="Borrar el marcador ${esc(m.nombre)}">×</button></div>`).join('')}` : ''}`
+    : `<div class="be-card__eyebrow">Carriles</div>
     <p class="menu-ayuda">Los fijados van arriba y no se van al cambiar de escala. Los demás salen cuando tienen algo a la vista.</p>
     ${lanes.map((c) => { const on = L.fijados.includes(c.id); return `<button type="button" class="menu-fila menu-carril${on ? ' on' : ''}" data-fijar="${esc(c.id)}" aria-pressed="${on}">${ICONOS.alfiler}<span>${esc(c.nombre)}</span>${carrilesVista.includes(c) && c.alto ? '<small>a la vista</small>' : ''}</button>`; }).join('')}
     ${L.fijados.filter((id) => BE.PERS[id] && id !== 'pablo').map((id) => `<button type="button" class="menu-fila menu-carril on" data-fijar="${esc(id)}" aria-pressed="true">${ICONOS.alfiler}<span>${esc(BE.PERS[id].nombre)}${cualEs(BE.PERS[id]) ? ` · ${esc(cualEs(BE.PERS[id]))}` : ''}</span></button>`).join('')}
-    ${personas.length ? `<label class="menu-fila menu-persona"><span>Añadir persona</span><select data-linea="persona"><option value="">Elige…</option>${opcionesPersona(personas)}</select></label>` : ''}`;
+    ${personas.length ? `<label class="menu-fila menu-persona"><span>Añadir persona</span><select data-linea="persona"><option value="">Elige…</option>${opcionesPersona(personas)}</select></label>` : ''}
+    ${casilla('secular', L.secular, 'Fechas seculares como nota')}`;
   menuEl.hidden = false;
   const b = (seccion === 'carriles' ? $('.carriles-boton') : $('#linea-menu-boton')) || $('#linea-menu-boton');
-  const r = b.getBoundingClientRect();
-  const w = Math.min(320, window.innerWidth - 16);
-  menuEl.style.width = `${w}px`;
-  menuEl.style.left = `${clamp(seccion === 'carriles' ? r.left : r.right - w, 8, window.innerWidth - w - 8)}px`;
-  menuEl.style.bottom = `${window.innerHeight - r.top + 8}px`;
-  menuEl.style.maxHeight = `${Math.max(160, r.top - 16)}px`;
-  $('#linea-menu-boton')?.setAttribute('aria-expanded', 'true');   // el diálogo es el suyo, lo abra quien lo abra
+  colocarMenu(b, seccion);
+  $('#linea-menu-boton')?.setAttribute('aria-expanded', String(seccion === 'todo'));
   $('.carriles-boton')?.setAttribute('aria-expanded', String(seccion === 'carriles'));
   // Es un diálogo: al abrirlo, el foco entra en su primer control (al repintarlo abierto no se mueve).
   if (!yaAbierto) { menuOrigen = b; menuEl.querySelector('button, input, select')?.focus(); }
@@ -1915,7 +1922,6 @@ function clicMenu(e) {
   else if (que === 'regla') { if (L.regla) { L.regla = null; sucio.linea = true; programar(); BE.guardarHash(); } else { L.modoRegla = true; $('#pista').classList.add('modo-regla'); $('#pista').focus({ preventScroll: true }); BE.avisar('Arrastra sobre la línea entre las dos fechas. Con el teclado: ve a cada fecha con las flechas y pulsa Intro. Esc, salir.', 9000); } }
   else if (que === 'bucle') ponerBucle();
   else if (que === 'marcar') nuevoMarcador();
-  else if (que === 'fechas') abrirAyudaFechas($('#linea-menu-boton'));
 }
 function ponerSecular(on) {
   L.secular = on; cacheCat = null;
@@ -1927,7 +1933,9 @@ function ponerSecular(on) {
 // ---------------------------------------------------------------------------
 let ayudaFechas = null, origenAyuda = null;
 const muestra = (cuerpo) => `<svg class="fa-muestra" viewBox="0 0 34 14" width="34" height="14" aria-hidden="true">${cuerpo}</svg>`;
-function abrirAyudaFechas(origen) {
+const palabras = (filas) => filas.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('');
+/** La abre el panel de la fecha (datepicker.js) y sale debajo de la fecha de arriba. */
+function abrirAyudaFechas(origen = $('#fecha')) {
   if (!ayudaFechas) {
     ayudaFechas = document.createElement('div');
     ayudaFechas.id = 'fechas-ayuda';
@@ -1935,7 +1943,6 @@ function abrirAyudaFechas(origen) {
     ayudaFechas.setAttribute('role', 'dialog');
     ayudaFechas.setAttribute('aria-labelledby', 'fechas-ayuda-titulo');
     document.body.appendChild(ayudaFechas);
-    ayudaFechas.addEventListener('change', (e) => { if (e.target.matches('[data-fa="secular"]')) ponerSecular(e.target.checked); });
     ayudaFechas.addEventListener('click', (e) => { if (e.target.closest('[data-fa="cerrar"]')) cerrarAyudaFechas(); });
     ayudaFechas.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarAyudaFechas(); return; }
@@ -1948,6 +1955,13 @@ function abrirAyudaFechas(origen) {
   }
   ayudaFechas.innerHTML = `<div class="fa-cabecera"><h2 class="be-card__eyebrow" id="fechas-ayuda-titulo">Sobre las fechas</h2><button type="button" class="menu-x" data-fa="cerrar" aria-label="Cerrar">×</button></div>
     <p class="fa-texto">Las fechas siguen la cronología de la Traducción del Nuevo Mundo.</p>
+    <dl class="fa-palabras">${palabras([
+    ['a.e.c.', 'Antes de la era común. Los años se cuentan hacia atrás: 607 a.e.c. es antes que 537 a.e.c.'],
+    ['e.c.', 'Era común: del año 1 en adelante. No hubo año cero.'],
+    ['Fecha exacta', 'La fuente da ese año, ese mes o ese día, sin decir «hacia».'],
+    ['Verificado', 'Alguien abrió la fuente enlazada y lo dice.'],
+    ['Pendiente de verificar', 'Todavía nadie lo ha comprobado en la fuente.'],
+  ])}</dl>
     <ul class="fa-lista">
       <li><span class="fa-c">c.</span><span>Junto a la fecha de arriba: fecha aproximada. La fuente da el año más o menos, la sacamos del orden del relato, o es un mes o un día de un calendario que solo podemos aproximar.</span></li>
       <li>${muestra('<rect x="3" y="6" width="28" height="2" fill="var(--gold)" opacity=".75"/><rect x="2" y="3" width="2" height="8" fill="var(--gold)"/><rect x="30" y="3" width="2" height="8" fill="var(--gold)"/><circle cx="17" cy="7" r="4.5" fill="var(--gold)"/>')}<span>Un punto es algo que pasó en un momento. La línea fina de debajo marca entre qué fechas pudo ser.</span></li>
@@ -1958,25 +1972,32 @@ function abrirAyudaFechas(origen) {
       <li>${muestra('<defs><linearGradient id="fa-sig"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff"/></linearGradient><mask id="fa-ms"><rect width="34" height="14" fill="url(#fa-sig)"/></mask></defs><rect x="0" y="2" width="33" height="10" rx="3" fill="var(--emp-persia)" mask="url(#fa-ms)"/><path d="M7 3 3 7l4 4" fill="none" stroke="var(--ink-2)" stroke-width="2"/>')}<span>Con una flecha en el borde de la línea: sigue fuera de lo que se ve, no empieza ni acaba ahí. Arrastra la línea o aléjala para ver el resto.</span></li>
       <li>${muestra('<rect x="1.5" y="2.5" width="31" height="9" rx="3" fill="var(--secular-soft)" stroke="var(--secular)" stroke-width="1.2" stroke-dasharray="4 3"/>')}<span>Borde de trazos gris azulado: fecha de la historia secular cuando difiere. Va solo como nota y no mueve el cursor.</span></li>
     </ul>
-    <label class="menu-fila fa-casilla"><input type="checkbox" data-fa="secular"${L.secular ? ' checked' : ''}> Enseñar las fechas seculares como nota</label>
+    <h3 class="fa-titulo">Teclas y gestos</h3>
+    <dl class="fa-palabras">${palabras([
+    ['Espacio', 'Reproducir o pausar.'],
+    ['← →', 'Mover la fecha.'],
+    ['Mayús + ← →', 'Suceso anterior o siguiente.'],
+    ['T', 'Ampliar la línea o volver.'],
+    ['/', 'Buscar.'],
+    ['Esc', 'Quitar lo elegido o cerrar lo que esté abierto.'],
+    ['Alt + arrastrar', 'Medir entre dos fechas en la línea.'],
+    ['Rueda', 'Sobre la línea, cambia la escala. También pellizcar con dos dedos.'],
+    ['Flechas, + y −', 'Con el foco en el mapa, moverlo, acercarlo y alejarlo.'],
+  ])}</dl>
     <a class="fa-mas" href="acerca.html#datos">Cómo tratamos las fuentes y las fechas</a>`;
   ayudaFechas.hidden = false;
-  const r = (origen && document.contains(origen) && origen.offsetParent ? origen : $('#linea-menu-boton')).getBoundingClientRect();
-  const w = Math.min(340, window.innerWidth - 16);
-  ayudaFechas.style.width = `${w}px`;
-  ayudaFechas.style.left = `${clamp(r.right - w, 8, window.innerWidth - w - 8)}px`;
-  ayudaFechas.style.bottom = `${window.innerHeight - r.top + 8}px`;
-  ayudaFechas.style.maxHeight = `${Math.max(160, r.top - 16)}px`;
+  const r = origen.getBoundingClientRect(), w = Math.min(360, innerWidth - 16), top = r.bottom + 8;
+  Object.assign(ayudaFechas.style, { width: `${w}px`, left: `${clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8)}px`, top: `${top}px`, bottom: 'auto', maxHeight: `${Math.max(160, innerHeight - top - 8)}px` });
   origenAyuda = origen;
-  $('#fechas-boton')?.setAttribute('aria-expanded', 'true');
-  ayudaFechas.querySelector('input').focus();
+  ayudaFechas.scrollTop = 0;
+  ayudaFechas.querySelector('[data-fa="cerrar"]').focus();
 }
+BE.sobreLasFechas = abrirAyudaFechas;
 function cerrarAyudaFechas() {
   if (!ayudaFechas || ayudaFechas.hidden) return;
   const dentro = ayudaFechas.contains(document.activeElement);
   ayudaFechas.hidden = true;
-  $('#fechas-boton')?.setAttribute('aria-expanded', 'false');
-  if (dentro) ((origenAyuda && origenAyuda.offsetParent && origenAyuda) || $('#linea-menu-boton'))?.focus();
+  if (dentro) origenAyuda?.focus();
 }
 
 // Velocidad (be-64b.2): cuánto tiempo pasa en cada segundo de reproducción, dicho con palabras. Sin elegir, sigue a la
@@ -2120,11 +2141,8 @@ function montarBarra() {
   zsel.innerHTML = `<option value="" disabled hidden>Escala</option>${ZOOMS.map((z) => `<option value="${z.s}">${z.n}</option>`).join('')}`;
   zoom.after(zsel);
   zsel.addEventListener('change', () => { if (zsel.value) ponerEscala(+zsel.value); });
-  const vel = document.createElement('div');
-  vel.className = 'velocidad'; vel.setAttribute('role', 'group'); vel.setAttribute('aria-label', 'Velocidad de reproducción');
-  vel.innerHTML = botonesVelocidad();
-  $('#velocidad').replaceWith(vel);
-  vel.addEventListener('click', (e) => { const b = e.target.closest('[data-vel]'); if (b) cambiarVelocidad(+b.dataset.vel); });
+  // La velocidad se elige en el menú «…»: en la barra se llevaba el sitio de la escala y casi nadie la cambia.
+  $('#velocidad')?.remove();
   const crono = $('.linea-barra .cronologia');
   const mm = document.createElement('div');
   mm.id = 'minimapa'; mm.className = 'be-minimap minimapa';
@@ -2136,17 +2154,10 @@ function montarBarra() {
   crono.before(mm);
   const botones = document.createElement('span');
   botones.className = 'linea-botones'; botones.id = 'linea-botones';
-  botones.innerHTML = `<button type="button" class="be-btn be-btn--icon be-btn--ghost linea-boton" id="linea-menu-boton" aria-haspopup="dialog" aria-expanded="false" aria-label="Opciones de la línea de tiempo" title="Opciones: ampliar, sincronía, regla, bucle, marcadores y carriles">${ICONOS.menu}</button>`;
+  botones.innerHTML = `<button type="button" class="be-btn be-btn--icon be-btn--ghost linea-boton" id="linea-menu-boton" aria-haspopup="dialog" aria-expanded="false" aria-label="Opciones de la línea de tiempo" title="Opciones: medir, bucle, marcadores, velocidad y meses">${ICONOS.menu}</button>`;
   crono.after(botones);
-  // «Sobre las fechas» (be-64b.6): la píldora «Cronología TNM» parecía un botón y no hacía nada. Ahora es un botón que
-  // dice lo que hace: explica de dónde salen las fechas y qué quiere decir cada marca de la línea.
-  const fechasBoton = document.createElement('button');
-  fechasBoton.type = 'button'; fechasBoton.className = 'cronologia fechas-boton'; fechasBoton.id = 'fechas-boton';
-  fechasBoton.setAttribute('aria-haspopup', 'dialog'); fechasBoton.setAttribute('aria-expanded', 'false');
-  fechasBoton.title = 'De dónde salen las fechas y qué quiere decir cada marca';
-  fechasBoton.innerHTML = `${ICONOS.info}<span>Sobre las fechas</span>`;
-  crono.replaceWith(fechasBoton);
-  fechasBoton.addEventListener('click', (e) => { e.stopPropagation(); if (ayudaFechas && !ayudaFechas.hidden) cerrarAyudaFechas(); else abrirAyudaFechas(fechasBoton); });
+  // La píldora de la cronología no hacía nada: «Sobre las fechas» se abre desde la fecha de arriba (datepicker.js).
+  crono.remove();
   // Selector «Meses»: qué filas de meses enseña la regla y qué fecha va primero. Sale a escala de meses y de días.
   const meses = document.createElement('div');
   meses.className = 'meses-control';
@@ -2198,7 +2209,7 @@ function montarBarra() {
   mm.addEventListener('pointerdown', (e) => { arrastrando = true; try { mm.setPointerCapture(e.pointerId); } catch { /* puntero sintético */ } irMinimapa(e); });
   mm.addEventListener('pointermove', (e) => { if (arrastrando) irMinimapa(e); });
   mm.addEventListener('pointerup', () => { arrastrando = false; });
-  $('#linea-menu-boton').addEventListener('click', (e) => { e.stopPropagation(); if (menuAbierto()) cerrarMenu(); else abrirMenu('todo'); });
+  $('#linea-menu-boton').addEventListener('click', (e) => { e.stopPropagation(); if (menuAbierto() === 'todo') cerrarMenu(); else abrirMenu('todo'); });
   // La fecha abre el panel de la fecha (datepicker.js): qué quiere decir y cómo ir a otra, sin nada que escribir.
   $('#fecha').addEventListener('click', () => BE.datePicker?.open());
   $('#fecha').setAttribute('title', 'Pulsa para ir a otra fecha o ver qué quiere decir esta');
@@ -2207,7 +2218,7 @@ function montarBarra() {
   });
   document.addEventListener('pointerdown', (e) => {
     if (menuAbierto() && !e.target.closest('#linea-menu, #linea-menu-boton, .carriles-boton')) cerrarMenu();
-    if (ayudaFechas && !ayudaFechas.hidden && !e.target.closest('#fechas-ayuda, #fechas-boton, #linea-menu')) cerrarAyudaFechas();
+    if (ayudaFechas && !ayudaFechas.hidden && !e.target.closest('#fechas-ayuda')) cerrarAyudaFechas();
   });
   $('#linea-cuerpo').addEventListener('click', (e) => {
     const f = e.target.closest('[data-fijar]');
@@ -2244,8 +2255,16 @@ function pintarSelectorMeses() {
 }
 /** La barra de la línea tiene un alto fijo: si lo que lleva no cabe a lo ancho, se compacta por pasos hasta que cabe, en
     vez de dejar el menú (…) fuera de la pantalla. 1: el selector «Meses» sin su rótulo ni su enlace (el «?» va al carril);
-    2: las escalas abreviadas («Mil», «Sig»…); 3: la velocidad y «Sobre las fechas» pasan al menú de la línea. */
+    2: las escalas abreviadas («Mil», «Sig»…); 3: el reloj sin sus palabras. */
 let claveBarra = '';
+/** El reloj de «Ahora mismo» (lo pone ahora.js) dice lo que es: solo, nadie sabía qué abría. */
+function relojConPalabras(b, on) {
+  if (!b) return;
+  const t = b.querySelector('.reloj-texto');
+  if (on === !!t) return;
+  if (t) t.remove(); else b.insertAdjacentHTML('beforeend', '<span class="reloj-texto" style="font: 600 var(--fs-xs) var(--font-sans); white-space: nowrap">Ahora mismo</span>');
+  Object.assign(b.style, on ? { width: 'auto', padding: '0 10px', gap: '6px' } : { width: '', padding: '', gap: '' });
+}
 function ajustarBarra() {
   const barra = $('.linea-barra');
   if (!barra) return;
@@ -2253,12 +2272,14 @@ function ajustarBarra() {
   // página una vez más por fotograma. Mientras tanto basta con el ancho de la ventana (anchoVentana).
   const meses = $('#meses-control')?.hidden;
   if (hold?.juego && claveBarra.endsWith(`|${meses}|${anchoVentana}`)) return;
-  const clave = `${barra.clientWidth}|${meses}|${anchoVentana}`;
+  const reloj = $('#ahora-boton');
+  const clave = `${barra.clientWidth}|${!!reloj}${document.documentElement.className}|${meses}|${anchoVentana}`;
   if (clave === claveBarra) return;
   claveBarra = clave;
   let n = 0;
   barra.dataset.compacta = '0';
-  while (barra.scrollWidth > barra.clientWidth + 1 && n < 3) barra.dataset.compacta = String(++n);
+  relojConPalabras(reloj, !estrecha());
+  while (barra.scrollWidth > barra.clientWidth + 1 && n < 3) { barra.dataset.compacta = String(++n); if (n === 3) relojConPalabras(reloj, false); }
 }
 
 /** Escala de la línea (años que abarca), con el cursor a un 40 % del borde izquierdo. */

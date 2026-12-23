@@ -491,6 +491,12 @@ test('Space opens; the title has the focus; ×, a close request and «Sobre las 
   await page.waitForTimeout(300);
   const help = await page.evaluate(() => ({ open: !!document.querySelector('#date-picker[open]'), help: !!document.querySelector('#fechas-ayuda:not([hidden])'), inside: !!document.activeElement?.closest('#fechas-ayuda') }));
   assert.deepEqual(help, { open: false, help: true, inside: true }, '«Sobre las fechas» opens the help with the focus inside');
+  // The one place that says what the words of a date mean and which keys there are.
+  const words = await page.evaluate(() => { const h = document.querySelector('#fechas-ayuda'), r = h.getBoundingClientRect(); return { terms: [...h.querySelectorAll('dt')].map((x) => x.textContent), boxes: h.querySelectorAll('input').length, inWindow: r.top >= 0 && r.bottom <= innerHeight }; });
+  for (const w of ['a.e.c.', 'e.c.', 'Fecha exacta', 'Verificado', 'Pendiente de verificar', 'Espacio', 'Mayús + ← →', 'T', '/', 'Esc', 'Alt + arrastrar']) assert.ok(words.terms.includes(w), `the help does not say «${w}»`);
+  assert.deepEqual([words.boxes, words.inWindow], [0, true]);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'fecha', 'the focus goes back to the date');
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });

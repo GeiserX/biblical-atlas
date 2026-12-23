@@ -155,7 +155,7 @@ function partThisDate() {
   lines.push(Math.floor(t) > 0
     ? '<li><span class="date-picker__term">e.c.</span><span>Quiere decir «era común».</span></li>'
     : '<li><span class="date-picker__term">a.e.c.</span><span>Quiere decir «antes de la era común».</span></li>');
-  const about = document.getElementById('fechas-boton') ? '<button type="button" class="date-picker__link" data-dp="about">Sobre las fechas</button>' : '';
+  const about = BE.sobreLasFechas ? '<button type="button" class="date-picker__link" data-dp="about">Sobre las fechas</button>' : '';
   return `<section class="date-picker__part" aria-labelledby="date-picker-this">
     <h3 class="date-picker__heading" id="date-picker-this" tabindex="-1">Esta fecha</h3>
     <p class="date-picker__date">${longDate(t)}</p>
@@ -427,7 +427,7 @@ function onClick(e) {
   const b = e.target.closest('button, a');
   if (!b || !dialog.contains(b)) return;
   if (b.dataset.dp === 'close') { close(); return; }
-  if (b.dataset.dp === 'about') { close(); document.getElementById('fechas-boton')?.click(); return; }
+  if (b.dataset.dp === 'about') { close(); BE.sobreLasFechas(); return; }
   if (b.dataset.dpJump) { jump(b.dataset.dpJump); return; }
   if (b.dataset.dpGo != null) { go(+b.dataset.dpGo); return; }
   if (b.dataset.dp === 'go') { const l = landingOf(state); go(l.t, l.precision); return; }
