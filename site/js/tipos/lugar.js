@@ -350,8 +350,8 @@ function fichaLugar(id, headerOnly = false) {
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="icono-lugar" aria-hidden="true"></span>${esc(tipo + prec)}</div>${incierta ? `<span class="insignia-incierta">${BE.t('identificación incierta')}</span>` : ''}
       <h2 class="be-card__title">${esc(l.nombre)}</h2>
-      ${BE.nombresHtml(l)}
       ${l.resumen ? `<p class="be-card__body">${esc(l.resumen)}</p>` : ''}
+      ${BE.nombresHtml(l)}
       ${BE.enlacesHtml(l.enlaces)}
     </div><div class="be-card__foot">${BE.estadoHtml(l.estado)}<span class="be-spacer"></span>${l.coord_url ? `<a class="be-wol" href="${esc(l.coord_url)}" ${EXTERNO} title="${esc(BE.t('Solo tomamos el punto, nunca su identificación'))}">${BE.t('Coordenada:')} ${/^openbible/.test(l.coord_fuente || '') ? 'OpenBible.info (CC BY 4.0)' : esc(String(l.coord_fuente || 'fuente').split(':')[0])}</a>` : ''}</div></section>`;
   return headerOnly ? header : header + placeDetails(id);

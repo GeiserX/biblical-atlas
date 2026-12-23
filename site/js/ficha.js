@@ -40,6 +40,22 @@ function marcaNivel(n) {
 function chipsCitas(ref) {
   return citas(ref).map((c) => `<a class="be-ref" href="${BE.urlCita(c)}" ${EXTERNO} title="${esc(BE.t('Leer {cita} en jw.org', { cita: c.texto }))}">${esc(c.texto)}</a>`).join('');
 }
+/** Los pasajes de una ficha: cuatro a la vista y, detrás de un botón, los demás en su sitio. Veinticinco seguidos dejaban
+    la fecha y lo que cuenta la ficha fuera de la pantalla. */
+const PASAJES_A_LA_VISTA = 4;
+function pasajesHtml(ref) {
+  const chips = BE.chipsCitas(ref).split(/(?=<a )/).filter(Boolean), resto = chips.slice(PASAJES_A_LA_VISTA);
+  if (!resto.length) return chips.join('');
+  return `${chips.slice(0, PASAJES_A_LA_VISTA).join('')}<button type="button" class="be-chip" data-mas-pasajes aria-expanded="false">${esc(BE.t('y {n} más', { n: resto.length }))}</button><span hidden>${resto.join('')}</span>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-mas-pasajes]');
+  if (!b) return;
+  const resto = [...b.nextElementSibling.children];
+  b.nextElementSibling.remove();
+  b.replaceWith(...resto);
+  resto[0]?.focus();
+});
 function estadoHtml(estado) {
   const v = estado === 'verificado';
   return `<span class="estado estado--${v ? 'verificado' : 'pendiente'}" title="${BE.t(v ? 'Alguien abrió la fuente enlazada y lo dice.' : 'Todavía nadie lo ha comprobado en la fuente.')}">${BE.t(v ? 'Verificado' : 'Pendiente de verificar')}</span>`;
@@ -148,9 +164,18 @@ function notaTrasNombre(nota) {
     || !/^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]/.test(s);
   return mantener ? s : s.charAt(0).toLowerCase() + s.slice(1);
 }
+/** Los otros nombres, en una línea bajo el resumen: «Otros nombres: Salem, Jebús, Sion y 4 más», que se abre con la época
+    y la nota de cada uno. Uno solo va entero. */
 function nombresHtml(obj) {
   const otros = (obj.nombres || []).filter((n) => n.nombre !== obj.nombre);
   if (!otros.length) return '';
+  const lista = listaNombres(otros);
+  if (otros.length === 1) return lista;
+  const vistos = otros.slice(0, otros.length > 4 ? 3 : 4).map((n) => n.nombre), mas = otros.length - vistos.length;
+  const texto = mas ? BE.t('Otros nombres: {nombres} y {n} más', { nombres: vistos.join(', '), n: mas }) : BE.t('Otros nombres: {nombres}', { nombres: vistos.join(', ') });
+  return `<details class="historial otros-nombres"><summary>${esc(texto)}</summary>${lista}</details>`;
+}
+function listaNombres(otros) {
   return `<ul class="nombres">${otros.map((n) => {
     const fechas = n.desde != null || n.hasta != null ? ` (${n.desde != null ? fmtAnio(n.desde) : '…'} - ${n.hasta != null ? fmtAnio(n.hasta) : '…'})` : '';
     const nota = notaTrasNombre(n.nota);
@@ -172,7 +197,7 @@ const cerrarHtml = () => {
 };
 
 Object.assign(BE, {
-  chipsCitas, estadoHtml, fuentesHtml, porQueHtml, correccionHtml, ficheroDe, notaHtml, enlacesHtml, videosHtml, nombresHtml, notaTrasNombre, botonSel, migas, cerrarHtml,
+  chipsCitas, pasajesHtml, estadoHtml, fuentesHtml, porQueHtml, correccionHtml, ficheroDe, notaHtml, enlacesHtml, videosHtml, nombresHtml, notaTrasNombre, botonSel, migas, cerrarHtml,
   insigniaHtml, historialHtml, proponerHtml, noSabemosHtml, nivelDe, soloNivel1, marcaNivel,
 });
 })();

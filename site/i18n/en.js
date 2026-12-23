@@ -40,6 +40,9 @@ window.BE_I18N.en = {
   'Cuándo': 'When',
   // Period card (js/tipos/periodo.js)
   'Gobernantes en orden': 'Rulers in order',
+  'Otros nombres: {nombres}': 'Other names: {nombres}',
+  'Otros nombres: {nombres} y {n} más': 'Other names: {nombres} and {n} more',
+  'y {n} más': 'and {n} more',
   'Ver los {n} que faltan': 'See the other {n}',
   'Reinaban en otros lugares en ese tiempo': 'Ruling elsewhere at that time',
   'Sucesos de este tiempo': 'Events of this time',

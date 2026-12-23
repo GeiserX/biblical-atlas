@@ -15,8 +15,8 @@ date:
   type: anchored
   chronology: tnm
   text: 624-582 a.e.c.
-summary: Hijo de Nabopolasar y rey de Babilonia. Venció a Egipto en Carquemis, se llevó a Joaquín en 617 y destruyó Jerusalén
-  en 607. Levantó la estatua de oro de Dura y pasó siete años loco, como le anunció Daniel.
+summary: Hijo de Nabopolasar. Subió al trono de Babilonia en 625; ese año no se cuenta, y el primero de sus 43 es 624.
+  Venció a Egipto en Carquemis, destruyó Jerusalén en 607 y pasó siete años loco, como anunció Daniel.
 reason: Perspicacia «Nabucodonosor, Nabucodorosor», párr. 1-6. Subió al trono en 625; su primer año cuenta desde nisán de 624
   (estudio 3).
 sources:
@@ -111,7 +111,11 @@ history:
 - date: '2026-10-14'
   change: El resumen nombra la estatua de Dura (Da 3) y cuenta la locura en años, como Perspicacia «Locura».
   source: it-locura
-checked_on: '2026-10-14'
+- date: '2026-12-23'
+  change: El resumen dice por qué sube al trono en 625 y su reinado se cuenta desde 624. La estatua de Dura y Joaquín quedan en
+    sus sucesos.
+  source: it-nabucodonosor
+checked_on: '2026-12-23'
 status: verified
 not_claimed:
 - 'Que Nabucodonosor se hiciera adorador de Jehová: alabó al Altísimo, pero siguió siendo un rey pagano.'

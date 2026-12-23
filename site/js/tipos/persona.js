@@ -348,11 +348,12 @@ function fichaPersona(id, headerOnly = false) {
   const header = `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="cabecera-carta"><span class="be-node be-node--persona be-node--lg" aria-hidden="true">${esc(p.nombre[0])}</span>
-      <div><h2 class="be-card__title">${esc(p.nombre)}</h2>${BE.nombresHtml(p)}</div></div>
+      <div><h2 class="be-card__title">${esc(p.nombre)}</h2></div></div>
+      ${barraVida(p)}
       ${p.resumen ? `<p class="be-card__body en-una-frase">${esc(p.resumen)}</p>` : ''}
+      ${BE.nombresHtml(p)}
       ${p.desambiguacion ? `<div class="be-note"><span aria-hidden="true">≠</span><span>${esc(p.desambiguacion)}</span></div>` : ''}
       ${familiaCargoHtml(id)}
-      ${barraVida(p)}
       ${BE.enlacesHtml(p.enlaces)}
       <div class="acciones-persona"><button type="button" class="be-btn be-btn--sm" data-grafo="${esc(id)}">${BE.t('Ver en el grafo')}</button><button type="button" class="be-btn be-btn--sm" data-relacionar="persona:${esc(id)}">${BE.t('Relacionar con…')}</button></div>
     </div><div class="be-card__foot">${BE.estadoHtml(p.estado)}</div></section>`;

@@ -541,3 +541,47 @@ test('the path stands on stops only, where it opens the journey, and «Cerrar fi
   await page.waitForFunction(() => /Ahora mismo/.test(document.querySelector('#panel-cuerpo .be-crumbs')?.textContent || ''));
   assert.deepEqual(page.pageErrors, []);
 });
+
+/** The blocks of the open card in reading order: what each selector shows first, by its place in the document. */
+const orderOf = (page, sel, blocks) => page.evaluate(async ([x, bs]) => {
+  const { BE } = window;
+  BE.seleccionar(BE.parseSel(x), { mover: false, encuadrar: false });
+  await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  const pad = document.querySelector('#panel-cuerpo .be-card__pad'), all = [...pad.querySelectorAll('*')];
+  return Object.entries(bs).map(([name, css]) => [name, all.indexOf(pad.querySelector(css))]).sort((a, b) => a[1] - b[1]).map(([name, i]) => (i < 0 ? `${name}: missing` : name));
+}, [sel, blocks]);
+
+test('a card says first who or what it is, then up to four passages, then the rest, and hides nothing (I-05)', async () => {
+  const page = await openCard('persona:pedro', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, 50.5);
+  const person = { title: '.be-card__title', dates: '.vida, .be-chrono', summary: '.en-una-frase', names: '.nombres', actions: '.acciones-persona' };
+  assert.deepEqual((await orderOf(page, 'persona:pedro', person)).filter((x) => x !== 'dates: missing' && x !== 'dates'), ['title', 'summary', 'names', 'actions']);
+  // The other names stand in one line, and open with their period and their note.
+  const names = await page.evaluate(() => {
+    const d = document.querySelector('#panel-cuerpo .otros-nombres'), p = window.BE.PERS.pedro;
+    return { line: d.querySelector('summary').textContent, open: d.open, listed: d.querySelectorAll('.nombres li').length, all: p.nombres.filter((n) => n.nombre !== p.nombre).length };
+  });
+  assert.match(names.line, /^Otros nombres: Simón, /);
+  assert.deepEqual([names.open, names.listed], [false, names.all]);
+
+  assert.deepEqual(await orderOf(page, 'evento:destruccion-de-jerusalen-607', { title: '.be-card__title', date: '.be-chrono', place: '[data-sel="lugar:jerusalen"]', summary: '.be-card__body', passages: 'a.be-ref' }), ['title', 'date', 'place', 'summary', 'passages']);
+  const fold = await page.evaluate(() => {
+    const BE = window.BE, box = document.createElement('div'), refs = BE.D.eventos.find((e) => e.id === 'destruccion-de-jerusalen-607').pasajes.join('; ');
+    box.innerHTML = BE.chipsCitas(refs);
+    const b = document.querySelector('#panel-cuerpo [data-mas-pasajes]'), row = b.parentElement;
+    const seen = () => [...row.querySelectorAll('a')].filter((a) => a.getClientRects().length).map((a) => a.textContent);
+    const before = seen(), says = b.textContent;
+    b.focus(); b.click();
+    return { every: [...box.querySelectorAll('a')].map((a) => a.textContent), before, says, after: seen(), focus: document.activeElement.textContent, button: !!row.querySelector('[data-mas-pasajes]') };
+  });
+  assert.ok(fold.every.length > 10, `${fold.every.length} passages`);
+  assert.deepEqual(fold.before, fold.every.slice(0, 4));
+  assert.equal(fold.says, `y ${fold.every.length - 4} más`);
+  assert.deepEqual(fold.after, fold.every, 'the fold lost a passage or changed their order');
+  assert.equal(fold.focus, fold.every[4], 'the keyboard goes on at the first passage that was hidden');
+  assert.equal(fold.button, false);
+
+  const moses = await page.evaluate(() => window.BE.PERS.moises.resumen);
+  assert.match(moses, /Murió en el monte Nebo en 1473 a\.e\.c\./);
+  assert.match(await page.evaluate(() => window.BE.PERS['nabucodonosor-ii'].resumen), /trono de Babilonia en 625; ese año no se cuenta/);
+  assert.deepEqual(page.pageErrors, []);
+});

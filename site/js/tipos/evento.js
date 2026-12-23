@@ -80,13 +80,14 @@ function plazoHtml(e) {
 
 function fichaEvento(id) {
   const e = BE.D.eventos.find((x) => x.id === id);
-  const personas = (e.personas || []).filter((x) => BE.PERS[x]);
+  const personas = (e.personas || []).filter((x) => BE.PERS[x]), lugares = (e.lugares || []).filter((x) => BE.L[x]);
   return `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow">${BE.t('Suceso')}${BE.eventoEstimado(e) ? BE.t(' · fecha estimada') : ''}</div>
       <h2 class="be-card__title">${esc(e.titulo)}</h2>
+      ${e.fecha || lugares.length ? `<div class="fila-chips">${e.fecha ? `<span class="be-chrono be-chrono--${e.fecha.tipo === 'derivada' ? 'approx' : 'tnm'}">${esc(fechaCorta(e.fecha))}</span>` : ''}${lugares.map((x) => `<button type="button" class="be-chip" data-sel="lugar:${esc(x)}">${esc(BE.L[x].nombre)}</button>`).join('')}</div>` : ''}
       ${e.resumen ? `<p class="be-card__body">${esc(e.resumen)}</p>` : ''}
-      <div class="fila-chips">${BE.chipsCitas((e.pasajes || []).join('; '))}${(e.lugares || []).map((x) => BE.L[x] ? `<button type="button" class="be-chip" data-sel="lugar:${esc(x)}">${esc(BE.L[x].nombre)}</button>` : '').join('')}</div>
+      ${(e.pasajes || []).length ? `<div class="fila-chips">${BE.pasajesHtml(e.pasajes.join('; '))}</div>` : ''}
       ${personas.length ? `<div class="fila-chips">${personas.map((x) => `<button type="button" class="be-chip" data-sel="persona:${esc(x)}"><span class="be-chip__dot" style="background:${BE.colorPersona(x)}"></span>${esc(BE.PERS[x].nombre)}</button>`).join('')}</div>` : ''}
     </div><div class="be-card__foot">${BE.estadoHtml(e.estado)}</div></section>
     <section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Cuándo')}</h3>${fechasHtml(e, BE.momentoEvento(e))}${plazoHtml(e)}</div></section>
