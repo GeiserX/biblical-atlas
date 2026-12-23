@@ -482,8 +482,10 @@ test('Esteban is killed and Saulo persecutes the congregation in days, not in ho
   for (const id of ['muerte-de-esteban', 'saulo-persigue-a-la-congregacion']) assert.ok((win(id)[1] - win(id)[0]) / BE.DIA > 5, `${id}: ${((win(id)[1] - win(id)[0]) / BE.DIA).toFixed(1)} days`);
 });
 test('the Jews may leave Roma from before the spring of 50, and are gone before Pablo meets Áquila in Corinto', () => {
-  const w = win('claudio-expulsa-a-los-judios-de-roma');
-  assert.ok(w[0] < 50.2 && w[1] < win('pablo-llega-a-corinto')[0], `it is ${w}`);
+  // «49 o principios de 50 e.c.»: all of it, its end and its middle too, before Pablo crosses to Europa in spring (Hch 16:9).
+  const w = win('claudio-expulsa-a-los-judios-de-roma'), vision = win('vision-del-macedonio')[0];
+  assert.ok(w[0] < 50 && (w[0] + w[1]) / 2 < vision && w[1] < vision, `it is ${w}, the vision starts at ${vision}`);
+  assert.ok(w[1] < win('pablo-llega-a-corinto')[0], `it is ${w}`);
 });
 test('an event with «tras» does not start before its target, also when the target gives way to a walk', () => {
   const early = D.eventos.filter((e) => e.orden_relato?.tras && D.eventos.some((t) => t.id === e.orden_relato.tras)).filter((e) => { const v = win(e.id), w = win(e.orden_relato.tras); return v && w && v[0] < w[0] - 1e-9; }).map((e) => e.id);
