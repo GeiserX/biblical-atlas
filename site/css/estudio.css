@@ -870,6 +870,7 @@ details.grafo-leyenda[open] { padding-bottom: 8px; }
   .gnodo-centro .be-node--lg { width: 44px; height: 44px; font-size: 19px; }
   .gnodo-centro .be-gnode__label { font-size: var(--fs-lg); }
   .gnodo .gnodo-ref { display: block; }   /* el verbo en una línea y la referencia en la siguiente */
+  .gnodo .be-gnode__meta:has(.gnodo-ref) { white-space: normal; text-align: center; line-height: 1.25; }   /* un verbo largo («de camino desde aquí») parte en dos líneas en vez de cortarse */
   .gnodo .gnodo-sep { display: none; }
   .gnodo-centro .be-gnode__label { white-space: normal; max-width: 150px; }   /* un nombre largo parte en dos líneas */
 }
