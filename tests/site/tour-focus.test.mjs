@@ -480,6 +480,16 @@ test('the name of the story is on the screen once: in the head of the card or, o
   }
 });
 
+test('a story has one button to share or print, at the foot of the stop', async () => {
+  for (const screen of [DESKTOP, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]) {
+    const page = await open(screen, 'sel=recorrido:pedro&paso=5');
+    await page.locator('#panel-cuerpo .acciones-estudio').waitFor();
+    const found = await page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo button')].filter((b) => b.checkVisibility() && /Compartir|Citar|Imprimir/i.test(b.textContent)).map((b) => [b.textContent.trim(), !!b.closest('.acciones-estudio')]));
+    assert.deepEqual(found, [['Compartir o imprimir', true]]);
+    await page.context().close();
+  }
+});
+
 test('a presentation starts at the top of the card, with the map as wide as before and the stop in it', async () => {
   for (const screen of [DESKTOP, { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }]) {
     const page = await open(screen, 'sel=recorrido:pedro&paso=6');

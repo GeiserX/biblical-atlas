@@ -115,7 +115,6 @@ function fichaRecorrido(id) {
   return `<div class="card-tools recorrido-tools">
       <button type="button" class="be-btn be-btn--sm" data-recorrido-play>${esc(playLabel())}</button>
       ${BE.notes?.pencilForSel({ tipo: 'recorrido', id }) || ''}
-      ${shareButton()}
       <button type="button" class="be-btn be-btn--sm cerrar-ficha" data-recorrido-salir>Salir y explorar <span aria-hidden="true">×</span></button>
     </div>
     <section class="be-card recorrido"><div class="be-card__pad">
@@ -336,7 +335,7 @@ function hojaImpresion(id) {
 }
 
 // ---------------------------------------------------------------------------
-// «Compartir o imprimir»: el mismo botón arriba de la lectura, de la lectura de la semana y de los recorridos
+// «Compartir o imprimir»: el mismo botón arriba de la lectura y de la lectura de la semana, y al pie de la parada de un recorrido
 // ---------------------------------------------------------------------------
 function shareButton() {
   return `<button type="button" class="be-btn be-btn--sm share-button" data-share-view aria-haspopup="menu" aria-expanded="false">${esc(BE.t('share.menuLabel', 'Compartir o imprimir'))}</button>`;

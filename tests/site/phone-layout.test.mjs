@@ -679,7 +679,7 @@ test('390 px: a reading and a story start with their text and their tools, in bo
   const n = await story.evaluate(() => BE.D.recorridos.find((r) => r.id === 'de-babilonia-a-jerusalen').paradas.length);
   for (let i = 0; i < n; i++) {
     await story.evaluate((k) => BE.recorridos.irA(k), i);
-    assert.ok(await inView(story, '#panel-cuerpo [data-share-view]'), `stop ${i + 1}`);
+    assert.ok(await inView(story, '#panel-cuerpo [data-recorrido-play]'), `stop ${i + 1}`);
   }
 });
 

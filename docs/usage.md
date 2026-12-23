@@ -64,7 +64,7 @@ En la lectura, «En esos mismos años» enseña hasta cinco personas o sucesos d
 
 ## Recorridos guiados
 
-Cuatro: «De Babilonia a Jerusalén», «La última semana», «Pedro» y «Cartas y ciudades». Cada parada tiene su texto corto, sus pasajes y, cuando no sabemos algo, lo dice. La portada indica cuántas preguntas de repaso hay a lo largo de cada recorrido. Al final se pueden repasar. «Compartir o imprimir» copia el enlace o una cita, abre la presentación o prepara una hoja con las paradas y las preguntas; las respuestas salen aparte.
+Cuatro: «De Babilonia a Jerusalén», «La última semana», «Pedro» y «Cartas y ciudades». Cada parada tiene su texto corto, sus pasajes y, cuando no sabemos algo, lo dice. La portada indica cuántas preguntas de repaso hay a lo largo de cada recorrido. Al final se pueden repasar. «Compartir o imprimir», al pie de la parada, copia el enlace o una cita, abre la presentación o prepara una hoja con las paradas y las preguntas; las respuestas salen aparte.
 
 - **Modo presentación.** Pantalla completa, letra grande y avance con las flechas o con un mando, para una tablet o un televisor.
 - **Modo reunión.** Fondo oscuro y sin animaciones: el botón de la luna o, en el teléfono, «Fondo oscuro» en «Estudio».

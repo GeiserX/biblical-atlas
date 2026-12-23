@@ -1297,7 +1297,9 @@ function accionesFicha() {
   const relacionar = ['lugar', 'carta'].includes(E.sel.tipo) ? `<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-relacionar="${esc(s)}">Relacionar con…</button>` : '';
   // La persona ya lleva «Ver en el grafo» en su ficha; lo demás también puede ser el centro del grafo.
   const grafo = E.sel.tipo !== 'persona' && BE.grafo ? `<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-grafo="${esc(s)}">Ver en el grafo</button>` : '';
-  primera.insertAdjacentHTML('afterend', `<div class="acciones-estudio">${grafo}${relacionar}<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-citar="${esc(s)}" title="Copia el resumen, las referencias, la fuente y el enlace a esta vista">Citar</button></div>`);
+  // A story has one button for its link, its quote, its sheet and the presentation (recorridos.js).
+  const cite = E.sel.tipo === 'recorrido' ? BE.shareButton() : `<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-citar="${esc(s)}" title="Copia el resumen, las referencias, la fuente y el enlace a esta vista">Citar</button>`;
+  primera.insertAdjacentHTML('afterend', `<div class="acciones-estudio">${grafo}${relacionar}${cite}</div>`);
 }
 BE.pintores.push(accionesFicha);
 document.addEventListener('click', async (e) => {
