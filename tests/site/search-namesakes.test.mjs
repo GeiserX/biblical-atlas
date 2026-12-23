@@ -659,3 +659,12 @@ test('a phrase that is no name of an entry still finds it among the first three,
   assert.deepEqual([...LOOSE.map(([q]) => q), 'separación de las aguas'].filter((q) => names.includes(q)), []);
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('the start page says why a chapter is not there, over the book it offers (I-20)', async () => {
+  const page = await openPage(DESKTOP, '');
+  await page.locator('#portada-q').fill('hechos 29');
+  await page.locator('#portada-lista .portada-op[data-i]').first().waitFor();
+  assert.match(await page.locator('#portada-lista').innerText(), /Hechos tiene 28 capítulos\.[\s\S]*Hechos/);
+  assert.match(await page.locator('#portada-estado').textContent(), /Hechos tiene 28 capítulos\./);
+  assert.deepEqual(page.pageErrors, []);
+});

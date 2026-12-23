@@ -197,8 +197,9 @@ function pintarLista() {
   const q = input.value;
   if (!q.trim()) { cerrarLista(); return; }
   let html;
+  const tramo = BE.D ? BE.avisoTramo(q) : '';
   if (filas.length) {
-    html = filas.map((f, i) => {
+    html = (tramo ? `<li class="portada-op portada-op--vacia" role="presentation"><span>${esc(tramo)}</span></li>` : '') + filas.map((f, i) => {
       // La fecha va en su píldora y no se repite en la línea (BE.filaResultado ya la quita de ahí).
       const fecha = f.fecha || '';
       // Si otra fila se llama igual, lo que la distingue va justo detrás del tipo, antes de que la corte el teléfono.
@@ -213,7 +214,7 @@ function pintarLista() {
   } else if (!BE.D) {
     html = `<li class="portada-op portada-op--vacia" role="presentation">${BE.fallo ? 'No se ha podido abrir el mapa.' : 'Cargando los nombres…'}</li>`;
   } else {
-    const sug = BE.sugerencias(q), tramo = BE.avisoTramo(q);
+    const sug = BE.sugerencias(q);
     html = `<li class="portada-op portada-op--vacia" role="presentation"><span>No encontramos «${esc(q.trim())}».</span>${tramo ? `<span>${esc(tramo)}</span>` : ''}${sug.length ? `<span>¿Querías decir ${sug.map((s) => `<button type="button" class="portada-sugerencia" data-sugerencia="${esc(s.n)}">${esc(s.n)}</button>`).join(', ')}?</span>` : ''}<span>Prueba con una persona, un lugar, un capítulo o un año.</span></li>`;
   }
   lista.innerHTML = html;
@@ -227,7 +228,7 @@ function pintarLista() {
   else input.removeAttribute('aria-activedescendant');
   // Lo que se anuncia es lo que se ofrece: en el teléfono, sin la fila «Ver los…», «4 de 14 sugerencias».
   const total = todas || filas.length, sinTodo = filas.length < total && n === filas.length;
-  const texto = filas.length ? `${sinTodo ? `${filas.length} de ${total}` : total} ${total === 1 ? 'sugerencia' : 'sugerencias'}` : (BE.D ? `No encontramos «${q.trim()}».` : 'Cargando los nombres…');
+  const texto = filas.length ? `${tramo ? `${tramo} ` : ''}${sinTodo ? `${filas.length} de ${total}` : total} ${total === 1 ? 'sugerencia' : 'sugerencias'}` : (BE.D ? `No encontramos «${q.trim()}».` : 'Cargando los nombres…');
   if (texto !== estado.textContent) estado.textContent = texto;
 }
 function cerrarLista() {
