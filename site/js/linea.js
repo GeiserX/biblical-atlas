@@ -1280,7 +1280,7 @@ function ponerIrSelDeLado(b) {
   // Debajo del nombre del primer carril, si ese carril tiene sitio; si no, sobre su pista, debajo de la regla: encima del
   // nombre lo tapaba.
   let y = cab + cabAlto + 4;
-  const linea = $('#linea').getBoundingClientRect(), alto = r.height;
+  const linea = $('#linea').getBoundingClientRect(), alto = b.getBoundingClientRect().height;   // aquí es más estrecho: un nombre largo pide más líneas
   for (const el of document.querySelectorAll('#linea-filas .carril:not([hidden])')) {
     const c = el.getBoundingClientRect();
     if (c.bottom <= linea.top + y) continue;

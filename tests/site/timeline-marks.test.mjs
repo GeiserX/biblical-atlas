@@ -1983,6 +1983,30 @@ test('on a phone, the button of a place with nothing in view shows its whole nam
   }
 });
 
+test('on a phone, the longest names of a place with nothing in view stay on the screen and off the names of rows and marks', async () => {
+  for (const width of [360, 390]) {
+    const p = await open({ name: String(width), viewport: { width, height: width === 360 ? 740 : 844 }, isMobile: true, hasTouch: true }, 't=-1500.5&v=40');
+    for (const large of [false, true]) {
+      await p.evaluate((on) => window.BE.ponerPreferencia('letra-grande', on), large);
+      for (const place of ['region-al-oeste-del-eufrates', 'betania-del-otro-lado-del-jordan', 'llanuras-deserticas-de-jerico']) {
+        await p.evaluate((id) => { const B = window.BE; B.seleccionar(null); B.seleccionar(B.parseSel(`lugar:${id}`)); }, place);
+        await frames(p, 8);
+        await p.evaluate(() => { const B = window.BE; B.setT(-1500.5); B.E.vista = [-1516.5, -1476.5]; B.sucio.linea = true; B.programar(); });
+        await frames(p, 8);
+        const s = await p.evaluate(() => {
+          const b = document.querySelector('#linea-ir-sel'), r = b.getBoundingClientRect(), foot = document.querySelector('#linea').getBoundingClientRect().bottom;
+          const over = [...document.querySelectorAll('#linea-filas .m-nombre .t, #linea-filas .be-lane-label > :is(.carril-nombre, span)')].filter((x) => { const a = x.getBoundingClientRect(); return a.width && a.left < r.right - 1 && a.right > r.left + 1 && a.top < r.bottom - 1 && a.bottom > r.top + 1; }).map((x) => x.textContent);
+          return { shown: !b.hidden, below: Math.round(r.bottom - foot), over };
+        });
+        const why = `${width}${large ? ' large' : ''} ${place}: ${JSON.stringify(s)}`;
+        assert.ok(s.shown && s.below <= 0, why);
+        assert.deepEqual(s.over, [], why);
+      }
+    }
+    await p.context().close();
+  }
+});
+
 test('no line of the ruler crosses a date, in normal and large text, and the years keep their dates as the view moves', async () => {
   for (const [screen, large] of [[DESKTOP, false], [DESKTOP, true], [PHONE, false], [PHONE, true]]) {
     const p = await open(screen);
