@@ -652,3 +652,27 @@ test('two people of one name on one event are told apart in words (F-137)', asyn
   assert.ok(two.every((x) => /^Jaazanías \(.+\)$/.test(x)), two.join(' | '));
   assert.ok(chips.includes('Ezequiel'), 'a name that stands alone gets nothing beside it');
 });
+
+test('relations read the right way round, grandparents are family, and one king with three periods is one entry (F-141, F-142)', async () => {
+  const page = await openCard('nehemias', DESKTOP, -454.5);
+  const read = (id) => page.evaluate((id) => {
+    const box = document.createElement('div');
+    box.innerHTML = BE.tipo('persona').ficha(id);
+    const section = (rx) => [...box.querySelectorAll('.ficha-sec')].find((s) => rx.test(s.querySelector('h3')?.textContent.trim() || ''));
+    const events = section(/^Sucesos/), by = new Map(BE.D.eventos.map((e) => [`evento:${e.id}`, e]));
+    return { verbs: [...box.querySelectorAll('.rel-verbo')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()),
+      family: Object.fromEntries([...box.querySelectorAll('.familia-cargo dt')].map((dt) => [dt.textContent.trim(), [...dt.nextElementSibling.querySelectorAll('[data-sel]')].map((b) => b.dataset.sel)])),
+      king: [...box.querySelectorAll('li')].filter((li) => li.querySelector(':scope > .rel-verbo + [data-sel^="persona:artajerjes"]')).map((li) => li.querySelectorAll('.rel-meta').length),
+      events: [...(events?.querySelectorAll('[data-sel]') || [])].map((b) => ({ text: b.textContent.replace(/\s+/g, ' '), place: BE.L[by.get(b.dataset.sel)?.lugares?.[0]]?.nombre || '' })) };
+  }, id);
+  const n = await read('nehemias');
+  assert.ok(n.verbs.includes('Guésem es su enemigo'), n.verbs.join(' | '));
+  assert.ok(!n.verbs.some((x) => /^Nehemías es su /.test(x)), n.verbs.join(' | '));
+  assert.deepEqual(n.king, [3], 'Artajerjes: one entry with three dates');
+  assert.ok(n.events.length > 3 && n.events.every((e) => e.text.includes(e.place)), JSON.stringify(n.events.filter((e) => !e.text.includes(e.place))));
+  assert.ok(n.events.some((e) => e.place === 'Jerusalén'));
+  assert.ok(!n.events.some((e) => /undefined|· ·/.test(e.text)), 'an event without a place leaves a gap');
+  const t = await read('timoteo');
+  assert.deepEqual([t.family.Madre, t.family.Abuela], [['persona:eunice'], ['persona:loida']], JSON.stringify(t.family));
+  assert.deepEqual(page.pageErrors, []);
+});

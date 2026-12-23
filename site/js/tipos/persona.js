@@ -138,19 +138,22 @@ function barraVida(p) {
 }
 // Familia: padres, cónyuges, hijos y hermanos. build.py dice en qué grupo sale cada relación, visto desde cada lado
 // (family e inverse_family, de data/vocabulary.yaml): un padre de X hace a X su hijo; cónyuges y hermanos se repiten.
-const GRUPOS_FAMILIA = [['parents', 'Padres'], ['spouses', 'Cónyuges'], ['children', 'Hijos'], ['siblings', 'Hermanos']];
+const GRUPOS_FAMILIA = [['parents', 'Padres'], ['grandparents', 'Abuelos'], ['spouses', 'Cónyuges'], ['children', 'Hijos'], ['siblings', 'Hermanos']];
+const ABUELOS = new Set(['grandfather', 'grandmother']);
+/** El grupo de familia en el que sale una relación, o null. Los abuelos se leen de su palabra: build.py no les da grupo. */
+const grupoFamiliaDe = (a) => a.grupoFamilia || (a.type === 'kin' && ((ABUELOS.has(a.palabraVoc) && !a.inversa) || (a.palabraVoc === 'grandson' && a.inversa)) ? 'grandparents' : null);
 const mayuscula = (t) => (t ? t[0].toUpperCase() + t.slice(1) : t);
-/** { parents: [...], spouses, children, siblings }, cada miembro una vez, los hijos por fecha de nacimiento si se sabe. */
+/** { parents: [...], grandparents, spouses, children, siblings }, cada miembro una vez, los hijos por fecha de nacimiento si se sabe. */
 function familia(id) {
-  const g = { parents: [], spouses: [], children: [], siblings: [] };
+  const g = { parents: [], grandparents: [], spouses: [], children: [], siblings: [] };
   const vistos = new Set();
   for (const a of aristas(id)) {
-    if (a.origen !== 'relacion' || !g[a.grupoFamilia] || !a.sel.startsWith('persona:')) continue;
+    if (a.origen !== 'relacion' || !g[grupoFamiliaDe(a)] || !a.sel.startsWith('persona:')) continue;
     if (vistos.has(a.sel)) continue;
     vistos.add(a.sel);
     // El nombre del vínculo: la palabra si está escrita en esta persona; si no, el que el vocabulario da por seguro
     // desde el otro lado (inverse_label: «esposo» de quien llama a alguien esposa), o ninguno.
-    g[a.grupoFamilia].push({ ...a, palabra: a.etiqueta });
+    g[grupoFamiliaDe(a)].push({ ...a, palabra: a.etiqueta });
   }
   // Orden de nacimiento: el del relato que cita cada vínculo (Gé 29:32 Rubén antes que Gé 30:22 José); sin cita, la fecha.
   const clave = (a) => {
@@ -323,12 +326,29 @@ function chipsRef(a) {
 }
 /** Un verbo que ya nombra a la otra persona («Bartimeo estuvo con Jesús», «estuvo con Jesús») lleva el botón en ese
     nombre, para no escribirlo dos veces; si no lo nombra, el botón va detrás del verbo. */
-function verboConBoton(a) {
+function verboConBoton(a, propio = '') {
+/** Quién es mujer, por lo que dicen de ella las relaciones de los demás: esposa, madre, hija… */
+const DE_MUJER = new Set(['wife', 'mother', 'daughter', 'sister', 'grandmother', 'concubine', 'mistress']);
+let MUJERES = null;
+function mujeres() {
+  if (MUJERES?.D !== BE.D || MUJERES.detalle !== BE.chunks?.stamp) {
+    const ids = new Set();
+    for (const p of Object.values(BE.PERS)) for (const r of p.relaciones || []) if (r.persona && DE_MUJER.has(r.word)) ids.add(r.persona);
+    MUJERES = { D: BE.D, detalle: BE.chunks?.stamp, ids };
+  }
+  return MUJERES.ids;
+}
   const nombre = nombreDe(a.sel);
   const boton = `<button type="button" class="enlace-texto" data-sel="${esc(a.sel)}">${esc(nombre)}</button>`;
   const m = nombre ? new RegExp(`(^|[^\\p{L}])${nombre.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'u').exec(a.verbo) : null;
   if (!m) return `<span class="rel-verbo">${esc(a.verbo)}</span>${boton}`;
   const i = m.index + m[1].length;
+  // Escrita en la otra ficha, la frase dice qué es esta persona para la otra: «Nehemías es su enemigo», detrás de «Guésem:».
+  // Pegado al final («Nehemías es su enemigo Guésem») se leía al revés. Enemigos lo son los dos: «Guésem es su enemigo».
+  if (a.inversa && propio && a.sel.startsWith('persona:') && a.verbo.startsWith(`${propio} es su `)) {
+    if (a.palabraVoc === 'enemy') return `<span class="rel-verbo">${boton} ${esc(BE.t(mujeres().has(a.sel.slice(8)) ? 'es su enemiga' : 'es su enemigo'))}</span>`;
+    return `<span class="rel-verbo">${boton}: ${esc(a.verbo)}</span>`;
+  }
   return `<span class="rel-verbo">${esc(a.verbo.slice(0, i))}${boton}${esc(a.verbo.slice(i + nombre.length))}</span>`;
 }
 /** Cuántas relaciones de la persona, en su ficha o en la del otro, no se dibujan porque aún no citan un pasaje ni una
@@ -368,7 +388,7 @@ function personDetails(id) {
   // Lo que ya sale en «Familia y cargo» no se repite abajo; los hermanos, si son muchos, sí van abajo, plegados.
   const muchosHermanos = familia(id).siblings.length > MAX_HERMANOS;
   const rels = as.filter((a) => a.origen === 'relacion' && !esSucesion(a)
-    && !(a.grupoFamilia && a.sel.startsWith('persona:') && !(muchosHermanos && a.grupoFamilia === 'siblings')));
+    && !(grupoFamiliaDe(a) && a.sel.startsWith('persona:') && !(muchosHermanos && a.grupoFamilia === 'siblings')));
   const lugares = [];
   for (const a of as.filter((x) => x.grupo === 'Lugares').sort((x, y) => (x.tr?.[0] ?? 1e9) - (y.tr?.[0] ?? 1e9))) {
     if (!lugares.some((l) => l.sel === a.sel)) lugares.push(a);
@@ -378,17 +398,28 @@ function personDetails(id) {
   const cartas = as.filter((a) => a.origen === 'carta');
   const recorridos = (BE.D.recorridos || []).filter((r) => (r.paradas || []).some((x) => x.sel === `persona:${id}`));
   const tag = (a) => (a.deducido ? etiquetaDeducido : '');
-  const relacionLi = (a) => `<li>${verboConBoton(a)}${tag(a)}
-        <span class="rel-meta">${a.fecha ? esc(textoFecha(a)) : ''}${a.fecha && chipsRef(a) ? ' · ' : ''}${chipsRef(a)}</span>${a.razon ? `<span class="rel-razon">${esc(a.razon)}</span>` : ''}</li>`;
+  // La misma relación con la misma persona en tres periodos es una fila con tres fechas: la cuenta es de personas.
+  const juntas = new Map();
+  for (const a of rels) {
+    const k = `${a.sel}|${a.verbo}|${!!a.deducido}`;
+    if (juntas.has(k)) juntas.get(k).veces.push(a); else juntas.set(k, { ...a, veces: [a] });
+  }
+  const filas = [...juntas.values()];
+  const metaDe = (a) => `<span class="rel-meta">${a.fecha ? esc(textoFecha(a)) : ''}${a.fecha && chipsRef(a) ? ' · ' : ''}${chipsRef(a)}</span>`;
+  const relacionLi = (a) => `<li>${verboConBoton(a, p.nombre)}${tag(a)}
+        ${a.veces.map(metaDe).join('')}${[...new Set(a.veces.map((x) => x.razon).filter(Boolean))].map((x) => `<span class="rel-razon">${esc(x)}</span>`).join('')}</li>`;
+  // «455 a.e.c. · Jerusalén · Ne 2:11-16»: dónde pasó cada suceso.
+  const eventoDe = new Map((BE.D.eventos || []).map((e) => [e.id, e]));
+  const lugarDe = (sel) => BE.L[eventoDe.get(sel.slice(7))?.lugares?.[0]]?.nombre || '';
   return `
     ${recorridos.length ? `<div class="be-note be-note--uncertain aviso-recorrido"><span aria-hidden="true">◎</span><span>Esta ficha forma parte de un recorrido: ${recorridos.map((r) => `<button type="button" class="enlace-texto" data-sel="recorrido:${esc(r.id)}">${esc(r.titulo)}</button>`).join(', ')}.</span></div>` : ''}
-    ${rels.length || avisoSinPasaje ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Relaciones')} <b class="cuenta">${rels.length}</b></h3>
-      ${gruposRelacion(rels).map((gr) => grupoRelacionHtml(id, gr, relacionLi)).join('')}${avisoSinPasaje}</div></section>` : ''}
+    ${rels.length || avisoSinPasaje ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Relaciones')} <b class="cuenta">${filas.length}</b></h3>
+      ${gruposRelacion(filas).map((gr) => grupoRelacionHtml(id, gr, relacionLi)).join('')}${avisoSinPasaje}</div></section>` : ''}
     ${lugares.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Lugares de su vida')} <b class="cuenta">${lugares.length}</b></h3>
       <div class="be-list">${lugares.slice(0, 14).map((a) => BE.botonSel(a.sel, nombreDe(a.sel), esc([a.tr ? textoFecha(a) : '', a.verbo].filter(Boolean).join(' · ')))).join('')}</div>
       ${lugares.length > 14 ? `<p class="be-muted">Y ${lugares.length - 14} más: están todos en el grafo.</p>` : ''}</div></section>` : ''}
     ${eventos.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Sucesos')} <b class="cuenta">${eventos.length}</b></h3>
-      <div class="be-list">${eventos.map((a) => BE.botonSel(a.sel, nombreDe(a.sel), esc([textoFecha(a), a.ref].filter(Boolean).join(' · ')))).join('')}</div></div></section>` : ''}
+      <div class="be-list">${eventos.map((a) => BE.botonSel(a.sel, nombreDe(a.sel), esc([textoFecha(a), lugarDe(a.sel), a.ref].filter(Boolean).join(' · ')))).join('')}</div></div></section>` : ''}
     ${viajes.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${viajes.some((a) => a.verbo === 'su viaje') ? 'Sus viajes' : 'Viajes'}</h3>
       <div class="be-list">${viajes.map((a) => BE.botonSel(a.sel, nombreDe(a.sel), `${esc(a.ref || '')} · ${esc(textoFecha(a))}`)).join('')}</div></div></section>` : ''}
     ${cartas.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Cartas <b class="cuenta">${cartas.length}</b></h3>
