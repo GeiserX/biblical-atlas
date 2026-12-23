@@ -58,7 +58,7 @@ function serve(siteDir, dataFile) {
 
 let browser, server, base, tmp;
 before(async () => {
-  const site = path.join(ROOT, 'site');
+  const site = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));   // another copy of the site is the control
   let data = process.env.BE_DATA_FILE ? path.resolve(process.env.BE_DATA_FILE) : path.join(site, 'data.json');
   if (!fs.existsSync(data)) {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-tour-focus-'));
