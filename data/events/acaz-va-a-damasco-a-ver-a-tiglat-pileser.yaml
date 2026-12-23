@@ -15,6 +15,7 @@ narrative_order:
   after: tiglat-pileser-toma-damasco
 places:
 - damasco
+- jerusalen
 people:
 - acaz
 - tiglat-pileser-iii
@@ -40,5 +41,9 @@ links:
 - title: 'Perspicacia: «Acaz»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Acaz/
   type: perspicacia
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Añade Jerusalén a los lugares: Acaz sale de allí.'
+  source: 2-reyes-16

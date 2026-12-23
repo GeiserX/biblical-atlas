@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: 1-reyes
   order: 19009
+  elapsed:
+    days: 40
+    reason: '1Re 19:8: camina cuarenta días y cuarenta noches hasta Horeb.'
 places:
 - monte-sinai
 people:
@@ -35,5 +38,9 @@ links:
 - title: 1 Reyes 19 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/1-reyes/19/
   type: bible
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-reyes-19

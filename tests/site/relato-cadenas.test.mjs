@@ -178,7 +178,9 @@ test('a stop with an anchored date is not stretched by an event placed only by t
 
 /** The stops the account reaches days or weeks after the one before, and that the site put years later. */
 const SOON = `abrahan-a-moria/2 juda-a-timna/2 abimelec-va-a-ver-a-isaac/2 noemi-vuelve-a-belen/2 finehas-va-a-galaad/2 ehud-libra-a-israel-de-moab/5
-    barac-contra-sisara/7 huida-de-sisara/3 campana-de-gedeon/4 campana-de-gedeon/7 guerra-de-abimelec/4 sanson-en-timna/4 campana-de-kedorlaomer/8`.split(/\s+/);
+    barac-contra-sisara/7 huida-de-sisara/3 campana-de-gedeon/4 campana-de-gedeon/7 guerra-de-abimelec/4 sanson-en-timna/4 campana-de-kedorlaomer/8
+    saul-contra-los-filisteos-en-micmash/7 saul-contra-amalec/7 david-va-al-valle-de-ela/2 jonatan-y-ahimaaz-avisan-a-david/3
+    huida-de-david-de-absalon/5 urias-va-a-jerusalen/2 elias-vuelve-ante-acab/5 campana-contra-moab/2 recab-y-baana-van-a-hebron/2`.split(/\s+/);
 const stopsOf = (S, id) => S.BE.estancias(S.BE.duenoViaje(S.D.viajes.find((v) => v.id === id))).filter((x) => x.viaje?.id === id);
 /** Those of SOON for which `far(before, stop)` holds. */
 const which = (S, far) => SOON.filter((key) => {
@@ -192,7 +194,7 @@ test('a trip the account tells in days is not spread over years, and the long on
   assert.deepEqual(which(S, (x, y) => y.a - x.b >= 1), [], 'a year or more on the road');
   // From one start to the next: more than a year only where the stop before was a long stay.
   const years = (x, y) => y.a - x.a > 1.2, long = which(S, years);
-  assert.deepEqual(long, ['sanson-en-timna/4']);
+  assert.deepEqual(long, ['sanson-en-timna/4', 'campana-contra-moab/2']);
   assert.deepEqual([...S.BE.bloquesSinSitio()], [], 'every block fits in the dates of its events');
   // The control: without the times of the account, some of them are years late again.
   const without = which(sitio((D) => D.eventos.forEach((e) => { delete e.orden_relato?.elapsed; })), years);

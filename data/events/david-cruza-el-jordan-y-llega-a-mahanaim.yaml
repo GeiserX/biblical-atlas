@@ -13,6 +13,9 @@ date:
 narrative_order:
   series: 2-samuel
   order: 17021
+  elapsed:
+    days: 1
+    reason: '2Sa 17:22: al amanecer, todos han cruzado el Jordán.'
 places:
 - rio-jordan
 - mahanaim
@@ -22,6 +25,8 @@ people:
 - ahimaaz-hijo-de-sadoc
 present:
 - david
+- jonatan-hijo-de-abiatar
+- ahimaaz-hijo-de-sadoc
 passages:
 - 2Sa 17:21, 22
 - 2Sa 17:24
@@ -38,5 +43,9 @@ links:
 - title: 2 Samuel 17 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/2-samuel/17/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años. Los dos mensajeros también están presentes: avisan a David allí (17:21).'
+  source: 2-samuel-17

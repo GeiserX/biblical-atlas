@@ -13,6 +13,8 @@ narrative_order:
   series: 2-reyes
   order: 16013
   after: acaz-va-a-damasco-a-ver-a-tiglat-pileser
+  elapsed:
+    reason: '2Re 16:11: Uriya acaba el altar antes de que Acaz vuelva de Damasco. El texto no da el plazo.'
 places:
 - jerusalen
 - monte-moria
@@ -40,5 +42,9 @@ links:
 - title: 'Perspicacia: «Uriya»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Uriya/
   type: perspicacia
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-reyes-16
