@@ -60,7 +60,7 @@ function fixture() {
 
 /** lugar.js and ficha.js loaded as the site loads them, over a BE with only what they read, and the search pipeline
     of buscar.js and the merge of language.js taken out of their files. */
-function load(L = fixture()) {
+function load(L = fixture(), extra = {}) {
   const tipos = new Map();
   const window = { BE: {} };
   const ctx = vm.createContext({ window, document: { addEventListener() {} }, location: { href: 'http://x/' } });
@@ -72,7 +72,7 @@ function load(L = fixture()) {
     fechaCorta: () => '', tramo: () => null, clamp: (x) => x, pintores: [], L, PERS: {}, P: [],
     D: { eventos: [], periodos: [], viajes: [], cartas: [], hallazgos: [] },
     tipos, tipo: (n, def) => (def ? tipos.set(n, def) : tipos.get(n)), selTexto: (s) => (s ? `${s.tipo}:${s.id}` : ''),
-    nombreHoy: () => null, candidatosDe: () => null, sinSitio: () => false,
+    nombreHoy: () => null, candidatosDe: () => null, sinSitio: () => false, ...extra,
   });
   ctx.BE = window.BE;
   ctx.current = 'en';
@@ -183,4 +183,17 @@ test('the card of a place opens with the parts right after its main card', () =>
   const main = html.indexOf('</section>');
   assert.ok(main > 0 && html.indexOf('Dentro de la ciudad') > main, 'after the main card');
   assert.ok(html.indexOf('Dentro de la ciudad') < html.indexOf('Qué pasaba aquí'), 'before the rest');
+});
+
+test('a find known only by its century does not choose the date of a place that has dated acts', () => {
+  const find = { id: 'pavimento', nombre: 'Pavimento', lugar_hallazgo: 'jope', fecha_objeto: { a: 1, b: 101 } };
+  const act = { id: 'llegada', titulo: 'Llegada', lugares: ['jope'], fecha: { a: 50.8, b: 52.3 } };
+  const range = (f) => (f ? [f.a, f.b] : null);
+  const at = (eventos, t) => load(fixture(), {
+    E: { t, vista: [t - 20, t + 20] }, D: { eventos, periodos: [], viajes: [], cartas: [], hallazgos: [find] },
+    nivelDe: () => 1, tramo: range, ventanaEvento: (e) => range(e.fecha),
+  }).BE.tipo('lugar').momento('jope');
+  assert.equal(at([act], -606), (50.8 + 52.3) / 2, 'from 607 a.e.c. the cursor goes to the act');
+  assert.equal(at([act], 40), (50.8 + 52.3) / 2, 'inside the century of the find too');
+  assert.equal(at([], -606), 1.01, 'with nothing else, the century is all there is');
 });
