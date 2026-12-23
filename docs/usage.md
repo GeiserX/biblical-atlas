@@ -39,7 +39,7 @@ Pulsa `/` o toca la caja de arriba. Entiende un nombre («Filipos», «Loida»),
 
 También entiende:
 
-- **Varios capítulos.** «Eze 7, 8», «Eze 7 y 8» o «Mat 26-28» los abren juntos en el modo lectura.
+- **Varios capítulos.** «Eze 7, 8», «Eze 7 y 8» o «Mat 26-28» los abren juntos en «El capítulo en el mapa».
 - **Un versículo.** «Hch 16:12» o «Hch 16.12» abre el capítulo en el pasaje que lo cuenta.
 - **Un enlace a jw.org.** Copia en jw.org o en wol.jw.org la dirección de un capítulo o de un versículo, pégala en la caja y se abre aquí. En jw.org, la de un versículo vale en cualquier idioma y la de un capítulo, solo en español; en wol.jw.org valen las dos en cualquier idioma.
 - **«Recorridos».** Salen todos los recorridos guiados.
@@ -52,7 +52,7 @@ En «Estudio», en la barra de arriba. El grafo enseña quién viaja con quién,
 
 La conexión entre dos encuentra hasta tres caminos entre dos personas, por ejemplo de Loida a Pablo, y los dibuja sobre el mapa.
 
-## Modo lectura
+## El capítulo en el mapa
 
 Cualquier capítulo con datos se lee tramo a tramo: el mapa sigue el relato, cada persona y cada lugar que nombra el texto abren su ficha, y los vídeos que citan el capítulo van al final. Los capítulos leídos se recuerdan en tu navegador.
 
@@ -139,4 +139,4 @@ La ficha es una hoja inferior sobre el mapa, con su asa arriba; las seis escalas
 
 ### Lectura sin paneles de contexto
 
-En el modo lectura, «Solo lectura y mapa» oculta la línea de tiempo, la ficha, «Mientras tanto» y la leyenda del mapa. Se puede desmarcar para recuperar los paneles. No filtra los lugares ni las rutas del mapa y no cambia los datos o el cursor. El enlace de la vista conserva esta opción con `foco=1`; cerrar la lectura devuelve los paneles.
+En «El capítulo en el mapa», «Solo lectura y mapa» oculta la línea de tiempo, la ficha, «Mientras tanto» y la leyenda del mapa. Se puede desmarcar para recuperar los paneles. No filtra los lugares ni las rutas del mapa y no cambia los datos o el cursor. El enlace de la vista conserva esta opción con `foco=1`; cerrar la lectura devuelve los paneles.

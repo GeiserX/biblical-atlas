@@ -246,7 +246,7 @@ test('at 1440 the names follow the same rules, and one moves only where the righ
   await page.context().close();
 });
 
-test('430: the tour card is one line with its arrows, opens on a tap and closes with Escape; at 1440 it is the full card', async () => {
+test('430: the tour card is one line with its arrows, opens on a tap and closes with Escape; at 1440 nothing of it lies on the map', async () => {
   const page = await open(PHONE);
   await choose(page, 'recorrido:cartas-y-ciudades');
   await still(page);
@@ -295,8 +295,8 @@ test('430: the tour card is one line with its arrows, opens on a tap and closes 
   const desk = await open(DESKTOP);
   await choose(desk, 'recorrido:cartas-y-ciudades');
   await still(desk);
-  const d = await desk.evaluate(() => ({ line: document.querySelector('.recorrido-linea').checkVisibility(), full: document.querySelector('.recorrido-flota').checkVisibility() }));
-  assert.deepEqual(d, { line: false, full: true }, 'at 1440 the card is the full one, as before');
+  const d = await desk.evaluate(() => ({ line: document.querySelector('.recorrido-linea').checkVisibility(), box: document.querySelector('.recorrido-flota').checkVisibility() }));
+  assert.deepEqual(d, { line: false, box: false }, 'at 1440 the story is told in the card only');
   await desk.context().close();
 });
 

@@ -248,16 +248,32 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 
 /* ---------- Modo lectura (12) ---------- */
 .vista-lectura { position: absolute; top: var(--topbar-h); left: 0; bottom: var(--timeline-h); width: 390px; z-index: 6; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); box-shadow: var(--shadow-2); }
-.lectura-cab { align-items: flex-start; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
-.lectura-libro select { border: 0; background: none; font: 600 var(--fs-xs)/1 var(--font-sans); color: var(--ink-3); padding: 0; margin-top: 4px; cursor: pointer; }
-.lectura-titulo { margin: 2px 0 0; font: 600 var(--fs-3xl)/1.1 var(--font-serif); }
-/* La búsqueda lleva el foco al título para que el teclado siga en la lectura; no es un control, así que no lleva aro. */
-.lectura-titulo:focus { outline: none; }
+/* La cabecera no se desplaza: «Hechos 27 ▾ ‹ ›» con «Cerrar», y debajo el enlace a jw.org con «Compartir o imprimir». */
+.lectura-cab { position: relative; z-index: 2; display: block; padding: 8px 12px 6px 16px; border-bottom: 1px solid var(--line); }
+.lectura-linea, .lectura-sub { display: flex; align-items: center; gap: 8px; }
+.lectura-titulo { min-width: 0; margin: 0; font: 600 var(--fs-2xl)/1.1 var(--font-serif); overflow-wrap: anywhere; border-radius: var(--r-sm); }
+.lectura-titulo button { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; text-align: start; cursor: pointer; }
+.lectura-titulo button::after { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 5px 4px 10px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.lectura-titulo button[aria-expanded="true"]::after { margin-bottom: 0; transform: rotate(-135deg); }
+.lectura-pasos { display: flex; flex: none; }
+.lectura-paso { cursor: pointer; }
+.lectura-paso[disabled] { opacity: .4; cursor: default; }
+.lectura-sub .share-button { margin-inline-start: auto; }
+.lectura-enlaces { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-width: 0; font-size: var(--fs-sm); }
+.lectura-enlaces .be-wol { white-space: normal; }
+.lectura-elegir { position: absolute; inset: 100% 0 auto; padding: 10px 16px 12px; background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-3); }
+.lectura-elegir[hidden] { display: none; }
+.lectura-cab + .lectura-elegir { position: static; border: 0; box-shadow: none; overflow: auto; }   /* «¿Qué capítulo quieres leer?» */
+.lectura-libro select { max-width: 100%; height: 36px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: 600 var(--fs-md)/1 var(--font-sans); cursor: pointer; }
+/* La búsqueda lleva el foco al título para que el teclado siga en la lectura; con el teclado se ve dónde está. */
+.lectura-titulo:focus:not(:focus-visible) { outline: none; }
 .lectura-cuerpo { overflow: auto; padding: 12px 16px 20px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
 .lectura-cuerpo > * { flex-shrink: 0; }
-.capitulos--lectura { max-height: 96px; overflow: auto; }
-.lectura-wol { height: 42px; font-size: var(--fs-md); text-decoration: none; }
-.lectura-nota { margin: -6px 0 0; font-size: var(--fs-xs); }
+.capitulos--lectura { position: relative; margin-top: 10px; max-height: min(38dvh, 260px); overflow: auto; }
+.lectura-cab + .lectura-elegir .capitulos--lectura { max-height: none; }
+.lectura-nota { margin: 0; font-size: var(--fs-sm); }
+.lectura-foco { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.lectura-extra:focus { outline: none; }
 .lectura-controles, .lectura-acciones { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
 /* Keep the controls together above the passage, including when it is longer than the panel. */
 .lectura-cuerpo { scroll-padding-block-start: 68px; }
@@ -288,8 +304,9 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .marca-num.sin-etiqueta { visibility: hidden; }
 
 /* ---------- Recorrido guiado (14) ---------- */
-.progreso { display: flex; gap: 4px; margin: 10px 0 14px; }
-.progreso-tramo { flex: 1; display: flex; flex-direction: column; gap: 5px; border: 0; background: none; padding: 0; cursor: pointer; min-width: 0; }
+.progreso { display: flex; gap: 4px; margin: 10px 0 14px; padding: 0; list-style: none; }
+.progreso li { flex: 1; min-width: 0; }
+.progreso-tramo { width: 100%; display: flex; flex-direction: column; gap: 5px; border: 0; background: none; padding: 0; cursor: pointer; min-width: 0; }
 .progreso-barra { display: block; height: 6px; border-radius: 3px; background: var(--paper-2); }
 .progreso-tramo--visto .progreso-barra { background: var(--tier1); }
 .progreso-tramo--actual .progreso-barra { background: var(--gold); }
@@ -298,10 +315,14 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 /* Con muchas paradas cada tramo mide 20 px y su año quedaba en «3…»: sin sitio para el año entero, no se escribe (la
    fecha de la parada va en su píldora, debajo). El tramo sigue siendo el mismo botón, con su nombre para el lector. */
 .progreso-tramo { container-type: inline-size; }
-@container (max-width: 46px) { .progreso-anio { visibility: hidden; } }
-.recorrido-entrada { margin-bottom: 10px; }
-.parada-cab { display: flex; align-items: center; gap: 8px; }
-.parada-num { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--gold); color: #fff; font-weight: 700; }
+@container (max-width: 46px) { .progreso-anio { display: none; } }
+.parada-cab { display: flex; align-items: flex-start; gap: 10px; }
+.parada-cab > div { min-width: 0; }
+.parada-cab .be-card__title { margin: 0 0 6px; overflow-wrap: anywhere; }
+/* Una fecha larga («539 a.e.c., día 16 de tisri (5 de octubre…)») ocupa las líneas que necesita. */
+.recorrido .be-chrono, .pasaje-boton .be-chrono { height: auto; min-height: 24px; max-width: 100%; padding-block: 3px; line-height: 1.3; white-space: normal; }
+.pasaje-boton .be-chrono { align-self: flex-start; margin-block-start: 4px; }
+.parada-num { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--gold); color: #fff; font-weight: 700; }
 .recorrido-texto { font: 400 var(--fs-xl)/1.5 var(--font-serif); color: var(--ink); margin: 8px 0 12px; }
 .pregunta-texto { font-weight: 600; margin: 4px 0 10px; }
 .opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
@@ -315,7 +336,6 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .recorrido-sig { flex: 1; height: auto; min-height: 48px; flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px 14px; white-space: normal; text-align: left; }
 .recorrido-sig .be-caps { color: #d8cfbf; font-size: var(--fs-2xs); }
 .recorrido-ant { height: auto; min-height: 48px; white-space: normal; text-align: left; }
-.recorrido-herramientas .be-btn { cursor: pointer; }
 /* Pin the whole row so touch targets can keep their own positioning and leave the stop in view. */
 .panel-cuerpo > .card-tools.recorrido-tools {
   grid-column: 1 / -1; position: sticky; inset-block-start: 0; z-index: 1; margin-block-end: 0;
@@ -324,14 +344,12 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .recorrido-tools .be-btn { min-block-size: 44px; block-size: auto; white-space: normal; padding-inline: 6px; }
 .recorrido-tools [data-recorrido-play] { margin-inline-end: auto; cursor: pointer; }
 .panel-cuerpo:has(> .recorrido-tools) { scroll-padding-block-start: 62px; }
-.vista-recorrido { position: absolute; top: 14px; left: 14px; z-index: 3; display: flex; flex-direction: column; gap: 8px; max-width: 300px; pointer-events: none; }
-.vista-recorrido > * { pointer-events: auto; }
-.recorrido-flota { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; font-size: var(--fs-sm); }
-/* La línea del móvil (vistaSobreMapa en recorridos.js): en el escritorio no se ve. */
-.recorrido-linea { display: none; }
-.recorrido-flota .be-btn { align-self: flex-start; margin: 4px 0 0 -8px; cursor: pointer; }
-.recorrido-nosabemos { padding: 10px 12px; font-size: var(--fs-sm); background: var(--zone-soft); }
-.recorrido-nosabemos p { margin: 4px 0 0; }
+/* La línea del recorrido sobre el mapa (vistaSobreMapa en recorridos.js) es solo del teléfono: con la ficha al lado, repetía
+   el título y «Qué no sabemos». */
+.vista-recorrido { display: none; }
+
+/* «Compartir o imprimir»: en dos líneas, para caber en la cabecera de la lectura y en la fila de botones de un recorrido. */
+.share-button { flex: none; max-width: 8em; height: auto; min-height: 36px; padding: 3px 8px; white-space: normal; line-height: 1.15; text-align: center; cursor: pointer; }
 
 /* ---------- Menú «Estudio» ---------- */
 .estudio-ajustes { position: relative; }
@@ -724,9 +742,10 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .be-reunion .sinc-fila:nth-child(even) .sinc-pista { background: rgba(255, 255, 255, .03); }
 
 /* ---------- Presentación (A-11): pantalla completa, letra grande, se avanza con flechas o mando ---------- */
-:root.be-presentando { --fs-sm: 16px; --fs-md: 18px; --fs-lg: 20px; --fs-xl: 25px; --fs-2xl: 30px; --fs-3xl: 40px; --panel-w: 500px; --map-label-scale: 1.45; }
-.be-presentando .buscador, .be-presentando .modos, .be-presentando #compartir, .be-presentando .filtro { display: none !important; }
-.be-presentando .recorrido-texto { font-size: 26px; }
+:root.be-presentando { --fs-sm: 16px; --fs-md: 18px; --fs-lg: 20px; --fs-xl: 25px; --fs-2xl: 30px; --fs-3xl: 40px; --map-label-scale: 1.45; }
+.be-presentando .buscador, .be-presentando .modos, .be-presentando .filtro { display: none !important; }
+.be-presentando .recorrido :is(.recorrido-texto, .be-chrono, .fila-chips, .be-ref, .be-wol) { font-size: 25px; }
+.be-presentando .recorrido :is(.be-ref, .be-wol) { height: auto; line-height: 1.3; white-space: normal; }
 .be-presentando .carril--meses .be-lane-label { font-size: 13px; }   /* dos líneas caben en los 30 px de una fila de meses */
 .be-presentando .marca-num { transform: scale(1.3); }
 .presentar-salir { display: none; }
@@ -741,7 +760,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 
 /* ---------- Pantallas estrechas ---------- */
 @media (max-width: 760px) {
-  #q-kbd, .filtro { display: none !important; }
+  .filtro { display: none !important; }
   .buscador { flex: 1; }
   /* La letra del dedo es mayor y «hijo de…» se cortaba antes de decir de quién: esa línea puede ocupar dos. */
   .res-texto .be-row__meta, .portada-op__meta { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
@@ -749,8 +768,6 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .be-search input { font-size: 15px; }
   #estudio-boton { padding: 0 4px; width: 30px; }
   .estudio-texto { display: none; }
-  .capitulos--lectura { flex-wrap: nowrap; overflow-x: auto; max-height: none; padding-bottom: 4px; }
-  .capitulos--lectura .cap { flex: none; }
   .estudio-menu { position: fixed; top: calc(var(--topbar-h) - 4px); right: 8px; width: min(300px, calc(100vw - 16px)); }
   .vista-grafo, .vista-conexion { width: 100%; border-right: 0; padding-bottom: 36vh; }
   .vista-grafo { padding-bottom: 92px; }   /* el grafo pliega la hoja: quedan su asa y la fila del suceso */
@@ -765,14 +782,17 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .cadena-arista--deducida::before { border-left-style: dashed; }
   .cadena-verbo, .cadena-fecha { background: var(--paper); position: relative; z-index: 1; padding: 0 4px; }
   .vista-lectura { inset-block-start: auto; inset-inline: 0; width: auto; inset-block-end: var(--timeline-h); max-height: min(46vh, calc(100dvh - var(--topbar-h) - var(--timeline-h) - 8px)); border-inline-end: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 30px rgba(40, 28, 10, .18); }
-  .lectura-cab { flex-wrap: nowrap; gap: 4px; padding: 8px 10px; }
-  .lectura-cab > div:first-child { min-inline-size: 0; }
-  .lectura-libro select { max-inline-size: 100%; }
-  .lectura-titulo { font-size: var(--fs-2xl); overflow-wrap: anywhere; }
+  .lectura-cab { padding: 2px 10px 4px 14px; border-radius: 18px 18px 0 0; background: var(--surface); }
+  .lectura-linea, .lectura-sub { gap: 4px; }
+  .lectura-sub .atras-adelante { margin-inline: -8px 0; }
+  .lectura-titulo { font-size: var(--fs-xl); }
   .marca-num { min-width: 30px; height: 30px; border-radius: 15px; font-size: 14px; }
-  /* En el móvil la tarjeta del recorrido es una sola línea a lo ancho, hasta los botones del mapa: título, «3 de 11» y
-     las flechas. Pulsada, se abre debajo la tarjeta entera; el mapa no cambia de alto ni de encuadre. */
-  .vista-recorrido { top: 50px; left: 10px; right: 52px; max-width: none; }
+  /* En el móvil el recorrido es una sola línea a lo ancho, hasta los botones del mapa: título, «3 de 11» y las flechas.
+     Pulsada, sale debajo «Salir y explorar»; el mapa no cambia de alto ni de encuadre. */
+  .vista-recorrido { position: absolute; top: 50px; left: 10px; right: 52px; z-index: 3; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  .vista-recorrido > * { pointer-events: auto; }
+  .recorrido-flota { align-self: center; padding: 2px; }
+  .recorrido-flota .be-btn { cursor: pointer; }
   .recorrido-linea { display: flex; align-items: stretch; min-height: 40px; padding: 0; overflow: hidden; }
   .vista-recorrido:not(.abierta) .recorrido-flota { display: none; }
   .recorrido-flecha { flex: none; width: 40px; border: 0; background: none; color: var(--ink); font: 600 24px/1 var(--font-sans); cursor: pointer; }
@@ -783,7 +803,6 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .recorrido-resumen::after { content: ""; flex: none; width: 7px; height: 7px; margin: -4px 2px 0 0; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
   .recorrido-resumen[aria-expanded="true"]::after { margin-top: 4px; transform: rotate(-135deg); }
   .recorrido-flecha:focus-visible, .recorrido-resumen:focus-visible { outline-offset: -3px; }
-  .recorrido-nosabemos { display: none; }
   .recorrido-texto { font-size: var(--fs-lg); }
 }
 
@@ -853,7 +872,6 @@ details.grafo-leyenda[open] { padding-bottom: 8px; }
   .vista-lectura { left: auto; right: 0; width: var(--panel-w); border-right: 0; border-left: 1px solid var(--line); }
   /* Las tarjetas de arriba a la izquierda no tapan la columna de botones del mapa. */
   .vista-ahora { max-width: calc(100% - 82px); }
-  .vista-recorrido { max-width: min(300px, calc(100% - 82px)); }
 }
 /* Grafo y conexión estrechos, en el móvil o en la tableta: la cadena de la conexión va de arriba abajo, como en el
    móvil. Mide la vista, no la ventana: a 768 px la vista es tan estrecha como un móvil. */
@@ -937,14 +955,6 @@ details.grafo-leyenda[open] { padding-bottom: 8px; }
 }
 .be-lectura-foco .vista-lectura { bottom: 0; }
 
-/* The title needs the whole row once the book selector and the three controls fill the first one. */
-@media (max-width: 359px) {
-  .lectura-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
-  .lectura-cab > div:first-child { display: contents; }
-  .lectura-cab .be-card__eyebrow { display: none; }
-  .lectura-titulo { grid-column: 1 / -1; grid-row: 2; }
-}
-
 /* At high zoom the map row alone is shorter than a header. Give the open study view its own scroll area. */
 @media (max-width: 760px) and (max-height: 350px) {
   .vista-grafo, .vista-conexion, .vista-lectura {
@@ -954,7 +964,6 @@ details.grafo-leyenda[open] { padding-bottom: 8px; }
   .vista > .vista-cab { position: sticky; inset-block-start: 0; z-index: 2; background: inherit; }
   .vista-grafo .grafo-lista { flex: none; overflow: visible; }
   .lectura-cuerpo { min-block-size: 120px; }
-  .lectura-cab .be-card__eyebrow { display: none; }
   .lectura-cab .lectura-titulo { font-size: var(--fs-lg); }
   .vista-lectura .pasaje-boton { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .vista-lectura .be-chrono { grid-column: 2; max-inline-size: 100%; justify-self: start; white-space: normal; block-size: auto; min-block-size: 24px; }

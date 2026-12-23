@@ -66,7 +66,8 @@
   /* Lo que no admite un ::after (campos y desplegables) o va en fila con sus vecinos crece de verdad. */
   .cap { min-width: 44px; height: 44px; }
   .be-seg__opt { min-height: 44px; }
-  .casilla, .lectura-libro select, .lectura-wol { min-height: 44px; }
+  .casilla, .lectura-libro select { min-height: 44px; }
+  .lectura-paso { width: 44px; height: 44px; }
   .be-tab { min-height: 44px; }
   .pestanas-camino { row-gap: 4px; }
   /* Filas de píldoras: 44 px de un centro al siguiente, para que las dianas no se pisen. */

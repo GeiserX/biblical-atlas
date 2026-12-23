@@ -95,14 +95,13 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 })();
 
 // ---------------------------------------------------------------------------
-// The Estudio menu (recorridos.js paints it and asks for these rows)
+// The Estudio menu (recorridos.js paints it and asks for this row)
 // ---------------------------------------------------------------------------
-function menuItems() {
-  return [0, -1, 1].map((n) => {
-    const monday = addWeeks(today(), n), w = weekAt(table(), monday), text = esc(sentence(monday));
-    return w?.book ? `<button type="button" role="menuitem" data-menu="week:${monday}">${text}</button>`
-      : `<a role="menuitem" data-menu="" href="${pageOf(monday)}" ${EXTERNO}>${text} ${esc(t('week.seeOnJw', 'Ver esa semana en jw.org'))}</a>`;
-  }).join('');
+/** The row of this week. The way to the other weeks is inside the reading («‹ ›») and on the home page. */
+function menuItem() {
+  const monday = today();
+  return weekAt(table(), monday)?.book ? `<button type="button" role="menuitem" data-menu="week:${monday}">${esc(sentence(monday))}</button>`
+    : `<a role="menuitem" data-menu="" href="${pageOf(monday)}" ${EXTERNO}>${esc(t('week.menuOnJw', 'La lectura de esta semana, en jw.org'))}</a>`;
 }
 function open(monday) {
   const w = weekAt(table(), monday);
@@ -113,19 +112,32 @@ function open(monday) {
 // The reading mode (lectura.js asks for these two pieces)
 // ---------------------------------------------------------------------------
 const weekOfReading = (x) => table().find((w) => w.book === x.libro.slug && w.first === x.cap && w.last === x.fin) || null;
-/** Which week these chapters are for, the way to the weeks beside it, and «Imprimir». */
-function readingBar(x) {
-  const w = weekOfReading(x), print = `<button type="button" class="be-btn be-btn--sm week-print" data-week-print>${esc(t('week.print', 'Imprimir'))}</button>`;
-  if (!w) return `<div class="week-bar">${print}</div>`;
+/** The head of the reading of a week: which week these chapters are for, the way to the weeks beside it in place of the
+    chapters («‹ ›»), and a word on a week that is skipped. For any other chapter, null. */
+function readingHead(x, ps) {
+  reading = { x, ps };
+  const w = weekOfReading(x);
+  if (!w) return null;
   const step = (d) => {
     let to = addWeeks(w.monday, d);
     if (weekAt(table(), to)?.no_reading) to = addWeeks(to, d);
-    return `<button type="button" class="be-btn be-btn--icon week-step" data-week-open="${to}" data-dir="${d}" aria-label="${esc(stepName(d))}" title="${esc(stepName(d))}"${weekAt(table(), to)?.book ? '' : ' disabled'}>${chevron(d)}</button>`;
+    return `<button type="button" class="be-btn be-btn--icon be-btn--ghost lectura-paso" data-week-open="${to}" data-dir="${d}" aria-label="${esc(stepName(d))}" title="${esc(stepName(d))}"${weekAt(table(), to)?.book ? '' : ' disabled'}>${chevron(d)}</button>`;
   };
   const skipped = [-1, 1].map((d) => addWeeks(w.monday, d)).filter((m) => weekAt(table(), m)?.no_reading);
-  const label = w.monday === today() ? t('week.labelNow', 'Lectura de esta semana') : t('week.label', 'Semana del {day}', { day: dayName(w.monday) });
-  return `<div class="week-bar" role="group" aria-label="${esc(t('week.title', 'La lectura de la semana'))}">${step(-1)}<b class="week-label">${esc(label)}</b>${step(1)}${print}</div>
-    ${skipped.map((m) => `<p class="be-muted week-skipped">${esc(sentence(m))}</p>`).join('')}`;
+  return {
+    label: w.monday === today() ? t('week.labelNow', 'Lectura de esta semana') : t('week.label', 'Semana del {day}', { day: dayName(w.monday) }),
+    steps: step(-1) + step(1),
+    note: skipped.map((m) => `<p class="be-muted week-skipped">${esc(sentence(m))}</p>`).join(''),
+  };
+}
+/** The names of these people. Two of the same name in the reading (`all`) each say which one they are («Jaazanías (hijo
+    de Safán)»), when their detail has arrived. */
+function personNames(ids, all = ids) {
+  const same = (id) => new Set(all.filter((other) => BE.PERS[other].nombre === BE.PERS[id].nombre)).size > 1;
+  return ids.map((id) => {
+    const name = BE.PERS[id].nombre, which = same(id) && BE.distinguishingLine({ tipo: 'persona', id });
+    return which ? `${name} (${which.replace(/^(?:El|La|Hij[oa]|Padre|Madre|Espos[oa]|Herman[oa])\b/, (word) => word.toLowerCase())})` : name;
+  });
 }
 /** «En esos mismos años», or nothing when no date is sure. */
 function sameYearsHtml(x, ps) {
@@ -173,12 +185,7 @@ function sheetHtml(x, ps) {
   const w = weekOfReading(x);
   const places = [...new Set(ps.flatMap((p) => p.lugares))].map((id) => BE.L[id]).map((l) => { const p = BE.puntoLugar(l); return { name: l.nombre, sure: !!p && (!p.incierto || l.precision === 'zona'), lon: p?.c[0], lat: p?.c[1] }; });
   places.forEach((p, i) => { p.n = i + 1; });
-  // Two people of the same name each say which one they are («Jaazanías, hijo de Safán»), when their detail has arrived.
-  const ids = [...new Set(ps.flatMap((p) => p.personas))], names = ids.map((id) => BE.PERS[id].nombre);
-  const people = [...new Set(ids.map((id, i) => {
-    const which = names.indexOf(names[i]) !== names.lastIndexOf(names[i]) && BE.distinguishingLine({ tipo: 'persona', id });
-    return which ? `${names[i]} (${which.replace(/^(?:El|La|Hij[oa]|Padre|Madre|Espos[oa]|Herman[oa])\b/, (word) => word.toLowerCase())})` : names[i];
-  }))];
+  const people = [...new Set(personNames([...new Set(ps.flatMap((p) => p.personas))]))];
   const questions = questionsOf(x), lib = x.libro;
   const urls = Array.from({ length: x.fin - x.cap + 1 }, (_, i) => BE.urlCapitulo(lib, x.cap + i));
   const map = printMap(places.filter((p) => p.sure));
@@ -208,7 +215,7 @@ async function printReading() {
   BE.printSheet(sheet);
 }
 
-// The menu row and the buttons of the reading.
+// The arrows of the week in the reading.
 document.addEventListener('click', (e) => {
   const go = e.target.closest('[data-week-open]');
   if (go) {
@@ -217,7 +224,7 @@ document.addEventListener('click', (e) => {
     // The reading is painted again: the keyboard stays on the same arrow, or on the title at the end of the table.
     const bar = $('#vista-lectura');
     (bar.querySelector(`[data-week-open][data-dir="${dir}"]:not([disabled])`) || bar.querySelector('.lectura-titulo'))?.focus({ preventScroll: true });
-  } else if (e.target.closest('[data-week-print]')) printReading();
+  }
 });
 BE.inicios.push(paintHome);   // after js/tipos/libro.js, which sets the 66 books: index.html loads this file later
 /** #leer=semana, the link the home page has before the data: base.js reads the address after this, with this week's
@@ -229,6 +236,6 @@ function thisWeeksAddress() {
 }
 BE.inicios.push(thisWeeksAddress);
 
-BE.week = { rules, menuItems, open, thisWeeksAddress,
-  readingTop(x, ps) { reading = { x, ps }; return readingBar(x); }, sameYearsHtml };
+BE.week = { rules, menuItem, open, thisWeeksAddress,
+  readingHead, personNames, sameYearsHtml, print: printReading };
 })();

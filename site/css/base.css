@@ -37,7 +37,6 @@ a { color: var(--link); }
 /* Con poco sitio la búsqueda se queda en la lupa: el texto de ayuda cortado a media palabra no ayuda. */
 .buscador .be-search { container-type: inline-size; }
 @container (max-width: 96px) { .buscador input::placeholder { color: transparent; } }
-@container (max-width: 130px) { #q-kbd { display: none; } }
 /* Prioridad en la barra superior: la búsqueda no baja de 140 px (en el teléfono, su lupa) y la barra no se sale. Con poco
    sitio, linea.js (ajustarBarraAlta) sube data-cede y cede, en este orden: 1, los nombres de los modos del mapa y «Acerca
    de»; 2, «Ir a otra fecha»; 3, la fecha en el otro calendario, que la línea ya enseña; 4, los huecos, el icono de la
@@ -168,9 +167,8 @@ a { color: var(--link); }
   /* Una sola pareja a la vista: la de la hoja, que se ve también plegada y queda al alcance del pulgar. */
   .be-topbar > .atras-adelante { display: none; }
   .atras-adelante--hoja .be-btn--icon, .atras-adelante--lectura .be-btn--icon { width: 32px; height: 32px; }
-  /* En la lectura, junto a «Cerrar»: la lectura tapa la fila de la hoja y su pareja. */
-  .atras-adelante--lectura { display: flex; margin-inline-start: auto; }
-  .atras-adelante--lectura + .vista-cerrar { margin-inline-start: 0; }
+  /* En la lectura, bajo el título: la lectura tapa la fila de la hoja y su pareja. */
+  .atras-adelante--lectura { display: flex; }
   .hoja-asa { order: -1; }
   .panel.plegada .panel-cuerpo { display: none; }
   .hoja-asa { display: block; width: 100%; border: 0; border-radius: 18px 18px 0 0; background: var(--surface); padding-block: 8px 2px; padding-inline: 0; cursor: pointer; touch-action: none; overscroll-behavior: contain; }
