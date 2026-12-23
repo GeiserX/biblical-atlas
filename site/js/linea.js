@@ -1,5 +1,5 @@
 /* biblical-atlas · línea de tiempo: de Adán (4026 a.e.c.) al año 100 en seis escalas, carriles que salen de los datos
-   (eras, imperios, reyes, personas, cartas, sucesos, meses hebreos, fechas seculares), densidad, minimapa, regla, bucle,
+   (eras, imperios, reyes, personas, cartas, sucesos, meses hebreos, fechas seculares), regla, bucle,
    marcadores, pausa en los sucesos, escribir la fecha y gestos (rueda, arrastre, pinza). Cada carril crece en filas para
    que todo nombre se lea entero (linea-filas.js); cada marca es un botón. Pulsar una marca la elige y el cursor entra en
    ella por el punto señalado: ni la escala ni la vista se mueven.
@@ -27,14 +27,15 @@ const L = {
   fijados: [],            // carriles fijados arriba, en orden (T-06, T-08): ids de carril o de persona
   solo: false,            // «Solo lo fijado»: no se ve ninguna otra fila
   secular: true,          // fechas seculares como nota (C-02)
-  pausa: true,            // pausa en los sucesos al reproducir (T-11)
+  pausa: true,            // pausa en los sucesos al reproducir (T-11); solo la quita un enlace de antes, con pausa=0
   regla: null,            // [a, b] medidos con la regla (T-15)
   bucle: null,            // [a, b] que la reproducción repite (T-12)
   grande: false,          // línea alta (tecla T); en la pantalla ancha y alta es como abre
   pedida: false,          // alta pedida con la T, el botón o el menú: gana también al grafo abierto
   modoRegla: false,
   meses: null,            // «ambos», «nuestros» o «hebreos»; null: lo de siempre, ambos
-  vel: null,              // velocidad elegida a mano: índice de VELOCIDADES; null: según la escala
+  ritmo: 0,               // escalones más deprisa (o más despacio) que la velocidad de la escala
+  vel: null,              // la velocidad que pide un enlace, hasta que la escala está puesta: índice de VELOCIDADES
 };
 
 const ICONOS = {
@@ -550,7 +551,7 @@ function pintarLineaFija() {
   ticks.setAttribute('transform', axisTransform);
   const bottom = Math.max(EJE, cabAlto);
   updateLayer(svg.querySelector('.overlays'), `<line x1="0" x2="${anchoLinea}" y1="${bottom}" y2="${bottom}" class="linea-eje"/>` +
-    densidad() + selEnRegla() + reglaEnRegla() + bucleEnRegla() + pintarMarcadores());
+    selEnRegla() + reglaEnRegla() + bucleEnRegla() + pintarMarcadores());
   pintarFilas(V, med);
   // La marca con el foco cuyo carril se quitó o se escondió (una persona soltada con Esc): el foco no cae a la página,
   // pasa a la parada del tabulador de la franja.
@@ -565,7 +566,6 @@ function pintarLineaFija() {
   });
   const zsel = $('#zoom-select');
   if (zsel && zsel.value !== zon) zsel.value = zon;
-  pintarMinimapa();
   pintarSelectorMeses();
   ajustarBarra();
   pintarLineaFija.claveV = V?.id;
@@ -1594,7 +1594,7 @@ function marcasEje(pxAnio) {
   const [a, b] = E.vista;
   const fs = fsAxis();
   const ejeH = Math.max(EJE, cabAlto);
-  // Las barras de densidad ocupan los 7,5 px inferiores de ejeH: los años van siempre por encima, sin tocarlas.
+  // Las marcas cortas ocupan los 9 px inferiores de ejeH: los años van siempre por encima, sin tocarlas.
   const ty = Math.round(Math.min(ejeH - 9 - Math.ceil(fs * 0.25), Math.max(fs + 1, (ejeH - 9) / 2 + fs * 0.25)));
   // Un rótulo que pisaría al anterior («ene. 1513 a.e.c.» antes de «feb.») se queda sin texto; la marca sí se dibuja.
   // Esa marca se queda corta, debajo del rótulo: entera, lo cruzaba.
@@ -1666,69 +1666,6 @@ function marcasEje(pxAnio) {
     }
   }
   return out.join('');
-}
-
-// ---------------------------------------------------------------------------
-// Densidad de hechos (T-05) y minimapa (T-04)
-// ---------------------------------------------------------------------------
-let cacheMomentos = null;
-/** Momentos de todos los hechos con fecha: sucesos, paradas, cartas, inicios de periodo y relaciones fechadas. */
-function momentosHechos() {
-  if (cacheMomentos && cacheMomentos.D === BE.D) return cacheMomentos.ts;
-  const ts = [];
-  for (const e of BE.D.eventos || []) { const m = BE.momentoEvento(e); if (m != null) ts.push(m); }
-  for (const s of BE.P) ts.push((s.a + s.b) / 2);
-  for (const c of BE.D.cartas) { const m = BE.momentoCarta(c); if (m != null) ts.push(m); }
-  for (const p of BE.D.periodos || []) { if (p.tipo === 'era' || p.tipo === 'potencia') continue; const tr = tramo(p.fecha); if (tr) ts.push(tr[0]); }
-  for (const p of Object.values(BE.PERS)) for (const r of p.relaciones || []) { const tr = r.fecha && tramo(r.fecha); if (tr) ts.push(tr[0]); }
-  ts.sort((x, y) => x - y);
-  cacheMomentos = { D: BE.D, ts };
-  return ts;
-}
-function contarEntre(ts, a, b) {
-  const idx = (v) => { let lo = 0, hi = ts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ts[m] < v) lo = m + 1; else hi = m; } return lo; };
-  return idx(b) - idx(a);
-}
-function densidad() {
-  const ts = momentosHechos();
-  if (!ts.length) return '';
-  const n = Math.max(20, Math.floor(anchoLinea / 6));
-  const w = span() / n;
-  const cuentas = [];
-  for (let i = 0; i < n; i++) cuentas.push(contarEntre(ts, E.vista[0] + i * w, E.vista[0] + (i + 1) * w));
-  const max = Math.max(...cuentas);
-  if (!max) return '';
-  const bw = anchoLinea / n;
-  const ejeH = Math.max(EJE, cabAlto);
-  const d = cuentas.map((c, i) => (c ? `M${(i * bw + 0.5).toFixed(1)} ${ejeH}v-${(1.5 + 6 * Math.sqrt(c / max)).toFixed(1)}h${(bw - 1).toFixed(1)}v${(1.5 + 6 * Math.sqrt(c / max)).toFixed(1)}z` : '')).join('');
-  return `<path d="${d}" class="densidad"><title>Densidad: cuántos hechos con fecha tenemos en cada tramo (${contarEntre(ts, E.vista[0], E.vista[1])} a la vista)</title></path>`;
-}
-function fondoMinimapa() {
-  const tramos = periodosDe('era').length ? periodosDe('era') : periodosDe('potencia');
-  const total = spanMax();
-  if (!tramos.length) return '';
-  const pct = (t) => `${(((t - BE.T_MIN) / total) * 100).toFixed(2)}%`;
-  const stops = [];
-  [...tramos].sort((a, b) => BE.tramoPeriodo(a)[0] - BE.tramoPeriodo(b)[0]).forEach((p, i) => {
-    const tr = BE.tramoPeriodo(p);
-    const col = p.tipo === 'potencia' ? colorPotencia(p) : (i % 2 ? 'var(--node-periodo)' : '#9a8ab4');
-    stops.push(`${col} ${pct(tr[0])} ${pct(tr[1])}`);
-  });
-  return `linear-gradient(90deg, var(--paper-2) 0 ${pct(Math.min(...tramos.map((p) => BE.tramoPeriodo(p)[0])))}, ${stops.join(', ')}, var(--paper-2) ${pct(Math.max(...tramos.map((p) => BE.tramoPeriodo(p)[1])))} 100%)`;
-}
-function pintarMinimapa() {
-  const mm = $('#minimapa');
-  if (!mm) return;
-  if (!mm.dataset.fondo) { mm.dataset.fondo = '1'; const f = fondoMinimapa(); if (f) mm.style.background = f; }
-  const total = spanMax();
-  const win = mm.querySelector('.be-minimap__win');
-  const l = ((E.vista[0] - BE.T_MIN) / total) * 100, w = (span() / total) * 100;
-  win.style.left = `${clamp(l, 0, 100)}%`;
-  win.style.width = `max(4px, ${Math.min(w, 100 - clamp(l, 0, 100))}%)`;
-}
-function cursorMinimapa() {
-  const c = $('#minimapa .minimapa-cursor');
-  if (c) c.style.left = `${((E.t - BE.T_MIN) / spanMax()) * 100}%`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1839,7 +1776,7 @@ function pintarMarcadores() {
 }
 
 // ---------------------------------------------------------------------------
-// Cursor y frase de contexto
+// Cursor
 // ---------------------------------------------------------------------------
 const estrecha = () => matchMedia('(max-width: 760px)').matches;
 const CURSIVA_CHIP = 'En cursiva: nombre de después del exilio; la Biblia de esa época no llama así a ese mes.';
@@ -1955,18 +1892,12 @@ function pintarCursor() {
   // La cronología va en el texto emergente de la fecha, no en una pista visible: es jerga para quien lee.
   const ayuda = `${!(fc.elegida && !fc.c) && (pw?.estimada || BE.relatoEn?.(E.t)) ? 'Fecha estimada: sabemos el orden del relato, no el día. ' : ''}${fc.anacronico ? `${CURSIVA_CHIP} ` : ''}Fechas según la cronología de la Traducción del Nuevo Mundo. Pulsa para ir a otra fecha.`;
   if ($('#fecha-valor').title !== ayuda) $('#fecha-valor').title = ayuda;
-  // Detrás de la portada nadie la oye, y buscar dónde está cada persona es lo más caro del arranque: al quitarla se pinta.
-  if (!BE.portada?.abierta) {
-    const status = $('#linea-estado'), phrase = BE.fraseAhora ? BE.fraseAhora(E.t) : '';
-    if (status.textContent !== phrase) status.textContent = phrase;
-  }
   // Edad en la fecha, solo con base (T-18).
   document.querySelectorAll('#linea-filas [data-edad]').forEach((el) => {
     const e = BE.edad(el.dataset.edad, E.t);
     const txt = e ? ` · ${e.texto}` : '';
     if (el.textContent !== txt) { el.textContent = txt; el.title = e ? `Según su nacimiento: ${e.nacimiento}` : ''; }
   });
-  cursorMinimapa();
   ponerIrSelDeLado();
 }
 
@@ -2121,9 +2052,7 @@ function abrirMenu(seccion = 'todo') {
     ${boton('grande', `${grandeVista() ? 'Reducir' : 'Ampliar'} la línea <kbd class="be-kbd">T</kbd>`)}
     ${BE.sincronia ? boton('sincronia', sinc ? 'Cerrar «¿Quién había en un lugar?»' : '¿Quién había en un lugar?') : ''}
     <div class="be-card__eyebrow">Velocidad al reproducir</div>
-    <div class="velocidad menu-velocidad${L.vel != null ? ' manual' : ''}" role="group" aria-label="Velocidad de reproducción">${botonesVelocidad()}</div>
-    ${casilla('vel-auto', L.vel == null, 'Según la escala de la línea')}
-    ${casilla('pausa', L.pausa, 'Pausar un momento en cada suceso al reproducir')}
+    <div class="velocidad menu-velocidad${L.ritmo ? ' manual' : ''}" role="group" aria-label="Velocidad de reproducción">${botonesVelocidad()}</div>
     ${BE.calendario().meses.length ? `<div class="be-card__eyebrow">Meses</div>
     <div class="menu-meses"><div class="be-seg meses-seg" role="radiogroup" aria-label="Meses">${MODOS_MESES.map(([k, t]) => `<button type="button" class="be-seg__opt${modoMeses() === k ? ' be-seg__opt--on' : ''}" role="radio" aria-checked="${modoMeses() === k}" data-meses="${k}">${t}</button>`).join('')}</div>${enlaceCalendario('meses-que', '¿Qué meses son estos?', 'Qué meses son estos: el calendario de la Biblia, explicado')}</div>` : ''}
     ${marcasMenu.length ? `<div class="be-card__eyebrow">Marcadores</div>${marcasMenu.map(filaMarcador).join('')}` : ''}`
@@ -2170,8 +2099,6 @@ function clicMenu(e) {
   const b = e.target.closest('[data-linea]');
   if (!b || b.tagName === 'SELECT') return;
   const que = b.dataset.linea;
-  if (que === 'pausa') { L.pausa = b.checked; BE.guardarHash(); return; }
-  if (que === 'vel-auto') { L.vel = b.checked ? null : VELOCIDADES.indexOf(velocidadAuto()); pintarVelocidad(); BE.guardarHash(); abrirMenu(menuAbierto()); return; }
   if (que === 'secular') { ponerSecular(b.checked); return; }
   if (que === 'solo') { ponerSolo(b.checked); return; }
   cerrarMenu();
@@ -2261,8 +2188,9 @@ function cerrarAyudaFechas() {
   if (dentro) origenAyuda?.focus();
 }
 
-// Velocidad (be-64b.2): cuánto tiempo pasa en cada segundo de reproducción, dicho con palabras. Sin elegir, sigue a la
-// escala (la línea entera en unos 160 s, redondeado al escalón más cercano); con − y +, queda fija aunque cambie la escala.
+// Velocidad (be-64b.2): cuánto tiempo pasa en cada segundo de reproducción, dicho con palabras. Sigue siempre a
+// la escala (la línea entera en unos 160 s, redondeado al escalón más cercano); − y + la dejan unos escalones por debajo o
+// por encima. Fija, los «6 meses por segundo» elegidos en décadas pasaban en días como un rayo.
 const DIA1 = 1 / 365.2425, HORA1 = DIA1 / 24;
 const VELOCIDADES = [
   [HORA1, '1 hora'], [3 * HORA1, '3 horas'], [6 * HORA1, '6 horas'], [12 * HORA1, '12 horas'],
@@ -2271,20 +2199,21 @@ const VELOCIDADES = [
   [1, '1 año'], [2, '2 años'], [5, '5 años'], [10, '10 años'], [25, '25 años'], [50, '50 años'], [100, '100 años'], [250, '250 años'],
 ];
 const velocidadAuto = () => { const v = span() / 160; return VELOCIDADES.reduce((m, x) => (Math.abs(Math.log(x[0] / v)) < Math.abs(Math.log(m[0] / v)) ? x : m)); };
-const velocidadActual = () => (L.vel != null ? VELOCIDADES[L.vel] : velocidadAuto());
+const velocidadActual = () => VELOCIDADES[L.vel ?? clamp(VELOCIDADES.indexOf(velocidadAuto()) + L.ritmo, 0, VELOCIDADES.length - 1)];
 BE.velocidad = () => velocidadActual()[0];
 BE.textoVelocidad = () => `${velocidadActual()[1]} por segundo`;
 const claveVel = (x) => norm(x[1].replace('ñ', 'ni')).replace(' ', '-');   // «vel=3-meses», «vel=1-anio», «vel=2-dias»: sin tildes en la dirección
 function cambiarVelocidad(d) {
-  L.vel = clamp(VELOCIDADES.indexOf(velocidadActual()) + d, 0, VELOCIDADES.length - 1);
+  L.ritmo = clamp(VELOCIDADES.indexOf(velocidadActual()) + d, 0, VELOCIDADES.length - 1) - VELOCIDADES.indexOf(velocidadAuto());
   pintarVelocidad(); BE.guardarHash();
 }
 function pintarVelocidad() {
+  if (L.vel != null) { L.ritmo = L.vel - VELOCIDADES.indexOf(velocidadAuto()); L.vel = null; }
   const i = VELOCIDADES.indexOf(velocidadActual()), texto = BE.textoVelocidad();
-  const ayuda = `Velocidad al reproducir: ${texto}. ${L.vel == null ? 'Sigue a la escala de la línea.' : 'Elegida a mano: no cambia con la escala.'}`;
+  const ayuda = `Velocidad al reproducir: ${texto}. ${L.ritmo ? `Más ${L.ritmo > 0 ? 'deprisa' : 'despacio'} de lo normal en esta escala.` : 'Sigue a la escala de la línea.'}`;
   for (const el of document.querySelectorAll('[data-vel-texto]')) { if (el.textContent !== texto) el.textContent = texto; el.title = ayuda; }
   for (const b of document.querySelectorAll('[data-vel]')) b.disabled = +b.dataset.vel < 0 ? i <= 0 : i >= VELOCIDADES.length - 1;
-  document.querySelectorAll('.velocidad').forEach((g) => g.classList.toggle('manual', L.vel != null));
+  document.querySelectorAll('.velocidad').forEach((g) => g.classList.toggle('manual', !!L.ritmo));
 }
 const botonesVelocidad = () => `<button type="button" class="vel-boton" data-vel="-1" aria-label="Más despacio" title="Más despacio">−</button><span class="be-speed" data-vel-texto aria-live="polite">${esc(BE.textoVelocidad())}</span><button type="button" class="vel-boton" data-vel="1" aria-label="Más deprisa" title="Más deprisa">+</button>`;
 
@@ -2434,17 +2363,10 @@ function montarBarra() {
   zsel.addEventListener('change', () => { if (zsel.value) ponerEscala(+zsel.value); });
   // La velocidad se elige en el menú «…»: en la barra se llevaba el sitio de la escala y casi nadie la cambia.
   $('#velocidad')?.remove();
-  const mm = document.createElement('div');
-  mm.id = 'minimapa'; mm.className = 'be-minimap minimapa';
-  // Un atajo para el puntero: se pulsa o se arrastra, sin teclado. Un lector de pantalla no lo nombra; la regla de la
-  // línea (#pista), la escala y el panel de la fecha llevan a la misma época desde el teclado.
-  mm.setAttribute('aria-hidden', 'true');
-  mm.title = 'Toda la historia, de Adán al año 100. El marco es lo que ves en la línea.';
-  mm.innerHTML = '<span class="be-minimap__win"></span><span class="minimapa-cursor"></span>';
   const botones = document.createElement('span');
   botones.className = 'linea-botones'; botones.id = 'linea-botones';
   botones.innerHTML = `<button type="button" class="be-btn be-btn--icon be-btn--ghost linea-boton" id="linea-menu-boton" aria-haspopup="dialog" aria-expanded="false" aria-label="Opciones de la línea de tiempo" title="Opciones: medir, bucle, marcadores, velocidad y meses">${ICONOS.menu}</button>`;
-  $('#linea-alto').after(mm, botones);
+  $('#linea-alto').after(botones);
   // Selector «Meses»: qué filas de meses enseña la regla y qué fecha va primero. Sale a escala de meses y de días.
   const meses = document.createElement('div');
   meses.className = 'meses-control';
@@ -2485,17 +2407,6 @@ function montarBarra() {
       b.href = `acerca.html${String(q) ? `?${q}` : ''}${b.dataset.ancla ? `#${b.dataset.ancla}` : ''}`;
     }
   }, true);
-  const irMinimapa = (e) => {
-    const r = mm.getBoundingClientRect();
-    const t = BE.T_MIN + clamp((e.clientX - r.left) / r.width, 0, 1) * spanMax();
-    const s = span();
-    const v0 = clamp(t - s / 2, BE.T_MIN, BE.T_MAX - s);
-    E.vista = [v0, v0 + s]; sucio.linea = true; programar();
-  };
-  let arrastrando = false;
-  mm.addEventListener('pointerdown', (e) => { arrastrando = true; try { mm.setPointerCapture(e.pointerId); } catch { /* puntero sintético */ } irMinimapa(e); });
-  mm.addEventListener('pointermove', (e) => { if (arrastrando) irMinimapa(e); });
-  mm.addEventListener('pointerup', () => { arrastrando = false; });
   $('#linea-menu-boton').addEventListener('click', (e) => { e.stopPropagation(); if (menuAbierto() === 'todo') cerrarMenu(); else abrirMenu('todo'); });
   // La fecha abre el panel de la fecha (datepicker.js): qué quiere decir y cómo ir a otra, sin nada que escribir.
   $('#fecha').addEventListener('click', () => BE.datePicker?.open());
@@ -2962,7 +2873,7 @@ BE.parametros.push(
   { nombre: 'secular', escribir: () => (L.secular ? null : '0'), leer: (v) => { L.secular = v !== '0'; } },
   { nombre: 'pausa', escribir: () => (L.pausa ? null : '0'), leer: (v) => { L.pausa = v !== '0'; } },
   // Velocidad elegida a mano, con palabras: «vel=3-meses» (por segundo).
-  { nombre: 'vel', escribir: () => (L.vel != null ? claveVel(VELOCIDADES[L.vel]) : null), leer: (v) => { const i = VELOCIDADES.findIndex((x) => claveVel(x) === v); L.vel = i >= 0 ? i : null; } },
+  { nombre: 'vel', escribir: () => (L.vel != null || L.ritmo ? claveVel(velocidadActual()) : null), leer: (v) => { L.ritmo = 0; const i = VELOCIDADES.findIndex((x) => claveVel(x) === v); L.vel = i >= 0 ? i : null; } },
   { nombre: 'regla', escribir: () => rango(L.regla), leer: (v) => { L.regla = leerRango(v); } },
   { nombre: 'bucle', escribir: () => rango(L.bucle), leer: (v) => { L.bucle = leerRango(v); } },
   // La línea alta es como abre en la pantalla ancha y alta: la dirección solo lo dice cuando no es lo de siempre

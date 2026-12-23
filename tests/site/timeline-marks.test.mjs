@@ -1905,7 +1905,7 @@ test('the time line by keyboard and screen reader: a pin keeps the focus, the ru
 test('Escape in a menu closes it from a checkbox and from the list of people, gives the focus back and keeps what is chosen', async () => {
   const p = await open(DESKTOP, 't=-606.5&v=40&sel=evento:destruccion-de-jerusalen-607');
   const look = () => p.evaluate(() => ({ open: !document.querySelector('#linea-menu').hidden, focus: document.activeElement.id || document.activeElement.className, sel: window.BE.selTexto(window.BE.E.sel) }));
-  for (const [opener, control, focus] of [['#linea-menu-boton', '[data-linea="pausa"]', 'linea-menu-boton'], ['.carriles-boton', '[data-linea="secular"]', 'carriles-boton'], ['.carriles-boton', 'select', 'carriles-boton']]) {
+  for (const [opener, control, focus] of [['#linea-menu-boton', '[data-linea="marcar"]', 'linea-menu-boton'], ['.carriles-boton', '[data-linea="secular"]', 'carriles-boton'], ['.carriles-boton', 'select', 'carriles-boton']]) {
     await p.click(opener);
     await p.focus(`#linea-menu ${control}`);
     await p.keyboard.press('Escape');

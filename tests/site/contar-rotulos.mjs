@@ -73,7 +73,7 @@ function contar() {
   const narrow = innerWidth <= 760;
   const nombre = (el) => el.id || [...el.classList].find((k) => k !== 'be-float') || el.tagName;
   const vivo = (el) => el && !el.hidden && el.offsetParent;
-  const cards = ['#leyenda', '#mientras', '#vista-ahora', '#situacion', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton']
+  const cards = ['#leyenda', '#mientras', '#vista-ahora', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton']
     .flatMap((q) => [...document.querySelectorAll(q)]).filter(vivo).map((el) => ({ name: nombre(el), r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 0);
   const hojas = narrow ? ['#panel', '#vista-lectura'].map((q) => document.querySelector(q)).filter(vivo).map((el) => ({ name: 'hoja', r: el.getBoundingClientRect() })) : [];
   const choca = (r, k, mx = 0, my = 0) => !(r.right + mx <= k.left || r.left - mx >= k.right || r.bottom + my <= k.top || r.top - my >= k.bottom);

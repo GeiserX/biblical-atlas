@@ -21,7 +21,7 @@ function marcarLeido(lib, cap, si = true) {
 // choosing: la caja de «Hechos 27 ▾» (libro y capítulos) está abierta; ask: el libro de la pregunta «¿Qué capítulo?», sin
 // ningún capítulo abierto. before: { sel, t }, la ficha que había al abrir la lectura, a la que vuelve «Cerrar»; own: lo
 // último que eligió la propia lectura.
-const L = { id: null, fin: 0, pas: -1, sigue: true, marcas: [], choosing: false, ask: null, before: null, own: null };
+const L = { id: null, fin: 0, pas: -1, marcas: [], choosing: false, ask: null, before: null, own: null };
 const abierta = () => !!L.id;
 /** Los capítulos que se leen: «eze-7» → { libro, cap: 7, fin: 7 }; «eze-7-8» (leer= de la dirección) → fin: 8. null si no
     existen. */
@@ -273,8 +273,7 @@ function pintar(reset = false) {
       <span class="lectura-lapices">${caps.map((c) => BE.notes?.pencilForChapter(lib, c, caps.length > 1) || '').join('')}</span>
       ${L.notKept ? `<p class="lectura-nota" role="alert">${esc(BE.t('reading.notKept', 'Este navegador no deja guardar lo leído: la casilla se queda vacía.'))}</p>` : ''}
     </div>
-    <div class="lectura-foco">${ps.length ? `<label class="interruptor"><input type="checkbox" data-lectura-sigue ${L.sigue ? 'checked' : ''}> El mapa sigue la lectura</label>` : ''}
-      <label class="interruptor"><input type="checkbox" data-lectura-foco ${foco ? 'checked' : ''}> Solo lectura y mapa</label></div>
+    <div class="lectura-foco"><label class="interruptor"><input type="checkbox" data-lectura-foco ${foco ? 'checked' : ''}> Solo lectura y mapa</label></div>
     ${BE.week?.sameYearsHtml(p, ps) ?? ''}
     ${sigCap ? `<button type="button" class="siguiente-cap" data-lectura-cap="${sigCap}" data-lectura-terminar><span class="be-caps">Siguiente capítulo</span><span class="siguiente-cap__tit">${esc(lib.nombre)} ${sigCap}</span>${sigLugares.length ? `<span class="siguiente-cap__lug">${esc(sigLugares.slice(0, 6).join(' · '))}</span>` : ''}</button>` : ''}
     <div class="lectura-extra" tabindex="-1">${caps.map((c) => { const h = BE.videosPasajeHtml(lib, c); return h && fin > cap ? `<div class="be-caps">${esc(lib.nombre)} ${c}</div>${h}` : h; }).join('')}</div>
@@ -310,7 +309,7 @@ function abrirPasaje(i, { encuadrar } = {}) {
   // mapa va a la vecina, nunca a la época.
   const vecina = x.vecina && BE.puntoLugar(BE.L[x.vecina]), gl = BE.mapa.gl;
   const quieto = x.sel.startsWith('parada:') && !x.lugares.length && !!vecina && !!gl?.getBounds().contains(vecina.c);
-  if (sel) selectOwn(sel, encuadrar ?? (L.sigue && !quieto));
+  if (sel) selectOwn(sel, encuadrar ?? !quieto);
   BE.guardarHash();
 }
 function selectOwn(sel, encuadrar) { L.own = BE.selTexto(sel); BE.seleccionar(sel, { mover: true, encuadrar }); }
@@ -332,14 +331,14 @@ function abrir(id, { pas = -1, desdeHash = false, sel = null } = {}) {
   BE.estudio.relleno?.();
   if (!desdeHash) {
     if (!$('#vista-lectura').contains(document.activeElement)) focusTitle();
-    if (L.pas < 0) selectOwn(sel || selTramo(p), L.sigue);
+    if (L.pas < 0) selectOwn(sel || selTramo(p), true);
     BE.guardarHash();
   } else {
     // Desde un enlace sin fecha ni selección: el cursor y el mapa van al capítulo, como al abrirlo a mano.
     BE.estudio.trasEnlace?.(() => {
       if (!abierta() || BE.E.sel) return;
       if (L.pas >= 0 && L.ps?.[L.pas]) abrirPasaje(L.pas);
-      else selectOwn(selTramo(p), L.sigue);
+      else selectOwn(selTramo(p), true);
     });
   }
 }
@@ -450,7 +449,6 @@ function iniciar() {
   v.addEventListener('change', (e) => {
     const t = e.target;
     if (t.matches('[data-lectura-foco]')) { setFocus(t.checked); pintar(); BE.guardarHash(); BE.escribirHash(); return; }
-    if (t.matches('[data-lectura-sigue]')) { L.sigue = t.checked; return; }
     if (t.matches('[data-lectura-leido]')) { L.notKept = !marcarTramo(t.checked); pintar(); if (BE.E.sel?.tipo === 'libro') BE.pintarPanel(true); return; }
     if (t.matches('[data-lectura-libro]')) { const l = BE.libroPorSlug(t.value); if (l && L.ask) { L.ask = l; pintar(); } else if (l) { abrir(BE.idPasaje(l, 1)); if (l.capitulos > 1) { choose(true); v.querySelector('[data-lectura-libro]').focus(); } } }
   });

@@ -1,5 +1,5 @@
 /* biblical-atlas · «Ahora mismo» y sincronía. Sin nada seleccionado, la ficha enseña dónde está Pablo (v0) o, si los
-   datos no lo sitúan, quién está dónde en la fecha del cursor (T-09). La frase de contexto de la línea (T-23). La vista
+   datos no lo sitúan, quién está dónde en la fecha del cursor (T-09). La vista
    «Ahora mismo» (#vista-ahora) sobre el mapa, y la sincronía por lugar (#vista-sincronia, A-12): ¿quién había en un
    lugar en una época? Dueño durante el reparto: app-tiempo. */
 'use strict';
@@ -101,22 +101,6 @@ function resumen(t) {
 /** ¿Tiene sentido decir que no sabemos dónde estaba Pablo? Solo entre su primera parada y unos años después de la
     última (murió hacia 65). Antes de su conversión, en la vida de Jesús o en otra época, no se nombra. */
 const conPablo = (t) => BE.P.length > 0 && t >= BE.P[0].a && t < BE.P.at(-1).b + 5;
-/** Frase de contexto del cursor (T-23): «Roma · Claudio · Pablo en Corinto · Galión». */
-function fraseAhora(t) {
-  const r = cursorContext(t);
-  const partes = [];
-  if (r.potencia) partes.push(textoPotencias(r));
-  else if (r.era) partes.push(r.era.nombre);
-  const mandan = r.gobierno.filter((p) => p.tipo === 'emperador' || p.tipo === 'rey').slice(0, 2).map((p) => p.nombre.split(',')[0]);
-  partes.push(...mandan);
-  const w = BE.dondeEsta(t);
-  if (w) partes.push(`Pablo ${w.parada ? 'en' : 'hacia'} ${w.parada ? w.en.lugar.nombre : w.sig.lugar.nombre}`);
-  else if (conPablo(t)) partes.push('Sin datos de Pablo');
-  const otros = r.lugares.flatMap((g) => g.xs.filter((x) => x.persona !== 'pablo').map((x) => `${BE.PERS[x.persona].nombre.replace(/^([^,]+), (.+)$/, '$1 ($2)')} en ${g.lugar.nombre}`));
-  partes.push(...otros.slice(0, w ? 1 : 2));
-  partes.push(...r.gobierno.filter((p) => p.tipo === 'gobernador').slice(0, 1).map((p) => p.nombre));
-  return partes.join(' · ');
-}
 
 // ---------------------------------------------------------------------------
 // Ficha sin selección
@@ -599,5 +583,5 @@ BE.parametros.push(
 BE.cerrarAhora = () => ponerAhora(false);
 BE.nowOpen = () => ahoraAbierta;
 BE.sincronia = { alternar, abierta: () => S.abierta, pintar: pintarSincronia };
-Object.assign(BE, { claveAhora, fichaAhora, cartasCercaHtml, fraseAhora, resumenAhora: resumen, filasAhora: filasResumen, distancia });
+Object.assign(BE, { claveAhora, fichaAhora, cartasCercaHtml, resumenAhora: resumen, filasAhora: filasResumen, distancia });
 })();

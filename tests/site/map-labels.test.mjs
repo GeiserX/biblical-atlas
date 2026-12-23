@@ -102,7 +102,7 @@ const choose = (page, sel) => page.evaluate((s) => window.__be.seleccionar(windo
 const audit = (page) => page.evaluate(() => {
   const m = window.__be.map, mc = m.getContainer(), c = mc.getBoundingClientRect();
   const vivo = (el) => el && !el.hidden && el.offsetParent;
-  const cards = ['#leyenda', '#mientras', '#vista-ahora', '#situacion', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton']
+  const cards = ['#leyenda', '#mientras', '#vista-ahora', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton']
     .flatMap((q) => [...document.querySelectorAll(q)]).filter(vivo).map((el) => ({ name: el.id || el.className.split(' ')[0], r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 0);
   const touch = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
   const markers = [...mc.querySelectorAll('.marca-lugar')].filter((el) => el.checkVisibility());
@@ -259,7 +259,7 @@ test('430: «Las cartas de Pablo» opens with its eleven stops clear of the card
   const r = await page.evaluate(() => {
     const { BE } = window.__be, m = window.__be.map, c = m.getContainer().getBoundingClientRect();
     const vivo = (el) => el && !el.hidden && el.offsetParent;
-    const cards = ['#vista-ahora', '#situacion', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton', '#panel']
+    const cards = ['#vista-ahora', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton', '#panel']
       .flatMap((q) => [...document.querySelectorAll(q)]).filter(vivo).map((el) => ({ name: el.id || el.className.split(' ')[0], r: el.getBoundingClientRect() }));
     const rc = BE.D.recorridos.find((x) => x.id === 'cartas-y-ciudades');
     const ids = [...new Set(rc.paradas.flatMap((p) => { const s = BE.parseSel(p.sel); return !s ? [] : s.tipo === 'lugar' ? [s.id] : [...BE.implicados(s).lugares]; }))]

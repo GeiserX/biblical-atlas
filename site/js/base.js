@@ -759,16 +759,12 @@ const CLAVE_MARCO = 'biblical-atlas:marco:';
 // Con la línea y la ficha muy grandes, el mapa se queda sin sitio para la tarjeta del suceso y la leyenda a la vez: ni
 // una encima de la otra (unos 400 px de alto) ni una al lado de la otra (unos 720 de ancho). Entonces la tarjeta se quita
 // (mapa.css, .mapa-bajo): lo que cuenta ya está en la línea y en la ficha, y la leyenda hace falta para leer el mapa.
-// El mapa de situación (arriba a la izquierda) se quita solo si la leyenda, que crece con un viaje, llega hasta él.
 const vigilarTapas = () => {
-  const m = $('#mapa').getBoundingClientRect(), ley = $('#leyenda').getBoundingClientRect(), sit = $('#situacion');
+  const m = $('#mapa').getBoundingClientRect();
   $('#app').classList.toggle('mapa-bajo', m.height < 400 && m.width < 720);
-  if (!sit) return;   // mapa.js lo crea al arrancar; la leyenda cambia de alto después y vuelve a mirar
-  const cs = getComputedStyle(sit);
-  $('#app').classList.toggle('situacion-tapada', ley.height > 0 && ley.top < m.top + parseFloat(cs.top) + parseFloat(cs.height) + 8);
 };
 const tapasObs = new ResizeObserver(vigilarTapas);
-tapasObs.observe($('#mapa')); tapasObs.observe($('#leyenda'));
+tapasObs.observe($('#mapa'));
 // arranque: al cargar la página, un tamaño arrastrado en esta sesión gana a la clase (la línea abre alta en la pantalla
 // ancha, y recargar no debe tirar lo que se arrastró). Después, poner o quitar la clase vuelve a mandar, como siempre.
 const marco = Object.fromEntries(Object.keys(MARCOS).map((k) => [k, { propio: false, manda: 'nuestro', arranque: true }]));

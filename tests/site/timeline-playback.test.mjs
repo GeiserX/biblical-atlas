@@ -174,7 +174,7 @@ test('«Años»: every event stops playback for about 1.5 s, and nothing is high
   assert.deepEqual(r.dePaso, [], 'marks were highlighted at «Años»');
 });
 
-test('«Pausar un momento en cada suceso» off: «Décadas» never stops; a pause by hand stays until play is pressed', async () => {
+test('an old link with pausa=0: «Décadas» never stops; a pause by hand stays until play is pressed', async () => {
   let p = await open('t=29.8&v=40&sel=persona:jesus&vel=3-meses&pausa=0');
   let r = await run(p, 6000);
   await p.context().close();

@@ -5,7 +5,7 @@
 // for every image coarser than the finest one it draws (the world on the desktop, Israel, the Mediterranean and the world
 // after a link to Getsemaní), so zooming out never shows bare paper; a finer one arrives when its zoom and its place are
 // reached: the land of Israel in Galilee, Jerusalén close to the city. The map of today with the fallback style (no OpenFreeMap)
-// asks for the «actual» images only when it is shown, and with the «Relieve» layer off nothing is asked for. Every
+// asks for the «actual» images only when it is shown, and an old link that hid the relief shows it. Every
 // image layer sits in its place: each extent above the coarser one, all below the data. A gesture (the wheel, the keys)
 // asks for what it shows while it moves; a move asked by the site (flyTo) waits until it stops.
 //
@@ -122,7 +122,7 @@ async function still(page) {
   await page.waitForTimeout(500);
   await page.waitForFunction(() => { const m = window.__be.map; return m.loaded() && !m.isMoving(); }, null, { timeout: 60000 });
 }
-const asked = (page) => [...page.fondos.keys()].filter((f) => f !== 'mundo-mini.webp').sort();
+const asked = (page) => [...page.fondos.keys()].sort();
 /** Jumps the map there and waits until it has loaded what it asked for. */
 async function go(page, lon, lat, zoom) {
   await page.evaluate(([lon, lat, zoom]) => window.__be.map.jumpTo({ center: [lon, lat], zoom }), [lon, lat, zoom]);
@@ -236,7 +236,7 @@ test('a gesture asks for what it shows while it moves; a move asked by the site 
   await page.context().close();
 });
 
-test('the map of today asks for its images only when shown, and with «Relieve» off nothing more is asked for', async () => {
+test('the map of today asks for its images only when shown, and an old link that hid the relief shows it (I-18)', async () => {
   const page = await open(DESKTOP);
   assert.ok(asked(page).every((f) => f.endsWith('-antiguo.webp')));
   // The Aegean at zoom 5.3, where the Mediterranean is drawn over the world (the map opens wider, on the world alone).
@@ -247,17 +247,13 @@ test('the map of today asks for its images only when shown, and with «Relieve»
   let l = await imageLayers(page);
   assertOrder(l.order);
   assert.deepEqual(l.visible, ['be-actual-mundo', 'be-actual-mediterraneo'], `visible in the map of today: ${l.visible.join(', ')}`);
-  // Back to the old map, without the «Relieve» layer: Jerusalén is not asked for, in either style.
-  await page.evaluate(() => {
-    window.__be.ponerMapa('antiguo');
-    const caja = document.querySelector('#capas-menu input[name="capa"][value="relieve"]');
-    caja.checked = false;
-    caja.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+  // Back to the old map, by a link from when the relief could be turned off: no control could bring it back now.
+  await page.evaluate(() => { location.hash = `${location.hash.replace(/&?mapa=\w+/, '')}&mapa=antiguo&ocultas=relieve,cartas`; });
+  await page.waitForFunction(() => window.BE.E.mapa === 'antiguo' && !window.BE.filtros.capas.cartas);
   await go(page, 35.23, 31.78, 13);
-  assert.ok(!asked(page).some((f) => f.startsWith('jerusalen')), `with «Relieve» off: ${asked(page).join(', ')}`);
+  assert.ok(asked(page).includes('jerusalen-antiguo.webp'), asked(page).join(', '));
   l = await imageLayers(page);
-  assert.deepEqual(l.visible, [], `with «Relieve» off these show: ${l.visible.join(', ')}`);
+  assert.ok(l.visible.includes('be-antiguo-jerusalen'), `the relief stays hidden: ${l.visible.join(', ')}`);
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });

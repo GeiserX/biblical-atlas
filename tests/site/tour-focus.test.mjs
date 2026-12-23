@@ -108,7 +108,7 @@ const choose = (page, sel) => page.evaluate((s) => window.__be.seleccionar(windo
 const focus = (page) => page.evaluate(() => {
   const { BE } = window.__be, E = BE.E, m = window.__be.map, sel = E.sel, mc = m.getContainer(), c = mc.getBoundingClientRect();
   const vivo = (el) => el && !el.hidden && el.offsetParent;
-  const cards = ['#leyenda', '#mientras', '#vista-ahora', '#situacion', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton', ...(innerWidth <= 760 ? ['#panel', '#vista-lectura'] : [])]
+  const cards = ['#leyenda', '#mientras', '#vista-ahora', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton', ...(innerWidth <= 760 ? ['#panel', '#vista-lectura'] : [])]
     .flatMap((q) => [...document.querySelectorAll(q)]).filter(vivo).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
   const places = (p) => { const s = BE.parseSel(p?.sel); return !s ? [] : s.tipo === 'lugar' ? [s.id] : [...BE.implicados(s).lugares]; };
   let ids = [];

@@ -248,7 +248,6 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .be-reunion .leyenda-estimada { border-color: var(--leyenda-accent, var(--accent)); }
 
 /* ---------- app-mapa v1: extensiones, capas, inciertos, hallazgos ---------- */
-.app.sin-relieve .mapa { background: var(--paper); }
 .be-legend__line--letter { border-top-color: var(--carta, var(--gold)); }
 
 /* Lugares: pendientes (C-03), montes, ubicación difusa (M-10), agua (M-23), ocultos y agrupados (M-15) */
@@ -355,9 +354,6 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .fila-nombre:hover, .fila-nombre.fila--foco { background: var(--gold-soft); }
 .nota-nombres { margin: 0; font-size: var(--fs-xs); color: var(--ink-3); line-height: 1.4; }
 .nota-nombres .be-tier { margin-right: 4px; }
-.situacion { position: absolute; top: 14px; left: 14px; z-index: 2; width: 180px; height: 119px; padding: 0; overflow: hidden; cursor: crosshair; }
-.situacion img { display: block; width: 100%; height: 100%; opacity: .9; }
-.situacion-recuadro { position: absolute; border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 2px; pointer-events: none; }
 
 /* Cortina horizontal en pantallas estrechas: arriba el mapa antiguo, abajo el actual */
 .cortina--h { --y: 50%; }
@@ -454,15 +450,11 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 
 @media (max-width: 760px) {
   .panel-mapa { top: 54px; right: 10px; left: 10px; width: auto; max-height: calc(100% - 72px - var(--hoja-max, 0px)); }   /* no se mete bajo la hoja */
-  .situacion { display: none !important; }
   .cand-rotulo { font-size: var(--fs-2xs); }
 }
-.panel-mapa[hidden], .situacion[hidden] { display: none; }
-/* Mapa encogido por los separadores (base.js): la tarjeta del suceso y la leyenda no caben juntas; la tarjeta se quita.
-   Y si la leyenda llega hasta el mapa de situación, este se quita. */
-.app.mapa-bajo .mientras, .app.situacion-tapada .situacion { display: none !important; }
-/* El mapa de situación (arriba a la izquierda) no queda debajo de la tarjeta del recorrido o de «Ahora mismo». */
-.app[data-card="recorrido"] .situacion, .mapa > #vista-ahora:not([hidden]) ~ .situacion { display: none !important; }
+.panel-mapa[hidden] { display: none; }
+/* Mapa encogido por los separadores (base.js): la tarjeta del suceso y la leyenda no caben juntas; la tarjeta se quita. */
+.app.mapa-bajo .mientras { display: none !important; }
 /* En escritorio «Ahora mismo» deja libre la cabecera de la leyenda (abajo a la izquierda) para poder abrirla. */
 @media (min-width: 761px) { #vista-ahora { max-height: calc(100% - var(--now-top, 14px) - var(--legend-b, 28px) - 50px); } }
 @media (min-width: 761px) and (pointer: coarse) { #vista-ahora { max-height: calc(100% - var(--now-top, 14px) - var(--legend-b, 28px) - 66px); } }
@@ -476,22 +468,19 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 /* Tabletas en vertical: los tres mapas y el modo reunión están arriba a la izquierda del mapa (base.css), así que lo
    que flota arriba baja por debajo de ellos. */
 @media (min-width: 761px) and (max-width: 900px) {
-  .mientras, .situacion, .panel-mapa, #vista-ahora { top: 64px; }
+  .mientras, .panel-mapa, #vista-ahora { top: 64px; }
   #vista-ahora { --now-top: 64px; }
 }
 /* Con el recorrido o «Ahora mismo» abiertos, su tarjeta ya dice qué pasa: la del suceso no se pone debajo. */
 @media (min-width: 761px) and (max-width: 900px) {
   .app[data-card="recorrido"] .mientras, .mientras:has(~ #vista-ahora:not([hidden])) { display: none; }
-  /* En vertical la tarjeta del suceso ocupa la esquina del mapa de situación: con ella a la vista, el mapa de
-     situación se quita, como con el recorrido (be-f1w). */
-  .app:not(.mapa-bajo) #mientras:not([hidden]) ~ .situacion { display: none !important; }
 }
 /* Con «Antes: …» a la vista (base.js), lo que flota arriba baja para dejarle su sitio. */
 @media (min-width: 761px) {
   .app:where(:has(#fecha-antes)) :is(.mientras, .cortina:not(.cortina--h) .cortina-tag) { top: 46px; }
 }
 @media (min-width: 761px) and (max-width: 900px) {
-  .app:where(:has(#fecha-antes)) :is(.mientras, .situacion, .cortina:not(.cortina--h) .cortina-tag) { top: 108px; }
+  .app:where(:has(#fecha-antes)) :is(.mientras, .cortina:not(.cortina--h) .cortina-tag) { top: 108px; }
 }
 /* La leyenda no pasa del ancho del mapa ni tapa su columna de botones: sus filas parten en dos líneas en vez de
    cortarse en el borde. */

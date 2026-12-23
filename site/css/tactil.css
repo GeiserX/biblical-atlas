@@ -122,7 +122,7 @@
   .modos .be-seg__opt { height: 44px; padding: 0; }
   #reunion-boton { left: 162px; width: 44px; height: 44px; }
   /* Lo que flota arriba del mapa baja por debajo de la fila de los tres mapas, que ahora mide 50 px. */
-  .mientras, .situacion, .panel-mapa, .vista-ahora, .leyenda.abierta { top: 64px; }
+  .mientras, .panel-mapa, .vista-ahora, .leyenda.abierta { top: 64px; }
 }
 @media (pointer: coarse) and (max-width: 760px) {
   /* En la barra del móvil, «Acerca de» se dibuja de 36 px y su zona de toque llega a 44 por los lados. */

@@ -131,7 +131,7 @@ test('the list goes to any step, with the keyboard too, and Escape closes the li
     assert.deepEqual([(await bar(page)).text.at(-1), await part(page, 1).isDisabled(), await page.evaluate(() => document.activeElement.dataset.follow)], [`${n} de ${n}`, true, 'list'], kind);
     // Outside the list, a press closes it.
     await name.click();
-    await page.locator('.linea-estado').click({ force: true });
+    await page.locator('.linea-barra').click({ position: { x: 700, y: 3 } });
     assert.equal(await list.isVisible(), false);
     assert.deepEqual(page.errors, []);
     await page.context().close();

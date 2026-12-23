@@ -830,7 +830,7 @@ describe('navigation', { concurrency: 4 }, () => {
         await frames(page);
         const over = await page.evaluate(() => {
           const r = document.getElementById('fecha-antes').getBoundingClientRect();
-          return [...document.querySelectorAll('.situacion, .cortina-tag, .mientras, .modos, #reunion-boton, .maplibregl-ctrl')].filter((x) => { const q = x.getBoundingClientRect(); return q.width && x.checkVisibility() && q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; }).map((x) => x.id || x.className);
+          return [...document.querySelectorAll('.cortina-tag, .mientras, .modos, #reunion-boton, .maplibregl-ctrl')].filter((x) => { const q = x.getBoundingClientRect(); return q.width && x.checkVisibility() && q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; }).map((x) => x.id || x.className);
         });
         assert.deepEqual(over, [], `${width} px, ${map}, ${id}`);
       }

@@ -391,34 +391,6 @@ test('kings of Judah and Israel are visible together and timeline shows a cue wh
   }
 });
 
-test('axis year labels never overlap density bars at 360x740, 844x390 and 1440x900 across text sizes', async () => {
-  const cases = [
-    { name: '360x740', vp: { width: 360, height: 740 }, touch: true, cls: [] },
-    { name: '360x740-lg', vp: { width: 360, height: 740 }, touch: true, cls: ['be-letra-grande'] },
-    { name: '844x390', vp: { width: 844, height: 390 }, touch: true, cls: [] },
-    { name: '1440x900', vp: { width: 1440, height: 900 }, touch: false, cls: [] },
-    { name: '1440x900-lg', vp: { width: 1440, height: 900 }, touch: false, cls: ['be-letra-grande'] },
-  ];
-  for (const c of cases) {
-    const page = await openApp(c.vp, 'sel=persona:pablo&t=50.3000', { touch: c.touch, extraClass: c.cls });
-    const res = await page.evaluate(() => {
-      const dens = document.querySelector('#linea-svg .densidad');
-      if (!dens) return { ok: true, overlaps: [] };
-      const dr = dens.getBoundingClientRect();
-      const overlaps = [];
-      for (const t of document.querySelectorAll('#linea-svg .tick-texto')) {
-        const r = t.getBoundingClientRect();
-        if (r.width > 0 && r.bottom > dr.top + 0.5) {
-          overlaps.push({ text: t.textContent, textBottom: Math.round(r.bottom), densTop: Math.round(dr.top) });
-        }
-      }
-      return { ok: overlaps.length === 0, overlaps };
-    });
-    assert.equal(res.ok, true, `${c.name}: axis labels overlap density bars: ${JSON.stringify(res.overlaps)}`);
-    await page.context().close();
-  }
-});
-
 test('selected person own lane stays in view for Pablo, Pedro, David, Isaias and Jonas', async () => {
   const cases = [
     { name: 'pablo-844x390', vp: { width: 844, height: 390 }, touch: true, cls: [], hash: 'sel=persona:pablo&t=50.3000', lane: /Viajes de Pablo/i },
