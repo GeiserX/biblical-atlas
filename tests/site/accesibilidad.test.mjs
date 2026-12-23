@@ -446,9 +446,16 @@ test('the map speaks Spanish to a screen reader: «Mapa: …», «Acercar», «A
   await page.context().close();
 });
 
-for (const [screen, want] of [['1440', 'panel-cuerpo'], ['430', 'estudio-boton']]) {
-  test(`${screen}: Escape closes the connection and leaves the focus on ${want}, never on the page`, async () => {
+// On a phone the view folds the sheet of the card and opens it again when it closes, so the card is there to take the
+// focus. A sheet the person had folded stays folded: then the focus goes to «Estudio», which opens the views.
+for (const [screen, want, folded] of [['1440', 'panel-cuerpo'], ['430', 'panel-cuerpo'], ['430', 'estudio-boton', true]]) {
+  test(`${screen}${folded ? ', with the sheet folded before' : ''}: Escape closes the connection and leaves the focus on ${want}, never on the page`, async () => {
     const page = await keyboardPage(screen, 'sel=persona:pablo&t=50.3000');
+    if (folded) {
+      await page.locator('#hoja-asa').click();
+      await page.waitForFunction(() => window.BE.E.hojaPlegada);
+      await page.evaluate(() => document.activeElement.blur());   // nothing opened the view: the handle would get the focus back
+    }
     await page.evaluate(() => window.BE.conexion.abrir('persona:pablo', 'persona:pedro'));
     await settle(page);
     await page.locator('#vista-conexion button:not(.casilla)').first().focus();
@@ -460,7 +467,7 @@ for (const [screen, want] of [['1440', 'panel-cuerpo'], ['430', 'estudio-boton']
   });
 }
 
-for (const [screen, want] of [['1440', 'panel-cuerpo'], ['430', 'estudio-boton']]) {
+for (const [screen, want] of [['1440', 'panel-cuerpo'], ['430', 'panel-cuerpo']]) {
   test(`${screen}: Escape closes the graph and leaves the focus on ${want}, never on the page`, async () => {
     const page = await keyboardPage(screen, 'grafo=pablo&t=50.3000');
     await page.locator('#vista-grafo button').first().focus();
