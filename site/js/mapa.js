@@ -1837,7 +1837,27 @@ function repartir(items, burbujas, zoom) {
     if (x.d < x.h) puestos.push(x);
   }
 }
-const firma = (el) => [...el.classList].filter((c) => c !== 'sin-etiqueta' && c !== 'agrupado' && c !== 'rotulo-izq' && !c.startsWith('maplibregl-')).join('.');
+/** Where else the name of a person or of an unknown place («?») can go when it lies on the dot of a place: the dot is drawn
+    over it and takes a letter. The first that is free is taken (keepOffDots). A person of the open story or chapter whose
+    name found no room (Jesús in Mateo 4, some pixels under «Leyenda») is given the first free side too. */
+const NAME_SIDES = ['name-two', 'name-left', 'name-right'];
+function keepOffDots(marks, dots, names, free) {
+  const over = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+  for (const { el, label, named } of marks) {
+    const hidden = el.classList.contains('sin-etiqueta');
+    if (hidden ? !named : !dots.some((d) => over(label.getBoundingClientRect(), d))) continue;
+    const others = names.filter((n) => n.el !== el && !n.el?.classList.contains('sin-etiqueta')).map((n) => n.medir.getBoundingClientRect());
+    const side = NAME_SIDES.find((c) => {
+      el.classList.add(c);
+      const r = label.getBoundingClientRect();
+      if (free(r) && ![...dots, ...others].some((o) => over(r, o))) return true;
+      el.classList.remove(c);
+      return false;
+    });
+    if (side) { el.classList.remove('sin-etiqueta'); names.push({ el, medir: label }); }
+  }
+}
+const firma = (el) => [...el.classList].filter((c) => c !== 'sin-etiqueta' && c !== 'agrupado' && c !== 'rotulo-izq' && !NAME_SIDES.includes(c) && !c.startsWith('maplibregl-')).join('.');
 function pintarEtiquetas() {
   if (!mapaListo) return;
   const w = BE.dondeEsta(E.t);
@@ -1988,6 +2008,7 @@ function pintarEtiquetas() {
     const esProtaRec = E.sel?.tipo === 'recorrido' && E.sel.id === pid;
     const enFoco = suya || esDuenoViaje || esProtaRec || delFocoViaj.has(pid) || (!marcaPablo?.puesta && !E.sel);
     m.el.classList.toggle('viajero--abajo', hayNums && enFoco && !suya);
+    m.named = esDuenoViaje || esProtaRec || delFocoViaj.has(pid);   // of the open journey, story or chapter: keepOffDots looks for another side
     extra(m.el, '.viajero-rotulo', suya ? 101 : esDuenoViaje ? 97 : esProtaRec ? 94.5 : 88, m.marker.getLngLat().toArray(), -Infinity, suya);
   }
   // Un «?» es siempre de lo que se ha abierto (sitiosAbiertos).
@@ -2018,6 +2039,7 @@ function pintarEtiquetas() {
   }
   // Cajas: se miden una vez por aspecto (clases, texto y tamaño de letra), relativas al ancla, para que no bailen entre zooms.
   for (const { m } of marcas) m.el.classList.remove('agrupado');
+  for (const m of [...marcasCand.values(), ...marcasViajero.values()]) m.el.classList.remove(...NAME_SIDES);
   const escala = getComputedStyle(document.documentElement).getPropertyValue('--map-label-scale').trim();
   const marco = map.getContainer().getBoundingClientRect();
   const validos = items.filter((x) => x.medir);
@@ -2155,6 +2177,12 @@ function pintarEtiquetas() {
     const p = map.project(m.pos), r = m.el.classList.contains('es-actual') ? 9 : 7;
     return { left: marco.left + p.x - r, right: marco.left + p.x + r, top: marco.top + p.y - r, bottom: marco.top + p.y + r };
   });
+  // People first: their short name moves out of the way of the long one of a place. Last, those whose name found no room.
+  const people = [...marcasViajero.values()].filter((m) => m.puesta).map((m) => ({ el: m.el, label: m.el.querySelector('.viajero-rotulo'), named: m.named }));
+  const nameless = (x) => x.el.classList.contains('sin-etiqueta');
+  keepOffDots([...people.filter((x) => !nameless(x)), ...[...marcasCand.values()].map((m) => ({ el: m.el, label: m.el.querySelector('.cand-rotulo') })), ...people.filter(nameless)],
+  marcas.filter(({ m }) => !m.region && m.clase !== 'agua' && !m.el.classList.contains('agrupado')).map(({ m }) => m.el.querySelector('.punto')?.getBoundingClientRect()).filter((r) => r?.width),
+  items.filter((x, i) => ver[i] || x.obstaculo), libre);
   for (const { m } of marcas) {
     if (!m.region) continue;
     const rt = m.el.querySelector('.region-texto');

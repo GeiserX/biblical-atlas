@@ -496,6 +496,21 @@ test('a story has one button to share or print, at the foot of the stop', async 
   }
 });
 
+// The dot is drawn over the name of a person or of an unknown place («?»), and took a letter.
+test('390: at the first stop of Pedro no dot of a place lies on the name of a person or of an unknown place', async () => {
+  const page = await open({ ...PHONE, name: '390', viewport: { width: 390, height: 844 } }, 'sel=recorrido:pedro&paso=1');
+  const r = await page.evaluate(() => {
+    const box = (e) => e.getBoundingClientRect(), seen = (e) => e.checkVisibility({ visibilityProperty: true });
+    const names = [...document.querySelectorAll('.cand:not(.sin-etiqueta) .cand-rotulo, .viajero:not(.sin-etiqueta) .viajero-rotulo')].filter(seen);
+    const dots = [...document.querySelectorAll('.punto')].filter((e) => seen(e) && box(e).width);
+    return { names: names.length, dots: dots.length, over: names.filter((n) => dots.some((d) => { const a = box(n), b = box(d); return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; })).map((n) => n.textContent.trim()) };
+  });
+  assert.ok(r.names && r.dots, `nothing to compare: ${JSON.stringify(r)}`);
+  assert.deepEqual(r.over, []);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
 test('a presentation starts at the top of the card, with the stop in the map and the letter large', async () => {
   for (const screen of [DESKTOP, { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }]) {
     const page = await open(screen, 'sel=recorrido:pedro&paso=6');

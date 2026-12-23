@@ -505,7 +505,8 @@ test('I-09: selected event place wins over traveller label, and unrelated travel
   assert.equal(pedro.named, true, 'Pedro keeps his visible name in his own story');
   assert.ok(pedro.w > 20, `Pedro name box too small: ${pedro.w}`);
   // In Mateo 4 reading mode (opened without t), Jesús stays full opacity (1) with visible name box clear of credits.
-  await page.evaluate(() => { window.BE.lectura.abrir('mateo-4'); });
+  // From nothing chosen: closing a reading goes back to what was open before it, and Pedro's story dims the finds of others.
+  await page.evaluate(() => { window.BE.seleccionar(null); window.BE.lectura.abrir('mateo-4'); });
   await still(page);
   const jesus = await page.evaluate(() => {
     const el = document.querySelector('.viajero[data-sel="persona:jesus"]'), rot = el?.querySelector('.viajero-rotulo');
