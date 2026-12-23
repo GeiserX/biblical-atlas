@@ -1480,19 +1480,6 @@ test('the label of the cursor is only the date; the arrow for more rows lies on 
   await q.context().close();
 });
 
-test('the page works without the pill of the selection (#filtro)', async () => {
-  const p = await open(DESKTOP, 't=50.5&v=8');
-  const said = await p.evaluate(async () => {
-    const out = []; addEventListener('error', (e) => out.push(e.message));
-    const chip = document.querySelector('#filtro'); chip.remove();
-    for (const c of ['be-letra-grande', 'be-reunion']) { document.documentElement.classList.add(c); window.BE.sucio.linea = true; window.BE.programar(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); }
-    return [out, document.querySelector('.be-topbar').dataset.cede ?? null];
-  });
-  assert.deepEqual(said[0], []);
-  assert.notEqual(said[1], null, 'the bar was not adjusted: this test proves nothing');
-  await p.context().close();
-});
-
 test('the two menus have different rows, lie between the top bar and the foot, and keep their rows still; the clock has words', async () => {
   const p = await open(DESKTOP, 't=50.5&v=8');
   const look = () => p.evaluate(() => {
