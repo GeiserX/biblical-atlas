@@ -539,7 +539,7 @@ test('I-09: selected event place wins over traveller label, and unrelated travel
       const el = document.querySelector('.viajero[data-sel="persona:jonas-profeta"]');
       return el ? !el.classList.contains('sin-etiqueta') : null;
     });
-    if (jonas !== null) assert.equal(jonas, true, `Jonás lost his name at t=${t}`);
+    assert.equal(jonas, true, `Jonás missing or nameless at t=${t} (got ${jonas})`);
   }
   await page.context().close();
 });
@@ -621,21 +621,26 @@ test('phone: year 50 keeps Pablo on one line, Troas, and the 1Te·2Te letter pil
   assert.equal(y50.pabloOneLine, true, 'Pablo label is one line («Pablo») on phone');
   assert.equal(y50.troasVisible, true, 'Troas label stays visible on phone in year 50');
   assert.equal(y50.cartaVisible, true, '1Te·2Te letter pill stays visible on phone in year 50');
-  // Stepping dates while playing must not flicker .pablo-rotulo with long companion text before shortening.
-  const flickers = await phone.evaluate(async () => {
+  await phone.context().close();
+  // Desktop: when Pablo's long label is shortened to «Pablo» near stops, stepping dates must not flicker the long text.
+  const desk = await open(DESKTOP);
+  await desk.evaluate(() => { window.__be.setT(50.3); window.__be.map.jumpTo({ center: [24.5, 40.5], zoom: 4.2 }); });
+  await still(desk);
+  const flickers = await desk.evaluate(async () => {
     const rot = document.querySelector('.pablo-rotulo');
+    if (!rot || rot.textContent.includes(',')) return ['not-shortened'];
     const seen = [];
     const mo = new MutationObserver(() => { if (rot.textContent.includes(',')) seen.push(rot.textContent); });
     mo.observe(rot, { childList: true, subtree: true, characterData: true });
-    for (const dt of [0.01, 0.02, 0.03]) {
+    for (const dt of [0.005, 0.01, 0.015]) {
       window.__be.setT(50.3 + dt);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     }
     mo.disconnect();
     return seen;
   });
-  assert.deepEqual(flickers, [], `Pablo label flickered with long text on phone: ${flickers.join(' | ')}`);
-  await phone.context().close();
+  assert.deepEqual(flickers, [], `Pablo label flickered with long text on desktop: ${flickers.join(' | ')}`);
+  await desk.context().close();
 });
 
 test('1513 a.e.c.: Moisés keeps his label at the exodus', async () => {
