@@ -63,7 +63,19 @@ let resaltadoMapa = null;           // Set de ids que pide BE.mapa.resaltar; nul
 let vecinosMapa = null;             // Set: los lugares de la parada de antes y la de después de un recorrido (resaltar)
 let conFoco = true;                 // false: el reparto de fuera de una ruta también en ella, para compararlo (BE.mapa.conFoco)
 
-const OCULTAR_EN_ACTUAL = /^(highway|road_|airport|label_other|label_village|label_town|label_city|label_state|poi|housenumber|aeroway|building)/;
+/** Visibilidad y tramo de zoom de una capa base de OpenFreeMap según el modo del mapa: en «antiguo» todo va oculto;
+    en «actual» salen los países a su zoom natural y algunas ciudades y pueblos al acercar; en «cortina» los países
+    quedan fuera para no chocar con las regiones antiguas. */
+function capaEnModo(id, modo, minzoom = 0, maxzoom = 24) {
+  const min = minzoom ?? 0, max = maxzoom ?? 24;
+  if (modo === 'antiguo') return { visible: false, min, max };
+  if (/^(highway|road_|airport|label_other|label_village|label_state|poi|housenumber|aeroway|building)/.test(id)) return { visible: false, min, max };
+  if (/^label_country/.test(id)) return modo === 'actual' ? { visible: true, min, max } : { visible: false, min, max };
+  if (id === 'label_city_capital') return { visible: true, min: Math.max(6, min), max };
+  if (id === 'label_city') return { visible: true, min: Math.max(8, min), max };
+  if (id === 'label_town') return { visible: true, min: Math.max(10, min), max };
+  return { visible: true, min, max };
+}
 const marcasLugar = new Map();       // id → { marker, el, l, clase, hoy }
 const marcasCarta = new Map();       // clave de arco → { marker, el }
 const marcasCand = new Map();        // 'lugar|i' → { marker, el, pos }: los «?»
@@ -300,13 +312,11 @@ function estiloSinTeselas() {
   return { version: 8, sources: {}, layers: [{ id: 'fondo', type: 'background', paint: { 'background-color': '#dfe8ec' } }] };
 }
 function montarCapas() {
-  capasBase = map.getStyle().layers.map((l) => l.id);
+  capasBase = map.getStyle().layers.map((l) => ({ id: l.id, min: l.minzoom ?? 0, max: l.maxzoom ?? 24 }));
   for (const l of map.getStyle().layers) {
-    if (l.type === 'symbol' && /^(label_country|water_name)/.test(l.id)) {
+    if (l.type === 'symbol' && /^(label_country|label_city|label_town|water_name)/.test(l.id)) {
       map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:es'], ['get', 'name:latin'], ['get', 'name']]);
     }
-    // Los países de hoy chocan con nuestras regiones antiguas: solo aparecen a partir del zoom 8.
-    if (/^label_country/.test(l.id)) map.setLayerZoomRange(l.id, Math.max(8, l.minzoom ?? 0), l.maxzoom ?? 24);
   }
   // Los fondos (be-antiguo-*, y be-actual-* con el estilo de reserva) los pone cargarFondos cuando se ven.
   if (ES_FILE && !imgsDom.length) {
@@ -394,11 +404,11 @@ function ponerMapa(modo, guardar = true) {
   if (guardar) guardarHash();
 }
 function aplicarModoMapa() {
-  const antiguo = E.mapa === 'antiguo';
-  for (const id of capasBase) {
-    if (!map.getLayer(id)) continue;
-    const ver = !antiguo && !(OCULTAR_EN_ACTUAL.test(id));
-    map.setLayoutProperty(id, 'visibility', ver ? 'visible' : 'none');
+  for (const capa of capasBase) {
+    if (!map.getLayer(capa.id)) continue;
+    const c = capaEnModo(capa.id, E.mapa, capa.min, capa.max);
+    map.setLayoutProperty(capa.id, 'visibility', c.visible ? 'visible' : 'none');
+    if (c.visible) map.setLayerZoomRange(capa.id, c.min, c.max);
   }
   aplicarRelieve();
   if (E.mapa === 'cortina') montarCortina();
@@ -457,7 +467,7 @@ function cargarFondos() {
       map.addSource(id, { type: 'image', url: urlBase(b, estilo), coordinates: esquinas(b.ext) });
       const antes = orden.slice(orden.indexOf(id) + 1).find((l) => map.getLayer(l));
       map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-fade-duration': 0, 'raster-opacity': opacidadGL(b) } }, antes);
-      if (estilo === 'actual') capasBase.push(id);
+      if (estilo === 'actual') capasBase.push({ id, min: 0, max: 24 });
     }
   }
 }
