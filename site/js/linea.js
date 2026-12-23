@@ -2230,6 +2230,12 @@ function congelarAlReproducir() {
 const escalaGruesa = () => span() > Math.sqrt(8 * 40);
 let playbackEvents;
 function momentosFoco() {
+  // Con un viaje elegido se para en sus paradas, sea de quien sea. Con una persona ya paran sus sucesos: sus paradas
+  // dirían lo mismo dos veces.
+  const paradaDeOtro = (id) => {
+    const v = /^(viaje|parada)$/.test(E.sel?.tipo) && BE.D.viajes.find((x) => x.id === id.slice(0, id.lastIndexOf('/')));
+    return v && BE.paradasDe(v).find((x) => x.key === id);
+  };
   const foco = E.resaltado?.claves;
   if (!foco && span() > 60) return [];
   if (playbackEvents?.data === BE.D && playbackEvents.focus === foco) return playbackEvents.events;
@@ -2238,7 +2244,7 @@ function momentosFoco() {
     for (const k of foco) {
       const i = k.indexOf(':'), tipo = k.slice(0, i), id = k.slice(i + 1);
       if (tipo === 'evento') { const e = BE.D.eventos.find((x) => x.id === id); const m = e && BE.momentoEvento(e); if (m != null) out.push({ t: m, dia: dia(e), sel: k, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }
-      else if (tipo === 'parada') { const s = BE.P.find((x) => x.key === id); if (s) out.push({ t: s.a, sel: k, texto: `${s.lugar.nombre} · ${s.p.referencia}` }); }
+      else if (tipo === 'parada') { const s = BE.P.find((x) => x.key === id) || paradaDeOtro(id); if (s) out.push({ t: s.a, sel: k, texto: `${s.lugar.nombre} · ${s.p.referencia}` }); }
     }
   } else if (span() <= 60) {
     for (const e of BE.D.eventos || []) { const m = BE.momentoEvento(e); if (m != null) out.push({ t: m, dia: dia(e), sel: `evento:${e.id}`, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }

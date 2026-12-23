@@ -1830,3 +1830,21 @@ test('the time line by keyboard and screen reader: a pin keeps the focus, the ru
   assert.ok(said.every(([, live, playing]) => !playing || live === 'off'), 'a passing event is announced');
   await r.context().close();
 });
+
+test('with a journey chosen, playback rests at its stops, also when it is not one of Paul: Jonah at Jope and at Nineveh', async () => {
+  const p = await open(DESKTOP, 't=-842.95&v=8&sel=viaje:viaje-de-jonas');
+  const stops = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => [s.lugar.nombre, s.a]));
+  assert.deepEqual(stops.map(([name]) => name), ['Jope', 'Nínive']);
+  for (const [name, a] of stops) {
+    await p.evaluate((t) => window.BE.setT(t), a - 0.03);
+    await frames(p);
+    await p.click('#reproducir');
+    await p.waitForFunction(() => !window.BE.E.play, null, { timeout: 15000 }).catch(() => { throw new Error(`it went past ${name} without a rest`); });
+    const s = await p.evaluate(() => ({ t: window.BE.E.t, said: document.querySelector('#aviso').textContent, button: document.querySelector('#reproducir').getAttribute('aria-label') }));
+    assert.ok(s.t >= a && s.t < a + 0.03, `it rested at ${s.t}, ${name} is at ${a}`);
+    assert.ok(s.said.startsWith(name), s.said);
+    assert.equal(s.button, 'Pausar (barra espaciadora)');
+    await p.click('#reproducir');
+  }
+  await p.context().close();
+});
