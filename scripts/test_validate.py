@@ -1637,6 +1637,8 @@ class ReglasTextoYFechas(unittest.TestCase):
             "Fecha del suceso david-se-refugia-con-akis (tabla A7-G y estudio 3).",
             "El libro jy (cap. 40) y la lámina B12-A.",
             "La puerta va en monte-moria.",
+            "Fecha del suceso anterior.",
+            "Según el estudio  3.",
         ):
             with self.subTest(conocido=texto):
                 err = []
@@ -1660,6 +1662,13 @@ class ReglasTextoYFechas(unittest.TestCase):
             err = []
             validate.validar_texto_visible(ficha, "ficha", err.append, ids_conocidos)
             self.assertEqual(len(err), 1, ficha)
+
+    def test_el_titulo_de_un_enlace_no_lleva_codigos(self):
+        # build.py no expande los enlaces: el código llegaría a quien lee.
+        for titulo, fallos in (("B3 El éxodo de Egipto", 1), ("Mapa de monte-moria", 1), ("El éxodo de Egipto", 0)):
+            err = []
+            validate.validar_texto_visible({"links": [{"type": "bible", "title": titulo}]}, "ficha", err.append, {"monte-moria"})
+            self.assertEqual(len(err), fallos, err)
 
     def test_rechaza_nombres_de_campo_en_la_prosa(self):
         for texto, fallos in (
@@ -1702,6 +1711,10 @@ class ReglasTextoYFechas(unittest.TestCase):
                 err = []
                 validate.validar_sin_comunidad({"reason": texto}, "ficha", err.append)
                 self.assertEqual(len(err), 1, f"Debía rechazar: {texto}")
+        for ficha in ({"not_claimed": ["Que los testigos de Jehová lo afirmen."]}, {"quiz": [{"options": ["Los testigos de Jehová"]}]}):
+            err = []
+            validate.validar_sin_comunidad(ficha, "ficha", err.append)
+            self.assertEqual(len(err), 1, ficha)
         # Frase bíblica singular (Is 43:10) pasa.
         err_bib = []
         validate.validar_sin_comunidad(
@@ -1715,6 +1728,19 @@ class ReglasTextoYFechas(unittest.TestCase):
             validate.validar_sin_comunidad({"links": [{"type": tipo, "title": "Los testigos de Jehová: una historia de fe viva"}]},
                                            "ficha", err_v.append)
             self.assertEqual(len(err_v), fallos, tipo)
+
+
+class PruebaEnlaces(unittest.TestCase):
+    def comprobar(self, respuestas):
+        with mock.patch.object(validate.time, "sleep"), \
+                mock.patch.object(validate, "estado_enlace", side_effect=lambda u: respuestas[u].pop(0)):
+            return validate.comprobar_enlaces(list(respuestas))
+
+    def test_un_corte_de_un_momento_no_es_un_enlace_roto(self):
+        self.assertEqual(self.comprobar({"a": [200], "b": ["URLError: reset", 200]}), [])
+
+    def test_un_enlace_que_falla_dos_veces_esta_roto(self):
+        self.assertEqual(self.comprobar({"a": [404, 404], "b": [200]}), ["a -> 404"])
 
 
 if __name__ == "__main__":

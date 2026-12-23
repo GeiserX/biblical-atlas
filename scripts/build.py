@@ -948,6 +948,7 @@ _RE_ORDEN_CLAUSULA = re.compile(
 _RE_ORDEN_FORMULA = re.compile(r"\bCapítulo por mil más el primer versículo[^.]*\.\s*")
 _RE_ORDEN_NUM_PAR = re.compile(r"\s*\((?:hasta\s+)?\d{4,6}(?:\s*(?:,|a)\s*\d{4,6})*\)")
 _RE_OB_HASH = re.compile(r"\ba(?=[0-9a-f]{6}\b)(?=[a-f]*[0-9])[0-9a-f]{6}\b")
+_RE_OB_ANOTACION = re.compile(r"\s*\(\s*a(?=[0-9a-f]{6}\b)(?=[a-f]*[0-9])[0-9a-f]{6}\s*,\s*https?://[^)]+\)")
 _RE_SUCESO_ANCLA = re.compile(r"\bSuceso ancla:\s*([a-z0-9-]+)")
 _RE_MISMO_ANCLA = re.compile(r"\bMismo suceso ancla\b")
 _RE_FECHA_SUCESO = re.compile(r"\b(Fecha|Año)(?::\s*la)?\s+del\s+suceso\s+([a-z][a-z0-9]*-[a-z0-9-]+)")
@@ -956,11 +957,16 @@ _RE_FECHAS_SUCESOS = re.compile(
 )
 _RE_SUCESO_ID = re.compile(r"\bSuceso\s+([a-z][a-z0-9]*-[a-z0-9-]+)")
 _RE_FICHA_ID = re.compile(r"\b(ficha)\s+(?!para\b)([a-z][a-z0-9-]*)\b")   # «ficha para»: la preposición, no el lugar Pará
+_RE_PERIODO_ID = re.compile(r"\b(periodo)\s+([a-z][a-z0-9-]+)\b")
 _RE_PERIODOS_IDS = re.compile(r"\b(periodos?)\s+([a-z][a-z0-9-]+)\s+y\s+([a-z][a-z0-9-]+)\b")
-_RE_BARE_ID = re.compile(r"(?<![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9-])([a-z][a-z0-9]*(?:-[a-z0-9]+)+)(?![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9-])")
+_RE_BARE_ID = re.compile(r"(?<![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9-])((?:\d+-)?[a-z][a-z0-9]*(?:-[a-z0-9]+)+|\d+-[a-z][a-z0-9]*)(?![A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9-])")
 _RE_AB_LIST = re.compile(r"\b([AB]\d+(?:-[A-Z])?(?:(?:,\s*|\s+y\s+)[AB]\d+(?:-[A-Z])?)*)\b(?:\s*(«[^»]+»))?")
 _RE_ESTUDIO = re.compile(r"(?<!«Toda Escritura», )\b([Ee]studio\s+\d+)\b(?! de «Toda Escritura»)")
 _RE_SIGLA_LIBRO = re.compile(r"\b(jy|dp|jr|bt)\b")
+
+PERIODO = "periodo:"   # clave del nombre de un periodo en la tabla de títulos
+_RE_CONJUNCION = re.compile(r"\b[ye]( «[¿¡“]*)(\w+)")
+_RE_SUENA_I = re.compile(r"h?[ií](?![aeoáéó])", re.I)   # «y hierro», «y Ío»: ahí no suena i
 
 
 def _quote_title(title):
@@ -1012,8 +1018,6 @@ def _expand_ab_run(match, where, errors):
 def _strip_openbible_hashes(text):
     if not _RE_OB_HASH.search(text):
         return text
-    # (a6ef6a9, https://...) -> ""
-    text = re.sub(r"\s*\(\s*a(?=[0-9a-f]{6}\b)(?=[a-f]*[0-9])[0-9a-f]{6}\s*,\s*https?://[^)]+\)", "", text)
     # la ficha af7eb92 de OpenBible -> la ficha de OpenBible
     text = re.sub(r"\bficha\s+a(?=[0-9a-f]{6}\b)(?=[a-f]*[0-9])[0-9a-f]{6}\b", "ficha", text)
     # (OpenBible a90f6e1, Rantis) -> (OpenBible, Rantis)
@@ -1044,8 +1048,9 @@ def expand_references(text, titles, source_titles=None, *, where="", errors=None
         urls.append(m.group(0))
         return f"\x00URL{len(urls) - 1}\x00"
 
-    s = _strip_openbible_hashes(text)
-    s = _RE_URL.sub(_save_url, s)
+    # La anotación (a6ef6a9, https://...) se va entera; en las demás direcciones el hash es parte del enlace y se queda.
+    s = _RE_OB_ANOTACION.sub("", text)
+    s = _strip_openbible_hashes(_RE_URL.sub(_save_url, s))
 
     # 2. Omite cláusulas «Orden N en <libro>» / «Orden N de la serie <libro>» / «Orden N:» y números de orden internos.
     if _RE_ORDEN.search(s):
@@ -1111,13 +1116,18 @@ def expand_references(text, titles, source_titles=None, *, where="", errors=None
 
     s = _RE_FICHA_ID.sub(_rep_ficha_id, s)
 
+    # Un rey y su reinado comparten id: «periodo X» es el reinado y el id suelto es la persona.
+    def _periodo(eid):
+        return titles.get(PERIODO + eid) or titles.get(eid)
+
     def _rep_periodos(m):
-        a, b = m.group(2), m.group(3)
-        if a in titles and b in titles:
-            return f"{m.group(1)} {_quote_title(titles[a])} y {_quote_title(titles[b])}"
+        nombres = [_periodo(eid) for eid in m.groups()[1:]]
+        if all(nombres):
+            return f"{m.group(1)} " + " y ".join(_quote_title(n) for n in nombres)
         return m.group(0)
 
     s = _RE_PERIODOS_IDS.sub(_rep_periodos, s)
+    s = _RE_PERIODO_ID.sub(_rep_periodos, s)
 
     # 4. Cualquier id con guiones que quede suelto en el texto.
     def _rep_bare_id(m):
@@ -1145,6 +1155,9 @@ def expand_references(text, titles, source_titles=None, *, where="", errors=None
     s = _RE_ESTUDIO.sub(_rep_estudio, s)
     s = _RE_SIGLA_LIBRO.sub(lambda m: PUBLICATION_CODES[m.group(1)], s)
 
+    # La conjunción concuerda con el título, que puede no empezar como el id: «e hijo-del-…» -> «y «Cura desde Caná…»».
+    s = _RE_CONJUNCION.sub(lambda m: ("e" if _RE_SUENA_I.match(m.group(2)) else "y") + m.group(1) + m.group(2), s)
+
     # 6. Restaura URLs y limpia espacios dobles.
     for i, u in enumerate(urls):
         s = s.replace(f"\x00URL{i}\x00", u)
@@ -1168,7 +1181,8 @@ def _entity_titles(salida):
     for v in salida.get("eventos") or []:
         titles[v["id"]] = v["titulo"]
     for v in salida.get("periodos") or []:
-        titles[v["id"]] = v["nombre"]
+        titles[PERIODO + v["id"]] = v["nombre"]
+        titles.setdefault(v["id"], v["nombre"])
     for v in salida.get("hallazgos") or []:
         titles[v["id"]] = v["nombre"]
     for v in salida.get("recorridos") or []:
@@ -1187,9 +1201,9 @@ def expand_output(salida):
             for k, v in list(obj.items()):
                 if k in _SKIP_WALK_KEYS:
                     continue
-                if k == "no_afirmamos" and isinstance(v, list):
+                if k in ("no_afirmamos", "opciones") and isinstance(v, list):
                     obj[k] = [
-                        expand_references(s, titles, src_titles, where=f"{path}.no_afirmamos[{i}]", errors=errors)
+                        expand_references(s, titles, src_titles, where=f"{path}.{k}[{i}]", errors=errors)
                         if isinstance(s, str) else s
                         for i, s in enumerate(v)
                     ]

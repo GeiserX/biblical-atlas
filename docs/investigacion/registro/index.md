@@ -9,11 +9,11 @@ Cada fila es una afirmación con su fichero, su fuente, el día en que se leyó,
 
 | Registro | Cuántos |
 |---|---|
-| [Lugares](lugares.md) | 1028 |
+| [Lugares](lugares.md) | 1029 |
 | [Personas](personas.md) | 3062 |
 | [Viajes y paradas](viajes.md) | 239 (1005 paradas) |
 | [Cartas](cartas.md) | 22 |
-| [Eventos](eventos.md) | 1779 |
+| [Eventos](eventos.md) | 1780 |
 | [Periodos](periodos.md) | 96 |
 | [Hallazgos](hallazgos.md) | 7 |
 | [Recorridos](recorridos.md) | 4 |

@@ -825,6 +825,49 @@ class ExpandReferences(unittest.TestCase):
         s = "Su ruta de 7 km acababa si decían sh en Maher-salal-has-baz (https://www.jw.org/es/a-b-c/)."
         self.assertEqual(build.expand_references(s, self.TITLES), s)
 
+    def test_ids_that_start_with_a_number_are_expanded(self):
+        titles = {"1-corintios": "1 Corintios", "1-reyes": "1 Reyes"}
+        self.assertEqual(build.expand_references("Ver 1-corintios.", titles), "Ver «1 Corintios».")
+        self.assertTrue(build.check_published_text({"cartas": [{"id": "1-corintios", "libro": "1 Corintios", "nota": "Ver 1-corintios."}]}))
+        for words in ("1Co 16:5-9; 49-52 e.c.", "Acabó en 537-c."):
+            self.assertEqual(build.expand_references(words, titles), words)
+
+    def test_hash_inside_a_link_stays(self):
+        for raw, want in (
+            ("Ver https://www.openbible.info/geo/ancient/a7a59b4/brook-of-egypt y la ficha a7a59b4.",
+             "Ver https://www.openbible.info/geo/ancient/a7a59b4/brook-of-egypt y la ficha."),
+            ("El punto (a7a59b4, https://www.openbible.info/geo/ancient/a7a59b4/x) es aproximado.", "El punto es aproximado."),
+        ):
+            self.assertEqual(build.expand_references(raw, self.TITLES), want)
+
+    def test_quiz_options_match_the_answer_after_expanding(self):
+        q = {"pregunta": "¿Qué lámina?", "opciones": ["B3", "B4"], "respuesta": "B3"}
+        raw = {"recorridos": [{"id": "r", "titulo": "R", "preguntas": [q]}]}
+        self.assertEqual(build.expand_output(raw), [])
+        self.assertEqual(q["opciones"], ["B3 «El éxodo de Egipto»", "B4 «La conquista de la Tierra Prometida»"])
+        self.assertIn(q["respuesta"], q["opciones"])
+
+    def test_a_king_and_his_reign_share_an_id_but_not_a_name(self):
+        raw = {"personas": {"abias-de-juda": {"nombre": "Abías"}, "jotan": {"nombre": "Jotán"}},
+               "periodos": [{"id": "abias-de-juda", "nombre": "Reinado de Abías"}, {"id": "jotan", "nombre": "Reinado de Jotán"},
+                            {"id": "exilio-largo", "nombre": "El exilio"}],
+               "eventos": [{"id": "e", "titulo": "T", "razon": t} for t in (
+                   "Sale abias-de-juda.", "Fecha: periodo abias-de-juda.", "Los periodos abias-de-juda y jotan.", "Durante exilio-largo.",
+                   "En ese periodo jotan reina.")]}
+        self.assertEqual(build.expand_output(raw), [])
+        self.assertEqual([e["razon"] for e in raw["eventos"]], [
+            "Sale «Abías».", "Fecha: periodo «Reinado de Abías».", "Los periodos «Reinado de Abías» y «Reinado de Jotán».",
+            "Durante «El exilio».", "En ese periodo «Reinado de Jotán» reina."])
+
+    def test_conjunction_agrees_with_the_title(self):
+        titles = {"hijo-del-funcionario": "Cura desde Caná", "cura-en-cana": "Isaías en Nazaret", "monte-hierro": "Hierro"}
+        for raw, want in (
+            ("Sicar e hijo-del-funcionario.", "Sicar y «Cura desde Caná»."),
+            ("Sicar y cura-en-cana.", "Sicar e «Isaías en Nazaret»."),
+            ("Sicar y monte-hierro.", "Sicar y «Hierro»."),
+        ):
+            self.assertEqual(build.expand_references(raw, titles), want)
+
     def test_unknown_id_or_code_stops_build(self):
         with self.assertRaises(ValueError):
             build.expand_references("Suceso ancla: suceso-que-no-existe", self.TITLES)
