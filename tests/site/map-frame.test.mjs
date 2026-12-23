@@ -415,6 +415,14 @@ test('F-052: an online event after a failed present-day style asks for the style
   await page.evaluate(() => window.__be.map.fire('sourcedata', { sourceId: 'openmaptiles', isSourceLoaded: true, tile: { state: 'loaded' } }));
   await page.waitForTimeout(100);
   assert.equal(await page.locator('#aviso-actual').isVisible(), false, 'loaded tile clears notice');
+  // Keyboard Enter on «Volver a intentarlo» must not drop focus to document.body.
+  await page.evaluate(() => window.__be.map.fire('error', { error: { status: 503, url: 'https://tiles.openfreemap.org/planet/tile.pbf', message: 'Service Unavailable' } }));
+  await page.waitForSelector('#aviso-actual:not([hidden]) [data-reintentar-actual]', { timeout: 5000 });
+  await page.locator('#aviso-actual [data-reintentar-actual]').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  const focTag = await page.evaluate(() => document.activeElement?.tagName || '');
+  assert.notEqual(focTag, 'BODY', 'retry via keyboard must not drop focus to BODY');
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });

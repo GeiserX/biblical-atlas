@@ -205,12 +205,20 @@ let conEstiloActual = false, estiloActualCargado = false, reintentadoEstilo = fa
 function pintarAvisoActual() {
   const ver = !!map && E.mapa !== 'antiguo' && (estiloReserva || teselasFalladas);
   let el = $('#aviso-actual');
-  if (!ver) { if (el) el.hidden = true; pintarAvisoRelieve(); return; }
+  if (!ver) {
+    if (el) {
+      const teniaFoco = el.contains(document.activeElement);
+      el.hidden = true;
+      if (teniaFoco) map?.getCanvas?.()?.focus?.();
+    }
+    pintarAvisoRelieve();
+    return;
+  }
   const texto = navigator.onLine === false
     ? BE.t('map.modernOffline', 'Sin conexión: falta este mapa.')
     : BE.t('map.modernFailed', 'No se pudo cargar el mapa actual.');
   if (!el) {
-    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa" id="aviso-actual" role="status"><span class="aviso-actual-txt"></span> <button type="button" class="be-btn be-btn--sm" data-reintentar-actual>${BE.t('map.retry', 'Volver a intentarlo')}</button></p>`);
+    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa" id="aviso-actual" role="status" tabindex="-1"><span class="aviso-actual-txt"></span> <button type="button" class="be-btn be-btn--sm" data-reintentar-actual>${BE.t('map.retry', 'Volver a intentarlo')}</button></p>`);
     el = $('#aviso-actual');
     el.querySelector('[data-reintentar-actual]').addEventListener('click', () => reintentarEstiloActual(false));
   }
