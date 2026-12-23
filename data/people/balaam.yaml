@@ -14,8 +14,8 @@ date:
   text: c. 1473 a.e.c.
 summary: Profeta de Petor, hijo de Beor. Balac lo llamó para maldecir a Israel, pero Jehová solo le dejó bendecirlo. Después
   enseñó a Balac a hacer pecar a Israel en Peor y murió a espada con los madianitas.
-reason: 'Perspicacia «Balaam» (siglo XV a.e.c.) y «Agag», núm. 1 (hacia 1473 a.e.c.); Nú 22:5-24:25; 31:8, 16. Murió con los
-  madianitas que, al parecer, vivían junto a Moab («Madián, madianitas», núm. 3), en un sitio sin nombre: no lleva murio_en.'
+reason: Perspicacia «Balaam» (siglo XV a.e.c.) y «Agag», núm. 1 (hacia 1473 a.e.c.); Nú 22:5-24:25; 31:8, 16. Murió con los
+  madianitas que, al parecer, vivían junto a Moab («Madián, madianitas», núm. 3), en un sitio sin nombre.
 sources:
 - it-balaam
 - it-agag
@@ -67,7 +67,7 @@ relations:
   - numeros-22
   - it-petor
   - deuteronomio-23
-  reason: 'Nú 22:5: estaba en Petor, junto al Río, en su tierra natal.'
+  reason: 'Nú 22:5: vivía en su tierra natal, en Petor, a orillas del Río.'
   checked_on: '2026-09-29'
   status: verified
 - type: accompanies

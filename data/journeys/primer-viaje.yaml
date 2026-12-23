@@ -26,14 +26,16 @@ sources:
 - it-marcos
 history:
 - date: '2026-09-29'
-  change: 'Paradas 2 a 4 (Seleucia, Salamina y Pafos) pasan de heredar c. 47-48 a c. 47 anclada, como los sucesos de Chipre:
-    la nota de estudio de Hch 13:4 y Perspicacia «Paulo» dan el año 47.'
+  change: Paradas 2 a 4 (Seleucia, Salamina y Pafos) pasan de heredar c. 47-48 a c. 47 anclada, igual que lo ocurrido en Chipre.
+    El año 47 sale de Perspicacia «Paulo» y de la nota de estudio de Hch 13:4.
   source: nota-hechos-13
 - date: '2026-09-30'
-  change: 'Juan Marcos sale de companions: solo va de Antioquía a Perga, y su vuelta a Jerusalén es ahora el viaje juan-marcos-vuelve-a-jerusalen.'
+  change: 'Juan Marcos deja de figurar como acompañante: solo va de Antioquía a Perga, y su vuelta a Jerusalén es ahora el
+    viaje juan-marcos-vuelve-a-jerusalen.'
   source: hch-13
 - date: '2026-10-02'
-  change: 'Juan Marcos vuelve a companions con su tramo, de Antioquía a Perga (paradas 1 a 5): el esquema ya admite un acompañante en parte del viaje.'
+  change: 'Juan Marcos vuelve a figurar como acompañante en su tramo, de Antioquía a Perga (paradas 1 a 5): el atlas ya admite
+    un acompañante en parte del viaje.'
   source: hch-13
 checked_on: '2026-10-02'
 status: verified

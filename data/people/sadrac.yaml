@@ -12,7 +12,7 @@ date:
   type: anchored
   chronology: tnm
   text: llevado a Babilonia en 617 a.e.c.
-summary: Nombre babilonio de Hananías, uno de los tres compañeros de Daniel llevados a Babilonia en 617 a.e.c. Administró
+summary: Se llamaba Hananías; Sadrac es el nombre que recibió en Babilonia, adonde lo llevaron con Daniel en 617 a.e.c. Administró
   el distrito de Babilonia y salió ileso del horno ardiente.
 reason: 'Perspicacia «Sadrac» y «Daniel», núm. 2: educado tres años en la corte (Da 1) y nombrado sobre el distrito de Babilonia
   (Da 2:49); el horno en Da 3.'
@@ -43,7 +43,7 @@ relations:
   - it-sadrac
   - daniel-1
   - daniel-2
-  reason: 'Da 1:6, 7 y Perspicacia «Sadrac»: uno de los tres compañeros de Daniel.'
+  reason: Compañero de Daniel, como Mesac y Abednego (Da 1:6, 7; Perspicacia «Sadrac»).
   checked_on: '2026-09-29'
   word: companion
   status: verified
@@ -136,7 +136,7 @@ disambiguation: Hananías, compañero de Daniel, llamado Sadrac en Babilonia; no
 perspicacia: '1200003927'
 history:
 - date: '2026-10-14'
-  change: La frase no nombraba al hijo de Hemán, que ya estaba en distinct_from.
+  change: La frase no nombraba al hijo de Hemán, que ya figuraba como persona distinta.
   source: it-hananias
 checked_on: '2026-10-14'
 status: verified
