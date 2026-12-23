@@ -703,6 +703,22 @@ test('texts and videos that are late or fail say so, with a button that asks aga
   await page.waitForFunction(() => document.querySelector('#panel-cuerpo .videos') && !document.querySelector('#panel-cuerpo [data-reintentar]'));
 });
 
+test('a list of videos of a place that fails says so, and its button brings it (F-076)', async () => {
+  for (const [sel, place] of [['lugar:jerusalen', 'jerusalen'], ['parada:abrahan-de-ur-a-haran/1', 'ur']]) {
+    const page = await openCard('nabucodonosor-ii', PHONE);
+    let answer = 500;
+    await page.route('**/videos.json', (r) => (answer === 200 ? r.fulfill({ json: { [place]: [{ titulo: 'Un vídeo', url: 'https://example.org/' }] } }) : r.fulfill({ status: answer, body: '' })));
+    await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel);
+    await page.waitForFunction(() => /No se pudo cargar la lista de vídeos\./.test(document.querySelector('#panel-cuerpo').textContent));
+    answer = 200;
+    await page.locator('#panel-cuerpo [data-reintentar="videos-lugar"]').click();
+    await page.waitForSelector('#panel-cuerpo .videos', { state: 'attached' });
+    assert.equal(await page.locator('#panel-cuerpo [data-reintentar]').count(), 0);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
 test('the videos of a chapter say whose chapter number a title has, and where the player is (F-105)', async () => {
   const page = await openCard('nabucodonosor-ii');
   await page.route('**/videos-pasajes.json', (r) => r.fulfill({ json: { ezequiel: { serie: [], capitulos: { 7: [{ titulo: 'Presentación del capítulo 6', url: 'https://example.org/' }], 8: [{ titulo: 'Un vídeo sin número', url: 'https://example.org/' }] } } } }));
