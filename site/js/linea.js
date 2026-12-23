@@ -532,12 +532,11 @@ function pintarLineaFija() {
   if (focoAntes && (!focoAntes.isConnected || focoAntes.closest('[hidden]'))) $('#linea-filas .m[tabindex="0"]')?.focus({ preventScroll: true });
   sucio.cursor = true;
   pintarVelocidad();
-  let zon = '';
+  // Entre dos escalas, la más cercana: siempre hay una marcada.
+  const zon = String(ZOOMS.reduce((a, z) => (Math.abs(Math.log(s / z.s)) < Math.abs(Math.log(s / a.s)) ? z : a)).s);
   document.querySelectorAll('[data-zoom]').forEach((b) => {
-    const z = +b.dataset.zoom;
-    const on = Math.abs(Math.log(s / z)) < Math.log(2.2);
+    const on = b.dataset.zoom === zon;
     b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
-    if (on) zon = b.dataset.zoom;
   });
   const zsel = $('#zoom-select');
   if (zsel && zsel.value !== zon) zsel.value = zon;
@@ -2119,7 +2118,8 @@ function abrirAyudaFechas(origen = $('#fecha')) {
     ['/', 'Buscar.'],
     ['Esc', 'Quitar lo elegido o cerrar lo que esté abierto.'],
     ['Alt + arrastrar', 'Medir entre dos fechas en la línea.'],
-    ['Rueda', 'Sobre la línea, cambia la escala. También pellizcar con dos dedos.'],
+    ['Rueda', 'Sobre las filas, recorrerlas.'],
+    ['Ctrl o ⌘ + rueda', 'Cambiar la escala. También la rueda sobre los años y pellizcar con dos dedos.'],
     ['Flechas, + y −', 'Con el foco en el mapa, moverlo, acercarlo y alejarlo.'],
   ])}</dl>
     <a class="fa-mas" href="acerca.html#datos">Cómo tratamos las fuentes y las fechas</a>`;
@@ -2461,12 +2461,13 @@ function iniciarLinea() {
   pista.setAttribute('aria-valuemin', String(BE.T_MIN));
   pista.setAttribute('aria-valuemax', String(BE.T_MAX));
   const moverVista = (v0) => { v0 = clamp(v0, BE.T_MIN, BE.T_MAX - span()); E.vista = [v0, v0 + span()]; sucio.linea = true; programar(); };
-  // Rueda sobre la regla y los carriles: arriba y abajo cambian la escala en el puntero, como siempre; de lado o con
-  // Mayúsculas mueve la vista; Ctrl o ⌘ (y la pinza del trackpad) también cambia la escala. Sobre los nombres de los
-  // carriles, la rueda los recorre de arriba abajo (lo hace el navegador); también la barra y arrastrar en vertical.
+  // Rueda sobre los carriles: los recorre de arriba abajo si hay más de los que se ven (lo hace el navegador), como en
+  // cualquier lista. Sobre la regla, o con Ctrl o ⌘ (y la pinza del trackpad), cambia la escala en el puntero; también
+  // sobre los carriles cuando caben todos. De lado o con Mayúsculas mueve la vista.
   cuerpo.addEventListener('wheel', (e) => {
     const conTecla = e.ctrlKey || e.metaKey || e.shiftKey;
     if (!conTecla && e.target.closest('.carril-rotulo, #carriles')) return;
+    if (!conTecla && Math.abs(e.deltaX) <= Math.abs(e.deltaY) && !e.target.closest('.linea-cabeza') && cuerpo.scrollHeight > cuerpo.clientHeight + 1) return;
     e.preventDefault();
     const x = clamp(e.clientX - pista.getBoundingClientRect().left, 0, anchoLinea);
     if (!e.ctrlKey && !e.metaKey && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))) {

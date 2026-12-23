@@ -2,8 +2,8 @@
 // clicking a mark selects it and puts the cursor at the pointed moment without moving the scale, the view or the lanes
 // (a mark with no date in view brings the view to it and leaves the cursor), and clicking the selected mark again
 // releases it;
-// no label says «cálculo»; dragging moves time, the ruler moves the cursor, the wheel zooms at the pointer and the lanes
-// scroll with the wheel over their names or a vertical drag; person lanes
+// no label says «cálculo»; dragging moves time, the ruler moves the cursor, the wheel over it zooms at the pointer and
+// the lanes scroll with the wheel or a vertical drag; person lanes
 // follow the same rule; selecting a period does not reframe the view; the map follows the cursor.
 //
 // It walks six scales around three dates (50 e.c., the last Passover in 33 e.c., 1513 a.e.c.) at 1440x900 with a mouse
@@ -493,13 +493,13 @@ test('1440: dragging moves time, the ruler moves the cursor, the wheel zooms at 
   assert.ok(Math.abs(c.t - expectT) < (c.vista[1] - c.vista[0]) / w * 2);
   assert.deepEqual(c.vista, b.vista);
   assert.equal(await p.getAttribute('#pista', 'role'), 'slider');
-  // The wheel over the lanes zooms at the pointer: the moment under it stays put and the lanes do not scroll.
+  // The wheel over the ruler zooms at the pointer: the moment under it stays put and the lanes do not scroll.
   const x0 = await p.evaluate(() => document.querySelector('#pista').getBoundingClientRect().left);
   const under = (s) => s.vista[0] + ((lane[0] - x0) / w) * (s.vista[1] - s.vista[0]);
-  await p.mouse.move(lane[0], lane[1] + 20);
+  await p.mouse.move(lane[0], ruler[1]);
   await p.mouse.wheel(0, 300); await frames(p);
   const z = await state(p);
-  note(`1440 wheel over the lanes: span ${(c.vista[1] - c.vista[0]).toFixed(3)} → ${(z.vista[1] - z.vista[0]).toFixed(3)}, moment under the pointer ${under(c).toFixed(3)} → ${under(z).toFixed(3)}, scrollTop ${c.scroll} → ${z.scroll}`);
+  note(`1440 wheel over the ruler: span ${(c.vista[1] - c.vista[0]).toFixed(3)} → ${(z.vista[1] - z.vista[0]).toFixed(3)}, moment under the pointer ${under(c).toFixed(3)} → ${under(z).toFixed(3)}, scrollTop ${c.scroll} → ${z.scroll}`);
   assert.ok((z.vista[1] - z.vista[0]) > (c.vista[1] - c.vista[0]) * 1.2, 'the wheel did not zoom out');
   assert.ok(Math.abs(under(z) - under(c)) < (z.vista[1] - z.vista[0]) / w * 2, 'the moment under the pointer moved');
   assert.equal(z.scroll, c.scroll);
@@ -1076,7 +1076,7 @@ test('1440: the focus never falls out of the strip: a person released with Esc, 
   assert.ok(!['BODY', 'HTML', undefined].includes(esc.focus), `the focus fell to ${esc.focus}`);
   await goTo(p, -1512.5, 4125);
   const first = await p.evaluate(() => { const b = document.querySelector('#linea-filas .m[tabindex="0"]'); b.focus(); return b.dataset.id; });
-  // Over the lane names, where the wheel scrolls the lanes (over the tracks it zooms).
+  // Over the lane names the wheel always scrolls the lanes.
   const r = await p.evaluate(() => { const c = document.querySelector('#linea-cuerpo').getBoundingClientRect(), n = document.querySelector('#linea-filas .carril-rotulo').getBoundingClientRect(); return [n.left + n.width / 2, c.top + c.height / 2]; });
   await p.mouse.move(r[0], r[1]);
   const ids = new Set();
@@ -1701,4 +1701,27 @@ test('«Viajes de Pablo»: the stops go down in their order, and the frame of a 
   assert.equal(f.pressed, 'true');
   assert.ok(Math.abs(f.left + 3) < 1.5 && Math.abs(f.right - 3) < 1.5, `the frame leaves the bar: ${JSON.stringify(f)}`);
   await q.context().close();
+});
+
+test('the wheel over the rows moves the rows, with Ctrl it changes the scale, and one scale button is always marked', async () => {
+  const p = await open(DESKTOP, 'v=1.5&sel=evento:caida-de-samaria');
+  const at = () => p.evaluate(() => ({ v: window.BE.E.vista[1] - window.BE.E.vista[0], y: document.querySelector('#linea-cuerpo').scrollTop, more: document.querySelector('#linea-cuerpo').scrollHeight - document.querySelector('#linea-cuerpo').clientHeight, on: [...document.querySelectorAll('.zoom [data-zoom]')].filter((b) => b.classList.contains('on') && b.getAttribute('aria-pressed') === 'true').length }));
+  await p.evaluate(() => { document.querySelector('#linea-cuerpo').scrollTop = 0; });
+  await frames(p);
+  const box = await p.evaluate(() => { const r = document.querySelector('#linea-cuerpo').getBoundingClientRect(); return [r.left + r.width * 0.7, r.top + r.height * 0.7]; });
+  await p.mouse.move(...box);
+  const a = await at();
+  assert.ok(a.more > 60, 'all the rows fit: this test proves nothing');
+  await p.mouse.wheel(0, 90);
+  await p.waitForTimeout(600);
+  const b = await at();
+  assert.ok(b.y > 0 && Math.abs(b.v - a.v) < 1e-9, `rows ${a.y} -> ${b.y}, scale ${a.v} -> ${b.v}`);
+  for (let i = 0; i < 7; i++) {
+    await p.keyboard.down('Control'); await p.mouse.wheel(0, 60); await p.keyboard.up('Control');
+    await frames(p);
+    const c = await at();
+    assert.equal(c.on, 1, `${c.on} scale buttons marked at ${c.v.toFixed(2)} years`);
+    if (i === 6) assert.ok(c.v > b.v * 3, `Ctrl and the wheel left the scale at ${c.v}`);
+  }
+  await p.context().close();
 });
