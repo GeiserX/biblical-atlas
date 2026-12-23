@@ -79,7 +79,7 @@ function proponerHtml(tipo, id, nombre) {
   const titulo = `Corrección: ${nombre || id} (${tipo})`;
   const cuerpo = `Fichero: \`${fichero}\`\nDato: ${nombre || id}\nVista: ${location.href.split('?')[0].replace(/#.*$/, '')}#sel=${tipo}:${id}\n\n**Qué dato está mal**\n\n\n**Qué debería decir**\n\n\n**Fuente que lo sostiene** (enlace y párrafo)\n\n`;
   const url = `${REPO}/issues/new?title=${encodeURIComponent(titulo)}&body=${encodeURIComponent(cuerpo)}&labels=${encodeURIComponent('corrección')}`;
-  return `<a class="be-wol proponer" href="${esc(url)}" ${EXTERNO} title="${esc(BE.t('Abre una incidencia en GitHub con el fichero {fichero}', { fichero }))}">${BE.t('Proponer una corrección')}</a> <span class="be-muted">${BE.t('Se abre GitHub; hace falta una cuenta gratuita.')}</span>`;
+  return `<a class="be-wol proponer" href="${esc(url)}" ${EXTERNO} title="${esc(BE.t('Abre una incidencia en GitHub con el fichero {fichero}', { fichero }))}">${BE.t('Proponer una corrección')}</a><p class="be-card__sub be-muted">${BE.t('Se abre GitHub; hace falta una cuenta gratuita.')}</p>`;
 }
 /** Solo «Proponer una corrección», para una ficha sin «Por qué lo decimos»: la de un capítulo. */
 const correccionHtml = (tipo, id, nombre) => `<section class="be-card ficha-sec"><div class="be-card__pad">${proponerHtml(tipo, id, nombre)}</div></section>`;
