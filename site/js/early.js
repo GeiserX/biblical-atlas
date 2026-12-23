@@ -26,7 +26,7 @@ if (document.documentElement.classList.contains('be-con-portada')) {
     note.textContent = to ? window.BE?.t?.('start.opening', 'Abriendo el mapa…') ?? 'Abriendo el mapa…' : '';
     if (to) (to.startsWith('#q=') ? $('[data-p="ir"]') : [...document.querySelectorAll('#vista-portada a')].find((a) => a.hash === to))?.setAttribute('aria-busy', 'true');
   };
-  let leaving = false, next = null;
+  let leaving = false, next = null, weeks = 0;
   /** The address asked for, in the entry after the landing page's: a second one takes the place of the first. */
   const open = (href) => {
     if (leaving) { next = href; return; }
@@ -45,6 +45,7 @@ if (document.documentElement.classList.contains('be-con-portada')) {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = e.target.closest?.('#vista-portada a[href^="#"]'), b = e.target.closest?.('#vista-portada button');
       if (a) { e.preventDefault(); open(a.hash); }
+      if (!window.BE?.week) weeks += +(b?.dataset.weekStep || 0);
       const name = !window.BE?.portada && SETTINGS[b?.dataset.p];
       if (!name) return;
       const on = document.documentElement.classList.toggle(`be-${name}`);
@@ -68,6 +69,8 @@ if (document.documentElement.classList.contains('be-con-portada')) {
   for (const [type, f] of Object.entries(listeners)) window.addEventListener(type, f, true);
   window.atlasEarly = {
     open, paint,
+    /** The weeks the arrows asked for before js/week.js could answer. */
+    weeks: () => weeks,
     /** The data are there: portada.js answers from here on. Gives the control that was pressed (its data-p). */
     stop() {
       for (const [type, f] of Object.entries(listeners)) window.removeEventListener(type, f, true);

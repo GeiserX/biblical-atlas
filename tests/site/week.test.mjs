@@ -179,6 +179,35 @@ test('«Imprimir» makes the page for the family: places on a map, people, dates
   assert.deepEqual(page.pageErrors, []);
 });
 
+test('a sheet whose map never comes does not touch the next one, nor print it again', { timeout: 120000 }, async () => {
+  const page = await openPage('leer=eze-7-8');
+  const r = await page.evaluate(async () => {
+    window.print = () => { window.printed = (window.printed || 0) + 1; };
+    const fails = [], press = () => document.querySelector('[data-week-print]').click();
+    HTMLImageElement.prototype.decode = () => new Promise((ok, no) => { fails.push(no); });
+    press(); press();
+    const sheet = document.querySelector('#hoja-recorrido');
+    fails[0](new Error('no relief'));
+    await new Promise((ok) => setTimeout(ok, 50));
+    const old = [window.printed || 0, sheet.querySelectorAll('.week-map').length];
+    fails[1](new Error('no relief'));
+    await new Promise((ok) => setTimeout(ok, 50));
+    return { old, last: [window.printed, sheet.querySelectorAll('.week-map').length] };
+  });
+  assert.deepEqual(r, { old: [0, 1], last: [1, 0] });
+});
+
+test('a repaint in the background leaves the keyboard on the same control of the reading, and outside it alone', { timeout: 120000 }, async () => {
+  const page = await openPage('leer=eze-7-8');
+  const kept = (selector) => page.evaluate((q) => {
+    const el = document.querySelector(q);
+    el.focus();
+    BE.lectura.repintar();
+    return document.activeElement === document.querySelector(q) && el !== document.querySelector(q) || (document.activeElement === el && !el.closest('#vista-lectura'));
+  }, selector);
+  for (const q of ['[data-week-open][data-dir="1"]', '[data-week-print]', '[data-lectura-cap="9"]:not([data-lectura-terminar])', '[data-lectura-leido]', '[data-lectura-libro]', '#q']) assert.equal(await kept(q), true, q);
+});
+
 test('the sheet has the questions of the tours for those chapters; without the relief it keeps the list of places', { timeout: 150000 }, async () => {
   const page = await openPage('leer=ag-1-2');
   await page.route('**/maps/*.webp', (r) => r.abort());

@@ -120,6 +120,15 @@ function marcasMapa(ps) {
 }
 
 /** El resumen de un suceso llega con el detalle de los datos: el pasaje abierto antes se vuelve a pintar con él. */
+/** El control de la lectura que tiene el foco, como selector: repintar cambia todos los elementos, y quien usa el teclado
+    sigue en el mismo. Una flecha de semana es la de su lado, aunque ya lleve a otra. Sin foco en la lectura, null. */
+function controlConFoco(v) {
+  const el = document.activeElement;
+  if (!el || el === v || !v.contains(el)) return null;
+  if (el.dataset.dir) return `[data-week-open][data-dir="${el.dataset.dir}"]`;
+  const datos = [...el.attributes].filter((x) => x.name.startsWith('data-'));
+  return datos.length ? el.localName + datos.map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '.lectura-titulo';
+}
 const alLlegarDetalle = () => { if (abierta()) pintar(); };
 function pintar() {
   aplicarFoco();
@@ -138,8 +147,7 @@ function pintar() {
   const sigCap = fin < (lib.capitulos || fin) ? fin + 1 : null;
   const sigLugares = sigCap ? [...new Set(pasajes(lib, sigCap).flatMap((x) => x.lugares))].map((x) => BE.L[x].nombre) : [];
   const anclada = ps.find((x) => !x.narrativa);
-  // El título con el foco (lo pone la búsqueda) lo conserva al repintar, cuando llegan los vídeos.
-  const conFoco = document.activeElement?.matches?.('#vista-lectura .lectura-titulo');
+  const conFoco = controlConFoco(v);
   v.hidden = false;
   v.innerHTML = `<header class="vista-cab lectura-cab">
       <div><div class="be-card__eyebrow">Modo lectura</div>
@@ -176,7 +184,7 @@ function pintar() {
     </div>`;
   marcasMapa(ps);
   L.ps = ps;
-  if (conFoco) v.querySelector('.lectura-titulo').focus({ preventScroll: true });
+  if (conFoco) (v.querySelector(`${conFoco}:not([disabled])`) || v.querySelector('.lectura-titulo')).focus({ preventScroll: true });
 }
 
 function abrirPasaje(i, { encuadrar } = {}) {

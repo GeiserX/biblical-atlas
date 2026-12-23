@@ -9,7 +9,9 @@
   const reload = () => {
     if (window.__be) BE.escribirHash();   // the view of now, not the one of a quarter of a second ago
     try {
-      const box = ['portada-q', 'q'].map((id) => document.getElementById(id)).find((x) => x?.value);
+      const typed = ['portada-q', 'q'].map((id) => document.getElementById(id)).filter((x) => x?.value);
+      // The landing page keeps its text when it closes: the box in use counts, then the one in view.
+      const box = typed.find((x) => x === document.activeElement) || typed.find((x) => x.getClientRects().length);
       if (box) sessionStorage.setItem(TYPED, JSON.stringify([box.id, box.value, box === document.activeElement]));
     } catch { /* no storage */ }
     location.reload();

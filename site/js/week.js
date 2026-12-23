@@ -73,7 +73,7 @@ const stepName = (d) => (d < 0 ? t('week.previous', 'Semana anterior') : t('week
 // ---------------------------------------------------------------------------
 // The home page: this week, with the one before and the one after
 // ---------------------------------------------------------------------------
-let offset = 0;   // weeks from this one
+let offset = window.atlasEarly?.weeks() ?? 0;   // weeks from this one: the arrows pressed before this file came (js/early.js) count
 function paintHome() {
   const box = $('#portada-semana-texto');
   if (!box || !BE.D) return;
@@ -85,7 +85,7 @@ function paintHome() {
 }
 $('#portada-semana')?.addEventListener('click', (e) => {
   const b = e.target.closest('[data-week-step]');
-  if (b && BE.D) { offset += +b.dataset.weekStep; paintHome(); }
+  if (b) { offset += +b.dataset.weekStep; paintHome(); }   // before the data it only counts: the start paints the week asked for
 });
 // A page left open over Sunday night changes week when someone looks at it again, or at midnight if it is in view.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') paintHome(); });
@@ -201,8 +201,9 @@ async function printReading() {
   if (!sheet) { sheet = document.createElement('div'); sheet.id = 'hoja-recorrido'; sheet.className = 'hoja-impresion'; document.body.appendChild(sheet); }
   sheet.innerHTML = sheetHtml(reading.x, reading.ps);
   // Without its relief the map is only loose numbers: it goes with its credit, and the list of places stays.
-  const img = sheet.querySelector('.week-map img');
-  if (img) await Promise.race([img.decode(), new Promise((_, no) => setTimeout(no, 5000))]).catch(() => { for (const e of sheet.querySelectorAll('.week-map, .week-credit')) e.remove(); });
+  const mine = sheet.firstElementChild, img = mine.querySelector('.week-map img');
+  if (img) await Promise.race([img.decode(), new Promise((_, no) => setTimeout(no, 5000))]).catch(() => { for (const e of mine.querySelectorAll('.week-map, .week-credit')) e.remove(); });
+  if (sheet.firstElementChild !== mine) return;   // another sheet took its place while the relief came, and prints itself
   window.print();
 }
 

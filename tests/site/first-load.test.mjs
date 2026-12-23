@@ -630,6 +630,38 @@ test('what was being typed survives the reload for another version', async () =>
   assert.deepEqual(await page.evaluate(() => { const q = document.querySelector('#portada-q'); return [q.value, document.activeElement === q]; }), ['Timoteo', true]);
 });
 
+test('the reload keeps the search in use, not the one left in the closed landing page', async () => {
+  const other = JSON.parse(fs.readFileSync(path.join(SITE_DIR, 'data.detail.json'), 'utf8'));
+  swap.set('data.detail.json', JSON.stringify({ ...other, version: 'otra' }));
+  const release = keep('data.detail.json');
+  const page = await open();
+  await started(page);
+  await page.locator('#portada-q').fill('Pedro');
+  await page.evaluate(() => { location.hash = '#t=33.2000&v=10'; });
+  await page.waitForFunction(() => !BE.portada.abierta);
+  assert.equal(await page.locator('#portada-q').inputValue(), 'Pedro', 'the landing page forgot its text: this test proves nothing');
+  await page.evaluate(() => { const q = document.querySelector('#q'); q.focus(); q.value = 'Timoteo'; window.before = true; });
+  release();
+  await page.evaluate(() => { BE.chunks.load().catch(() => {}); });
+  await page.waitForFunction(() => window.before === undefined && window.__be);
+  assert.deepEqual(await page.evaluate(() => ['#q', '#portada-q'].map((x) => document.querySelector(x).value)), ['Timoteo', '']);
+});
+
+test('the week arrows pressed before the application count when it comes', async () => {
+  const release = keep(APP);
+  const page = await open();
+  for (const step of [1, 1, -1, 1]) await page.locator(`#portada-semana [data-week-step="${step}"]`).tap();
+  assert.equal(await page.evaluate(() => !!window.BE), false, 'the application came: this test proves nothing');
+  release();
+  await started(page);
+  const said = await page.evaluate(() => {
+    const { mondayOf, addWeeks } = BE.week.rules, monday = addWeeks(mondayOf(new Date()), 2);
+    return [document.querySelector('#portada-semana-texto').textContent, new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(Date.parse(monday))];
+  });
+  assert.ok(said[0].includes(said[1]), said.join(' / '));
+  assert.deepEqual(page.errors, []);
+});
+
 test('without its styles, after one reload, the page says so on top of everything, and trying again brings them', async () => {
   const css = `css/${fs.readdirSync(path.join(SITE_DIR, 'css')).find((f) => /^app\.[0-9a-f]+\.css$/.test(f))}`;
   swap.set('index.html', oldPage(css));
