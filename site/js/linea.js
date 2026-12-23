@@ -1131,7 +1131,8 @@ function nadaALaVista(b, m) {
   const lo = (it) => (it.shape === 'moment' ? it.w0 : it.start), hi = (it) => (it.shape === 'moment' ? it.w1 : it.end);
   if (!suyas.length || suyas.some((it) => hi(it) > E.vista[0] && lo(it) < E.vista[1])) return;
   const lejos = (it) => (lo(it) > E.t ? lo(it) - E.t : E.t - hi(it));
-  const it = suyas.reduce((a, x) => (lejos(x) < lejos(a) ? x : a)), lado = hi(it) <= E.vista[0] ? 'izq' : 'der';
+  const enEl = suyas.filter((it) => it.place === E.sel.id);   // antes una estancia en él que un suceso que solo lo toca
+  const it = (enEl.length ? enEl : suyas).reduce((a, x) => (lejos(x) < lejos(a) ? x : a)), lado = hi(it) <= E.vista[0] ? 'izq' : 'der';
   const texto = tr('Nada de {lugar} a la vista', { lugar: BE.nombreSel(E.sel) });
   b.hidden = false;
   b.dataset.lado = lado;
@@ -1253,6 +1254,7 @@ function irASel(b) {
   if (lado === 'arriba' || lado === 'abajo') { verFila(it); ventanaMarcas(false); pintarIrSel(); return; }
   traerMarca(it, lado);
   marcaPorVer = it;
+  filaPorVer = BE.selTexto(E.sel); filaHasta = performance.now() + LLEGADA_MS;
 }
 let marcaPorVer = null;   // al llegar la vista, también su fila (pintarFilas)
 /** Mueve la vista lo justo para que se vea la marca entera, o su comienzo si no cabe; la escala no cambia. Lo usan el
