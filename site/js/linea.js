@@ -1825,8 +1825,8 @@ function encuadrarTiempo(a, b, ocupa = 1 / 1.08) {
 }
 /** La línea abre alta en la pantalla ancha de 1000 px de alto o más; en una más baja abre normal. A 1440 × 900 la línea
     alta dejaba al mapa 282 px, casi todos bajo la leyenda y «Mientras tanto»: un recorrido abierto desde la portada no
-    enseñaba mapa. */
-const altaDeInicio = () => !estrecha() && innerHeight >= 1000;
+    enseñaba mapa. En una tableta de pie, tampoco: el mapa y la ficha ya se reparten el alto. */
+const altaDeInicio = () => !estrecha() && innerHeight >= 1000 && innerWidth > innerHeight;
 /** Con el grafo o la conexión encima del mapa, la línea alta de inicio les deja su sitio (linea.css); pedida con la T,
     el botón o el menú, se ve alta también con ellos. */
 const grafoEncima = () => !!document.querySelector('.mapa > :is(.vista-grafo, .vista-conexion):not([hidden])');

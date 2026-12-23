@@ -1592,3 +1592,16 @@ test('at the scale of months a change of power falls on its day, and a bar known
   for (const [name, mask] of stays) assert.ok(/aprox\./.test(name) && /transparent/.test(mask), `${name} has hard ends`);
   await q.context().close();
 });
+
+test('an upright tablet opens with a time line of normal height, a wide screen of 1100 px with the tall one', async () => {
+  const at = async (width, height) => {
+    const p = await open({ name: `${width}`, viewport: { width, height } }, 'p=Hch13:1-14:28');
+    const r = await p.evaluate(() => ({ tall: document.querySelector('#app').classList.contains('linea-grande'), map: document.querySelector('.mapa').getBoundingClientRect().height / innerHeight }));
+    await p.context().close();
+    return r;
+  };
+  const tablet = await at(820, 1180), desk = await at(1440, 1100);
+  note(`820x1180: map ${(tablet.map * 100).toFixed(0)} % of the height; 1440x1100: tall ${desk.tall}`);
+  assert.ok(!tablet.tall && tablet.map > 1 / 3, JSON.stringify(tablet));
+  assert.equal(desk.tall, true);
+});
