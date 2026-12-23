@@ -745,6 +745,15 @@ test('the videos of a chapter are asked again from the reading, with an event in
   await context.close();
 });
 
+test('each stay of Paul in a city says its year (F-142)', async () => {
+  const page = await openCard('lugar:corinto', DESKTOP, 50.5);
+  const rows = await page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo [data-sel^="parada:"] .be-row__meta')].map((x) => x.textContent.trim()));
+  assert.ok(rows.some((x) => /tres meses de invierno, .*55-56 e\.c\./.test(x)), rows.join(' | '));
+  const bare = await page.evaluate(() => { const box = document.createElement('div'); return Object.keys(BE.L).flatMap((id) => { box.innerHTML = BE.tipo('lugar').ficha(id); return [...box.querySelectorAll('.be-list [data-sel^="parada:"] .be-row__meta')].filter((x) => !/\d{2} [ae]\.[ec]?/.test(x.textContent.split(' · ').slice(1).join(' '))).map((x) => `${id}: ${x.textContent}`); }); });
+  assert.deepEqual(bare, []);
+  assert.deepEqual(page.pageErrors, []);
+});
+
 test('a find says its role, and the mark stands at the date when only the date is unchecked (F-148)', async () => {
   const page = await openCard('hallazgo:inscripcion-de-poncio-pilato', DESKTOP, 30);
   const finds = await page.evaluate(() => BE.D.hallazgos.map((h) => {
