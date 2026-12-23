@@ -120,7 +120,7 @@ function fichaRecorrido(id) {
     </div>
     <section class="be-card recorrido"><div class="be-card__pad">
       <p class="recorrido-nombre" title="${esc(rc.titulo)}">${esc(rc.titulo)}</p>
-      <div class="be-card__eyebrow${note ? '' : ' recorrido-cuenta'}"><span class="recorrido-cuenta">${esc(count)}${note ? ' · ' : ''}</span>${esc(note)}</div>
+      <div class="be-card__eyebrow${note ? '' : ' recorrido-cuenta'}"><span><span class="recorrido-cuenta">${esc(count)}${note ? ' · ' : ''}</span>${esc(note)}</span></div>
       <ol class="progreso" role="list" aria-label="Paradas del recorrido">${rc.paradas.map((x, k) => `<li><button type="button" class="progreso-tramo${k < i ? ' progreso-tramo--visto' : ''}${k === i ? ' progreso-tramo--actual' : ''}" data-recorrido-ir="${k}" aria-label="Parada ${k + 1}: ${esc(nombreDe(x))}"${k === i ? ' aria-current="step"' : ''}><span class="progreso-barra"></span><span class="progreso-anio">${esc(fmtAnio(Math.floor(x.t)))}</span></button></li>`).join('')}</ol>
       <div class="parada-cab"><span class="be-num parada-num">${i + 1}</span><div><h2 class="be-card__title">${s ? `<button type="button" class="enlace-titulo" data-foco="titulo" data-sel="${esc(p.sel)}" title="Abrir su ficha">${esc(titulo)}</button>` : esc(titulo)}</h2>
         <span class="be-chrono be-chrono--tnm">${esc(fechaParada(p))}</span></div></div>
