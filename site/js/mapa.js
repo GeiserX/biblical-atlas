@@ -3010,19 +3010,30 @@ const montar = () => {
   }
   return montado;
 };
+let intentosMapa = 0;
 function crear() {
   if (window.maplibregl) { crearPanelesMapa(); crearMapa(); }
   if (!map) {
+    const falloReintento = intentosMapa > 0;
+    intentosMapa++;
     $('#estado-mapa')?.remove();
     $('#mapa .sin-mapa')?.remove();
-    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa" role="status">${BE.t('map.engineMissing', 'No se pudo cargar el mapa. La línea de tiempo y las fichas funcionan sin él.')} <button type="button" class="be-btn be-btn--sm" data-reintentar-mapa>${BE.t('map.retry', 'Volver a intentarlo')}</button></p>`);
+    const boton = falloReintento
+      ? `<button type="button" class="be-btn be-btn--sm" data-recargar-mapa>${BE.t('map.reload', 'Recargar la página')}</button>`
+      : `<button type="button" class="be-btn be-btn--sm" data-reintentar-mapa>${BE.t('map.retry', 'Volver a intentarlo')}</button>`;
+    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa" role="status">${BE.t('map.engineMissing', 'No se pudo cargar el mapa. La línea de tiempo y las fichas funcionan sin él.')} ${boton}</p>`);
     $('#mapa [data-reintentar-mapa]')?.addEventListener('click', () => {
       $('#mapa .sin-mapa')?.remove();
       montado = null;
       montar();
     });
+    $('#mapa [data-recargar-mapa]')?.addEventListener('click', () => {
+      guardarHash();
+      location.reload();
+    });
     $('#leyenda-boton').disabled = true;   // sin mapa no hay nada que explicar: abría una caja vacía
   } else {
+    intentosMapa = 0;
     $('#leyenda-boton').disabled = false;
     // Con el encuadre de la entrada ya puesto (una recarga), Pablo no lo cambia.
     // Las marcas van con el estilo, sin esperar a que baje el relieve («load»).

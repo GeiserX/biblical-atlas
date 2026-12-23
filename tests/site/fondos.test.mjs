@@ -303,3 +303,26 @@ test('F-178: zooming past relief detail limit on old map shows a brief notice', 
   assert.match(notice, /mapa antiguo no tiene más detalle/i, `relief limit notice: "${notice}"`);
   await ctx.close();
 });
+
+test('maplibre-gl-shared failure: after a failed retry, notice offers page reload keeping date and selection', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await ctx.newPage();
+  let failShared = true;
+  await page.route((u) => {
+    if (!u.href.startsWith(base)) return true;
+    return failShared && /maplibre-gl-shared\.mjs/.test(u.pathname);
+  }, (r) => r.abort('failed'));
+  await page.goto(`${base}index.html#sel=lugar:nazaret`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#mapa [data-reintentar-mapa]', { timeout: 15000 });
+  // Browser caches the failed shared module import, so retry fails too and must offer page reload.
+  await page.locator('#mapa [data-reintentar-mapa]').click();
+  await page.waitForSelector('#mapa [data-recargar-mapa]', { timeout: 15000 });
+  failShared = false;
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+    page.locator('#mapa [data-recargar-mapa]').click(),
+  ]);
+  await page.waitForFunction(() => window.__be?.map?.loaded?.(), null, { timeout: 30000 });
+  assert.equal(await page.evaluate(() => window.BE.selTexto(window.BE.E.sel)), 'lugar:nazaret', 'reload kept selection');
+  await ctx.close();
+});
