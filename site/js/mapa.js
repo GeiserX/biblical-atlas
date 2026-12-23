@@ -308,6 +308,10 @@ function crearMapa() {
     map.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
     const attrib = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
     if (attrib) new ResizeObserver(subirLeyenda).observe(attrib);
+    // En el teléfono la hoja tapa más o menos mapa según lo que trae la ficha, que puede llegar o fallar después. Sin
+    // volver a mirar, la leyenda seguía contando los signos de la hoja de antes.
+    const covers = new ResizeObserver(() => { if (estrecha()) { sucio.etiquetas = true; programar(); } });
+    for (const x of [$('#panel'), $('#vista-lectura')]) if (x) covers.observe(x);
   });
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   // En pantallas estrechas la atribución se pliega en un botón «Créditos» y va arriba, bajo los botones del mapa: abajo la

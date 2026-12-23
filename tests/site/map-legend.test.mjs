@@ -492,6 +492,40 @@ test('toggling Cartas off then on at t=50.8 does not show false «No hay ninguna
   await ctx.close();
 });
 
+test('phone: the legend counts again when the text of the card makes the sheet taller or shorter', async () => {
+  // The sheet covers part of the map, and it is as tall as its card: a card whose texts come late, or fail, changes it.
+  const context = await browser.newContext({ deviceScaleFactor: 1, ...PHONE });
+  const page = await open(context, 'sel=persona:pablo');
+  const words = () => page.evaluate(() => document.querySelector('#leyenda .leyenda-cuerpo').textContent);
+  const card = (short) => page.evaluate((s) => { for (const x of document.querySelector('#panel-cuerpo').children) x.style.display = s ? 'none' : ''; return document.querySelector('#panel').offsetHeight; }, short);
+  /** The legend painted now, with the sheet as it is: the map asks for it when it stops. */
+  const painted = async () => {
+    await page.evaluate(() => new Promise((ok) => {
+      window.__be.map.fire('moveend');
+      const rest = () => (window.BE.sucio.etiquetas ? requestAnimationFrame(rest) : ok());
+      requestAnimationFrame(rest);
+    }));
+    return words();
+  };
+  const low = await card(true), high = await card(false);
+  // Pablo in the strip that only the taller sheet covers.
+  await page.evaluate((cover) => {
+    const map = window.__be.map, at = map.project(window.BE.dondeEsta(window.BE.E.t).pos);
+    map.panBy([0, at.y - (map.getContainer().clientHeight - cover)], { duration: 0 });
+  }, (low + high) / 2 + 12);
+  await card(true);
+  const short = await painted();
+  await card(false);
+  const tall = await painted();
+  assert.ok(high > low + 100, `the sheet went from ${low} to ${high} px: this test proves nothing`);
+  assert.notEqual(short, tall, 'both sheets leave the same signs in sight: this test proves nothing');
+  await card(true);
+  await page.waitForFunction((t) => document.querySelector('#leyenda .leyenda-cuerpo').textContent === t, short)
+    .catch(async () => assert.equal(await words(), short, 'the legend still counts with the sheet of before'));
+  assert.deepEqual(page.pageErrors, []);
+  await context.close();
+});
+
 test('legend and «Ahora mismo» close each other in both orders', async () => {
   const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
   const p = await open(ctx, 't=50.3000');
