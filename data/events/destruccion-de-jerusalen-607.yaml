@@ -90,8 +90,7 @@ alternatives:
   sources:
   - w11-jerusalen-1
   - w11-jerusalen-2
-  note: Muchos historiadores dan 587 o 586, apoyados en historiadores clásicos, el Canon de Tolomeo y tablillas babilónicas. La
-    primera parte del artículo cuenta los setenta años desde el regreso de 537; la segunda examina las tablillas.
+  note: Muchos historiadores dan 587 o 586, apoyados en historiadores clásicos, el Canon de Tolomeo y tablillas babilónicas.
 links:
 - title: 'Perspicacia: «Jerusalén»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Jerusal%C3%A9n/
@@ -105,6 +104,12 @@ links:
 - title: 2 Reyes 25 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/2-reyes/25/
   type: bible
+- title: cuenta los setenta años desde el regreso de 537
+  url: https://www.jw.org/es/biblioteca/revistas/wp20111001/Cu%C3%A1ndo-fue-destruida-Jerusal%C3%A9n-Primera-parte/
+  type: external
+- title: examina las tablillas
+  url: https://www.jw.org/es/biblioteca/revistas/wp20111101/Cu%C3%A1ndo-fue-destruida-Jerusal%C3%A9n-Segunda-parte/
+  type: external
 search: destrucción de Jerusalén 607
 history:
 - date: '2026-09-30'
@@ -129,8 +134,8 @@ history:
   change: La razón cita a Perspicacia «Nebuzaradán», que explica los días 7 y 10 de ab.
   source: 2-reyes-25
 - date: '2026-12-23'
-  change: 'La razón da la cuenta: regreso en 537 y setenta años atrás, 607. La nota secular dice qué explica cada parte
-    del artículo.'
+  change: 'La razón da la cuenta: regreso en 537 y setenta años atrás, 607. Cada enlace de la nota secular dice de qué
+    trata su parte del artículo.'
   source: w11-jerusalen-1
 narrative_order:
   series: 2-reyes

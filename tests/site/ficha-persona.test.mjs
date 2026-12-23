@@ -554,7 +554,7 @@ const orderOf = (page, sel, blocks) => page.evaluate(async ([x, bs]) => {
 test('a card says first who or what it is, then up to four passages, then the rest, and hides nothing (I-05)', async () => {
   const page = await openCard('persona:pedro', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, 50.5);
   const person = { title: '.be-card__title', dates: '.vida, .be-chrono', summary: '.en-una-frase', names: '.nombres' };
-  assert.deepEqual((await orderOf(page, 'persona:pedro', person)).filter((x) => x !== 'dates: missing' && x !== 'dates'), ['title', 'summary', 'names']);
+  assert.deepEqual(await orderOf(page, 'persona:pedro', person), ['title', 'summary', 'dates', 'names']);
   // The other names stand in one line, and open with their period and their note.
   const names = await page.evaluate(() => {
     const d = document.querySelector('#panel-cuerpo .otros-nombres'), p = window.BE.PERS.pedro;
@@ -563,7 +563,7 @@ test('a card says first who or what it is, then up to four passages, then the re
   assert.match(names.line, /^Otros nombres: Simón, /);
   assert.deepEqual([names.open, names.listed], [false, names.all]);
 
-  assert.deepEqual(await orderOf(page, 'evento:destruccion-de-jerusalen-607', { title: '.be-card__title', date: '.be-chrono', place: '[data-sel="lugar:jerusalen"]', summary: '.be-card__body', passages: 'a.be-ref' }), ['title', 'date', 'place', 'summary', 'passages']);
+  assert.deepEqual(await orderOf(page, 'evento:destruccion-de-jerusalen-607', { title: '.be-card__title', date: '.be-chrono', place: '[data-sel="lugar:jerusalen"]', summary: '.be-card__body', passages: 'a.be-ref' }), ['title', 'date', 'place', 'passages', 'summary']);
   const fold = await page.evaluate(() => {
     const BE = window.BE, box = document.createElement('div'), refs = BE.D.eventos.find((e) => e.id === 'destruccion-de-jerusalen-607').pasajes.join('; ');
     box.innerHTML = BE.chipsCitas(refs);
@@ -586,6 +586,36 @@ test('a card says first who or what it is, then up to four passages, then the re
   assert.deepEqual(page.pageErrors, []);
 });
 
+test('on a phone what a person came for is in the first screen of the card, with large text too (I-05)', async () => {
+  const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+  for (const large of [false, true]) {
+    const page = await openCard('evento:destruccion-de-jerusalen-607', phone, -606.5);
+    if (large) await page.evaluate(() => document.documentElement.classList.add('be-letra-grande'));
+    // The bottom of the last line of a block against the bottom of the part of the card that shows, nothing scrolled.
+    const left = async (sel, css) => {
+      await page.evaluate((s) => { BE.seleccionar(BE.parseSel(s)); }, sel);
+      await page.waitForFunction((s) => BE.selTexto(BE.E.sel) === s && !document.querySelector('#panel [aria-busy="true"]'), sel);
+      await page.waitForTimeout(400);
+      return page.evaluate((c) => {
+        const box = document.querySelector('#panel-cuerpo'), els = [...box.querySelectorAll(c)].slice(0, 4), last = els.at(-1);
+        const range = document.createRange(); range.selectNodeContents(last);
+        const clip = Math.min(box.getBoundingClientRect().bottom, document.querySelector('#panel').getBoundingClientRect().bottom);
+        return { top: box.scrollTop, n: els.length, room: Math.round(clip - Math.max(...[...range.getClientRects()].map((r) => r.bottom))) };
+      }, css);
+    };
+    const passages = await left('evento:destruccion-de-jerusalen-607', 'a.be-ref');
+    assert.ok(passages.n === 4 && passages.top === 0 && passages.room >= 0, `large ${large}: passages ${JSON.stringify(passages)}`);
+    const moses = await left('persona:moises', '.en-una-frase');
+    assert.ok(moses.n === 1 && moses.room >= 0, `large ${large}: the death of Moisés ${JSON.stringify(moses)}`);
+    const role = await left('hallazgo:inscripcion-de-poncio-pilato', '.be-card__sub');
+    assert.ok(role.n >= 1 && role.room >= 0, `large ${large}: the role of the find ${JSON.stringify(role)}`);
+    // The map keeps the height its buttons need.
+    assert.ok(await page.evaluate(() => document.querySelector('#panel').getBoundingClientRect().top - document.querySelector('.be-topbar').getBoundingClientRect().bottom) >= 199);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
 test('a person keeps the date you have when their life covers it, and coming from the start page goes to their own time (I-04)', async () => {
   const page = await openCard('lugar:babilonia', DESKTOP, -606.5);
   const at = (id, t, fromStart) => page.evaluate(([id, t, fromStart]) => {
@@ -594,11 +624,12 @@ test('a person keeps the date you have when their life covers it, and coming fro
     BE.E.fromStart = undefined;
     return to;
   }, [id, t, fromStart]);
-  for (const [id, t] of [['ezequiel', -606.5], ['jeremias-profeta', -606.7], ['loida', 50.5]]) {
+  // -605.5 is the middle of 607 a.e.c., with Ezequiel at Tel-Abib; -606.5 is 608.
+  for (const [id, t] of [['ezequiel', -605.5], ['jeremias-profeta', -606.7], ['loida', 50.5]]) {
     assert.equal(await at(id, t), null, `${id} leaves ${t}, a date of their own life`);
     assert.equal(typeof await at(id, t, true), 'number', `${id}: from the start page nobody chose ${t}`);
   }
-  // In the middle of 607 the data place Jeremías nowhere for some weeks: the nearest moment of that year, not 647.
+  // In the middle of 608 the data place Jeremías nowhere for some weeks: the nearest moment of that year, not 647.
   assert.equal(Math.floor(await at('jeremias-profeta', -606.5)), -607);
   assert.ok(await at('ezequiel', 50.5) < -500, 'a date outside the life of Ezequiel stays');
   assert.deepEqual(page.pageErrors, []);
@@ -618,6 +649,18 @@ test('the card of an event says the month once with its two names and ours, and 
   }));
   assert.ok(cs.every((x) => (x.match(/(^|\s)c\./g) || []).length <= 1), cs.join(' | '));
   assert.match(cs[1], /^principios de/, 'a «c.» before words does not read');
+  // No date of any event says a month twice, in whichever order its text gives the two names.
+  const twice = await page.evaluate(() => {
+    const months = BE.D.calendario.meses.flatMap((m) => [m.nombre, ...(m.nombres || []).map((n) => n.nombre)]).map((x) => x.toLowerCase());
+    return BE.D.eventos.filter((e) => e.fecha).flatMap((e) => {
+      const box = document.createElement('div');
+      box.innerHTML = BE.tipo('evento').ficha(e.id);
+      const says = box.querySelector('.fecha-tnm .fecha-grande')?.textContent.toLowerCase() || '', own = (e.fecha.texto || '').toLowerCase();
+      const times = (t, m) => (t.match(new RegExp(`(?<![\\p{L}])${m}(?![\\p{L}])`, 'gu')) || []).length;
+      return [...new Set(months)].some((m) => times(says, m) > Math.max(1, times(own, m))) || /\([^)]*\(/.test(says) ? [`${e.id}: ${says}`] : [];
+    });
+  });
+  assert.deepEqual(twice, []);
   assert.deepEqual(page.pageErrors, []);
 });
 
@@ -636,10 +679,11 @@ test('each source of a secular note says which work or part it is (F-147)', asyn
   const row = await page.evaluate(() => {
     const as = [...document.querySelectorAll('#panel-cuerpo .fecha-fuentes a')];
     return { links: as.map((a) => `${a.textContent.trim()} · ${a.nextElementSibling?.matches('.be-muted') ? a.nextElementSibling.textContent.trim() : ''}`),
-      note: document.querySelector('#panel-cuerpo').textContent, why: BE.D.eventos.find((x) => x.id === 'destruccion-de-jerusalen-607').razon };
+      why: BE.D.eventos.find((x) => x.id === 'destruccion-de-jerusalen-607').razon };
   });
   assert.ok(row.links.length >= 2 && row.links.every((x) => !/ · $/.test(x)), row.links.join(' | '));
-  assert.match(row.note, /primera parte del artículo cuenta los setenta años desde el regreso de 537; la segunda/);
+  assert.match(row.links[0], /Primera parte: cuenta los setenta años desde el regreso de 537/);
+  assert.match(row.links[1], /Segunda parte: examina las tablillas/);
   assert.match(row.why, /537.*setenta años.*607/s);
 });
 
@@ -732,6 +776,32 @@ test('the videos of a chapter say whose chapter number a title has, and where th
   assert.deepEqual(page.pageErrors, []);
 });
 
+test('the videos of a chapter are asked again from the reading, with an event in the card (F-076)', async () => {
+  const context = await browser.newContext(DESKTOP);
+  context.setDefaultTimeout(15000);
+  const page = await context.newPage();
+  let asked = 0;
+  await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
+  await page.route('**/videos-pasajes.json*', (r) => { asked += 1; return asked === 1 ? r.fulfill({ status: 500, body: '' }) : r.fulfill({ json: { ezequiel: { serie: [], capitulos: { 7: [{ titulo: 'Un vídeo', url: 'https://example.org/' }] } } } }); });
+  await page.goto(`${base}index.html#leer=eze-7`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.BE?.D && window.__be);
+  await page.evaluate(() => { const s = BE.D.eventos.find((e) => (e.pasajes || []).some((p) => /^Eze/.test(p))); BE.seleccionar({ tipo: 'evento', id: s.id }); });
+  const again = page.locator('#vista-lectura [data-reintentar="videos-pasaje"]');
+  await again.click();
+  await page.waitForFunction(() => document.querySelector('#vista-lectura .videos') && !document.querySelector('#vista-lectura [data-reintentar]'));
+  assert.equal(asked, 2);
+  await context.close();
+});
+
+test('each stay of Paul in a city says its year (F-142)', async () => {
+  const page = await openCard('lugar:corinto', DESKTOP, 50.5);
+  const rows = await page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo [data-sel^="parada:"] .be-row__meta')].map((x) => x.textContent.trim()));
+  assert.ok(rows.some((x) => /tres meses de invierno, .*55-56 e\.c\./.test(x)), rows.join(' | '));
+  const bare = await page.evaluate(() => { const box = document.createElement('div'); return Object.keys(BE.L).flatMap((id) => { box.innerHTML = BE.tipo('lugar').ficha(id); return [...box.querySelectorAll('.be-list [data-sel^="parada:"] .be-row__meta')].filter((x) => !/\d{2} [ae]\.[ec]?/.test(x.textContent.split(' · ').slice(1).join(' '))).map((x) => `${id}: ${x.textContent}`); }); });
+  assert.deepEqual(bare, []);
+  assert.deepEqual(page.pageErrors, []);
+});
+
 test('a find says its role, and the mark stands at the date when only the date is unchecked (F-148)', async () => {
   const page = await openCard('hallazgo:inscripcion-de-poncio-pilato', DESKTOP, 30);
   const finds = await page.evaluate(() => BE.D.hallazgos.map((h) => {
@@ -742,6 +812,7 @@ test('a find says its role, and the mark stands at the date when only the date i
       date: /Pendiente de verificar/.test(dd.textContent), foot: /Pendiente de verificar/.test(box.querySelector('.be-card__foot').textContent) };
   }));
   assert.deepEqual(finds.filter((h) => !h.role), []);
+  assert.deepEqual(await orderOf(page, 'hallazgo:inscripcion-de-poncio-pilato', { title: '.be-card__title', role: '.be-card__sub', summary: '.be-card__body' }), ['title', 'role', 'summary']);
   const pilate = finds.find((h) => h.id === 'inscripcion-de-poncio-pilato');
   assert.deepEqual([pilate.date, pilate.foot], [true, false]);
   const checked = finds.filter((h) => h.state === 'verificado');

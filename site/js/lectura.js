@@ -107,15 +107,20 @@ function marcasMapa(ps) {
   const map = BE.mapa.gl, ML = window.maplibregl;
   if (!abierta() || !map || !ML?.Marker) return;
   const por = new Map();
-  ps.forEach((p, i) => { const l = p.lugares.find((x) => BE.L[x]?.lat != null); if (l) { if (!por.has(l)) por.set(l, []); por.get(l).push(i); } });
+  ps.forEach((p, i) => { const l = p.lugares.find((x) => BE.puntoLugar(BE.L[x])); if (l) { if (!por.has(l)) por.set(l, []); por.get(l).push(i); } });
   for (const [l, is] of por) {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = `marca-num${is.includes(L.pas) ? ' marca-num--activa' : ''}${is.every((i) => i < L.pas) ? ' marca-num--vista' : ''}`;
     el.textContent = is.length > 3 ? BE.t('{n} pasajes', { n: is.length }) : is.map((i) => i + 1).join('·');
-    el.setAttribute('aria-label', `Pasaje ${is.map((i) => i + 1).join(' y ')}: ${BE.L[l].nombre}`);
+    // El primer lugar del pasaje, el mismo que la ficha y la hoja. Una región se marca en su punto aproximado, y si el
+    // primero no tiene ninguno, el pasaje se marca en otro y se dice.
+    const sitio = BE.puntoLugar(BE.L[l]), primero = BE.L[ps[is[0]].lugares[0]];
+    el.setAttribute('aria-label', [`Pasaje ${is.map((i) => i + 1).join(' y ')}: ${BE.L[l].nombre}`,
+      sitio.incierto ? BE.t('sitio aproximado') : '', primero && primero !== BE.L[l] ? BE.t('{lugar} no tiene un punto en el mapa', { lugar: primero.nombre }) : ''].filter(Boolean).join('. '));
+    el.title = el.getAttribute('aria-label');
     el.addEventListener('click', (ev) => { ev.stopPropagation(); abrirPasaje(is[0]); });
-    L.marcas.push(new ML.Marker({ element: el, anchor: 'bottom', offset: [0, -14] }).setLngLat([BE.L[l].lon, BE.L[l].lat]).addTo(map));
+    L.marcas.push(new ML.Marker({ element: el, anchor: 'bottom', offset: [0, -14] }).setLngLat(sitio.c).addTo(map));
   }
 }
 

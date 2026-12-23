@@ -476,7 +476,7 @@ test('a popular word leads to its event, and no other name says what the Bible d
 test('the search starts without the pill of the open card (I-01)', async () => {
   const context = await browser.newContext({ ...DESKTOP });
   const page = await context.newPage(), errors = [];
-  page.on('pageerror', (e) => { if (/buscar\.js/.test(e.stack)) errors.push(e.message); });
+  page.on('pageerror', (e) => errors.push(e.message));
   await page.route((u) => !u.href.startsWith(base), (r) => r.abort());
   await page.route(/index\.html/, async (r) => {
     const res = await r.fetch(), html = await res.text(), without = html.replace(/<button[^>]*id="filtro"[^>]*><\/button>/, '');
@@ -510,14 +510,23 @@ test('the search never ends in a bare no: the words that fit, both wrong names, 
   const page = await openPage(DESKTOP, 't=50.3000');
   const rows = (q) => page.evaluate((x) => BE.buscar(x).map((r) => ({ sel: r.sel && !r.accion ? BE.selTexto(r.sel) : null, title: r.titulo })), q);
   const why = (q) => page.evaluate((x) => BE.avisoTramo(x), q);
-  assert.equal((await rows('donde murio moises'))[0]?.sel, 'evento:muerte-de-moises');
+  const died = (await rows('donde murio moises')).map((r) => r.sel);
+  assert.equal(died[0], 'evento:muerte-de-moises');
+  assert.equal(died.filter((s) => s === 'persona:moises').length, 1, `Moisés himself is not among the results: ${died}`);
   const two = await rows('timteo y lidai');
   assert.match(two[0]?.title ?? '', /^¿Cómo se relaciona Timoteo con Lidia\?/);
   for (const sel of ['persona:timoteo', 'persona:lidia']) assert.ok(two.some((r) => r.sel === sel), `${sel} is missing: ${JSON.stringify(two)}`);
   // A chapter or a year that does not exist: the reason, and the book when there is one.
   assert.deepEqual((await rows('hechos 29')).map((r) => r.sel), ['libro:hechos']);
   assert.equal(await why('hechos 29'), 'Hechos tiene 28 capítulos.');
-  assert.equal(await why('filemon 2'), 'Filemón tiene 1 capítulo.');
+  // In a book of one chapter a number is a verse. A chapter or a verse it does not have says why.
+  for (const [q, sel, title] of [['Abdías 4', 'abd-1', 'Abdías 4'], ['Flm 23', 'flm-1', 'Filemón 23'], ['2 Juan 6', '2jn-1', '2 Juan 6'], ['3 Juan 9', '3jn-1', '3 Juan 9'], ['Judas 5', 'jud-1', 'Judas 5'], ['Judas 3-5', 'jud-1', 'Judas 3-5']]) {
+    const first = (await rows(q))[0];
+    assert.deepEqual([first?.sel, first?.title, await why(q)], [`pasaje:${sel}`, title, ''], q);
+  }
+  assert.equal(await why('Filemón 2:1'), 'Filemón tiene 1 capítulo.');
+  assert.equal(await why('Filemón 26'), 'Filemón tiene 1 capítulo de 25 versículos.');
+  assert.deepEqual((await rows('Filemón 26')).map((r) => r.sel), ['libro:filemon']);
   assert.equal(await why('hechos 28'), '');
   // A range that ends past the book says the same; the verses of a book of one chapter are no chapters.
   assert.deepEqual((await rows('Eze 47-49')).map((r) => r.sel), ['libro:ezequiel']);
@@ -559,6 +568,10 @@ test('years as other books write them, and English names, find the Spanish entry
     ['1.513 a.e.c.', '1513 a.e.c.'], ['33 AD', '33 e.c.'], ['33 CE', '33 e.c.'], ['33 d. de C.', '33 e.c.'], ['607 a.e.c.', '607 a.e.c.'], ['51 e.c.', '51 e.c.']]) {
     assert.equal((await first(q))?.title, `Ir a ${year}`, q);
   }
+  // An era written before the number counts too: AD 607 is not 607 a.e.c.
+  assert.equal((await first('AD 33'))?.title, 'Ir a 33 e.c.');
+  assert.ok(!/607/.test((await first('AD 607'))?.title ?? ''), 'AD 607 offers another year');
+  assert.match(await page.evaluate(() => BE.avisoTramo('AD 607')), /^La línea de tiempo va de 4026 a\.e\.c\. a 100 e\.c\.$/);
   for (const [q, sel] of [['Paul', 'persona:pablo'], ['John', 'persona:juan-apostol'], ['Acts 16', 'pasaje:hch-16'], ['Matt 5', 'pasaje:mt-5'], ['Ephesus', 'lugar:efeso']]) {
     const r = await first(q);
     assert.equal(r?.sel, sel, q);
@@ -628,7 +641,7 @@ test('two places of one name are told apart before the texts arrive (F-137)', as
   const lines = await page.evaluate(() => { const rs = BE.buscar('Belén').filter((r) => r.sel?.tipo === 'lugar' && r.titulo === 'Belén'); return [BE.chunks.loaded.length, ...rs.map((r) => BE.filaResultado(r, rs).distinguisher)]; });
   assert.equal(lines[0], 0, 'the texts arrived: this proves nothing');
   assert.equal(lines.length, 3);
-  assert.ok(lines.slice(1).every((x) => /km de Jerusalén, al (sur|sudoeste|norte|noroeste)$/.test(x)) && lines[1] !== lines[2], lines.join(' | '));
+  assert.ok(lines.slice(1).every((x) => /al (sur|sudoeste|norte|noroeste) de Jerusalén$/.test(x)) && lines[1] !== lines[2], lines.join(' | '));
   await context.close();
 });
 
@@ -658,4 +671,76 @@ test('a phrase that is no name of an entry still finds it among the first three,
   const names = await page.evaluate(() => [...BE.D.eventos, ...BE.D.periodos].flatMap((x) => x.otros_nombres || []));
   assert.deepEqual([...LOOSE.map(([q]) => q), 'separación de las aguas'].filter((q) => names.includes(q)), []);
   assert.deepEqual(page.pageErrors, []);
+});
+
+test('the start page says why a chapter is not there, over the book it offers (I-20)', async () => {
+  const page = await openPage(DESKTOP, '');
+  await page.locator('#portada-q').fill('hechos 29');
+  await page.locator('#portada-lista .portada-op[data-i]').first().waitFor();
+  assert.match(await page.locator('#portada-lista').innerText(), /Hechos tiene 28 capítulos\.[\s\S]*Hechos/);
+  assert.match(await page.locator('#portada-estado').textContent(), /Hechos tiene 28 capítulos\./);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a list closed with Escape stays closed: Enter opens nothing unseen, and late texts do not bring it back (I-08)', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000&sel=lugar:corinto');
+  await page.locator('#q').fill('Pablo');
+  await page.locator('#resultados [data-i="0"]').waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#resultados').isVisible(), false);
+  assert.equal(await page.locator('#q').getAttribute('aria-activedescendant'), null);
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => BE.selTexto(BE.E.sel)), 'lugar:corinto', 'Enter chose a row that nobody saw');
+  assert.equal(await page.locator('#resultados').isVisible(), true, 'Enter shows the list again');
+  await page.keyboard.press('Enter');
+  assert.equal(await page.evaluate(() => BE.selTexto(BE.E.sel)), 'persona:pablo');
+  assert.deepEqual(page.pageErrors, []);
+
+  for (const [box, list, hash] of [['#q', '#resultados', '#t=30.5'], ['#portada-q', '#portada-lista', '']]) {
+    const context = await browser.newContext({ ...DESKTOP }), late = await context.newPage();
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await late.route((url) => !url.href.startsWith(base), (r) => r.abort());
+    await late.route('**/data.detail.json*', async (r) => { await held; await r.continue(); });
+    await late.goto(`${base}index.html${hash}`, { waitUntil: 'domcontentloaded' });
+    await late.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 30000 });
+    await late.locator(box).fill('Belén');
+    await late.locator(list).waitFor();
+    await late.keyboard.press('Escape');
+    release();
+    await late.waitForFunction(() => window.BE.chunks.loaded.length > 0, null, { timeout: 20000 });
+    await late.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    assert.equal(await late.locator(list).isVisible(), false, `${box}: the list came back`);
+    await context.close();
+  }
+});
+
+test('«¿Querías decir…?» works with the keyboard: it is said, the arrows choose and Tab keeps the list (I-20)', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  await page.locator('#q').click();
+  await page.keyboard.type('timteo');
+  await page.locator('#resultados [data-propuesta]').first().waitFor();
+  assert.match(await page.locator('#busqueda-estado').textContent(), /No encontramos «timteo»\. ¿Querías decir Timoteo\?/);
+  const active = () => page.evaluate(() => { const e = document.getElementById(document.querySelector('#q').getAttribute('aria-activedescendant')); return e && [e.getAttribute('role'), e.getAttribute('aria-selected'), e.textContent]; });
+  assert.deepEqual(await active(), ['option', 'true', 'Timoteo']);
+  const n = await page.locator('#resultados [data-propuesta]').count();
+  if (n > 1) { await page.keyboard.press('ArrowDown'); assert.equal((await active())[2], await page.locator('#resultados [data-propuesta]').nth(1).textContent()); }
+  // Tab goes over × to the proposals and the list waits.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.waitForTimeout(250);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.propuesta), '0');
+  assert.equal(await page.locator('#resultados').isVisible(), true, 'the list closed under the keyboard');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.BE.E.sel?.id === 'timoteo');
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the × of the box goes when closing the card empties it (I-08)', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  await page.locator('#q').fill('Pablo');
+  await page.locator('#resultados [data-i="0"]').click();
+  await page.waitForFunction(() => window.BE.E.sel?.id === 'pablo' && document.querySelector('#q-vaciar').checkVisibility());
+  await page.evaluate(() => BE.limpiarSeleccion());
+  assert.deepEqual(await page.evaluate(() => [document.querySelector('#q').value, document.querySelector('#q-vaciar').checkVisibility()]), ['', false]);
 });

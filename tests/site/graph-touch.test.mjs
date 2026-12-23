@@ -361,6 +361,9 @@ test('closing the graph gives the focus back to what opened it, and a new centre
   const levels = await page.evaluate(() => [...document.querySelectorAll('#vista-grafo :is(h1, h2, h3, h4)')].map((h) => +h.localName[1]));
   assert.ok(levels.length > 1 && levels[0] <= 2 && levels.every((x, i) => !i || x <= levels[i - 1] + 1), `headings: ${levels}`);
   await page.evaluate(() => { BE.grafo.cerrar(); BE.seleccionar({ tipo: 'lugar', id: 'jerusalen' }); });
+  // The card has settled and what was said about it is over: opening the graph says its centre by itself.
+  await page.waitForFunction(() => /Jerusalén/.test(document.getElementById('anuncio-estudio')?.textContent || ''), null, { timeout: 5000 });
+  await page.waitForTimeout(1200);
   const opener = page.locator('#panel-cuerpo [data-grafo]').first();
   await opener.focus();
   await page.keyboard.press('Enter');

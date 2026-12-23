@@ -170,12 +170,12 @@ hoja.addEventListener('click', (e) => {
 // ---------------------------------------------------------------------------
 // La caja: contesta mientras se escribe, con la búsqueda del sitio
 // ---------------------------------------------------------------------------
-let filas = [], activa = 0, todas = 0;
+let filas = [], activa = 0, todas = 0, cerradaConEsc = false;
 const maxFilas = () => (estrecha() ? 4 : 6);
 /** La búsqueda contesta con el núcleo; el detalle (js/data-chunks.js) añade la línea que distingue a dos fichas del
     mismo nombre. Si aún no ha llegado, se pide y la lista se rehace al llegar. */
 function reactualizar() {
-  if (document.activeElement !== input || !input.value.trim()) return;
+  if (document.activeElement !== input || !input.value.trim() || lista.hidden) return;   // la lista que se cerró sigue cerrada
   const enTodo = activa > 0 && activa === filas.length, k = filas[activa]?.r && BE.claveResultado(filas[activa].r);
   actualizar();
   // La fila activa sigue siendo la misma: quien ya había bajado con las flechas no la pierde.
@@ -197,8 +197,9 @@ function pintarLista() {
   const q = input.value;
   if (!q.trim()) { cerrarLista(); return; }
   let html;
+  const tramo = BE.D ? BE.avisoTramo(q) : '';
   if (filas.length) {
-    html = filas.map((f, i) => {
+    html = (tramo ? `<li class="portada-op portada-op--vacia" role="presentation"><span>${esc(tramo)}</span></li>` : '') + filas.map((f, i) => {
       // La fecha va en su píldora y no se repite en la línea (BE.filaResultado ya la quita de ahí).
       const fecha = f.fecha || '';
       // Si otra fila se llama igual, lo que la distingue va justo detrás del tipo, antes de que la corte el teléfono.
@@ -213,7 +214,7 @@ function pintarLista() {
   } else if (!BE.D) {
     html = `<li class="portada-op portada-op--vacia" role="presentation">${BE.fallo ? 'No se ha podido abrir el mapa.' : 'Cargando los nombres…'}</li>`;
   } else {
-    const sug = BE.sugerencias(q), tramo = BE.avisoTramo(q);
+    const sug = BE.sugerencias(q);
     html = `<li class="portada-op portada-op--vacia" role="presentation"><span>No encontramos «${esc(q.trim())}».</span>${tramo ? `<span>${esc(tramo)}</span>` : ''}${sug.length ? `<span>¿Querías decir ${sug.map((s) => `<button type="button" class="portada-sugerencia" data-sugerencia="${esc(s.n)}">${esc(s.n)}</button>`).join(', ')}?</span>` : ''}<span>Prueba con una persona, un lugar, un capítulo o un año.</span></li>`;
   }
   lista.innerHTML = html;
@@ -227,7 +228,7 @@ function pintarLista() {
   else input.removeAttribute('aria-activedescendant');
   // Lo que se anuncia es lo que se ofrece: en el teléfono, sin la fila «Ver los…», «4 de 14 sugerencias».
   const total = todas || filas.length, sinTodo = filas.length < total && n === filas.length;
-  const texto = filas.length ? `${sinTodo ? `${filas.length} de ${total}` : total} ${total === 1 ? 'sugerencia' : 'sugerencias'}` : (BE.D ? `No encontramos «${q.trim()}».` : 'Cargando los nombres…');
+  const texto = filas.length ? `${tramo ? `${tramo} ` : ''}${sinTodo ? `${filas.length} de ${total}` : total} ${total === 1 ? 'sugerencia' : 'sugerencias'}` : (BE.D ? `No encontramos «${q.trim()}».` : 'Cargando los nombres…');
   if (texto !== estado.textContent) estado.textContent = texto;
 }
 function cerrarLista() {
@@ -235,7 +236,7 @@ function cerrarLista() {
   input.setAttribute('aria-expanded', 'false');
   input.removeAttribute('aria-activedescendant');
 }
-function actualizar() { filas = filasDe(input.value); activa = 0; pintarLista(); }
+function actualizar() { cerradaConEsc = false; filas = filasDe(input.value); activa = 0; pintarLista(); }
 function ultimaFila() { return filas.length - 1 + (BE.D && todas > filas.length && !estrecha() ? 1 : 0); }
 function elegir(i) {
   const q = input.value;
@@ -263,7 +264,7 @@ input.addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') {
     // La portada es una página, no un diálogo: Esc cierra la lista y, la segunda vez, borra lo escrito.
     e.stopPropagation();
-    if (!lista.hidden) { e.preventDefault(); cerrarLista(); }
+    if (!lista.hidden) { e.preventDefault(); cerrarLista(); cerradaConEsc = true; }
     else if (input.value) { e.preventDefault(); input.value = ''; }
   }
 });
@@ -288,6 +289,7 @@ $('#portada-busca').addEventListener('submit', (e) => {
   if (e.defaultPrevented) return;   // antes de los datos, js/early.js
   e.preventDefault();
   if (!input.value.trim()) { entrarEn($('.portada-abrir').getAttribute('href'), e.submitter || input); return; }
+  if (cerradaConEsc) { actualizar(); input.focus(); return; }   // Intro no elige una fila que no se ve: la enseña
   if (!filas.length) actualizar();
   if (filas.length) { elegir(Math.max(0, activa)); return; }
   pintarLista();
