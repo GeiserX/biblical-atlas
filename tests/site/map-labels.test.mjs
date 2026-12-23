@@ -488,6 +488,11 @@ test('I-09: selected event place wins over traveller label, and unrelated travel
   assert.ok(jesus, 'Jesús marker must exist in Mateo 4');
   assert.equal(jesus.op, 1, 'Jesús stays full opacity in Mateo 4');
   assert.equal(jesus.pale, false, 'Jesús is not atenuado in Mateo 4');
+  // Closing Mateo 4 clears dimming on all travellers and finds.
+  await page.locator('#vista-lectura .vista-cerrar').click();
+  await still(page);
+  const stillDim = await page.evaluate(() => document.querySelectorAll('.viajero.atenuado, .marca-hallazgo.atenuado').length);
+  assert.equal(stillDim, 0, 'closing reading mode clears dimming on map marks');
   await page.context().close();
 });
 

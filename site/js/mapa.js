@@ -2599,7 +2599,9 @@ function crearPanelesMapa() {
       if (estrecha() && ley?.classList.contains('abierta')) $('#leyenda-boton')?.click();
       else if (!estrecha() && leyendaDesplegada()) { guardarLeyenda('plegada'); aplicarLeyenda(); }
     }
-    pintarMientras(E.t); programar();
+    pintarMientras(E.t);
+    sucio.mapa = sucio.etiquetas = true;
+    programar();
   });
   for (const v of document.querySelectorAll(PANELES_IZQ)) vigia.observe(v, { attributes: true, attributeFilter: ['hidden'] });
   const nom = $('#nombres-encuadre');
