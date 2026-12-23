@@ -1540,6 +1540,20 @@ function cuentaDe(dueno, e) {
 }
 /** Las paradas que cuenta un suceso: las suyas y las de quien lo lleva. Las de otro se miran solo si alguien pregunta: casi ningún suceso choca. */
 const juntas = (suya, duenos, e) => (duenos.length ? { has: (k) => !!suya?.has(k) || duenos.some((q) => !!cuentaDe(q, e)?.has(k)) } : suya || SIN_CUENTA);
+/** Un suceso cuya fecha es una duda de años no retiene a quien ya ha salido de viaje desde allí: Pablo escribe a los
+    colosenses en 60 o 61, y Tíquico y Onésimo están en Roma hasta que se van con la carta. Si el viaje vuelve allí
+    mientras dura el suceso, o el suceso cuenta la parada siguiente, no se toca. */
+function acabarAlSalir(persona, lista, ajenos) {
+  const largos = lista.filter((x) => x.origen === 'evento' && x.b - x.a > 0.5);
+  if (!largos.length) return;
+  const viajes = [...new Set(lista.filter((s) => s.viaje).map((s) => s.viaje))].map((v) => lista.filter((s) => s.viaje === v));
+  for (const v of ajenos) { const dueno = duenoViaje(v); viajes.push((dueno === 'pablo' ? BE.P : itinerario(dueno).P).filter((s) => s.viaje === v && BE.acompanantes(v, s.p.orden).includes(persona))); }
+  for (const x of largos) for (const ss of viajes) {
+    const k = ss.findIndex((s, i) => ss[i + 1] && mismoLugar(s.lugar, x.lugar) && s.a < x.b && x.a < s.b && !mismoLugar(ss[i + 1].lugar, x.lugar) && ss[i + 1].a < x.b - 1e-9);
+    if (k < 0 || x.cuenta.has(ss[k + 1].key) || ss.slice(k + 1).some((s) => s.a < x.b && mismoLugar(s.lugar, x.lugar))) continue;
+    x.b = ss[k].b;
+  }
+}
 /** Quien acompaña a otro está en las paradas de ese viaje en que los datos lo ponen con él, y en los mismos momentos: Sara y
     Lot llegan a Harán con Abrahán. Mandan sus propios sucesos y viajes: una parada que cae mientras él está en otro sitio
     no es suya, salvo que ese suceso cuente también la parada. */
@@ -1573,20 +1587,24 @@ const cacheCerca = new Map();
 function estanciasCerca(persona, t) {
   const todos = acompana().get(persona);
   if (persona === 'pablo' || !todos || cacheEst.get(persona)?.D === BE.D) return estancias(persona);
-  const vs = todos.filter((v) => { const w = margenViaje(v); return !w || (w[0] - 1 < t && t < w[1] + 1); });
+  const vs = todos.filter((v) => viajeCerca(v, t, t));
   if (vs.length === todos.length) return estancias(persona);
   const k = [persona, ...vs.map((v) => v.id)].join('|');
   if (cacheCerca.get(k)?.D !== BE.D) cacheCerca.set(k, { D: BE.D, lista: estanciasCon(persona, vs) });
   return cacheCerca.get(k).lista;
 }
-/** De cuándo pueden ser las paradas de un viaje: de sus fechas, con un año de margen. */
-const margenes = new WeakMap();
-function margenViaje(v) {
-  if (!margenes.has(v)) {
-    const ts = [v.fecha, ...v.paradas.map((s) => s.fecha)].map(tramo).filter(Boolean);
-    margenes.set(v, ts.length ? [Math.min(...ts.map((x) => x[0])) - 1, Math.max(...ts.map((x) => x[1])) + 1] : null);
+/** ¿Hay paradas de un viaje a menos de un año de [a, b]? Se miran las ventanas en que quedan, no sus fechas: Jesús sigue en
+    Nazaret años después de la Pascua de sus doce. Solo se coloca el viaje si quien lo hace puede estar por esos años. */
+const ventanasViaje = new WeakMap();
+function viajeCerca(v, a, b) {
+  const dueno = duenoViaje(v);
+  if (dueno !== 'pablo' && !cercanos(a, b).has(dueno)) return false;
+  if (!ventanasViaje.has(v)) {
+    const ss = (dueno === 'pablo' ? BE.P : itinerario(dueno).P).filter((s) => s.viaje === v);
+    ventanasViaje.set(v, ss.length ? [Math.min(...ss.map((s) => s.a)), Math.max(...ss.map((s) => s.b))] : null);
   }
-  return margenes.get(v);
+  const w = ventanasViaje.get(v);
+  return !!w && w[0] - 1 < b && a < w[1] + 1;
 }
 function estanciasCon(persona, ajenos) {
   const lista = [];
@@ -1604,6 +1622,7 @@ function estanciasCon(persona, ajenos) {
     lista.push({ key: `evento:${e.id}`, sel: `evento:${e.id}`, lugar, a: v[0], b: v[1], momento: momentoEvento(e), narrativa: eventoEstimado(e), titulo: e.titulo, cuenta: juntas(cuenta.get(e), duenos, e),
       referencia: (e.pasajes || []).join('; '), origen: 'evento', fecha: e.fecha });
   }
+  acabarAlSalir(persona, lista, ajenos);
   lista.push(...paradasCompartidas(persona, lista, ajenos));
   const p = BE.PERS[persona];
   (p?.relaciones || []).forEach((r, i) => {
@@ -1710,9 +1729,16 @@ function personasConEstancias() {
     paradas de un viaje, de lo que va del primer dato de quien viaja al último, con un año de margen. */
 let cercaCache = null;
 function personasCerca(a, b = a) {
+  const cerca = new Set(cercanos(a, b));
+  // Quien acompaña está en las paradas de ese viaje, que se mueven con las de quien lo hace.
+  for (const [id, vs] of acompana()) if (!cerca.has(id) && BE.PERS[id] && vs.some((v) => viajeCerca(v, a, b))) cerca.add(id);
+  return cercaCache.ids.filter((id) => cerca.has(id));
+}
+/** Las de sus propios datos, sin los viajes de otro. Se guarda la última respuesta: se pregunta por cada viaje. */
+function cercanos(a, b) {
   if (cercaCache?.D !== BE.D) {
     const de = new Map(Object.keys(BE.PERS || {}).map((id) => [id, []]));
-    const pon = (id, v) => { if (v) de.get(id)?.push(v); };
+    const pon = (id, v) => { if (v) (de.get(id) || de.set(id, []).get(id)).push(v); };
     for (const e of BE.D.eventos || []) { const v = ventanaFecha(e.fecha); for (const id of e.presentes || e.personas || []) pon(id, v); }
     for (const [id, p] of Object.entries(BE.PERS || {})) {
       for (const x of p.relaciones || []) if (RELACIONES_LUGAR.has(x.tipo)) pon(id, ventanaFecha(x.fecha));
@@ -1720,11 +1746,10 @@ function personasCerca(a, b = a) {
     }
     for (const v of BE.D.viajes || []) for (const f of [v.fecha, ...v.paradas.map((s) => s.fecha)]) pon(duenoViaje(v), tramo(f));
     for (const id of viajeros()) if (de.get(id)?.length) de.set(id, [[Math.min(...de.get(id).map((v) => v[0])) - 1, Math.max(...de.get(id).map((v) => v[1])) + 1]]);
-    // Quien acompaña está en las paradas de ese viaje, que se mueven igual.
-    for (const [id, vs] of acompana()) for (const v of vs) pon(id, margenViaje(v));
-    cercaCache = { D: BE.D, de: [...de] };
+    cercaCache = { D: BE.D, de: [...de], ids: Object.keys(BE.PERS || {}), a: NaN, b: NaN, son: null };
   }
-  return cercaCache.de.filter(([, vs]) => vs.some((v) => v[0] - HUECO_MISMO <= b && a <= v[1] + HUECO_MISMO)).map(([id]) => id);
+  if (cercaCache.a !== a || cercaCache.b !== b) Object.assign(cercaCache, { a, b, son: new Set(cercaCache.de.filter(([, vs]) => vs.some((v) => v[0] - HUECO_MISMO <= b && a <= v[1] + HUECO_MISMO)).map(([id]) => id)) });
+  return cercaCache.son;
 }
 /** Quién está dónde en t: [{ persona, w }] de todas las personas que los datos sitúan en un lugar en t. */
 function presentes(t) {
