@@ -989,6 +989,8 @@ def check_weekly_reading(datos, err):
             err(f"{WEEKLY_READING}: falta '{k}'")
         for k in sorted(set(s) - SCHEDULE_FIELDS):
             err(f"{WEEKLY_READING}: campo desconocido '{k}'")
+        if "weeks" in s and not (isinstance(s["weeks"], list) and s["weeks"]):
+            err(f"{WEEKLY_READING}: weeks es una lista con una semana o más")
         textos_largos(s, WEEKLY_READING, err)
     books = {b.get("slug"): b for b in datos["books"]}
     before = expected = None   # el lunes anterior; (num del libro, capítulo) donde debe empezar la lectura siguiente
@@ -2130,7 +2132,7 @@ def _tramo(o):
     return None if a is None or b is None else (a, b + 1)
 
 
-LONG_ACT = 20   # years; trayectorias.js, SUELTO
+LONG_ACT = 20   # an act of more years than these, first and last counted; trayectorias.js, SUELTO
 
 
 def check_presence(datos, err):
@@ -2151,9 +2153,9 @@ def check_presence(datos, err):
             if when and r.get("type") in ("born_in", "died_in"):
                 (born if r["type"] == "born_in" else died)[p.get("id")] = when
     for o in events:
-        when = years(o.get("date"))
         for pid, v in (o.get("roles") if isinstance(o.get("roles"), dict) else {}).items():
             role = v.get("role") if isinstance(v, dict) else v
+            when = years((v if isinstance(v, dict) and "date" in v else o).get("date"))   # the role's own date first
             if when and role in ("born", "died"):
                 (born if role == "born" else died)[pid] = when
     for o in events:
@@ -2163,10 +2165,13 @@ def check_presence(datos, err):
         there = o["present"] if "present" in o else o.get("people")
         if not isinstance(there, list):
             continue
+        # Years given as exact are how long the act lasts, all of it; any others, the doubt about when it was.
+        lasts = o["date"].get("type") != "narrative" and not o["date"].get("approx")
+        first, last = when if lasts else when[::-1]
         for pid in there:
-            if pid in died and when[0] > died[pid][1]:
+            if pid in died and last > died[pid][1]:
                 err(f"{o.get('_fichero')}: sitúa a '{pid}' en {o['places'][0]} después de su muerte; si solo se le nombra, déjalo fuera de present")
-            if pid in born and when[1] < born[pid][0]:
+            if pid in born and first < born[pid][0]:
                 err(f"{o.get('_fichero')}: sitúa a '{pid}' en {o['places'][0]} antes de nacer; si solo se le nombra, déjalo fuera de present")
         if there and "present" not in o and o["date"].get("type") != "narrative" and when[1] - when[0] >= LONG_ACT:
             err(f"{o.get('_fichero')}: dura {when[1] - when[0] + 1} años y sitúa a todas sus personas en {o['places'][0]} todo ese tiempo; di en present quién estuvo allí ([] si nadie)")

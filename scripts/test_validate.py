@@ -1158,11 +1158,28 @@ class Presence(unittest.TestCase):
         self.assertIn("antes de nacer", self.errors(people=("leo",))[0])
         self.assertEqual(self.errors((-600, -600), people=("leo",)), [])
 
+    def test_an_act_of_several_years_ends_before_the_death_and_starts_after_the_birth(self):
+        self.assertIn("después de su muerte", self.errors((-620, -615))[0])
+        self.assertIn("antes de nacer", self.errors((-601, -599), people=("leo",))[0])
+        for doubt in ({"type": "narrative"}, {"type": "anchored", "approx": True}):
+            self.assertEqual(self.errors(date={"from": -620, "to": -615, **doubt}), [], "some year between the two, not all of them")
+
+    def test_the_date_of_the_role_goes_before_the_one_of_the_event(self):
+        def errors(date):
+            war = {"id": "w", "_fichero": "w", "roles": {"ana": {"role": "died", "date": date}}, "date": {"from": -650, "to": -600}}
+            later = {"id": "e", "_fichero": "e", "places": ["jerusalen"], "people": ["ana"], "date": {"from": -616, "to": -616}}
+            out = []
+            validate.check_presence({"events": [war, later]}, out.append)
+            return out
+        self.assertIn("después de su muerte", errors({"from": -640, "to": -640, "type": "anchored"})[0])
+        self.assertEqual(errors({"from": -640, "to": -640, "type": "derived"}), [], "a date worked out from the account sets no limit")
+
     def test_decades_need_present(self):
         fleet = {"people": ("salomon", "hiram")}
         self.assertIn("40 años", self.errors((-1036, -997), **fleet)[0])
         self.assertEqual(self.errors((-1036, -997), present=[], **fleet), [])
-        self.assertEqual(self.errors((-1036, -1020), **fleet), [])
+        self.assertEqual(self.errors((-1036, -1017), **fleet), [], "twenty years, the longest the site takes for one act")
+        self.assertIn("21 años", self.errors((-1036, -1016), **fleet)[0])
         self.assertEqual(self.errors((-1036, -997), date={"from": -1036, "to": -997, "type": "narrative"}, **fleet), [])
 
 
@@ -1484,6 +1501,14 @@ class LecturaSemanal(unittest.TestCase):
 
     def test_sin_fuente_es_error(self):
         self.assertTrue(any("sources" in x for x in self.errores(self.END, sources=[])))
+
+    def test_una_tabla_sin_semanas_es_error_aunque_otra_las_tenga(self):
+        for weeks in ([], None, "x"):
+            datos = self.datos(self.END)
+            datos["weekly_reading"]["schedules"].append({**datos["weekly_reading"]["schedules"][0], "weeks": weeks})
+            out = []
+            validate.check_weekly_reading(datos, out.append)
+            self.assertTrue(any("weeks es una lista" in x for x in out), weeks)
 
     def test_avisa_con_menos_de_60_dias_y_nunca_es_un_error(self):
         datos, day = self.datos(self.END), validate.datetime.date   # la lista cubre hasta el 2 de enero de 2028
