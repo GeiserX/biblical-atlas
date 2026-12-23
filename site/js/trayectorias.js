@@ -563,7 +563,8 @@ function ordenarEnParada(colocadas, m) {
     grupos.get(k).push(x);
   }
   for (const xs of grupos.values()) {
-    if (xs.length < 2) continue;
+    // Un «tras» ata a uno de ellos a otra serie, que tiene la ventana entera: partida, ya no iría detrás.
+    if (xs.length < 2 || xs.some((x) => x.c.o.tras)) continue;
     const [a, b] = xs[0].w;
     if (b - a > 1) continue;
     const { serie } = xs[0].c.o, n1 = xs[0].c.o.orden, n2 = xs.at(-1).c.o.orden;
@@ -798,11 +799,14 @@ function repartoRelato() {
   // El destino de un «tras» puede quedar colocado después que él (un ciclo de series) o dentro del mismo día o mes: el que
   // se quedó con su fecha entera empieza entonces cuando acaba su destino.
   const queda = (e, f) => m.get(e) || delMismoDia.get(e) || f;
-  for (const { xs } of series.values()) for (const x of xs) {
+  for (const { xs } of series.values()) for (const [k, x] of xs.entries()) {
     const t = x.e.orden_relato.tras && porId.get(x.e.orden_relato.tras);
     if (!t || t === x.e || enParadas(t) || queda(x.e, x.v) !== x.v) continue;
     const w = queda(t, null);
-    if (w && x.v[0] < w[0] - 1e-9 && x.v[1] - w[1] > 2e-4) (x.ancla ? delMismoDia : m).set(x.e, [w[1], x.v[1]]);
+    if (!w || !(x.v[0] < w[0] - 1e-9 && x.v[1] - w[1] > 2e-4)) continue;
+    // Y acaba, como muy tarde, cuando acaba lo que su serie cuenta luego: el aviso a Guedalías no pasa del mes de su muerte.
+    const fin = Math.min(x.v[1], ...xs.slice(k + 1).map((y) => queda(y.e, y.v)).filter((v) => v[0] >= w[1] - 1e-9).map((v) => v[1]));
+    (x.ancla ? delMismoDia : m).set(x.e, [w[1], fin - w[1] > 2e-4 ? fin : x.v[1]]);
   }
   relatoCache = { D: BE.D, m };
   return m;
@@ -1105,7 +1109,7 @@ function estancias(persona) {
     const lugar = BE.L[(e.lugares || [])[0]];
     const v = enParadas(e) ? ventanaEnSuParada(e) : ventanaEvento(e);
     if (!lugar || !v) continue;
-    lista.push({ key: `evento:${e.id}`, sel: `evento:${e.id}`, lugar, a: v[0], b: v[1], narrativa: eventoEstimado(e), titulo: e.titulo,
+    lista.push({ key: `evento:${e.id}`, sel: `evento:${e.id}`, lugar, a: v[0], b: v[1], momento: momentoEvento(e), narrativa: eventoEstimado(e), titulo: e.titulo,
       referencia: (e.pasajes || []).join('; '), origen: 'evento', fecha: e.fecha });
   }
   const p = BE.PERS[persona];
@@ -1120,11 +1124,9 @@ function estancias(persona) {
   ajustarRelaciones(lista);
   // Nadie se sitúa después de su muerte: sus relaciones y sus viajes acaban ahí, aunque su fecha sea de todo el año.
   // Solo un suceso que la nombra la sitúa después (su entierro; Jesús resucitado).
-  const muerte = muerteDe(persona);
-  // Muere en la mitad de la ventana de ese suceso, el momento que dan su ficha y las flechas: lo que venga después, aunque
-  // caiga en esos mismos días, ya no la encuentra. El margen es el redondeo de la fecha en la dirección.
-  const finVida = muerte ? momentoEvento(muerte) + 6e-5 : null;
-  for (const s of lista) if (muerte && s.key === `evento:${muerte.id}`) s.b = finVida;
+  const muerte = muerteDe(persona), finVida = finDeVida(muerte);
+  // Un suceso empezado antes, que dura en la línea lo que dura su fecha, acaba para ella ahí. Lo de después empieza después.
+  if (finVida != null) for (const s of lista) if (s.origen === 'evento' && s.a < finVida && s.b > finVida) s.b = finVida;
   const vivas = finVida == null ? lista : lista.filter((s) => s.origen === 'evento' || s.a < finVida);
   if (finVida != null) vivas.forEach((s) => { if (s.origen !== 'evento' && s.b > finVida) s.b = finVida; });
   vivas.push(...residencias(p, vivas, finVida));
@@ -1143,7 +1145,7 @@ function dondeGeneral(persona, t) {
   // La estancia más corta que cubre t: un suceso gana a «vivió en». Pero en el momento justo de un suceso (su mitad,
   // adonde llevan su ficha y las flechas, con los cuatro decimales de la dirección) manda ese suceso: quien estuvo en él
   // está allí, aunque otro libro cuente otra cosa del mismo año.
-  const largo = (s) => (s.origen === 'evento' && Math.abs((s.a + s.b) / 2 - t) < 5.1e-5 ? -1 / (1 + s.b - s.a) : s.b - s.a);
+  const largo = (s) => (s.origen === 'evento' && Math.abs(s.momento - t) < 5.1e-5 ? -1 / (1 + s.b - s.a) : s.b - s.a);
   let mejor = null;
   for (const s of L) if (s.a <= t && t <= s.b && (!mejor || largo(s) < largo(mejor))) mejor = s;
   if (mejor) {
@@ -1204,6 +1206,12 @@ const sucesoDe = (persona, re, idRe = null) => BE.eventsForPerson(persona).find(
     («Esteban muere apedreado», «Herodes Agripa I manda matar a Santiago»), su id empieza por «muerte-de-» o «muere-».
     Si el suceso le da el papel de quien muere (`died`), ese: Nadab y Abihú mueren a la vez, y solo uno va el primero. */
 const muerteDe = (persona) => BE.eventsForPerson(persona).find((e) => e.roles?.[persona]?.role === 'died' && e.fecha?.tipo !== 'derivada') || sucesoDe(persona, /^(muere|muerte)\b/i, /^(muerte-de|muere)-/);
+/** Cuándo deja de vivir quien muere en ese suceso: en la mitad de su ventana, el momento que dan su ficha y las flechas.
+    Lo que venga después, aunque caiga en esos mismos días, ya no lo encuentra. El margen es el redondeo de la fecha en
+    la dirección. null sin suceso. */
+const finDeVida = (muerte) => { const t = muerte && momentoEvento(muerte); return t == null ? null : t + 6e-5; };
+/** ¿Ha muerto ya en t, según el suceso de su muerte? */
+const haMuerto = (persona, t) => { const fin = finDeVida(muerteDe(persona)); return fin != null && t > fin; };
 /** Edad aproximada en t, solo con un nacimiento fechado: un nacio_en con fecha o un suceso «Nace…»/«Nacimiento de…» que
     la ponga primera (nunca se calcula de otra cosa). { n, texto, nacimiento, fuentes } o null. */
 function edad(persona, t) {
@@ -1266,6 +1274,6 @@ function inicioPeriodo(p) {
 
 Object.assign(BE, {
   prepararParadas: () => itinerario('pablo').P, dondeEsta, puntoLugar, viajeActual, ventanaPablo, ventanaCarta, ventanaEvento, momentoCarta, momentoEvento, sucesoVecino,
-  bloquesSinSitio: () => (repartoRelato(), [...sinSitio]), relatoEn, donde, sucesoEn, ventana, eventsForPerson, estancias, presentes, personasConEstancias, edad, tramoPotencia, tramoPeriodo, inicioPeriodo, ventanaFecha, inicioMes, diaHebreo, anioHebreo, nombreMes, eventoEstimado, calendario, DIA, MES_LUNAR,
+  bloquesSinSitio: () => (repartoRelato(), [...sinSitio]), relatoEn, donde, sucesoEn, ventana, eventsForPerson, estancias, presentes, personasConEstancias, haMuerto, edad, tramoPotencia, tramoPeriodo, inicioPeriodo, ventanaFecha, inicioMes, diaHebreo, anioHebreo, nombreMes, eventoEstimado, calendario, DIA, MES_LUNAR,
 });
 })();

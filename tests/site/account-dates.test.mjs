@@ -27,7 +27,7 @@ function load(data) {
     ResizeObserver: class { observe() {} }, MutationObserver: class { observe() {} },
     sessionStorage: { getItem: none, setItem: none }, localStorage: { getItem: none, setItem: none }, setTimeout, clearTimeout, console };
   vm.createContext(ctx);
-  for (const f of ['base.js', 'trayectorias.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'site/js', f), 'utf8'), ctx, { filename: f });
+  for (const f of ['base.js', 'trayectorias.js', 'tipos/parada.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'site/js', f), 'utf8'), ctx, { filename: f });
   Object.assign(window.BE, { D: data, L: data.lugares, PERS: data.personas, avisar: none });
   window.BE.P = window.BE.prepararParadas();
   return window.BE;
@@ -86,6 +86,7 @@ test('the third journey ends in Jerusalén by Pentecostés of 56, and the arrest
   assert.ok(at(20).a < feast[1], `Cesarea before Pentecostés: ${day(at(20).a)}`);
   assert.ok(at(21).a <= feast[1] && at(21).a > feast[0] - 20 * BE.DIA, `Jerusalén by Pentecostés: ${day(at(21).a)}`);
   assert.ok(mid('arresto-en-el-templo') > feast[0], 'the arrest is after the feast');
+  assert.equal(day(BE.tipo('parada').momento('tercer-viaje/21')), '6 Siván', 'its card opens on the day of the feast');
 });
 
 test('«Suceso siguiente» and «Suceso anterior» go through every event once, each way, and never back in time', () => {
@@ -172,4 +173,29 @@ test('a ruler seen away is not taken home by his office, nor put there in the ye
   const on = (y) => range(y, y, { tipo: 'anclada' });
   const captive = at(act('home', ['a'], 1, on(-690), '2Cr 33:1'), act('taken', ['b'], 2, on(-680), '2Cr 33:11'), act('back', ['a'], 3, on(-670), '2Cr 33:13'));
   assert.deepEqual([-699.5, -695, -685, -675, -665].map(captive), [null, 'a', 'a', null, 'a']);
+});
+
+test('nobody lives on after the event of his death: not at the events that start later, nor in the list without a place', () => {
+  const dead = D.eventos.flatMap((e) => Object.entries(e.roles || {}).filter(([, r]) => r.role === 'died').map(([who]) => ({ who, e, t: BE.momentoEvento(e) })))
+    .filter((x) => x.t != null && x.e.fecha.tipo !== 'derivada');
+  assert.ok(dead.length > 40, `${dead.length} deaths in the data`);
+  const moments = D.eventos.map((e) => ({ e, t: BE.momentoEvento(e) })).filter((x) => x.t != null);
+  const seen = [];
+  for (const { who, t } of dead) {
+    assert.ok(!BE.haMuerto(who, t) && BE.haMuerto(who, t + BE.DIA), `${who} dies at the moment of the event`);
+    for (const x of moments) {
+      if (x.t < t + 1e-4 || x.t > t + 5 || (x.e.presentes || x.e.personas || []).includes(who)) continue;
+      const w = BE.donde(who, x.t);
+      if (w && !(w.en.key.startsWith('evento:') && BE.momentoEvento(D.eventos.find((e) => `evento:${e.id}` === w.en.key)) > t)) seen.push(`${who} at ${x.e.id}`);
+    }
+  }
+  assert.deepEqual(seen, []);
+  // Guedalías hears the warning before he is killed, though another book tells it.
+  assert.ok(mid('johanan-avisa-a-guedalias-del-plan-de-ismael') < mid('asesinato-de-guedalias'));
+});
+
+test('David is sent to the valley of Elá for months, not for the years since he was a child in Belén', () => {
+  const s = stops('david', 'david-va-al-valle-de-ela');
+  const trip = Math.max(...[...s.values()].map((x) => x.b)) - Math.min(...[...s.values()].map((x) => x.a));
+  assert.ok(trip < 1, `the errand lasts ${trip.toFixed(1)} years`);
 });
