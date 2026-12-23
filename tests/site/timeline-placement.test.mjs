@@ -141,7 +141,7 @@ const EXPECTED_CHANGES = {
     hamor-pide-a-dina-para-siquem jehova-se-aparece-a-isaac-en-beer-seba kedorlaomer-arrasa-la-region
     melquisedec-bendice-a-abran muere-raquel-al-dar-a-luz-a-benjamin
     pacto-de-isaac-con-abimelec
-    simeon-y-levi-matan-a-los-hombres-de-siquem elias-en-el-carmelo muerte-de-josias`.trim().split(/\s+/).map((id) => [`evento:${id}`, 8])),
+    simeon-y-levi-matan-a-los-hombres-de-siquem elias-en-el-carmelo muerte-de-josias pacto-con-david`.trim().split(/\s+/).map((id) => [`evento:${id}`, 8])),
   ...Object.fromEntries(`
     aaron-sale-al-encuentro-de-moises abran-acampa-entre-betel-y-hai abran-llega-a-siquem abran-y-lot-se-separan
     abran-y-sarai-en-egipto agua-de-la-roca-en-horeb angeles-en-casa-de-lot anuncio-del-reino-en-galilea

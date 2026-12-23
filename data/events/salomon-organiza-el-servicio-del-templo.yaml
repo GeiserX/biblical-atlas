@@ -10,8 +10,8 @@ date:
   chronology: tnm
   text: 'entre 1026 y 998 a.e.c. (tiempo narrativo: tras la inauguración del templo y en vida de Salomón)'
 narrative_order:
-  series: 2-cronicas
-  order: 8012
+  series: 1-reyes
+  order: 9025
 places:
 - monte-moria
 - jerusalen
@@ -30,5 +30,9 @@ links:
 - title: 'Perspicacia: «Salomón»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Salom%C3%B3n/
   type: perspicacia
-checked_on: '2026-10-13'
+history:
+- date: '2026-12-23'
+  change: 'Entra en el orden de 1 Reyes, junto a 1Re 9:25, que cuenta las mismas ofrendas.'
+  source: 2-cronicas-8
+checked_on: '2026-12-23'
 status: verified

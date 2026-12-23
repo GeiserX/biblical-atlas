@@ -12,6 +12,10 @@ date:
 narrative_order:
   series: 1-samuel
   order: 30001
+  elapsed:
+    days: 2
+    travel: true
+    reason: '1Sa 29:11; 30:1: David sale de madrugada y llega a Ziclag al tercer día, dos después de salir.'
 places:
 - ziclag
 - negueb
@@ -42,5 +46,9 @@ links:
 - title: 'Perspicacia: «Jonatán»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Jonat%C3%A1n/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-samuel-30

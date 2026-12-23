@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: 1-samuel
   order: 13023
+  elapsed:
+    reason: '1Sa 13:23 y 14:1: un día, con el puesto filisteo adelantado. El texto no dice cuál.'
 places:
 - micmash
 - bozez
@@ -43,5 +45,9 @@ links:
 - title: 1 Samuel 14 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/1-samuel/14/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-samuel-13

@@ -14,6 +14,9 @@ date:
 narrative_order:
   series: 2-samuel
   order: 2024
+  elapsed:
+    days: 0
+    reason: '2Sa 2:24: es al ponerse el sol de ese día.'
 places:
 - colina-de-ama
 - guiah
@@ -43,5 +46,9 @@ links:
 - title: 'Perspicacia: «Amá»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Am%C3%A1/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-samuel-2

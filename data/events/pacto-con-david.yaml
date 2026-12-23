@@ -55,8 +55,14 @@ history:
 - date: '2026-09-29'
   change: 'La subida del Arca sale del resumen: es david-sube-el-arca-a-la-ciudad-de-david.'
   source: 2-samuel-6
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-samuel-7
 narrative_order:
   series: 2-samuel
   order: 7004
-checked_on: '2026-10-12'
+  elapsed:
+    days: 0
+    reason: '2Sa 7:4: Natán recibe el mensaje esa misma noche.'
+checked_on: '2026-12-23'
 status: verified

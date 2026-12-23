@@ -66,24 +66,10 @@ function journeys() {
     stops: drawn.get(j.id).filter((s) => s.p.branches_from == null).sort((x, y) => x.p.orden - y.p.orden) }));
 }
 const show = (t) => t.toFixed(4), span = (w) => `${show(w[0])}..${show(w[1])}`;
-// What the texts of 1 and 2 Samuel and the reign of Salomón still tell in the order of before. It goes with them.
-const PENDING = new Set([
-  'a david david-pone-a-asaf-y-a-los-levitas-ante-el-arca',
-  'a salomon salomon-conquista-hamat-zoba',
-  'a salomon salomon-levanta-y-adorna-el-templo',
-  'c david david-pone-a-asaf-y-a-los-levitas-ante-el-arca david-somete-a-los-filisteos',
-  'c salomon salomon-conquista-hamat-zoba la-reina-de-saba-visita-a-salomon',
-  'c salomon salomon-conquista-hamat-zoba salomon-construye-ciudades-en-todo-su-reino',
-  'c salomon salomon-levanta-y-adorna-el-templo la-sulamita-en-el-campamento-de-salomon',
-  'd evento:salomon-conquista-hamat-zoba evento:la-reina-de-saba-visita-a-salomon',
-  'd evento:salomon-conquista-hamat-zoba evento:salomon-construye-ciudades-en-todo-su-reino',
-  'd evento:salomon-construye-ciudades-en-todo-su-reino evento:salomon-conquista-hamat-zoba',
-  'd evento:salomon-levanta-y-adorna-el-templo evento:la-sulamita-en-el-campamento-de-salomon',
-]);
 /** The violations that are not in the list of exceptions, and the exceptions that no longer happen. */
 function check(rule, found, allowed) {
   if (process.env.PRINT) console.log([...found].map(([k, v]) => `${allowed[k] ? 'exception' : 'VIOLATION'} (${rule}) ${k}: ${v}`).join('\n') || 'none');
-  assert.deepEqual([...found].filter(([k]) => !allowed[k] && !PENDING.has(`${rule} ${k}`)).map(([k, v]) => `${k}: ${v}`), []);
+  assert.deepEqual([...found].filter(([k]) => !allowed[k]).map(([k, v]) => `${k}: ${v}`), []);
   assert.deepEqual(Object.keys(allowed).filter((k) => !found.has(k)), [], 'an exception that is not needed any more goes');
 }
 
@@ -193,11 +179,16 @@ test('(c) nobody is in two places at once, at two events or at an event and at a
 // Legs on land that the text itself puts in a day, or in the days it says.
 const SAME_DAYS = {
   'evento:exodo de-egipto-al-sinai/1': 'Éx 12:37: they leave Rameses, a town of Egipto, and the event is told in the country',
+  'saul-contra-los-filisteos-en-micmash/6': '1Sa 14:23: the battle reaches Bet-Aven that day',
+  'saul-contra-los-filisteos-en-micmash/7': '1Sa 14:31: that day they strike the Philistines from Micmash to Ayalón',
   'israel-contra-benjamin/4': 'Jue 20:21, 23: they go up to ask between two days of fighting',
   'israel-contra-benjamin/5': 'Jue 20:24: they attack on the second day',
   'israel-contra-benjamin/6': 'Jue 20:26: after the second defeat they go to Betel and fast until the evening',
   'los-600-benjaminitas/2': 'Jue 20:47: they run from the battle to the rock',
+  'david-vuelve-a-jerusalen/3': '2Sa 19:39, 40: he crosses the Jordan and goes on to Guilgal',
+  'david-con-akis-en-afec/3': '1Sa 30:1: they arrive at Ziclag on the third day',
   'campana-central-de-josue/3': 'Jos 4:19: they come up from the Jordan on the tenth, and that day they camp in Guilgal',
+  'evento:barzilai-se-despide-de-david-en-el-jordan evento:juda-e-israel-discuten-por-el-rey-en-guilgal': '2Sa 19:39, 40: they cross the Jordan and go on to Guilgal',
   'evento:camino-de-emaus evento:aparicion-a-los-discipulos-sin-tomas': 'Lu 24:29-36: that same evening he is with the disciples in Jerusalén',
   'evento:pablo-advierte-en-bellos-puertos evento:tormenta-y-naufragio': 'Hch 27:13-44: the event is told in Malta, where the storm ends, and it starts at sea',
   'viaje-a-emaus/2 evento:aparicion-a-los-discipulos-sin-tomas': 'Lu 24:33: they go back to Jerusalén that same hour',
