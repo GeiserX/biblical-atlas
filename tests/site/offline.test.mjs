@@ -444,7 +444,10 @@ test('a file kept while the new version waited, and changed, is still fetched af
   await page.goto(`${base}index.html#${CARD}`);
   await started(page);
   await waitCached(page, 'i18n/en.js');
-  assert.equal(await page.evaluate(async () => { for (const k of await caches.keys()) if ((await (await caches.open(k)).keys()).some((r) => r.url.endsWith('/.late'))) return true; return false; }), false, 'the list is still there');
+  // The list goes after the last file of the fill, not with this one: wait for it, up to 20 s.
+  const listed = () => page.evaluate(async () => { for (const k of await caches.keys()) if ((await (await caches.open(k)).keys()).some((r) => r.url.endsWith('/.late'))) return true; return false; });
+  for (let i = 0; i < 100 && await listed(); i++) await page.waitForTimeout(200);
+  assert.equal(await listed(), false, 'the list is still there');
 });
 
 /** A deploy that changes `rel`: the new file, and a manifest with its fingerprint and another version. */
