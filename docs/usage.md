@@ -70,9 +70,9 @@ Cuatro: «De Babilonia a Jerusalén», «La última semana», «Pedro» y «Cart
 - **Modo reunión.** El botón de la luna: fondo oscuro y sin animaciones.
 - **Letra grande.** En «Estudio»; se recuerda en tu navegador.
 
-## Ahora mismo y sincronía
+## Ahora mismo y «Quién había en un lugar»
 
-«Ahora mismo» resume qué pasa en la fecha del cursor. La sincronía responde quién había en un lugar durante un periodo: con el cursor en 520 a.e.c., Jerusalén da Zorobabel, Josué, Ageo y Zacarías.
+«Ahora mismo» resume qué pasa en la fecha del cursor. «Quién había en un lugar» responde por un periodo entero: con el cursor en 520 a.e.c., Jerusalén da Zorobabel, Josué, Ageo y Zacarías.
 
 ## Compartir una vista
 

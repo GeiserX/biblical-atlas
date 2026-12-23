@@ -320,7 +320,7 @@ function pintarVistaAhora() {
 }
 
 // ---------------------------------------------------------------------------
-// Sincronía por lugar (A-12, pantalla 09): ¿quién había en [lugar] en la época de [periodo]?
+// «Quién había en un lugar» (A-12, pantalla 09): ¿quién había en [lugar] en la época de [periodo]?
 // ---------------------------------------------------------------------------
 const S = { abierta: false, lugar: null, periodo: null };
 const ETIQ = 150;
@@ -370,7 +370,7 @@ function pintarSincronia() {
   const vista = $('#vista-sincronia');
   const eps = epocas();
   if (!eps.length) {
-    vista.innerHTML = `<div class="sinc-cabecera"><span class="sinc-pregunta">Sincronía por lugar</span><span class="be-spacer"></span><button type="button" class="be-btn be-btn--sm" data-sinc="cerrar">Cerrar ×</button></div><p class="sinc-vacio">Todavía no hay épocas (imperios o eras) en los datos.</p>`;
+    vista.innerHTML = `<div class="sinc-cabecera"><span class="sinc-pregunta">${esc(BE.t('present.title', 'Quién había en un lugar'))}</span><span class="be-spacer"></span><button type="button" class="be-btn be-btn--sm" data-sinc="cerrar">Cerrar ×</button></div><p class="sinc-vacio">Todavía no hay épocas (imperios o eras) en los datos.</p>`;
     return;
   }
   let ep = eps.find((p) => p.id === S.periodo);

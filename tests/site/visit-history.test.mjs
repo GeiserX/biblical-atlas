@@ -11,7 +11,8 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const code = fs.readFileSync(new URL('../../site/js/visit-history.js', import.meta.url), 'utf8');
-const window = { BE: {} };
+// The Spanish text of BE.t (base.js), with its placeholders filled in.
+const window = { BE: { t: (key, es, vars = {}) => es.replace(/\{(\w+)\}/g, (m, k) => vars[k] ?? m) } };
 vm.runInNewContext(code, { window });
 const H = window.BE.visitHistory;
 // Objects made inside the vm have another Object.prototype: compare plain copies.
@@ -161,12 +162,12 @@ test('each view is named by what it shows, the most specific first', () => {
   assert.equal(H.viewName({ graph: 'Las cartas de Pablo', tour: { name: 'Las cartas de Pablo', stop: 2 }, reading: { chapter: 'Hechos 16' }, date }), 'Grafo de Las cartas de Pablo');
   assert.equal(H.viewName({ connection: ['Loida', 'Pablo'], reading: { chapter: 'Hechos 16' }, date }), 'Conexión entre Loida y Pablo');
   assert.equal(H.viewName({ graph: '', date }), 'Grafo de personas');
-  assert.equal(H.viewName({ sync: 'Corinto', date }), 'Sincronía de Corinto');
-  assert.equal(H.viewName({ sync: '', date }), 'Sincronía');
+  assert.equal(H.viewName({ sync: 'Corinto', date }), 'Quién había en Corinto');
+  assert.equal(H.viewName({ sync: '', date }), 'Quién había en un lugar');
   assert.equal(H.viewName({ now: true, date }), 'Ahora mismo en c. 50 e.c.');
   // «Ahora mismo» and the sincronía are opened over a reading or a tour: they name the view.
   assert.equal(H.viewName({ now: true, reading: { chapter: 'Hechos 1' }, date }), 'Ahora mismo en c. 50 e.c.');
-  assert.equal(H.viewName({ sync: 'Corinto', reading: { chapter: 'Hechos 1' }, tour: { name: 'X', stop: 1 }, date }), 'Sincronía de Corinto');
+  assert.equal(H.viewName({ sync: 'Corinto', reading: { chapter: 'Hechos 1' }, tour: { name: 'X', stop: 1 }, date }), 'Quién había en Corinto');
   assert.equal(H.viewName({ selection: 'Samotracia', date }), 'Samotracia');
   assert.equal(H.viewName({ passage: 'Santiago 1:5', date }), 'Enlace a Santiago 1:5');
   assert.equal(H.viewName({ date }), 'El mapa en c. 50 e.c.');
