@@ -188,8 +188,8 @@ test('an event without a date does not take the days of the walk from who arrive
 });
 
 test('a place known only by its candidates counts with the point where it is drawn', () => {
-  const f = range(-1070, -1050), near = { id: 'near', nombre: 'near', candidatos: [{ estado: 'preferido', geometria: { tipo: 'punto', lat: 32.1, lon: 35 } }] };
-  const at = (places, from) => { const there = act('there', ['b', from], 2, f, '2Sa 11:2'); const { s, w } = madeUp({ date: f, places, events: [there], stops: [stop(1, from, '2Sa 11:2', f), stop(2, 'b', '2Sa 11:2', f)] }); return w('there')[0] - s.get(1).b; };
+  const f = range(-1070, -1050), near = { id: 'near', nombre: 'near', candidatos: [{ estado: 'favorecido_nivel_1', geometria: { tipo: 'punto', lat: 32.1, lon: 35 } }] };
+  const at = (places, from) => { const there = act('there', ['b', from], 2, f, '2Sa 11:2'); const { s, w } = madeUp({ date: f, places, events: [act('before', ['c'], 1, f, '2Sa 10:1'), there], stops: [stop(1, from, '2Sa 11:2', f), stop(2, 'b', '2Sa 11:2', f)] }); return w('there')[0] - s.get(1).a; };
   const plain = { near: { id: 'near', nombre: 'near', lat: 32.1, lon: 35 } };
   assert.ok(Math.abs(at({ near }, 'near') - at(plain, 'near')) < 1e-9, 'eleven kilometres are the same day in both');
 });
