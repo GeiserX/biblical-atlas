@@ -1203,6 +1203,9 @@ class Transcurrido(unittest.TestCase):
         a = self.suceso("a", 1)
         self.assertEqual(self.errores(a, self.suceso("b", 2, {"days": 4, "reason": "Jue 19:8."})), [])
         self.assertEqual(self.errores(a, self.suceso("b", 2, {"reason": "Sin plazo en el texto."})), [])
+        # «Nueve meses y veinte días» (2Sa 24:8): los meses y los días van juntos y se suman.
+        self.assertEqual(self.errores(a, self.suceso("b", 2, {"months": 9, "days": 20, "reason": "x"})), [])
+        self.assertEqual(len(self.errores(self.suceso("a", 1, desde=-100, hasta=-100), self.suceso("b", 2, {"months": 12, "days": 20, "reason": "x"}, desde=-100, hasta=-100))), 1)
         # since a la cabeza, con sucesos sin elapsed en medio: se reparten entre los dos (Asdod, Gat y Ecrón).
         self.assertEqual(self.errores(a, self.suceso("b", 2, {"reason": "x"}), self.suceso("c", 3),
                                       self.suceso("d", 4, {"since": "a", "months": 4, "reason": "x"})), [])
@@ -1214,7 +1217,7 @@ class Transcurrido(unittest.TestCase):
         a = self.suceso("a", 1)
         casos = {
             "sin reason": {"days": 1},
-            "dos cifras": {"days": 1, "months": 2, "reason": "x"},
+            "dos cifras": {"months": 1, "years": 2, "reason": "x"},
             "negativa": {"years": -1, "reason": "x"},
             "no es número": {"days": "uno", "reason": "x"},
             "nan": {"days": float("nan"), "reason": "x"},
