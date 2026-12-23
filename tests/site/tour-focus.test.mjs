@@ -574,6 +574,26 @@ test('with the dark background the map of a story goes to its stop at once, and 
   await page.context().close();
 });
 
+test('with the keyboard, the end of a presentation goes to «Estudio» and the end of a story to the card', async () => {
+  for (const screen of [DESKTOP, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]) {
+    const page = await open(screen, 'sel=recorrido:pedro&paso=5');
+    const focus = () => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
+    await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; BE.recorridos.presentar(true); });
+    await still(page);
+    await page.locator('.presentar-salir').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await focus(), 'estudio-boton', `${screen.viewport.width}: «Salir»`);
+    await still(page);
+    await page.locator('[data-recorrido-salir]:visible').first().focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !BE.E.sel && !document.querySelector('#panel-cuerpo .recorrido'));
+    await still(page);
+    assert.equal(await focus(), 'panel-cuerpo', `${screen.viewport.width}: «Salir y explorar»`);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
 test('a presentation shows every stop of every story whole at 1440 × 900', { timeout: 240000 }, async () => {
   const page = await open(DESKTOP, 'sel=recorrido:pedro&paso=1');
   await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; BE.recorridos.presentar(true); });

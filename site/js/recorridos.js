@@ -378,7 +378,10 @@ function presentar(on) {
   raiz.classList.toggle('be-presentando', on);
   // Con `display` y no con `hidden`: `.be-btn` pone el suyo, y el botón se quedaba a la vista empujando el buscador.
   const salida = document.querySelector('.presentar-salir');
+  // The button that ends it leaves the page, and the keyboard began again from the top: it goes on from «Estudio».
+  const lost = !on && [salida, document.body].includes(document.activeElement);
   if (salida) salida.style.display = on ? '' : 'none';
+  if (lost) document.getElementById('estudio-boton').focus();
   if (on) {
     $('#panel-cuerpo').scrollTop = 0;   // la sala ve el número, la fecha y el título
     raiz.requestFullscreen?.().catch(() => {});
@@ -573,6 +576,9 @@ function salir() {
   guardar();
   parar();
   BE.seleccionar(null, { mover: false, encuadrar: false });
+  // The button pressed goes away with the story: the keyboard goes on from the card, or from its handle when it is folded.
+  const card = $('#panel-cuerpo');
+  (card.checkVisibility() ? card : $('#hoja-asa')).focus({ preventScroll: true });
 }
 BE.inicios.push(() => ajustarFechas(), iniciar);
 BE.pintores.push(seguirSeleccion);
