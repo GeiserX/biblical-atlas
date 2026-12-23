@@ -766,6 +766,7 @@ test('a find says its role, and the mark stands at the date when only the date i
       date: /Pendiente de verificar/.test(dd.textContent), foot: /Pendiente de verificar/.test(box.querySelector('.be-card__foot').textContent) };
   }));
   assert.deepEqual(finds.filter((h) => !h.role), []);
+  assert.deepEqual(await orderOf(page, 'hallazgo:inscripcion-de-poncio-pilato', { title: '.be-card__title', role: '.be-card__sub', summary: '.be-card__body' }), ['title', 'role', 'summary']);
   const pilate = finds.find((h) => h.id === 'inscripcion-de-poncio-pilato');
   assert.deepEqual([pilate.date, pilate.foot], [true, false]);
   const checked = finds.filter((h) => h.state === 'verificado');
