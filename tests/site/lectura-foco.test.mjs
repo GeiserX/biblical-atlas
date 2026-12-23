@@ -228,10 +228,10 @@ async function checkPhoneCardAndBack(page, name) {
   const title = await page.locator('#panel-cuerpo .be-card__title').first().textContent();
   assert.ok(title.includes(name), title);
   assert.ok(await page.locator('#vista-lectura').isHidden(), name);
-  // A “?” scrolls the card to its proposed site. Other markers open at the title.
+  // Every marker opens its card at the title, a “?” too (F-145b): the row of its proposed site is marked further down.
   await page.waitForFunction(() => {
     const card = document.querySelector('#panel-cuerpo');
-    const target = card.querySelector('.candidato--foco') || card.querySelector('.be-card__title');
+    const target = card.querySelector('.be-card__title');
     const r = target.getBoundingClientRect();
     return target.contains(document.elementFromPoint(r.x + r.width / 2, r.top + 12));
   });
