@@ -1585,12 +1585,17 @@ function marcasEje(pxAnio) {
   // Las barras de densidad ocupan los 7,5 px inferiores de ejeH: los años van siempre por encima, sin tocarlas.
   const ty = Math.round(Math.min(ejeH - 9 - Math.ceil(fs * 0.25), Math.max(fs + 1, (ejeH - 9) / 2 + fs * 0.25)));
   // Un rótulo que pisaría al anterior («ene. 1513 a.e.c.» antes de «feb.») se queda sin texto; la marca sí se dibuja.
+  // Esa marca se queda corta, debajo del rótulo: entera, lo cruzaba.
   let finRotulo = -Infinity;
+  const anchoRotulo = (n) => n * fs * 0.56;
+  // El paso se elige para que quepa el rótulo más largo («4000 a.e.c.») con la letra que haya: con la letra grande cabía
+  // uno sí y otro no, y al avanzar la vista cambiaba cuál.
+  const hueco = Math.max(70, Math.round(anchoRotulo(11)) + 6);
   const mayorTick = (x, texto) => {
     const cabe = x + 5 >= finRotulo + 6;
-    if (cabe) finRotulo = x + 5 + texto.length * (fs * 0.56);
+    if (cabe) finRotulo = x + 5 + anchoRotulo(texto.length);
     rejilla.push(x);
-    out.push(`<line x1="${x}" x2="${x}" y1="0" y2="${ejeH}" class="tick-mayor"/>${cabe ? `<text x="${x + 5}" y="${ty}" class="tick-texto">${esc(texto)}</text>` : ''}`);
+    out.push(`<line x1="${x}" x2="${x}" y1="${cabe ? 0 : ejeH - 9}" y2="${ejeH}" class="tick-mayor"/>${cabe ? `<text x="${x + 5}" y="${ty}" class="tick-texto">${esc(texto)}</text>` : ''}`);
   };
   const menorTick = (x) => out.push(`<line x1="${x}" x2="${x}" y1="${ejeH - 6}" y2="${ejeH}" class="tick-menor"/>`);
   if (span() < 0.35 && BE.calendario().meses.length) {
@@ -1614,9 +1619,9 @@ function marcasEje(pxAnio) {
         }
       }
     }
-  } else if (pxAnio * 1 < 70) {
-    // Años: la marca mayor es el paso más fino que deja 70 px entre etiquetas.
-    const mayor = [...PASOS_ANIO].reverse().find((p) => p * pxAnio >= 70) || 1000;
+  } else if (pxAnio * 1 < hueco) {
+    // Años: la marca mayor es el paso más fino que deja sitio a cada etiqueta (70 px con la letra normal).
+    const mayor = [...PASOS_ANIO].reverse().find((p) => p * pxAnio >= hueco) || 1000;
     const menor = [mayor / 10, mayor / 5, mayor / 2].find((p) => p >= 1 && Number.isInteger(p) && p * pxAnio >= 6);
     const mayores = multiplos(mayor, a - mayor, b + mayor);
     // Year ticks share one translation until the next tick enters the view.
@@ -1629,12 +1634,12 @@ function marcasEje(pxAnio) {
     }
     for (const t of mayores) mayorTick(offset(t), fmtAnio(t));
     // El paso de a.e.c. a e.c. se marca con «1 e.c.» si hay sitio.
-    if (mayor >= 10 && a < 1 && b > 1 && mayores.every((t) => Math.abs(xDe(t) - xDe(1)) > 64)) { finRotulo = -Infinity; mayorTick(offset(1), '1 e.c.'); }
+    if (mayor >= 10 && a < 1 && b > 1 && mayores.every((t) => Math.abs(xDe(t) - xDe(1)) > hueco - 7)) { finRotulo = -Infinity; mayorTick(offset(1), '1 e.c.'); }
   } else {
     // Años con meses (v0): de 5 en 5 años hasta mes a mes.
     const pasos = [5, 2, 1, 0.5, 0.25, 1 / 12];
-    let mayor = pasos.find((p, i) => (p * pxAnio < 70 ? false : (i === pasos.length - 1 || pasos[i + 1] * pxAnio < 70))) || 1 / 12;
-    if (mayor * pxAnio < 70) mayor = pasos.find((p) => p * pxAnio >= 70) || 5;
+    let mayor = pasos.find((p, i) => (p * pxAnio < hueco ? false : (i === pasos.length - 1 || pasos[i + 1] * pxAnio < hueco))) || 1 / 12;
+    if (mayor * pxAnio < hueco) mayor = pasos.find((p) => p * pxAnio >= hueco) || 5;
     const menor = mayor >= 5 ? 1 : mayor >= 1 ? (pxAnio > 140 ? 1 / 12 : 0.25) : 1 / 12;
     const inicio = Math.floor(a / menor) * menor;
     for (let t = inicio; t <= b + menor; t += menor) {

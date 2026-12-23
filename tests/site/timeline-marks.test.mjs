@@ -1971,6 +1971,33 @@ test('on a phone, the button of a place with nothing in view shows its whole nam
   }
 });
 
+test('no line of the ruler crosses a date, in normal and large text, and the years keep their dates as the view moves', async () => {
+  for (const [screen, large] of [[DESKTOP, false], [DESKTOP, true], [PHONE, false], [PHONE, true]]) {
+    const p = await open(screen);
+    if (large) await p.evaluate(() => window.BE.ponerPreferencia('letra-grande', true));
+    const r = await p.evaluate(async () => {
+      const BE = window.BE, crossed = [], blank = [];
+      let seen = 0;
+      for (const t of [-1500.5, 50.5]) for (const v of [4125, 1000, 400, 150, 40, 20, 8, 4, 1.5, 0.6, 0.12]) for (const step of [0, 0.13]) {
+        BE.setT(t);
+        const v0 = Math.max(BE.T_MIN, Math.min(BE.T_MAX - v, t - (0.4 - step) * v));
+        BE.E.vista = [v0, v0 + v]; BE.sucio.linea = true; BE.programar();
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+        const lines = [...document.querySelectorAll('#pista .tick-mayor')].map((l) => l.getBoundingClientRect()), dates = [...document.querySelectorAll('#pista .tick-texto')].map((x) => [x.textContent, x.getBoundingClientRect()]);
+        seen += dates.length;
+        for (const [name, d] of dates) for (const l of lines) if (l.left > d.left - 1 && l.left < d.right + 1 && l.top < d.bottom - 2) crossed.push(`${v}: ${name}`);
+        if (v <= 1000 && v >= 20 && dates.length < lines.length) blank.push(`${v}: ${lines.length - dates.length}`);
+      }
+      return { crossed, blank, seen };
+    });
+    note(`${screen.name}${large ? ' large' : ''}: ${r.seen} dates on the ruler, ${r.crossed.length} crossed, blank ${r.blank.join(', ') || 'none'}`);
+    assert.ok(r.seen > 40, `only ${r.seen} dates`);
+    assert.deepEqual(r.crossed, [], `${screen.name}${large ? ' large' : ''}`);
+    assert.deepEqual(r.blank, [], `${screen.name}${large ? ' large' : ''}: years without their date`);
+    await p.context().close();
+  }
+});
+
 test('the page calls the rows «filas», as their menu does, and no title or name says «carriles» or «Sincronía»', () => {
   const html = fs.readFileSync(path.join(ROOT, 'site/index.html'), 'utf8');
   const said = [...html.matchAll(/(?:title|aria-label|placeholder)="([^"]*)"/g)].map((m) => m[1]);
