@@ -23,15 +23,15 @@ candidates:
   sources:
   - it-qarqor
   - jueces-8
-  reason: 'Jue 8:10, 11: Gedeón llegó al campamento por el camino de los nómadas, que pasa al este de Nóbah y Jogbehá. El sitio
-    exacto no se conoce.'
+  reason: 'Jue 8:10, 11: Gedeón llegó por el este de Nóbah y Jogbehá, siguiendo la ruta de los nómadas. El sitio exacto no se
+    conoce.'
   coord_source: calculation
   note: 'Centro nuestro: unos 20 km al este del punto de Jogbehá de OpenBible (32,0135 N; 35,8558 E). El radio también es
     nuestro.'
 summary: Lugar al este del Jordán donde acampaban Zébah y Zalmuná con los unos 15.000 hombres que les quedaban. Gedeón atacó
   por sorpresa el campamento y lo puso en fuga.
-reason: 'Perspicacia «Qarqor»: campamento al este del Jordán de sitio desconocido; Jue 8:10-12. La primera identificación de
-  OpenBible no la nombra jw.org y no la usamos.'
+reason: 'Perspicacia «Qarqor»: campamento al este del Jordán de sitio desconocido; Jue 8:10-12. OpenBible propone antes otro
+  lugar, que jw.org no nombra.'
 sources:
 - it-qarqor
 - jueces-8

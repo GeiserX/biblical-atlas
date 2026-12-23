@@ -16,7 +16,7 @@ precision: uncertain
 coord_source: null
 coord_url: null
 candidates:
-- name: Al norte de la cabecera del golfo de Suez, junto al desierto
+- name: Borde del desierto, al norte del golfo de Suez
   geometry:
     type: zone
     lat: 30.12
@@ -33,7 +33,7 @@ candidates:
   coord_source: calculation
   note: 'Centro: 20 km al norte del punto medio entre Jebel ʽAtaqah y ʽAyun Musa, los puntos de OpenBible a cada lado del
     golfo. Radio nuestro.'
-- name: Extremo oriental del uadi Tumilat
+- name: Extremo oriental de Wadi Tumilat
   geometry:
     type: zone
     lat: 30.583333
@@ -46,7 +46,7 @@ candidates:
   - it-exodo
   - openbible-geo
   reason: Algunos eruditos lo ponen ahí porque unen el nombre con la palabra egipcia para fortaleza. Perspicacia descarta la
-    ruta del uadi Tumilat por quedar muy al norte de Menfis.
+    ruta de Wadi Tumilat por quedar muy al norte de Menfis.
   coord_source: openbible:a27d0e0
   coord_url: https://www.openbible.info/geo/ancient/a27d0e0/etham
   note: 'Centro: punto de Ismailia en la ficha «Etham» de OpenBible. Radio nuestro.'

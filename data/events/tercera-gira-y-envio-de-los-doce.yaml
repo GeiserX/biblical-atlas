@@ -46,8 +46,8 @@ sources:
 - jy-cap-50
 history:
 - date: '2026-09-29'
-  change: Mt 10:3 nombra a Bartolomé, que ahora tiene ficha propia; natanael sale de personas. Van en dos fichas con mismo_que
-    pendiente, porque Perspicacia y la nota de Mt 10:3 solo lo dan como probable.
+  change: Mt 10:3 nombra a Bartolomé, que ahora tiene ficha propia; Natanael sale de la lista de personas. Van en dos fichas
+    enlazadas, con la identidad pendiente, porque Perspicacia y la nota de Mt 10:3 solo lo dan como probable.
   source: mateo-10
 checked_on: '2026-09-29'
 status: verified

@@ -1,6 +1,6 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: senal-de-su-presencia
-title: Desde el monte de los Olivos anuncia la señal de su presencia
+title: Predice la ruina del templo y la señal de su presencia
 date:
   from: 33
   to: 33
@@ -28,10 +28,10 @@ passages:
 - Mt 24:1-51
 - Mr 13:1-37
 - Lu 21:5-38
-summary: Al salir del templo, Jesús predice que será demolido por completo. Después, sentado en el monte de los Olivos, explica
-  a cuatro apóstoles qué señal marcará su presencia y el final del sistema.
-reason: La tabla A7-G da el día y el lugar. Mt 24:1, 2 sitúa la predicción al dejar el templo, en el monte Moria; la nota de
-  Mt 24:3 nombra a Andrés, Pedro, Santiago y Juan (Mr 13:3); B12-A.
+summary: Al marcharse del templo, Jesús anuncia su destrucción total. Más tarde, en el monte de los Olivos, responde a cuatro
+  de sus apóstoles sobre qué indicará su presencia y la conclusión del sistema.
+reason: Las tablas A7-G y B12-A dan día y lugar. Mt 24:1, 2 sitúa el anuncio al salir del templo
+  (monte Moria); Mr 13:3 y la nota de Mt 24:3 nombran a los cuatro apóstoles.
 sources:
 - tnm-a7-g
 - mateo-24

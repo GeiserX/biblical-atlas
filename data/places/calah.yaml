@@ -14,8 +14,8 @@ lon: 43.328889
 precision: point
 coord_source: openbible:ae1f807
 coord_url: https://www.openbible.info/geo/ancient/ae1f807/calah
-summary: Ciudad asiria fundada por Nemrod, en la confluencia del Gran Zab con el Tigris, unos 35 km al sur de Nínive. Asurnasirpal
-  II la hizo su capital; hoy se llama Nimrud.
+summary: Antigua población de Asiria fundada por Nemrod a unos 35 km al sur de Nínive, donde se unen el Gran Zab y el Tigris.
+  Asurnasirpal II estableció allí su capital; hoy se conoce como Nimrud.
 reason: 'Perspicacia «Cálah», párr. 1 y 2; Gé 10:11, 12. Coordenada de OpenBible: solo tomamos el punto.'
 sources:
 - it-calah
