@@ -606,6 +606,22 @@ describe('navigation', { concurrency: 4 }, () => {
     await frames(page);
     assert.ok(await page.locator('#panel-cuerpo .be-card__title').first().isVisible(), 'the name of what was chosen is not in sight');
   }, { map: false }));
+  test('«Antes» brings back the date that a choice moved, and keeps the card', () => on(DESKTOP, 't=-518.5', async (page) => {
+    const before = page.locator('#fecha-antes');
+    await go(page, 'Jeremías');
+    const { sel, t } = await view(page);
+    assert.ok(Math.abs(t + 518.5) > 1, 'the date did not move: this proves nothing');
+    assert.match(await before.textContent(), /^Antes: (c\. )?520 a\.e\.c\.$/);
+    await before.click();
+    assert.deepEqual([(await view(page)).sel, (await view(page)).t], [sel, -518.5]);
+    assert.equal(await before.count(), 0);
+    await page.evaluate(() => { window.BE.setT(-518.5); window.BE.E.fromStart = true; window.BE.seleccionar({ tipo: 'persona', id: 'pablo' }); });
+    assert.equal(await before.count(), 0, 'shown for the first choice of the start page');
+    await page.evaluate(() => { window.BE.E.fromStart = false; window.BE.seleccionar({ tipo: 'persona', id: 'jeremias' }); });
+    assert.equal(await before.count(), 1);
+    await page.evaluate(() => window.BE.setT(30));
+    assert.equal(await before.count(), 0, 'it stays after an own change of date');
+  }, { map: false }));
   test('the heading of «Ahora mismo» has the month at any scale', () => on(DESKTOP, 't=-606.45&v=40', async (page) => {
     assert.match(await page.locator('#panel .be-card__title').first().textContent(), /^[a-z]{3,4}\.? (de )?607 a\.e\.c\./);
   }, { map: false }));
