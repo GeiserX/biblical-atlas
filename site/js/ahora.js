@@ -313,7 +313,7 @@ function pintarVistaAhora() {
   if (w) filas.splice(r.gobierno.length ? 2 : 1, 0, ['Pablo', `${w.parada ? 'en' : 'hacia'} ${boton(`lugar:${(w.parada ? w.en : w.sig).lugar.id}`, (w.parada ? w.en : w.sig).lugar.nombre)}${w.estimada ? ' <span class="be-muted">(c.)</span>' : ''}`]);
   const conFoco = $('#vista-ahora').contains(document.activeElement);
   $('#vista-ahora').innerHTML = `<div class="be-float ahora-flotante">
-    <div class="ahora-cabecera"><span class="be-card__eyebrow">${ICONO_RELOJ} Ahora mismo</span><button type="button" class="menu-x" data-ahora="cerrar" aria-label="Cerrar «Ahora mismo»">×</button></div>
+    <div class="ahora-cabecera"><span class="be-card__eyebrow">${ICONO_RELOJ} ${esc(BE.t('now.title', 'Ahora mismo'))}</span><button type="button" class="menu-x" data-ahora="cerrar" aria-label="${esc(BE.t('now.close', 'Cerrar «Ahora mismo»'))}">×</button></div>
     <div class="ahora-fecha">${esc(fechaTabla(E.t))}</div>
     ${filas.length ? kv(filas) : '<p class="be-muted">No tenemos datos con fecha para este momento.</p>'}</div>`;
   if (conFoco) $('#vista-ahora [data-ahora="cerrar"]').focus({ preventScroll: true });
@@ -510,8 +510,8 @@ BE.inicios.push(() => {
     const b = document.createElement('button');
     b.type = 'button'; b.id = 'ahora-boton'; b.className = 'be-btn be-btn--icon be-btn--ghost linea-boton';
     b.setAttribute('aria-pressed', 'false');
-    b.setAttribute('aria-label', 'Ahora mismo: quién está dónde en esta fecha');
-    b.title = 'Ahora mismo: quién está dónde en esta fecha';
+    b.title = BE.t('now.button', 'Ahora mismo: quién está dónde en esta fecha');
+    b.setAttribute('aria-label', b.title);
     b.innerHTML = ICONO_RELOJ;
     b.addEventListener('click', pulsarReloj);
     botones.prepend(b);
