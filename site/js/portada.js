@@ -254,8 +254,9 @@ function actualizar() { cerradaConEsc = false; filas = filasDe(input.value); act
 function ultimaFila() { return filas.length - 1 + (BE.D && todas > filas.length && !estrecha() ? 1 : 0); }
 /** La ficha que se abre elige su propia fecha: la que tiene el mapa detrás de la portada no la ha elegido nadie. */
 function openResult(r) {
+  const before = E.fromStart;
   E.fromStart = true;
-  try { BE.elegirResultado(r); } finally { E.fromStart = false; }
+  try { BE.elegirResultado(r); } finally { E.fromStart = before; }
 }
 function elegir(i) {
   const q = input.value;

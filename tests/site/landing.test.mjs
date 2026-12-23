@@ -435,7 +435,8 @@ test('the question on Judá opens the map close to Jerusalén, whose name can be
       const { map } = window.__be, { x, y } = map.project([BE.L.jerusalen.lon, BE.L.jerusalen.lat]), box = map.getContainer().getBoundingClientRect();
       const sheet = innerWidth < 760 ? document.querySelector('#panel').getBoundingClientRect().top : box.bottom;
       const shown = (q, word) => [...document.querySelectorAll(q)].some((e) => word.test(e.textContent) && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
-      const name = shown('#mapa .etiqueta', /Jerusalén/) && shown('#mapa .viajero-rotulo', /Zorobabel/i);   // the place and who governs there
+      // The place and, where the map has room beside its buttons, who governs there; on a phone he is in the card below.
+      const name = shown('#mapa .etiqueta', /Jerusalén/) && (innerWidth < 760 || shown('#mapa .viajero-rotulo', /Zorobabel/i));
       return { zoom: map.getZoom(), free: x > box.left && x < box.right && box.top + y > box.top && box.top + y < sheet, name, hash: location.hash };
     });
     const s = await seen();
@@ -513,9 +514,30 @@ test('a choice of the landing opens at its own time and says where it comes from
   await type(page, 'Pedro');
   await page.keyboard.press('Enter');
   await settle(page);
-  assert.deepEqual(await page.evaluate(() => [window.__from, BE.E.fromStart]), [true, false]);
+  assert.deepEqual(await page.evaluate(() => [window.__from, !!BE.E.fromStart]), [true, false]);
   const own = await openPage(DESKTOP, { hash: 'sel=persona:pedro' });
   assert.equal(Math.floor((await state(page)).t), Math.floor((await state(own)).t));
+});
+
+test('a person chosen on the landing opens at their own time, not at the date of the map behind it; the search of the map keeps its date', async () => {
+  const page = await openPage(DESKTOP, { hash: 'portada=1&t=-605.5000' });
+  await type(page, 'Ezequiel');
+  await page.locator('#portada-lista [role="option"]:has(use[href="#f-persona"])', { hasText: 'Ezequiel' }).first().click();
+  await settle(page);
+  const chosen = await state(page), own = await state(await openPage(DESKTOP, { hash: 'sel=persona:ezequiel' }));
+  assert.deepEqual([chosen.up, chosen.sel, own.sel], [false, 'persona:ezequiel', 'persona:ezequiel']);
+  assert.ok(Math.abs(chosen.t - own.t) < 0.01, `${chosen.t}, and with their own link ${own.t}`);
+  // His card: born about 643 a.e.c., taken to Babilonia in 617, a prophet until about 591. The range of the data starts with his prophesying.
+  const end = await page.evaluate(() => BE.tramo(BE.PERS.ezequiel.fecha)[1]);
+  assert.ok(chosen.t >= -642 && chosen.t < end, `${chosen.t} is not in his life, until ${end}`);
+  // On the map the date is the reader's: at a date of Ezequiel's life his card opens there.
+  const map = await openPage(DESKTOP, { hash: 't=-605.5000' });
+  await map.locator('#q').fill('Ezequiel');
+  await map.locator('#resultados .be-result:has(.be-node--persona)', { hasText: 'Ezequiel' }).first().click();
+  await settle(map);
+  const kept = await state(map);
+  assert.deepEqual([kept.sel, kept.t], ['persona:ezequiel', -605.5]);
+  assert.deepEqual([...page.pageErrors, ...map.pageErrors], []);
 });
 
 test('after another search in the map the box of the landing is empty; «Febe» and Enter open the person', async () => {
