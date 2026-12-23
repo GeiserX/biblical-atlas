@@ -1363,11 +1363,7 @@ const MONTON = 3, SEPARADAS = 44;     // marcas bajo el dedo, y píxeles que las
 function acercarMonton(x, y) {
   const dibujado = dibujadoEn(x, y);
   if (dibujado && (!dibujado.matches(MACIZO) || dibujado.matches('.viajero-punto, .marca-lugar.es-actual > .punto, .marca-lugar.resaltado > .punto'))) return false;
-  const todas = [...new Set(document.elementsFromPoint(x, y).map((n) => n.closest(ZONA)).filter(Boolean))];
-  const marcas = todas.filter((el) => {
-    const r = el.querySelector(CENTRO)?.getBoundingClientRect();
-    return r && Math.hypot((r.left + r.right) / 2 - x, (r.top + r.bottom) / 2 - y) <= 22;
-  });
+  const marcas = [...new Set(document.elementsFromPoint(x, y).map((n) => n.closest(ZONA)).filter(Boolean))];
   if (marcas.length < MONTON) return false;
   const c = map.getContainer().getBoundingClientRect();
   const pts = marcas.map((el) => { const r = el.querySelector(CENTRO).getBoundingClientRect(); return [(r.left + r.right) / 2 - c.left, (r.top + r.bottom) / 2 - c.top]; });
