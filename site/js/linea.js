@@ -1225,7 +1225,8 @@ function ponerIrSelDeLado(b = $('#linea-ir-sel')) {
   if (!f || r.left >= f.right + 4 || r.right <= f.left - 4) return;
   b.classList.add('en-rotulos');
   b.style.left = '4px'; b.style.right = '';
-  // Debajo del nombre del primer carril, si ese carril tiene sitio; si no, encima.
+  // Debajo del nombre del primer carril, si ese carril tiene sitio; si no, sobre su pista, debajo de la regla: encima del
+  // nombre lo tapaba.
   let y = cab + cabAlto + 4;
   const linea = $('#linea').getBoundingClientRect(), alto = r.height;
   for (const el of document.querySelectorAll('#linea-filas .carril:not([hidden])')) {
@@ -1233,6 +1234,7 @@ function ponerIrSelDeLado(b = $('#linea-ir-sel')) {
     if (c.bottom <= linea.top + y) continue;
     const n = el.querySelector('.be-lane-label > :is(.carril-nombre, span)')?.getBoundingClientRect();
     if (n && n.bottom + 2 + alto <= Math.min(c.bottom, linea.bottom)) y = Math.max(y, n.bottom + 2 - linea.top);
+    else if (n) { b.classList.remove('en-rotulos'); b.style.left = lado === 'izq' ? `${+b.dataset.car + 4}px` : ''; b.style.right = lado === 'der' ? '6px' : ''; }
     break;
   }
   b.style.top = `${y}px`;
