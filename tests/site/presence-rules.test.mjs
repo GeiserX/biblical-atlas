@@ -164,13 +164,11 @@ const SAME_DAYS = {
   'los-600-benjaminitas/2': 'Jue 20:47: they run from the battle to the rock',
   'barac-contra-sisara/6': 'Jue 4:15, 16: he pursues the chariots from the battle',
   'barac-contra-sisara/7': 'Jue 4:22: he arrives in pursuit of Sísara',
-  'huida-de-sisara/3': 'Jue 4:17: he runs from the battle to the tent of Jael',
   'elias-vuelve-ante-acab/3': '1Re 18:40: he takes the prophets down to the Cisón after the fire',
   'elias-vuelve-ante-acab/4': '1Re 18:42: he goes up again before the rain of that day',
   'david-vuelve-a-jerusalen/3': '2Sa 19:39, 40: he crosses the Jordan and goes on to Guilgal',
   'david-con-akis-en-afec/3': '1Sa 30:1: they arrive at Ziclag on the third day',
   'campana-central-de-josue/3': 'Jos 4:19: they come up from the Jordan on the tenth, and that day they camp in Guilgal',
-  'huida-de-sedequias/2': 'Jer 39:4, 5: he runs away by night and they catch him in the plains of Jericó',
 };
 // Legs by sea, at the speed of a ship.
 const BY_SEA = {

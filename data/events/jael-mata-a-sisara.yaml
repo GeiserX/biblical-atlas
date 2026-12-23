@@ -13,8 +13,9 @@ narrative_order:
   series: jueces
   order: 4017
   elapsed:
-    days: 0
-    reason: 'Jue 4:16, 17: Sísara huye a pie de esa misma batalla.'
+    days: 0.75
+    estimated: true
+    reason: 'Jue 4:16, 17, 23: Sísara huye a pie de esa misma batalla, y todo pasa ese día.'
 places:
 - zaananim
 people:
@@ -52,4 +53,7 @@ status: verified
 history:
 - date: '2026-12-23'
   change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: jueces-4
+- date: '2026-12-23'
+  change: 'Entre la batalla y la muerte de Sísara pasa casi todo ese día, y no seis horas: huye a pie unos 37 km (Jue 4:17, 23). La parte del día es un cálculo nuestro.'
   source: jueces-4

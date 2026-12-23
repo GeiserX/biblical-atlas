@@ -681,6 +681,7 @@ function colocarEnParadas(P, persona, quien) {
   // Las paradas se alargan después de colocarlo todo: el alcance de cada una se mide con las paradas sin alargar.
   for (const s of P) { s.a0 = s.a; s.b0 = s.b; }
   for (const { g, w } of colocadas) { P[g].a = Math.min(P[g].a, w[0]); P[g].b = Math.max(P[g].b, w[1]); }
+  repartirPasos(P, new Set(colocadas.map(({ g }) => g)));
   // La banda de las paradas en tiempo narrativo va de la parada anclada anterior a la siguiente, ya alargadas.
   P.forEach((s, g) => {
     if (!s.banda) return;
@@ -692,6 +693,23 @@ function colocarEnParadas(P, persona, quien) {
   return m;
 }
 
+/** Donde a un tramo le toca ir más deprisa que un barco, las paradas de un momento, sin sucesos, que van entre dos de un
+    mismo viaje se reparten los días según lo que hay de una a otra: de Pátara a Tiro hay seis veces más mar que de Cos a
+    Rodas. Si alguna sale así de su fecha, se quedan como estaban. */
+const BARCO = 5;   // veces el paso de quien va a pie: unos 150 km por día
+function repartirPasos(P, conSucesos) {
+  const pasa = (i) => i > 0 && i < P.length - 1 && !conSucesos.has(i) && !P[i].narrativa && P[i].b - P[i].a < DIA && P[i - 1].viaje === P[i].viaje && P[i + 1].viaje === P[i].viaje;
+  for (let i = 1, j; i < P.length; i = j + 1) {
+    for (j = i; pasa(j);) j++;
+    if (j === i) continue;
+    const pies = P.slice(i, j + 1).map((s, k) => tiempoCamino(P[i + k - 1].lugar, s.lugar)), suma = pies.reduce((n, x) => n + x, 0);
+    const ss = P.slice(i, j), dura = ss.map((s) => s.b - s.a), hay = P[j].a - P[i - 1].b - dura.reduce((n, x) => n + x, 0);
+    if (!(hay > 0) || !pies.some((x, k) => x > BARCO * (P[i + k].a - P[i + k - 1].b))) continue;
+    let t = P[i - 1].b;
+    const ini = ss.map((s, k) => { t += hay * pies[k] / suma; const a = t; t += dura[k]; return a; });
+    if (ss.every((s, k) => { const w = ventanaParada(s.p.fecha); return w[0] <= ini[k] && ini[k] + dura[k] <= w[1]; })) ss.forEach((s, k) => { s.a = s.a0 = ini[k]; s.b = s.b0 = ini[k] + dura[k]; });
+  }
+}
 /** Los sucesos de una serie que caen en la misma parada y con la misma ventana se la reparten por igual en el orden del
     relato: en Listra lo toman por dios y después lo apedrean. Si entre ellos el relato cuenta otro de esa fecha en que él
     no está, con alguien en común (Agripa visita a Festo antes de oír a Pablo), se le deja su hueco. Una ventana de más
