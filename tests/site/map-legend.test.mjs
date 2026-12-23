@@ -174,12 +174,12 @@ test('1440: «Mientras tanto» folds to its title and the tab remembers; with a 
   assert.deepEqual([a.shown, a.expanded, a.summary], [true, 'true', true]);
   // A tour opens: nobody has chosen yet, so the card folds by itself, and unfolds when the tour closes.
   await page.evaluate((h) => { location.hash = h; }, `t=${t}&sel=recorrido:cartas-y-ciudades`);
-  await page.waitForFunction(() => !document.querySelector('#vista-recorrido').hidden);
+  await page.waitForFunction(() => !document.querySelector('#follow').hidden);
   await page.waitForTimeout(500);
   const tour = await card(page);
   if (tour.shown) assert.deepEqual([tour.expanded, tour.summary, tour.title], ['false', false, true]);
   await page.evaluate((h) => { location.hash = h; }, `t=${t}`);
-  await page.waitForFunction(() => document.querySelector('#vista-recorrido').hidden && document.querySelector('#mientras .mientras-plegar')?.getAttribute('aria-expanded') === 'true');
+  await page.waitForFunction(() => document.querySelector('#follow').hidden && document.querySelector('#mientras .mientras-plegar')?.getAttribute('aria-expanded') === 'true');
   // Folded by hand, with the keyboard.
   await page.focus('#mientras .mientras-plegar');
   await page.keyboard.press('Enter');

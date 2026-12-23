@@ -123,7 +123,7 @@ async function fromSearch(screen, text) {
 const hidden = (page) => page.evaluate(() => {
   const { BE } = window.__be, E = BE.E, m = window.__be.map, sel = E.sel;
   const c = m.getContainer().getBoundingClientRect();
-  const cards = ['#leyenda', '#mientras', '#vista-recorrido > *', '#vista-ahora', '#situacion', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton', ...(innerWidth <= 760 ? ['#panel', '#vista-lectura'] : [])]
+  const cards = ['#leyenda', '#mientras', '#vista-ahora', '#situacion', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton', ...(innerWidth <= 760 ? ['#panel', '#vista-lectura'] : [])]
     .flatMap((q) => [...document.querySelectorAll(q)]).filter((el) => !el.hidden && el.offsetParent)
     .map((el) => ({ el, r: el.getBoundingClientRect() }));
   const places = (p) => { const s = BE.parseSel(p?.sel); return !s ? [] : s.tipo === 'lugar' ? [s.id] : [...BE.implicados(s).lugares]; };

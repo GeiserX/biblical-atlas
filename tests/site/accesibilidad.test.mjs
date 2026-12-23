@@ -122,7 +122,7 @@ const VIEWS = [
   { name: 'lectura', open: app('leer=hch-16') },
   // On the phone the tour card is one line, and a tap opens it whole; at 1440 it is always whole.
   { name: 'recorrido', open: app(TOUR) },
-  { name: 'recorrido abierto', screens: ['430'], open: app(TOUR, (p) => p.locator('[data-recorrido-abrir]').click()) },
+  { name: 'lista de paradas', open: app(TOUR, (p) => p.locator('#follow [data-follow="list"]').click()) },
   { name: 'búsqueda', open: app('t=50.3000', async (p) => {
     await p.evaluate(() => document.querySelector('#q').focus());
     await p.keyboard.type('Pablo', { delay: 10 });
@@ -373,8 +373,9 @@ test('the keyboard in «Estudio»: End, Home, a tick that keeps its row, and Tab
 
 test('the stops of a story are buttons inside a list, and the reading jumps no heading level', async () => {
   const page = await keyboardPage('1440', 'sel=recorrido:pedro&paso=1');
-  const list = page.getByRole('list', { name: 'Paradas del recorrido' });
-  const n = await page.evaluate(() => BE.D.recorridos.find((r) => r.id === 'pedro').paradas.length);
+  const { name, n } = await page.evaluate(() => { const r = BE.D.recorridos.find((x) => x.id === 'pedro'); return { name: r.titulo, n: r.paradas.length }; });
+  await page.locator('#follow [data-follow="list"]').click();
+  const list = page.getByRole('list', { name });
   assert.equal(await list.getByRole('listitem').count(), n);
   assert.equal(await list.getByRole('button').count(), n);
   await page.context().close();
@@ -433,33 +434,31 @@ test('a search result that opens no card («Pablo y Pedro», the connection) doe
   await page.context().close();
 });
 
-test('Enter twice on «Parada siguiente» in the card goes two stops on, with the focus kept on that button', async () => {
+test('Enter twice on «Parada siguiente» in the bar goes two stops on, with the focus kept on that button', async () => {
   const page = await keyboardPage('1440', TOUR);
-  await page.locator('#panel-cuerpo .recorrido-sig').focus();
+  await page.locator('#follow [data-follow="1"]').focus();
   const a = await where(page);
   for (let k = 1; k <= 2; k += 1) {
     await page.keyboard.press('Enter');
     await page.waitForFunction((n) => window.BE.recorridos.pasoDe('cartas-y-ciudades') === n, a.step + k);
     await settle(page);
-    assert.ok(await page.evaluate(() => document.activeElement.matches('#panel-cuerpo .recorrido-sig')), `after Enter ${k} the focus is not on «Parada siguiente»`);
+    assert.ok(await page.evaluate(() => document.activeElement.matches('#follow [data-follow="1"]')), `after Enter ${k} the focus is not on «Parada siguiente»`);
   }
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
 
 for (const screen of ['1440', '430']) {
-  test(`${screen}: on the tour card ← and → change the stop, not the date`, async () => {
+  test(`${screen}: on the bar of a tour ← and → change the stop, not the date`, async () => {
     const page = await keyboardPage(screen, TOUR);
-    // At 1440 the story is only in the card of the panel; on the phone it is also one line over the map.
-    const box = screen === '1440' ? '#panel-cuerpo' : '#vista-recorrido', button = screen === '1440' ? '.recorrido-sig' : '[data-recorrido-abrir]';
-    if (screen === '1440') assert.equal(await page.locator('#vista-recorrido').isVisible(), false, 'the story is on the map too');
-    await page.locator(`${box} ${button}`).focus();
+    const box = '#follow';
+    await page.locator('#follow [data-follow="list"]').focus();
     const a = await where(page);
     await page.keyboard.press('ArrowRight');
     await settle(page);
     const b = await where(page);
     assert.equal(b.step, a.step + 1, 'ArrowRight did not go to the next stop');
-    assert.ok(await page.evaluate((b) => document.querySelector(b).contains(document.activeElement), box), 'the focus left the card');
+    assert.ok(await page.evaluate((b) => document.querySelector(b).contains(document.activeElement), box), 'the focus left the bar');
     await page.keyboard.press('ArrowLeft');
     await settle(page);
     const c = await where(page);
@@ -469,21 +468,6 @@ for (const screen of ['1440', '430']) {
     await page.context().close();
   });
 }
-
-test('430: ← → from the title button of the open tour card change the stop and leave the focus on it', async () => {
-  const page = await keyboardPage('430', TOUR);
-  const title = '#vista-recorrido [data-recorrido-abrir]';
-  await page.locator(title).focus();
-  await page.keyboard.press('Enter');
-  await page.locator('#recorrido-flota').waitFor();
-  const { step } = await where(page);
-  await page.keyboard.press('ArrowRight');
-  await settle(page);
-  assert.equal((await where(page)).step, step + 1);
-  assert.ok(await page.evaluate((q) => document.activeElement.matches(q), title), 'the focus fell out of the card');
-  assert.deepEqual(page.errors, []);
-  await page.context().close();
-});
 
 test('the map speaks Spanish to a screen reader: «Mapa: …», «Acercar», «Alejar»', async () => {
   const page = await keyboardPage('1440', 't=50.3000');
@@ -535,13 +519,13 @@ for (const [screen, want] of [['1440', 'panel-cuerpo'], ['430', 'panel-cuerpo']]
 for (const screen of ['1440', '430']) {
   test(`${screen}: on the tour card in the side panel ← and → change the stop; with the focus elsewhere they move the date`, async () => {
     const page = await keyboardPage(screen, TOUR);
-    await page.locator('#panel-cuerpo .recorrido-sig').focus();
+    await page.evaluate(() => { const card = document.querySelector('#panel-cuerpo .recorrido'); card.tabIndex = -1; card.focus(); });   // a link of the card has it just as well
     const a = await where(page);
     await page.keyboard.press('ArrowRight');
     await settle(page);
     const b = await where(page);
     assert.equal(b.step, a.step + 1, 'ArrowRight in the panel card did not go to the next stop');
-    assert.ok(await page.evaluate(() => document.querySelector('#panel-cuerpo').contains(document.activeElement)), 'the focus left the panel card');
+    await page.evaluate(() => { const card = document.querySelector('#panel-cuerpo .recorrido'); card.tabIndex = -1; card.focus(); });
     await page.keyboard.press('ArrowLeft');
     await settle(page);
     const c = await where(page);

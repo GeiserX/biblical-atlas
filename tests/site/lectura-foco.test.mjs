@@ -195,19 +195,19 @@ test('following Hechos 27 keeps the current passage and pause together through f
   const page = await openPage(phone(390), 'leer=hch-27');
   await page.waitForFunction(() => BE.chunks.loaded.length);
   await page.clock.install();
-  const play = page.locator('[data-lectura-play]');
+  const play = page.locator('#follow [data-follow="play"]');
   await play.tap();
   const current = page.locator('.pasaje-item--abierto .pasaje-boton');
   for (let i = 0; i < 4; i++) {
     await page.clock.fastForward(i ? 6100 : 100);
     assert.equal(await current.getAttribute('data-lectura-pasaje'), String(i));
-    assert.equal(await play.textContent(), 'Pausar');
+    assert.equal(await play.getAttribute('aria-label'), 'Pausar');
     const bounds = await page.evaluate(() => {
       const box = (s) => document.querySelector(s).getBoundingClientRect();
-      const panel = box('.lectura-cuerpo'), play = box('[data-lectura-play]'), passage = box('.pasaje-item--abierto .pasaje-boton');
-      return [panel.top, play.top, play.bottom, passage.top, passage.bottom, panel.bottom];
+      const panel = box('.lectura-cuerpo'), play = box('#follow [data-follow="play"]'), passage = box('.pasaje-item--abierto .pasaje-boton');
+      return [panel.top, passage.top, passage.bottom, panel.bottom, play.top, play.bottom, innerHeight];
     });
-    assert.deepEqual(bounds, [...bounds].sort((a, b) => a - b), `pause and heading at passage ${i + 1}`);
+    assert.deepEqual(bounds, [...bounds].sort((a, b) => a - b), `heading and pause at passage ${i + 1}`);
     if (i === 1) {
       const before = await page.locator('.lectura-cuerpo').evaluate((e) => e.scrollTop += 15);
       await page.evaluate(() => BE.lectura.repintar());
@@ -220,7 +220,7 @@ test('following Hechos 27 keeps the current passage and pause together through f
   await page.locator('[data-lectura-pasaje]').last().tap();
   await play.tap();
   await page.clock.fastForward(6100);
-  assert.match(await page.locator('#aviso').textContent(), /terminado/i);
+  assert.match(await page.locator('#aviso').textContent(), /Has llegado al final/);
 });
 
 async function checkPhoneCardAndBack(page, name) {
@@ -291,10 +291,10 @@ test('one Back leaves a reading that moved by itself, and a passage pressed by h
   await frames(page);
   assert.equal(await page.locator('.lectura-titulo').textContent(), 'Hechos 27');
   await page.clock.install();
-  await page.locator('[data-lectura-play]').click();
+  await page.locator('#follow [data-follow="play"]').click();
   for (let i = 0; i < 4; i++) await page.clock.fastForward(i ? 6100 : 100);
-  await page.locator('[data-lectura-play]').click();
-  await page.locator('[data-lectura-paso="1"]').click();
+  await page.locator('#follow [data-follow="play"]').click();
+  await page.locator('#follow [data-follow="1"]').click();
   await page.clock.runFor(500);
   assert.equal(await page.locator('.pasaje-item--abierto .pasaje-num').textContent(), '5');
   await page.goBack();
@@ -505,7 +505,7 @@ test('the keyboard stays on reading controls through changes and when the last p
     assert.ok(await page.evaluate((s) => document.activeElement.matches(s), selector), selector);
   };
   await press('[data-lectura-leido]', 'Space');
-  await press('[data-lectura-paso="1"]', 'Enter');
+  await press('#follow [data-follow="1"]', 'Enter');
   await press('[data-lectura-pasaje="1"]', 'Enter');
   // The chapters open behind the title, with the open one marked; another chapter closes them, and the title has the keyboard.
   await press('[data-lectura-elegir]', 'Enter');
@@ -519,11 +519,12 @@ test('the keyboard stays on reading controls through changes and when the last p
   await press('[data-lectura-libro]', 'r');
   await press('[data-lectura-foco]', 'Space');
   await page.evaluate(() => BE.lectura.abrir('hch-27'));
-  await press('[data-lectura-play]', 'Enter');
-  await press('[data-lectura-play]', 'Enter');
+  await press('#follow [data-follow="play"]', 'Enter');
+  await press('#follow [data-follow="play"]', 'Enter');
   await page.locator('[data-lectura-pasaje]').nth(-2).press('Enter');
-  await page.locator('[data-lectura-paso="1"]').press('Enter');
-  assert.ok(await page.evaluate(() => document.activeElement.matches('.pasaje-item--abierto .pasaje-boton')));
+  await page.locator('#follow [data-follow="1"]').press('Enter');
+  await frames(page);
+  assert.ok(await page.evaluate(() => document.activeElement.matches('#follow [data-follow="list"]')));
   assert.deepEqual(page.pageErrors, []);
 });
 

@@ -108,7 +108,7 @@ const choose = (page, sel) => page.evaluate((s) => window.__be.seleccionar(windo
 const focus = (page) => page.evaluate(() => {
   const { BE } = window.__be, E = BE.E, m = window.__be.map, sel = E.sel, mc = m.getContainer(), c = mc.getBoundingClientRect();
   const vivo = (el) => el && !el.hidden && el.offsetParent;
-  const cards = ['#leyenda', '#mientras', '#vista-recorrido > *', '#vista-ahora', '#situacion', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton', ...(innerWidth <= 760 ? ['#panel', '#vista-lectura'] : [])]
+  const cards = ['#leyenda', '#mientras', '#vista-ahora', '#situacion', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton', ...(innerWidth <= 760 ? ['#panel', '#vista-lectura'] : [])]
     .flatMap((q) => [...document.querySelectorAll(q)]).filter(vivo).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
   const places = (p) => { const s = BE.parseSel(p?.sel); return !s ? [] : s.tipo === 'lugar' ? [s.id] : [...BE.implicados(s).lugares]; };
   let ids = [];
@@ -387,52 +387,32 @@ test('1440: a region next on the route (Cilicia after Antioquía de Siria) does 
   await page.context().close();
 });
 
-for (const [width, height] of [[390, 844], [820, 1180]]) {
-  test(`automatic tour keeps pause in view while scrolling and stops for twenty seconds at ${width}px`, async () => {
-    const page = await open({ viewport: { width, height }, isMobile: true, hasTouch: true }, 'sel=recorrido:pedro&paso=1');
-    try {
-      await page.clock.install();
-      const play = page.locator('[data-recorrido-play]');
-      const exposed = () => play.evaluate((b) => {
-        const r = b.getBoundingClientRect(), panel = b.closest('#panel-cuerpo').getBoundingClientRect();
-        return r.top >= panel.top && r.bottom <= panel.bottom &&
-          b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-      });
-      assert.ok(await exposed(), 'start is visible before tapping');
-      await play.tap();
-      for (let i = 0; i < 4; i++) {
-        if (i) await page.clock.fastForward(9100);
-        assert.equal(await page.locator('.progreso-tramo--actual').getAttribute('data-recorrido-ir'), String(i));
-        assert.equal(await play.innerText(), 'Pausar');
-        assert.ok(await exposed(), `pause at stop ${i + 1}`);
-        if (i === 1) {
-          const distance = await page.locator('#panel-cuerpo').evaluate((c) => { c.scrollTop = 300; return c.scrollTop; });
-          assert.ok(distance > 0, 'the card scrolled');
-          assert.ok(await exposed(), 'pause after scrolling');
-        }
-      }
-      assert.ok(await page.evaluate(() => BE.recorridos.playing));
-      await play.tap();
-      await page.clock.fastForward(20000);
-      assert.equal(await page.locator('.progreso-tramo--actual').getAttribute('data-recorrido-ir'), '3');
-      await play.tap();
-      await page.evaluate(() => BE.recorridos.stop());
-      assert.equal(await page.evaluate(() => BE.recorridos.playing), false);
-      assert.match(await play.innerText(), /Avance automático/);
-      assert.ok(await play.evaluate((b) => {
-        const exit = b.closest('#panel-cuerpo').querySelector('[data-recorrido-salir]').getBoundingClientRect();
-        const r = b.getBoundingClientRect();
-        return r.top < exit.bottom && r.bottom > exit.top && r.right <= exit.left;
-      }), 'play shares the row with exit');
-    } finally { await page.context().close(); }
-  });
-}
+test('a story that plays goes on after nine seconds a stop, keeps pause in place while the card scrolls, and pause stops it', async () => {
+  const page = await open(PHONE, 'sel=recorrido:pedro&paso=1');
+  await page.clock.install();
+  const play = page.locator('#follow [data-follow="play"]'), box = () => play.evaluate((b) => { const r = b.getBoundingClientRect(); return [r.x, r.y, b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))]; });
+  const where = await box();
+  assert.equal(where[2], true, 'start is in view');
+  await play.tap();
+  for (let i = 0; i < 4; i++) {
+    await page.clock.fastForward(i ? 9100 : 100);
+    assert.equal(await page.evaluate(() => BE.recorridos.pasoDe('pedro')), i);
+    assert.equal(await play.getAttribute('aria-label'), 'Pausar');
+    if (i === 1) await page.locator('#panel-cuerpo').evaluate((c) => { c.scrollTop = 300; });
+    assert.deepEqual(await box(), where, `pause moved at stop ${i + 1}`);
+  }
+  await play.tap();
+  await page.clock.fastForward(20000);
+  assert.equal(await page.evaluate(() => BE.recorridos.pasoDe('pedro')), 3, 'pause did not stop it');
+  assert.equal(await play.getAttribute('aria-label'), 'Avanzar solo');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
 
-test('1440: the story is told once, in the card; on the phone the bar with the arrows is over the map', async () => {
+test('1440: the story is told once, in the card', async () => {
   const page = await open(DESKTOP, 'sel=recorrido:de-babilonia-a-jerusalen&paso=3');
   for (const i of [2, 3, 7]) {
     await page.evaluate((k) => window.BE.recorridos.irA(k), i);
-    assert.equal(await page.locator('#vista-recorrido :visible').count(), 0, `a box of the story is on the map at stop ${i + 1}`);
     const twice = await page.evaluate((k) => {
       const p = window.BE.D.recorridos.find((r) => r.id === 'de-babilonia-a-jerusalen').paradas[k], all = document.body.innerText;
       return [p.texto, p.no_sabemos].filter(Boolean).map((s) => all.split(s).length - 1);
@@ -444,46 +424,11 @@ test('1440: the story is told once, in the card; on the phone the bar with the a
   await choose(page, 'recorrido:pedro');
   await still(page);   // the story opens in the next frame
   await page.evaluate(() => window.BE.recorridos.irA(0));
-  assert.match(await eyebrow(), /parada 1 de 16 .*preguntas? de repaso/i);
+  assert.match(await eyebrow(), /^Recorrido guiado · .*preguntas? de repaso/i);
   await page.evaluate(() => window.BE.recorridos.irA(5));
-  assert.match(await eyebrow(), /parada 6 de 16 · Hechos$/i);
+  assert.match(await eyebrow(), /^Recorrido guiado · Hechos$/i);
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
-  const phone = await open(PHONE, 'sel=recorrido:pedro&paso=3');
-  assert.equal(await phone.locator('#vista-recorrido .recorrido-flecha:visible').count(), 2);
-  await phone.context().close();
-});
-
-for (const [width, height] of [[390, 844], [820, 1180]]) {
-  test(`${width}: every bar of the two long stories opens its own stop by touch`, async () => {
-    const page = await open({ viewport: { width, height }, isMobile: true, hasTouch: true }, 'sel=recorrido:pedro&paso=1');
-    for (const id of ['pedro', 'la-ultima-semana']) {
-      await choose(page, `recorrido:${id}`);
-      await still(page);
-      const n = await page.locator('.progreso-tramo').count(), opened = [];
-      assert.ok(n >= 16, `${id}: ${n} bars`);
-      for (let k = 0; k < n; k++) {
-        const r = await page.locator('.progreso-barra').nth(k).evaluate((b) => { b.scrollIntoView({ block: 'center' }); const x = b.closest('button').getBoundingClientRect(), y = b.getBoundingClientRect(); return [x.x + x.width / 2, y.y + y.height / 2]; });
-        await page.touchscreen.tap(...r);
-        opened.push(await page.evaluate((x) => window.BE.recorridos.pasoDe(x), id));
-      }
-      assert.deepEqual(opened, [...Array(n).keys()], id);
-    }
-    await page.context().close();
-  });
-}
-
-test('the name of the story is on the screen once: in the head of the card or, on a phone, in the bar over the map', async () => {
-  for (const screen of [DESKTOP, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]) {
-    const page = await open(screen, 'sel=recorrido:de-babilonia-a-jerusalen&paso=3');
-    const seen = await page.evaluate(() => {
-      const name = BE.D.recorridos.find((r) => r.id === 'de-babilonia-a-jerusalen').titulo;
-      return [...document.querySelectorAll('.recorrido-nombre, .recorrido-resumen b')].filter((e) => e.checkVisibility() && e.textContent === name)
-        .map((e) => { const r = e.getBoundingClientRect(); return { lines: Math.round(r.height / parseFloat(getComputedStyle(e).lineHeight)), inside: r.top >= 0 && r.bottom <= innerHeight && r.width > 60 }; });
-    });
-    assert.deepEqual(seen, [{ lines: 1, inside: true }], String(screen.viewport.width));
-    await page.context().close();
-  }
 });
 
 test('a story has one button to share or print, at the foot of the stop', async () => {
@@ -494,21 +439,6 @@ test('a story has one button to share or print, at the foot of the stop', async 
     assert.deepEqual(found, [['Compartir o imprimir', true]]);
     await page.context().close();
   }
-});
-
-test('the two buttons of a story have the same width, also beside a long name', async () => {
-  const page = await open(DESKTOP, 'sel=recorrido:pedro&paso=5');
-  const measure = () => page.evaluate(() => ['.recorrido-ant', '.recorrido-sig'].map((q) => Math.round([...document.querySelectorAll(q)].find((e) => e.checkVisibility()).getBoundingClientRect().width)));
-  const read = await measure();
-  assert.ok(Math.abs(read[0] - read[1]) <= 1, `the card: ${read}`);
-  await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; });
-  await page.locator('#panel-cuerpo [data-share-view]').click();
-  await page.locator('[data-share-action="present"]').click();
-  await still(page);
-  const shown = await measure();
-  assert.ok(Math.abs(shown[0] - shown[1]) <= 1, `the presentation: ${shown}`);
-  assert.deepEqual(page.pageErrors, []);
-  await page.context().close();
 });
 
 // The dot is drawn over the name of a person or of an unknown place («?»), and took a letter.

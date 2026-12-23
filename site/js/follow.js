@@ -146,6 +146,7 @@ function paintList(f) {
   const list = $('#follow-list');
   list.hidden = !S.open;
   if (!S.open) { list.innerHTML = ''; return; }
+  list.setAttribute('aria-label', f.name);
   list.innerHTML = f.items.map((x, k) => `<li><button type="button" data-follow-go="${k}"${k === f.at ? ' aria-current="step"' : ''}><span class="follow__n">${esc(x.n ?? '·')}</span><span><b>${esc(x.name)}</b>${x.meta ? `<span class="be-row__meta">${esc(x.meta)}</span>` : ''}</span></button></li>`).join('');
 }
 function openList(on, focusBar = false) {

@@ -332,21 +332,19 @@ test('Paul\'s journey in course goes to the candidate of a stop without a point,
       setT((s.a + s.b) / 2);
       await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
       const fs = (await Promise.all(['be-hecho', 'be-falta'].map(async (id) => (await map.getSource(id).getData()).features))).flat();
-      const prox = document.querySelector('.proxima');
-      return { fs, malas: fs.flatMap((f) => f.geometry.coordinates).filter(([x, y]) => !Number.isFinite(x) || !Number.isFinite(y)).length, proxima: prox?.isConnected ? prox.textContent : null };
+      return { fs, malas: fs.flatMap((f) => f.geometry.coordinates).filter(([x, y]) => !Number.isFinite(x) || !Number.isFinite(y)).length };
     };
-    // At Seleucia the next stop is Salamis, with nowhere to draw: no next-stop label, no broken vertex.
+    // At Seleucia the next stop is Salamis, with nowhere to draw: no broken vertex.
     const seleucia = await pinta('primer-viaje/2');
     // At Paphos (a zone candidate in this copy) Paul is drawn there, and a leg reaches it, dashed.
     const pafos = await pinta('primer-viaje/4');
     const c = BE.L.pafos.candidatos[0].geometria;
     const llega = pafos.fs.find((f) => f.geometry.coordinates.some(([x, y]) => x === c.lon && y === c.lat));
-    return { seleucia: { n: seleucia.fs.length, malas: seleucia.malas, proxima: seleucia.proxima },
+    return { seleucia: { n: seleucia.fs.length, malas: seleucia.malas },
       pafos: { n: pafos.fs.length, malas: pafos.malas, incierto: llega ? llega.properties.incierto : null } };
   });
   assert.ok(r.seleucia.n > 0 && r.pafos.n > 0, JSON.stringify(r));
   assert.equal(r.seleucia.malas, 0, `every vertex is a real position at Seleucia: ${JSON.stringify(r)}`);
-  assert.equal(r.seleucia.proxima, null, `no next-stop label at a place with nowhere to draw: ${JSON.stringify(r)}`);
   assert.equal(r.pafos.malas, 0, `every vertex is a real position at Paphos: ${JSON.stringify(r)}`);
   assert.equal(r.pafos.incierto, true, `a leg reaches the candidate of Paphos, dashed: ${JSON.stringify(r)}`);
   await p.context().close();

@@ -1909,7 +1909,7 @@ test('opening the menu «Estudio», a reading or a story ends the ruler, so the 
   assert.deepEqual(await ruler(), closed, 'the menu «Estudio»');
   await p.keyboard.press('Escape');
   assert.equal(await p.evaluate(() => document.querySelector('#estudio-menu').hidden), true, 'the first Escape did not close the menu');
-  for (const [name, view, go] of [['a reading', '#vista-lectura', () => window.BE.lectura.abrir('hch-1')], ['a story', '#vista-recorrido', () => window.BE.seleccionar(window.BE.parseSel(`recorrido:${window.BE.D.recorridos[0].id}`))]]) {
+  for (const [name, view, go] of [['a reading', '#vista-lectura', () => window.BE.lectura.abrir('hch-1')], ['a story', '#follow', () => window.BE.seleccionar(window.BE.parseSel(`recorrido:${window.BE.D.recorridos[0].id}`))]]) {
     await start();
     await p.evaluate(go);
     await p.waitForFunction((v) => !document.querySelector(v).hidden, view);

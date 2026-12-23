@@ -246,11 +246,11 @@ test('an entry keeps the row its card was left at, and the tour or the reading i
   assert.deepEqual(plain(state.row), { top: 210, sel: 'lugar:jerusalen', n: 1, y: 89 });
   const reload = H.begin(state, visits, 'v2');
   assert.deepEqual(plain(reload.state.row), plain(state.row));
-  const next = H.push(state, visits, undefined, H.fromView({ tour: { name: 'La historia de Pedro', stop: 7 } }));
+  const next = H.push(state, visits, undefined, H.fromView({ tour: { id: 'pedro', name: 'La historia de Pedro', stop: 7 } }));
   assert.equal(next.state.row, undefined);
-  assert.deepEqual(plain(next.state.from), { kind: 'tour', stop: 7 });
-  assert.deepEqual(plain(H.rename(next.state, next.visits, 'Jerusalén').state.from), { kind: 'tour', stop: 7 });
-  assert.deepEqual(plain(H.fromView({ reading: { chapter: 'Hechos 13', passage: 2 } })), { kind: 'reading', chapter: 'Hechos 13' });
+  assert.deepEqual(plain(next.state.from), { kind: 'tour', id: 'pedro', stop: 7, back: 1 });
+  assert.deepEqual(plain(H.rename(next.state, next.visits, 'Jerusalén').state.from), { kind: 'tour', id: 'pedro', stop: 7, back: 1 });
+  assert.deepEqual(plain(H.fromView({ reading: { id: 'hch-13', chapter: 'Hechos 13', passage: 2 } })), { kind: 'reading', id: 'hch-13', stop: 2, back: 1 });
   for (const v of [null, {}, { selection: 'Pedro' }, { landing: true, tour: { name: 'x', stop: 1 } }]) assert.equal(H.fromView(v), null, JSON.stringify(v));
   for (const row of [null, {}, { top: -1 }, { top: NaN }, { top: 3, sel: 'x' }]) assert.equal(H.withRow(state, row).row, undefined, JSON.stringify(row));
 });

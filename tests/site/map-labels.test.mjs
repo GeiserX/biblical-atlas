@@ -102,7 +102,7 @@ const choose = (page, sel) => page.evaluate((s) => window.__be.seleccionar(windo
 const audit = (page) => page.evaluate(() => {
   const m = window.__be.map, mc = m.getContainer(), c = mc.getBoundingClientRect();
   const vivo = (el) => el && !el.hidden && el.offsetParent;
-  const cards = ['#leyenda', '#mientras', '#vista-recorrido > *', '#vista-ahora', '#situacion', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton']
+  const cards = ['#leyenda', '#mientras', '#vista-ahora', '#situacion', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton']
     .flatMap((q) => [...document.querySelectorAll(q)]).filter(vivo).map((el) => ({ name: el.id || el.className.split(' ')[0], r: el.getBoundingClientRect() })).filter(({ r }) => r.width > 0);
   const touch = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
   const markers = [...mc.querySelectorAll('.marca-lugar')].filter((el) => el.checkVisibility());
@@ -252,63 +252,6 @@ test('at 1440 the names follow the same rules, and one moves only where the righ
   await page.context().close();
 });
 
-test('430: the tour card is one line with its arrows, opens on a tap and closes with Escape; at 1440 nothing of it lies on the map', async () => {
-  const page = await open(PHONE);
-  await choose(page, 'recorrido:cartas-y-ciudades');
-  await still(page);
-  const card = () => page.evaluate(() => {
-    const v = document.querySelector('#vista-recorrido'), line = v.querySelector('.recorrido-linea'), full = v.querySelector('.recorrido-flota');
-    const t = v.querySelector('[data-recorrido-abrir]');
-    const r = (el) => (el?.checkVisibility() ? el.getBoundingClientRect() : null);
-    return { line: r(line) && { h: Math.round(r(line).height), w: Math.round(r(line).width) }, full: !!r(full), expanded: t?.getAttribute('aria-expanded'), text: t?.textContent.replace(/\s+/g, ' ').trim(),
-      prev: v.querySelector('.recorrido-flecha')?.getAttribute('aria-label'), next: v.querySelectorAll('.recorrido-flecha')[1]?.getAttribute('aria-label'),
-      step: window.BE.recorridos.pasoDe('cartas-y-ciudades') };
-  });
-  let k = await card();
-  assert.ok(k.line, 'the one-line card is drawn');
-  assert.ok(k.line.h <= 48, `the card is one line: ${k.line.h} px tall`);
-  assert.equal(k.full, false, 'the full card stays folded');
-  assert.equal(k.expanded, 'false');
-  assert.match(k.text, /1 de 14$/);
-  assert.equal(k.prev, 'Es la primera parada');
-  assert.match(k.next, /^Parada siguiente, 2: /);
-  // The arrow moves to the next stop; the card stays one line and the focus stays on the arrow.
-  await page.locator('.recorrido-flecha').nth(1).tap();
-  await still(page);
-  k = await card();
-  assert.equal(k.step, 1);
-  assert.match(k.text, /2 de 14$/);
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset.foco), 'sig');
-  // A tap on the title opens the whole name of the story and nothing else: the way out is in the sheet. Escape folds it and gives the focus back.
-  await page.locator('[data-recorrido-abrir]').tap();
-  k = await card();
-  assert.equal(k.expanded, 'true');
-  assert.equal(k.full, true);
-  assert.deepEqual(await page.evaluate(() => {
-    const box = document.querySelector('#recorrido-flota');
-    return { text: box.textContent, whole: box.scrollWidth <= box.clientWidth, controls: box.querySelectorAll('button, a').length, out: document.querySelector('#panel-cuerpo [data-recorrido-salir]').checkVisibility() };
-  }), { text: await page.evaluate(() => BE.D.recorridos.find((r) => r.id === 'cartas-y-ciudades').titulo), whole: true, controls: 0, out: true });
-  await page.locator('[data-recorrido-abrir]').focus();
-  await page.keyboard.press('Escape');
-  k = await card();
-  assert.equal(k.expanded, 'false');
-  assert.equal(k.full, false);
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset.foco), 'abrir');
-  // The arrow back, from the keyboard.
-  await page.locator('.recorrido-flecha').first().focus();
-  await page.keyboard.press('Enter');
-  await still(page);
-  assert.equal((await card()).step, 0);
-  assert.deepEqual(page.pageErrors, []);
-  await page.context().close();
-  const desk = await open(DESKTOP);
-  await choose(desk, 'recorrido:cartas-y-ciudades');
-  await still(desk);
-  const d = await desk.evaluate(() => ({ line: document.querySelector('.recorrido-linea').checkVisibility(), box: document.querySelector('.recorrido-flota').checkVisibility() }));
-  assert.deepEqual(d, { line: false, box: false }, 'at 1440 the story is told in the card only');
-  await desk.context().close();
-});
-
 test('430: «Las cartas de Pablo» opens with its eleven stops clear of the card, the controls and the sheet', async () => {
   const page = await open(PHONE);
   await choose(page, 'recorrido:cartas-y-ciudades');
@@ -316,7 +259,7 @@ test('430: «Las cartas de Pablo» opens with its eleven stops clear of the card
   const r = await page.evaluate(() => {
     const { BE } = window.__be, m = window.__be.map, c = m.getContainer().getBoundingClientRect();
     const vivo = (el) => el && !el.hidden && el.offsetParent;
-    const cards = ['#vista-recorrido > *', '#vista-ahora', '#situacion', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton', '#panel']
+    const cards = ['#vista-ahora', '#situacion', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton', '#panel']
       .flatMap((q) => [...document.querySelectorAll(q)]).filter(vivo).map((el) => ({ name: el.id || el.className.split(' ')[0], r: el.getBoundingClientRect() }));
     const rc = BE.D.recorridos.find((x) => x.id === 'cartas-y-ciudades');
     const ids = [...new Set(rc.paradas.flatMap((p) => { const s = BE.parseSel(p.sel); return !s ? [] : s.tipo === 'lugar' ? [s.id] : [...BE.implicados(s).lugares]; }))]

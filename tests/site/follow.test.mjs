@@ -1,0 +1,177 @@
+// The bar of whatever you follow (site/js/follow.js, #follow), in a real headless browser: a journey, a chapter and a
+// guided story have the same bar in the same place, with previous, the name and the position, next and play. The rest of
+// the interface has no second set of them. Its list goes to any step, Escape closes only the list, a place of what you
+// follow keeps the bar as the way back, and playing adds nothing to the history of the browser.
+//
+// Run from the root of the repository, one browser at a time:
+//   node --import ./tests/site/content-types.mjs --test --test-concurrency=1 tests/site/follow.test.mjs
+// Same needs as lectura-foco.test.mjs: a Chromium, and site/data.json, BE_DATA_FILE or python3.
+import { test, before, after, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const SITE_DIR = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
+const DESKTOP = { viewport: { width: 1440, height: 900 } };
+const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+
+function loadChromium() {
+  const req = createRequire(import.meta.url);
+  const tries = [process.env.PLAYWRIGHT_CORE, 'playwright-core', 'playwright'].filter(Boolean);
+  for (const dir of String(process.env.PATH || '').split(path.delimiter)) {
+    if (dir.endsWith(path.join('node_modules', '.bin'))) tries.push(path.join(dir, '..', 'playwright-core'), path.join(dir, '..', 'playwright'));
+  }
+  for (const t of tries) { try { const m = req(t); if (m.chromium) return m.chromium; } catch { /* next */ } }
+  throw new Error('playwright-core not found: set PLAYWRIGHT_CORE=<path to playwright-core>.');
+}
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+function serve(dir, dataFile) {
+  const server = http.createServer((req, res) => {
+    const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    // The chunks of the data (data.core.json, data.detail.json) live beside data.json.
+    const chunk = /^\/data\.[a-z]+\.json$/.test(rel) ? path.join(path.dirname(dataFile), rel) : null;
+    const file = rel === '/data.json' ? dataFile : chunk || path.join(dir, rel.endsWith('/') ? `${rel}index.html` : rel);
+    if (!file.startsWith(dir) && file !== dataFile && file !== chunk) { res.writeHead(404); res.end(); return; }
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) { res.writeHead(404); res.end(); return; }
+    res.writeHead(200, { 'content-type': TYPES[path.extname(file)] || 'application/octet-stream' });
+    res.end(fs.readFileSync(file));
+  });
+  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
+}
+
+let browser, server, base, tmp;
+before(async () => {
+  let data = process.env.BE_DATA_FILE ? path.resolve(process.env.BE_DATA_FILE) : path.join(SITE_DIR, 'data.json');
+  if (!fs.existsSync(data)) {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-follow-'));
+    execFileSync('python3', [path.join(ROOT, 'scripts/build.py'), '--out', tmp], { cwd: ROOT, stdio: 'pipe' });
+    data = path.join(tmp, 'data.json');
+  }
+  server = await serve(SITE_DIR, data);
+  base = `http://127.0.0.1:${server.address().port}/`;
+  const chromium = loadChromium();
+  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+  try { browser = await chromium.launch({ headless: true, args }); }
+  catch { browser = await chromium.launch({ headless: true, args, channel: 'chrome' }); }
+});
+afterEach(async () => { for (const c of browser?.contexts() || []) await c.close().catch(() => {}); });
+after(async () => { await browser?.close(); server?.close(); if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
+
+/** Two painted frames: every painter has seen the last change. */
+const frames = (page) => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+async function openPage(screen, hash) {
+  const context = await browser.newContext({ deviceScaleFactor: 1, locale: 'es-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block', ...screen });
+  await context.route((url) => url.hostname !== '127.0.0.1', (route) => route.abort());
+  const page = await context.newPage();
+  page.errors = [];
+  page.on('pageerror', (e) => page.errors.push(String(e)));
+  await page.goto(`${base}index.html#${hash}`);
+  await page.waitForFunction(() => window.__be?.BE.chunks.loaded.length && !document.querySelector('#follow').hidden);
+  await frames(page);
+  return page;
+}
+const KINDS = { journey: 'sel=viaje:viaje-a-roma', reading: 'leer=hch-16', tour: 'sel=recorrido:pedro&paso=1' };
+const part = (page, name) => page.locator(`#follow [data-follow="${name}"]`);
+const bar = (page) => page.evaluate(() => ({ text: document.querySelector('.follow__name').innerText.trim().split(/\s*\n\s*/), sel: BE.E.sel && BE.selTexto(BE.E.sel), playing: BE.follow.playing }));
+
+for (const [name, screen] of [['1440', { viewport: { width: 1440, height: 900 } }], ['1024', { viewport: { width: 1024, height: 768 } }], ['820', { viewport: { width: 820, height: 1180 }, hasTouch: true }], ['390', PHONE], ['320', { ...PHONE, viewport: { width: 320, height: 640 } }]]) {
+  test(`${name}: a journey, a chapter and a story have the same bar in the same place, and it is the only one`, async () => {
+    const places = [];
+    for (const [kind, hash] of Object.entries(KINDS)) {
+      const page = await openPage(screen, hash);
+      const boxes = () => page.evaluate(() => [...document.querySelectorAll('#follow [data-follow]')].map((b) => {
+        const r = b.getBoundingClientRect(), hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+        return [b.dataset.follow, r.x, r.y, r.width, r.height, b === hit || b.contains(hit)].map((v) => (typeof v === 'number' ? Math.round(v) : v));
+      }));
+      const before = await boxes();
+      await part(page, 1).click();
+      await frames(page);
+      assert.deepEqual(await boxes(), before, `${kind}: a button moved with the step`);
+      assert.ok(before.every((b) => b[5]), `${kind}: ${JSON.stringify(before)}`);
+      if (screen.hasTouch) assert.ok(before.every(([, , , w, h]) => w >= 43 && h >= 43), `${kind}: ${JSON.stringify(before)}`);
+      assert.equal(await page.locator('#reproducir').isVisible(), false, `${kind}: the time line has a play button too`);
+      const rest = await page.evaluate(() => ({ wide: document.documentElement.scrollWidth - innerWidth, bar: document.querySelector('.linea-barra').scrollWidth - document.querySelector('.linea-barra').clientWidth }));
+      assert.ok(rest.wide <= 0 && rest.bar <= 1, `${kind}: ${JSON.stringify(rest)}`);
+      assert.deepEqual(page.errors, []);
+      places.push(before);
+      await page.context().close();
+    }
+    assert.deepEqual(places[1], places[0]);
+    assert.deepEqual(places[2], places[0]);
+  });
+}
+
+test('the list goes to any step, with the keyboard too, and Escape closes the list alone', async () => {
+  for (const [kind, hash] of Object.entries(KINDS)) {
+    const page = await openPage({ viewport: { width: 1440, height: 900 } }, hash);
+    const list = page.locator('#follow-list'), name = part(page, 'list'), before = (await bar(page)).sel;
+    await name.press('Enter');
+    assert.equal(await name.getAttribute('aria-expanded'), 'true');
+    assert.ok(await page.evaluate(() => document.activeElement.matches('[data-follow-go]')), `${kind}: the list has no focus`);
+    await page.keyboard.press('Escape');
+    assert.deepEqual([await list.isVisible(), (await bar(page)).sel, await page.evaluate(() => document.activeElement.dataset.follow)], [false, before, 'list'], kind);
+    await name.press('Enter');
+    await page.keyboard.press('End');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    await frames(page);
+    const n = { journey: 14, reading: 18, tour: 16 }[kind];
+    assert.equal((await bar(page)).text.at(-1), `${n - 1} de ${n}`, kind);
+    assert.equal(await list.isVisible(), false);
+    await part(page, 1).press('Enter');
+    await frames(page);
+    // On the last step «next» is off, and the keyboard stays in the bar.
+    assert.deepEqual([(await bar(page)).text.at(-1), await part(page, 1).isDisabled(), await page.evaluate(() => document.activeElement.dataset.follow)], [`${n} de ${n}`, true, 'list'], kind);
+    // Outside the list, a press closes it.
+    await name.click();
+    await page.locator('.linea-estado').click({ force: true });
+    assert.equal(await list.isVisible(), false);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  }
+});
+
+test('a place of a journey keeps the bar as the way back, and a place outside it does not', async () => {
+  const page = await openPage(PHONE, 'sel=parada:viaje-a-roma/8');
+  assert.deepEqual((await bar(page)).text, ['Viaje a Roma', '8 de 14']);
+  await page.evaluate(() => { document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); BE.seleccionar({ tipo: 'lugar', id: 'malta' }); });
+  await frames(page);
+  assert.deepEqual((await bar(page)).text, ['Volver al viaje', '8 de 14']);
+  await part(page, 'list').tap();
+  await page.waitForFunction(() => BE.selTexto(BE.E.sel) === 'parada:viaje-a-roma/8');
+  await frames(page);
+  assert.deepEqual((await bar(page)).text, ['Viaje a Roma', '8 de 14']);
+  await page.evaluate(() => BE.seleccionar({ tipo: 'lugar', id: 'babilonia' }));
+  await frames(page);
+  assert.equal(await page.locator('#follow').isVisible(), false);
+  assert.equal(await page.locator('#reproducir').isVisible(), true, 'the time line has its buttons back');
+  assert.deepEqual(page.errors, []);
+});
+
+test('each step by hand of a journey is one step back; playing adds none, and a step by hand stops it', async () => {
+  const page = await openPage({ viewport: { width: 1440, height: 900 } }, KINDS.journey);
+  await page.clock.install();
+  const length = () => page.evaluate(() => history.length), start = await length();
+  await part(page, 'play').click();
+  for (let i = 1; i <= 3; i++) {
+    await frames(page);
+    assert.deepEqual([(await bar(page)).text.at(-1), (await bar(page)).playing], [`${i} de 14`, true]);
+    await page.clock.fastForward(4600);
+  }
+  await frames(page);
+  assert.ok(await length() <= start + 1, 'the playback filled the history');
+  const played = await length(), at = Number((await bar(page)).text.at(-1).split(' ')[0]);
+  await part(page, 1).click();
+  await frames(page);
+  assert.deepEqual([(await bar(page)).text.at(-1), (await bar(page)).playing, await length()], [`${at + 1} de 14`, false, played + 1]);
+  await page.goBack();
+  await page.waitForFunction((n) => document.querySelector('.follow__at').textContent === `${n} de 14`, at);
+  assert.deepEqual(page.errors, []);
+});

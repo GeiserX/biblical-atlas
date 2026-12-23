@@ -228,25 +228,19 @@ test('the journey card and the stop cards say the destinations are reached in pa
   await p.context().close();
 });
 
-test('a stop card leads to the stops beside it, and a parallel one to the stop it leaves from (F-017)', async () => {
+test('the bar goes through every stop in the order of the list, the parallel ones too (F-017)', async () => {
   const p = await open('', 'sel=parada:viaje-a-roma/6');
-  const lee = (key) => p.evaluate((key) => {
-    const div = document.createElement('div');
-    div.innerHTML = window.__be.BE.tipo('parada').ficha(key);
-    return [...div.querySelectorAll('button[data-sel^="parada:"]')].map((b) => [b.dataset.sel.split('/')[1], b.textContent.replace(/\s+/g, ' ').trim()])
-      .filter(([, t]) => /^(Anterior|Siguiente): /.test(t)).map(([o, t]) => `${o} ${/^(Anterior|Siguiente): [^\d]*/.exec(t)[0].trim()}`);
-  }, key);
-  const salmone = await lee('viaje-a-roma/6');
-  assert.equal(salmone.length, 2, `two neighbours: ${salmone}`);
-  assert.match(salmone[0], /^5 Anterior: Salmone/);
-  assert.match(salmone[1], /^7 Siguiente: Cauda/);
-  const first = await lee('viaje-a-roma/1'), last = await lee('viaje-a-roma/14');
-  assert.ok(first.length === 1 && /^2 Siguiente/.test(first[0]), `the first stop: ${first}`);
-  assert.ok(last.length === 1 && /^13 Anterior/.test(last[0]), `the last stop: ${last}`);
-  // Habor is reached from Samaria, not from Halá, which only comes before it in the list; and Samaria leads to them all.
-  const habor = await lee(`${ISRAEL}/3`), samaria = await lee(`${ISRAEL}/1`);
-  assert.ok(habor.length === 1 && /^1 Anterior: Samaria/.test(habor[0]), `a parallel stop: ${habor}`);
-  assert.deepEqual(samaria.map((x) => x.split(' ')[0]), ['2', '3', '4'], `the stop they leave from: ${samaria}`);
+  const lee = async (key) => {
+    await p.evaluate((k) => window.BE.seleccionar({ tipo: 'parada', id: k }), key);
+    await p.waitForFunction((k) => window.BE.follow.now.items[window.BE.follow.now.at] && window.BE.selTexto(window.BE.E.sel) === `parada:${k}`, key);
+    await p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+    return p.evaluate(() => ['-1', '1'].map((d) => document.querySelector(`#follow [data-follow="${d}"]`).getAttribute('aria-label')));
+  };
+  assert.deepEqual(await lee('viaje-a-roma/6'), ['Parada anterior, 5: Salmone', 'Parada siguiente, 7: Cauda']);
+  assert.deepEqual(await lee('viaje-a-roma/1'), ['Es la primera parada', 'Parada siguiente, 2: Sidón']);
+  assert.equal((await lee('viaje-a-roma/14'))[1], 'Es la última parada');
+  assert.deepEqual(await lee(`${ISRAEL}/3`), ['Parada anterior, 2: Halá', 'Parada siguiente, 4: Media']);
+  await lee('viaje-a-roma/6');
   // The step of the path that names the journey opens it, also from the keyboard.
   await p.locator('#panel-cuerpo .be-crumbs [data-sel="viaje:viaje-a-roma"]').focus();
   await p.keyboard.press('Enter');

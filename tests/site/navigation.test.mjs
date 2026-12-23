@@ -249,7 +249,7 @@ describe('navigation', { concurrency: 4 }, () => {
       await on(screen, START, async (page) => {
         await page.locator('#estudio-boton').click();
         await chooseTour(page, 'Pedro');
-        await page.waitForFunction(() => document.activeElement?.matches('#vista-recorrido [data-foco], #panel-cuerpo [data-foco]'), null, { timeout: 3000 });
+        await page.waitForFunction(() => document.activeElement?.matches('#follow button'), null, { timeout: 3000 });
         assert.equal(await page.evaluate(() => document.activeElement.checkVisibility()), true);
         const stop = () => page.evaluate(() => { const { BE } = window; return [BE.recorridos.pasoDe('pedro') + 1, BE.E.t === BE.D.recorridos.find((r) => r.id === 'pedro').paradas[BE.recorridos.pasoDe('pedro')].t]; });
         assert.deepEqual(await stop(), [1, true]);
@@ -257,12 +257,12 @@ describe('navigation', { concurrency: 4 }, () => {
         assert.deepEqual(await stop(), [2, true], 'the arrow did not go to the next stop');
         await page.keyboard.press('ArrowRight'); await frames(page);
         assert.deepEqual(await stop(), [3, true]);
-        // On the last stop there is no next one: the title of the card, or the summary over the map, has the focus.
+        // On the last stop there is no next one: the name in the bar has the focus.
         const last = await page.evaluate(() => { const { BE } = window, n = BE.D.recorridos.find((r) => r.id === 'pedro').paradas.length; BE.seleccionar(null, { mover: false }); localStorage.setItem('biblical-atlas:recorrido:pedro', String(n - 1)); return n; });
         await frames(page);
         await page.locator('#estudio-boton').click();
         await chooseTour(page, 'Pedro');
-        await page.waitForFunction(() => document.activeElement?.matches('#vista-recorrido [data-foco], #panel-cuerpo [data-foco]'), null, { timeout: 3000 });
+        await page.waitForFunction(() => document.activeElement?.matches('#follow button'), null, { timeout: 3000 });
         await page.keyboard.press('ArrowLeft'); await frames(page);
         assert.deepEqual(await stop(), [last - 1, true]);
         await page.keyboard.press('ArrowLeft'); await frames(page);
@@ -680,15 +680,15 @@ describe('navigation', { concurrency: 4 }, () => {
       assert.deepEqual(await seen(`#vista-${name}`), [false], `${name}: a second Escape`);
     }
   }));
-  test('on a phone, Escape folds the stop of a tour before it leaves the tour, wherever the focus is', () => on(PHONE, 'sel=recorrido:pedro&paso=3', async (page) => {
-    const open = page.locator('#vista-recorrido [data-recorrido-abrir]'), state = () => page.evaluate(() => [document.querySelector('[data-recorrido-abrir]')?.getAttribute('aria-expanded') ?? null, window.BE.E.sel && window.BE.selTexto(window.BE.E.sel)]);
+  test('on a phone, Escape closes the list of stops before it leaves the tour, wherever the focus is', () => on(PHONE, 'sel=recorrido:pedro&paso=3', async (page) => {
+    const open = page.locator('#follow [data-follow="list"]'), state = () => page.evaluate(() => [document.querySelector('#follow [data-follow="list"]').getAttribute('aria-expanded'), window.BE.E.sel && window.BE.selTexto(window.BE.E.sel)]);
     for (const focus of ['inside', 'elsewhere']) {
       await open.focus(); await page.keyboard.press('Enter');
       assert.deepEqual(await state(), ['true', 'recorrido:pedro']);
       if (focus === 'elsewhere') await page.evaluate(() => document.activeElement.blur());
       await page.keyboard.press('Escape');
       assert.deepEqual(await state(), ['false', 'recorrido:pedro'], `focus ${focus}`);
-      if (focus === 'inside') assert.equal(await page.evaluate(() => document.activeElement.matches('[data-recorrido-abrir]')), true);
+      if (focus === 'inside') assert.equal(await page.evaluate(() => document.activeElement.matches('#follow [data-follow="list"]')), true);
     }
     await page.keyboard.press('Escape');
     assert.equal((await state())[1], null);

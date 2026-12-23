@@ -762,7 +762,7 @@ test('keyboard entry from the home page or Estudio puts focus in the reading or 
   await page.goBack();
   await page.locator('[data-p="rec-de-babilonia-a-jerusalen"]').press('Enter');
   await settle(page);
-  assert.ok(await focused('[data-foco="sig"][data-recorrido-ir="1"]'), 'tour');
+  assert.ok(await focused('#follow [data-follow="1"]'), 'tour');
   await page.goto(base + 'index.html#t=50.3');
   await page.locator('#estudio-boton').press('Enter');
   await page.locator('[data-menu="lectura"]').press('Enter');

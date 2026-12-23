@@ -28,6 +28,7 @@ export const seconds = {
   'failure-traces': 2,
   'ficha-persona': 28,
   'first-load': 240,
+  'follow': 60,
   'fondos': 60,
   'fundir-claves': 1,
   'graph-cards': 214,

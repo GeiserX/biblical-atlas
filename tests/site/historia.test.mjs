@@ -1024,7 +1024,7 @@ test('Back shows the card at the row that was pressed, on the desktop and on a p
   }
 });
 
-test('a card opened from a tour or a reading writes the way back in words (I-08)', async () => {
+test('a card opened from a tour has the way back in the bar (I-08)', async () => {
   const page = await openPage(DESKTOP, { hash: 't=33.5' });
   const tour = await page.evaluate(() => BE.D.recorridos.find((r) => /pedro/.test(r.id) && r.paradas.length >= 7)?.id);
   await page.evaluate((id) => { location.hash = `#sel=recorrido:${id}&paso=7`; }, tour);
@@ -1032,8 +1032,8 @@ test('a card opened from a tour or a reading writes the way back in words (I-08)
   await settle(page);
   await page.evaluate(() => { document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); BE.seleccionar({ tipo: 'lugar', id: 'jerusalen' }); });
   await settle(page);
-  const back = page.locator('#panel-cuerpo .volver-paso');
-  assert.equal((await back.innerText()).replace(/\s+/g, ' ').trim(), '‹ Volver al recorrido, parada 7');
+  const back = page.locator('#follow .follow__name--back');
+  assert.equal((await back.innerText()).replace(/\s+/g, ' ').trim(), 'Volver al recorrido 7 de 16');
   await back.click();
   await page.waitForFunction((id) => BE.E.sel?.tipo === 'recorrido' && BE.E.sel.id === id, tour);
   await settle(page);

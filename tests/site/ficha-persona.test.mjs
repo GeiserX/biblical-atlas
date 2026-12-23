@@ -532,11 +532,11 @@ test('the path stands on stops only, where it opens the journey, and «Cerrar fi
   for (const sel of ['persona:pedro', 'lugar:corinto', 'evento:caida-de-babilonia', 'periodo:potencia-babilonica', 'viaje:viaje-a-roma', 'carta:romanos', 'libro:hechos', 'pasaje:hch-16', 'hallazgo:inscripcion-de-poncio-pilato']) {
     assert.deepEqual(await read(sel), { row: true, text: '', nav: false, links: [], covers: false }, sel);
   }
-  // A story has its own head instead of the row: its name in the card and, over it, the way out.
+  // A story has its own head instead of the row: its name in the bar and, over the card, the way out.
   assert.deepEqual(await read('recorrido:pedro'), { row: false, text: null, nav: false, links: [], covers: false }, 'recorrido:pedro');
   const head = await page.evaluate(() => {
     const out = document.querySelector('#panel-cuerpo > .card-tools [data-recorrido-salir]'), r = out.getBoundingClientRect();
-    return { out: out.textContent.trim(), hit: out.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)), name: document.querySelector('.recorrido-nombre').textContent, title: BE.D.recorridos.find((x) => x.id === 'pedro').titulo };
+    return { out: out.textContent.trim(), hit: out.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)), name: document.querySelector('#follow .follow__name b').textContent, title: BE.D.recorridos.find((x) => x.id === 'pedro').titulo };
   });
   assert.deepEqual(head, { out: 'Salir y explorar ×', hit: true, name: head.title, title: head.title });
   await page.locator('#panel-cuerpo [data-recorrido-salir]').click();

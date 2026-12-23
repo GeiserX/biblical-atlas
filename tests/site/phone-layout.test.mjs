@@ -704,7 +704,7 @@ test('390 px: a reading and a story start with their text and their tools, in bo
   const n = await story.evaluate(() => BE.D.recorridos.find((r) => r.id === 'de-babilonia-a-jerusalen').paradas.length);
   for (let i = 0; i < n; i++) {
     await story.evaluate((k) => BE.recorridos.irA(k), i);
-    assert.ok(await inView(story, '#panel-cuerpo [data-recorrido-play]'), `stop ${i + 1}`);
+    assert.ok(await inView(story, '#follow [data-follow="play"]'), `stop ${i + 1}`);
   }
 });
 
@@ -774,7 +774,7 @@ test('390 px: long dates, buttons and words stay inside their card, in both text
         if (!r.width) return bad;
         for (const e of b.querySelectorAll('*')) {
           const x = e.getBoundingClientRect();
-          if (!x.width || !e.checkVisibility() || e.closest('.sr-only, svg, .progreso, .portada-mini')) continue;
+          if (!x.width || !e.checkVisibility() || e.closest('.sr-only, svg, .portada-mini')) continue;
           if (x.right > r.right + 1 || x.left < r.left - 1) bad.push(`${e.className || e.localName} «${e.textContent.trim().slice(0, 30)}» ${Math.round(x.left)}-${Math.round(x.right)} in ${Math.round(r.left)}-${Math.round(r.right)}`);
           else if (e.matches('.pasaje-tit, .be-card__title, .portada-tarjeta__q') && x.width < 90) bad.push(`a column of ${Math.round(x.width)} px: ${e.textContent}`);
         }

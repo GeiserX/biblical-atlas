@@ -62,6 +62,10 @@ La portada y el menú «Estudio» dicen qué capítulos tocan esta semana, por e
 
 En la lectura, «En esos mismos años» enseña hasta cinco personas o sucesos de otros libros con la misma fecha. Solo sale cuando las fechas son seguras. «Compartir o imprimir» copia el enlace o una cita, o prepara una o dos hojas para la familia: un mapa pequeño con los lugares, las personas, las fechas, las preguntas de los recorridos sobre esos capítulos y sitio para escribir.
 
+## La barra de lo que sigues
+
+Un viaje, un capítulo y un recorrido se siguen igual, con la misma barra y en el mismo sitio: al principio de la línea de tiempo y, en el teléfono, justo encima de ella. Tiene el paso anterior, el nombre con la posición («4 de 16»), el paso siguiente y el botón de avanzar solo. Al pulsar el nombre sale la lista de pasos para ir a cualquiera. Si abres la ficha de un lugar, de una persona o de un suceso de lo que sigues, el nombre pasa a ser el camino de vuelta: «Volver al viaje». Mientras está la barra, la línea de tiempo no tiene botones propios, y la barra espaciadora pasa de un paso a otro.
+
 ## Recorridos guiados
 
 Cuatro: «De Babilonia a Jerusalén», «La última semana», «Pedro» y «Cartas y ciudades». Cada parada tiene su texto corto, sus pasajes y, cuando no sabemos algo, lo dice. La portada indica cuántas preguntas de repaso hay a lo largo de cada recorrido. Al final se pueden repasar. «Compartir o imprimir», al pie de la parada, copia el enlace o una cita, abre la presentación o prepara una hoja con las paradas y las preguntas; las respuestas salen aparte.
@@ -128,7 +132,7 @@ Si nada lo cita, se abre la ficha del capítulo, con sus lugares, y dentro una l
 | Espacio | Reproducir o pausar |
 | ← → | Mover el cursor un paso (depende de la escala de la línea) |
 | Mayúsculas + ← → | Saltar a la parada o carta anterior o siguiente |
-| ← → en la tarjeta del recorrido | Con el foco en la tarjeta que flota sobre el mapa, o en la parada, la pregunta o los botones del recorrido en la ficha: la parada anterior o la siguiente, sin mover la fecha a mano. Con el foco fuera de ellas, mueven la fecha |
+| ← → en la barra de lo que sigues, o en la parada de un recorrido | El paso anterior o el siguiente, sin mover la fecha a mano. Con el foco fuera de ellas, mueven la fecha |
 | Esc | Borrar la búsqueda y la selección |
 | `T` | Ampliar o reducir la línea de tiempo |
 | Alt + arrastrar sobre la línea | Regla entre dos fechas |

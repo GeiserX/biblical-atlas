@@ -130,7 +130,7 @@ const SURFACES = [
   { name: 'ficha de parada', open: app('sel=parada:segundo-viaje/3') },
   { name: 'ficha de libro', open: app('sel=libro:hechos') },
   { name: 'recorrido', open: app(TOUR) },
-  { name: 'recorrido abierto', screens: ['430'], open: app(TOUR, (p) => p.locator('[data-recorrido-abrir]').click()) },
+  { name: 'lista de paradas', open: app(TOUR, (p) => p.locator('#follow [data-follow="list"]').click()) },
   { name: 'búsqueda', open: app(T, async (p) => {
     await p.evaluate(() => document.querySelector('#q').focus());
     await p.keyboard.type('Pablo', { delay: 10 });

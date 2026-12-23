@@ -719,7 +719,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .be-reunion .sinc-cursor::before { color: #1b1813; }
 /* El color de Pablo como texto: un tono más claro que el del relleno. */
 .be-reunion .enlace-titulo:hover, .be-reunion .carriles-boton b, .be-reunion .carril-pin.on,
-.be-reunion .menu-carril.on .be-i, .be-reunion .proxima b, .be-reunion .proxima-icono { color: var(--accent-ink); }
+.be-reunion .menu-carril.on .be-i { color: var(--accent-ink); }
 /* Búsqueda: el trozo que coincide, en marcador ámbar con letra oscura (antes, amarillo claro con letra clara). */
 .be-reunion .be-result mark { background: #e8c983; color: #1b1813; }
 /* Rellenos de nodo en el grafo y la conexión, donde la forma dice el tipo: 3:1 contra el fondo, la tarjeta y la leyenda,
