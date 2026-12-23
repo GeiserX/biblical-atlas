@@ -564,7 +564,7 @@ test('at the edges: the steps stop at the first and last year, the last moment o
   await page.click('#date-picker [data-dp-step="-1"]');
   await page.click('#date-picker [data-dp-era="ce"]');
   assert.equal((await panel(page)).year, '100 e.c.', 'e.c. stops at the last year of the data');
-  assert.match(await page.textContent('#date-picker [data-dp-part="choose"]'), /van de 4026 a\.e\.c\. a 100 e\.c\./, 'and says why');
+  assert.match(await page.textContent('#date-picker [data-dp-part="year"]'), /van de 4026 a\.e\.c\. a 100 e\.c\./, 'and says why');
   await page.click('#date-picker [data-dp-era="bce"]');
   assert.equal((await panel(page)).year, '608 a.e.c.', 'switching back gives the number the person had');
   assert.deepEqual(page.pageErrors, []);
@@ -708,4 +708,48 @@ test('the date at the top says «c.» only for an approximate date, and a month 
   await openPanel(page, DESKTOP);
   assert.equal(await page.locator('#date-picker .date-picker__date').textContent(), '1 a.e.c.', 'the panel says the same');
   assert.deepEqual(page.pageErrors, []);
+});
+
+test('the year field is in view at the top, follows «607 a.e.c.», asks about the era, says what it cannot read, and its note has one full stop', async () => {
+  for (const screen of [DESKTOP, PHONE]) {
+    const page = await openSite(screen, 't=50.3&v=40');
+    await openPanel(page, screen);
+    const input = page.locator('#date-picker [data-dp-year-input]');
+    const look = () => page.evaluate(() => {
+      const d = document.querySelector('#date-picker'), r = document.querySelector('[data-dp-year-input]')?.getBoundingClientRect(), top = d.querySelector('.date-picker__top')?.getBoundingClientRect(), g = d.querySelector('[data-dp="go"]')?.getBoundingClientRect(), box = d.getBoundingClientRect();
+      return { open: d.open, value: document.querySelector('[data-dp-year-input]')?.value, note: document.querySelector('#date-picker-year-note:not([hidden])')?.textContent.trim() || '', chosen: document.querySelector('#date-picker-choice strong')?.textContent, field: !!r && r.top >= top.bottom - 1 && r.bottom <= box.bottom, go: !!g && g.bottom <= box.bottom + 1 && g.top >= box.top, year: Math.floor(BE.E.t) };
+    });
+    let l = await look();
+    assert.ok(l.field && l.go, `${screen.name}: the field or «Ir» is out of view: ${JSON.stringify(l)}`);
+    await input.fill('607 a.e.c.');
+    l = await look();
+    assert.deepEqual([l.chosen, l.note], ['607 a.e.c.', '']);
+    assert.equal(await page.getAttribute('#date-picker [data-dp-era="bce"]', 'aria-checked'), 'true');
+    await page.click('#date-picker [data-dp-era="ce"]');
+    await input.fill('607');
+    l = await look();
+    assert.match(l.note, /¿607 a\.e\.c\.\?$/);
+    await input.press('Enter');
+    assert.equal((await look()).open, true, 'an open question went somewhere');
+    await page.click('#date-picker [data-dp-ask]');
+    assert.equal((await look()).chosen, '607 a.e.c.');
+    for (const [typed, why] of [['0', /No hubo año 0/], ['abc', /No se entiende/]]) {
+      await input.fill(typed);
+      await input.press('Enter');
+      l = await look();
+      assert.deepEqual([l.open, l.value, l.year], [true, typed, 50], `«${typed}» did not stay in the box`);
+      assert.match(l.note, why);
+      assert.equal(await input.getAttribute('aria-invalid'), 'true');
+    }
+    await input.fill('5000');
+    l = await look();
+    assert.match(l.note, /a 100 e\.c\.$/);
+    assert.doesNotMatch(l.note, /\.\./, 'two full stops');
+    await input.fill('607 a.e.c.');
+    await input.press('Enter');
+    await page.waitForTimeout(300);
+    assert.deepEqual([await page.evaluate(() => document.querySelector('#date-picker').open), await page.evaluate(() => Math.floor(BE.E.t))], [false, -606]);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
 });
