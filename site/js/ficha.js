@@ -40,6 +40,22 @@ function marcaNivel(n) {
 function chipsCitas(ref) {
   return citas(ref).map((c) => `<a class="be-ref" href="${BE.urlCita(c)}" ${EXTERNO} title="${esc(BE.t('Leer {cita} en jw.org', { cita: c.texto }))}">${esc(c.texto)}</a>`).join('');
 }
+/** Los pasajes de una ficha: cuatro a la vista y, detrás de un botón, los demás en su sitio. Veinticinco seguidos dejaban
+    la fecha y lo que cuenta la ficha fuera de la pantalla. */
+const PASAJES_A_LA_VISTA = 4;
+function pasajesHtml(ref) {
+  const chips = BE.chipsCitas(ref).split(/(?=<a )/).filter(Boolean), resto = chips.slice(PASAJES_A_LA_VISTA);
+  if (!resto.length) return chips.join('');
+  return `${chips.slice(0, PASAJES_A_LA_VISTA).join('')}<button type="button" class="be-chip" data-mas-pasajes aria-expanded="false">${esc(BE.t('y {n} más', { n: resto.length }))}</button><span hidden>${resto.join('')}</span>`;
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-mas-pasajes]');
+  if (!b) return;
+  const resto = [...b.nextElementSibling.children];
+  b.nextElementSibling.remove();
+  b.replaceWith(...resto);
+  resto[0]?.focus();
+});
 function estadoHtml(estado) {
   const v = estado === 'verificado';
   return `<span class="estado estado--${v ? 'verificado' : 'pendiente'}" title="${BE.t(v ? 'Alguien abrió la fuente enlazada y lo dice.' : 'Todavía nadie lo ha comprobado en la fuente.')}">${BE.t(v ? 'Verificado' : 'Pendiente de verificar')}</span>`;
@@ -83,9 +99,21 @@ function proponerHtml(tipo, id, nombre) {
 }
 /** Solo «Proponer una corrección», para una ficha sin «Por qué lo decimos»: la de un capítulo. */
 const correccionHtml = (tipo, id, nombre) => `<section class="be-card ficha-sec"><div class="be-card__pad">${proponerHtml(tipo, id, nombre)}</div></section>`;
+/** Algo que no llegó y el botón que lo vuelve a pedir. Quien lo pide pone su función en BE.reintentos[que]. */
+const falloHtml = (texto, que) => `<p class="be-muted" role="status">${esc(texto)} <button type="button" class="enlace-texto" data-reintentar="${esc(que)}">${BE.t('Volver a intentarlo')}</button></p>`;
+BE.reintentos = { textos() { BE.chunks.load().catch(() => {}); BE.pintarPanel(); } };
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-reintentar]'); if (b) BE.reintentos[b.dataset.reintentar]?.(); });
+/** La lista de vídeos que no llegó: una sección que lo dice, en vez de ninguna. */
+const videosFallidosHtml = (que) => `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Vídeos de jw.org')}</h3>${falloHtml(BE.t('No se pudo cargar la lista de vídeos.'), que)}</div></section>`;
 /** Por qué lo decimos: la razón, las fuentes, el historial y «Proponer una corrección». `correccion` ({ tipo, id, nombre })
     dice qué se corrige cuando `obj` no lleva su id: una parada, por ejemplo. */
 function porQueHtml(obj, extra = '', correccion = null) {
+  // La razón y los títulos de las fuentes llegan con el detalle (js/data-chunks.js); el núcleo solo trae sus ids. «Ahora
+  // mismo» se pinta antes: aquí no salían más que puntos vacíos, y si el detalle no llegaba nadie lo decía.
+  if (obj.razon == null && !BE.chunks.loaded.length && !(obj.fuentes || []).some((id) => fuente(id)?.titulo)) {
+    return `<section class="be-card ficha-sec por-que"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Por qué lo decimos')}</h3>
+    ${BE.chunks.failed ? falloHtml(BE.t('No se pudieron cargar los textos.'), 'textos') : `<p class="be-muted" role="status">${BE.t('Cargando los textos…')}</p>`}</div></section>`;
+  }
   // Si no se dice, el tipo y el nombre salen de la selección cuando la ficha es la del objeto seleccionado.
   const c = correccion || (E.sel && obj?.id && E.sel.id === obj.id ? { tipo: E.sel.tipo, id: obj.id, nombre: BE.nombreSel(E.sel) } : null);
   const propuesta = c ? proponerHtml(c.tipo, c.id, c.nombre) : '';
@@ -148,9 +176,18 @@ function notaTrasNombre(nota) {
     || !/^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]/.test(s);
   return mantener ? s : s.charAt(0).toLowerCase() + s.slice(1);
 }
+/** Los otros nombres, en una línea bajo el resumen: «Otros nombres: Salem, Jebús, Sion y 4 más», que se abre con la época
+    y la nota de cada uno. Uno solo va entero. */
 function nombresHtml(obj) {
   const otros = (obj.nombres || []).filter((n) => n.nombre !== obj.nombre);
   if (!otros.length) return '';
+  const lista = listaNombres(otros);
+  if (otros.length === 1) return lista;
+  const vistos = otros.slice(0, otros.length > 4 ? 3 : 4).map((n) => n.nombre), mas = otros.length - vistos.length;
+  const texto = mas ? BE.t('Otros nombres: {nombres} y {n} más', { nombres: vistos.join(', '), n: mas }) : BE.t('Otros nombres: {nombres}', { nombres: vistos.join(', ') });
+  return `<details class="historial otros-nombres"><summary>${esc(texto)}</summary>${lista}</details>`;
+}
+function listaNombres(otros) {
   return `<ul class="nombres">${otros.map((n) => {
     const fechas = n.desde != null || n.hasta != null ? ` (${n.desde != null ? fmtAnio(n.desde) : '…'} - ${n.hasta != null ? fmtAnio(n.hasta) : '…'})` : '';
     const nota = notaTrasNombre(n.nota);
@@ -158,8 +195,12 @@ function nombresHtml(obj) {
   }).join('')}</ul>`;
 }
 const botonSel = (sel, titulo, meta = '') => `<button type="button" class="be-row fila-boton" data-sel="${esc(sel)}"><span><span class="be-row__title">${esc(titulo)}</span>${meta ? `<span class="be-row__meta">${meta}</span>` : ''}</span><span class="be-row__end" aria-hidden="true">›</span></button>`;
-/** La ruta de una ficha. Un paso es un texto o, si lleva a otra ficha, { texto, sel }. */
-const migas = (...xs) => `<nav class="be-crumbs" aria-label="${esc(BE.t('Ruta'))}">${xs.map((x) => (x.sel ? `<button type="button" class="enlace-texto" data-sel="${esc(x.sel)}">${esc(x.texto)}</button>` : `<span>${esc(x)}</span>`)).join('<span class="be-sep" aria-hidden="true">›</span>')}</nav>`;
+/** La ruta de una ficha. Un paso es un texto o, si lleva a otra ficha, { texto, sel }. Solo se escribe si alguno lleva a
+    otra ficha (la parada, a su viaje) y en «Ahora mismo», donde la fecha es el título: en las demás repetiría el nombre
+    de debajo. La fila se queda, vacía, porque «Cerrar ficha» y el lápiz se colocan a su altura. */
+const migas = (...xs) => (xs.some((x) => x.sel) || xs[0] === 'Ahora mismo'
+  ? `<nav class="be-crumbs" aria-label="${esc(BE.t('Ruta'))}">${xs.map((x) => (x.sel ? `<button type="button" class="enlace-texto" data-sel="${esc(x.sel)}">${esc(x.texto)}</button>` : `<span>${esc(x)}</span>`)).join('<span class="be-sep" aria-hidden="true">›</span>')}</nav>`
+  : '<div class="be-crumbs"></div>');
 /** «Cerrar ficha» y, a su lado, el lápiz de la nota privada de lo seleccionado (notes.js). */
 const cerrarHtml = () => {
   const cerrar = `<button type="button" class="be-btn be-btn--sm cerrar-ficha" data-accion="cerrar">${BE.t('Cerrar ficha')} <span aria-hidden="true">×</span></button>`;
@@ -168,7 +209,7 @@ const cerrarHtml = () => {
 };
 
 Object.assign(BE, {
-  chipsCitas, estadoHtml, fuentesHtml, porQueHtml, correccionHtml, ficheroDe, notaHtml, enlacesHtml, videosHtml, nombresHtml, notaTrasNombre, botonSel, migas, cerrarHtml,
+  chipsCitas, pasajesHtml, estadoHtml, fuentesHtml, porQueHtml, correccionHtml, falloHtml, videosFallidosHtml, ficheroDe, notaHtml, enlacesHtml, videosHtml, nombresHtml, notaTrasNombre, botonSel, migas, cerrarHtml,
   insigniaHtml, historialHtml, proponerHtml, noSabemosHtml, nivelDe, soloNivel1, marcaNivel,
 });
 })();

@@ -78,16 +78,17 @@ before(async () => {
 afterEach(async () => { for (const c of browser?.contexts() || []) await c.close().catch(() => {}); });
 after(async () => { await browser?.close(); server?.close(); if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
 
-/** The map page with a person's card open and painted (the detail chunk loaded). The map itself never loads: every
-    host but the local server is blocked. */
-async function openCard(id, screen = DESKTOP) {
+/** The map page with a card open and painted (the detail chunk loaded): of a person, by its id, or of any selection
+    («lugar:corinto»). The map itself never loads: every host but the local server is blocked. */
+async function openCard(what, screen = DESKTOP, t = -600) {
+  const sel = what.includes(':') ? what : `persona:${what}`, id = sel.slice(sel.indexOf(':') + 1);
   const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
   context.setDefaultTimeout(15000);
   const page = await context.newPage();
   page.pageErrors = [];
   page.on('pageerror', (e) => page.pageErrors.push(e.message));
   await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
-  await page.goto(`${base}index.html#t=-600&v=40&sel=persona:${id}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${base}index.html#t=${t}&v=40&sel=${sel}`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction((id) => window.BE?.D && window.BE.E.sel?.id === id && document.querySelector('#panel-cuerpo h2')
     && window.BE.chunks.loaded.length, id, { timeout: 30000 });   // the texts of the other cards too
   return page;
@@ -516,4 +517,225 @@ test('the videos of a place or of a stop that come late fill their place, and th
     assert.deepEqual(page.pageErrors, []);
     await page.context().close();
   }
+});
+
+test('the path stands on stops only, where it opens the journey, and «Cerrar ficha» covers nothing (I-01)', async () => {
+  const page = await openCard('persona:pedro', DESKTOP, 50.5);
+  const read = (sel) => page.evaluate(async (x) => {
+    const { BE } = window;
+    BE.seleccionar(BE.parseSel(x), { mover: false, encuadrar: false });
+    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    const pc = document.getElementById('panel-cuerpo'), row = pc.querySelector('.be-crumbs');
+    const tools = (pc.querySelector('.card-tools') || pc.querySelector('.cerrar-ficha')).getBoundingClientRect(), card = pc.querySelector('.be-card').getBoundingClientRect();
+    return { row: !!row, text: row?.textContent.trim() ?? null, nav: row?.tagName === 'NAV', links: [...(row?.querySelectorAll('[data-sel]') || [])].map((b) => b.dataset.sel), covers: tools.bottom > card.top + 0.5 };
+  }, sel);
+  for (const sel of ['persona:pedro', 'lugar:corinto', 'evento:caida-de-babilonia', 'periodo:potencia-babilonica', 'viaje:viaje-a-roma', 'carta:romanos', 'libro:hechos', 'pasaje:hch-16', 'hallazgo:inscripcion-de-poncio-pilato', 'recorrido:pedro']) {
+    assert.deepEqual(await read(sel), { row: true, text: '', nav: false, links: [], covers: false }, sel);
+  }
+  const stop = await read('parada:viaje-a-roma/6');
+  assert.deepEqual(stop, { row: true, text: 'Pablo›Viaje a Roma', nav: true, links: ['viaje:viaje-a-roma'], covers: false });
+  await page.locator('#panel-cuerpo .be-crumbs button').click();
+  await page.waitForFunction(() => window.BE.E.sel?.tipo === 'viaje' && window.BE.E.sel.id === 'viaje-a-roma');
+  // «Ahora mismo» keeps its date, which is the title of that card.
+  await page.evaluate(() => { window.BE.limpiarSeleccion(); window.BE.setT(-606.5); });   // in 50 it is the stop of Pablo
+  await page.waitForFunction(() => /Ahora mismo/.test(document.querySelector('#panel-cuerpo .be-crumbs')?.textContent || ''));
+  assert.deepEqual(page.pageErrors, []);
+});
+
+/** The blocks of the open card in reading order: what each selector shows first, by its place in the document. */
+const orderOf = (page, sel, blocks) => page.evaluate(async ([x, bs]) => {
+  const { BE } = window;
+  BE.seleccionar(BE.parseSel(x), { mover: false, encuadrar: false });
+  await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+  const pad = document.querySelector('#panel-cuerpo .be-card__pad'), all = [...pad.querySelectorAll('*')];
+  return Object.entries(bs).map(([name, css]) => [name, all.indexOf(pad.querySelector(css))]).sort((a, b) => a[1] - b[1]).map(([name, i]) => (i < 0 ? `${name}: missing` : name));
+}, [sel, blocks]);
+
+test('a card says first who or what it is, then up to four passages, then the rest, and hides nothing (I-05)', async () => {
+  const page = await openCard('persona:pedro', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, 50.5);
+  const person = { title: '.be-card__title', dates: '.vida, .be-chrono', summary: '.en-una-frase', names: '.nombres', actions: '.acciones-persona' };
+  assert.deepEqual((await orderOf(page, 'persona:pedro', person)).filter((x) => x !== 'dates: missing' && x !== 'dates'), ['title', 'summary', 'names', 'actions']);
+  // The other names stand in one line, and open with their period and their note.
+  const names = await page.evaluate(() => {
+    const d = document.querySelector('#panel-cuerpo .otros-nombres'), p = window.BE.PERS.pedro;
+    return { line: d.querySelector('summary').textContent, open: d.open, listed: d.querySelectorAll('.nombres li').length, all: p.nombres.filter((n) => n.nombre !== p.nombre).length };
+  });
+  assert.match(names.line, /^Otros nombres: Simón, /);
+  assert.deepEqual([names.open, names.listed], [false, names.all]);
+
+  assert.deepEqual(await orderOf(page, 'evento:destruccion-de-jerusalen-607', { title: '.be-card__title', date: '.be-chrono', place: '[data-sel="lugar:jerusalen"]', summary: '.be-card__body', passages: 'a.be-ref' }), ['title', 'date', 'place', 'summary', 'passages']);
+  const fold = await page.evaluate(() => {
+    const BE = window.BE, box = document.createElement('div'), refs = BE.D.eventos.find((e) => e.id === 'destruccion-de-jerusalen-607').pasajes.join('; ');
+    box.innerHTML = BE.chipsCitas(refs);
+    const b = document.querySelector('#panel-cuerpo [data-mas-pasajes]'), row = b.parentElement;
+    const seen = () => [...row.querySelectorAll('a')].filter((a) => a.getClientRects().length).map((a) => a.textContent);
+    const before = seen(), says = b.textContent;
+    b.focus(); b.click();
+    return { every: [...box.querySelectorAll('a')].map((a) => a.textContent), before, says, after: seen(), focus: document.activeElement.textContent, button: !!row.querySelector('[data-mas-pasajes]') };
+  });
+  assert.ok(fold.every.length > 10, `${fold.every.length} passages`);
+  assert.deepEqual(fold.before, fold.every.slice(0, 4));
+  assert.equal(fold.says, `y ${fold.every.length - 4} más`);
+  assert.deepEqual(fold.after, fold.every, 'the fold lost a passage or changed their order');
+  assert.equal(fold.focus, fold.every[4], 'the keyboard goes on at the first passage that was hidden');
+  assert.equal(fold.button, false);
+
+  const moses = await page.evaluate(() => window.BE.PERS.moises.resumen);
+  assert.match(moses, /Murió en el monte Nebo en 1473 a\.e\.c\./);
+  assert.match(await page.evaluate(() => window.BE.PERS['nabucodonosor-ii'].resumen), /trono de Babilonia en 625; ese año no se cuenta/);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a person keeps the date you have when their life covers it, and coming from the start page goes to their own time (I-04)', async () => {
+  const page = await openCard('lugar:babilonia', DESKTOP, -606.5);
+  const at = (id, t, fromStart) => page.evaluate(([id, t, fromStart]) => {
+    BE.setT(t); BE.E.fromStart = fromStart;
+    const to = BE.tipo('persona').momento(id);
+    BE.E.fromStart = undefined;
+    return to;
+  }, [id, t, fromStart]);
+  for (const [id, t] of [['ezequiel', -606.5], ['jeremias-profeta', -606.7], ['loida', 50.5]]) {
+    assert.equal(await at(id, t), null, `${id} leaves ${t}, a date of their own life`);
+    assert.equal(typeof await at(id, t, true), 'number', `${id}: from the start page nobody chose ${t}`);
+  }
+  // In the middle of 607 the data place Jeremías nowhere for some weeks: the nearest moment of that year, not 647.
+  assert.equal(Math.floor(await at('jeremias-profeta', -606.5)), -607);
+  assert.ok(await at('ezequiel', 50.5) < -500, 'a date outside the life of Ezequiel stays');
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the card of an event says the month once with its two names and ours, and one «c.» (I-19, F-190)', async () => {
+  const page = await openCard('evento:caida-de-babilonia', DESKTOP, -538.5);
+  const when = () => page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo .ficha-sec')].find((s) => /^Cuándo/.test(s.textContent.trim())).textContent.replace(/\s+/g, ' '));
+  const fall = await when();
+  assert.match(fall, /16 de tisri \(etanim\)/i);
+  assert.equal(fall.match(/etanim/gi).length, 1, fall);
+  assert.match(fall, /octubre/);
+  const cs = await page.evaluate(() => ['llegada-a-roma', 'pablo-escribe-romanos'].map((id) => {
+    const box = document.createElement('div');
+    box.innerHTML = BE.tipo('evento').ficha(id);
+    return box.querySelector('.fecha-tnm .fecha-grande').textContent.replace(/\s+/g, ' ').trim();
+  }));
+  assert.ok(cs.every((x) => (x.match(/(^|\s)c\./g) || []).length <= 1), cs.join(' | '));
+  assert.match(cs[1], /^principios de/, 'a «c.» before words does not read');
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the date box of an event answers when the map is already there (F-192)', async () => {
+  const page = await openCard('evento:caida-de-babilonia', DESKTOP, 50.5);
+  const box = page.locator('#panel-cuerpo .fecha-tnm[data-ir-t]').first();
+  await box.click();
+  await page.waitForFunction(() => BE.E.t < -500);
+  await box.click();
+  await page.waitForFunction(() => [...document.querySelectorAll('[role="status"], [aria-live], .aviso')].some((x) => /El mapa ya está en/.test(x.textContent)), null, { timeout: 5000 });
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('each source of a secular note says which work or part it is (F-147)', async () => {
+  const page = await openCard('evento:destruccion-de-jerusalen-607', DESKTOP, -606.5);
+  const row = await page.evaluate(() => {
+    const as = [...document.querySelectorAll('#panel-cuerpo .fecha-fuentes a')];
+    return { links: as.map((a) => `${a.textContent.trim()} · ${a.nextElementSibling?.matches('.be-muted') ? a.nextElementSibling.textContent.trim() : ''}`),
+      note: document.querySelector('#panel-cuerpo').textContent, why: BE.D.eventos.find((x) => x.id === 'destruccion-de-jerusalen-607').razon };
+  });
+  assert.ok(row.links.length >= 2 && row.links.every((x) => !/ · $/.test(x)), row.links.join(' | '));
+  assert.match(row.note, /primera parte del artículo cuenta los setenta años desde el regreso de 537; la segunda/);
+  assert.match(row.why, /537.*setenta años.*607/s);
+});
+
+test('two people of one name on one event are told apart in words (F-137)', async () => {
+  const page = await openCard('evento:ezequiel-ve-en-vision-la-apostasia-de-jerusalen', DESKTOP, -611.5);
+  const chips = await page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo .be-chip[data-sel^="persona:"]')].map((x) => x.textContent.trim()));
+  const two = chips.filter((x) => /^Jaazanías/.test(x));
+  assert.equal(two.length, 2, chips.join(' | '));
+  assert.notEqual(two[0], two[1]);
+  assert.ok(two.every((x) => /^Jaazanías \(.+\)$/.test(x)), two.join(' | '));
+  assert.ok(chips.includes('Ezequiel'), 'a name that stands alone gets nothing beside it');
+});
+
+test('relations read the right way round, grandparents are family, and one king with three periods is one entry (F-141, F-142)', async () => {
+  const page = await openCard('nehemias', DESKTOP, -454.5);
+  const read = (id) => page.evaluate((id) => {
+    const box = document.createElement('div');
+    box.innerHTML = BE.tipo('persona').ficha(id);
+    const section = (rx) => [...box.querySelectorAll('.ficha-sec')].find((s) => rx.test(s.querySelector('h3')?.textContent.trim() || ''));
+    const events = section(/^Sucesos/), by = new Map(BE.D.eventos.map((e) => [`evento:${e.id}`, e]));
+    return { verbs: [...box.querySelectorAll('.rel-verbo')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()),
+      family: Object.fromEntries([...box.querySelectorAll('.familia-cargo dt')].map((dt) => [dt.textContent.trim(), [...dt.nextElementSibling.querySelectorAll('[data-sel]')].map((b) => b.dataset.sel)])),
+      king: [...box.querySelectorAll('li')].filter((li) => li.querySelector(':scope > .rel-verbo + [data-sel^="persona:artajerjes"]')).map((li) => li.querySelectorAll('.rel-meta').length),
+      events: [...(events?.querySelectorAll('[data-sel]') || [])].map((b) => ({ text: b.textContent.replace(/\s+/g, ' '), place: BE.L[by.get(b.dataset.sel)?.lugares?.[0]]?.nombre || '' })) };
+  }, id);
+  const n = await read('nehemias');
+  assert.ok(n.verbs.includes('Guésem es su enemigo'), n.verbs.join(' | '));
+  assert.ok(!n.verbs.some((x) => /^Nehemías es su /.test(x)), n.verbs.join(' | '));
+  assert.deepEqual(n.king, [3], 'Artajerjes: one entry with three dates');
+  assert.ok(n.events.length > 3 && n.events.every((e) => e.text.includes(e.place)), JSON.stringify(n.events.filter((e) => !e.text.includes(e.place))));
+  assert.ok(n.events.some((e) => e.place === 'Jerusalén'));
+  assert.ok(!n.events.some((e) => /undefined|· ·/.test(e.text)), 'an event without a place leaves a gap');
+  const t = await read('timoteo');
+  assert.deepEqual([t.family.Madre, t.family.Abuela], [['persona:eunice'], ['persona:loida']], JSON.stringify(t.family));
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('texts and videos that are late or fail say so, with a button that asks again (F-076)', async () => {
+  const context = await browser.newContext(DESKTOP);
+  context.setDefaultTimeout(15000);
+  const page = await context.newPage();
+  let detail = 'wait', videos = 500;
+  const waiting = [];
+  await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
+  await page.route('**/data.detail.json*', (r) => (detail === 'wait' ? waiting.push(r) : r.continue()));
+  await page.route('**/videos-personas.json*', (r) => (videos === 500 ? r.fulfill({ status: 500, body: '' }) : r.continue()));
+  await page.goto(`${base}index.html#t=50.3&v=40`, { waitUntil: 'domcontentloaded' });
+  const why = () => page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo .por-que')].map((x) => x.textContent.replace(/\s+/g, ' ')).join(' '));
+  await page.waitForFunction(() => /Cargando los textos…/.test(document.querySelector('#panel-cuerpo .por-que')?.textContent || ''));
+  while (!waiting.length) await page.waitForTimeout(50);   // the texts are asked for some seconds after the start
+  for (const r of waiting.splice(0)) await r.abort();
+  await page.waitForFunction(() => /No se pudieron cargar los textos\./.test(document.querySelector('#panel-cuerpo .por-que')?.textContent || ''));
+  detail = 'ok';
+  await page.locator('#panel-cuerpo [data-reintentar="textos"]').first().click();
+  await page.waitForFunction(() => BE.chunks.loaded.length && !document.querySelector('#panel-cuerpo [data-reintentar]'));
+  assert.doesNotMatch(await why(), /Cargando los textos|No se pudieron/);
+  await page.evaluate(() => BE.seleccionar({ tipo: 'persona', id: 'pablo' }));
+  await page.waitForFunction(() => /No se pudo cargar la lista de vídeos\./.test(document.querySelector('#panel-cuerpo').textContent));
+  videos = 200;
+  await page.locator('#panel-cuerpo [data-reintentar="videos-persona"]').click();
+  await page.waitForFunction(() => document.querySelector('#panel-cuerpo .videos') && !document.querySelector('#panel-cuerpo [data-reintentar]'));
+});
+
+test('the videos of a chapter say whose chapter number a title has, and where the player is (F-105)', async () => {
+  const page = await openCard('nabucodonosor-ii');
+  await page.route('**/videos-pasajes.json', (r) => r.fulfill({ json: { ezequiel: { serie: [], capitulos: { 7: [{ titulo: 'Presentación del capítulo 6', url: 'https://example.org/' }], 8: [{ titulo: 'Un vídeo sin número', url: 'https://example.org/' }] } } } }));
+  for (const [id, number] of [['eze-7', true], ['eze-8', false]]) {
+    await page.evaluate((id) => BE.seleccionar({ tipo: 'pasaje', id }), id);
+    await page.waitForFunction((id) => BE.E.sel?.id === id && document.querySelector('#panel-cuerpo .videos'), id);
+    const text = await page.evaluate(() => document.querySelector('#panel-cuerpo .videos').closest('.ficha-sec').textContent);
+    assert.match(text, /el reproductor está más abajo en ella/, id);
+    assert.equal(/es el del libro del que trata el vídeo/.test(text), number, id);
+  }
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a find says its role, and the mark stands at the date when only the date is unchecked (F-148)', async () => {
+  const page = await openCard('hallazgo:inscripcion-de-poncio-pilato', DESKTOP, 30);
+  const finds = await page.evaluate(() => BE.D.hallazgos.map((h) => {
+    const box = document.createElement('div');
+    box.innerHTML = BE.tipo('hallazgo').ficha(h.id);
+    const dd = [...box.querySelectorAll('dt')].find((x) => x.textContent === 'Fecha del objeto').nextElementSibling;
+    return { id: h.id, state: h.estado, own: h.fecha_objeto?.tipo === 'derivada', role: /Un hallazgo acompaña al relato: ni lo prueba ni lo corrige\./.test(box.querySelector('.be-card').textContent),
+      date: /Pendiente de verificar/.test(dd.textContent), foot: /Pendiente de verificar/.test(box.querySelector('.be-card__foot').textContent) };
+  }));
+  assert.deepEqual(finds.filter((h) => !h.role), []);
+  const pilate = finds.find((h) => h.id === 'inscripcion-de-poncio-pilato');
+  assert.deepEqual([pilate.date, pilate.foot], [true, false]);
+  const checked = finds.filter((h) => h.state === 'verificado');
+  assert.ok(checked.length > 0 && checked.every((h) => !h.date && !h.foot));
+});
+
+test('the chapters of a book are buttons inside a list, and a book of one chapter says so (F-173, F-191)', async () => {
+  const page = await openCard('libro:hechos', DESKTOP, 50.5);
+  const list = await page.evaluate(() => { const bs = [...document.querySelectorAll('#panel-cuerpo button.cap')]; return { n: bs.length, roles: bs.filter((b) => b.hasAttribute('role')).length, items: bs.filter((b) => b.parentElement.getAttribute('role') === 'listitem' && b.closest('[role="list"]')).length }; });
+  assert.deepEqual(list, { n: 28, roles: 0, items: 28 });
+  const meta = await page.evaluate(() => BE.buscar('Filemón').find((r) => r.sel?.tipo === 'libro')?.meta);
+  assert.match(meta, /^1 capítulo( |$)/);
 });

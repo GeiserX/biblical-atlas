@@ -259,3 +259,24 @@ test('once launched, the browser language decides and the address carries it', a
     await p.context().close();
   }
 });
+
+test('without the English texts the site says so in plain words, with a button that loses nothing (F-076)', async () => {
+  const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(15000);
+  await p.route((url) => !url.href.startsWith(origin), (route) => route.abort());
+  let fails = true;
+  await p.route('**/data.en.json*', (route) => (fails ? route.fulfill({ status: 500, body: '' }) : route.continue()));
+  await p.goto(`${origin}/index.html?lang=en#t=50.5&sel=lugar:filipos`);
+  const box = p.locator('#idioma-fallo');
+  await box.waitFor();
+  assert.match(await box.innerText(), /The English texts could not be loaded; showing Spanish\./);
+  assert.doesNotMatch(await box.innerText(), /json|500/);
+  await box.locator('[data-idioma-reintentar]').click();
+  await p.waitForFunction(() => !document.querySelector('[data-idioma-reintentar]').disabled);
+  assert.equal(await p.evaluate(() => BE.E.sel?.id), 'filipos', 'a second failure lost the view');
+  fails = false;
+  await box.locator('[data-idioma-reintentar]').click();
+  await p.waitForFunction(() => document.querySelector('#panel-cuerpo .be-card__title')?.textContent.trim() === 'Philippi', null, { timeout: 30000 });
+  await ctx.close();
+});

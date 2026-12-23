@@ -12,7 +12,7 @@ date:
   chronology: tnm
   text: 1593-1473 a.e.c.
 summary: Levita nacido en Egipto y criado en la corte del faraón. Pasó cuarenta años en Madián. Dios lo usó para sacar a
-  Israel de Egipto y lo hizo mediador del pacto de la Ley. Murió en el monte Nebo.
+  Israel de Egipto y mediar el pacto de la Ley. Murió en el monte Nebo en 1473 a.e.c.
 reason: 'Perspicacia «Moisés», párr. 2, 5, 6, 20 y 30: nace en 1593 y muere en 1473 a.e.c., a los 120 años. El cuadro del
   estudio 3 da los mismos años.'
 sources:
@@ -371,5 +371,8 @@ history:
 - date: '2026-09-29'
   change: 'Grafía: la razón de su parentesco con Leví escribe Cohat, como Éx 6:16 en la TNM; Qohat es la grafía de Perspicacia.'
   source: exodo-6
-checked_on: '2026-10-14'
+- date: '2026-12-23'
+  change: El resumen dice cuándo murió, 1473 a.e.c., y no solo dónde.
+  source: it-moises
+checked_on: '2026-12-23'
 status: verified

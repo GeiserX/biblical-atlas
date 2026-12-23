@@ -161,8 +161,27 @@ async function apply(D) {
     // Without the layer the site stays usable in Spanish and says why, once.
     if (BE.idioma.failure) return;
     BE.idioma.failure = err;
-    setTimeout(() => BE.avisar?.(`English texts could not be loaded (${err.message}); showing Spanish.`, 6000), 0);
+    setTimeout(sayFailure, 0);
   }
+}
+/** Without the English layer: what happened, in plain words, and a button. It asks for the layer first and loads the
+    page again only when it came, so with no network nothing on the screen is lost. */
+function sayFailure() {
+  if (document.getElementById('idioma-fallo')) return;
+  const box = document.createElement('div');
+  box.id = 'idioma-fallo';
+  box.className = 'aviso';
+  box.setAttribute('role', 'status');
+  box.lang = 'en';
+  box.innerHTML = `<span>The English texts could not be loaded; showing Spanish.</span> <button type="button" class="be-btn be-btn--sm" data-idioma-reintentar>Try again</button> <button type="button" class="be-btn be-btn--sm" data-idioma-cerrar>Close</button>`;
+  (document.getElementById('aviso')?.parentNode || document.body).appendChild(box);
+  box.addEventListener('click', async (e) => {
+    if (e.target.closest('[data-idioma-cerrar]')) { box.remove(); return; }
+    const b = e.target.closest('[data-idioma-reintentar]');
+    if (!b || b.disabled) return;
+    b.disabled = true;
+    try { await loadLayer(current); location.reload(); } catch { b.disabled = false; b.focus(); }
+  });
 }
 
 /** Book references and chapter links in the reader's language: «Hch 16:13-15» reads «Ac 16:13-15» and opens the

@@ -238,3 +238,18 @@ test('only a centre inside the world and a zoom a map can take count as a frame'
   const r = H.begin({ visit: 'v1', step: 1, name: 'Corinto', frame: { lon: 0, lat: 0, zoom: 99 }, mark: '' }, [], 'v2');
   assert.deepEqual(plain(r.state), { visit: 'v1', step: 1, name: 'Corinto' });
 });
+
+test('an entry keeps the row its card was left at, and the tour or the reading it came from; a new entry starts with neither row nor frame (I-08)', () => {
+  let { state, visits } = H.begin(null, [], 'v1', 'Pedro, parada 7');
+  state = H.withRow(state, { top: 210.4, sel: 'lugar:jerusalen', n: 1, y: 88.6 });
+  assert.deepEqual(plain(state.row), { top: 210, sel: 'lugar:jerusalen', n: 1, y: 89 });
+  const reload = H.begin(state, visits, 'v2');
+  assert.deepEqual(plain(reload.state.row), plain(state.row));
+  const next = H.push(state, visits, undefined, H.fromView({ tour: { name: 'La historia de Pedro', stop: 7 } }));
+  assert.equal(next.state.row, undefined);
+  assert.deepEqual(plain(next.state.from), { kind: 'tour', stop: 7 });
+  assert.deepEqual(plain(H.rename(next.state, next.visits, 'Jerusalén').state.from), { kind: 'tour', stop: 7 });
+  assert.deepEqual(plain(H.fromView({ reading: { chapter: 'Hechos 13', passage: 2 } })), { kind: 'reading', chapter: 'Hechos 13' });
+  for (const v of [null, {}, { selection: 'Pedro' }, { landing: true, tour: { name: 'x', stop: 1 } }]) assert.equal(H.fromView(v), null, JSON.stringify(v));
+  for (const row of [null, {}, { top: -1 }, { top: NaN }, { top: 3, sel: 'x' }]) assert.equal(H.withRow(state, row).row, undefined, JSON.stringify(row));
+});

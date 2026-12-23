@@ -78,3 +78,12 @@ test('the storm and the wreck of Acts 27 are two events that cover 27:13-44 with
   assert.equal(malta.e.lugares[0], 'malta');
   assert.ok(tormenta.e.orden_relato.orden < malta.e.orden_relato.orden, 'the storm comes first');
 });
+
+test('a letter and the event that writes it have one date text (F-136)', () => {
+  const norm = (x) => BE.norm(x);
+  const pares = D.cartas.map((c) => [c, D.eventos.find((e) => /carta/i.test(e.titulo) && (e.personas || []).includes(c.escritor || 'pablo') && norm(e.titulo).includes(norm(c.libro)))]).filter(([, e]) => e);
+  assert.ok(pares.some(([c]) => c.id === 'romanos'), 'Romanos has no event');
+  const año = (t) => String(t || '').replace(/^c\. /, '');
+  // An event may say more after a comma («antes de 62 e.c., quizás poco antes»), never another date.
+  assert.deepEqual(pares.filter(([c, e]) => !`${año(e.fecha?.texto)},`.startsWith(`${año(c.fecha?.texto)},`)).map(([c, e]) => `${c.id}: ${c.fecha?.texto} / ${e.fecha?.texto}`), []);
+});

@@ -993,3 +993,51 @@ test('«Volver al mapa» goes back to the entry the map was on, with its Back; f
   assert.match(sinApi.url(), /index\.html#.*sel=lugar:corinto/);
   assert.deepEqual([page.pageErrors, sinApi.pageErrors], [[], []]);
 });
+
+test('Escape in the search closes the list and leaves the card (I-08)', async () => {
+  const page = await openPage(DESKTOP, { hash: 't=50.5&sel=lugar:corinto' });
+  await page.locator('#q').fill('Paul');
+  await page.waitForFunction(() => !document.querySelector('#resultados').hidden);
+  await page.keyboard.press('Escape');
+  await settle(page);
+  assert.deepEqual(await page.evaluate(() => [document.querySelector('#resultados').hidden, BE.E.sel && BE.selTexto(BE.E.sel)]), [true, 'lugar:corinto']);
+});
+
+test('Back shows the card at the row that was pressed, on the desktop and on a phone (I-08)', async () => {
+  for (const screen of [DESKTOP, PHONE]) {
+    const page = await openPage(screen, { hash: 't=50.5&sel=lugar:cesarea' });
+    await page.waitForFunction(() => BE.chunks.loaded.length && !document.querySelector('#panel-cuerpo').hasAttribute('aria-busy'));
+    await settle(page);
+    const last = () => page.locator('#panel-cuerpo .be-list [data-sel^="parada:"]').last();
+    const y = () => last().evaluate((b) => Math.round(b.getBoundingClientRect().top - document.querySelector('#panel-cuerpo').getBoundingClientRect().top));
+    await last().evaluate((b) => b.scrollIntoView({ block: 'center' }));
+    const before = await y();
+    assert.ok(await page.evaluate(() => document.querySelector('#panel-cuerpo').scrollTop) > 200, 'the row is at the top: this proves nothing');
+    await last().evaluate((b) => { b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.click(); });
+    await page.waitForFunction(() => BE.E.sel?.tipo === 'parada');
+    await settle(page);
+    await page.evaluate(() => history.back());
+    await page.waitForFunction(() => BE.E.sel?.id === 'cesarea');
+    await settle(page); await settle(page);
+    assert.ok(Math.abs(await y() - before) <= 2, `the row was at ${before} and is at ${await y()}`);
+    await page.context().close();
+  }
+});
+
+test('a card opened from a tour or a reading writes the way back in words (I-08)', async () => {
+  const page = await openPage(DESKTOP, { hash: 't=33.5' });
+  const tour = await page.evaluate(() => BE.D.recorridos.find((r) => /pedro/.test(r.id) && r.paradas.length >= 7)?.id);
+  await page.evaluate((id) => { location.hash = `#sel=recorrido:${id}&paso=7`; }, tour);
+  await page.waitForFunction(() => BE.E.sel?.tipo === 'recorrido');
+  await settle(page);
+  await page.evaluate(() => { document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); BE.seleccionar({ tipo: 'lugar', id: 'jerusalen' }); });
+  await settle(page);
+  const back = page.locator('#panel-cuerpo .volver-paso');
+  assert.equal((await back.innerText()).replace(/\s+/g, ' ').trim(), '‹ Volver al recorrido, parada 7');
+  await back.click();
+  await page.waitForFunction((id) => BE.E.sel?.tipo === 'recorrido' && BE.E.sel.id === id, tour);
+  await settle(page);
+  assert.equal(await back.count(), 0, 'the tour offers the way back to itself');
+  assert.match(await page.evaluate(() => location.hash), /paso=7/);
+  assert.deepEqual(page.pageErrors, []);
+});

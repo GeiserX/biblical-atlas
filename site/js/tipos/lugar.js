@@ -31,31 +31,38 @@ function indexarHechos() {
     const o = { sel: `evento:${e.id}`, titulo: e.titulo, tr: BE.ventanaEvento(e), fecha: e.fecha, fuentes: e.fuentes, estado: e.estado, tipo: 'evento', pasajes: e.pasajes };
     for (const id of new Set(e.lugares)) add(id, o);
   }
-  for (const p of D.periodos || []) for (const id of new Set(p.lugares || [])) add(id, { sel: `periodo:${p.id}`, titulo: p.nombre, tr: tramo(p.fecha), fecha: p.fecha, fuentes: p.fuentes, estado: p.estado, tipo: 'periodo' });
-  for (const s of BE.P) add(s.lugar.id, { sel: `parada:${s.key}`, titulo: `Pablo · ${s.viaje.nombre}`, tr: [s.a, Math.max(s.b, s.a + 0.05)], fecha: s.p.fecha, fuentes: s.p.fuentes, estado: s.p.estado, tipo: 'parada', pasajes: [s.p.referencia] });
+  for (const p of D.periodos || []) for (const id of new Set(p.lugares || [])) add(id, { sel: `periodo:${p.id}`, titulo: p.nombre, tr: tramo(p.fecha), fecha: p.fecha, fuentes: p.fuentes, estado: p.estado, tipo: 'periodo', pasajes: p.pasajes });
+  for (const s of BE.P) add(s.lugar.id, { sel: `parada:${s.key}`, titulo: `Pablo · ${s.viaje.nombre}`, tr: [s.a, Math.max(s.b, s.a + 0.05)], fecha: s.p.fecha, fuentes: s.p.fuentes, estado: s.p.estado, tipo: 'parada', orden: s.p.orden, pasajes: [s.p.referencia] });
   for (const v of D.viajes) {
     if (BE.duenoViaje(v) === 'pablo') continue;
     const conParada = new Set(BE.paradasDe(v).map((s) => s.key));
     for (const p of v.paradas || []) {
       const key = `${v.id}/${p.orden}`;
-      add(p.lugar, { sel: conParada.has(key) ? `parada:${key}` : `viaje:${v.id}`, titulo: `${v.persona ? persona(v.persona) : BE.nombreDueno(v, true)} · ${v.nombre}`, tr: tramo(p.fecha) || tramo(v.fecha), fecha: p.fecha || v.fecha, fuentes: p.fuentes || v.fuentes, estado: p.estado || v.estado, tipo: 'parada', pasajes: [p.referencia] });
+      add(p.lugar, { sel: conParada.has(key) ? `parada:${key}` : `viaje:${v.id}`, titulo: `${v.persona ? persona(v.persona) : BE.nombreDueno(v, true)} · ${v.nombre}`, tr: tramo(p.fecha) || tramo(v.fecha), fecha: p.fecha || v.fecha, fuentes: p.fuentes || v.fuentes, estado: p.estado || v.estado, tipo: 'parada', orden: p.orden, pasajes: [p.referencia] });
     }
   }
   for (const c of D.cartas) {
     const de = new Set(BE.origenesCarta(c));
     for (const id of new Set([...de, ...BE.destinosCarta(c)])) add(id, { sel: `carta:${c.id}`, titulo: `${c.libro}, ${de.has(id) ? 'escrita aquí' : 'enviada aquí'}`, tr: BE.ventanaDeCarta(c) || tramo(c.fecha), fecha: c.fecha, fuentes: c.fuentes, estado: c.estado, tipo: 'carta', pasajes: [c.referencia] });
   }
-  for (const h of D.hallazgos || []) add(h.lugar_hallazgo, { sel: `hallazgo:${h.id}`, titulo: h.nombre, tr: tramo(h.fecha_objeto), fecha: h.fecha_objeto, fuentes: h.fuentes, estado: h.estado, tipo: 'hallazgo' });
+  for (const h of D.hallazgos || []) add(h.lugar_hallazgo, { sel: `hallazgo:${h.id}`, titulo: h.nombre, tr: tramo(h.fecha_objeto), fecha: h.fecha_objeto, fuentes: h.fuentes, estado: h.estado, tipo: 'hallazgo', pasajes: h.pasajes });
   for (const p of Object.values(BE.PERS)) {
     for (const r of p.relaciones || []) {
       if (!r.lugar || !VERBO[r.tipo]) continue;
-      add(r.lugar, { sel: `persona:${p.id}`, titulo: `${p.nombre} ${VERBO[r.tipo]}`, tr: tramo(r.fecha) || tramo(p.fecha), fecha: r.fecha || p.fecha, fuentes: r.fuentes, estado: r.estado, tipo: 'persona', deducido: r.deducido });
+      add(r.lugar, { sel: `persona:${p.id}`, titulo: `${p.nombre} ${VERBO[r.tipo]}`, tr: tramo(r.fecha) || tramo(p.fecha), fecha: r.fecha || p.fecha, fuentes: r.fuentes, estado: r.estado, tipo: 'persona', deducido: r.deducido, pasajes: [r.reference] });
     }
   }
   return m;
 }
 /** Los hechos que dejan ver los filtros (solo nivel 1, datos sin verificar). */
 const visibles = (hs) => hs.filter((h) => !(BE.filtros?.nivel1 && h.nivel === 2) && !(BE.filtros && !BE.filtros.capas.pendientes && h.estado === 'pendiente'));
+/** Los hechos de la ficha: los mismos que cuenta la búsqueda («31 hechos»). */
+const hechosVisibles = (id) => visibles(hechosDe(id));
+/** El pasaje principal de un hecho, o nada. */
+const pasajeDe = (h) => (h.pasajes || []).find(Boolean) || '';
+const TIPO_HECHO = { evento: 'suceso', periodo: 'periodo', parada: 'parada de un viaje', carta: 'carta', hallazgo: 'hallazgo', persona: 'persona', nombre: 'nombre del lugar' };
+/** Qué es, en palabras. Un viaje que sale de aquí y vuelve tiene dos paradas iguales: las distingue su número. */
+const tipoTexto = (h) => (h.tipo === 'parada' && h.orden != null ? BE.t('viaje, parada {n}', { n: h.orden }) : TIPO_HECHO[h.tipo] || 'hecho');
 const fechaTexto = (h) => (h.fecha?.texto || fechaCorta(h.fecha) || 'sin fecha');
 /** «3 años antes», «12 años después»; a partir de un siglo, en siglos redondos («unos 41 siglos después»). */
 function distancia(n, antes) {
@@ -89,7 +96,7 @@ function ahoraHtml(id, t) {
   const antes = fechados.filter((h) => h.tr[1] <= t && !ahora.includes(h)).sort((a, b) => b.tr[1] - a.tr[1]);
   const despues = fechados.filter((h) => h.tr[0] > t).sort((a, b) => a.tr[0] - b.tr[0]);
   const nombre = BE.nombreEn(l, t);
-  const fila = (h, extra = '') => `<li class="hecho"><button type="button" class="enlace-titulo" data-sel="${esc(h.sel)}">${esc(h.titulo)}</button> ${BE.insigniaHtml(h.fuentes)}${h.estado === 'pendiente' ? ' <span class="sin-verificar">sin verificar</span>' : ''}${h.deducido ? ' <span class="be-muted">(deducido)</span>' : ''}<span class="be-row__meta">${esc(fechaTexto(h))}${extra}</span></li>`;
+  const fila = (h, extra = '') => `<li class="hecho"><button type="button" class="enlace-titulo" data-sel="${esc(h.sel)}">${esc(h.titulo)}</button> ${BE.insigniaHtml(h.fuentes)}${h.estado === 'pendiente' ? ' <span class="sin-verificar">sin verificar</span>' : ''}${h.deducido ? ' <span class="be-muted">(deducido)</span>' : ''}<span class="be-row__meta">${esc([fechaTexto(h), tipoTexto(h), pasajeDe(h)].filter(Boolean).join(' · '))}${extra}</span></li>`;
   const bloque = (nivel, lista) => lista.length ? `<div class="bloque-nivel bloque-nivel--${nivel}"><span class="be-tier be-tier--${nivel}" data-n="${nivel}">${BE.t(nivel === 1 ? 'Fuentes principales' : 'Historia y arqueología')}</span>${nivel === 2 ? `<span class="be-muted acompana">${BE.t('acompaña, nunca corrige')}</span>` : ''}<ul class="hechos">${lista.map((h) => fila(h)).join('')}</ul></div>` : '';
   let cuerpo;
   if (ahora.length) {
@@ -118,7 +125,6 @@ function ahoraHtml(id, t) {
 // una fila «Estás aquí» marca el cursor. Con muchos hechos (Jerusalén tiene más de 150) se ven los que rodean al
 // cursor y un botón enseña todos.
 const conPunto = (x) => (x.endsWith('.') ? x : `${x}.`);
-const TIPO_HECHO = { evento: 'suceso', periodo: 'periodo', parada: 'parada de un viaje', carta: 'carta', hallazgo: 'hallazgo', persona: 'persona', nombre: 'nombre del lugar' };
 const VENTANA_HISTORIA = 10;       // filas a la vista sin desplegar
 const HUECO_HISTORIA = 10;         // años sin hechos a partir de los que se pliega el tramo
 const historiaAbierta = new Set(); // lugares con la historia desplegada entera
@@ -150,9 +156,9 @@ function claveHistoria(id, t) {
 function historiaHtml(id) {
   const l = BE.L[id];
   const filas = filasHistoria(id);
-  const sinAnio = visibles(hechosDe(id)).filter((h) => !h.tr);
+  const sinAnio = hechosVisibles(id).filter((h) => !h.tr), cuantos = hechosVisibles(id).length;
   if (!filas.length) {
-    return sinAnio.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Sin año</h3><ul class="hechos">${sinAnio.map((h) => `<li class="hecho"><button type="button" class="enlace-titulo" data-sel="${esc(h.sel)}">${esc(h.titulo)}</button></li>`).join('')}</ul></div></section>` : '';
+    return sinAnio.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Sin año <b class="cuenta">${cuantos}</b></h3><ul class="hechos">${sinAnio.map((h) => `<li class="hecho"><button type="button" class="enlace-titulo" data-sel="${esc(h.sel)}">${esc(h.titulo)}</button></li>`).join('')}</ul></div></section>` : '';
   }
   const t = E.t;
   const pos = posicionCursor(filas, t);
@@ -175,21 +181,20 @@ function historiaHtml(id) {
     if (i > de && hueco >= HUECO_HISTORIA) partes.push(`<li class="historia-hueco"><span class="historia-fecha" aria-hidden="true">≈</span><span>${esc(distancia(hueco, false).replace(/ después$/, ''))} sin hechos aquí</span></li>`);
     if (i === pos) partes.push(cursor());
     const ahora = enCurso(h, t);
-    const tipo = TIPO_HECHO[h.tipo] || 'hecho';
     const largo = fechaTexto(h);
     const medio = ((h.tr[0] + Math.min(h.tr[1], h.tr[0] + 1)) / 2).toFixed(4);
     partes.push(`<li class="historia-fila historia-fila--${h.tipo}${ahora ? ' historia-fila--ahora' : ''}${h.nivel === 2 ? ' historia-fila--n2' : ''}">
       <span class="historia-fecha">${esc(h.corto)}</span><span class="historia-marca" aria-hidden="true"></span>
-      <span class="historia-texto"><button type="button" class="enlace-titulo historia-titulo" data-ir-t="${medio}"${h.sel ? ` data-ir-sel="${esc(h.sel)}"` : ''} title="Llevar el cursor a ${esc(largo)}">${esc(h.titulo)}</button>
-      <span class="historia-meta">${ahora ? '<b class="historia-ahora">ahora</b> · ' : ''}${esc(tipo)}${largo && largo !== h.corto ? ` · ${esc(largo)}` : ''}${h.estado === 'pendiente' ? ' · <span class="sin-verificar">sin verificar</span>' : ''}${h.nivel === 2 ? ' · otra fuente que acompaña' : ''}</span></span></li>`);
+      <span class="historia-texto"><button type="button" class="enlace-titulo historia-titulo" ${h.sel ? `data-sel="${esc(h.sel)}"` : `data-ir-t="${medio}" title="Llevar el cursor a ${esc(largo)}"`}>${esc(h.titulo)}</button>
+      <span class="historia-meta">${ahora ? '<b class="historia-ahora">ahora</b> · ' : ''}${esc([tipoTexto(h), pasajeDe(h), largo !== h.corto ? largo : ''].filter(Boolean).join(' · '))}${h.estado === 'pendiente' ? ' · <span class="sin-verificar">sin verificar</span>' : ''}${h.nivel === 2 ? ' · otra fuente que acompaña' : ''}</span></span></li>`);
     fin = Math.max(fin, h.tr[1]);
   }
   if (pos >= a && (todo || pos === filas.length)) partes.push(cursor());
   if (a < filas.length) partes.push(`<li class="historia-mas"><button type="button" class="enlace-texto" data-historia-todo="${esc(id)}">${filas.length - a} ${filas.length - a === 1 ? 'hecho posterior' : 'hechos posteriores'}</button></li>`);
-  const boton = filas.length > VENTANA_HISTORIA + 2 ? `<button type="button" class="be-btn be-btn--sm be-btn--ghost historia-boton" data-historia-todo="${esc(id)}" aria-expanded="${todo}">${todo ? 'Ver solo lo cercano a la fecha' : `Ver los ${filas.length} hechos`}</button>` : '';
+  const boton = filas.length > VENTANA_HISTORIA + 2 ? `<button type="button" class="be-btn be-btn--sm be-btn--ghost historia-boton" data-historia-todo="${esc(id)}" aria-expanded="${todo}">${todo ? 'Ver solo lo cercano a la fecha' : BE.t('Ver toda la historia')}</button>` : '';
   return `<section class="be-card ficha-sec historia-sec" id="historia-lugar" data-lugar="${esc(id)}" data-clave="${esc(claveHistoria(id, t))}"><div class="be-card__pad">
-      <h3 class="be-card__eyebrow">Toda la historia del lugar <b class="cuenta">${filas.length}</b></h3>
-      <p class="be-muted nota-tira">${esc(conPunto(rango))} Pulsa un hecho para llevar el cursor a su fecha.</p>
+      <h3 class="be-card__eyebrow">Toda la historia del lugar${cuantos ? ` <b class="cuenta">${cuantos}</b>` : ''}</h3>
+      <p class="be-muted nota-tira">${esc(conPunto(rango))} ${BE.t('Pulsa un hecho para abrirlo.')}</p>
       <ol class="historia" aria-label="Historia de ${esc(l.nombre)} por fechas">${partes.join('')}</ol>
       ${boton}
       ${sinAnio.length ? `<div class="sin-anio"><span class="be-caps">Sin año</span> ${sinAnio.map((h) => `<button type="button" class="be-chip" data-sel="${esc(h.sel)}">${esc(h.titulo)}</button>`).join('')}</div>` : ''}
@@ -200,12 +205,12 @@ function actualizarHistoria() {
   const el = document.getElementById('historia-lugar');
   if (!el || E.sel?.tipo !== 'lugar' || el.dataset.lugar !== E.sel.id) return;
   if (el.dataset.clave === claveHistoria(E.sel.id, E.t)) return;
-  const foco = el.contains(document.activeElement) ? (document.activeElement.dataset.irSel || document.activeElement.textContent) : null;
+  const foco = el.contains(document.activeElement) ? (document.activeElement.dataset.sel || document.activeElement.textContent) : null;
   const esBoton = document.activeElement?.matches?.('.historia-boton, .historia-mas button');
   el.outerHTML = historiaHtml(E.sel.id);
   if (foco == null) return;
   const nuevo = document.getElementById('historia-lugar');
-  const destino = esBoton ? nuevo.querySelector('.historia-boton') : [...nuevo.querySelectorAll('.historia-titulo')].find((b) => (b.dataset.irSel || b.textContent) === foco);
+  const destino = esBoton ? nuevo.querySelector('.historia-boton') : [...nuevo.querySelectorAll('.historia-titulo')].find((b) => (b.dataset.sel || b.textContent) === foco);
   destino?.focus({ preventScroll: true });
 }
 document.addEventListener('click', (e) => {
@@ -340,19 +345,33 @@ document.addEventListener('click', (e) => {
   if (d && !d.sel) setTimeout(() => { if (E.sel?.tipo === 'lugar' && E.sel.id === d.lugar) d.sel = E.sel; else if (desdePersona === d) desdePersona = null; }, 0);
 }, true);
 
+/** Los enlaces de la ficha. El que lleva a un capítulo entero lleva a los versículos de ese capítulo que cuentan algo de
+    este lugar, y así jw.org los resalta; si ningún hecho los tiene, se queda en el capítulo. */
+function enlacesConVersiculos(l) {
+  if (!l.enlaces?.some((e) => e.tipo === 'biblia')) return l.enlaces;
+  // El tramo más largo de cada capítulo: la estancia entera antes que una frase de ella. El que pasa a otro, el último.
+  const largo = (c) => (c.capFin > c.cap ? -1 : c.versoFin - c.verso);
+  const citas = hechosDe(l.id).flatMap((h) => (h.pasajes || []).flatMap((x) => BE.citas(x))).filter((c) => c.verso != null).sort((x, y) => largo(y) - largo(x));
+  return l.enlaces.map((e) => {
+    const c = e.tipo === 'biblia' && !/#/.test(e.url) && citas.find((x) => BE.urlCapitulo(x.libro, x.cap) === e.url);
+    const versos = c && /\d+:.*$/.exec(c.texto)?.[0];
+    return c ? { ...e, url: BE.urlCita(c), titulo: versos ? e.titulo.replace(/ \d+(?= \(|$)/, ` ${versos}`) : e.titulo } : e;
+  });
+}
+
 function fichaLugar(id, headerOnly = false) {
   const l = BE.L[id];
   const tipo = BE.t(TIPOS[l.tipo] || l.tipo);
   // Si el tipo ya dice que es una región, la nota no lo repite («Región · el punto solo la representa»).
   const prec = BE.t({ punto: '', zona: REGIONES.has(l.tipo) ? ' · el punto solo la representa' : ' · región: el punto solo la representa', incierto: ' · ubicación incierta' }[l.precision] || '');
   const incierta = BE.sinSitio(l) || l.precision === 'incierto';
-  const header = `${BE.migas(BE.t('Lugares'), l.nombre)}${BE.cerrarHtml()}
+  const header = `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="icono-lugar" aria-hidden="true"></span>${esc(tipo + prec)}</div>${incierta ? `<span class="insignia-incierta">${BE.t('identificación incierta')}</span>` : ''}
       <h2 class="be-card__title">${esc(l.nombre)}</h2>
-      ${BE.nombresHtml(l)}
       ${l.resumen ? `<p class="be-card__body">${esc(l.resumen)}</p>` : ''}
-      ${BE.enlacesHtml(l.enlaces)}
+      ${BE.nombresHtml(l)}
+      ${BE.enlacesHtml(enlacesConVersiculos(l))}
     </div><div class="be-card__foot">${BE.estadoHtml(l.estado)}<span class="be-spacer"></span>${l.coord_url ? `<a class="be-wol" href="${esc(l.coord_url)}" ${EXTERNO} title="${esc(BE.t('Solo tomamos el punto, nunca su identificación'))}">${BE.t('Coordenada:')} ${/^openbible/.test(l.coord_fuente || '') ? 'OpenBible.info (CC BY 4.0)' : esc(String(l.coord_fuente || 'fuente').split(':')[0])}</a>` : ''}</div></section>`;
   return headerOnly ? header : header + placeDetails(id);
 }
@@ -379,9 +398,9 @@ function placeDetails(id) {
     <div id="lugar-ahora" data-clave="${esc(claveAhora(id, E.t))}">${ahoraHtml(id, E.t)}</div>
     ${tira}
     ${paradas.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Pablo estuvo aquí')} <b class="cuenta">${paradas.length}</b></h3>
-      <div class="be-list">${paradas.map((s) => BE.botonSel(`parada:${s.key}`, s.viaje.nombre, `${esc(s.p.referencia)} · ${esc(s.narrativa ? `${fechaCorta(s.p.fecha)}, fecha aproximada` : (s.p.fecha?.texto || ''))}`)).join('')}</div></div></section>` : ''}
+      <div class="be-list">${paradas.map((s) => BE.botonSel(`parada:${s.key}`, s.viaje.nombre, `${esc(s.p.referencia)} · ${esc(s.narrativa ? `${fechaCorta(s.p.fecha)}, fecha aproximada` : s.p.fecha?.texto || fechaCorta(s.p.fecha))}`)).join('')}</div></div></section>` : ''}
     ${otras.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Otros viajes que pasan por aquí <b class="cuenta">${otras.length}</b></h3>
-      <div class="be-list">${otras.map((h) => BE.botonSel(h.sel, h.titulo, esc(`${(h.pasajes || []).join('; ')} · ${fechaTexto(h)}`))).join('')}</div></div></section>` : ''}
+      <div class="be-list">${otras.map((h) => BE.botonSel(h.sel, h.titulo, esc([tipoTexto(h), pasajeDe(h), fechaTexto(h)].filter(Boolean).join(' · ')))).join('')}</div></div></section>` : ''}
     ${cartasDe.length || cartasA.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Cartas</h3>
       <div class="be-list">${cartasDe.map((c) => BE.botonSel(`carta:${c.id}`, `${c.libro}, escrita aquí`, esc(`${deCarta(c)}${fechaCorta(c.fecha)}`))).join('')}${cartasA.map((c) => BE.botonSel(`carta:${c.id}`, `${c.libro}, enviada aquí`, esc(`${deCarta(c)}${fechaCorta(c.fecha)}`))).join('')}</div></div></section>` : ''}
     ${congregacionHtml(id)}
@@ -473,7 +492,7 @@ BE.tipo('lugar', {
       if (!p) continue;
       const hoy = BE.nombreHoy(l);
       // Cuántos hechos fechados tiene; sin ninguno no se dice «0» (be-u66.3), y uno es «1 hecho», no «1 paradas».
-      const n = hechosDe(l.id).length;
+      const n = hechosVisibles(l.id).length;
       const cuantos = n ? `${n} ${n === 1 ? 'hecho' : 'hechos'}` : '';
       out.push({ grupo: 'Lugares', sel: { tipo: 'lugar', id: l.id }, titulo: l.nombre, meta: [otro || (hoy ? `hoy ${hoy}` : ''), BE.sinSitio(l) || l.precision === 'incierto' ? 'ubicación incierta' : '', cuantos].filter(Boolean).join(' · '), puntos: p });
     }
@@ -496,6 +515,8 @@ BE.pintores.push((c) => {
 function irA(el) {
   const t = parseFloat(el.dataset.irT);
   if (!Number.isFinite(t)) return;
+  // Con el cursor ya en esa fecha no se movía nada y la pulsación parecía perdida.
+  if (Math.floor(E.t) === Math.floor(t) && fmtCursor(E.t) === fmtCursor(t)) BE.avisar(BE.t('El mapa ya está en {fecha}', { fecha: fmtCursor(t) }), 2000);
   BE.setT(t); BE.asegurarVisible(t, true);
   BE.seguirPablo?.();
 }

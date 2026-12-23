@@ -353,3 +353,41 @@ test('a repaint keeps the pinned card and the focus on its node', async () => {
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+const said = (page) => page.evaluate(() => document.getElementById('anuncio-estudio')?.textContent || '');
+
+test('closing the graph gives the focus back to what opened it, and a new centre is said with its links (F-169, F-172, F-173)', async () => {
+  const page = await openGraph(DESKTOP, 'grafo=pablo&gvista=lista');
+  const levels = await page.evaluate(() => [...document.querySelectorAll('#vista-grafo :is(h1, h2, h3, h4)')].map((h) => +h.localName[1]));
+  assert.ok(levels.length > 1 && levels[0] <= 2 && levels.every((x, i) => !i || x <= levels[i - 1] + 1), `headings: ${levels}`);
+  await page.evaluate(() => { BE.grafo.cerrar(); BE.seleccionar({ tipo: 'lugar', id: 'jerusalen' }); });
+  const opener = page.locator('#panel-cuerpo [data-grafo]').first();
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#vista-grafo:not([hidden])'));
+  await page.waitForFunction(() => /^Jerusalén, \d+ conexiones/.test(document.getElementById('anuncio-estudio')?.textContent || ''), null, { timeout: 5000 });
+  await page.locator('[data-grafo-cerrar]').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('#vista-grafo').hidden);
+  assert.equal(await page.evaluate(() => document.activeElement.hasAttribute('data-grafo')), true, 'the focus is not on the button that opened the graph');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('a tour says the number and the name of each stop, and nothing is said under the start page (F-172)', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  await page.route((url) => !url.href.startsWith(base.slice(0, base.lastIndexOf('/'))), (route) => route.abort());
+  await page.goto(base);
+  await page.waitForFunction(() => window.BE?.D && window.BE.chunks.loaded.length && document.documentElement.classList.contains('be-con-portada'), null, { timeout: 30000 });
+  await page.waitForTimeout(3000);
+  assert.equal(await said(page), '', 'something is said while the start page covers the map');
+  await page.goto(`${base}#sel=recorrido:de-babilonia-a-jerusalen&paso=1`);
+  await page.waitForFunction(() => BE.E.sel?.tipo === 'recorrido');
+  for (let i = 1; i <= 8; i++) {
+    await page.evaluate((i) => BE.recorridos.irA(i - 1), i);
+    await page.waitForFunction((i) => new RegExp(`^Parada ${i} de 8: \\S`).test(document.getElementById('anuncio-estudio')?.textContent || ''), i, { timeout: 4000 });
+  }
+  await context.close();
+});

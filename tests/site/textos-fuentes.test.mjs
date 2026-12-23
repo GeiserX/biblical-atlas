@@ -81,3 +81,37 @@ test('«Proponer una corrección» names a file that exists, for one record of e
     assert.ok(fs.existsSync(ROOT + fichero), fichero);
   }
 });
+
+test('one wording for a doubtful date and one name for the reading, on the cards (I-19)', () => {
+  const tipos = ['evento', 'parada', 'hallazgo', 'viaje', 'libro', 'pasaje', 'persona', 'periodo', 'lugar', 'carta'];
+  for (const t of tipos) {
+    const js = sinComentarios(`site/js/tipos/${t}.js`, fs.readFileSync(`${ROOT}site/js/tipos/${t}.js`, 'utf8'));
+    assert.doesNotMatch(js, /orden seguro/, `${t}.js`);
+    assert.doesNotMatch(js, />Modo lectura</, `${t}.js`);
+  }
+});
+
+test('what the data says of the wreck, of Ezekiel 7, of two journeys and of two places (F-101, F-102, F-149, F-150, F-191)', () => {
+  const leer = (rel) => fs.readFileSync(`${ROOT}data/${rel}.yaml`, 'utf8').replace(/\s+/g, ' ');
+  const resumen = (rel) => /summary: (.*?) (?:type|date|places|people|relations|passages|sources|names|kind|other_names|reason|[a-z_]+): /.exec(leer(rel))[1];
+  assert.match(resumen('events/el-barco-encalla-en-malta'), /Malta/);
+  assert.match(resumen('events/ezequiel-anuncia-el-fin-de-la-tierra-de-israel'), /desterrados junto al río Kebar/);
+  assert.match(leer('journeys/viaje-a-roma'), /El barco solo pasa frente a él; no desembarcan\./);
+  assert.match(resumen('journeys/primer-viaje'), /mismas ciudades de Galacia y navegan de Atalia a Siria/);
+  assert.match(resumen('periods/potencia-babilonica'), /con capital en Babilonia/);
+  assert.match(resumen('places/belen'), /a unos 9 km de Jerusalén/);
+});
+
+test('«Acerca de» and the 404 page in plain words (F-143, F-164, F-165, F-193, F-195)', () => {
+  const acerca = fs.readFileSync(`${ROOT}site/acerca.html`, 'utf8').replace(/\s+/g, ' ');
+  assert.match(acerca, /cuando cita versículos, los verás allí resaltados/);
+  assert.doesNotMatch(acerca, /fragmento/);
+  assert.match(acerca, /No sabemos qué pasaje ni qué persona/);
+  const lineas = /<ul class="atribucion">(.*?)<\/ul>/.exec(acerca)?.[1].match(/<li>.*?<\/li>/g) || [];
+  assert.deepEqual(lineas.map((x) => /<li>(Mapa antiguo|Mapa actual): «biblical-atlas · /.exec(x)?.[1]), ['Mapa antiguo', 'Mapa actual']);
+  assert.match(lineas[0], /Natural Earth/); assert.match(lineas[1], /OpenStreetMap/);
+  assert.match(acerca, /Código en GitHub \(se abre en otra pestaña\)/);
+  const no = fs.readFileSync(`${ROOT}site/404.html`, 'utf8');
+  assert.match(no, /biblical-atlas/); assert.doesNotMatch(no, /Atlas Bíblico/); assert.match(no, /tokens\.css/);
+  for (const url of ['/', '/calendario.html', '/acerca.html']) assert.ok(no.includes(`href="${url}"`), url);
+});

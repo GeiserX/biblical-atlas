@@ -55,7 +55,10 @@ function fichaPeriodo(id) {
   const contiene = (x) => { const tx = x.tipo === 'potencia' && tr && BE.tramoPeriodo(x); return !!tx && tx[1] > tr[0] && tx[0] < tr[0] + 0.5; };
   const epoca = amplio ? p : BE.D.periodos.filter(contiene).sort((a, b) => !!BE.tramoPeriodo(a).abierto - !!BE.tramoPeriodo(b).abierto)[0];
   const persona = p.persona && BE.PERS[p.persona];
-  return `${BE.migas('Periodos', tipo, p.nombre)}${BE.cerrarHtml()}
+  // La potencia de antes y la de después, por el orden en que acabaron.
+  const potencias = p.tipo === 'potencia' ? BE.D.periodos.filter((x) => x.tipo === 'potencia').sort((a, b) => (tramo(a.fecha)?.[1] ?? 1e9) - (tramo(b.fecha)?.[1] ?? 1e9)) : [];
+  const i = potencias.indexOf(p), vecina = (x, texto) => (x ? BE.botonSel(`periodo:${x.id}`, `${BE.t(texto)} ${x.nombre}`, esc(x.fecha?.texto || fechaCorta(x.fecha))) : '');
+  return `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow">${esc(tipo)}</div>
       <h2 class="be-card__title">${esc(p.nombre)}</h2>
@@ -66,6 +69,7 @@ function fichaPeriodo(id) {
         ${tr ? `<button type="button" class="be-btn be-btn--sm" data-encuadrar="${tr[0]}~${tr[1]}">Ver este tramo en la línea</button>` : ''}
         ${epoca && BE.sincronia ? `<button type="button" class="be-btn be-btn--sm" data-sinc-abrir="${esc(epoca.id)}">¿Quién había? Sincronía</button>` : ''}
       </div>
+      ${potencias.length > 1 ? `<div class="be-list">${vecina(potencias[i - 1], 'Antes:')}${vecina(potencias[i + 1], 'Después:')}</div>` : ''}
     </div><div class="be-card__foot">${BE.estadoHtml(p.estado)}</div></section>
     <section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Cuándo</h3>${BE.fechasHtml(p, tr ? BE.inicioPeriodo(p) + 0.01 : null)}</div></section>
     ${secciones.join('')}
@@ -103,7 +107,7 @@ BE.tipo('periodo', {
       const sede = p.tipo === 'potencia' && BE.L[p.lugares?.[0]];
       const ps = sede && puntuar([sede.nombre]);
       if (ps) out.push({ grupo: 'Lugares', sel: { tipo: 'periodo', id: p.id }, titulo: p.nombre, meta: `potencia mundial con sede en ${sede.nombre}`, puntos: ps - 0.5 });
-      else if (pp) out.push({ grupo: 'Periodos', sel: { tipo: 'periodo', id: p.id }, titulo: p.nombre, meta: `${TIPOS[p.tipo] || p.tipo} · ${p.fecha?.texto || ''}`, puntos: pp });
+      else if (pp) out.push({ grupo: 'Periodos', sel: { tipo: 'periodo', id: p.id }, titulo: p.nombre, meta: `${TIPOS[p.tipo] || p.tipo} · ${p.fecha?.desde == null && p.fecha?.hasta != null ? BE.t('hasta {fecha}', { fecha: BE.fmtAnio(p.fecha.hasta) }) : p.fecha?.texto || ''}`, puntos: pp });
     }
     return out;
   },

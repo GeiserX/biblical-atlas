@@ -354,3 +354,16 @@ test('Back and Forward bring a destination back like any other stop', async () =
   assert.deepEqual(p.errors, []);
   await p.context().close();
 });
+
+test('no stop in the list of a journey says «fecha aproximada» without a date (F-151)', async () => {
+  const p = await open('', 't=48&v=20&sel=viaje:primer-viaje');
+  const rows = await p.evaluate(() => BE.D.viajes.flatMap((v) => {
+    const box = document.createElement('div');
+    box.innerHTML = BE.tipo('viaje').ficha(v.id);
+    return [...box.querySelectorAll('.be-list [data-sel^="parada:"]')].map((b) => `${v.id}: ${b.textContent.replace(/\s+/g, ' ').trim()}`);
+  }));
+  assert.ok(rows.length > 100, `${rows.length} rows`);
+  assert.deepEqual(rows.filter((r) => /fecha aproximada$/.test(r)), []);
+  const first = rows.filter((r) => /^primer-viaje: /.test(r));
+  assert.ok(first.every((r) => /\d\s*e\.c\./.test(r)), first.join('\n'));
+});
