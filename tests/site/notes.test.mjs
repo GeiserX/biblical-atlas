@@ -912,3 +912,26 @@ test('F-157b and F-158: card shows note words and Mis notas, stop shows place no
     assert.deepEqual(page.pageErrors, []);
   } finally { await context.close(); }
 });
+
+test('F-084e and F-188b: pencil shows visible Nota label on phone and reading, and blocked storage shows one message only', { timeout: 180000 }, async () => {
+  const context = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await openSite(context, 'sel=lugar:filipos&t=50.5');
+    const label = page.locator('#panel-cuerpo .note-pencil .note-pencil__label').first();
+    await label.waitFor({ state: 'visible' });
+    assert.equal((await label.textContent()).trim(), 'Nota');
+    const box = await label.boundingBox();
+    assert.ok(box && box.width > 10 && box.height > 8, `Nota label not visibly rendered: ${JSON.stringify(box)}`);
+
+    // Blocked storage: «Mis notas» shows only the blocked message, never «Pulsa el lápiz».
+    await page.evaluate(() => {
+      Storage.prototype.getItem = function () { throw new DOMException('blocked', 'SecurityError'); };
+    });
+    await page.evaluate(() => window.BE.notes.openList());
+    await page.locator('#notes-list').waitFor({ state: 'visible' });
+    const msg = (await page.locator('#notes-list .notes-message').textContent()).trim();
+    assert.match(msg, /no deja guardar/i);
+    assert.equal(await page.locator('#notes-list .notes-empty').count(), 0, 'blocked storage still showed «Pulsa el lápiz»');
+    assert.doesNotMatch(await page.locator('#notes-list .notes-body').textContent(), /Pulsa el lápiz/i);
+  } finally { await context.close(); }
+});

@@ -122,7 +122,7 @@ function validate(obj) {
 function read() {
   blocked = ''; blockedRaw = null; kept = {};
   let raw = null;
-  try { raw = localStorage.getItem(STORAGE_KEY); } catch { blocked = 'Este navegador no deja guardar notas aquí.'; return {}; }
+  try { raw = localStorage.getItem(STORAGE_KEY); } catch { blocked = t('notes.storageBlocked', 'Este navegador no deja guardar notas aquí. Para usarlas, activa el almacenamiento local o sal del modo privado.'); return {}; }
   if (raw == null) return {};
   let obj;
   try { obj = JSON.parse(raw); } catch { obj = null; }
@@ -228,7 +228,8 @@ function pencilHtml(key, label, mark = '') {
   if (!key) return '';
   const has = !!get(key);
   const what = has ? `Ver o cambiar tu nota sobre ${label}` : `Escribir una nota sobre ${label}`;
-  return `<button type="button" class="be-btn be-btn--sm be-btn--ghost note-pencil${has ? ' note-pencil--has' : ''}" data-note-key="${esc(key)}" data-note-label="${esc(label)}"${mark ? ` data-note-mark="${esc(mark)}"` : ''} aria-haspopup="dialog" aria-label="${esc(what)}" title="${esc(what)}. Solo se guarda en este navegador.">${PENCIL}${mark ? `<span class="note-pencil__mark">${esc(mark)}</span>` : ''}<span class="sr-only">${has ? 'Tu nota' : 'Nota'}</span></button>`;
+  const word = has ? t('notes.yourNote', 'Tu nota') : t('notes.note', 'Nota');
+  return `<button type="button" class="be-btn be-btn--sm be-btn--ghost note-pencil${has ? ' note-pencil--has' : ''}" data-note-key="${esc(key)}" data-note-label="${esc(label)}"${mark ? ` data-note-mark="${esc(mark)}"` : ''} aria-haspopup="dialog" aria-label="${esc(what)}" title="${esc(what)}. Solo se guarda en este navegador.">${PENCIL}<span class="note-pencil__label">${esc(word)}</span>${mark ? `<span class="note-pencil__mark">${esc(mark)}</span>` : ''}</button>`;
 }
 /** The pencil of what a card shows (the cards call it through BE.cerrarHtml, in ficha.js). */
 function pencilForSel(sel) {
@@ -697,7 +698,7 @@ function paintList() {
   d.querySelector('.notes-message').textContent = IMP.message || blocked;
   d.querySelector('.notes-body').innerHTML = IMP.pending ? clashesHtml(IMP.pending)
     : unreadableHtml() + (rows.length ? `<ul class="notes-items" aria-label="${keys.length} ${keys.length === 1 ? 'nota' : 'notas'}">${rows.map(([, r]) => r.html).join('')}</ul>`
-      : blockedRaw ? '' : '<p class="be-muted notes-empty">Todavía no tienes notas. Pulsa el lápiz de cualquier ficha o capítulo para escribir una.</p>');
+      : (blocked || blockedRaw) ? '' : '<p class="be-muted notes-empty">Todavía no tienes notas. Pulsa el lápiz de cualquier ficha o capítulo para escribir una.</p>');
 }
 function openList() {
   IMP.pending = null; IMP.message = ''; LIST_UNDO.clear();
