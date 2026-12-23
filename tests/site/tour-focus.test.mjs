@@ -490,7 +490,7 @@ test('a story has one button to share or print, at the foot of the stop', async 
   }
 });
 
-test('a presentation starts at the top of the card, with the map as wide as before and the stop in it', async () => {
+test('a presentation starts at the top of the card, with the stop in the map and the letter large', async () => {
   for (const screen of [DESKTOP, { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }]) {
     const page = await open(screen, 'sel=recorrido:pedro&paso=6');
     const width = () => page.evaluate(() => document.querySelector('#mapa').getBoundingClientRect().width);
@@ -502,9 +502,9 @@ test('a presentation starts at the top of the card, with the map as wide as befo
     await still(page);
     assert.equal(await page.locator('#panel-cuerpo').evaluate((c) => c.scrollTop), 0);
     for (const q of ['.parada-num', '.parada-cab .be-chrono', '.parada-cab .be-card__title']) assert.ok(await page.locator(q).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), q);
-    const [text, date] = await page.evaluate(() => ['.recorrido-texto', '.parada-cab .be-chrono'].map((q) => parseFloat(getComputedStyle(document.querySelector(q)).fontSize)));
-    assert.ok(date >= text, `the date is ${date} px and the text ${text}`);
-    assert.ok(await width() >= before - 1, `the map went from ${before} to ${await width()} px`);
+    const [text, date, title] = await page.evaluate(() => ['.recorrido-texto', '.parada-cab .be-chrono', '.parada-cab .be-card__title'].map((q) => parseFloat(getComputedStyle(document.querySelector(q)).fontSize)));
+    assert.ok(text >= 22 && date >= 18 && title > text, `text ${text}, date ${date}, title ${title}`);
+    assert.ok(await width() >= before - (screen === DESKTOP ? 101 : 1), `the map went from ${before} to ${await width()} px`);
     const inside = await page.evaluate(() => { const { BE } = window, s = BE.parseSel(BE.D.recorridos.find((r) => r.id === 'pedro').paradas[5].sel), b = window.__be.map.getBounds(); return [...BE.implicados(s).lugares].filter((id) => BE.L[id]?.lat != null).some((id) => b.contains([BE.L[id].lon, BE.L[id].lat])); });
     assert.ok(inside, 'the stop is not on the map');
     await page.locator('.presentar-salir').click();
@@ -512,6 +512,29 @@ test('a presentation starts at the top of the card, with the map as wide as befo
     assert.deepEqual(page.pageErrors, []);
     await page.context().close();
   }
+});
+
+test('a presentation shows every stop of every story whole at 1440 × 900', { timeout: 240000 }, async () => {
+  const page = await open(DESKTOP, 'sel=recorrido:pedro&paso=1');
+  await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; BE.recorridos.presentar(true); });
+  await still(page);
+  const { stops, out } = await page.evaluate(async () => {
+    const body = document.querySelector('#panel-cuerpo'), out = [], frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    let stops = 0;
+    for (const story of BE.D.recorridos) {
+      window.__be.seleccionar(BE.parseSel(`recorrido:${story.id}`)); await frame();
+      for (let i = 0; i < story.paradas.length; i++, stops++) {
+        BE.recorridos.irA(i); await frame();
+        body.scrollTop = 0;
+        const over = body.querySelector('.be-card.recorrido').getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
+        if (over > 0) out.push(`${story.id} ${i + 1}: ${Math.round(over)} px`);
+      }
+    }
+    return { stops, out };
+  });
+  assert.ok(stops > 40, String(stops));
+  assert.deepEqual(out, []);
+  await page.context().close();
 });
 
 test('the sheet of a story: dates that do not overlap, the address of its start, and the answers on their own page', async () => {

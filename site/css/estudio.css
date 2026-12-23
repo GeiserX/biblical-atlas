@@ -774,7 +774,11 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 /* ---------- Presentación (A-11): pantalla completa, letra grande, se avanza con flechas o mando ---------- */
 :root.be-presentando { --fs-sm: 16px; --fs-md: 18px; --fs-lg: 20px; --fs-xl: 25px; --fs-2xl: 30px; --fs-3xl: 40px; --map-label-scale: 1.45; }
 .be-presentando .buscador, .be-presentando .modos, .be-presentando .filtro { display: none !important; }
-.be-presentando .recorrido :is(.recorrido-texto, .be-chrono, .fila-chips, .be-ref, .be-wol) { font-size: 25px; }
+/* La parada entera cabe en 1440 × 900: el texto manda, y el título, la fecha y los pasajes van más pequeños que antes. */
+.be-presentando .recorrido { --fs-3xl: 28px; }
+.be-presentando .recorrido .recorrido-texto { font-size: 22px; line-height: 1.4; }
+.be-presentando .recorrido :is(.be-chrono, .fila-chips, .be-ref, .be-wol) { font-size: 18px; }
+@media (min-width: 1200px) { :root.be-presentando { --panel-w: 500px; } }
 .be-presentando .recorrido :is(.be-ref, .be-wol) { height: auto; line-height: 1.3; white-space: normal; }
 .be-presentando .carril--meses .be-lane-label { font-size: 13px; }   /* dos líneas caben en los 30 px de una fila de meses */
 .be-presentando .marca-num { transform: scale(1.3); }
