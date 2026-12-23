@@ -220,7 +220,7 @@ function seleccionar(sel, { mover = true, encuadrar = true, fromHash = false } =
   // Lo elegido abre la ficha plegada, salvo sobre el grafo o la conexión, que la pliegan para tener sitio; la ficha que se
   // cierra en el teléfono o la tableta deja su sitio al mapa.
   const { grafo, conexion } = BE.estudio?.vistas || {};
-  if (sel ? E.hojaPlegada && !grafo?.abierta() && !conexion?.abierta() : cerrada && !fromHash && BE.D && conPliegue()) plegarFicha(!sel);
+  if (sel ? E.hojaPlegada && !grafo?.abierta() && !conexion?.abierta() && !(fromHash && BE.nowOpen()) : cerrada && !fromHash && BE.D && conPliegue()) plegarFicha(!sel);
   // Elegir algo desde fuera de la línea (la búsqueda, una ficha, el grafo, un recorrido) lleva el cursor a su momento,
   // pero la escala no cambia y la vista solo se mueve si ese momento queda fuera. Una marca de la línea no pasa por
   // aquí con `mover`: linea.js pone el cursor donde se pulsó.

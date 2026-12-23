@@ -521,6 +521,25 @@ describe('navigation', { concurrency: 4 }, () => {
       }, { map: false });
     }
   });
+  test('on a phone the box of «Ahora mismo» folds the card and gives it back, and choosing something closes the box', () => on({ ...PHONE, viewport: { width: 390, height: 844 } }, 'sel=evento:destruccion-de-jerusalen-607', async (page) => {
+    const state = () => page.evaluate(() => { const v = document.getElementById('vista-ahora'); return { open: v.checkVisibility(), folded: !!window.BE.E.hojaPlegada, rows: [...v.querySelectorAll('.ahora-kv > *')].filter((x) => { const r = x.getBoundingClientRect(), b = v.getBoundingClientRect(); return r.height && r.top >= b.top && r.bottom <= Math.min(b.bottom, document.getElementById('panel').getBoundingClientRect().top); }).length, sel: window.BE.selTexto(window.BE.E.sel) }; });
+    const card = await state();
+    assert.deepEqual([card.open, card.folded], [false, false]);
+    await page.locator('#ahora-boton').click();
+    await page.waitForTimeout(500);
+    const box = await state();
+    assert.deepEqual([box.open, box.folded, box.sel], [true, true, card.sel]);
+    assert.ok(box.rows >= 4, `${box.rows} cells of the table in view`);
+    await page.locator('#ahora-boton').click();
+    await page.waitForTimeout(500);
+    assert.deepEqual(await state(), card);
+    await page.locator('#ahora-boton').click();
+    await frames(page);
+    await page.evaluate(() => window.BE.seleccionar({ tipo: 'persona', id: 'ezequiel' }));
+    await page.waitForTimeout(500);
+    const next = await state();
+    assert.deepEqual([next.open, next.folded, next.sel], [false, false, 'persona:ezequiel']);
+  }, { map: false }));
   test('the clock marks the table that the card already shows, and without movement for who asks for less', async () => {
     for (const reducedMotion of ['no-preference', 'reduce']) {
       await on({ ...DESKTOP, reducedMotion }, 't=-605.5', async (page) => {

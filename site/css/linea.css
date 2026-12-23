@@ -311,6 +311,8 @@
 @keyframes now-noted { 0% { box-shadow: 0 0 0 12px transparent, 0 0 0 16px var(--gold); } 25%, 70% { box-shadow: 0 0 0 6px var(--gold-soft), 0 0 0 8px var(--gold); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent, 0 0 0 8px transparent; } }
 @media (prefers-reduced-motion: reduce) { .now-noted { animation: none; } }
 .be-reunion .now-noted { animation: none; }
+/* On a phone the card is folded under it: down to the row of its handle. */
+@media (max-width: 760px) { .be-app:has(> .panel.plegada) .vista-ahora { max-height: calc(100% - 160px); } }
 .ahora-flotante { padding: 12px 14px; }
 .ahora-cabecera { display: flex; align-items: center; justify-content: space-between; }
 .ahora-cabecera .be-card__eyebrow { display: inline-flex; align-items: center; gap: 6px; }

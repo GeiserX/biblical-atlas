@@ -312,9 +312,11 @@ function devolverFoco(vista) {
   if (!vista.contains(document.activeElement)) return;
   (volverA?.isConnected && volverA.checkVisibility() ? volverA : $('#ahora-boton') || $('#panel-cuerpo')).focus({ preventScroll: true });
 }
+/** On a phone the box and the card do not fit over the map together: the box folds the card while it is open. */
 function ponerAhora(on) {
   if (!on) devolverFoco($('#vista-ahora'));
   ahoraAbierta = on;
+  if (on && !tablaEnLaFicha()) BE.foldSheet(); else if (!on) BE.unfoldSheet();
   $('#ahora-boton')?.setAttribute('aria-pressed', String(on));
   claveVista = '';
   pintarVistaAhora();
@@ -576,6 +578,8 @@ BE.inicios.push(() => {
   });
 });
 BE.pintores.push((c) => {
+  // Something chosen, or the handle, opened the card again on a phone: it takes the place of the box.
+  if (ahoraAbierta && !E.hojaPlegada && !tablaEnLaFicha() && matchMedia('(max-width: 760px)').matches) ponerAhora(false);
   if (ahoraAbierta && (c.cursor || c.panel || c.mapa)) pintarVistaAhora();
   if (S.abierta && (c.cursor || c.panel)) cursorSincronia();
 });
@@ -593,6 +597,7 @@ BE.parametros.push(
 );
 
 BE.cerrarAhora = () => ponerAhora(false);
+BE.nowOpen = () => ahoraAbierta;
 BE.sincronia = { alternar, abierta: () => S.abierta, pintar: pintarSincronia };
 Object.assign(BE, { claveAhora, fichaAhora, cartasCercaHtml, fraseAhora, resumenAhora: resumen, filasAhora: filasResumen, distancia });
 })();
