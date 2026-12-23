@@ -22,6 +22,16 @@
 /* In the reading the pencil sits in the row of the switches without making it taller. */
 .lectura-controles .note-pencil { margin-block: -4px; }
 
+/* Card note strip: first words of the note + «Mis notas», and place note on a stop card. */
+.note-card-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-block-end: 10px; padding-block: 6px; padding-inline: 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-sm); color: var(--ink-2); }
+.note-card-rows { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.note-card-preview { border: 0; background: none; padding: 2px 0; text-align: start; cursor: pointer; color: inherit; font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.note-card-preview:hover, .note-card-preview:focus-visible { color: var(--ink); }
+.note-card-tag { font-weight: 600; color: var(--ink); }
+.note-card-all { flex: none; margin-inline-start: auto; }
+.note-undo, .notes-item-undo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 10px; padding-inline: 12px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-sm); color: var(--ink); }
+.notes-item--deleted { padding: 0; border: 0; background: none; }
+
 /* ---------- Dialogs ---------- */
 .note-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line-2);
   border-radius: var(--r-lg); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-3); font: 400 var(--fs-md)/var(--lh-body) var(--font-sans); }
