@@ -455,7 +455,7 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.waitForFunction(() => { const a = document.getElementById('aviso'); return !a.hidden && /Copia la dirección de la barra/.test(a.textContent); }, null, { timeout: 3000 });
   }));
   test('a copied link is the view of this very moment', () => on(DESKTOP, START, async (page) => {
-    const url = await page.evaluate(async () => { window.BE.setT(-606.5); document.getElementById('compartir').click(); await null; return window.__copied[0] || ''; });
+    const url = await page.evaluate(async () => { window.BE.setT(-606.5); document.querySelector('#estudio-menu [data-menu="compartir"]').click(); document.querySelector('#be-share-menu [data-share-action="link"]').click(); await null; return window.__copied[0] || ''; });
     assert.match(url, /t=-606\.5000/);
   }));
 
