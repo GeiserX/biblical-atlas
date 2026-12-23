@@ -228,6 +228,8 @@
 .m-nombre { top: 0; height: 100%; display: flex; align-items: center; white-space: nowrap; font: 500 var(--fs-sm) var(--font-sans); letter-spacing: 0; color: var(--ink); }
 .m-nombre i { font-style: italic; font-weight: 400; }
 .m-nombre.en-barra { color: #fff; }
+/* Under the start page nobody sees the time line, and one «aprox.» there brought the 80 KB of the slanted letters. */
+.be-con-portada .m-nombre i { font-style: normal; }
 .m-nombre.en-barra.sobre-claro { color: #18221c; }
 /* Sobre la barra clara de una fecha secular, su nombre va en el color secular, como el contorno. */
 .m--secular .m-nombre.en-barra { color: var(--secular); }

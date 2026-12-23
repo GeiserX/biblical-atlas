@@ -48,6 +48,7 @@ const REST = [
   'js/maplibre-init.js', 'vendor/maplibre-gl/maplibre-gl.mjs', 'vendor/maplibre-gl/maplibre-gl-shared.mjs',
   'vendor/maplibre-gl/maplibre-gl-worker.mjs', 'data.detail.json', 'maps/portada-relieve.webp', 'maps/mundo-antiguo.webp', 'maps/mundo-mini.webp',
   'kit/fonts.css', 'kit/fonts/EBGaramond-normal-latin.woff2', 'kit/fonts/Inter-normal-latin.woff2', 'kit/fonts/Inter-italic-latin.woff2', 'kit/fonts/EBGaramond-italic-latin.woff2',
+  'kit/fonts/EBGaramond-normal-names.woff2', 'kit/fonts/EBGaramond-italic-names.woff2', 'kit/fonts/Inter-normal-names.woff2',
   'kit/fonts/EBGaramond-normal-latin-ext.woff2', 'kit/fonts/EBGaramond-italic-latin-ext.woff2', 'kit/fonts/Inter-normal-latin-ext.woff2',
   'acerca.html', 'calendario.html', 'kit/tokens.css', 'kit/components.css',
   'css/acerca.css', 'css/calendario.css', 'css/offline.css',
