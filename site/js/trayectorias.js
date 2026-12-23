@@ -213,16 +213,16 @@ function sucesosDeParadas(persona, P) {
     const i = P.indexOf(s), j = nombra ? P.findIndex((q) => q.viaje === s.viaje && q.lugar.id === nombra.lugar) : -1;
     if (j >= 0 && !(s.p.fecha?.tipo === 'anclada' && s.p.fecha.detalle)) {
       const { v } = nombra;
-      // Junto a un suceso atado por su plazo, los días cuentan: sale o llega con el tiempo de ir a pie (camino).
-      const pie = nombra.atado ? camino(s.lugar, BE.L[nombra.lugar]) : 0;
+      // Junto a un suceso atado por su plazo, los días cuentan: sale o llega con el tiempo de ir a pie (tiempoCamino).
+      const pie = nombra.atado ? tiempoCamino(s.lugar, BE.L[nombra.lugar]) : 0;
       // Si no llega antes de lo siguiente que lo pone en otro sitio, se queda como sin plazo.
-      if (j < i && pie && evs.every((x) => !x.presente || ventana(x)[0] < v[1] - 1e-9 || v[1] + pie <= ventana(x)[0] - camino(s.lugar, BE.L[x.e.lugares?.[0]]))) {
-        m.set(s, { w: [v[0], v[1] + pie + DIA / 4], exacta: true, en: v[1] + pie });
+      if (j < i && pie && evs.every((x) => !x.presente || !ventana(x) || ventana(x)[0] < v[1] - 1e-9 || v[1] + pie <= ventana(x)[0] - tiempoCamino(s.lugar, BE.L[x.e.lugares?.[0]]))) {
+        m.set(s, { w: [v[0], v[1] + pie + DIA], exacta: true, en: v[1] + pie });
         continue;
       }
       if (j < i) { m.set(s, { w: v, exacta: true, en: v[1] - Math.min(1e-3, (v[1] - v[0]) / 10) }); continue; }
       // Si está a un día de camino, sale el mismo día en que empieza (el Arca, de Siló al campamento).
-      if (kmEntre(s.lugar, BE.L[nombra.lugar]) < 40) { m.set(s, { w: v, exacta: true, en: v[0] }); continue; }
+      if (kmLugares(s.lugar, BE.L[nombra.lugar]) < 40) { m.set(s, { w: v, exacta: true, en: v[0] }); continue; }
       const antes = Math.max(ts ? ts[0] : -Infinity, ...evs.map((x) => (x.presente && ventana(x)[1] <= v[0] + 1e-9 ? ventana(x)[1] : -Infinity)));
       let en = Math.min(v[0], Math.max(v[0] - TRAMO, (Math.max(antes, v[0] - 2 * TRAMO) + v[0]) / 2));
       if (pie) en = Math.min(en, Math.max(antes, v[0] - pie));
@@ -884,12 +884,17 @@ function sueltos() {
 }
 // Un mes del relato es un mes lunar; un año, uno de los nuestros.
 const PLAZO = { days: DIA, months: MES_LUNAR, years: 1 };
-/** Años que el relato dice que pasan (orden_relato.elapsed), o null si el texto no da la cifra. */
-const plazo = (el) => { for (const k in PLAZO) if (typeof el[k] === 'number') return el[k] * PLAZO[k]; return null; };
-/** Lo que se tarda a pie de un lugar a otro, en años: unos 30 km por día, en línea recta. Cero si uno no tiene dónde. */
-function camino(x, y) {
+/** Años que el relato dice que pasan (orden_relato.elapsed; meses y días se suman), o null si el texto no da la cifra. */
+const plazo = (el) => { const ks = Object.keys(PLAZO).filter((k) => typeof el[k] === 'number'); return ks.length ? ks.reduce((n, k) => n + el[k] * PLAZO[k], 0) : null; };
+/** Kilómetros en línea recta entre los puntos en que se dibujan dos lugares (puntoLugar), o Infinity si uno no tiene dónde. */
+function kmLugares(x, y) {
   const a = puntoLugar(x), b = puntoLugar(y);
-  return a && b ? kmEntre({ lat: a.c[1], lon: a.c[0] }, { lat: b.c[1], lon: b.c[0] }) / 30 * DIA : 0;
+  return a && b ? kmEntre({ lat: a.c[1], lon: a.c[0] }, { lat: b.c[1], lon: b.c[0] }) : Infinity;
+}
+/** Lo que se tarda a pie de un lugar a otro, en años: unos 30 km por día. Cero si uno no tiene dónde. */
+function tiempoCamino(x, y) {
+  const km = kmLugares(x, y);
+  return km < Infinity ? km / 30 * DIA : 0;
 }
 /** Quien está en el suceso x y antes en alguno de xs, los de su cadena, viene del último de ellos: [[índice en xs, camino hasta x]].
     Un suceso pone a la persona en su primer lugar (estancias); con `presentes` vacío y un solo lugar, basta su viaje (sucesosDeParadas). */
@@ -897,11 +902,11 @@ function viajesHasta(xs, x) {
   const sitio = (y) => BE.L[(y.e.lugares || [])[0]], estan = (y) => (y.e.personas || []).filter((p) => !y.e.presentes || y.e.presentes.includes(p) || (!y.e.presentes.length && y.e.lugares.length === 1));
   if (!sitio(x)) return [];
   const de = new Set(estan(x).map((p) => xs.findLastIndex((y) => sitio(y) && estan(y).includes(p))));
-  return [...de].filter((n) => n >= 0).map((n) => [n, camino(sitio(xs[n]), sitio(x))]).filter(([, c]) => c > 0);
+  return [...de].filter((n) => n >= 0).map((n) => [n, tiempoCamino(sitio(xs[n]), sitio(x))]).filter(([, c]) => c > 0);
 }
 /** Cadenas de una tanda (be-64b.15). Un suceso con orden_relato.elapsed se ata al suceso anterior de su serie, o al de
     `since` (la cabeza de la cadena o uno atado de ella), y con él forma un bloque del largo que dice el texto: empieza a ese plazo del suceso al que se ata; sin cifra
-    en el texto, un día después, lo mínimo que se dibuja, o lo que tarda en llegar a pie quien está en los dos (camino).
+    en el texto, un día después, lo mínimo que se dibuja, o lo que tarda en llegar a pie quien está en los dos (tiempoCamino).
     Dos del mismo día van con seis horas entre uno y otro, para
     que se vea su orden. Los que no llevan elapsed entre dos atados se reparten por igual entre ellos (el Arca pasa por
     Asdod, Gat y Ecrón dentro de los siete meses). Cada uno dura hasta que empieza el siguiente, y el último, un día;
@@ -928,14 +933,20 @@ function cadenas(tanda) {
     if (!el.since && C && C.xs.at(-1) !== tanda[k - 1]) soltar();
     if (!C) {
       if (!k || el.since) return;
-      C = { xs: [tanda[k - 1]], off: new Map([[tanda[k - 1], 0]]), pend: [], v: tanda[k - 1].v };
+      C = { xs: [tanda[k - 1]], off: new Map([[tanda[k - 1], 0]]), pend: [], v: tanda[k - 1].v, fijo: 0 };
     }
     const ref = el.since ? C.xs.find((y) => y.e.id === el.since) : C.xs.at(-1);
     let v = C.v;
     for (const y of [...C.pend, x]) v = [Math.max(v[0], y.v[0]), Math.min(v[1], y.v[1])];
     if (!ref || !(v[1] > v[0])) { soltar(); return; }
-    const ult = C.off.get(C.xs.at(-1));
-    let o = C.off.get(ref) + (plazo(el) ?? DIA);
+    let ult = C.off.get(C.xs.at(-1)), o = C.off.get(ref) + (plazo(el) ?? DIA);
+    // La cifra del texto gana a los pasos sin cifra que hay desde `since` (o desde la última cifra): se acortan hasta que quepan.
+    const n0 = Math.max(C.xs.indexOf(ref), C.fijo), base = C.off.get(C.xs[n0]);
+    if (plazo(el) != null && ult > base && o > base && o < ult + DIA / 4) {
+      const k = (o - base) * (1 - 1 / (C.xs.length - n0)) / (ult - base);
+      for (const y of C.xs.slice(n0 + 1)) C.off.set(y, base + (C.off.get(y) - base) * k);
+      ult = C.off.get(C.xs.at(-1));
+    }
     if (o <= ult) o = ult + DIA / 4;   // el orden del relato manda
     // Sin cifra, cada uno de los que faltan espera a que lleguen los suyos.
     const llegan = (y, a) => Math.max(a, ...viajesHasta(C.xs, y).map(([n, c]) => C.off.get(C.xs[n]) + DIA / 4 + c));
@@ -946,6 +957,7 @@ function cadenas(tanda) {
     C.pend = [];
     if (plazo(el) == null) o = llegan(x, Math.max(o, C.off.get(C.xs.at(-1)) + DIA / 4));
     C.xs.push(x); C.off.set(x, o); C.v = v;
+    if (plazo(el) != null) C.fijo = C.xs.length - 1;
   });
   soltar();
   return out;

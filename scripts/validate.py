@@ -2179,8 +2179,8 @@ def check_presence(datos, err):
 
 def validar_transcurrido(datos, err):
     """narrative_order.elapsed: lo que el relato dice que pasa desde el suceso anterior de la serie, o desde `since`.
-    Lleva `reason` y como mucho una cifra (days, months o years, un número finito no negativo); sin cifra, el texto no
-    la da. Recorre cada serie como site/js/trayectorias.js (cadenas) y rechaza lo que el sitio no sabría dibujar: un
+    Lleva `reason` y como mucho una cifra (days, months o years, un número finito no negativo; months y days pueden ir
+    juntos, «nueve meses y veinte días»); sin cifra, el texto no la da. Recorre cada serie como site/js/trayectorias.js (cadenas) y rechaza lo que el sitio no sabría dibujar: un
     suceso de partida que no es la cabeza ni está atado, uno anterior a la cabeza, un ancla (fecha de mes o de día) a
     un lado del plazo, fechas que no se tocan y un bloque más largo que el tramo común de sus fechas (be-64b.15)."""
     serie = {}
@@ -2216,14 +2216,14 @@ def validar_transcurrido(datos, err):
             if not isinstance(el.get("reason"), str) or not el["reason"].strip():
                 err(f"{donde}: narrative_order.elapsed necesita reason, con el versículo que da el plazo o dice que no lo da")
             cifras = [k for k in PLAZOS if k in el]
-            if len(cifras) > 1:
-                err(f"{donde}: narrative_order.elapsed lleva una sola cifra, no {cifras}")
-            plazo = UN_DIA
-            for k in cifras[:1]:
+            if len(cifras) > 1 and set(cifras) != {"months", "days"}:
+                err(f"{donde}: narrative_order.elapsed lleva una sola cifra, o months y days juntos, no {cifras}")
+            plazo = 0.0 if cifras else UN_DIA
+            for k in cifras:
                 if not _numero(el[k]) or not math.isfinite(el[k]) or el[k] < 0:
                     err(f"{donde}: narrative_order.elapsed.{k} debe ser un número finito no negativo")
                 else:
-                    plazo = el[k] * UNIDAD[k]
+                    plazo += el[k] * UNIDAD[k]
             since = el.get("since")
             if since is None:
                 if previo is None:
