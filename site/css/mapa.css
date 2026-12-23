@@ -193,6 +193,7 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .fuentes-mini { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; font-size: var(--fs-2xs); }
 .fuentes-mini a { text-decoration: none; font-weight: 600; }
 .enlaces { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+:where(.enlaces) > .be-wol { min-block-size: 24px; }   /* el mínimo para acertar con el ratón (WCAG 2.5.8): medían 19 */
 .videos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .videos li { display: flex; flex-direction: column; font-size: var(--fs-sm); line-height: 1.35; }
 .videos a { text-decoration: none; font-weight: 600; }
