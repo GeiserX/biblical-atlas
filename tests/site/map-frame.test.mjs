@@ -101,7 +101,8 @@ async function still(page) {
 /** Clicks a link of the landing, as a person does, with the map in whatever state it is. */
 async function fromLanding(screen, href) {
   const page = await open(screen);
-  await page.evaluate((h) => document.querySelector(`#vista-portada a[href="${h}"]`).click(), href);
+  // «Ver en el mapa» with the empty box is a button of the form; the rest are links.
+  await page.evaluate((h) => (document.querySelector(`#vista-portada a[href="${h}"]`) || document.querySelector(`#portada-busca[action="${h}"] button[type="submit"]`)).click(), href);
   await still(page);
   return page;
 }
@@ -160,8 +161,8 @@ async function assertFramed(page, what) {
 const TOUR = 'sel=recorrido:de-babilonia-a-jerusalen&paso=1';
 const LANDING = [
   ['the tour «De Babilonia a Jerusalén»', `#${TOUR}`],
-  ['the place card, Jerusalén in 520 a.e.c.', '#sel=lugar:jerusalen&t=-518.5000'],
-  ['the question about Babilonia in 30 e.c.', '#sel=lugar:babilonia&t=30.5000'],
+  // The question on Judá opens a date with nothing chosen: landing.test.mjs checks that Jerusalén is in view.
+  ['the question about Babilonia in 30 e.c.', '#sel=evento:colonia-judia-en-babilonia&t=30.5000'],
   ['the example Pedro, a person', '#sel=persona:pedro'],
   ['the question about the letters', '#sel=carta:1-tesalonicenses&cartas=todas'],
 ];
@@ -174,6 +175,30 @@ test('each card of the landing opens with every stop clear of the cards, at 1440
       await page.context().close();
     }
   }
+});
+
+test('390 by 844: a stop of a story and the ones beside it are clear of the bar, the buttons and the sheet', async () => {
+  const small = { ...PHONE, name: '390', viewport: { width: 390, height: 844 } };
+  for (const [story, stop] of [['cartas-y-ciudades', 5], ['cartas-y-ciudades', 9], ['pedro', 11], ['de-babilonia-a-jerusalen', 4]]) {
+    const page = await open(small, `sel=recorrido:${story}&paso=${stop}`);
+    await still(page);
+    await assertFramed(page, `390, ${story}, stop ${stop}`);
+    await page.context().close();
+  }
+  // The card behind a reading is not taller than the reading: it would stick out, and take the room of the map.
+  const page = await open(small, 'leer=hch-27');
+  await still(page);
+  const [card, reading, malta] = await page.evaluate(() => ['#panel', '#vista-lectura', '#mapa [data-sel="lugar:malta"] .punto'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.x, y: r.y }; }));
+  assert.ok(card.y >= reading.y, `the card starts at ${card.y} and the reading at ${reading.y}`);
+  assert.ok(malta.x > 0 && malta.x < 390 && malta.y > 56 && malta.y < reading.y, `Malta is at ${JSON.stringify(malta)}`);
+  // Nor when the card is one that asks for half of the screen on its own (a person, an event, a find).
+  const tallest = await page.evaluate(() => {
+    document.head.insertAdjacentHTML('beforeend', '<style>.be-app { --hoja-parte: 36vh; } .be-app[data-card="persona"] { --hoja-parte: 48vh; }</style>');
+    document.querySelector('.be-app').dataset.card = 'persona';
+    return parseFloat(getComputedStyle(document.querySelector('#panel')).maxHeight);
+  });
+  assert.ok(Math.abs(tallest - 844 * 0.36) < 1, `the card behind the reading can be ${tallest} px tall`);
+  await page.context().close();
 });
 
 test('the tour the owner opened, at 1730 by 1170, shows Babilonia and Jerusalén clear of the cards', async () => {
@@ -198,6 +223,9 @@ test('a tour and a journey from the search box frame all their stops; the next s
     assert.equal(await page.evaluate(() => window.BE.recorridos.pasoDe('de-babilonia-a-jerusalen')), 1);
     await assertFramed(page, `${screen.name}, the tour's stop 2`);
     await page.context().close();
+    const place = await fromSearch(screen, 'Éfeso');
+    assert.equal((await assertFramed(place, `${screen.name}, search, a place`)).sel, 'lugar:efeso');
+    await place.context().close();
     const journey = await fromSearch(screen, 'Primer viaje');
     await assertFramed(journey, `${screen.name}, search, a journey`);
     await journey.context().close();

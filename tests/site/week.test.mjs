@@ -1,7 +1,7 @@
 // «La lectura de la semana» (site/js/week.js), in a real headless browser with a fixed clock: the home page and the
 // Estudio menu name this week's chapters and open them as one reading, a week without a reading or outside the table
 // says so and links to jw.org, the reading steps from week to week, «En esos mismos años» shows only sure dates, and
-// «Imprimir» makes one or two A4 pages. The rules alone are in week-rules.test.mjs.
+// «Compartir o imprimir» makes one or two A4 pages. The rules alone are in week-rules.test.mjs.
 //
 // Run from the root of the repository, one browser at a time:
 //   node --test --test-concurrency=1 tests/site/week.test.mjs
@@ -111,21 +111,56 @@ test('the week of the Memorial says that it has no reading; past the table, and 
   }
 });
 
-test('the Estudio menu has this week, the one before and the one after, with the keyboard too', { timeout: 120000 }, async () => {
+/** The rows of the Estudio menu that can be seen. */
+const menuRows = (page) => page.locator('#estudio-menu [role^="menuitem"]').evaluateAll((bs) => bs.filter((b) => b.checkVisibility()).map((b) => b.textContent.replace(/\s+/g, ' ').trim()));
+test('the Estudio menu is short: this week alone, the tools in one order, and no past week or list of stories', { timeout: 120000 }, async () => {
   const page = await openPage('t=50.3000', { now: '2027-01-06T10:00:00+01:00' });
   await page.locator('#estudio-boton').click();
-  const rows = page.locator('#estudio-menu [data-menu^="week:"]');
-  assert.deepEqual((await rows.allTextContents()).map((s) => s.replace(/\s+/g, ' ')), ['Lectura de esta semana: Ezequiel 11, 12', 'Semana del 28 de diciembre: Ezequiel 9, 10', 'Semana del 11 de enero: Ezequiel 13, 14']);
-  await page.keyboard.press('ArrowDown');   // from «Portada»
-  await page.keyboard.press('Enter');
+  const RIGHT = ['Lectura de esta semana: Ezequiel 11, 12', 'Recorridos guiados', 'El capítulo en el mapa', 'Grafo de personas', '¿Cómo se relacionan dos?', 'Mis notas', 'Letra grande', 'Presentar', 'Compartir', 'Ayuda: signos, fechas y teclas'];
+  assert.deepEqual((await menuRows(page)).slice(0, RIGHT.length), RIGHT);
+  await page.keyboard.press('Enter');   // the first row has the focus
   await title(page).waitFor();
   assert.equal(await text(title(page)), 'Ezequiel 11-12');
   assert.equal(await page.locator('#estudio-menu').isVisible(), false);
+  // «Recorridos guiados» lists every story in the search box.
+  await page.locator('#estudio-boton').click();
+  await page.locator('[data-menu="recorridos"]').click();
+  await page.locator('#resultados [data-i]').first().waitFor();
+  const shown = await page.locator('#resultados').innerText(), stories = await page.evaluate(() => BE.D.recorridos.map((r) => r.titulo));
+  for (const s of stories) assert.ok(shown.includes(s), s);
+  // A week the table does not know: one row that goes to jw.org, never «No tenemos apuntada…».
+  const later = await openPage('t=50.3000', { now: '2028-01-03T10:00:00+01:00' });
+  await later.locator('#estudio-boton').click();
+  assert.equal((await menuRows(later))[0], 'La lectura de esta semana, en jw.org');
+  assert.match(await later.locator('#estudio-menu a').first().getAttribute('href'), /^https:\/\/wol\.jw\.org\//);
+});
+
+test('the help opened from the menu has the name of its row, and its signs, dates and keys', { timeout: 120000 }, async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const page = await openPage('t=50.3000', { screen: { viewport } });
+    await page.locator('#estudio-boton').click();
+    const row = page.locator('[data-menu="ayuda"]'), name = await text(row);
+    await row.click();
+    const card = page.locator('#fechas-ayuda'), head = card.locator('h2');
+    await card.waitFor();
+    assert.equal(await text(head), name);
+    const said = await text(card);
+    for (const part of ['«Leyenda»', 'fecha aproximada', 'Teclas', 'Buscar.', 'Mover la fecha', 'Esc']) assert.ok(said.includes(part), `${viewport.width}: ${part}`);
+    const [box, top] = [await card.boundingBox(), await head.boundingBox()];
+    assert.ok(box.y >= 0 && top.y >= box.y && top.y + top.height <= box.y + box.height, `${viewport.width}: the title is out of view`);
+    await page.keyboard.press('Escape');
+    await card.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'estudio-boton');
+    // From the panel of the date it is the same card, under the name it has there.
+    await page.evaluate(() => window.BE.sobreLasFechas());
+    assert.equal(await text(head), 'Sobre las fechas');
+    assert.ok(!(await text(card)).includes('«Leyenda»'), 'the signs of the map belong to the row of the menu');
+  }
 });
 
 test('the reading says its week and steps to the next one, over the week of the Memorial, without losing the keyboard', { timeout: 120000 }, async () => {
   const page = await openPage('leer=eze-29-30', { now: '2027-03-10T10:00:00+01:00' });
-  const bar = page.locator('.week-bar'), next = page.locator('[data-week-open][data-dir="1"]');
+  const bar = page.locator('.lectura-cab'), next = page.locator('[data-week-open][data-dir="1"]');
   assert.equal(await text(bar.locator('.week-label')), 'Lectura de esta semana');
   await next.focus();
   await page.keyboard.press('Enter');
@@ -139,7 +174,28 @@ test('the reading says its week and steps to the next one, over the week of the 
   assert.equal(await last.locator('[data-week-open][data-dir="1"]').isDisabled(), true, 'the table ends here');
   const other = await openPage('leer=hch-16');
   assert.equal(await other.locator('.week-label').count(), 0, 'Hechos 16 is not in the table');
-  assert.equal(await other.locator('[data-week-print]').count(), 1);
+});
+
+test('«Compartir o imprimir» stands in the same place in a chapter, a week and a story, and one press more gives the sheet', { timeout: 120000 }, async () => {
+  for (const screen of [DESKTOP, PHONE]) {
+    const seen = [];
+    for (const [hash, rows] of [['leer=hch-16', 3], ['leer=semana', 3], ['sel=recorrido:pedro&paso=2', 4]]) {
+      const page = await openPage(hash, { screen });
+      const button = page.locator('[data-share-view]:visible');
+      assert.equal(await button.count(), 1, hash);
+      assert.equal(await text(button), 'Compartir o imprimir');
+      const at = await button.boundingBox();
+      seen.push(at.x + at.width);
+      await button.click();
+      const names = await page.locator('#be-share-menu [role="menuitem"]').allTextContents();
+      assert.deepEqual(names.map((s) => s.trim()), ['Copiar enlace', 'Copiar cita', 'Imprimir una hoja', 'Presentar'].slice(0, rows), hash);
+      await page.locator('#be-share-menu [role="menuitem"]', { hasText: 'Imprimir una hoja' }).click();
+      await page.waitForFunction(() => window.printed === 1);
+      assert.deepEqual(page.pageErrors, [], hash);
+      await page.context().close();
+    }
+    assert.ok(Math.abs(seen[0] - seen[1]) <= 1, `chapter and week end at ${seen}`);
+  }
 });
 
 test('«En esos mismos años» shows people and events of other books, and nothing when the reading has no sure date', { timeout: 120000 }, async () => {
@@ -162,36 +218,87 @@ test('the mark of a passage stands at its first place, the one of the card, also
   assert.deepEqual(page.pageErrors, []);
 });
 
-/** Presses «Imprimir» and gives the sheet and its number of pages. */
-async function print(page) {
-  await page.locator('[data-week-print]').click();
+/** Inspect the prepared sheet while the print dialog is open. */
+async function prepareSheet(page) {
+  await page.evaluate(() => BE.week.print());
   await page.waitForFunction(() => window.printed === 1);
-  const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
-  return { sheet: page.locator('#hoja-recorrido'), pages: pdf.match(/\/Type\s*\/Page\b/g).length, a4: /\/MediaBox\s*\[0 0 59[45](\.\d+)? 84[12](\.\d+)?\]/.test(pdf) };
+  return page.locator('#hoja-recorrido');
 }
-test('«Imprimir» makes the page for the family: places on a map, people, dates, questions, room to write and jw.org', { timeout: 150000 }, async () => {
+async function printPdf(page) {
+  const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString('latin1');
+  return { pages: pdf.match(/\/Type\s*\/Page\b/g).length, a4: /\/MediaBox\s*\[0 0 59[45](\.\d+)? 84[12](\.\d+)?\]/.test(pdf) };
+}
+test('«Imprimir una hoja» makes the page for the family: places on a map, people, dates, questions, room to write and jw.org', { timeout: 150000 }, async () => {
   const page = await openPage('leer=eze-7-8');
   await page.waitForFunction(() => window.BE.distinguishingLine({ tipo: 'persona', id: 'jaazanias-hijo-de-azur' }));   // the detail has arrived
-  const { sheet, pages, a4 } = await print(page);
-  assert.ok(pages <= 2, `${pages} pages`);
-  assert.ok(a4, 'not A4');
+  const sheet = await prepareSheet(page);
   assert.equal(await text(sheet.locator('h1')), 'Ezequiel 7, 8');
   const all = await text(sheet);
-  for (const s of ['Lectura de la semana del 21 de diciembre de 2026', 'Jerusalén', 'Ezequiel', '612 a.e.c.', 'orden cierto, fecha aproximada', 'Jaazanías (hijo de Safán)', 'Jaazanías (hijo de Azur)', 'Lo que hemos aprendido']) assert.ok(all.includes(s), `«${s}» is not on the sheet`);
+  for (const s of ['Lectura de la semana del 21 de diciembre de 2026', 'Jerusalén', 'Ezequiel', '5 de elul de 612 a.e.c. (agosto o septiembre)', 'orden cierto', 'Jaazanías', 'Lo que hemos aprendido']) assert.ok(all.includes(s), `«${s}» is not on the sheet`);
   assert.equal(await sheet.locator('a[href*="jw.org"]').count(), 2, 'one link for each chapter');
   assert.ok(await sheet.locator('.week-map img').evaluate((i) => i.naturalWidth > 0), 'the map has no relief');
-  assert.ok(await sheet.locator('.week-map span').count() > 0, 'the map has no places');
+  // Jaazanías hijo de Azur is of chapter 11: he is not on the sheet of 7 and 8.
+  assert.ok(!all.includes('Azur'), 'a person of another week');
+  const check = async (s) => {   // each number of the list is on the map, or the list says that it is not
+    const [marks, list, names] = await s.evaluate((e) => [[...e.querySelectorAll('.week-map > span')].flatMap((m) => m.firstChild.data.split('·')), [...e.querySelectorAll('.week-places li')].map((l) => l.textContent), e.querySelectorAll('.week-map__name').length]);
+    list.forEach((name, i) => assert.notEqual(marks.includes(String(i + 1)), name.includes('no está en el mapa'), `${i + 1}. ${name}`));
+    assert.ok(names >= 1, 'no place has its name on the map');
+  };
+  await check(sheet);
   await page.emulateMedia({ media: 'print' });
   const [map, whole] = await sheet.evaluate((s) => ['.week-map', '.week-sheet'].map((q) => s.querySelector(q).getBoundingClientRect().width));
   assert.ok(Math.abs(map - whole) < 1, `the map is ${map} px wide and the text ${whole}`);
-  assert.deepEqual(page.pageErrors, []);
+  const { pages, a4 } = await printPdf(page);
+  assert.ok(pages <= 2, `${pages} pages`);
+  assert.ok(a4, 'not A4');
+  // The week after: the event that began in chapter 8 says so and tells its text.
+  const next = await openPage('leer=eze-9-11');
+  const after = await prepareSheet(next);
+  assert.match(await text(after), /Empezó en Ezequiel 8, antes de esta lectura\. \S+/);
+  await check(after);
+  assert.deepEqual([...page.pageErrors, ...next.pageErrors], []);
+});
+
+test('a sheet asked for in the dark theme is white to its edges: the page takes the light scheme', { timeout: 120000 }, async () => {
+  const page = await openPage('leer=eze-7-8');
+  await page.evaluate(() => document.documentElement.classList.add('be-reunion'));
+  await prepareSheet(page);
+  await page.emulateMedia({ media: 'print' });
+  // The browser paints the margins of the paper in the colour of the scheme of the root.
+  assert.deepEqual(await page.evaluate(() => { const c = getComputedStyle(document.documentElement); return [c.colorScheme, c.backgroundColor]; }), ['light', 'rgb(255, 255, 255)']);
+});
+
+test('a sheet asked for before the detail waits for it and, if it never comes, names nobody it cannot check', { timeout: 120000 }, async () => {
+  for (const arrives of [true, false]) {
+    const page = await openPage('t=50.3000', { screen: { ...DESKTOP, serviceWorkers: 'block' } });
+    const held = [];
+    // The 4 s are for a reader; a busy machine can take longer to read the detail, and here only the waiting is tried.
+    if (arrives) await page.addInitScript(() => { const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 4000 ? 60000 : ms, ...a); });
+    await page.route(/data\.detail\.json/, (r) => { held.push(r); });
+    await page.goto('about:blank');
+    await page.goto(`${base}index.html#leer=eze-7-8`);
+    await page.locator('#vista-lectura .lectura-titulo').waitFor();
+    assert.deepEqual(await page.evaluate(() => window.BE.chunks.loaded.filter((n) => n === 'whole' || n === 'detail')), [], 'the detail was not held');
+    await page.evaluate(() => { BE.week.print(); });
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => window.printed), 0, 'printed without waiting');
+    for (const r of held.splice(0)) await (arrives ? r.continue() : r.abort());
+    await page.waitForFunction(() => window.printed === 1, null, { timeout: 45000 });
+    const all = await text(page.locator('#hoja-recorrido'));
+    assert.ok(all.includes('Jerusalén') && all.includes('Ezequiel'), all.slice(0, 200));
+    assert.ok(!all.includes('Azur'), `a person of another week, ${arrives ? 'with' : 'without'} the detail`);
+    if (arrives) assert.ok(all.includes('Jaazanías'));
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
 });
 
 test('a sheet whose map never comes does not touch the next one, nor print it again', { timeout: 120000 }, async () => {
   const page = await openPage('leer=eze-7-8');
+  await page.evaluate(() => window.BE.chunks.load('detail'));
   const r = await page.evaluate(async () => {
     window.print = () => { window.printed = (window.printed || 0) + 1; };
-    const fails = [], press = () => document.querySelector('[data-week-print]').click();
+    const fails = [], press = () => { BE.week.print(); };
     HTMLImageElement.prototype.decode = () => new Promise((ok, no) => { fails.push(no); });
     press(); press();
     const sheet = document.querySelector('#hoja-recorrido');
@@ -207,13 +314,14 @@ test('a sheet whose map never comes does not touch the next one, nor print it ag
 
 test('a repaint in the background leaves the keyboard on the same control of the reading, and outside it alone', { timeout: 120000 }, async () => {
   const page = await openPage('leer=eze-7-8');
+  await page.locator('[data-lectura-elegir]').click();
   const kept = (selector) => page.evaluate((q) => {
     const el = document.querySelector(q);
     el.focus();
     BE.lectura.repintar();
     return document.activeElement === document.querySelector(q) && el !== document.querySelector(q) || (document.activeElement === el && !el.closest('#vista-lectura'));
   }, selector);
-  for (const q of ['[data-week-open][data-dir="1"]', '[data-week-print]', '[data-lectura-cap="9"]:not([data-lectura-terminar])', '[data-lectura-leido]', '[data-lectura-libro]', '#q']) assert.equal(await kept(q), true, q);
+  for (const q of ['[data-week-open][data-dir="1"]', '[data-share-view]', '[data-lectura-elegir]', '[data-lectura-cap="9"]:not([data-lectura-terminar])', '[data-lectura-leido]', '[data-lectura-libro]', '#q']) assert.equal(await kept(q), true, q);
 });
 
 test('the sheet has the questions of the tours for those chapters; without the relief it keeps the list of places', { timeout: 150000 }, async () => {
@@ -224,7 +332,7 @@ test('the sheet has the questions of the tours for those chapters; without the r
   });
   // The relief may be in the memory of the page already: a name that was never loaded fails for sure.
   await page.evaluate(() => { const p = HTMLImageElement.prototype.decode; HTMLImageElement.prototype.decode = function () { return this.closest('.week-map') ? Promise.reject(new Error('no relief')) : p.call(this); }; });
-  const { sheet } = await print(page);
+  const sheet = await prepareSheet(page);
   const all = await text(sheet);
   assert.ok(all.includes('¿Qué pregunta la prueba? (Una · Dos)') && all.includes('Respuestas:'), all);
   assert.ok(!all.includes('¿De otro libro?'));
@@ -242,7 +350,7 @@ test('every week of the table opens as a reading, with its name, and prints on o
     const r = await page.evaluate(async (m) => {
       const { BE } = window, w = BE.week.rules.weekAt(BE.week.rules.weeksOf(BE.D), m);
       const ok = BE.week.open(m), n = window.printed;
-      document.querySelector('[data-week-print]').click();
+      BE.week.print();
       for (let i = 0; i < 200 && window.printed === n; i++) await new Promise((go) => setTimeout(go, 25));
       const sheet = document.querySelector('#hoja-recorrido');
       return { ok, book: BE.libroPorSlug(w.book).nombre, single: BE.libroPorSlug(w.book).capitulos === 1, chapters: [...new Set([w.first, w.last])],
@@ -257,7 +365,8 @@ test('every week of the table opens as a reading, with its name, and prints on o
   }
   // The fullest one is the one that could run on to a third page.
   await page.evaluate((m) => { window.BE.week.open(m); window.printed = 0; }, worst.monday);
-  const { pages } = await print(page);
+  await prepareSheet(page);
+  const { pages } = await printPdf(page);
   assert.ok(pages <= 2, `${worst.title} (${worst.events} events) takes ${pages} pages`);
 });
 
@@ -346,7 +455,13 @@ test('on a phone every target is 44 px and nothing scrolls sideways', { timeout:
   assert.equal(await page.evaluate(() => document.querySelector('#vista-portada').scrollWidth > innerWidth), false);
   await home(page).locator('a').click();
   await title(page).waitFor();
-  assert.equal(await small('.week-bar button'), 0);
+  // In the reading the drawing can be smaller: its touch area (css/tactil.css, a layer over it) is what counts.
+  const areas = await page.locator('.lectura-cab :is(button, a):visible').evaluateAll((els) => els.map((e) => {
+    const r = e.getBoundingClientRect(), layer = ['::before', '::after'].map((p) => getComputedStyle(e, p)).filter((s) => s.position === 'absolute');
+    return [e.textContent.trim() || e.ariaLabel, Math.max(r.width, ...layer.map((s) => parseFloat(s.width) || 0)), Math.max(r.height, ...layer.map((s) => parseFloat(s.height) || 0))];
+  }));
+  assert.ok(areas.length >= 6, String(areas));
+  assert.deepEqual(areas.filter(([, w, h]) => w < 43.5 || h < 43.5), []);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.querySelector('.lectura-cuerpo').scrollWidth > document.querySelector('.lectura-cuerpo').clientWidth), false);
   for (const now of ['2027-03-24T10:00:00+01:00', '2028-01-03T10:00:00+01:00']) {   // without reading, and past the table
     const other = await openPage('', { screen: PHONE, now });
@@ -356,5 +471,38 @@ test('on a phone every target is 44 px and nothing scrolls sideways', { timeout:
     await other.locator('#estudio-boton').click();
     const [rows, bad] = await tiny('#estudio-menu [role="menuitem"]');
     assert.ok(rows > 3 && !bad, `${now}: ${bad} of the ${rows} rows of the menu`);
+  }
+});
+
+test('browser print keeps the current home, map, card or reading visible', async () => {
+  for (const [hash, selector] of [['', '#portada-titulo'], ['t=50.3', '#fecha-valor'], ['sel=persona:pablo', '#panel-cuerpo .be-card__title'], ['leer=hch-16', '.lectura-titulo']]) {
+    const page = await openPage(hash);
+    const content = page.locator(selector).first();
+    await content.waitFor();
+    await page.emulateMedia({ media: 'print' });
+    assert.ok(await content.isVisible() && (await content.innerText()).trim(), selector);
+    await page.context().close();
+  }
+});
+
+test('afterprint discards only the prepared reading or tour and a second press prints again', async () => {
+  for (const [hash, selector] of [['leer=hch-16', '#vista-lectura [data-share-view]'], ['sel=recorrido:pedro&paso=1', '#panel-cuerpo [data-share-view]']]) {
+    const page = await openPage(hash);
+    for (const n of [1, 2]) {
+      await page.locator(selector).click();
+      await page.locator('#be-share-menu [role="menuitem"]', { hasText: 'Imprimir una hoja' }).click();
+      await page.waitForFunction((count) => window.printed === count, n);
+      await page.emulateMedia({ media: 'print' });
+      assert.ok(await page.locator('#hoja-recorrido').isVisible());
+      assert.ok(await page.locator('#app').isHidden());
+      await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+      await page.emulateMedia({ media: 'screen' });
+      assert.equal(await page.locator('#hoja-recorrido').count(), 0);
+    }
+    await page.evaluate(() => { location.hash = 'leer=rut-1'; });
+    await page.waitForFunction(() => document.querySelector('.lectura-titulo')?.textContent === 'Rut 1');
+    await page.emulateMedia({ media: 'print' });
+    assert.equal(await title(page).innerText(), 'Rut 1');
+    await page.context().close();
   }
 });

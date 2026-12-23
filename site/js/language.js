@@ -182,7 +182,7 @@ function sayFailure() {
     const front = root.classList.contains('be-con-portada'), to = front ? document.body : map;
     if (box.parentNode === to) return;
     const focused = box.contains(document.activeElement) ? document.activeElement : null;
-    box.style.cssText = front ? 'position:fixed;z-index:50;inset-block-end:96px' : '';
+    box.style.cssText = front ? 'position:fixed;z-index:50' : '';
     to.appendChild(box);
     focused?.focus();
   };

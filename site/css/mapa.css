@@ -14,6 +14,7 @@
 .app[data-mapa="cortina"] .sin-mapa { inset: auto auto 28px 50%; transform: translateX(-50%); }
 @media (max-width: 760px) { .sin-mapa, .app[data-mapa="cortina"] .sin-mapa { inset: 60px 116px auto 10px; transform: none; max-width: none; padding: 8px 10px; font-size: var(--fs-xs); } }   /* libre de los botones de la derecha, los créditos y el asa de la cortina */
 .leyenda:empty { opacity: 0; }   /* sin filas todavía, o sin mapa, era una caja vacía */
+#leyenda[hidden] { display: none !important; }   /* de cerca, sin nada que explicar, quedaban el título y dos flechas (mapa.js, ponerLeyenda) */
 .leyenda-boton:disabled { cursor: default; opacity: .4; }
 
 /* Lugares */
@@ -205,6 +206,7 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .fuentes-mini { display: flex; flex-direction: column; gap: 3px; margin-top: 8px; font-size: var(--fs-2xs); }
 .fuentes-mini a { text-decoration: none; font-weight: 600; }
 .enlaces { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+:where(.enlaces) > .be-wol { min-block-size: 24px; }   /* el mínimo para acertar con el ratón (WCAG 2.5.8): medían 19 */
 .videos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .videos li { display: flex; flex-direction: column; font-size: var(--fs-sm); line-height: 1.35; }
 .videos a { text-decoration: none; font-weight: 600; }

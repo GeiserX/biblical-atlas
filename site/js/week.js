@@ -95,14 +95,13 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 })();
 
 // ---------------------------------------------------------------------------
-// The Estudio menu (recorridos.js paints it and asks for these rows)
+// The Estudio menu (recorridos.js paints it and asks for this row)
 // ---------------------------------------------------------------------------
-function menuItems() {
-  return [0, -1, 1].map((n) => {
-    const monday = addWeeks(today(), n), w = weekAt(table(), monday), text = esc(sentence(monday));
-    return w?.book ? `<button type="button" role="menuitem" data-menu="week:${monday}">${text}</button>`
-      : `<a role="menuitem" data-menu="" href="${pageOf(monday)}" ${EXTERNO}>${text} ${esc(t('week.seeOnJw', 'Ver esa semana en jw.org'))}</a>`;
-  }).join('');
+/** The row of this week. The way to the other weeks is inside the reading («‹ ›») and on the home page. */
+function menuItem() {
+  const monday = today();
+  return weekAt(table(), monday)?.book ? `<button type="button" role="menuitem" data-menu="week:${monday}">${esc(sentence(monday))}</button>`
+    : `<a role="menuitem" data-menu="" href="${pageOf(monday)}" ${EXTERNO}>${esc(t('week.menuOnJw', 'La lectura de esta semana, en jw.org'))}</a>`;
 }
 function open(monday) {
   const w = weekAt(table(), monday);
@@ -113,19 +112,32 @@ function open(monday) {
 // The reading mode (lectura.js asks for these two pieces)
 // ---------------------------------------------------------------------------
 const weekOfReading = (x) => table().find((w) => w.book === x.libro.slug && w.first === x.cap && w.last === x.fin) || null;
-/** Which week these chapters are for, the way to the weeks beside it, and «Imprimir». */
-function readingBar(x) {
-  const w = weekOfReading(x), print = `<button type="button" class="be-btn be-btn--sm week-print" data-week-print>${esc(t('week.print', 'Imprimir'))}</button>`;
-  if (!w) return `<div class="week-bar">${print}</div>`;
+/** The head of the reading of a week: which week these chapters are for, the way to the weeks beside it in place of the
+    chapters («‹ ›»), and a word on a week that is skipped. For any other chapter, null. */
+function readingHead(x, ps) {
+  reading = { x, ps };
+  const w = weekOfReading(x);
+  if (!w) return null;
   const step = (d) => {
     let to = addWeeks(w.monday, d);
     if (weekAt(table(), to)?.no_reading) to = addWeeks(to, d);
-    return `<button type="button" class="be-btn be-btn--icon week-step" data-week-open="${to}" data-dir="${d}" aria-label="${esc(stepName(d))}" title="${esc(stepName(d))}"${weekAt(table(), to)?.book ? '' : ' disabled'}>${chevron(d)}</button>`;
+    return `<button type="button" class="be-btn be-btn--icon be-btn--ghost lectura-paso" data-week-open="${to}" data-dir="${d}" aria-label="${esc(stepName(d))}" title="${esc(stepName(d))}"${weekAt(table(), to)?.book ? '' : ' disabled'}>${chevron(d)}</button>`;
   };
   const skipped = [-1, 1].map((d) => addWeeks(w.monday, d)).filter((m) => weekAt(table(), m)?.no_reading);
-  const label = w.monday === today() ? t('week.labelNow', 'Lectura de esta semana') : t('week.label', 'Semana del {day}', { day: dayName(w.monday) });
-  return `<div class="week-bar" role="group" aria-label="${esc(t('week.title', 'La lectura de la semana'))}">${step(-1)}<b class="week-label">${esc(label)}</b>${step(1)}${print}</div>
-    ${skipped.map((m) => `<p class="be-muted week-skipped">${esc(sentence(m))}</p>`).join('')}`;
+  return {
+    label: w.monday === today() ? t('week.labelNow', 'Lectura de esta semana') : t('week.label', 'Semana del {day}', { day: dayName(w.monday) }),
+    steps: step(-1) + step(1),
+    note: skipped.map((m) => `<p class="be-muted week-skipped">${esc(sentence(m))}</p>`).join(''),
+  };
+}
+/** The names of these people. Two of the same name in the reading (`all`) each say which one they are («Jaazanías (hijo
+    de Safán)»), when their detail has arrived. */
+function personNames(ids, all = ids) {
+  const same = (id) => new Set(all.filter((other) => BE.PERS[other].nombre === BE.PERS[id].nombre)).size > 1;
+  return ids.map((id) => {
+    const name = BE.PERS[id].nombre, which = same(id) && BE.distinguishingLine({ tipo: 'persona', id });
+    return which ? `${name} (${which.replace(/^(?:El|La|Hij[oa]|Padre|Madre|Espos[oa]|Herman[oa])\b/, (word) => word.toLowerCase())})` : name;
+  });
 }
 /** «En esos mismos años», or nothing when no date is sure. */
 function sameYearsHtml(x, ps) {
@@ -147,8 +159,9 @@ const RELIEFS = [
   { src: 'maps/mundo-antiguo.webp', west: -20, east: 100, south: -40, north: 58 },
 ];
 const yOf = (lat) => (-BE.mercY(lat) * 180) / Math.PI;   // degrees, as a longitude, growing to the south
-/** A small map with the numbers of the places, or '' when none has a sure point. A place whose site is not sure is
-    only in the list. */
+/** A small map with the numbers and names of the places, or '' when none has a sure point. A place whose site is not sure
+    is only in the list, which says so. A name goes to the right of its number, or to the left; where it would lie on
+    another, the number stands alone. */
 function printMap(places) {
   const pts = places.map((p) => ({ n: p.n, x: p.lon, y: yOf(p.lat) }));
   if (!pts.length) return '';
@@ -160,25 +173,47 @@ function printMap(places) {
   const b = box(r), x = cx - w / 2, y = cy - h / 2, pc = (v) => `${(v * 100).toFixed(3)}%`;
   // Places on the same spot share one mark: «1·3».
   const marks = [];
-  for (const p of pts) { const m = marks.find((q) => Math.hypot(q.x - p.x, q.y - p.y) < w * 0.035); if (m) m.n.push(p.n); else marks.push({ x: p.x, y: p.y, n: [p.n] }); }
+  for (const p of pts) { const m = marks.find((q) => Math.hypot(q.x - p.x, q.y - p.y) < w * 0.035); if (m) m.n.push(p.n); else marks.push({ x: p.x, y: p.y, n: [p.n], name: places.find((q) => q.n === p.n).name }); }
+  // In hundredths of the map: a number is about 5 wide and 9 high, and a letter of 9 points about 1.
+  const at = (m) => [((m.x - x) / w) * 100, ((m.y - y) / h) * 100], taken = marks.map((m) => { const [px, py] = at(m); return [px - 2.5, px + 2.5, py - 4.5, py + 4.5, m]; });
+  for (const m of marks) {
+    const [px, py] = at(m), len = m.name.length + 1;
+    const side = [['end', px + 2.6, px + 2.6 + len], ['start', px - 2.6 - len, px - 2.6]].find(([, a, z]) => a >= 0 && z <= 100
+      && !taken.some(([a2, z2, t2, b2, of]) => of !== m && a < z2 && a2 < z && py - 4 < b2 && t2 < py + 4));
+    if (side) { m.side = side[0]; taken.push([side[1], side[2], py - 4, py + 4, null]); }
+  }
   return `<div class="week-map"><img alt="" src="${r.src}" style="left:${pc((b.x0 - x) / w)};top:${pc((b.y0 - y) / h)};width:${pc((b.x1 - b.x0) / w)};height:${pc((b.y1 - b.y0) / h)}">
-    ${marks.map((m) => `<span style="left:${pc((m.x - x) / w)};top:${pc((m.y - y) / h)}">${m.n.join('·')}</span>`).join('')}</div>`;
+    ${marks.map((m) => `<span style="left:${pc((m.x - x) / w)};top:${pc((m.y - y) / h)}">${m.n.join('·')}${m.side ? `<b class="week-map__name week-map__name--${m.side}">${esc(m.name)}</b>` : ''}</span>`).join('')}</div>`;
 }
 /** The questions the guided tours ask about these chapters. */
 function questionsOf(x) {
   const here = (p) => BE.citas((p.pasajes || []).join('; ')).some((c) => c.libro.num === x.libro.num && c.cap <= x.fin && c.capFin >= x.cap);
   return (BE.D.recorridos || []).flatMap((r) => r.paradas || []).filter((p) => p.pregunta && here(p)).map((p) => p.pregunta);
 }
+/** The people of a passage that these chapters tell of. An event can go on into chapters of another week («Eze 8:1-11:25»):
+    whoever is known only from those (Eze 11:1) belongs to that sheet. */
+function peopleOf(p, x) {
+  const spans = BE.citas(p.ref).filter((c) => c.libro.num === x.libro.num), slug = x.libro.slug;
+  if (spans.every((c) => c.cap >= x.cap && c.capFin <= x.fin)) return p.personas;
+  return p.personas.filter((id) => {
+    const person = BE.PERS[id];
+    if (!person.razon && !person.fuentes) return false;   // the detail did not come: nobody goes on the sheet unchecked
+    const told = [...BE.citas(person.razon || '').filter((c) => c.libro.num === x.libro.num).flatMap((c) => Array.from({ length: c.capFin - c.cap + 1 }, (_, i) => c.cap + i)),
+      ...(person.fuentes || []).filter((f) => f.startsWith(`${slug}-`)).map((f) => +f.slice(slug.length + 1))]
+      .filter((n) => spans.some((c) => n >= c.cap && n <= c.capFin));
+    return !told.length || told.some((n) => n >= x.cap && n <= x.fin);
+  });
+}
+/** An event that began before these chapters: where, and its text, for whoever was not there the week before. */
+function startedBefore(p, x) {
+  const c = BE.citas(p.ref).find((r) => r.libro.num === x.libro.num && r.cap < x.cap);
+  return c ? `<br>${esc([t('week.startedBefore', 'Empezó en {chapter}, antes de esta lectura.', { chapter: `${x.libro.nombre} ${c.cap}` }), p.resumen].filter(Boolean).join(' '))}` : '';
+}
 function sheetHtml(x, ps) {
   const w = weekOfReading(x);
   const places = [...new Set(ps.flatMap((p) => p.lugares))].map((id) => BE.L[id]).map((l) => { const p = BE.puntoLugar(l); return { name: l.nombre, sure: !!p && (!p.incierto || l.precision === 'zona'), lon: p?.c[0], lat: p?.c[1] }; });
   places.forEach((p, i) => { p.n = i + 1; });
-  // Two people of the same name each say which one they are («Jaazanías, hijo de Safán»), when their detail has arrived.
-  const ids = [...new Set(ps.flatMap((p) => p.personas))], names = ids.map((id) => BE.PERS[id].nombre);
-  const people = [...new Set(ids.map((id, i) => {
-    const which = names.indexOf(names[i]) !== names.lastIndexOf(names[i]) && BE.distinguishingLine({ tipo: 'persona', id });
-    return which ? `${names[i]} (${which.replace(/^(?:El|La|Hij[oa]|Padre|Madre|Espos[oa]|Herman[oa])\b/, (word) => word.toLowerCase())})` : names[i];
-  }))];
+  const people = [...new Set(personNames([...new Set(ps.flatMap((p) => peopleOf(p, x)))]))];
   const questions = questionsOf(x), lib = x.libro;
   const urls = Array.from({ length: x.fin - x.cap + 1 }, (_, i) => BE.urlCapitulo(lib, x.cap + i));
   const map = printMap(places.filter((p) => p.sure));
@@ -186,9 +221,9 @@ function sheetHtml(x, ps) {
   return `<div class="week-sheet"><h1>${esc(rangeName(lib, x.cap, x.fin))}</h1>
     <p class="hoja-meta">${esc(w ? t('week.sheetWeek', 'Lectura de la semana del {day} · biblical-atlas', { day: dayName(w.monday, true) }) : 'biblical-atlas')}</p>
     ${ps.length ? '' : `<p>${esc(t('week.sheetEmpty', 'Estos capítulos no cuentan ningún suceso con lugar o fecha. Abajo hay sitio para apuntar lo que más te guste.'))}</p>`}
-    ${places.length ? `${h('week.where', 'Dónde')}${map}<ol class="week-places">${places.map((p) => `<li>${esc(p.sure ? p.name : t('week.placeUnsure', '{place} (no se sabe bien dónde estaba)', { place: p.name }))}</li>`).join('')}</ol>` : ''}
+    ${places.length ? `${h('week.where', 'Dónde')}${map}<ol class="week-places">${places.map((p) => `<li>${esc(p.sure ? p.name : t('week.placeOffMap', '{place} (no está en el mapa: no se sabe bien dónde estaba)', { place: p.name }))}</li>`).join('')}</ol>` : ''}
     ${people.length ? `${h('week.who', 'Quién')}<p>${esc(people.join(', '))}</p>` : ''}
-    ${ps.length ? `${h('week.what', 'Qué pasó y cuándo')}<ol class="week-events">${ps.map((p) => `<li><b>${esc(p.titulo)}</b> <i>${esc(p.ref)}</i><br><span class="hoja-fecha">${esc([BE.fechaCorta(p.fecha), BE.precisionFecha(p.fecha)?.t].filter(Boolean).join(' · '))}</span></li>`).join('')}</ol>` : ''}
+    ${ps.length ? `${h('week.what', 'Qué pasó y cuándo')}<ol class="week-events">${ps.map((p) => `<li><b>${esc(p.titulo)}</b> <i>${esc(p.ref)}</i><br><span class="hoja-fecha">${esc([BE.recorridos.withOurMonth(BE.lectura.passageDate(p)), BE.precisionFecha(p.fecha)?.t].filter(Boolean).join(' · '))}</span>${startedBefore(p, x)}</li>`).join('')}</ol>` : ''}
     ${questions.length ? `${h('week.questions', 'Preguntas')}<ol>${questions.map((q) => `<li>${esc(q.texto)} (${esc(q.opciones.join(' · '))})</li>`).join('')}</ol>` : ''}
     <section class="week-notes">${h('week.notes', 'Lo que hemos aprendido')}${'<div></div>'.repeat(7)}</section>
     ${questions.length ? `<p class="hoja-meta">${esc(t('week.answers', 'Respuestas: {answers}', { answers: questions.map((q, i) => `${i + 1}. ${q.respuesta}`).join(' · ') }))}</p>` : ''}
@@ -196,18 +231,28 @@ function sheetHtml(x, ps) {
     ${map ? `<p class="hoja-meta week-credit">${esc(t('week.mapCredit', 'Mapa: Natural Earth, USGS, NOAA, Copernicus, Mapzen. Puntos: OpenBible.info (CC BY 4.0).'))}</p>` : ''}</div>`;
 }
 let reading = null;   // the last reading painted: { x, ps }
+const DETAIL_MS = 4000;   // what a press waits for the detail; without it the sheet comes out with less
+let turn = 0;
 async function printReading() {
+  const asked = reading, mine = ++turn, { chunks } = BE;
+  if (!chunks.loaded.some((n) => n === 'whole' || n === 'detail')) {
+    await Promise.race([chunks.load('detail').catch(() => {}), new Promise((go) => setTimeout(go, DETAIL_MS))]);
+    if (mine !== turn) return;   // pressed again meanwhile: that press prints
+  }
+  // The reading is painted again with the detail; if another one is open by now, the sheet is still the one asked for.
+  const { x, ps } = reading.x.libro === asked.x.libro && reading.x.cap === asked.x.cap && reading.x.fin === asked.x.fin ? reading : asked;
   let sheet = $('#hoja-recorrido');
   if (!sheet) { sheet = document.createElement('div'); sheet.id = 'hoja-recorrido'; sheet.className = 'hoja-impresion'; document.body.appendChild(sheet); }
-  sheet.innerHTML = sheetHtml(reading.x, reading.ps);
+  sheet.classList.remove('print-ready');
+  sheet.innerHTML = sheetHtml(x, ps);
   // Without its relief the map is only loose numbers: it goes with its credit, and the list of places stays.
-  const mine = sheet.firstElementChild, img = mine.querySelector('.week-map img');
-  if (img) await Promise.race([img.decode(), new Promise((_, no) => setTimeout(no, 5000))]).catch(() => { for (const e of mine.querySelectorAll('.week-map, .week-credit')) e.remove(); });
-  if (sheet.firstElementChild !== mine) return;   // another sheet took its place while the relief came, and prints itself
-  window.print();
+  const page = sheet.firstElementChild, img = page.querySelector('.week-map img');
+  if (img) await Promise.race([img.decode(), new Promise((_, no) => setTimeout(no, 5000))]).catch(() => { for (const e of page.querySelectorAll('.week-map, .week-credit')) e.remove(); });
+  if (sheet.firstElementChild !== page) return;   // another sheet took its place while the relief came, and prints itself
+  BE.printSheet(sheet);
 }
 
-// The menu row and the buttons of the reading.
+// The arrows of the week in the reading.
 document.addEventListener('click', (e) => {
   const go = e.target.closest('[data-week-open]');
   if (go) {
@@ -216,7 +261,7 @@ document.addEventListener('click', (e) => {
     // The reading is painted again: the keyboard stays on the same arrow, or on the title at the end of the table.
     const bar = $('#vista-lectura');
     (bar.querySelector(`[data-week-open][data-dir="${dir}"]:not([disabled])`) || bar.querySelector('.lectura-titulo'))?.focus({ preventScroll: true });
-  } else if (e.target.closest('[data-week-print]')) printReading();
+  }
 });
 BE.inicios.push(paintHome);   // after js/tipos/libro.js, which sets the 66 books: index.html loads this file later
 /** #leer=semana, the link the home page has before the data: base.js reads the address after this, with this week's
@@ -228,6 +273,6 @@ function thisWeeksAddress() {
 }
 BE.inicios.push(thisWeeksAddress);
 
-BE.week = { rules, menuItems, open, thisWeeksAddress,
-  readingTop(x, ps) { reading = { x, ps }; return readingBar(x); }, sameYearsHtml };
+BE.week = { rules, menuItem, open, thisWeeksAddress,
+  readingHead, personNames, sameYearsHtml, print: printReading };
 })();

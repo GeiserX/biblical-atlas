@@ -171,7 +171,12 @@ test('a stop next to the right edge keeps its name on the inner side, and the ol
     // The selected place keeps its name at the edge too, on the inner side.
     await choose(page, 'lugar:jerusalen');
     await still(page);
-    await placeAt(page, 'jerusalen', W - 20);
+    // Halfway between the buttons of the map and the sheet: beside the buttons the inner side is under them.
+    const y = await page.evaluate(() => {
+      const mc = window.__be.map.getContainer(), top = mc.getBoundingClientRect().top;
+      return (mc.querySelector('.maplibregl-ctrl-top-right').getBoundingClientRect().bottom + document.querySelector('#panel').getBoundingClientRect().top) / 2 - top;
+    });
+    await placeAt(page, 'jerusalen', W - 20, y);
     await still(page);
     assert.deepEqual(await nameOf(page, 'jerusalen'), { drawn: true, inner: true, inside: true }, `${theme}: Jerusalén selected at the right edge`);
     // A crowded corner: Pablo's second journey with Filipos at the edge; nothing drawn touches, nothing covers a point.
@@ -198,7 +203,8 @@ test('430: a name moved to the inner side keeps off a candidate point half under
   await page.evaluate(() => { location.hash = 't=-904&v=500&sel=lugar:valle-de-la-sal'; });
   await page.waitForFunction(() => window.BE.E.sel?.tipo === 'lugar');
   await still(page);
-  await page.evaluate(() => window.__be.map.jumpTo({ zoom: 8 }));
+  // Around Zaír: a mark far from what is in view is not in the page.
+  await page.evaluate(() => window.__be.map.jumpTo({ zoom: 8, center: [window.BE.L.zair.lon, window.BE.L.zair.lat] }));
   await still(page);
   const CAND = 'Llanura al sur del mar Salado';
   // Zaír 20 px from the right edge, its name just below the controls; the zoom puts the candidate on their edge.
@@ -246,7 +252,7 @@ test('at 1440 the names follow the same rules, and one moves only where the righ
   await page.context().close();
 });
 
-test('430: the tour card is one line with its arrows, opens on a tap and closes with Escape; at 1440 it is the full card', async () => {
+test('430: the tour card is one line with its arrows, opens on a tap and closes with Escape; at 1440 nothing of it lies on the map', async () => {
   const page = await open(PHONE);
   await choose(page, 'recorrido:cartas-y-ciudades');
   await still(page);
@@ -273,12 +279,15 @@ test('430: the tour card is one line with its arrows, opens on a tap and closes 
   assert.equal(k.step, 1);
   assert.match(k.text, /2 de 14$/);
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.foco), 'sig');
-  // A tap on the title opens the full card, with «Salir y explorar»; Escape folds it and gives the focus back.
+  // A tap on the title opens the whole name of the story and nothing else: the way out is in the sheet. Escape folds it and gives the focus back.
   await page.locator('[data-recorrido-abrir]').tap();
   k = await card();
   assert.equal(k.expanded, 'true');
   assert.equal(k.full, true);
-  assert.ok(await page.locator('#recorrido-flota [data-recorrido-salir]').isVisible());
+  assert.deepEqual(await page.evaluate(() => {
+    const box = document.querySelector('#recorrido-flota');
+    return { text: box.textContent, whole: box.scrollWidth <= box.clientWidth, controls: box.querySelectorAll('button, a').length, out: document.querySelector('#panel-cuerpo [data-recorrido-salir]').checkVisibility() };
+  }), { text: await page.evaluate(() => BE.D.recorridos.find((r) => r.id === 'cartas-y-ciudades').titulo), whole: true, controls: 0, out: true });
   await page.locator('[data-recorrido-abrir]').focus();
   await page.keyboard.press('Escape');
   k = await card();
@@ -295,8 +304,8 @@ test('430: the tour card is one line with its arrows, opens on a tap and closes 
   const desk = await open(DESKTOP);
   await choose(desk, 'recorrido:cartas-y-ciudades');
   await still(desk);
-  const d = await desk.evaluate(() => ({ line: document.querySelector('.recorrido-linea').checkVisibility(), full: document.querySelector('.recorrido-flota').checkVisibility() }));
-  assert.deepEqual(d, { line: false, full: true }, 'at 1440 the card is the full one, as before');
+  const d = await desk.evaluate(() => ({ line: document.querySelector('.recorrido-linea').checkVisibility(), box: document.querySelector('.recorrido-flota').checkVisibility() }));
+  assert.deepEqual(d, { line: false, box: false }, 'at 1440 the story is told in the card only');
   await desk.context().close();
 });
 

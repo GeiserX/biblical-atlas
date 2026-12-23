@@ -39,7 +39,7 @@ Pulsa `/` o toca la caja de arriba. Entiende un nombre («Filipos», «Loida»),
 
 También entiende:
 
-- **Varios capítulos.** «Eze 7, 8», «Eze 7 y 8» o «Mat 26-28» los abren juntos en el modo lectura.
+- **Varios capítulos.** «Eze 7, 8», «Eze 7 y 8» o «Mat 26-28» los abren juntos en «El capítulo en el mapa».
 - **Un versículo.** «Hch 16:12» o «Hch 16.12» abre el capítulo en el pasaje que lo cuenta.
 - **Un enlace a jw.org.** Copia en jw.org o en wol.jw.org la dirección de un capítulo o de un versículo, pégala en la caja y se abre aquí. En jw.org, la de un versículo vale en cualquier idioma y la de un capítulo, solo en español; en wol.jw.org valen las dos en cualquier idioma.
 - **«Recorridos».** Salen todos los recorridos guiados.
@@ -52,22 +52,22 @@ En «Estudio», en la barra de arriba. El grafo enseña quién viaja con quién,
 
 La conexión entre dos encuentra hasta tres caminos entre dos personas, por ejemplo de Loida a Pablo, y los dibuja sobre el mapa.
 
-## Modo lectura
+## El capítulo en el mapa
 
 Cualquier capítulo con datos se lee tramo a tramo: el mapa sigue el relato, cada persona y cada lugar que nombra el texto abren su ficha, y los vídeos que citan el capítulo van al final. Los capítulos leídos se recuerdan en tu navegador.
 
 ### La lectura de la semana
 
-La portada y el menú «Estudio» dicen qué capítulos tocan esta semana, por ejemplo «Lectura de esta semana: Ezequiel 7, 8», y los abren juntos con el mapa y la línea de tiempo. Las flechas pasan a la semana anterior y a la siguiente. La semana cambia el lunes. Si una semana no tiene lectura, lo dice; si no la tenemos apuntada, enlaza a esa semana en jw.org.
+La portada y el menú «Estudio» dicen qué capítulos tocan esta semana, por ejemplo «Lectura de esta semana: Ezequiel 7, 8», y los abren juntos con el mapa y la línea de tiempo. Las flechas de la lectura pasan a la semana anterior y a la siguiente. La semana cambia el lunes. Si una semana no tiene lectura, lo dice; si no la tenemos apuntada, enlaza a esa semana en jw.org.
 
-En la lectura, «En esos mismos años» enseña hasta cinco personas o sucesos de otros libros con la misma fecha. Solo sale cuando las fechas son seguras. «Imprimir» prepara una o dos hojas para la familia: un mapa pequeño con los lugares, las personas, las fechas, las preguntas de los recorridos sobre esos capítulos y sitio para escribir.
+En la lectura, «En esos mismos años» enseña hasta cinco personas o sucesos de otros libros con la misma fecha. Solo sale cuando las fechas son seguras. «Compartir o imprimir» copia el enlace o una cita, o prepara una o dos hojas para la familia: un mapa pequeño con los lugares, las personas, las fechas, las preguntas de los recorridos sobre esos capítulos y sitio para escribir.
 
 ## Recorridos guiados
 
-Cuatro: «De Babilonia a Jerusalén», «La última semana», «Pedro» y «Cartas y ciudades». Cada parada tiene su texto corto, sus pasajes y, cuando no sabemos algo, lo dice. Al final hay preguntas de repaso y una hoja para imprimir.
+Cuatro: «De Babilonia a Jerusalén», «La última semana», «Pedro» y «Cartas y ciudades». Cada parada tiene su texto corto, sus pasajes y, cuando no sabemos algo, lo dice. La portada indica cuántas preguntas de repaso hay a lo largo de cada recorrido. Al final se pueden repasar. «Compartir o imprimir», al pie de la parada, copia el enlace o una cita, abre la presentación o prepara una hoja con las paradas y las preguntas; las respuestas salen aparte.
 
 - **Modo presentación.** Pantalla completa, letra grande y avance con las flechas o con un mando, para una tablet o un televisor.
-- **Modo reunión.** El botón de la luna: fondo oscuro y sin animaciones.
+- **Modo reunión.** Fondo oscuro y sin animaciones: el botón de la luna o, en el teléfono, «Fondo oscuro» en «Estudio».
 - **Letra grande.** En «Estudio»; se recuerda en tu navegador.
 
 ## Ahora mismo y «Quién había en un lugar»
@@ -117,13 +117,13 @@ El atlas busca lo que cita ese pasaje: primero los sucesos y después las parada
 
 Si nada lo cita, se abre la ficha del capítulo, con sus lugares, y dentro una línea dice que nada del atlas cita ese pasaje. Dos tramos separados (`#p=Hch16:1,5`), un libro que no existe o un versículo que su libro no tiene no abren nada: un aviso dice por qué.
 
-En la ficha de un suceso, una parada, una carta, un viaje o un capítulo, «Enlace al pasaje» copia esa dirección.
+«Compartir o imprimir», al pie de cada ficha, abre un menú con el enlace a esa ficha, su cita y, en un recorrido, la hoja para imprimir. Si la ficha se abrió con un enlace a un pasaje, el enlace que se copia es ese mismo.
 
 ## Teclado
 
 | Tecla | Qué hace |
 |---|---|
-| Tabulador, al entrar | «Ir a la ficha» e «Ir a la línea de tiempo», que saltan los puntos del mapa. Se ven al recibir el foco |
+| Tabulador, al entrar | «Ir a la ficha», «Ir al mapa» e «Ir a la línea de tiempo», que saltan los puntos del mapa. Se ven al recibir el foco |
 | `/` | Ir a la búsqueda |
 | Espacio | Reproducir o pausar |
 | ← → | Mover el cursor un paso (depende de la escala de la línea) |
@@ -139,4 +139,4 @@ La ficha es una hoja inferior sobre el mapa, con su asa arriba; las seis escalas
 
 ### Lectura sin paneles de contexto
 
-En el modo lectura, «Solo lectura y mapa» oculta la línea de tiempo, la ficha, «Mientras tanto» y la leyenda del mapa. Se puede desmarcar para recuperar los paneles. No filtra los lugares ni las rutas del mapa y no cambia los datos o el cursor. El enlace de la vista conserva esta opción con `foco=1`; cerrar la lectura devuelve los paneles.
+En «El capítulo en el mapa», «Solo lectura y mapa» oculta la barra de arriba, los botones del mapa, la línea de tiempo, la ficha, «Mientras tanto» y la leyenda. El navegador recuerda la elección para la próxima lectura. Se puede desmarcar para recuperar los paneles. No filtra los lugares ni las rutas del mapa y no cambia los datos o el cursor. El enlace de la vista conserva esta opción con `foco=1`; cerrar la lectura devuelve los paneles.

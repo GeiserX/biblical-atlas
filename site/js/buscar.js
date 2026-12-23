@@ -6,7 +6,7 @@
 'use strict';
 (() => {
 const BE = window.BE;
-const { E, norm, esc, $, seleccionar, limpiarSeleccion, fechaCorta, fmtAnio, fmtCursor } = BE;
+const { E, norm, esc, $, seleccionar, fechaCorta, fmtAnio, fmtCursor } = BE;
 
 // Orden de los grupos en la lista. Un grupo que no está aquí va al final.
 const GRUPO_OTROS = 'También lo nombran';
@@ -891,6 +891,7 @@ function elegir(i) {
     («¿Cómo se relaciona…?» abre la conexión) no abre ficha: el foco no va a la anterior. Con el modo lectura recién
     abierto, el foco va a su título: en el teléfono la lectura tapa la ficha. */
 function enfocarElegido(r) {
+  if (r.sel?.tipo === 'recorrido') { document.activeElement.blur(); BE.recorridos.focusNext(); return true; }   // las flechas pasan de parada
   const ficha = $('#panel-cuerpo'), lectura = BE.lectura?.abierta && $('#vista-lectura .lectura-titulo');
   const el = lectura && ['libro', 'pasaje'].includes(r.sel?.tipo) ? lectura : !r.accion && E.sel && ficha.checkVisibility() ? ficha : null;
   el?.focus({ preventScroll: true });
@@ -987,7 +988,6 @@ function iniciarBusqueda() {
     const o = e.target.closest('[data-i]');
     if (o) elegir(+o.dataset.i);
   });
-  $('#filtro')?.addEventListener('click', limpiarSeleccion);   // la pastilla puede no estar en la página
 }
 /** Escribe en la caja y abre la lista, como si lo hubiera tecleado el usuario (portada, ejemplos). */
 function buscarTexto(texto) {
@@ -1313,6 +1313,8 @@ const historia = (() => {
     // La dirección se escribe aquí mismo: si lo siguiente se elegía antes de los 250 ms, o más en un teléfono lento, esta
     // entrada se quedaba con la dirección de la portada y Atrás volvía a ella.
     entrar(fn) { empujar(); quedarse(); fn(); BE.escribirHash(); BE.guardarHash(); BE.programar(); },
+    /** Lo que cambia sin que la persona elija nada nuevo (los pasajes que pasan solos o con «›»): sigue en la misma entrada. */
+    seguir(fn) { if (BE.D && clave !== null && revisar(false)) BE.escribirHash(); fn(); if (!absorber) clave = claveActual(); },
     /** El encuadre que guarda la entrada de ahora, o null: base.js y mapa.js lo ponen al llegar a ella. */
     marco: () => actual?.frame ?? null,
     empujar, sello, dejar, pareja, encuadre, llegar,
@@ -1342,10 +1344,11 @@ function accionesFicha() {
   if (!primera) return;
   const s = BE.selTexto(E.sel);
   const boton = (atributos, texto) => `<button type="button" class="be-btn be-btn--sm be-btn--ghost" ${atributos}>${esc(texto)}</button>`;
-  // La misma fila en todas las fichas; solo un recorrido tiene hoja que imprimir, y una relación solo se pregunta entre personas, lugares y cartas.
+  // La misma fila en todas las fichas, con un solo botón de compartir; el de un recorrido trae además su hoja y la presentación (recorridos.js), y una relación solo se pregunta entre personas, lugares y cartas.
   const grafo = BE.grafo ? boton(`data-grafo="${esc(s)}"`, BE.t('Ver en el grafo')) : '';
   const relacionar = ['persona', 'lugar', 'carta'].includes(E.sel.tipo) ? boton(`data-relacionar="${esc(s)}"`, BE.t('Relacionar con…')) : '';
-  primera.insertAdjacentHTML('afterend', `<div class="acciones-estudio" style="flex-wrap:wrap">${grafo}${relacionar}${boton(`data-compartir-ficha="${esc(s)}" aria-haspopup="menu" aria-expanded="false"`, cuerpo.querySelector('[data-recorrido-imprimir]') ? BE.t('Compartir o imprimir') : BE.t('Compartir'))}</div>`);
+  const share = E.sel.tipo === 'recorrido' ? BE.shareButton() : boton(`data-compartir-ficha="${esc(s)}" aria-haspopup="menu" aria-expanded="false"`, BE.t('Compartir'));
+  primera.insertAdjacentHTML('afterend', `<div class="acciones-estudio" style="flex-wrap:wrap">${grafo}${relacionar}${share}</div>`);
 }
 BE.pintores.push(accionesFicha);
 /** «Copiar enlace»: una sola dirección, la de esta ficha en la vista de ahora o, si la abrió un enlace a un pasaje, ese
@@ -1365,8 +1368,7 @@ async function copiarCita(sel) {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-compartir-ficha]'), sel = b && BE.parseSel(b.dataset.compartirFicha);
   if (!sel) return;
-  const hoja = document.querySelector('#panel-cuerpo [data-recorrido-imprimir]');   // solo un recorrido tiene hoja
-  BE.shareMenu(b, { link: () => copiarEnlaceFicha(sel), quote: () => copiarCita(sel), print: hoja && (() => hoja.click()) });
+  BE.shareMenu(b, { link: () => copiarEnlaceFicha(sel), quote: () => copiarCita(sel) });
 });
 
 let anuncioTimer = 0, ultimoAnuncio = '';

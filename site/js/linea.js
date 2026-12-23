@@ -1070,7 +1070,7 @@ function verCarrilesReyes(propio) {
   }
   return true;
 }
-const movimiento = () => (!document.documentElement.classList.contains('be-reunion') && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto');
+const movimiento = () => (BE.reducido() ? 'auto' : 'smooth');
 let lastExtent;
 /** Aviso visible cuando siguen carriles debajo de la zona a la vista. */
 function pintarMasAbajo() {
@@ -1244,15 +1244,14 @@ function paintDimming(m) {
     aparecer y desaparecer los nombres. En el teléfono la barra es otra y no cede nada. */
 let claveBarraAlta = '';
 function ajustarBarraAlta() {
-  const barra = $('.be-topbar'), chip = $('#filtro'), caja = $('#buscador');
-  const clave = [anchoVentana, document.documentElement.className, !chip || chip.hidden ? '' : chip.textContent, $('#fecha').textContent.length, E.play].join('|');
+  const barra = $('.be-topbar'), caja = $('#buscador');
+  const clave = [anchoVentana, document.documentElement.className, $('#fecha').textContent.length, E.play].join('|');
   if (clave === claveBarraAlta) return;
   claveBarraAlta = clave;
   const cabe = (n) => {
     const fin = barra.getBoundingClientRect().right;
     if ([...barra.children].some((x) => x.getBoundingClientRect().right > fin)) return false;
-    if (caja.checkVisibility() && caja.offsetWidth < (n < 3 ? 215 : 140)) return false;
-    return n < 3 || !chip?.checkVisibility() || chip.offsetWidth >= 100;
+    return !caja.checkVisibility() || caja.offsetWidth >= (n < 3 ? 215 : 140);
   };
   let n = E.play && !estrecha() ? +barra.dataset.cede || 0 : 0;
   for (barra.dataset.cede = n; !estrecha() && n < 4 && !cabe(n);) barra.dataset.cede = ++n;
@@ -2078,6 +2077,7 @@ function abrirMenu(seccion = 'todo') {
     menuEl.setAttribute('aria-label', 'Opciones de la línea de tiempo');
     document.body.appendChild(menuEl);
     menuEl.addEventListener('click', clicMenu);
+    menuEl.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrarMenu(); } });   // solo el menú: lo elegido se queda
   }
   menuEl.dataset.seccion = seccion;
   // Los marcadores de este menú, con los que se borran en él: su fila se queda con «Deshacer» hasta que se cierra.
@@ -2173,8 +2173,9 @@ function ponerSecular(on) {
 let ayudaFechas = null, origenAyuda = null;
 const muestra = (cuerpo) => `<svg class="fa-muestra" viewBox="0 0 34 14" width="34" height="14" aria-hidden="true">${cuerpo}</svg>`;
 const palabras = (filas) => filas.map(([a, b]) => `<div><dt>${esc(tr(a))}</dt><dd>${esc(tr(b))}</dd></div>`).join('');
-/** La abre el panel de la fecha (datepicker.js) y sale debajo de la fecha de arriba. */
-function abrirAyudaFechas(origen = $('#fecha')) {
+/** La abre el panel de la fecha (datepicker.js) y sale debajo de la fecha de arriba. `help`: la misma tarjeta desde el menú
+    «Estudio», con el nombre de su fila («Ayuda: signos, fechas y teclas») y dónde están los signos del mapa. */
+function abrirAyudaFechas(origen = $('#fecha'), help = false) {
   if (!ayudaFechas) {
     ayudaFechas = document.createElement('div');
     ayudaFechas.id = 'fechas-ayuda';
@@ -2192,7 +2193,8 @@ function abrirAyudaFechas(origen = $('#fecha')) {
       if (e.key !== 'Tab') e.stopPropagation();   // las flechas y el espacio no mueven el cursor detrás
     });
   }
-  ayudaFechas.innerHTML = `<div class="fa-cabecera"><h2 class="be-card__eyebrow" id="fechas-ayuda-titulo">${esc(tr('Sobre las fechas'))}</h2><button type="button" class="menu-x" data-fa="cerrar" aria-label="${esc(tr('Cerrar'))}">×</button></div>
+  ayudaFechas.innerHTML = `<div class="fa-cabecera"><h2 class="be-card__eyebrow" id="fechas-ayuda-titulo">${esc(help ? BE.t('menu.help', 'Ayuda: signos, fechas y teclas') : tr('Sobre las fechas'))}</h2><button type="button" class="menu-x" data-fa="cerrar" aria-label="${esc(tr('Cerrar'))}">×</button></div>
+    ${help ? `<p class="fa-texto">${esc(BE.t('help.mapSigns', 'Los signos del mapa están en su «Leyenda». Estos son los de la línea de tiempo.'))}</p>` : ''}
     <p class="fa-texto">${esc(tr('Las fechas siguen la cronología de la Traducción del Nuevo Mundo.'))}</p>
     <dl class="fa-palabras">${palabras([
     ['a.e.c.', 'Antes de la era común. Los años se cuentan hacia atrás: 607 a.e.c. es antes que 537 a.e.c.'],
@@ -2228,11 +2230,12 @@ function abrirAyudaFechas(origen = $('#fecha')) {
   ayudaFechas.hidden = false;
   const r = origen.getBoundingClientRect(), w = Math.min(360, innerWidth - 16), top = r.bottom + 8;
   Object.assign(ayudaFechas.style, { width: `${w}px`, left: `${clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8)}px`, top: `${top}px`, bottom: 'auto', maxHeight: `${Math.max(160, innerHeight - top - 8)}px` });
-  origenAyuda = origen;
+  origenAyuda = help ? $('#estudio-boton') : origen;   // la ayuda se pidió en el menú, que ya está cerrado
   ayudaFechas.scrollTop = 0;
   ayudaFechas.querySelector('[data-fa="cerrar"]').focus();
 }
-BE.sobreLasFechas = abrirAyudaFechas;
+BE.sobreLasFechas = () => abrirAyudaFechas();
+BE.openHelp = () => abrirAyudaFechas(undefined, true);
 function cerrarAyudaFechas() {
   if (!ayudaFechas || ayudaFechas.hidden) return;
   const dentro = ayudaFechas.contains(document.activeElement);

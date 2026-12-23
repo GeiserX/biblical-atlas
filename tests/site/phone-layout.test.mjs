@@ -480,27 +480,6 @@ test('scroll cue never covers timeline marks or names, and >= 1 complete row is 
   }
 });
 
-test('selection chip keeps at least 14 characters at 1280x800 and 1440x900', async () => {
-  for (const vp of [{ width: 1280, height: 800 }, { width: 1440, height: 900 }]) {
-    const page = await openApp(vp, 'sel=viaje:segundo-viaje&t=50.3000', { touch: false });
-    await shot(page, `${vp.width}x${vp.height}-sel`);
-    const m = await page.evaluate(() => {
-      const f = document.getElementById('filtro');
-      const cs = getComputedStyle(f);
-      const q = document.getElementById('q');
-      const ctx = document.createElement('canvas').getContext('2d');
-      ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      const sample14 = ctx.measureText('Segundo viaje ').width;
-      const labelSpan = f.querySelector('span') || f;
-      const avail = labelSpan.clientWidth || (f.clientWidth - 28);
-      return { text: f.textContent.trim(), filtroW: Math.round(f.getBoundingClientRect().width), avail: Math.round(avail), sample14: Math.round(sample14), searchW: Math.round(q.getBoundingClientRect().width) };
-    });
-    assert.ok(m.avail >= m.sample14 - 2, `${vp.width}px: selection chip "${m.text}" too narrow (avail=${m.avail}px < 14ch=${m.sample14}px, filtroW=${m.filtroW}px)`);
-    assert.ok(m.searchW >= 120, `${vp.width}px: search input too narrow (${m.searchW}px)`);
-    await page.context().close();
-  }
-});
-
 test('360 px: the button to a mark out of view leaves the date readable, and both timeline buttons keep their arrow', async () => {
   for (const large of [false, true]) {
     const page = await openApp({ width: 360, height: 740 }, 'sel=persona:david', { touch: true, extraClass: large ? ['be-letra-grande'] : [] });
@@ -572,7 +551,7 @@ test('the top bar with a long date and a selection: nothing leaves it at any wid
         const flow = [...bar.children].filter((x) => x.checkVisibility() && getComputedStyle(x).position !== 'absolute' && !x.matches('.be-spacer'));
         return {
           parts: flow.map((x) => { const r = x.getBoundingClientRect(); return { q: x.id || x.className, left: r.left, right: r.right }; }),
-          search: document.getElementById('buscador').offsetWidth, chip: document.getElementById('filtro').offsetWidth,
+          search: document.getElementById('buscador').offsetWidth,
           modes: parseFloat(getComputedStyle(bar.querySelector('.modos .be-seg__opt')).fontSize) > 0, other: shown('.fecha-ir__texto'), months: shown('#fecha-otra'),
         };
       });
@@ -580,7 +559,6 @@ test('the top bar with a long date and a selection: nothing leaves it at any wid
       assert.ok(m.parts.at(-1).right <= width, at(`the bar leaves the screen by ${Math.round(m.parts.at(-1).right - width)} px`));
       assert.ok(m.search >= (width > 760 ? 140 : 44), at(`the search box is ${m.search} px wide`));
       if (width > 760) {
-        assert.ok(m.chip >= 84, at(`the selection is ${m.chip} px wide`));
         assert.ok((!m.modes || m.other) && (!m.other || m.months), at(`it gave way out of order: ${JSON.stringify(m)}`));
       } else {
         await page.locator('#q').focus();
@@ -639,4 +617,227 @@ test('in a guided tour «12 paradas» reads whole', async () => {
     assert.match(mark.text, /^\d+ paradas$/);
     assert.deepEqual(mark.over, [], `${width} x ${height}: something is drawn over «${mark.text}»`);
   }
+});
+
+test('narrow touch screens keep the timeline menu and layers reachable', async () => {
+  for (const width of [300, 320, 344, 345, 360]) {
+    const page = await openApp({ width, height: 650 }, 'leer=hch-16', { touch: true });
+    const menu = page.locator('#linea-menu-boton'), r = await menu.boundingBox();
+    assert.ok(r.x + r.width <= width, `menu ends at ${r.x + r.width} of ${width}`);
+    if (width > 344) assert.ok(r.width >= 36, `regular menu width at ${width}`);
+    assert.equal(await page.locator('#reunion-boton').isVisible(), false, `the moon lies over the layers at ${width}`);
+    const layers = await page.locator('.control-capas').boundingBox();
+    assert.ok(layers.x >= 0 && layers.x + layers.width <= width, `layers at ${width}`);
+    await menu.tap();
+    assert.equal(await menu.getAttribute('aria-expanded'), 'true');
+    await page.context().close();
+  }
+});
+
+test('at 400% zoom reading, graph and connection can scroll and close', async () => {
+  for (const hash of ['grafo=pablo&t=50.3', 'conexion=persona:loida~persona:pablo&t=49.5', 'leer=hch-16']) {
+    const page = await openApp({ width: 320, height: 256 }, hash);
+    const view = page.locator('.vista:visible').filter({ has: page.locator('.vista-cerrar') });
+    const close = view.locator('.vista-cerrar');
+    const box = await view.boundingBox(), button = await close.boundingBox();
+    assert.ok(box.height >= 180 && box.y >= 0 && box.y + box.height <= 257, hash + JSON.stringify(box));
+    assert.ok(button.y >= 0 && button.y + button.height <= 256 && button.x + button.width <= 320, hash);
+    if (hash.startsWith('leer')) {
+      assert.ok(await page.locator('.lectura-cuerpo').evaluate((e) => e.clientHeight >= 100 && e.scrollHeight > e.clientHeight));
+      assert.ok(await page.locator('.pasaje-boton').evaluateAll((buttons) => buttons.every((b) =>
+        b.querySelector('.pasaje-tit').getBoundingClientRect().right <= b.querySelector('.be-chrono').getBoundingClientRect().left ||
+        b.querySelector('.pasaje-tit').getBoundingClientRect().bottom <= b.querySelector('.be-chrono').getBoundingClientRect().top)));
+    }
+    assert.ok(await view.evaluate((v) => {
+      const cue = document.querySelector('#linea-mas-abajo').getBoundingClientRect();
+      if (!cue.width || cue.top >= innerHeight) return true;
+      const y = Math.min(innerHeight - 1, cue.y + cue.height / 2);
+      return v.contains(document.elementFromPoint(cue.x + cue.width / 2, y));
+    }), `the timeline cannot intercept a tap over ${hash}`);
+    const scrolled = await view.evaluate((v) => {
+      const body = v.querySelector('.lectura-cuerpo') || v;
+      body.scrollTop = 350;
+      return body.scrollTop;
+    });
+    assert.ok(scrolled > 0, `scrollable ${hash}`);
+    assert.ok(await close.evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }), `close stays reachable in ${hash}`);
+    await close.click();
+    assert.equal(await view.count(), 0);
+    await page.context().close();
+  }
+});
+
+/** Can the middle of this element be pressed, and is it whole in the window? */
+const inView = (page, q) => page.evaluate((s) => {
+  const e = document.querySelector(s), r = e?.getBoundingClientRect();
+  return !!r && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+}, q);
+
+test('390 px: a reading and a story start with their text and their tools, in both text sizes', async () => {
+  for (const extraClass of [[], ['be-letra-grande']]) {
+    const page = await openApp({ width: 390, height: 844 }, 'leer=hch-27', { touch: true, extraClass });
+    for (const q of ['[data-lectura-pasaje="0"]', '[data-lectura-wol]', '[data-share-view]', '[data-lectura-cerrar]', '[data-lectura-elegir]']) assert.ok(await inView(page, `#vista-lectura ${q}`), `${extraClass}: ${q}`);
+    await page.locator('[data-lectura-elegir]').tap();
+    assert.ok(await inView(page, '.cap[aria-current="page"]'), 'the open chapter is not in view behind ▾');
+    await page.context().close();
+  }
+  const story = await openApp({ width: 390, height: 844 }, 'sel=recorrido:de-babilonia-a-jerusalen&paso=1', { touch: true });
+  const n = await story.evaluate(() => BE.D.recorridos.find((r) => r.id === 'de-babilonia-a-jerusalen').paradas.length);
+  for (let i = 0; i < n; i++) {
+    await story.evaluate((k) => BE.recorridos.irA(k), i);
+    assert.ok(await inView(story, '#panel-cuerpo [data-recorrido-play]'), `stop ${i + 1}`);
+  }
+});
+
+test('390 px: the name and the date of every stop of every story are read without moving the sheet', async () => {
+  const page = await openApp({ width: 390, height: 844 }, 'sel=recorrido:pedro&paso=1', { touch: true });
+  const out = await page.evaluate(async () => {
+    const body = document.querySelector('#panel-cuerpo'), out = [], frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    for (const story of BE.D.recorridos) {
+      window.__be.seleccionar(BE.parseSel(`recorrido:${story.id}`)); await frame();
+      for (let i = 0; i < story.paradas.length; i++) {
+        BE.recorridos.irA(i); await frame();
+        body.scrollTop = 0;
+        const foot = body.getBoundingClientRect().bottom, date = body.querySelector('.parada-cab .be-chrono').getBoundingClientRect();
+        if (date.bottom > foot || body.querySelector('.parada-cab h2').getBoundingClientRect().bottom > foot) out.push(`${story.id} ${i + 1}: ${Math.round(date.bottom - foot)} px`);
+      }
+    }
+    return out;
+  });
+  assert.deepEqual(out, []);
+  await page.context().close();
+});
+
+test('320 px and large text: the buttons over a stop fit on one row, whole', async () => {
+  for (const extraClass of [[], ['be-letra-grande']]) {
+    const page = await openApp({ width: 320, height: 700 }, 'sel=recorrido:pedro&paso=5', { touch: true, extraClass });
+    const row = await page.evaluate(() => {
+      const kids = [...document.querySelector('.recorrido-tools').children].filter((b) => b.checkVisibility());
+      return kids.map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), left: r.left, right: r.right, top: r.top, bottom: r.bottom, cut: b.scrollWidth > b.clientWidth + 1 }; });
+    });
+    assert.ok(row.length >= 2);
+    row.forEach((b, i) => {
+      assert.ok(!b.cut && b.left >= 0 && b.right <= 320 && b.bottom - b.top >= 44, `${extraClass}: ${JSON.stringify(b)}`);
+      if (i) assert.ok(b.left >= row[i - 1].right && b.top < row[i - 1].bottom, `${extraClass}: «${b.text}» is under or over «${row[i - 1].text}»`);
+    });
+    await page.context().close();
+  }
+});
+
+test('390 px: leaf and book have a word, the moon is a row of «Estudio» that is kept, and the menu fits', async () => {
+  const page = await openApp({ width: 390, height: 844 }, 't=50.3000', { touch: true });
+  assert.equal((await page.locator('#inicio .bar-word').innerText()).trim(), 'Inicio');
+  assert.equal((await page.locator('.estudio-texto').innerText()).trim(), 'Estudio');
+  assert.equal(await page.locator('#reunion-boton').isVisible(), false, 'the moon is on the map');
+  await page.locator('#estudio-boton').tap();
+  const menu = await page.locator('#estudio-menu').evaluate((m) => ({ rows: [...m.querySelectorAll('[role^="menuitem"]:not([data-idioma])')].filter((x) => x.checkVisibility()).length, over: m.scrollHeight - m.clientHeight, bottom: m.getBoundingClientRect().bottom }));
+  assert.ok(menu.rows <= 11 && menu.over <= 1 && menu.bottom <= 844, JSON.stringify(menu));
+  const row = page.locator('[data-menu="reunion"]');
+  assert.equal(await row.getAttribute('aria-checked'), 'false');
+  await row.tap();
+  assert.equal(await row.getAttribute('aria-checked'), 'true');
+  await page.reload();
+  await page.waitForFunction(() => window.BE?.D);
+  assert.ok(await page.evaluate(() => document.documentElement.classList.contains('be-reunion')), 'the choice did not survive a reload');
+  const wide = await openApp({ width: 1440, height: 900 }, 't=50.3000');
+  assert.ok(await wide.locator('#reunion-boton').isVisible());
+  await wide.locator('#estudio-boton').click();
+  assert.equal(await wide.locator('[data-menu="reunion"]').isVisible(), false);
+});
+
+test('390 px: long dates, buttons and words stay inside their card, in both text sizes', async () => {
+  const check = async ([hash, box, act]) => {
+    for (const extraClass of [[], ['be-letra-grande']]) {
+      const page = await openApp({ width: 390, height: 844 }, hash, { touch: true, extraClass });
+      if (act) await act(page);
+      const out = await page.evaluate((s) => [...document.querySelectorAll(s)].filter((b) => b.checkVisibility()).flatMap((b) => {
+        const r = b.getBoundingClientRect(), bad = [];
+        if (!r.width) return bad;
+        for (const e of b.querySelectorAll('*')) {
+          const x = e.getBoundingClientRect();
+          if (!x.width || !e.checkVisibility() || e.closest('.sr-only, svg, .progreso, .portada-mini')) continue;
+          if (x.right > r.right + 1 || x.left < r.left - 1) bad.push(`${e.className || e.localName} «${e.textContent.trim().slice(0, 30)}» ${Math.round(x.left)}-${Math.round(x.right)} in ${Math.round(r.left)}-${Math.round(r.right)}`);
+          else if (e.matches('.pasaje-tit, .be-card__title, .portada-tarjeta__q') && x.width < 90) bad.push(`a column of ${Math.round(x.width)} px: ${e.textContent}`);
+        }
+        return bad;
+      }), box);
+      assert.deepEqual(out, [], `${hash || 'home'} ${extraClass}`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, hash);
+      await page.context().close();
+    }
+  };
+  const search = (text) => async (page) => { await page.locator('#portada-q').fill(text); await page.waitForTimeout(300); };
+  await Promise.all([['leer=hch-27', '.pasaje-item'], ['sel=recorrido:de-babilonia-a-jerusalen&paso=2', '#panel-cuerpo .be-card'], ['sel=recorrido:de-babilonia-a-jerusalen&paso=8', '#panel-cuerpo .be-card'],
+    ['sel=carta:filipenses', '#panel-cuerpo .be-card'], ['sel=pasaje:hch-16', '#panel-cuerpo .be-card'], ['portada=1', '.portada-tarjeta'], ['portada=1', '#portada-lista', search('david y goliat')], ['portada=1', '#portada-lista', search('x'.repeat(3000))]].map(check));
+});
+
+test('390 px: with large letters the headline and the hint of the start page do not shrink', async () => {
+  const page = await openApp({ width: 390, height: 844 }, 'portada=1', { touch: true });
+  const lines = () => page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('#portada-titulo')); return Math.max(...[...r.getClientRects()].map((x) => x.width)); });
+  assert.equal(await page.locator('#portada-q').getAttribute('placeholder'), 'Nombre, lugar, suceso o año');
+  const before = await lines();
+  await page.locator('#portada-letra').tap();
+  assert.match(await page.locator('#portada-letra').innerText(), /Letra grande: sí/);
+  assert.ok(await lines() >= before, `${await lines()} px, and ${before} before`);
+});
+
+test('the credits of the start page leave the week and the open list free, and a notice leaves the card free', async () => {
+  for (const width of [820, 768]) {
+    const page = await openApp({ width, height: 1180 }, 'portada=1', { touch: true });
+    const free = (q) => page.locator(q).evaluateAll((es) => es.filter((e) => e.checkVisibility()).every((e) => { const r = e.getBoundingClientRect(); return [0.02, 0.5, 0.98].every((k) => e.contains(document.elementFromPoint(r.x + r.width * k, r.y + r.height / 2))); }));
+    assert.ok(await free('#portada-semana button, #portada-semana a'), `${width}: the week`);
+    await page.locator('#portada-q').fill('Corin');
+    await page.locator('#portada-lista [data-i]').first().waitFor();
+    assert.ok(await free('#portada-lista [data-i]'), `${width}: the list`);
+    await page.context().close();
+  }
+  const page = await openApp({ width: 390, height: 844 }, 'sel=persona:pedro', { touch: true });
+  await page.evaluate(() => BE.avisar('Los marineros arrojan a Jonás al mar · c. 844 a.e.c.'));
+  const [notice, sheet] = await page.evaluate(() => ['#aviso', '#panel'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.top, r.bottom]; }));
+  assert.ok(notice[1] <= sheet[0] && notice[0] >= 56, `the notice is at ${notice}, the card at ${sheet}`);
+});
+
+test('the scale buttons show a whole frame, the bars of a place read at 4.5:1, and the targets have their size', async () => {
+  const page = await openApp({ width: 1440, height: 900 }, 't=50.3000');
+  const scale = page.locator('.zoom button').nth(2);
+  await page.locator('.zoom button').nth(1).focus();
+  await page.keyboard.press('Tab');
+  const frame = await scale.evaluate((b) => { const c = getComputedStyle(b), clip = getComputedStyle(b.closest('.zoom')).overflow; return { focus: b === document.activeElement, style: c.outlineStyle, offset: parseFloat(c.outlineOffset), width: parseFloat(c.outlineWidth), clip }; });
+  assert.ok(frame.focus && frame.style !== 'none' && (frame.clip === 'visible' || frame.offset <= -frame.width), JSON.stringify(frame));
+  const now = await openApp({ width: 1440, height: 900 }, 't=-518.5');
+  await now.locator('#panel-cuerpo .ahora-kv').waitFor();
+  const mouse = await now.evaluate(() => ({ lanes: document.querySelector('.carriles-boton').getBoundingClientRect().height,
+    line: parseFloat(getComputedStyle(document.querySelector('.ahora-kv dd')).lineHeight) }));
+  assert.ok(mouse.lanes >= 24 && mouse.line >= 24, JSON.stringify(mouse));
+  await now.context().close();
+  for (const extraClass of [[], ['be-reunion']]) {
+    const p = await openApp({ width: 1440, height: 900 }, 'sinc=jerusalen~potencia-medopersa&t=-518.5', { extraClass });
+    const low = await p.evaluate(() => {
+      const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const rgb = (s, under) => { c.fillStyle = `rgb(${under})`; c.fillRect(0, 0, 1, 1); c.fillStyle = s; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+      const lum = (v) => { const [r, g, b] = v.map((x) => { const y = x / 255; return y <= .03928 ? y / 12.92 : ((y + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+      const bad = [];
+      for (const e of document.querySelectorAll('#vista-sincronia .sinc-barra')) {
+        if (!e.textContent.trim() || !e.checkVisibility()) continue;
+        const chain = []; let alpha = 1;
+        for (let x = e; x; x = x.parentElement) { chain.unshift(x); alpha *= x === e || e.contains(x) ? +getComputedStyle(x).opacity : 1; }
+        let under = [255, 255, 255]; for (const x of chain.slice(0, -1)) under = rgb(getComputedStyle(x).backgroundColor, under);
+        const bg = rgb(getComputedStyle(e).backgroundColor, under), mix = (v) => v.map((n, i) => n * alpha + under[i] * (1 - alpha));
+        const k = ratio(mix(rgb(getComputedStyle(e).color, bg)), mix(bg));
+        if (k < 4.5) bad.push(`${e.textContent.trim().slice(0, 25)} ${k.toFixed(2)}`);
+      }
+      return bad;
+    });
+    assert.deepEqual(low, [], String(extraClass));
+    await p.context().close();
+  }
+  const touch = await openApp({ width: 390, height: 844 }, 't=50.3000', { touch: true });
+  const lanes = await touch.evaluate(() => { const b = document.querySelector('.carriles-boton'), r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; let n = 0; for (let d = -40; d <= 40; d++) if (b.contains(document.elementFromPoint(x, y + d))) n++; return n; });
+  assert.ok(lanes >= 44, `«Carriles» can be tapped over ${lanes} px`);
+  const first = await touch.evaluate(() => { const r = document.querySelector('.carril-rotulo').getBoundingClientRect(), z = document.querySelector('.carriles-boton').getBoundingClientRect(); return !!document.elementFromPoint(z.x + z.width / 2, r.y + 2)?.closest('.carriles-boton'); });
+  assert.equal(first, false, 'the zone of «Carriles» covers the first row');
 });

@@ -1857,7 +1857,7 @@ function pintarEtiquetas() {
   const vecinos = conFoco ? vecinosEnFoco(w) : null;
   // Sin selección, los lugares que enseñan la época (los que encuadra encuadrarEpoca) se nombran como una ciudad mayor:
   // en 2001 a.e.c. el mapa se va a Ur, y Ur tiene que llevar su nombre a ese zoom.
-  const deEpoca = E.sel ? null : lugaresEpocaEn(E.t);
+  const deEpoca = E.sel ? null : lugaresEpocaEn(E.t), asked = nearNow();
   const items = [], puntos = [], marcas = [];
   const conFocoTeclado = document.activeElement?.dataset?.sel;
   zonaPuesta = encuadreConMargen();
@@ -1908,6 +1908,7 @@ function pintarEtiquetas() {
     else if (E.sel?.tipo === 'evento' && enRes && !suave) prio = 94;
     else if (resaltadoMapa?.has(id)) prio = 92;             // la parada del recorrido o la fila elegida en «Nombres»
     else if (vecino) prio = 90;                              // la parada de antes y la de después (vecinosEnFoco)
+    else if (asked?.includes(id)) prio = 89;                  // la pregunta es sobre ese lugar (#cerca): su nombre no falta, y el de quien está allí tampoco
     else if (enRes && !suave) prio = 80;
     else if (visitados.has(id) || futuros.has(id)) prio = 60;
     else if (deCartas.has(id)) prio = 50;
@@ -1928,7 +1929,7 @@ function pintarEtiquetas() {
     // Fuera de una ruta, nada es de la ruta. Una región o un mar de la ruta tampoco: se nombra con su prioridad de
     // siempre y no aparta a nadie (Cilicia, la parada que sigue a Antioquía de Siria, escondía el nombre de Pablo).
     const it = { id, el: m.el, medir: m.el.querySelector(m.region ? '.region-texto' : '.etiqueta'), prio, desde, hasta, pos: m.pos, esSel, peso: tramosDe(id).length, deLugar, incierto: m.l.precision === 'incierto',
-      foco: !!vecinos && deLugar && (vecino || !!resaltadoMapa?.has(id)) };
+      foco: deLugar && (vecinos ? vecino || !!resaltadoMapa?.has(id) : !!asked?.includes(id)) };
     items.push(it);
     marcas.push({ m, it });
     if (prio === 20 && m.clase !== 'region' && m.clase !== 'agua') puntos.push(it);   // los menores se agrupan
@@ -2126,7 +2127,8 @@ function pintarEtiquetas() {
     probar.sort((a, b) => items[b].prio - items[a].prio || !!items[a].incierto - !!items[b].incierto || (items[b].peso || 0) - (items[a].peso || 0));
     // Ante un nombre de la ruta cede lo que no es de la ruta: el nombre de otro lugar, el número de otra parada, el nombre
     // de un viajero. No ceden lo elegido, los puntos, las burbujas ni lo que va por delante de la ruta (prio 95 o más).
-    const cede = (o) => o.i != null && !items[o.i].foco && !items[o.i].obstaculo && !items[o.i].esSel && items[o.i].prio < 95;
+    // Fuera de una ruta no cede nadie: el nombre de quien está en el lugar de la pregunta también es la respuesta.
+    const cede = (o) => !!vecinos && o.i != null && !items[o.i].foco && !items[o.i].obstaculo && !items[o.i].esSel && items[o.i].prio < 95;
     // A la derecha, como en el reparto, un nombre puede pasar sobre un punto o una burbuja; solo lo apartan los rótulos y
     // los puntos de candidatos que van antes que los nombres (los de la parada).
     const estorbaDerecha = (o) => o.i != null && (!items[o.i].obstaculo || items[o.i].exento);
@@ -2471,6 +2473,10 @@ function ponerLeyenda(cabecera, filas, sub = '') {
   ley.querySelector('.leyenda-cabecera .be-card__eyebrow').innerHTML = cabecera;
   ley.querySelector('.leyenda-cuerpo').innerHTML = sub + filas.join('');
   filasLeyenda = filas.length;
+  // Nothing to explain: no box, and no button that opens an empty one. With tabs in it (layers, names) the box stays.
+  const nothing = !filas.length && !ley.querySelector('[role="tablist"]'), open = $('#leyenda-boton');
+  ley.hidden = open.disabled = nothing;
+  open.setAttribute('aria-expanded', String(!nothing && ley.classList.contains('abierta')));
   aplicarLeyenda();
 }
 /** Claves de lo que se está mirando: la selección o, en un recorrido guiado, su parada. Deshacen empates. */
@@ -3014,6 +3020,21 @@ function alLlegarDetalle() {
 let montado = null;
 const alCrear = [];
 /** Llama a `f` con el mapa creado: ya, o cuando se cree. Sin MapLibre no se llama. */
+/** #cerca=jerusalen: los lugares sobre los que se abre el mapa en un enlace sin selección, con `~` entre ellos. Una época se
+    ve con toda su región, y una pregunta sobre un lugar («¿Quién había en Judá…?») necesita verlo de cerca. La dirección
+    lo conserva mientras no se elige nada ni cambia la fecha. */
+let near = null;   // { ids, t }
+const nearNow = () => (near && !E.sel && Math.abs(E.t - near.t) < 1e-3 ? near.ids : null);
+BE.parametros.push({ nombre: 'cerca',
+  escribir: () => nearNow()?.join('~') ?? null,
+  leer(v) {
+    const ids = String(v || '').split('~').filter((id) => BE.L[id]?.lat != null), same = near?.ids.join('~') === ids.join('~');
+    near = ids.length ? { ids, t: E.t } : null;
+    if (!near || same || BE.historia?.marco()) return;   // a view one comes back to keeps the frame it had
+    const mine = near;
+    // After this turn: the jump in time of the same address would frame the whole period.
+    queueMicrotask(() => conMapa(() => { if (near !== mine || E.sel) return; tSalto = E.t; clearTimeout(saltoTimer); encuadrarLugares(ids); }));
+  } });
 const conMapa = (f) => { if (map) f(map); else alCrear.push(f); };
 const montar = () => {
   if (!montado) {

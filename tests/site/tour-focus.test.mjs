@@ -58,7 +58,7 @@ function serve(siteDir, dataFile) {
 
 let browser, server, base, tmp;
 before(async () => {
-  const site = path.join(ROOT, 'site');
+  const site = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));   // another copy of the site is the control
   let data = process.env.BE_DATA_FILE ? path.resolve(process.env.BE_DATA_FILE) : path.join(site, 'data.json');
   if (!fs.existsSync(data)) {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-tour-focus-'));
@@ -383,6 +383,262 @@ test('1440: a region next on the route (Cilicia after Antioquía de Siria) does 
     return { puesto: !!el?.checkVisibility(), nombre: !!el && !el.classList.contains('sin-etiqueta') && el.querySelector('.pablo-rotulo').checkVisibility({ visibilityProperty: true }) };
   });
   assert.deepEqual(pablo, { puesto: true, nombre: true }, 'Pablo and his name on the map');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+for (const [width, height] of [[390, 844], [820, 1180]]) {
+  test(`automatic tour keeps pause in view while scrolling and stops for twenty seconds at ${width}px`, async () => {
+    const page = await open({ viewport: { width, height }, isMobile: true, hasTouch: true }, 'sel=recorrido:pedro&paso=1');
+    try {
+      await page.clock.install();
+      const play = page.locator('[data-recorrido-play]');
+      const exposed = () => play.evaluate((b) => {
+        const r = b.getBoundingClientRect(), panel = b.closest('#panel-cuerpo').getBoundingClientRect();
+        return r.top >= panel.top && r.bottom <= panel.bottom &&
+          b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      });
+      assert.ok(await exposed(), 'start is visible before tapping');
+      await play.tap();
+      for (let i = 0; i < 4; i++) {
+        if (i) await page.clock.fastForward(9100);
+        assert.equal(await page.locator('.progreso-tramo--actual').getAttribute('data-recorrido-ir'), String(i));
+        assert.equal(await play.innerText(), 'Pausar');
+        assert.ok(await exposed(), `pause at stop ${i + 1}`);
+        if (i === 1) {
+          const distance = await page.locator('#panel-cuerpo').evaluate((c) => { c.scrollTop = 300; return c.scrollTop; });
+          assert.ok(distance > 0, 'the card scrolled');
+          assert.ok(await exposed(), 'pause after scrolling');
+        }
+      }
+      assert.ok(await page.evaluate(() => BE.recorridos.playing));
+      await play.tap();
+      await page.clock.fastForward(20000);
+      assert.equal(await page.locator('.progreso-tramo--actual').getAttribute('data-recorrido-ir'), '3');
+      await play.tap();
+      await page.evaluate(() => BE.recorridos.stop());
+      assert.equal(await page.evaluate(() => BE.recorridos.playing), false);
+      assert.match(await play.innerText(), /Avance automático/);
+      assert.ok(await play.evaluate((b) => {
+        const exit = b.closest('#panel-cuerpo').querySelector('[data-recorrido-salir]').getBoundingClientRect();
+        const r = b.getBoundingClientRect();
+        return r.top < exit.bottom && r.bottom > exit.top && r.right <= exit.left;
+      }), 'play shares the row with exit');
+    } finally { await page.context().close(); }
+  });
+}
+
+test('1440: the story is told once, in the card; on the phone the bar with the arrows is over the map', async () => {
+  const page = await open(DESKTOP, 'sel=recorrido:de-babilonia-a-jerusalen&paso=3');
+  for (const i of [2, 3, 7]) {
+    await page.evaluate((k) => window.BE.recorridos.irA(k), i);
+    assert.equal(await page.locator('#vista-recorrido :visible').count(), 0, `a box of the story is on the map at stop ${i + 1}`);
+    const twice = await page.evaluate((k) => {
+      const p = window.BE.D.recorridos.find((r) => r.id === 'de-babilonia-a-jerusalen').paradas[k], all = document.body.innerText;
+      return [p.texto, p.no_sabemos].filter(Boolean).map((s) => all.split(s).length - 1);
+    }, i);
+    assert.ok(twice.length && twice.every((n) => n === 1), `stop ${i + 1}: ${twice}`);
+  }
+  // Each stop names its own book, and the first one says how many questions there are.
+  const eyebrow = () => page.locator('.recorrido .be-card__eyebrow').innerText();
+  await choose(page, 'recorrido:pedro');
+  await still(page);   // the story opens in the next frame
+  await page.evaluate(() => window.BE.recorridos.irA(0));
+  assert.match(await eyebrow(), /parada 1 de 16 .*preguntas? de repaso/i);
+  await page.evaluate(() => window.BE.recorridos.irA(5));
+  assert.match(await eyebrow(), /parada 6 de 16 · Hechos$/i);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+  const phone = await open(PHONE, 'sel=recorrido:pedro&paso=3');
+  assert.equal(await phone.locator('#vista-recorrido .recorrido-flecha:visible').count(), 2);
+  await phone.context().close();
+});
+
+for (const [width, height] of [[390, 844], [820, 1180]]) {
+  test(`${width}: every bar of the two long stories opens its own stop by touch`, async () => {
+    const page = await open({ viewport: { width, height }, isMobile: true, hasTouch: true }, 'sel=recorrido:pedro&paso=1');
+    for (const id of ['pedro', 'la-ultima-semana']) {
+      await choose(page, `recorrido:${id}`);
+      await still(page);
+      const n = await page.locator('.progreso-tramo').count(), opened = [];
+      assert.ok(n >= 16, `${id}: ${n} bars`);
+      for (let k = 0; k < n; k++) {
+        const r = await page.locator('.progreso-barra').nth(k).evaluate((b) => { b.scrollIntoView({ block: 'center' }); const x = b.closest('button').getBoundingClientRect(), y = b.getBoundingClientRect(); return [x.x + x.width / 2, y.y + y.height / 2]; });
+        await page.touchscreen.tap(...r);
+        opened.push(await page.evaluate((x) => window.BE.recorridos.pasoDe(x), id));
+      }
+      assert.deepEqual(opened, [...Array(n).keys()], id);
+    }
+    await page.context().close();
+  });
+}
+
+test('the name of the story is on the screen once: in the head of the card or, on a phone, in the bar over the map', async () => {
+  for (const screen of [DESKTOP, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]) {
+    const page = await open(screen, 'sel=recorrido:de-babilonia-a-jerusalen&paso=3');
+    const seen = await page.evaluate(() => {
+      const name = BE.D.recorridos.find((r) => r.id === 'de-babilonia-a-jerusalen').titulo;
+      return [...document.querySelectorAll('.recorrido-nombre, .recorrido-resumen b')].filter((e) => e.checkVisibility() && e.textContent === name)
+        .map((e) => { const r = e.getBoundingClientRect(); return { lines: Math.round(r.height / parseFloat(getComputedStyle(e).lineHeight)), inside: r.top >= 0 && r.bottom <= innerHeight && r.width > 60 }; });
+    });
+    assert.deepEqual(seen, [{ lines: 1, inside: true }], String(screen.viewport.width));
+    await page.context().close();
+  }
+});
+
+test('a story has one button to share or print, at the foot of the stop', async () => {
+  for (const screen of [DESKTOP, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]) {
+    const page = await open(screen, 'sel=recorrido:pedro&paso=5');
+    await page.locator('#panel-cuerpo .acciones-estudio').waitFor();
+    const found = await page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo button')].filter((b) => b.checkVisibility() && /Compartir|Citar|Imprimir/i.test(b.textContent)).map((b) => [b.textContent.trim(), !!b.closest('.acciones-estudio')]));
+    assert.deepEqual(found, [['Compartir o imprimir', true]]);
+    await page.context().close();
+  }
+});
+
+test('a presentation starts at the top of the card, with the stop in the map and the letter large', async () => {
+  for (const screen of [DESKTOP, { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }]) {
+    const page = await open(screen, 'sel=recorrido:pedro&paso=6');
+    const width = () => page.evaluate(() => document.querySelector('#mapa').getBoundingClientRect().width);
+    const before = await width();
+    await page.locator('#panel-cuerpo').evaluate((c) => { c.scrollTop = 400; });
+    await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; });
+    await page.locator('#panel-cuerpo [data-share-view]').click();
+    await page.locator('[data-share-action="present"]').click();
+    await still(page);
+    assert.equal(await page.locator('#panel-cuerpo').evaluate((c) => c.scrollTop), 0);
+    for (const q of ['.parada-num', '.parada-cab .be-chrono', '.parada-cab .be-card__title']) assert.ok(await page.locator(q).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), q);
+    const [text, date, title] = await page.evaluate(() => ['.recorrido-texto', '.parada-cab .be-chrono', '.parada-cab .be-card__title'].map((q) => parseFloat(getComputedStyle(document.querySelector(q)).fontSize)));
+    assert.ok(text >= 21 && date >= 18 && title > text, `text ${text}, date ${date}, title ${title}`);
+    assert.ok(await width() >= before - (screen === DESKTOP ? 101 : 1), `the map went from ${before} to ${await width()} px`);
+    const inside = await page.evaluate(() => { const { BE } = window, s = BE.parseSel(BE.D.recorridos.find((r) => r.id === 'pedro').paradas[5].sel), b = window.__be.map.getBounds(); return [...BE.implicados(s).lugares].filter((id) => BE.L[id]?.lat != null).some((id) => b.contains([BE.L[id].lon, BE.L[id].lat])); });
+    assert.ok(inside, 'the stop is not on the map');
+    await page.locator('.presentar-salir').click();
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('be-presentando')), false);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
+test('in a presentation the arrows and Escape are for the menu or the help that is open, and only the next Escape ends it', async () => {
+  const page = await open(DESKTOP, 'sel=recorrido:pedro&paso=5');
+  await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; BE.recorridos.presentar(true); });
+  await still(page);
+  const state = () => page.evaluate(() => ({ stop: BE.recorridos.pasoDe('pedro') + 1, showing: document.documentElement.classList.contains('be-presentando') }));
+  const same = { stop: 5, showing: true };
+  const cases = [
+    ['Estudio', '#estudio-menu', () => page.locator('#estudio-boton').click()],
+    ['Compartir o imprimir', '#be-share-menu', () => page.locator('#panel-cuerpo [data-share-view]').click()],
+    ['Ayuda', '#fechas-ayuda', () => page.evaluate(() => BE.openHelp())],
+    ['the options of the timeline', '#linea-menu', () => page.locator('#linea-menu-boton').click()],
+  ];
+  for (const [name, box, show] of cases) {
+    await show();
+    await page.locator(box).waitFor();
+    await page.locator(box).locator('button').first().focus();
+    const focus = () => page.evaluate(() => document.activeElement.textContent.trim());
+    const first = await focus();
+    await page.keyboard.press('ArrowDown');
+    if (box.endsWith('-menu') && box !== '#linea-menu') assert.notEqual(await focus(), first, `${name}: the arrow goes to the next row`);
+    assert.deepEqual(await state(), same, `${name}: the arrow moves the story`);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator(box).isVisible(), false, `${name}: Escape leaves it open`);
+    assert.deepEqual(await state(), same, `${name}: Escape ends the presentation too`);
+  }
+  // With the whole screen, the browser keeps Escape and only says that the page is small again.
+  await page.locator('#estudio-boton').click();
+  await page.waitForTimeout(600);
+  await page.evaluate(() => document.dispatchEvent(new Event('fullscreenchange')));
+  assert.equal(await page.locator('#estudio-menu').isVisible(), false);
+  assert.deepEqual(await state(), same);
+  await page.keyboard.press('ArrowRight');
+  assert.equal((await state()).stop, 6);
+  await page.keyboard.press('Escape');
+  assert.deepEqual(await state(), { stop: 6, showing: false });
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('with the dark background the map of a story goes to its stop at once, and every script asks the same BE.reducido()', async () => {
+  const site = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site')), read = (f) => fs.readFileSync(path.join(site, f), 'utf8');
+  const js = fs.readdirSync(path.join(site, 'js'), { recursive: true }).map(String).filter((f) => f.endsWith('.js')).map((f) => path.join('js', f));
+  assert.deepEqual(js.filter((f) => read(f).includes('prefers-reduced-motion')), ['js/base.js']);
+  // Controls that left the page: no script or style looks for them.
+  const all = [...js, ...fs.readdirSync(path.join(site, 'css')).filter((f) => f.endsWith('.css')).map((f) => path.join('css', f))];
+  assert.deepEqual(all.filter((f) => /#filtro\b|\.filtro\b|#compartir\b/.test(read(f))), []);
+  const page = await open(DESKTOP, 'sel=recorrido:pedro&paso=1');
+  const go = (dark, stop) => page.evaluate(([d, i]) => {
+    document.documentElement.classList.toggle('be-reunion', d);
+    const { map } = window.__be, from = map.getCenter().toArray().join();
+    BE.recorridos.irA(i);
+    return { moving: map.isMoving(), moved: map.getCenter().toArray().join() !== from };
+  }, [dark, stop]);
+  assert.equal((await go(false, 5)).moving, true, 'without it the map flies');
+  await still(page);
+  assert.deepEqual(await go(true, 0), { moving: false, moved: true });
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('with the keyboard, the end of a presentation goes to «Estudio» and the end of a story to the card', async () => {
+  for (const screen of [DESKTOP, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]) {
+    const page = await open(screen, 'sel=recorrido:pedro&paso=5');
+    const focus = () => page.evaluate(() => document.activeElement.id || document.activeElement.tagName);
+    await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; BE.recorridos.presentar(true); });
+    await still(page);
+    await page.locator('.presentar-salir').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await focus(), 'estudio-boton', `${screen.viewport.width}: «Salir»`);
+    await still(page);
+    await page.locator('[data-recorrido-salir]:visible').first().focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !BE.E.sel && !document.querySelector('#panel-cuerpo .recorrido'));
+    await still(page);
+    assert.equal(await focus(), 'panel-cuerpo', `${screen.viewport.width}: «Salir y explorar»`);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
+test('a presentation shows every stop of every story whole at 1440 × 900', { timeout: 240000 }, async () => {
+  const page = await open(DESKTOP, 'sel=recorrido:pedro&paso=1');
+  await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; BE.recorridos.presentar(true); });
+  await still(page);
+  const { stops, out } = await page.evaluate(async () => {
+    const body = document.querySelector('#panel-cuerpo'), out = [], frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    let stops = 0;
+    for (const story of BE.D.recorridos) {
+      window.__be.seleccionar(BE.parseSel(`recorrido:${story.id}`)); await frame();
+      for (let i = 0; i < story.paradas.length; i++, stops++) {
+        BE.recorridos.irA(i); await frame();
+        body.scrollTop = 0;
+        const over = body.querySelector('.be-card.recorrido').getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
+        if (over > 0) out.push(`${story.id} ${i + 1}: ${Math.round(over)} px`);
+      }
+    }
+    return { stops, out };
+  });
+  assert.ok(stops > 40, String(stops));
+  assert.deepEqual(out, []);
+  await page.context().close();
+});
+
+test('the sheet of a story: dates that do not overlap, the address of its start, and the answers on their own page', async () => {
+  const page = await open(DESKTOP, 'sel=recorrido:de-babilonia-a-jerusalen&paso=4');
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.locator('#panel-cuerpo [data-share-view]').click();
+  await page.locator('[data-share-action="print"]').click();
+  await page.emulateMedia({ media: 'print' });
+  const s = await page.evaluate(() => {
+    const sheet = document.querySelector('#hoja-recorrido'), years = [...sheet.querySelectorAll('.hoja-anio')].map((x) => x.getBoundingClientRect());
+    const hits = years.flatMap((a, i) => years.slice(i + 1).filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length;
+    const answers = sheet.querySelector('.hoja-respuestas');
+    return { n: years.length, hits, text: sheet.textContent, breaks: getComputedStyle(answers).breakBefore, questions: sheet.querySelector('.hoja-preguntas').textContent };
+  });
+  assert.deepEqual([s.n, s.hits], [8, 0]);
+  assert.match(s.text, /#sel=recorrido:de-babilonia-a-jerusalen&paso=1/);
+  assert.match(s.questions, /^Parada 4\. ¿/);
+  assert.equal(s.breaks, 'page');
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });

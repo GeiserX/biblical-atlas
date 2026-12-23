@@ -1,6 +1,6 @@
 // The landing («Entra por una pregunta», site/js/portada.js), tested in a real headless browser: it paints first, its
 // box answers with the site's own search, every control lands where it says with one history entry and one Back
-// returns to it, «Seguir donde lo dejaste» and «Olvidar», the reading settings, and what it does before the data and
+// returns to it, «Seguir donde lo dejaste», «Mis notas» and «Olvidar esta vista», the reading settings, and what it does before the data and
 // when the data fails.
 //
 // Run from the root of the repository, one browser at a time:
@@ -259,9 +259,9 @@ test('each example chip gives what typing it and pressing Enter gives', async ()
 
 test('every kind of control lands where it says, adds one entry, and one Back returns with the focus on it', async () => {
   const cases = [
-    ['abrir', (s) => s.sel === null && Math.floor(s.t) === 50],
+    ['ir', (s) => s.sel === null && Math.floor(s.t) === 50],
     ['ej-pedro', (s) => s.sel === 'persona:pedro'],
-    ['tarjeta-1', (s) => s.sel === 'lugar:jerusalen' && Math.floor(s.t) === -519],
+    ['tarjeta-1', (s) => s.sel === null && Math.floor(s.t) === -519],
     ['tarjeta-2', (s) => /conexion=persona:loida~persona:pablo/.test(s.hash)],
     ['tarjeta-3', (s) => /leer=hch-16/.test(s.hash)],
     ['mas-2', (s) => s.sel === 'carta:1-tesalonicenses' && /cartas=todas/.test(s.hash)],
@@ -272,7 +272,8 @@ test('every kind of control lands where it says, adds one entry, and one Back re
   for (const [p, ok] of cases) {
     const page = await openPage();
     if (p.startsWith('mas-')) await page.locator('.portada-mas summary').click();
-    await page.evaluate(() => { document.querySelector('#portada-q').value = 'texto'; });   // typed earlier, list closed
+    const typed = p === 'ir' ? '' : 'texto';   // «Ver en el mapa» with the box empty is the plain way in
+    await page.evaluate((s) => { document.querySelector('#portada-q').value = s; }, typed);   // typed earlier, list closed
     const before = await state(page);
     await page.locator(`[data-p="${p}"]`).click();
     await settle(page);
@@ -285,7 +286,7 @@ test('every kind of control lands where it says, adds one entry, and one Back re
     const b = await state(page);
     assert.equal(b.up, true, `${p}: one Back did not return to the landing`);
     assert.equal(b.focus, p, `${p}: focus on ${b.focus}`);
-    assert.equal(b.q, 'texto', p);
+    assert.equal(b.q, typed, p);
     assert.equal(b.inert, before.inert, p);
     if (p === 'rec-pedro') await (await openPage(DESKTOP, { hash: 'sel=recorrido:pedro&paso=1' })).waitForFunction(() => /parada 1 de \d+/i.test(document.body.innerText));
     assert.deepEqual(page.pageErrors, [], p);
@@ -329,7 +330,7 @@ test('on a slow device one press still adds one entry, and one Back returns', as
   // Every frame 1 s late: the first frame of the destination comes long after the press, as with the map loading.
   const cases = [
     ['ej-pedro', (s) => s.sel === 'persona:pedro'],
-    ['tarjeta-1', (s) => s.sel === 'lugar:jerusalen'],
+    ['tarjeta-1', (s) => s.sel === null && Math.floor(s.t) === -519],
     ['tarjeta-2', (s) => /conexion=persona:loida~persona:pablo/.test(s.hash)],
     ['era-destierro-y-regreso', (s) => s.sel === 'periodo:destierro-y-regreso'],
     ['rec-pedro', (s) => s.sel === 'recorrido:pedro' && /paso=1/.test(s.hash)],
@@ -385,7 +386,7 @@ test('Back before the data: the landing comes back without «Abriendo el mapa…
   assert.deepEqual(page.pageErrors, []);
 });
 
-test('«Seguir donde lo dejaste» holds the last view, applies it exactly, and «Olvidar» forgets it', async () => {
+test('«Seguir donde lo dejaste» holds the last view, applies it exactly, and «Olvidar esta vista» forgets it, with a way back', async () => {
   const page = await openPage(DESKTOP, { hash: 'sel=lugar:corinto&t=50.5000' });
   await page.evaluate(() => { window.BE.seleccionar({ tipo: 'persona', id: 'pablo' }, { mover: false, encuadrar: false }); });
   await page.waitForFunction(() => /sel=persona:pablo/.test(localStorage.getItem('biblical-atlas:ultima') || ''));
@@ -405,9 +406,223 @@ test('«Seguir donde lo dejaste» holds the last view, applies it exactly, and �
   assert.equal((await state(back)).sel, 'persona:pablo');
   await back.goBack();
   await settle(back);
+  const kept = () => back.evaluate(() => localStorage.getItem('biblical-atlas:ultima'));
+  const view = await kept();
+  assert.equal(await back.locator('[data-p="notas"]').count(), 0, 'no notes, no button');
   await back.locator('[data-p="olvidar"]').click();
-  assert.equal(await back.evaluate(() => localStorage.getItem('biblical-atlas:ultima')), null);
-  assert.equal(await back.locator('#portada-seguir').isVisible(), false);
+  assert.equal(await kept(), null);
+  assert.equal(await seguir.count(), 0);
+  await back.keyboard.press('Enter');   // the keyboard is on «Deshacer»
+  assert.equal(await kept(), view);
+  assert.ok(await seguir.isVisible());
+  // «Deshacer» lasts until the page is left.
+  await back.locator('[data-p="olvidar"]').click();
+  await back.locator('[data-p="tarjeta-2"]').click();
+  await settle(back);
+  await back.evaluate(() => localStorage.removeItem('biblical-atlas:ultima'));
+  await back.goBack();
+  await settle(back);
+  assert.equal(await back.locator('[data-p="deshacer"]').count(), 0);
+});
+
+test('the question on Judá opens the map close to Jerusalén, whose name can be read, and the address keeps it', async () => {
+  for (const viewport of [DESKTOP.viewport, { width: 390, height: 844 }]) {
+    const page = await openPage({ viewport, isMobile: viewport.width < 760, hasTouch: viewport.width < 760 });
+    await page.locator('[data-p="tarjeta-1"]').click();
+    await page.waitForFunction(() => window.__be.map?.getZoom() > 7.2 && !window.__be.map.isMoving(), null, { timeout: 30000 });
+    await page.waitForTimeout(1200);   // a jump in time frames the period 300 ms later: it must not
+    const seen = () => page.evaluate(() => {
+      const { map } = window.__be, { x, y } = map.project([BE.L.jerusalen.lon, BE.L.jerusalen.lat]), box = map.getContainer().getBoundingClientRect();
+      const sheet = innerWidth < 760 ? document.querySelector('#panel').getBoundingClientRect().top : box.bottom;
+      const shown = (q, word) => [...document.querySelectorAll(q)].some((e) => word.test(e.textContent) && e.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+      // The place and, where the map has room beside its buttons, who governs there; on a phone he is in the card below.
+      const name = shown('#mapa .etiqueta', /Jerusalén/) && (innerWidth < 760 || shown('#mapa .viajero-rotulo', /Zorobabel/i));
+      return { zoom: map.getZoom(), free: x > box.left && x < box.right && box.top + y > box.top && box.top + y < sheet, name, hash: location.hash };
+    });
+    const s = await seen();
+    assert.ok(s.zoom > 7.2 && s.zoom < 8.5 && s.free && s.name, `${viewport.width}: ${JSON.stringify(s)}`);
+    assert.match(s.hash, /cerca=jerusalen/);
+    // The legend has rows, or it is not there: so close, it had only its title and two arrows.
+    // On a phone its button opens it: with nothing to explain it is off.
+    const legend = await page.evaluate(() => {
+      const box = document.querySelector('#leyenda'), button = document.querySelector('#leyenda-boton');
+      const rows = box.querySelectorAll('.leyenda-cuerpo > *').length, tabs = !!box.querySelector('[role="tablist"]');
+      const off = button.disabled;
+      button.click();
+      const open = box.checkVisibility({ visibilityProperty: true });
+      if (box.classList.contains('abierta')) button.click();
+      return { something: !!rows || tabs, off, open };
+    });
+    assert.deepEqual(legend, { something: legend.something, off: !legend.something, open: legend.something }, `${viewport.width}: the legend`);
+    await page.evaluate(() => window.__be.seleccionar(BE.parseSel('persona:pablo')));
+    await page.waitForFunction(() => !location.hash.includes('cerca='));
+    await page.context().close();
+  }
+});
+
+test('the questions on Judá and Babilonia open on their answer, in view without scrolling', async () => {
+  for (const viewport of [DESKTOP.viewport, { width: 390, height: 844 }]) {
+    for (const [p, words] of [['tarjeta-1', ['Josué', 'Ageo', 'Zacarías']], ['mas-1', ['colonia']]]) {
+      const page = await openPage({ viewport, isMobile: viewport.width < 760, hasTouch: viewport.width < 760 });
+      if (p.startsWith('mas-')) await page.locator('.portada-mas summary').click();
+      await page.locator(`[data-p="${p}"]`).click();
+      await settle(page);
+      await page.waitForFunction((w) => document.querySelector('#panel-cuerpo').textContent.includes(w), words[0]);
+      const hidden = await page.evaluate((ws) => {
+        const walk = document.createTreeWalker(document.querySelector('#panel-cuerpo'), NodeFilter.SHOW_TEXT), nodes = [];
+        while (walk.nextNode()) nodes.push(walk.currentNode);
+        return ws.filter((w) => !nodes.some((n) => {
+          const i = n.data.indexOf(w), range = document.createRange();
+          if (i < 0) return false;
+          range.setStart(n, i); range.setEnd(n, i + w.length);
+          // The middle, not the foot: there the touch zone of the name below begins.
+          const r = range.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return r.bottom <= document.querySelector('#panel-cuerpo').getBoundingClientRect().bottom && !!top && (top === n.parentElement || top.contains(n));
+        }));
+      }, words);
+      assert.deepEqual(hidden, [], `${p} at ${viewport.width}`);
+      await page.context().close();
+    }
+  }
+});
+
+test('someone with notes finds them on the landing: the number, never the text', async () => {
+  const page = await openPage(DESKTOP, { hash: 'sel=persona:pedro' });
+  await page.evaluate(() => {
+    const note = (text) => ({ text, label: 'Una ficha', created: '2026-12-01T10:00:00.000Z', updated: '2026-12-01T10:00:00.000Z' });
+    localStorage.setItem('biblical-atlas:notes', JSON.stringify({ format: 'biblical-atlas-notes', version: 1, notes: { 'persona:pedro': note('secreto uno'), 'persona:pablo': note('secreto dos') } }));
+  });
+  await page.goto(`${base}index.html`);
+  await page.waitForFunction(() => window.BE?.D && window.__be);
+  const notes = page.locator('[data-p="notas"]');
+  assert.equal(await notes.innerText(), 'Mis notas (2)');
+  assert.doesNotMatch(await page.locator('#vista-portada').innerText(), /secreto/);
+  await notes.click();
+  assert.match(await page.locator('dialog[open]').innerText(), /secreto uno/);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('«¿Querías decir…?» opens the only one with that name, and shows the rows when there are several', async () => {
+  for (const screen of [DESKTOP, PHONE]) {
+    const page = await openPage(screen);
+    const before = await state(page);
+    await type(page, 'nabucodonsor');
+    const s = page.locator('#portada-lista [data-sugerencia]').first();
+    if (screen === PHONE) await s.tap(); else await s.click();
+    await settle(page);
+    const a = await state(page);
+    assert.deepEqual([a.up, a.sel, a.hist], [false, 'persona:nabucodonosor-ii', before.hist + 1]);
+  }
+  const page = await openPage();
+  await type(page, 'jeremais');
+  await page.locator('#portada-lista [data-sugerencia]').first().click();
+  assert.equal((await state(page)).up, true);
+  assert.ok((await rows(page)).filter((r) => /^Jeremías/.test(r.tit)).length >= 2, JSON.stringify(await rows(page)));
+});
+
+test('a choice of the landing opens at its own time and says where it comes from only while it is made', async () => {
+  const page = await openPage();
+  await page.evaluate(() => { const f = BE.elegirResultado; BE.elegirResultado = (r) => { window.__from = BE.E.fromStart; return f(r); }; });
+  await type(page, 'Pedro');
+  await page.keyboard.press('Enter');
+  await settle(page);
+  assert.deepEqual(await page.evaluate(() => [window.__from, !!BE.E.fromStart]), [true, false]);
+  const own = await openPage(DESKTOP, { hash: 'sel=persona:pedro' });
+  assert.equal(Math.floor((await state(page)).t), Math.floor((await state(own)).t));
+});
+
+test('a person chosen on the landing opens at their own time, not at the date of the map behind it; the search of the map keeps its date', async () => {
+  const page = await openPage(DESKTOP, { hash: 'portada=1&t=-605.5000' });
+  await type(page, 'Ezequiel');
+  await page.locator('#portada-lista [role="option"]:has(use[href="#f-persona"])', { hasText: 'Ezequiel' }).first().click();
+  await settle(page);
+  const chosen = await state(page), own = await state(await openPage(DESKTOP, { hash: 'sel=persona:ezequiel' }));
+  assert.deepEqual([chosen.up, chosen.sel, own.sel], [false, 'persona:ezequiel', 'persona:ezequiel']);
+  assert.ok(Math.abs(chosen.t - own.t) < 0.01, `${chosen.t}, and with their own link ${own.t}`);
+  // His card: born about 643 a.e.c., taken to Babilonia in 617, a prophet until about 591. The range of the data starts with his prophesying.
+  const end = await page.evaluate(() => BE.tramo(BE.PERS.ezequiel.fecha)[1]);
+  assert.ok(chosen.t >= -642 && chosen.t < end, `${chosen.t} is not in his life, until ${end}`);
+  // On the map the date is the reader's: at a date of Ezequiel's life his card opens there.
+  const map = await openPage(DESKTOP, { hash: 't=-605.5000' });
+  await map.locator('#q').fill('Ezequiel');
+  await map.locator('#resultados .be-result:has(.be-node--persona)', { hasText: 'Ezequiel' }).first().click();
+  await settle(map);
+  const kept = await state(map);
+  assert.deepEqual([kept.sel, kept.t], ['persona:ezequiel', -605.5]);
+  assert.deepEqual([...page.pageErrors, ...map.pageErrors], []);
+});
+
+test('after another search in the map the box of the landing is empty; «Febe» and Enter open the person', async () => {
+  const page = await openPage();
+  await type(page, 'Febe');
+  await page.keyboard.press('Enter');
+  await settle(page);
+  assert.equal((await state(page)).sel, 'persona:febe');
+  await page.locator('#q').fill('Jonás');
+  await page.locator('#resultados [data-i]').first().click();
+  await settle(page);
+  await page.locator('#inicio').click();
+  await settle(page);
+  const s = await state(page);
+  assert.deepEqual([s.up, s.q], [true, '']);
+});
+
+test('the names fail after the page is up: one message with its button, and no «Cargando» beside it', async () => {
+  let fail;
+  const gate = new Promise((ok) => { fail = ok; });
+  const page = await openPage(DESKTOP, { wait: false, route: async (r) => { await gate; await r.abort(); } });
+  await type(page, 'Loida');
+  assert.match(await page.locator('#portada-lista').textContent(), /Cargando los nombres/);
+  fail();
+  await page.locator('#portada-aviso [data-atlas-reload]').waitFor({ timeout: 15000 });
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  assert.doesNotMatch(await page.locator('#vista-portada').innerText(), /Cargando/);
+  assert.equal(await page.locator('[data-atlas-reload]:visible').count(), 1);
+});
+
+test('the empty box opens the map at c. 50 e.c. also before the data', async () => {
+  let release;
+  const gate = new Promise((ok) => { release = ok; });
+  const page = await openPage(DESKTOP, { wait: false, route: async (r) => { await gate; await r.continue(); } });
+  await page.locator('[data-p="ir"]').click();
+  release();
+  await page.waitForFunction(() => window.BE?.D && !document.documentElement.classList.contains('be-con-portada'), null, { timeout: 30000 });
+  assert.equal(Math.floor((await state(page)).t), 50);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the page itself: free and without an account above the fold, one main area, one hint in both boxes', async () => {
+  const hints = new Set();
+  for (const width of [390, 820, 1440]) {
+    const page = await openPage({ viewport: { width, height: width === 820 ? 1180 : width === 390 ? 844 : 900 } });
+    const line = page.locator('.portada-gratis');
+    assert.match(await line.innerText(), /Gratis y sin cuenta/);
+    assert.equal(await line.locator('a').getAttribute('href'), 'acerca.html');
+    const box = await line.boundingBox();
+    assert.ok(box.y + box.height <= page.viewportSize().height, `${width}: the line ends at ${box.y + box.height}`);
+    assert.equal(await page.getByRole('main').count(), 1, `${width}: main areas`);
+    hints.add(await page.locator('#portada-q').getAttribute('placeholder'));
+    await page.evaluate(() => { location.hash = 't=50.3'; });
+    await page.waitForFunction(() => !BE.portada.abierta);
+    await page.locator('#q').click();   // on a phone the box of the map grows when it is used
+    await page.waitForTimeout(100);
+    hints.add(await page.locator('#q').getAttribute('placeholder'));
+    assert.equal(await page.getByRole('main').count(), 1, `${width}: main areas in the map`);
+    await page.context().close();
+  }
+  assert.deepEqual([...hints], ['Nombre, lugar, suceso o año']);
+});
+
+test('without JavaScript the notice is at the top of the window', async () => {
+  for (const viewport of [DESKTOP.viewport, PHONE.viewport]) {
+    const context = await browser.newContext({ viewport, javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto(`${base}index.html`);
+    const notice = page.getByText(/JavaScript/).first();
+    const box = await notice.boundingBox();
+    assert.ok(box && box.y >= 0 && box.y + box.height < 200, JSON.stringify(box));
+  }
 });
 
 test('«Aa» and the moon share their keys with the site, both ways', async () => {
@@ -419,7 +634,7 @@ test('«Aa» and the moon share their keys with the site, both ways', async () =
   assert.match(k[2], /be-letra-grande/); assert.match(k[2], /be-reunion/);
   assert.equal(await page.locator('#portada-letra').getAttribute('aria-pressed'), 'true');
   assert.equal(await page.locator('#reunion-boton').getAttribute('aria-pressed'), 'true');
-  await page.locator('[data-p="abrir"]').click();
+  await page.locator('[data-p="ir"]').click();
   await settle(page);
   await page.locator('#reunion-boton').click();
   await page.goBack();
@@ -473,7 +688,84 @@ test('without the data the landing stays, says so and offers to try again', asyn
   await retry.waitFor({ timeout: 15000 });
   assert.match(await page.locator('#portada-aviso').textContent(), /No se ha podido abrir el mapa\./);
   assert.ok((await retry.boundingBox()).height >= 44);
+  assert.equal(await page.locator('#portada-recorridos-tit').isVisible(), false, 'an empty list of stories has its heading and its room');
   assert.equal((await state(page)).up, true);
   await page.locator('[data-p="ej-pedro"]').click();
   assert.equal((await state(page)).up, true);
+});
+
+test('the stories stand above the three questions, and the questions do not jump when the stories arrive', async () => {
+  const jumps = [];
+  for (const screen of [DESKTOP, { ...DESKTOP, viewport: { width: 1024, height: 768 } }, { ...PHONE, viewport: { width: 768, height: 1024 } }, PHONE]) {
+    for (const large of ['0', '1']) {
+      let release;
+      const gate = new Promise((ok) => { release = ok; });
+      const page = await openPage(screen, { wait: false, storage: { 'biblical-atlas:pref:letra-grande': large }, route: async (r) => { await gate; await r.continue(); } });
+      await page.locator('#portada-preguntas-tit').waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      const y = () => page.evaluate(() => { const top = (q) => document.querySelector(q).getBoundingClientRect().top; return { stories: top('#portada-recorridos-tit'), list: top('#portada-recorridos'), questions: top('#portada-preguntas-tit') }; });
+      const before = await y();
+      release();
+      await page.locator('.portada-recorrido').first().waitFor({ state: 'attached', timeout: 30000 });
+      const after = await y();
+      assert.ok(after.stories < after.questions);
+      const moved = (after.questions - after.list) - (before.questions - before.list);
+      if (Math.abs(moved) > 24) jumps.push(`${screen.viewport.width}, large ${large}: ${moved} px`);
+      await page.context().close();
+    }
+  }
+  assert.deepEqual(jumps, []);
+});
+
+test('review questions are counted on each tour and announced at the first stop', async () => {
+  const page = await openPage();
+  const tours = await page.evaluate(() => BE.D.recorridos.map((r) => [r.id, r.paradas.filter((p) => p.pregunta).length]));
+  assert.equal(await page.evaluate(() => BE.recorridos.reviewNote({ paradas: [{}] })), '');
+  for (const [id, count] of tours) {
+    const label = await page.locator(`[data-p="rec-${id}"]`).innerText();
+    if (count) assert.match(label.toLowerCase(), new RegExp(`${count} preguntas? de repaso`));
+    else assert.doesNotMatch(label, /repaso/i);
+  }
+  await page.locator('[data-p="rec-la-ultima-semana"]').click();
+  assert.match(await page.locator('.recorrido .be-card__eyebrow').innerText(), /parada 1 de \d+.*4 preguntas de repaso/i);
+  await page.locator('#estudio-boton').click();
+  assert.doesNotMatch(await page.locator('#estudio-menu').innerText(), /preguntas? de repaso/i);
+});
+
+test('a saved chapter survives a fresh start with or without a selected card', async () => {
+  for (const extra of ['', '&sel=persona:naaman-el-sirio']) {
+    const page = await openPage(DESKTOP, { hash: 'leer=2re-5' + extra });
+    await page.waitForFunction(() => localStorage.getItem('biblical-atlas:ultima')?.includes('leer=2re-5'));
+    await page.goto(base + 'index.html');
+    await page.waitForFunction(() => window.__be);
+    const link = page.locator('[data-p="seguir"]');
+    assert.ok(await link.isVisible(), extra);
+    assert.match(await link.innerText(), /2 Reyes 5/);
+    await link.click();
+    assert.equal(await page.locator('.lectura-titulo').textContent(), '2 Reyes 5');
+    if (extra) assert.equal((await state(page)).sel, 'persona:naaman-el-sirio');
+    await page.context().close();
+  }
+  const bad = await openPage(DESKTOP, { storage: { 'biblical-atlas:ultima': JSON.stringify({ hash: '#leer=2re-99' }) } });
+  assert.equal(await bad.locator('[data-p="seguir"]').count(), 0);
+});
+
+test('keyboard entry from the home page or Estudio puts focus in the reading or tour', async () => {
+  const page = await openPage();
+  await page.clock.setFixedTime(new Date('2026-12-22T10:00:00Z'));
+  await page.reload();
+  await page.waitForFunction(() => window.__be);
+  await page.locator('#portada-semana-texto a').press('Enter');
+  await settle(page);
+  const focused = (q) => page.evaluate((s) => document.activeElement.matches(s), q);
+  assert.ok(await focused('.lectura-titulo'), 'week');
+  await page.goBack();
+  await page.locator('[data-p="rec-de-babilonia-a-jerusalen"]').press('Enter');
+  await settle(page);
+  assert.ok(await focused('[data-foco="sig"][data-recorrido-ir="1"]'), 'tour');
+  await page.goto(base + 'index.html#t=50.3');
+  await page.locator('#estudio-boton').press('Enter');
+  await page.locator('[data-menu="lectura"]').press('Enter');
+  await page.waitForFunction(() => !document.querySelector('#vista-lectura').hidden);
+  assert.ok(await focused('.lectura-titulo'), 'menu');
 });
