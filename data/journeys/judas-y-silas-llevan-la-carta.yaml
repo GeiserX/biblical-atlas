@@ -12,7 +12,7 @@ date:
   chronology: tnm
   text: c. 49 e.c.
 companions:
-- silas
+- {person: silas, from: 1, to: 2}
 summary: Los apóstoles y los ancianos eligen a Judas Barsabás y a Silas para llevar su carta a Antioquía con Pablo y Bernabé.
   Animan a los hermanos con sus discursos, y después los despiden en paz.
 reason: Hch 15:22, 30 y 33 dan la ida y la vuelta. Fechas de los sucesos concilio-de-jerusalen-49 y la-carta-de-jerusalen-llega-a-antioquia,
@@ -23,7 +23,11 @@ sources:
 - it-judas
 - it-silas
 - bt-15
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-23'
+  change: 'Silas volvía a Jerusalén con Judas. Perspicacia «Silas, Silvano» dice que no se sabe si volvió, y que estaba en Antioquía cuando empezó el segundo viaje.'
+  source: it-silas
+checked_on: '2026-12-23'
 status: verified
 stops:
 - order: 1

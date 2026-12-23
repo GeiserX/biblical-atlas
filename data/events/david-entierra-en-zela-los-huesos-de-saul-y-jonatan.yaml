@@ -1,6 +1,6 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: david-entierra-en-zela-los-huesos-de-saul-y-jonatan
-title: David entierra en Zelá los huesos de Saúl y de Jonatán
+title: David trae de Jabés-Galaad los huesos de Saúl y de Jonatán, y los entierran en Zelá
 date:
   from: -1069
   to: -1039
@@ -15,10 +15,10 @@ narrative_order:
   elapsed:
     reason: '2Sa 21:11, 12: David va por los huesos cuando le cuentan lo de Rizpá. El texto no da el plazo.'
 places:
-- zela
 - jabes-galaad
-- benjamin
-present: []
+- zela
+present:
+- david
 people:
 - david
 - saul
@@ -28,7 +28,7 @@ passages:
 - 2Sa 21:12-14
 summary: David trae de Jabés-Galaad los huesos de Saúl y Jonatán, recoge los de los siete ejecutados y los entierran en Zelá,
   en la tumba de Quis. Después Dios atiende las súplicas por el país.
-reason: '2Sa 21:12-14; Perspicacia «Jonatán», núm. 2, y «Zelá, Zelah». No dice quién asistió; no sitúa a nadie. Fecha: últimos
+reason: '2Sa 21:12-14; Perspicacia «Jonatán», núm. 2, y «Zelá, Zelah». David va por ellos a Jabés-Galaad; no dice quién asistió al entierro. Fecha: últimos
   sucesos del reinado, ya en Jerusalén (1070), según Perspicacia «Samuel, Libros de»; 2 Samuel acaba c. 1040.'
 sources:
 - 2-samuel-21
@@ -43,9 +43,12 @@ links:
 - title: 2 Samuel 21 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/2-samuel/21/
   type: bible
-checked_on: '2026-12-23'
+checked_on: '2026-12-24'
 status: verified
 history:
 - date: '2026-12-23'
   change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años. David va por los huesos a Jabés-Galaad (21:12, 13); el texto no dice que fuera a Zelá.'
+  source: 2-samuel-21
+- date: '2026-12-24'
+  change: 'Empieza en Jabés-Galaad, adonde va David por los huesos (21:12, 13), y acaba en Zelá; quita Benjamín, la tribu de Zelá. Sin nadie situado, el viaje de los huesos perdía esta fecha y caía más de tres años después.'
   source: 2-samuel-21
