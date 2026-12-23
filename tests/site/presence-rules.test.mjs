@@ -161,6 +161,7 @@ const SAME_DAYS = {
   'elias-vuelve-ante-acab/4': '1Re 18:42: he goes up again before the rain of that day',
   'david-vuelve-a-jerusalen/3': '2Sa 19:39, 40: he crosses the Jordan and goes on to Guilgal',
   'david-con-akis-en-afec/3': '1Sa 30:1: they arrive at Ziclag on the third day',
+  'campana-central-de-josue/3': 'Jos 4:19: they come up from the Jordan on the tenth, and that day they camp in Guilgal',
   'huida-de-sedequias/2': 'Jer 39:4, 5: he runs away by night and they catch him in the plains of Jericó',
 };
 // Legs by sea, at the speed of a ship.

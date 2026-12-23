@@ -398,7 +398,11 @@ function ajustarPasos(P, persona) {
   for (const { e, f, l } of fijos) {
     const v = ventanaEvento(e);
     llega[f] = Math.min(llega[f], v[0]); sale[l] = Math.max(sale[l], Math.min(v[1], fin));
-    if (l > f) sale[f] = Math.max(sale[f], v[0] + PARADA_MINIMA);
+    if (l > f) {
+      sale[f] = Math.max(sale[f], v[0] + PARADA_MINIMA);
+      // Y llega a la última antes de que acabe, si otro suceso no lo retiene en las de antes (Pedro, de Samaria a Jerusalén).
+      if (!fijos.some((y) => y.e !== e && y.l >= f && y.l < l && ventanaEvento(y.e)[1] > v[0])) llega[l] = Math.min(llega[l], v[1] - Math.max(PARADA_MINIMA, (v[1] - v[0]) / 50));
+    }
   }
   P.forEach((s, i) => {
     const w = s.p.fecha && ventanaParada(s.p.fecha);
@@ -1198,7 +1202,10 @@ function recortes() {
       }
       // Y el viaje no empieza hasta que acaba lo que hacía antes en otro sitio.
       for (const v of fuera) if (v[0] < x.v[0] && v[1] <= x.v[0] + 1e-9) desde = Math.max(desde, v[1] + camino);
-      desde = Math.min(desde, b - queda(x));
+      // El que tiene su día solo cede si con eso basta: Jesús llega a Betania entrado el 8 de nisán.
+      const tope = b - (x.e.fecha.detalle?.dia ? DIA / 4 : queda(x));
+      if (desde > tope && x.e.fecha.detalle?.dia) continue;
+      desde = Math.min(desde, tope);
       if (desde > a + 1e-9) m.set(x.e, [desde, b]);
     }
   }
