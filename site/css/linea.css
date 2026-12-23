@@ -411,9 +411,9 @@
 @keyframes follow-time { to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .follow__time { display: none; } }
 .be-reunion .follow__time { display: none; }
-.follow__list { position: fixed; z-index: 8; inset-block-end: calc(var(--timeline-h) + 6px); inset-inline-start: 10px; box-sizing: border-box; width: min(400px, calc(100vw - 20px)); max-height: min(420px, calc(100dvh - var(--timeline-h) - var(--topbar-h) - 20px)); overflow: auto; overscroll-behavior: contain; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-3); }
+.follow__list { position: absolute; z-index: 8; inset-block-end: calc(100% + 6px); inset-inline-start: 0; box-sizing: border-box; width: min(400px, calc(100vw - 20px)); max-height: min(420px, calc(100dvh - var(--timeline-h) - var(--topbar-h) - 20px)); overflow: auto; overscroll-behavior: contain; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--line-2); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-3); }
 .follow__list[hidden] { display: none; }
-.app:has(.follow__list:not([hidden])) .be-timeline { z-index: 9; }   /* la lista, encima de lo que flota en el mapa, la hoja y la lectura */
+.app:has(.follow__list:not([hidden])) .be-timeline { z-index: 9; overflow: visible; }   /* la lista, encima de lo que flota en el mapa, la hoja y la lectura */
 .follow .follow__list button { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-radius: var(--r-md); background: none; color: var(--ink); font: 400 var(--fs-md)/1.25 var(--font-sans); text-align: start; }
 .follow__list b { display: block; font-weight: 600; }
 .follow .follow__list button:is(:hover, :focus-visible) { background: var(--surface-2); outline-offset: -2px; }
