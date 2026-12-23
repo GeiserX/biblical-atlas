@@ -27,6 +27,9 @@
 /* The page to print. The page itself never scrolls (css/base.css): on paper it must run on to a second sheet. */
 .week-map { position: relative; overflow: hidden; width: 100%; aspect-ratio: 2.8; }
 .week-map img { position: absolute; max-width: none; }
+.week-map__name { position: absolute; top: 50%; transform: translateY(-50%); padding: 0 2pt; border-radius: 2pt; background: rgba(255, 255, 255, .8); font: 600 8pt/1.2 var(--font-sans); white-space: nowrap; }
+.week-map__name--end { left: calc(100% + 2pt); }
+.week-map__name--start { right: calc(100% + 2pt); }
 .week-map span { position: absolute; transform: translate(-50%, -50%); padding: 1pt 4pt; border: 1pt solid #000; border-radius: 9pt; background: #fff; font: 700 9pt/1.2 var(--font-sans); }
 @media print {
   @page week { size: A4; margin: 14mm; }

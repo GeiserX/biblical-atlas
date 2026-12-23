@@ -424,7 +424,7 @@ function pintarMenu() {
   // Con las letras grandes, el menú no cabe entero en un teléfono bajo: se desplaza por dentro.
   Object.assign(m.style, { maxHeight: 'calc(100dvh - var(--topbar-h) - 12px)', overflowY: 'auto' });
   m.innerHTML = `${BE.week?.menuItem() ?? ''}
-    ${menuRow('recorridos', BE.t('Recorridos guiados'))}
+    ${menuRow('recorridos', BE.t('menu.tours', 'Recorridos guiados'))}
     ${menuRow('lectura', BE.t('El capítulo en el mapa'))}
     ${menuRow('grafo', BE.t('menu.graph', 'Grafo de personas'))}
     ${menuRow('conexion', BE.t('menu.related', '¿Cómo se relacionan dos?'))}
@@ -588,6 +588,6 @@ BE.parametros.push({ nombre: 'paso', historia: true, escribir: pasoEscrito,
 
 BE.printSheet = printSheet;
 BE.shareButton = shareButton;
-BE.recorridos = { focusNext, get playing() { return !!R.play; }, stop: parar, reviewNote, ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas };
+BE.recorridos = { focusNext, get playing() { return !!R.play; }, stop: parar, reviewNote, ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas, withOurMonth };
 BE.reducido = reducido;
 })();

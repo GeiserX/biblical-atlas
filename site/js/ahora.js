@@ -170,7 +170,8 @@ function filasResumen(r, { max = 5 } = {}) {
 const kv = (filas) => `<dl class="be-kv ahora-kv">${filas.map(([k, v, sel]) => `<dt>${sel ? `<button type="button" class="enlace-titulo" data-sel="${esc(sel)}">${k}</button>` : k}</dt><dd>${v}</dd>`).join('')}</dl>`;
 function fichaResumen(t) {
   const r = resumen(t);
-  const filas = filasResumen(r);
+  // Primero quién está dónde, que es lo que se viene a mirar: en el teléfono, el imperio y el gobierno lo tapaban.
+  const todas = filasResumen(r), quien = todas.filter(([k, , sel]) => sel || k === 'Y más'), filas = [...quien, ...todas.filter((f) => !quien.includes(f))];
   const antesP = [...BE.P].reverse().find((s) => s.b < t), despuesP = BE.P.find((s) => s.a > t);
 
   const titulo = r.potencia ? `${BE.fmtMes(t, BE.span() < 4)} · ${textoPotencias(r)}` : BE.fmtMes(t, BE.span() < 4);

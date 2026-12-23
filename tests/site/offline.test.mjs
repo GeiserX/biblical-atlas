@@ -293,7 +293,8 @@ test('one visit to the home page is enough to open the reading of the week offli
   await back.goto(`${base}index.html`);
   await back.locator('#portada-semana-texto a.week-go').click();
   await back.locator('#mapa-gl .marca-num').first().waitFor({ state: 'attached' });
-  await back.locator('[data-week-print]').click();
+  await back.locator('#vista-lectura [data-share-view]').click();
+  await back.locator('[data-share-action="print"]').click();
   await back.waitForFunction(() => window.printed);
   assert.ok(await back.locator('.week-map img').evaluate((i) => i.naturalWidth > 0), 'the printed map has no relief');
   assert.deepEqual([...page.errors, ...back.errors], []);

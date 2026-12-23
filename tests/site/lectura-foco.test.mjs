@@ -73,7 +73,7 @@ after(async () => { await browser?.close(); server?.close(); if (tmp) fs.rmSync(
 const frames = (page) => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
 /** The map page with its data and the reading drawn. */
 async function ready(page) {
-  await page.waitForFunction(() => window.BE?.D && window.__be && !document.getElementById('vista-lectura').hidden, null, { timeout: 30000 });
+  await page.waitForFunction(() => window.BE?.D && window.__be && (!/leer=/.test(location.hash) || !document.getElementById('vista-lectura').hidden), null, { timeout: 30000 });
   await frames(page);
 }
 async function openPage(screen, hash) {
@@ -283,6 +283,135 @@ test('Tel-Abib is not numbered at the next place, Caldea', async () => {
   assert.match(await page.locator('.pasaje-detalle').textContent(), /Lugar sin localizar con certeza: Tel-Abib\./);
 });
 
+test('one Back leaves a reading that moved by itself, and a passage pressed by hand is a step', async () => {
+  const page = await openPage(DESKTOP, 'sel=lugar:bellos-puertos');
+  const at = () => page.evaluate(() => [BE.E.sel && BE.selTexto(BE.E.sel), BE.lectura.abierta]);
+  await page.locator('#estudio-boton').click();   // a real press: before one, a change of view is part of the page that opened
+  await page.locator('[data-menu="lectura"]').click();
+  await frames(page);
+  assert.equal(await page.locator('.lectura-titulo').textContent(), 'Hechos 27');
+  await page.clock.install();
+  await page.locator('[data-lectura-play]').click();
+  for (let i = 0; i < 4; i++) await page.clock.fastForward(i ? 6100 : 100);
+  await page.locator('[data-lectura-play]').click();
+  await page.locator('[data-lectura-paso="1"]').click();
+  await page.clock.runFor(500);
+  assert.equal(await page.locator('.pasaje-item--abierto .pasaje-num').textContent(), '5');
+  await page.goBack();
+  await page.clock.runFor(500);
+  assert.deepEqual(await at(), ['lugar:bellos-puertos', false]);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the reading row of the menu opens the chapter in view, and «Cerrar» returns to the card with its date', async () => {
+  const page = await openPage(DESKTOP, 'sel=lugar:bellos-puertos');
+  const row = async () => { await page.locator('#estudio-boton').click(); await page.locator('[data-menu="lectura"]').click(); await frames(page); };
+  const t = await page.evaluate(() => BE.E.t);
+  await row();
+  assert.equal(await page.locator('.lectura-titulo').textContent(), 'Hechos 27');
+  assert.equal(await page.evaluate(() => Math.floor(BE.E.t)), 58);
+  await page.locator('[data-lectura-cerrar]').click();
+  await frames(page);
+  assert.deepEqual(await page.evaluate(() => [BE.selTexto(BE.E.sel), BE.E.t]), ['lugar:bellos-puertos', t]);
+  // With nothing open it asks for the chapter, and neither the date nor the address moves.
+  const empty = await openPage(DESKTOP, 't=33.2000');
+  await empty.locator('#estudio-boton').click();
+  await empty.locator('[data-menu="lectura"]').click();
+  assert.match(await empty.locator('.lectura-titulo').textContent(), /¿Qué capítulo/);
+  assert.equal(await empty.evaluate(() => BE.E.t.toFixed(2)), '33.20');
+  await empty.locator('[data-lectura-libro]').selectOption('rut');
+  await empty.locator('[data-lectura-cap="1"]').click();
+  assert.equal(await empty.locator('.lectura-titulo').textContent(), 'Rut 1');
+  assert.deepEqual([...page.pageErrors, ...empty.pageErrors], []);
+});
+
+test('the first line stays while the reading scrolls, and its box changes the chapter and the book', async () => {
+  const page = await openPage(DESKTOP, 'leer=eze-7-8');
+  await page.locator('.lectura-cuerpo').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+  for (const q of ['.lectura-titulo', '[data-week-open][data-dir="1"]', '[data-share-view]', '[data-lectura-cerrar]', '[data-lectura-wol="7"]', '[data-lectura-wol="8"]']) {
+    assert.ok(await page.locator('#vista-lectura ' + q).evaluate((e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), q);
+  }
+  await page.locator('[data-lectura-elegir]').click();
+  assert.deepEqual(await page.locator('.cap[aria-current="page"]').allTextContents(), ['7', '8']);
+  await page.locator('.cap[data-lectura-cap="48"]').click();
+  assert.equal(await page.locator('.lectura-titulo').textContent(), 'Ezequiel 48');
+  await page.locator('[data-lectura-elegir]').click();
+  await page.locator('[data-lectura-libro]').selectOption('jonas');
+  assert.equal(await page.locator('.lectura-titulo').textContent(), 'Jonás 1');
+  assert.equal(await page.locator('.lectura-elegir').isVisible(), true, 'after another book the chapters are not offered');
+  await page.locator('#mapa-gl').click({ position: { x: 700, y: 300 } });
+  assert.equal(await page.locator('.lectura-elegir').isVisible(), false, 'a press outside does not close the box');
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a chapter without events says that the map is not its own; jw.org does not tick «Leído»; a tick that cannot be kept says so', async () => {
+  const page = await openPage(DESKTOP, 'leer=sl-117');
+  assert.match(await page.locator('.lectura-cuerpo').textContent(), /Este mapa y esta fecha no son del capítulo/);
+  await page.evaluate(() => BE.lectura.abrir('hch-16'));
+  const read = page.locator('[data-lectura-leido]');
+  await page.locator('[data-lectura-wol]').evaluate((a) => { a.addEventListener('click', (e) => e.preventDefault()); a.click(); });
+  await frames(page);
+  assert.equal(await read.isChecked(), false);
+  await read.click();
+  assert.equal(await read.isChecked(), true);
+  await read.click();
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new Error('full'); }; });
+  await read.click();
+  assert.equal(await read.isChecked(), false);
+  assert.match(await page.locator('.lectura-controles [role="alert"]').textContent(), /no deja guardar/);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the head says how many videos there are and goes to them, and says nothing when there are none', async () => {
+  const page = await openPage(phone(390), 'leer=eze-7-8');
+  const link = page.locator('[data-lectura-videos]');
+  await link.waitFor();
+  const n = +(await link.textContent()).match(/\d+/)[0], box = await link.boundingBox();
+  assert.ok(n >= 1 && box.y + box.height < 844);
+  await link.tap();
+  await frames(page);
+  const [top, start, end] = await page.evaluate(() => ['.lectura-extra', '.lectura-cuerpo'].flatMap((q) => { const r = document.querySelector(q).getBoundingClientRect(); return q === '.lectura-extra' ? [r.top] : [r.top, r.bottom]; }));
+  assert.ok(top >= start - 1 && top < end, `the videos are at ${top}, outside ${start}-${end}`);
+  const none = await page.evaluate(() => { for (const l of BE.LIBROS) for (let c = 1; c <= (l.capitulos || 0); c++) if (l.slug && !BE.videosDe(l, c).length) return BE.idPasaje(l, c); });
+  await page.evaluate((id) => BE.lectura.abrir(id), none);
+  assert.equal(await link.count(), 0, none);
+});
+
+test('two people of one name can be told apart, and an order without a date never says «tiempo narrativo»', async () => {
+  const page = await openPage(DESKTOP, 'leer=eze-8&pas=1');
+  await page.waitForFunction(() => /Jaazanías \(hijo de Safán\)/.test(document.querySelector('.pasaje-detalle')?.textContent));
+  for (const id of ['eze-7', 'eze-8', 'hch-27', 'gn-22']) {
+    await page.evaluate((x) => BE.lectura.abrir(x), id);
+    assert.doesNotMatch(await page.locator('#vista-lectura').innerText(), /tiempo narrativo/i, id);
+  }
+  // Ezequiel 7: the list and the card of its passage give one date.
+  await page.evaluate(() => { BE.lectura.abrir('eze-7'); BE.lectura.mover(1); });
+  await frames(page);
+  const date = (await page.locator('.pasaje-item .be-chrono').first().textContent()).trim();
+  assert.match(date, /^c\. .*a\.e\.c\.$/);
+  assert.ok((await page.locator('#panel-cuerpo').innerText()).includes(date.replace(/^c\. /, '')), date);
+});
+
+test('«Solo lectura y mapa» stays on for the next chapter, with one way out in view', async () => {
+  for (const screen of [DESKTOP, phone(390)]) {
+    const page = await openPage(screen, 'leer=hch-16');
+    await page.locator('[data-lectura-foco]').check();
+    await frames(page);
+    assert.equal(await page.locator('.be-topbar').isVisible(), false, 'the top bar');
+    assert.equal(await page.locator('#mapa .maplibregl-ctrl-top-right').isVisible(), false, 'zoom and layers');
+    assert.equal(await page.locator('[data-lectura-cerrar]:visible').count(), 1);
+    await page.locator('[data-lectura-cerrar]').click();
+    await frames(page);
+    assert.ok(await page.locator('.be-topbar').isVisible());
+    await page.evaluate(() => BE.lectura.abrir('rut-1'));
+    await frames(page);
+    const v = await view(page);
+    assert.deepEqual([v.checked, v.foco], [true, true]);
+    assert.deepEqual(v.panels, noPanels());
+    await page.context().close();
+  }
+});
+
 test('closing a reading with Enter or Escape returns the keyboard to the card or Estudio', async () => {
   for (const key of ['Enter', 'Escape']) {
     const page = await openPage(DESKTOP, 'leer=hch-16');
@@ -302,7 +431,15 @@ test('the keyboard stays on reading controls through changes and when the last p
   await press('[data-lectura-leido]', 'Space');
   await press('[data-lectura-paso="1"]', 'Enter');
   await press('[data-lectura-pasaje="1"]', 'Enter');
-  await press('.cap[data-lectura-cap="17"]', 'Enter');
+  // The chapters open behind the title, with the open one marked; another chapter closes them, and the title has the keyboard.
+  await press('[data-lectura-elegir]', 'Enter');
+  assert.equal(await page.locator('.cap[aria-current="page"]').textContent(), '16');
+  await page.locator('.cap[data-lectura-cap="17"]').press('Enter');
+  await frames(page);
+  assert.equal(await page.locator('.lectura-titulo').textContent(), 'Hechos 17');
+  assert.equal(await page.locator('.lectura-elegir').isVisible(), false);
+  assert.ok(await page.evaluate(() => document.activeElement.matches('.lectura-titulo, [data-lectura-elegir]')), 'chapter 17');
+  await press('[data-lectura-elegir]', 'Enter');
   await press('[data-lectura-libro]', 'r');
   await press('[data-lectura-foco]', 'Space');
   await page.evaluate(() => BE.lectura.abrir('hch-27'));

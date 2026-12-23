@@ -504,7 +504,7 @@ BE.parametros.push(
     leer(v) { if (abierta()) { const n = (+v || 0) - 1; if (n !== L.pas && L.ps.length) { parar(); showPassage(Math.max(-1, Math.min(n, L.ps.length - 1))); } } } },
 );
 
-BE.lectura = { focusTitle, abrir, ask, abrirTramo, tramoDeId, nombreTramo, cerrar, mover, pasajes, leerSel,
+BE.lectura = { focusTitle, passageDate, abrir, ask, abrirTramo, tramoDeId, nombreTramo, cerrar, mover, pasajes, leerSel,
   /** Lo que se está leyendo: el pasaje abierto o, si ninguno lo está, el capítulo. */
   get current() { const x = L.ps?.[L.pas]; return x ? BE.parseSel(x.sel) : selTramo(tramoDeId(idTramo())); },
   /** ¿Se está leyendo este capítulo? */
