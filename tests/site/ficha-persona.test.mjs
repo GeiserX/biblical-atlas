@@ -586,6 +586,36 @@ test('a card says first who or what it is, then up to four passages, then the re
   assert.deepEqual(page.pageErrors, []);
 });
 
+test('on a phone what a person came for is in the first screen of the card, with large text too (I-05)', async () => {
+  const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+  for (const large of [false, true]) {
+    const page = await openCard('evento:destruccion-de-jerusalen-607', phone, -606.5);
+    if (large) await page.evaluate(() => document.documentElement.classList.add('be-letra-grande'));
+    // The bottom of the last line of a block against the bottom of the part of the card that shows, nothing scrolled.
+    const left = async (sel, css) => {
+      await page.evaluate((s) => { BE.seleccionar(BE.parseSel(s)); }, sel);
+      await page.waitForFunction((s) => BE.selTexto(BE.E.sel) === s && !document.querySelector('#panel [aria-busy="true"]'), sel);
+      await page.waitForTimeout(400);
+      return page.evaluate((c) => {
+        const box = document.querySelector('#panel-cuerpo'), els = [...box.querySelectorAll(c)].slice(0, 4), last = els.at(-1);
+        const range = document.createRange(); range.selectNodeContents(last);
+        const clip = Math.min(box.getBoundingClientRect().bottom, document.querySelector('#panel').getBoundingClientRect().bottom);
+        return { top: box.scrollTop, n: els.length, room: Math.round(clip - Math.max(...[...range.getClientRects()].map((r) => r.bottom))) };
+      }, css);
+    };
+    const passages = await left('evento:destruccion-de-jerusalen-607', 'a.be-ref');
+    assert.ok(passages.n === 4 && passages.top === 0 && passages.room >= 0, `large ${large}: passages ${JSON.stringify(passages)}`);
+    const moses = await left('persona:moises', '.en-una-frase');
+    assert.ok(moses.n === 1 && moses.room >= 0, `large ${large}: the death of Moisés ${JSON.stringify(moses)}`);
+    const role = await left('hallazgo:inscripcion-de-poncio-pilato', '.be-card__sub');
+    assert.ok(role.n >= 1 && role.room >= 0, `large ${large}: the role of the find ${JSON.stringify(role)}`);
+    // The map keeps the height its buttons need.
+    assert.ok(await page.evaluate(() => document.querySelector('#panel').getBoundingClientRect().top - document.querySelector('.be-topbar').getBoundingClientRect().bottom) >= 199);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
 test('a person keeps the date you have when their life covers it, and coming from the start page goes to their own time (I-04)', async () => {
   const page = await openCard('lugar:babilonia', DESKTOP, -606.5);
   const at = (id, t, fromStart) => page.evaluate(([id, t, fromStart]) => {
