@@ -313,6 +313,23 @@ test('I-08b/F-169b: ticking a layer keeps focus, and Escape closes the legend an
     cardStillOpen: window.BE.selTexto(window.BE.E.sel) === 'lugar:corinto',
   }));
   assert.deepEqual(afterEsc, { legendExpanded: 'false', focusOnBtn: true, cardStillOpen: true });
+  // Escape with focus in #q (outside legend) must NOT close the legend.
+  await page.click('#leyenda .leyenda-cabecera');
+  await page.click('#leyenda [data-leyenda-tab="capas"]');
+  await page.locator('#q').focus();
+  await page.locator('#q').fill('Pab');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded'), 'true', 'Escape in #q leaves legend open');
+  // Arrow keys inside .leyenda-tabs switch tabs without moving the date.
+  const t0 = await page.evaluate(() => window.BE.E.t);
+  await page.locator('#leyenda [data-leyenda-tab="signos"]').click();
+  await page.locator('#leyenda [data-leyenda-tab="signos"]').focus();
+  await page.keyboard.press('ArrowRight');
+  const afterArrow = await page.evaluate(() => ({
+    tab: document.querySelector('#leyenda [data-leyenda-tab][aria-selected="true"]')?.dataset.leyendaTab,
+    t: window.BE.E.t,
+  }));
+  assert.deepEqual(afterArrow, { tab: 'capas', t: t0 }, 'ArrowRight in legend tablist switches tab without moving date');
   await ctx.close();
 });
 

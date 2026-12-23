@@ -2424,11 +2424,24 @@ function montarLeyenda() {
   ley.querySelector('.leyenda-cabecera').addEventListener('click', () => alternar(!leyendaDesplegada()));
   ley.querySelector('.leyenda-plegar').addEventListener('click', () => alternar(false));
   for (const b of ley.querySelectorAll('[data-leyenda-tab]')) b.addEventListener('click', () => ponerTabLeyenda(b.dataset.leyendaTab));
+  ley.querySelector('.leyenda-tabs')?.addEventListener('keydown', (e) => {
+    const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!dir) return;
+    const btns = [...ley.querySelectorAll('[data-leyenda-tab]')];
+    const i = btns.findIndex((b) => b.dataset.leyendaTab === tabLeyenda);
+    if (i < 0 || !btns.length) return;
+    e.preventDefault(); e.stopPropagation();
+    const sig = btns[(i + dir + btns.length) % btns.length];
+    ponerTabLeyenda(sig.dataset.leyendaTab);
+    sig.focus();
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    const act = document.activeElement;
+    if (act && !ley.contains(act) && /^(INPUT|TEXTAREA|SELECT)$/.test(act.tagName)) return;
     const abierta = estrecha() ? ley.classList.contains('abierta') : leyendaDesplegada();
     if (!abierta) return;
-    if (!ley.contains(document.activeElement) && tabLeyenda === 'signos' && !estrecha()) return;
+    if (!ley.contains(act) && tabLeyenda === 'signos' && !estrecha()) return;
     e.preventDefault(); e.stopPropagation();
     alternar(false);
     if (estrecha()) $('#leyenda-boton')?.focus();
