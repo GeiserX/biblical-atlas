@@ -3,7 +3,7 @@ id: la-ultima-semana
 title: La última semana de Jesús
 stops:
 - sel: event:llegada-a-betania-8-de-nisan
-  t: 33.2322
+  t: 33.2340
   passages:
   - Jn 11:55-12:1
   text: Al ponerse el sol empieza el 8 de nisán, un sábado. Jesús llega a Betania, a casa de sus amigos, seis días
@@ -157,5 +157,8 @@ history:
   change: Las dieciocho paradas caían entre uno y dos días antes de su suceso en el calendario del sitio. Cada una queda en su
     día, a la misma hora que tenía.
   source: tnm-b12-a
-checked_on: '2026-09-28'
+- date: '2026-12-23'
+  change: La primera parada toma la hora nueva de su suceso, que deja tiempo para subir de Jericó a Betania.
+  source: tnm-b12-a
+checked_on: '2026-12-23'
 status: verified
