@@ -1369,6 +1369,6 @@ function anunciar() {
 }
 BE.pintores.push((c) => { if (c.cursor || c.panel) anunciar(); });
 
-Object.assign(BE, { buscar, cerrarResultados, iniciarBusqueda, buscarTexto, leerAnio, anioPregunta, objetoSel, fechaSel, historia, textoCita,
+Object.assign(BE, { buscar, ponerEnCaja: (texto) => ponerEnCaja(texto), cerrarResultados, iniciarBusqueda, buscarTexto, leerAnio, anioPregunta, objetoSel, fechaSel, historia, textoCita,
   filaResultado, distinguishingLine, marcar, elegirResultado, enfocarElegido, claveResultado, avisoTramo, anioEnRango: enRango, sugerencias, esExacta, pesador });
 })();

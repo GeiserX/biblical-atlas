@@ -722,3 +722,12 @@ test('«¿Querías decir…?» works with the keyboard: it is said, the arrows c
   await page.waitForFunction(() => window.BE.E.sel?.id === 'timoteo');
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('the × of the box goes when closing the card empties it (I-08)', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  await page.locator('#q').fill('Pablo');
+  await page.locator('#resultados [data-i="0"]').click();
+  await page.waitForFunction(() => window.BE.E.sel?.id === 'pablo' && document.querySelector('#q-vaciar').checkVisibility());
+  await page.evaluate(() => BE.limpiarSeleccion());
+  assert.deepEqual(await page.evaluate(() => [document.querySelector('#q').value, document.querySelector('#q-vaciar').checkVisibility()]), ['', false]);
+});

@@ -234,7 +234,7 @@ function seleccionar(sel, { mover = true, encuadrar = true, fromHash = false } =
   guardarHash();
 }
 function limpiarSeleccion() {
-  $('#q').value = '';
+  BE.ponerEnCaja('');
   BE.cerrarResultados();
   if (E.sel) seleccionar(null, { mover: false, encuadrar: false });
 }
