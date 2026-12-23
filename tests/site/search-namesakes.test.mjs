@@ -476,7 +476,7 @@ test('a popular word leads to its event, and no other name says what the Bible d
 test('the search starts without the pill of the open card (I-01)', async () => {
   const context = await browser.newContext({ ...DESKTOP });
   const page = await context.newPage(), errors = [];
-  page.on('pageerror', (e) => { if (/buscar\.js/.test(e.stack)) errors.push(e.message); });
+  page.on('pageerror', (e) => errors.push(e.message));
   await page.route((u) => !u.href.startsWith(base), (r) => r.abort());
   await page.route(/index\.html/, async (r) => {
     const res = await r.fetch(), html = await res.text(), without = html.replace(/<button[^>]*id="filtro"[^>]*><\/button>/, '');
