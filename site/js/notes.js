@@ -14,6 +14,7 @@ const BE = window.BE;
 const { esc } = BE;
 
 const STORAGE_KEY = 'biblical-atlas:notes';
+const LEGACY_STORAGE_KEY = 'biblical-earth:notes';
 const EXPORTED_KEY = 'biblical-atlas:notes:exported';   // when the last export started to download
 const CHANGED_KEY = 'biblical-atlas:notes:changed';     // when a note was last written or imported
 const UNREADABLE_PREFIX = 'biblical-atlas:notes:unreadable';
@@ -92,7 +93,7 @@ let blocked = '';       // a message when the stored notes must not be written
 let blockedRaw = null;  // the stored text that must not be written over: offered as a download in «Mis notas»
 let kept = {};          // entries of the store this version cannot read: written back untouched on every save
 let lastWriteError = '';
-const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+const MAX_IMPORT_BYTES = 50 * 1024 * 1024;   // sanity cap against absurd files; real storage capacity decides on write()
 
 /** Reads the notes of a parsed store or export file. Entries it cannot read are counted and returned apart, untouched. */
 function readEntries(entries) {
@@ -198,12 +199,27 @@ function changed() {
   persistAsked = true;
   try { navigator.storage?.persist?.().catch?.(() => {}); } catch { /* not supported */ }
 }
-/** Deletes the note of key. Only «Sí, borrar la nota» calls it. */
+/** Also drops a deleted key from the pre-rename store so deleted text is not kept or resurrected on reload. */
+function removeFromLegacy(key) {
+  try {
+    const raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (raw == null) return;
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== 'object' || !obj.notes || typeof obj.notes !== 'object' || Array.isArray(obj.notes)) return;
+    if (!Object.prototype.hasOwnProperty.call(obj.notes, key)) return;
+    delete obj.notes[key];
+    if (Object.keys(obj.notes).length) localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(obj));
+    else localStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch { /* legacy cleanup must never block deletion */ }
+}
+/** Deletes the note of key. */
 function remove(key) {
   const notes = read();
   if (blocked) return false;
   delete notes[key];
-  return write(notes);
+  if (!write(notes)) return false;
+  removeFromLegacy(key);
+  return true;
 }
 /** The copies of unreadable stores kept aside: [{ key, when }], oldest first. */
 function unreadableCopies() {
@@ -373,6 +389,7 @@ function editor() {
     // Deleting removes the note and leaves «Deshacer» in its place until the window closes (no question, no clock).
     d.querySelector('[data-note-delete]').addEventListener('click', () => {
       if (ED.dirty) flush();
+      if (ED.failed || blocked || ED.dirty) return;   // if the draft could not be saved, stop deletion and keep the draft
       const snap = get(ED.key) || (text.value.trim() ? { text: text.value, label: ED.label, created: new Date().toISOString(), updated: new Date().toISOString() } : null);
       clearTimeout(ED.timer); ED.dirty = false;
       if (!remove(ED.key)) { status(blocked || 'No se pudo borrar: este navegador no deja guardar aquí.'); return; }
@@ -685,19 +702,20 @@ function exportReminderHtml(notes) {
 function paintList() {
   const d = list();
   const notes = all();
-  const combined = new Map();
-  for (const [k, n] of Object.entries(notes)) combined.set(k, { updated: String(n.updated), html: itemHtml(k, n) });
+  const rows = [];
+  for (const [k, n] of Object.entries(notes)) rows.push({ updated: String(n.updated), html: itemHtml(k, n) });
+  // Keep every pending undo row visible, even if another tab or an import wrote a replacement for the same key.
   for (const [k, entry] of LIST_UNDO.entries()) {
-    if (!combined.has(k)) combined.set(k, { updated: String(entry.note.updated), html: undoItemHtml(k, entry) });
+    rows.push({ updated: String(notes[k]?.updated || entry.note.updated), html: undoItemHtml(k, entry) });
   }
-  const rows = [...combined.entries()].sort((a, b) => b[1].updated.localeCompare(a[1].updated));
+  rows.sort((a, b) => b.updated.localeCompare(a.updated));
   const keys = Object.keys(notes);
   d.querySelector('[data-notes-export]').disabled = !keys.length && !blockedRaw;
   d.querySelector('[data-notes-import]').disabled = !!blocked;
   d.querySelector('.notes-reminder').innerHTML = IMP.pending ? '' : exportReminderHtml(notes);
   d.querySelector('.notes-message').textContent = IMP.message || blocked;
   d.querySelector('.notes-body').innerHTML = IMP.pending ? clashesHtml(IMP.pending)
-    : unreadableHtml() + (rows.length ? `<ul class="notes-items" aria-label="${keys.length} ${keys.length === 1 ? 'nota' : 'notas'}">${rows.map(([, r]) => r.html).join('')}</ul>`
+    : unreadableHtml() + (rows.length ? `<ul class="notes-items" aria-label="${keys.length} ${keys.length === 1 ? 'nota' : 'notas'}">${rows.map((r) => r.html).join('')}</ul>`
       : (blocked || blockedRaw) ? '' : '<p class="be-muted notes-empty">Todavía no tienes notas. Pulsa el lápiz de cualquier ficha o capítulo para escribir una.</p>');
 }
 function openList() {
@@ -798,6 +816,34 @@ function applyImport() {
   const p = IMP.pending;
   if (!p) return;
   const notes = all();
+  // Re-check every affected key against the live store: if another tab wrote a "new" key or changed a clashing key
+  // while the dialog waited, never overwrite it silently — turn it into a fresh conflict to review.
+  let changedMeanwhile = false;
+  const nextAdded = [];
+  const nextClashes = [];
+  for (const [key, n] of p.added) {
+    const cur = notes[key];
+    if (!cur) nextAdded.push([key, n]);
+    else if (cur.text === n.text) { p.same++; (p.sameKeys || (p.sameKeys = [])).push(key); }
+    else { changedMeanwhile = true; nextClashes.push({ key, local: cur, incoming: n }); }
+  }
+  for (const c of p.clashes) {
+    const cur = notes[c.key];
+    if (!cur) { changedMeanwhile = true; nextAdded.push([c.key, c.incoming]); }
+    else if (cur.text !== c.local.text || cur.updated !== c.local.updated) {
+      changedMeanwhile = true;
+      if (cur.text !== c.incoming.text) nextClashes.push({ key: c.key, local: cur, incoming: c.incoming });
+    } else {
+      nextClashes.push(c);
+    }
+  }
+  if (changedMeanwhile) {
+    IMP.pending = { ...p, added: nextAdded, clashes: nextClashes };
+    IMP.message = t('notes.importChangedMeanwhile', 'Alguna nota cambió en otra pestaña mientras elegías: revisa los conflictos antes de aplicar.');
+    paintList();
+    list().querySelector('.notes-clashes input:checked')?.focus();
+    return;
+  }
   const d = list();
   const counts = { file: 0, local: 0, both: 0 };
   const touched = [];
