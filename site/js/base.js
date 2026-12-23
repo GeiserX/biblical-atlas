@@ -587,6 +587,11 @@ const ENCIMA = [
   ['#vista-lectura', () => BE.lectura.cerrar(), true], ['#vista-conexion', () => BE.conexion.cerrar(), true], ['#vista-grafo', () => BE.grafo.cerrar(), true],
   ['#vista-sincronia', () => BE.sincronia.alternar(false)], ['#vista-ahora', () => BE.cerrarAhora()],
 ];
+/** Lo de ENCIMA que deja ver el mapa a su lado: solo se queda con las teclas mientras el foco está dentro. */
+const JUNTO_AL_MAPA = ['#leyenda.abierta', '#vista-lectura', '#vista-ahora'];
+/** ¿Son para el mapa las teclas pulsadas en `t`? No desde un diálogo, un menú o una vista abiertos. */
+const teclasDelMapa = (t) => !document.querySelector('dialog[open]')
+  && !ENCIMA.some(([que]) => { const el = $(que); return el?.checkVisibility() && (el.contains(t) || !JUNTO_AL_MAPA.includes(que)); });
 /** Escape cierra solo lo primero de ENCIMA que esté abierto; sin nada encima, la ficha (abajo). Los diálogos y la presentación
     tienen el suyo, y también las vistas marcadas con `true` cuando el foco está dentro. */
 function cerrarLoDeEncima(e) {
@@ -634,7 +639,7 @@ function iniciarEventos() {
     if (e.key === '/' ) { e.preventDefault(); $('#q').focus(); return; }
     if (t.closest?.('.maplibregl-map') && !t.closest('.maplibregl-marker')) return;   // el mapa usa sus flechas
     // También desde la ficha: el foco está en ella después de elegir algo.
-    if ((e.key === '+' || e.key === '-') && !e.altKey && !e.metaKey && !e.ctrlKey && !t.closest?.('.maplibregl-map') && BE.mapa.gl) {
+    if ((e.key === '+' || e.key === '-') && !e.altKey && !e.metaKey && !e.ctrlKey && !t.closest?.('.maplibregl-map') && BE.mapa.gl && teclasDelMapa(t)) {
       e.preventDefault(); BE.mapa.gl[e.key === '+' ? 'zoomIn' : 'zoomOut'](); return;
     }
     if (e.key === ' ' || e.code === 'Space') {

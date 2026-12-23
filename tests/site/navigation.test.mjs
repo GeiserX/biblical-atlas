@@ -666,6 +666,30 @@ describe('navigation', { concurrency: 4 }, () => {
     await frames(page);
     assert.equal(await button.isVisible(), false, 'it lies on the table of «Ahora mismo»');
   }));
+  test('+ and − do not reach the map from a menu, a dialog or a view that is open, and do beside a reading', () => on(DESKTOP, 'sel=lugar:listra', async (page) => {
+    await page.waitForFunction(() => window.BE.mapa.gl?.loaded(), null, { timeout: 30000 });
+    await page.evaluate(() => { window.__zooms = 0; for (const k of ['zoomIn', 'zoomOut']) window.BE.mapa.gl[k] = () => { window.__zooms += 1; }; });
+    const zooms = async () => { await page.keyboard.press('+'); await page.keyboard.press('-'); return page.evaluate(() => { const n = window.__zooms; window.__zooms = 0; return n; }); };
+    const blur = () => page.evaluate(() => document.activeElement.blur());
+    for (const [button, thing] of [['#capas-boton', '#capas-menu'], ['#nombres-boton', '#nombres-encuadre'], ['#linea-menu-boton', '#linea-menu'], ['#estudio-boton', '#estudio-menu'], ['#fecha', '#date-picker']]) {
+      await page.locator(button).click();
+      await page.locator(thing).waitFor();
+      assert.equal(await zooms(), 0, `${thing} is open`);
+      await page.keyboard.press('Escape');
+    }
+    for (const [name, open] of Object.entries({ grafo: () => window.BE.grafo.abrir('pablo'), conexion: () => window.BE.conexion.abrir('persona:pablo', 'persona:timoteo'), sincronia: () => window.BE.sincronia.alternar(true) })) {
+      await page.evaluate(open);
+      await page.locator(`#vista-${name}`).waitFor();
+      await blur();
+      assert.equal(await zooms(), 0, `#vista-${name} is open`);
+      await page.keyboard.press('Escape');
+    }
+    await page.evaluate(() => window.BE.lectura.abrir('eze-7-8'));
+    await page.locator('#vista-lectura button:visible').first().focus();
+    assert.equal(await zooms(), 0, 'the focus is in the reading');
+    await blur();
+    assert.equal(await zooms(), 2, 'the map is in sight beside the reading');
+  }));
   test('from the card, Space scrolls it and + and − change the map; time starts from the time line', () => on(DESKTOP, 'sel=lugar:listra', async (page) => {
     await page.waitForFunction(() => window.BE.mapa.gl?.loaded(), null, { timeout: 30000 });
     const now = () => page.evaluate(() => ({ top: document.getElementById('panel-cuerpo').scrollTop, zoom: window.BE.mapa.gl.getZoom(), play: window.BE.E.play }));
