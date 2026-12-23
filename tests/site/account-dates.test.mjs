@@ -167,6 +167,21 @@ test('a ruler with a dated office and a home in one same place is there, estimat
   for (const id of ['ciro', 'tiberio', 'herodes-agripa-ii', 'david']) assert.ok(!filled.some((x) => x.id === id), `${id}: the place of the office alone does not say where he lived`);
 });
 
+test('a king is at his seat only in the years that the source counts as his reign, and not once he is a prisoner', () => {
+  const at = (who) => (t) => BE.donde(who, t)?.en.lugar.id ?? null;
+  // Zacarías: from c. 803 «in some sense», but his six months are of c. 792-791 (2Ki 15:8; appendix A6-B).
+  assert.deepEqual([-801, -796, -792.5, -790.5].map(at('zacarias-de-israel')), [null, null, null, 'samaria']);
+  // Hosea: nine years from c. 748; in prison before the siege of 742 (2Ki 17:1, 4, 5).
+  assert.deepEqual([-756, -750, -746, -743, -740.5, -739.5].map(at('hosea-de-israel')), [null, null, 'samaria', 'samaria', null, null]);
+  // Every king whom his office alone keeps at home, with the years of his reign. A new one here: read its source first.
+  const reign = (id) => D.personas[id].offices.map((o) => o.date?.texto).filter(Boolean)[0];
+  const kept = Object.keys(D.personas).filter((id) => id !== 'pablo' && BE.estancias(id).some((s) => s.key.startsWith('cargo:'))).sort();
+  assert.deepEqual(kept.filter((id) => /desde|hacia|oficial|proba/.test(reign(id) || '')), []);
+  assert.deepEqual(kept, ['amasias', 'amon-de-juda', 'ananias-sumo-sacerdote', 'caifas', 'jehoacaz-de-israel', 'jehoas-de-israel', 'jehoas-de-juda', 'jehoiaquim',
+    'jehoram-de-juda', 'jehosafat', 'jehu-de-israel', 'jeroboan-ii', 'josias', 'jotan', 'manases-de-juda', 'nabucodonosor-ii', 'ocozias-de-israel', 'pecah', 'pecahias',
+    'rehoboam', 'salomon', 'saul', 'sedequias', 'uzias']);
+});
+
 test('a ruler seen away is not taken home by his office, nor put there in the year he got it', () => {
   const people = { ana: { id: 'ana', nombre: 'ana', relaciones: [{ tipo: 'vivio_en', lugar: 'a' }], offices: [{ office: 'king', place: 'a', date: range(-700, -661, { tipo: 'anclada' }) }] } };
   const at = (...events) => { const { M } = madeUp({ people, journeys: [], events }); return (t) => M.donde('ana', t)?.en.lugar.id ?? null; };
