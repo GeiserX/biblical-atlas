@@ -226,3 +226,40 @@ test('«Mientras tanto» offers no event of over five years, and goes when the s
   assert.deepEqual(page.pageErrors, []);
   await context.close();
 });
+
+test('F-047: legend explains active journey signs (ring, visited dot, cluster disc, arrow, person dot), omits absent ones, and has no duplicate samples', async () => {
+  const context = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await open(context, 'sel=viaje:primer-viaje&ocultas=cartas,hallazgos,pendientes');
+  await page.locator('.maplibregl-ctrl-zoom-out').click();
+  await page.waitForTimeout(700);
+  await page.waitForFunction(() => !window.__be.map.isMoving(), null, { timeout: 30000 });
+  const exp = await page.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded');
+  if (exp !== 'true') await page.click('#leyenda .leyenda-cabecera');
+  const active = await page.evaluate(() => {
+    const ley = document.querySelector('#leyenda');
+    const samples = [...ley.querySelectorAll('.be-legend__row > :first-child')].map((el) => `${el.tagName}:${el.className}:${el.getAttribute('style') || ''}`);
+    return {
+      hasArrow: !!ley.querySelector('.leyenda-flecha'),
+      hasRing: !!ley.querySelector('.leyenda-parada'),
+      hasVisited: !!ley.querySelector('.leyenda-visitado'),
+      hasPerson: !!ley.querySelector('.leyenda-persona'),
+      hasCluster: !!ley.querySelector('.leyenda-grupo'),
+      samples,
+    };
+  });
+  assert.equal(active.hasArrow, true, 'legend explains route arrow');
+  assert.equal(active.hasRing, true, 'legend explains upcoming stop ring');
+  assert.equal(active.hasVisited, true, 'legend explains visited stop dot');
+  assert.equal(active.hasPerson, true, 'legend explains large person dot');
+  assert.equal(active.hasCluster, true, 'legend explains numbered cluster disc');
+  assert.equal(new Set(active.samples).size, active.samples.length, `duplicate samples in legend: ${active.samples.join(' | ')}`);
+  // Without a journey (3000 a.e.c.), none of these journey/cluster/person rows appear.
+  const quiet = await open(context, 't=-3000.0000');
+  const absent = await quiet.evaluate(() => {
+    const ley = document.querySelector('#leyenda');
+    return ['.leyenda-flecha', '.leyenda-parada', '.leyenda-visitado', '.leyenda-persona', '.leyenda-grupo'].filter((s) => ley.querySelector(s));
+  });
+  assert.deepEqual(absent, [], `unexpected legend rows without a journey: ${absent.join(', ')}`);
+  assert.deepEqual(page.pageErrors, []);
+  await context.close();
+});

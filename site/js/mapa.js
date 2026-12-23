@@ -1787,12 +1787,15 @@ function pintarEtiquetas() {
   items.forEach((x, i) => { if (!x.ajeno || x.num) x.el.classList.toggle('sin-etiqueta', !ver[i]); if (x.deLugar) x.el.classList.toggle('rotulo-izq', izq.has(x)); });
   for (const { m, it } of marcas) m.el.classList.toggle('agrupado', agrupables.has(it) && zoom < grupos.libre.get(it.id));
   pintarBurbujas(burbujas.filter((b) => b.d <= zoom && zoom < b.h && enZona(b.pos, zonaPuesta)));
-  // La leyenda explica el punto a trazos solo si hay alguno suelto en el encuadre.
+  // La leyenda explica el punto a trazos, las paradas y las burbujas solo si hay alguno en el encuadre.
   const vista = map.getBounds();
   hayInciertos = marcas.some(({ m }) => m.clase === 'incierto' && vista.contains(m.pos) && !m.el.classList.contains('agrupado'));
+  hayParadaFutura = marcas.some(({ m }) => !m.region && m.clase !== 'agua' && m.el.classList.contains('futuro') && vista.contains(m.pos) && !m.el.classList.contains('agrupado'));
+  hayParadaVisitada = marcas.some(({ m }) => !m.region && m.clase !== 'agua' && m.el.classList.contains('visitado') && vista.contains(m.pos) && !m.el.classList.contains('agrupado'));
+  hayGrupos = marcasGrupo.some((g) => vista.contains(g.marker.getLngLat()));
   if (pintarLeyenda.args) { pintarLeyenda(...pintarLeyenda.args); if (sucio.etiquetas) programar(); }   // la leyenda ocupa otro sitio
 }
-let hayInciertos = false;
+let hayInciertos = false, hayParadaFutura = false, hayParadaVisitada = false, hayGrupos = false;
 /** Siguiendo una ruta, los lugares de la parada de antes y la de después: en un recorrido guiado, los que da
     recorridos.js; con un viaje de Pablo elegido (o una de sus paradas), el de la parada en la que está en la fecha del
     cursor y los de la de antes y la de después, o los dos extremos del tramo que recorre. Se nombran detrás de la
@@ -1855,23 +1858,32 @@ function pintarLeyenda(V, w, g) {
   const deducidos = [...g.rastro, ...g.hecho, ...g.falta].some((f) => f.properties.deducido);
   const abanico = g.rastro.some((f) => f.properties.rama != null);
   const desconocidos = [...marcasCand.values()], otros = desconocidos.some((m) => !m.preferido);
-  const clave = `${desconocidos.length > 0}|${otros}|${hayInciertos}|${repiten.map((v) => v.id)}|${apagado}|${deducidos}|${abanico}|${V?.id}|${estimada}|${E.sel?.tipo}|${E.sel?.id}|${pendiente}|${escritores}|${formas}|${hallazgos}|${F.capas.viajes}|${F.nivel1}|${rastro.map((v) => v.id)}|${dePablo}|${viajeros}|${g.recorridoElegida}`;
+  const flechas = g.hecho.length + g.falta.length + g.rastro.length > 0;
+  const persona = (marcaPablo?.puesta && caja.contains(marcaPablo.getLngLat())) || [...marcasViajero.values()].some((m) => m.puesta && caja.contains(m.marker.getLngLat()));
+  const clave = `${desconocidos.length > 0}|${otros}|${hayInciertos}|${hayParadaFutura}|${hayParadaVisitada}|${hayGrupos}|${flechas}|${persona}|${repiten.map((v) => v.id)}|${apagado}|${deducidos}|${abanico}|${V?.id}|${estimada}|${E.sel?.tipo}|${E.sel?.id}|${pendiente}|${escritores}|${formas}|${hallazgos}|${F.capas.viajes}|${F.nivel1}|${rastro.map((v) => v.id)}|${dePablo}|${viajeros}|${g.recorridoElegida}`;
   if (clave === pintarLeyenda.clave) return;
   pintarLeyenda.clave = clave;
   const filas = [];
   const titulo = S || (F.capas.viajes && V && dePablo ? V : null);
+  let conAprox = false;
   if (V && dePablo && (!S || S === V)) {
     filas.push('<div class="be-legend__row"><span class="be-legend__line"></span>Recorrido hasta esta fecha</div>');
-    if (BE.P.some((s) => s.viaje === V && s.lugar.precision === 'zona')) filas.push('<div class="be-legend__row"><span class="be-legend__line be-legend__line--approx"></span>Ruta sin trazado conocido (región)</div>');
+    if (BE.P.some((s) => s.viaje === V && s.lugar.precision === 'zona')) {
+      conAprox = true;
+      filas.push('<div class="be-legend__row"><span class="be-legend__line be-legend__line--approx"></span>Ruta sin trazado conocido (región)</div>');
+    }
     filas.push('<div class="be-legend__row"><span class="be-legend__line be-legend__line--todo"></span>Lo que falta del viaje</div>');
   }
-  if (S) filas.push(`<div class="be-legend__row"><span class="be-legend__line${S === V ? ' be-legend__line--todo' : ''}"></span>${S === V ? 'Solo este viaje' : 'Solo este viaje, completo'}; vuelve a pulsarlo para quitarlo</div>`);
-  else if (rastro.length) {
+  if (S) {
+    filas.push(S === V
+      ? '<div class="be-legend__row be-muted">Solo este viaje; vuelve a pulsarlo para quitarlo</div>'
+      : '<div class="be-legend__row"><span class="be-legend__line"></span>Solo este viaje, completo; vuelve a pulsarlo para quitarlo</div>');
+  } else if (rastro.length) {
     // Solo si hay algún rastro apagado: un viaje en curso va en su color y esta fila no lo describe.
     if (apagado) filas.push('<div class="be-legend__row"><span class="leyenda-rastro"></span>Otros viajes: en gris claro, los que ya pasaron</div>');
     // Con viajes de más de una persona, quién es cada color (Pablo lleva uno por viaje y ya tiene sus filas). El viaje
     // de Pablo en curso cuenta como una persona más, aunque no vaya en el rastro.
-    if (g.rastro.some((f) => f.properties.incierto)) filas.push(`<div class="be-legend__row"><span class="be-legend__line be-legend__line--approx"></span>${BE.t('A trazos: tramo hacia un sitio que no es seguro')}</div>`);
+    if (!conAprox && g.rastro.some((f) => f.properties.incierto)) filas.push(`<div class="be-legend__row"><span class="be-legend__line be-legend__line--approx"></span>${BE.t('A trazos: tramo hacia un sitio que no es seguro')}</div>`);
     const quienes = new Set(rastro.map(BE.duenoViaje));
     if (V && g.hecho.length + g.falta.length) quienes.add('pablo');
     if (quienes.size > 1) {
@@ -1884,6 +1896,11 @@ function pintarLeyenda(V, w, g) {
     const p = personaElegida();
     filas.push(`<div class="be-legend__row"><span class="leyenda-viajero" style="--viajero:${colorPersona(p)}"></span>Recorrido de ${esc(nombrePersona(p))}, con Pablo y sin él; de puntos, lo que le queda</div>`);
   }
+  if (flechas) filas.push(`<div class="be-legend__row"><span class="leyenda-flecha" aria-hidden="true"></span>${BE.t('map.legend.arrow', 'Sentido del recorrido')}</div>`);
+  if (hayParadaVisitada) filas.push(`<div class="be-legend__row"><span class="leyenda-visitado" aria-hidden="true"></span>${BE.t('map.legend.visitedStop', 'Parada visitada')}</div>`);
+  if (hayParadaFutura) filas.push(`<div class="be-legend__row"><span class="leyenda-parada" aria-hidden="true"></span>${BE.t('map.legend.upcomingStop', 'Parada por recorrer')}</div>`);
+  if (persona) filas.push(`<div class="be-legend__row"><span class="leyenda-persona" aria-hidden="true"></span>${BE.t('map.legend.personDot', 'Dónde está la persona')}</div>`);
+  if (hayGrupos) filas.push(`<div class="be-legend__row"><span class="leyenda-grupo" aria-hidden="true">3</span>${BE.t('map.legend.cluster', 'Lugares agrupados (pulsa para acercar)')}</div>`);
   if (deducidos) filas.push('<div class="be-legend__row"><span class="be-legend__line be-legend__line--deducida"></span>De puntos: tramo hacia una parada pendiente de verificar</div>');
   if (abanico) filas.push('<div class="be-legend__row"><svg class="leyenda-abanico" viewBox="0 0 22 12" aria-hidden="true"><path d="M2 6 20 1M2 6h18M2 6l18 5"/></svg>En abanico: destinos a los que el grupo llega a la vez, sin orden entre ellos</div>');
   if (repiten.length) filas.push(`<div class="be-legend__row"><span class="leyenda-repite" aria-hidden="true">↻</span>Se repite cada año: ${repiten.map((v) => esc(v.nombre)).join(', ')}</div>`);
