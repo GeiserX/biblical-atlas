@@ -432,15 +432,12 @@ function contiene(e, v, f = 0) {
 }
 /** Si la imagen de `b` se dibuja en el encuadre de ahora: su zoom ya llega (con opacidad mayor que cero), su extensión
     toca lo que se ve y ninguna imagen más fina, ya opaca a este zoom, lo tapa entero. Al acercarse, la imagen nueva
-    empieza transparente, así que llega mientras se funde. Lo que queda debajo de la hoja del móvil no se ve: si la más
-    fina tapa el resto, no hace falta la de debajo, que llega con el primer reposo. */
+    empieza transparente, así que llega mientras se funde. */
 function fondoALaVista(b) {
   const z = map.getZoom(), c = map.getBounds(), v = [c.getWest(), c.getSouth(), c.getEast(), c.getNorth()], e = b.ext;
-  const caja = map.getContainer(), y = Math.max(1, caja.clientHeight - altoHoja());
-  const libre = [v[0], Math.max(v[1], Math.min(map.unproject([0, y]).lat, map.unproject([caja.clientWidth, y]).lat)), v[2], v[3]];
   if (b.zoom && z <= b.zoom[0]) return false;
   if (v[0] > e.este || v[2] < e.oeste || v[1] > e.norte || v[3] < e.sur) return false;
-  return !BASES.slice(BASES.indexOf(b) + 1).some((o) => z >= o.zoom[1] && contiene(o.ext, libre, MARGEN_BORDE));
+  return !BASES.slice(BASES.indexOf(b) + 1).some((o) => z >= o.zoom[1] && contiene(o.ext, v, MARGEN_BORDE));
 }
 /** Pone las imágenes que el modo y el encuadre de ahora enseñan y aún no están, y tras el primer reposo las más gruesas
     que ellas: las antiguas en el mapa antiguo con la capa «Relieve», las actuales solo con el estilo de reserva (sin
