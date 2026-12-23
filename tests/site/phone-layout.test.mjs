@@ -538,15 +538,20 @@ test('360 px at the scale of days: no lane name falls on the next one', async ()
   }
 });
 
-test('the flag of the timeline gives only the date, with an undated card and with a person on the way', async () => {
+test('an undated card: the flag of the timeline gives only the date, and what a screen reader hears names no place', async () => {
   const page = await openApp({ width: 1280, height: 800 }, 't=50.3000');
-  const flag = () => page.evaluate(() => ({ text: document.querySelector('#linea-cursor .cursor-texto').textContent, undated: BE.E.sinFecha }));
-  assert.equal((await flag()).text, '50 e.c.');
+  const flag = () => page.evaluate(() => ({ text: document.querySelector('#linea-cursor .cursor-texto').textContent, spoken: document.querySelector('#pista').getAttribute('aria-valuetext'), undated: BE.E.sinFecha }));
+  const before = await flag();
+  assert.equal(before.text, '50 e.c.');
+  assert.match(before.spoken, / · Pablo (en|hacia) /, 'the date has nobody on the way: this test proves nothing');
   const select = async (sel) => { await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel); await page.waitForTimeout(300); return flag(); };
   const undated = await select('pasaje:pr-5');
   assert.equal(undated.undated, true);
   assert.equal(undated.text, '50 e.c.', 'the flag names something that has nothing to do with the card');
-  assert.match((await select('persona:pablo')).text, /^(c\. )?\d+ e\.c\.$/, 'the flag says more than the date');
+  assert.doesNotMatch(undated.spoken, /Pablo|·/, 'the ruler names a place that has nothing to do with the card');
+  const again = await select('persona:pablo');
+  assert.match(again.text, /^(c\. )?\d+ e\.c\.$/, 'the flag says more than the date');
+  assert.match(again.spoken, / · Pablo (en|hacia) /, 'the ruler did not name the place again');
 });
 
 test('the top bar with a long date and a selection: nothing leaves it at any width, the search stays usable, and it gives way in order', async () => {
