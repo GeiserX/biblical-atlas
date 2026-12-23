@@ -6,9 +6,16 @@
 'use strict';
 if (document.documentElement.classList.contains('be-con-portada')) {
   const atCover = () => !location.hash || location.hash === '#' || /[#&]portada=1(&|$)/.test(location.hash);
-  // The entry of the landing page, numbered as BE.historia does (js/visit-history.js), or the one it already has.
-  history.replaceState(history.state?.visit ? history.state : { visit: Date.now().toString(36), step: 0, name: 'la portada' }, '',
-    /portada=1/.test(location.hash) ? location.href : '#portada=1');
+  // The entry of the landing page, numbered and named as BE.historia does (js/visit-history.js), or the one it already has.
+  // The name goes in the list of the tab too: after an early tap, that is where the button reads «Atrás: la portada».
+  const mine = !history.state?.visit && { visit: Date.now().toString(36), step: 0, name: 'la portada' };
+  history.replaceState(mine || history.state, '', /portada=1/.test(location.hash) ? location.href : '#portada=1');
+  if (mine) {
+    try {
+      const key = 'biblical-atlas:visitas', visits = JSON.parse(sessionStorage.getItem(key) || '[]');
+      sessionStorage.setItem(key, JSON.stringify([...visits, [mine.visit, [mine.name]]]));
+    } catch { /* no storage: «la vista anterior» */ }
+  }
   const $ = (q) => document.querySelector(q);
 
   const paint = () => {

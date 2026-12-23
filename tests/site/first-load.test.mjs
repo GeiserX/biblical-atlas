@@ -271,6 +271,7 @@ test('a tap before the application is heard at once, only the last one counts, a
   assert.equal(new URL(page.url()).hash, '#sel=persona:pedro', 'the address is already where the link leads');
   release();
   await selected(page, 'persona:pedro');
+  await page.locator('#hoja-atras[aria-label="Atrás: la portada"]').waitFor({ state: 'attached', timeout: 3000 });
   assert.equal(await page.evaluate(() => history.length), before + 1, 'two taps, one entry');
   await page.goBack();
   await page.waitForFunction(() => window.BE.portada.abierta);
