@@ -987,6 +987,7 @@ details.grafo-leyenda[open] { padding-bottom: 8px; }
   grid-template-columns: minmax(0, 1fr) 0;
 }
 .be-lectura-foco .vista-lectura { bottom: 0; }
+.lectura-volver { min-block-size: 44px; margin-block: 8px 4px; cursor: pointer; }
 @media (max-width: 760px) { .be-lectura-foco .vista-lectura { max-height: 58dvh; } }
 
 /* At high zoom the map row alone is shorter than a header. Give the open study view its own scroll area. */

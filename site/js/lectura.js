@@ -263,6 +263,7 @@ function pintar(reset = false) {
   const chapterPosition = chapters && !reset && chapters.scrollTop;
   v.hidden = false;
   v.innerHTML = `<header class="vista-cab lectura-cab">
+      ${foco ? `<button type="button" class="be-btn be-btn--sm lectura-volver" data-lectura-volver><span aria-hidden="true">‹</span> ${esc(BE.t('reading.wholeAtlas', 'Volver al atlas entero'))}</button>` : ''}
       <div class="lectura-linea"><h2 class="lectura-titulo" tabindex="-1"><button type="button" data-lectura-elegir aria-expanded="${L.choosing}" aria-controls="lectura-elegir" title="${esc(BE.t('reading.choose', 'Elegir otro libro u otro capítulo'))}">${esc(nombre)}</button></h2>
         <div class="lectura-pasos">${week?.steps || chapterSteps(lib, cap, fin)}</div>${closeHtml()}</div>
       <div class="lectura-sub">${BE.historia?.pareja() || ''}${week ? `<b class="week-label">${esc(week.label)}</b>` : caps.length > 1 ? '' : links}${BE.shareButton()}</div>
@@ -315,6 +316,8 @@ function abrirPasaje(i, { encuadrar } = {}) {
   BE.guardarHash();
 }
 function selectOwn(sel, encuadrar) { L.own = BE.selTexto(sel); BE.seleccionar(sel, { mover: true, encuadrar }); }
+/** La salida de «Solo lectura y mapa», arriba y siempre a la vista: la casilla queda al final de la lectura. */
+function leaveFocus() { setFocus(false); pintar(); BE.guardarHash(); BE.escribirHash(); focusTitle(); }
 function focusTitle() { $('#vista-lectura .lectura-titulo')?.focus({ preventScroll: true }); }
 /** `id`: un capítulo («eze-7») o varios seguidos («eze-7-8»). */
 function abrir(id, { pas = -1, desdeHash = false, sel = null } = {}) {
@@ -447,6 +450,7 @@ function iniciar() {
   v.addEventListener('click', (e) => {
     const t = e.target;
     if (t.closest('[data-lectura-cerrar]')) { cerrar(); return; }
+    if (t.closest('[data-lectura-volver]')) { leaveFocus(); return; }
     const cap = t.closest('[data-lectura-cap]');
     if (cap) {
       if (cap.hasAttribute('data-lectura-terminar')) marcarTramo(true);

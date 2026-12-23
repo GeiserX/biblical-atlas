@@ -443,6 +443,27 @@ test('«Solo lectura y mapa» stays on for the next chapter, with one way out in
   }
 });
 
+test('«Solo lectura y mapa»: the way back is in the head of the reading, in view with the passages scrolled to the end', async () => {
+  for (const screen of [DESKTOP, phone(390)]) {
+    const page = await openPage(screen, 'leer=hch-27&foco=1');
+    const back = page.locator('.lectura-cab [data-lectura-volver]');
+    await page.locator('.lectura-cuerpo').evaluate((b) => { b.scrollTop = b.scrollHeight; });
+    await frames(page);
+    assert.ok(await back.evaluate((b) => { const r = b.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight && b.contains(top); }));
+    await back.press('Enter');
+    await frames(page);
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('be-lectura-foco')), false);
+    assert.ok(await page.locator('.be-topbar').isVisible());
+    assert.equal(await back.count(), 0);
+    assert.equal(await page.evaluate(() => document.activeElement.className), 'lectura-titulo');
+    assert.doesNotMatch(page.url(), /foco=/);
+    await page.evaluate(() => BE.lectura.abrir('rut-1'));   // the next reading opens with everything in view
+    await frames(page);
+    assert.equal((await view(page)).foco, false);
+    await page.context().close();
+  }
+});
+
 test('closing a reading with Enter or Escape returns the keyboard to the card or Estudio', async () => {
   for (const key of ['Enter', 'Escape']) {
     const page = await openPage(DESKTOP, 'leer=hch-16');
