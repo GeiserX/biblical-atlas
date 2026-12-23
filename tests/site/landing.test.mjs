@@ -490,3 +490,21 @@ test('review questions are counted on each tour and announced at the first stop'
   await page.locator('[data-p="rec-la-ultima-semana"]').click();
   assert.match(await page.locator('.recorrido-entrada').innerText(), /4 preguntas de repaso/i);
 });
+
+test('a saved chapter survives a fresh start with or without a selected card', async () => {
+  for (const extra of ['', '&sel=persona:naaman-el-sirio']) {
+    const page = await openPage(DESKTOP, { hash: 'leer=2re-5' + extra });
+    await page.waitForFunction(() => localStorage.getItem('biblical-atlas:ultima')?.includes('leer=2re-5'));
+    await page.goto(base + 'index.html');
+    await page.waitForFunction(() => window.__be);
+    const link = page.locator('[data-p="seguir"]');
+    assert.ok(await link.isVisible(), extra);
+    assert.match(await link.innerText(), /2 Reyes 5/);
+    await link.click();
+    assert.equal(await page.locator('.lectura-titulo').textContent(), '2 Reyes 5');
+    if (extra) assert.equal((await state(page)).sel, 'persona:naaman-el-sirio');
+    await page.context().close();
+  }
+  const bad = await openPage(DESKTOP, { storage: { 'biblical-atlas:ultima': JSON.stringify({ hash: '#leer=2re-99' }) } });
+  assert.equal(await bad.locator('[data-p="seguir"]').count(), 0);
+});

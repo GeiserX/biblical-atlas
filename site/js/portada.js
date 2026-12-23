@@ -353,8 +353,9 @@ BE.pintores.push(() => {
   guardarTimer = setTimeout(() => {
     if (!debeGuardar({ abierta, sel: E.sel, lectura: BE.lectura?.abierta })) return;
     const hash = `#${BE.textoHash()}`;
-    const leer = !E.sel && new URLSearchParams(hash.slice(1)).get('leer');
-    const que = E.sel ? BE.nombreSel(E.sel) : BE.lectura?.nombreTramo(BE.lectura.tramoDeId(leer)) || '';
+    const leer = new URLSearchParams(hash.slice(1)).get('leer');
+    const chapter = leer && BE.lectura.nombreTramo(BE.lectura.tramoDeId(leer));
+    const que = chapter || (E.sel ? BE.nombreSel(E.sel) : '');
     const texto = [que, BE.fmtCursor(E.t)].filter(Boolean).join(' · ');
     try { localStorage.setItem(CLAVE_ULTIMA, JSON.stringify({ hash, texto })); } catch { /* sin almacenamiento */ }
   }, 400);
@@ -401,7 +402,8 @@ function pintarDatos() {
   $('#portada-cifras').textContent = fraseCifras({ sucesos: n(D.eventos), lugares: n(D.lugares), personas: n(D.personas), ...cifrasFuentes(D) });
   if (D.generado) $('#portada-generado').textContent = ` · Datos del ${BE.fmtDia(D.generado)}`;
   // Un destino escrito a mano, o guardado en «Seguir», que ya no está en los datos no se ofrece.
-  pintarSeguir();
+  // The book index is filled by a later startup callback. Keep the early link live until it can be checked.
+  BE.arrancado.then(pintarSeguir);
   for (const a of hoja.querySelectorAll('.portada-ejemplos a, .portada-tarjetas a, .portada-mas a')) {
     if (!destinoExiste(a.getAttribute('href'))) a.closest('li').hidden = true;
   }
