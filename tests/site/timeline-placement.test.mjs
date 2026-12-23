@@ -144,23 +144,27 @@ const EXPECTED_CHANGES = {
     simeon-y-levi-matan-a-los-hombres-de-siquem elias-en-el-carmelo muerte-de-josias pacto-con-david`.trim().split(/\s+/).map((id) => [`evento:${id}`, 8])),
   ...Object.fromEntries(`
     aaron-sale-al-encuentro-de-moises abran-acampa-entre-betel-y-hai abran-llega-a-siquem abran-y-lot-se-separan
-    abran-y-sarai-en-egipto agua-de-la-roca-en-horeb anuncio-del-reino-en-galilea aparicion-a-tomas
-    batalla-contra-amalec-en-refidim bautismo-de-jesus calma-la-tormenta cura-al-muchacho-endemoniado
-    curacion-de-un-leproso curacion-de-un-paralitico curaciones-en-capernaum david-rey-de-todo-israel
-    demonios-a-los-cerdos dos-ciegos-y-un-mudo duelo-en-la-era-de-atad el-faraon-persigue-a-israel
-    el-siervo-de-abrahan-encuentra-a-rebeca esau-se-traslada-a-seir fiesta-de-la-dedicacion-32
-    hijo-del-funcionario-y-sinagoga-de-nazaret israel-acampa-en-elim israel-acampa-en-ezam
-    israel-canta-junto-al-mar-rojo jacob-decide-volver-a-canaan jacob-huye-de-laban jacob-lucha-con-un-angel
-    jacob-ofrece-sacrificios-en-beer-seba jacob-se-establece-en-sucot jacob-se-prepara-para-ver-a-esau
-    jacob-suena-con-una-escalera-en-betel jacob-ve-a-los-angeles-en-mahanaim jacob-y-esau-se-reconcilian
-    jehova-endulza-el-agua-de-mara jerico-ciegos-zaqueo-y-minas jesus-en-el-templo-a-los-12 jesus-en-sicar
-    jetro-visita-a-moises juda-responde-por-benjamin laban-alcanza-a-jacob-en-galaad llamada-de-cuatro-pescadores
-    llamada-de-mateo llaves-del-reino llegada-a-betania-8-de-nisan lot-huye-a-zoar moises-nombra-jefes-para-juzgar
-    muerte-de-moises no-hacer-tropezar-perdonar-y-fe pacto-de-jacob-y-laban-en-galeed peticion-de-santiago-y-juan
-    predica-en-judea primer-sabado-en-el-desierto primera-gira-por-galilea primeros-discipulos
-    rechazado-otra-vez-en-nazaret resurreccion-en-nain sarai-da-a-agar-a-abran segundo-anuncio-de-su-muerte
-    siervo-del-oficial sirofenicia-y-4000 sisaq-invade-juda tradiciones-humanas transfiguracion
-    va-a-betania-del-otro-lado-del-jordan`.trim().split(/\s+/).map((id) => [`evento:${id}`, 9])),
+    abran-y-sarai-en-egipto agua-de-la-roca-en-horeb angeles-en-casa-de-lot anuncio-del-reino-en-galilea
+    aparicion-a-tomas astrologos-en-belen batalla-contra-amalec-en-refidim batalla-de-carquemis bautismo-de-jesus
+    calma-la-tormenta cura-al-muchacho-endemoniado curacion-de-un-leproso curacion-de-un-paralitico
+    curaciones-en-capernaum david-rey-de-todo-israel dejarlo-todo-por-el-reino demonios-a-los-cerdos
+    dos-ciegos-y-un-mudo duelo-en-la-era-de-atad el-faraon-persigue-a-israel el-mayor-en-el-reino
+    el-siervo-de-abrahan-encuentra-a-rebeca entierro-de-jacob fiesta-de-la-dedicacion-32
+    hijo-del-funcionario-y-sinagoga-de-nazaret isaac-envia-a-jacob-a-padan-aram israel-acampa-en-elim
+    israel-acampa-en-ezam israel-canta-junto-al-mar-rojo jacob-decide-volver-a-canaan jacob-entra-en-egipto
+    jacob-huye-de-laban jacob-lucha-con-un-angel jacob-ofrece-sacrificios-en-beer-seba jacob-sabe-que-jose-vive
+    jacob-se-establece-en-sucot jacob-se-prepara-para-ver-a-esau jacob-suena-con-una-escalera-en-betel
+    jacob-ve-a-los-angeles-en-mahanaim jacob-y-esau-se-reconcilian jehova-endulza-el-agua-de-mara
+    jerico-ciegos-zaqueo-y-minas jesus-en-el-templo-a-los-12 jesus-en-sicar jetro-visita-a-moises
+    jose-cuenta-sus-suenos juda-responde-por-benjamin la-vara-de-aaron-se-traga-las-de-los-magos
+    laban-alcanza-a-jacob-en-galaad levadura-y-ciego-de-betsaida llamada-de-cuatro-pescadores llamada-de-mateo
+    llaves-del-reino llegada-a-betania-8-de-nisan madre-y-hermanos-lo-visitan mano-paralizada-en-sabado
+    moises-nombra-jefes-para-juzgar muere-isaac muerte-de-moises nabucodonosor-contra-egipto
+    nehemias-vuelve-a-la-corte-443 no-hacer-tropezar-perdonar-y-fe pacto-de-jacob-y-laban-en-galeed
+    peticion-de-santiago-y-juan predica-en-judea primer-sabado-en-el-desierto primera-gira-por-galilea
+    primera-plaga-el-agua-se-convierte-en-sangre primeros-discipulos rechazado-otra-vez-en-nazaret
+    resurreccion-en-nain sarai-da-a-agar-a-abran segundo-anuncio-de-su-muerte siervo-del-oficial sirofenicia-y-4000
+    sisaq-invade-juda tradiciones-humanas transfiguracion va-a-betania-del-otro-lado-del-jordan`.trim().split(/\s+/).map((id) => [`evento:${id}`, 9])),
 };
 // Deaths named by the id of their event, not by the rule of the code: the person dies in that event.
 const DEATHS = {
