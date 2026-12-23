@@ -1484,11 +1484,7 @@ function pintarMapa() {
       const largo = compNombres.length === 0 ? 'Pablo'
         : compNombres.length <= 2 ? `Pablo, ${compNombres.join(', ')}`
           : `Pablo, ${compNombres.slice(0, 2).join(', ')} y ${compNombres.length - 2} más`;
-      pabloRot.dataset.full = largo;
-      // En el teléfono va siempre en una línea corta («Pablo») para no tapar paradas ni cartas; en escritorio se prueba el largo.
-      const texto = estrecha() ? 'Pablo' : largo;
-      const html = `${esc(texto)}<small>posición estimada</small>`;
-      if (pabloRot.dataset.html !== html) { pabloRot.innerHTML = html; pabloRot.dataset.html = html; }
+      if (pabloRot.dataset.full !== largo) { pabloRot.dataset.full = largo; sucio.etiquetas = true; }
       marcaPablo.getElement().title = compNombres.length ? `Pablo, ${compNombres.join(', ')}` : 'Pablo';
     }
     const sig = w.parada ? BE.P[w.en.g + 1] : w.sig;

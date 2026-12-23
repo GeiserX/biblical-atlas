@@ -595,6 +595,20 @@ test('phone: year 50 keeps Pablo on one line, Troas, and the 1Te·2Te letter pil
   assert.equal(y50.pabloOneLine, true, 'Pablo label is one line («Pablo») on phone');
   assert.equal(y50.troasVisible, true, 'Troas label stays visible on phone in year 50');
   assert.equal(y50.cartaVisible, true, '1Te·2Te letter pill stays visible on phone in year 50');
+  // Stepping dates while playing must not flicker .pablo-rotulo with long companion text before shortening.
+  const flickers = await phone.evaluate(async () => {
+    const rot = document.querySelector('.pablo-rotulo');
+    const seen = [];
+    const mo = new MutationObserver(() => { if (rot.textContent.includes(',')) seen.push(rot.textContent); });
+    mo.observe(rot, { childList: true, subtree: true, characterData: true });
+    for (const dt of [0.01, 0.02, 0.03]) {
+      window.__be.setT(50.3 + dt);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    }
+    mo.disconnect();
+    return seen;
+  });
+  assert.deepEqual(flickers, [], `Pablo label flickered with long text on phone: ${flickers.join(' | ')}`);
   await phone.context().close();
 });
 
