@@ -316,6 +316,8 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .recorrido-sig .be-caps { color: #d8cfbf; font-size: var(--fs-2xs); }
 .recorrido-ant { height: auto; min-height: 48px; white-space: normal; text-align: left; }
 .recorrido-herramientas .be-btn { cursor: pointer; }
+.panel-cuerpo > [data-recorrido-play] { position: sticky; inset-block-start: 0; z-index: 1; justify-self: stretch; min-block-size: 44px; box-shadow: 0 -14px var(--surface-2); cursor: pointer; }
+.panel-cuerpo:has(> [data-recorrido-play]) { scroll-padding-block-start: 62px; }
 .vista-recorrido { position: absolute; top: 14px; left: 14px; z-index: 3; display: flex; flex-direction: column; gap: 8px; max-width: 300px; pointer-events: none; }
 .vista-recorrido > * { pointer-events: auto; }
 .recorrido-flota { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; font-size: var(--fs-sm); }

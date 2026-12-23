@@ -100,6 +100,7 @@ function fichaRecorrido(id) {
   const libros = librosDe(rc);
   return `${BE.migas('Recorridos', rc.titulo)}
     <div class="card-tools">${BE.notes?.pencilForSel({ tipo: 'recorrido', id }) || ''}<button type="button" class="be-btn be-btn--sm cerrar-ficha" data-recorrido-salir>Salir y explorar <span aria-hidden="true">×</span></button></div>
+    <button type="button" class="be-btn be-btn--sm" data-recorrido-play>${esc(playLabel())}</button>
     <section class="be-card recorrido"><div class="be-card__pad">
       <div class="be-card__eyebrow">Recorrido guiado · parada ${i + 1} de ${n}${libros.length ? ` · ${esc(libros.slice(0, 3).join(', '))}` : ''}</div>
       <div class="progreso" role="list" aria-label="Paradas del recorrido">${rc.paradas.map((x, k) => `<button type="button" role="listitem" class="progreso-tramo${k < i ? ' progreso-tramo--visto' : ''}${k === i ? ' progreso-tramo--actual' : ''}" data-recorrido-ir="${k}" aria-label="Parada ${k + 1}: ${esc(nombreDe(x))}"${k === i ? ' aria-current="step"' : ''}><span class="progreso-barra"></span><span class="progreso-anio">${esc(fmtAnio(Math.floor(x.t)))}</span></button>`).join('')}</div>
@@ -125,7 +126,6 @@ function fichaRecorrido(id) {
       ${sig ? `<button type="button" class="be-btn be-btn--primary recorrido-sig" data-foco="sig" data-recorrido-ir="${i + 1}"><span class="be-caps">Parada ${i + 2} · ${esc(fmtAnio(Math.floor(sig.t)))}</span><span>${esc(nombreDe(sig))}</span></button>` : ''}
     </nav>
     <div class="fila-chips recorrido-herramientas">
-      <button type="button" class="be-btn be-btn--sm be-btn--ghost" data-recorrido-play>${R.play ? 'Pausar' : 'Avance automático ▶'}</button>
       <button type="button" class="be-btn be-btn--sm be-btn--ghost" data-presentar>Presentar</button>
       <button type="button" class="be-btn be-btn--sm be-btn--ghost" data-recorrido-imprimir>Hoja para imprimir</button>
     </div>
@@ -258,18 +258,27 @@ function enfocar() {
     .map((x) => document.querySelector(x)).find((x) => x && !x.disabled && x.checkVisibility());
   if (b) { R.enfocar = false; b.focus({ preventScroll: true }); }
 }
-function parar() { clearTimeout(R.play); R.play = 0; }
+const playLabel = () => R.play ? BE.t('tour.pause', 'Pausar') : BE.t('tour.play', 'Avance automático ▶');
+function setPlayback(timer) {
+  R.play = timer;
+  const button = $('#panel-cuerpo [data-recorrido-play]');
+  if (button) button.textContent = playLabel();
+  BE.programar();
+}
+function parar() {
+  if (!R.play) return;
+  clearTimeout(R.play);
+  setPlayback(0);
+}
 function reproducir() {
-  if (R.play) { parar(); BE.pintarPanel(true); return; }
+  if (R.play) { parar(); return; }
   const paso = () => {
     const rc = busca(R.id);
-    if (!rc || R.paso >= rc.paradas.length - 1) { parar(); BE.pintarPanel(true); return; }
-    irA(R.paso + 1);
+    if (!rc || R.paso >= rc.paradas.length - 1) { parar(); return; }
     R.play = setTimeout(paso, 9000);
-    BE.pintarPanel(true);
+    irA(R.paso + 1);
   };
-  R.play = setTimeout(paso, 9000);
-  BE.pintarPanel(true);
+  setPlayback(setTimeout(paso, 9000));
 }
 
 // ---------------------------------------------------------------------------
@@ -443,7 +452,7 @@ function iniciar() {
     if (e.key === 'Escape' && R.abierta) { e.stopPropagation(); plegar(false); vista.querySelector('[data-recorrido-abrir]')?.focus(); }
     flechaParada(e);
   });
-  document.getElementById('panel-cuerpo').addEventListener('keydown', (e) => { if (e.target.closest?.('.recorrido, .pregunta, .recorrido-nav, .recorrido-herramientas')) flechaParada(e); });
+  document.getElementById('panel-cuerpo').addEventListener('keydown', (e) => { if (e.target.closest?.('.recorrido, .pregunta, .recorrido-nav, .recorrido-herramientas, [data-recorrido-play]')) flechaParada(e); });
   document.addEventListener('click', (e) => { if (e.target.closest('[data-presentar]')) presentar(!raiz.classList.contains('be-presentando')); });
   // Deslizar el dedo sobre la ficha en el móvil pasa de parada.
   let x0 = null;
@@ -486,6 +495,6 @@ BE.parametros.push({ nombre: 'paso', historia: true, escribir: pasoEscrito,
     if (abierto && n != null && n !== R.paso) irA(n, { historia: false, fecha: !R.conFecha });
   } });
 
-BE.recorridos = { reviewNote, ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas };
+BE.recorridos = { get playing() { return !!R.play; }, stop: parar, reviewNote, ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas };
 BE.reducido = reducido;
 })();

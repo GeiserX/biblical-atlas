@@ -380,3 +380,29 @@ test('1440: a region next on the route (Cilicia after Antioquía de Siria) does 
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('automatic tour keeps pause in view and stops for twenty seconds on a tablet', async () => {
+  const page = await open({ viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }, 'sel=recorrido:pedro&paso=1');
+  try {
+    await page.clock.install();
+    const play = page.locator('[data-recorrido-play]');
+    await play.tap();
+    for (let i = 0; i < 4; i++) {
+      if (i) await page.clock.fastForward(9100);
+      assert.equal(await page.locator('.progreso-tramo--actual').getAttribute('data-recorrido-ir'), String(i));
+      assert.equal(await play.innerText(), 'Pausar');
+      assert.ok(await play.evaluate((b) => {
+        const r = b.getBoundingClientRect();
+        return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+      }), `pause at stop ${i + 1}`);
+    }
+    assert.ok(await page.evaluate(() => BE.recorridos.playing));
+    await play.tap();
+    await page.clock.fastForward(20000);
+    assert.equal(await page.locator('.progreso-tramo--actual').getAttribute('data-recorrido-ir'), '3');
+    await play.tap();
+    await page.evaluate(() => BE.recorridos.stop());
+    assert.equal(await page.evaluate(() => BE.recorridos.playing), false);
+    assert.match(await play.innerText(), /Avance automático/);
+  } finally { await page.context().close(); }
+});
