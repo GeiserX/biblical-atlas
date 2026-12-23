@@ -500,4 +500,27 @@ describe('navigation', { concurrency: 4 }, () => {
     const n = await page.evaluate(() => { let k = 0; const f = window.BE.setT; window.BE.setT = (t) => { k++; f(t); }; document.querySelector('.fecha-tnm[data-ir-t]').click(); return k; });
     assert.equal(n, 1);
   }));
+  test('with a card open the bar has no pill, on any screen, and the map types keep their words', async () => {
+    for (const screen of [DESKTOP, PHONE]) {
+      await on(screen, 'sel=viaje:primer-viaje', async (page) => {
+        assert.equal(await page.evaluate(() => document.getElementById('filtro')?.checkVisibility() ?? false), false);
+        if (screen === DESKTOP) assert.match(await page.locator('[data-mapa="antiguo"]').innerText(), /Mapa antiguo/);
+      }, { map: false });
+    }
+  });
+  test('the clock shows one table: beside a card on the map, and not again when the card already has it', () => on(DESKTOP, 't=-605.5', async (page) => {
+    const tables = () => page.evaluate(() => [...document.querySelectorAll('.ahora-kv')].filter((x) => x.checkVisibility()).map((x) => x.closest('#panel, #vista-ahora').id));
+    await page.locator('#ahora-boton').click();
+    await frames(page);
+    assert.deepEqual(await tables(), ['panel']);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'panel-cuerpo', 'the clock did not lead to the table');
+    await page.evaluate(() => window.BE.seleccionar({ tipo: 'persona', id: 'ezequiel' }, { mover: false }));
+    await page.locator('#ahora-boton').click();
+    await frames(page);
+    assert.deepEqual(await tables(), ['vista-ahora']);
+    // The card closes under the open box: the table goes to the column, and the box does not repeat it.
+    await page.locator('#panel [data-accion="cerrar"]').first().click();
+    await frames(page);
+    assert.deepEqual(await tables(), ['panel']);
+  }, { map: false }));
 });

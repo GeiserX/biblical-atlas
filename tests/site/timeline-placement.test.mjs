@@ -604,7 +604,7 @@ test('with the card of an event open, «Suceso siguiente» opens the event after
 test('«Qué pasa» says the span of years of an event that has one', async () => {
   const at = await page.evaluate(() => { const e = BE.D.eventos.find((x) => x.id === 'sofonias-lee-a-jeremias-la-carta-de-semaya'); return { t: BE.momentoEvento(e), text: e.fecha.texto.replace(/\s*\([^)]*\)\s*$/, '') }; });
   const p = await open('', `t=${at.t}&v=1&ahora=1`);
-  await p.waitForSelector('.ahora-kv', { timeout: BOOT });
+  await p.waitForSelector('.ahora-kv', { state: 'attached', timeout: BOOT });
   const now = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ahora-kv dt')].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim()]))['Qué pasa']);
   await p.context().close();
   assert.ok(now?.includes(`· ${at.text}`), `«${now}» says «${at.text}»`);
@@ -615,7 +615,7 @@ test('on the page Jonah is not in Nineveh while he is at sea, nor Solomon and Hi
   const now = async (id) => {
     const t = await page.evaluate((id) => BE.momentoEvento(BE.D.eventos.find((e) => e.id === id)).toFixed(4), id);
     const p = await open('', `t=${t}&ahora=1`);
-    await p.waitForSelector('.ahora-kv', { timeout: BOOT });
+    await p.waitForSelector('.ahora-kv', { state: 'attached', timeout: BOOT });
     const rows = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ahora-kv dt')].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim()])));
     await p.context().close();
     return rows;
@@ -634,7 +634,7 @@ test('on the page Jonah is not in Nineveh while he is at sea, nor Solomon and Hi
 test('«Ahora mismo» never counts finer than the less exact of the two dates', async () => {
   const rows = async (hash) => {
     const p = await open('', hash);
-    await p.waitForSelector('.ahora-kv', { timeout: BOOT });
+    await p.waitForSelector('.ahora-kv', { state: 'attached', timeout: BOOT });
     const r = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ahora-kv dt')].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim()])));
     await p.context().close();
     return r;
@@ -691,7 +691,7 @@ test('an approximate date never counts in days, and its distance says «unos», 
 
 test('the floating «Ahora mismo» counts again when the date moves inside one month', async () => {
   const p = await open('', 't=33.2600&v=1&ahora=1');
-  await p.waitForSelector('#vista-ahora .ahora-kv', { timeout: BOOT });
+  await p.waitForSelector('#vista-ahora .ahora-kv', { state: 'attached', timeout: BOOT });   // out of sight: the card has the table
   const read = () => p.evaluate(() => {
     const row = (root) => Object.fromEntries([...document.querySelectorAll(`${root} .ahora-kv dt`)].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim()]));
     return { floating: row('#vista-ahora').Antes, side: row('#panel').Antes };

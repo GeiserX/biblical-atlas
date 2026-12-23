@@ -442,7 +442,7 @@ test('the events of one day are one pause, wherever in the day it starts; the ne
 });
 
 test('«Ahora mismo» shows the one place that is left, and a button opens the rest, by keyboard too', async () => {
-  const p = await open('t=-605.5&ahora=1');
+  const p = await open('t=-605.5&sel=persona:ezequiel&ahora=1');
   const rows = () => p.evaluate(() => [...document.querySelectorAll('#vista-ahora .ahora-kv dt')].map((x) => x.textContent.trim()));
   await p.waitForSelector('#vista-ahora .ahora-kv');
   const goTo = async (from, to) => {

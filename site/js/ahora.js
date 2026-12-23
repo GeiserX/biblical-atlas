@@ -242,9 +242,17 @@ function cartasCercaHtml() {
 // ---------------------------------------------------------------------------
 let ahoraAbierta = false, claveVista = '';
 const ICONO_RELOJ = '<svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+/** ¿Enseña ya la ficha esta misma tabla? Sin nada elegido, y con Pablo sin sitio en esta fecha (fichaAhora). */
+const tablaEnLaFicha = () => !E.sel && !E.hojaPlegada && !BE.dondeEsta(E.t);
+/** El reloj: si la tabla ya está en la ficha no la repite sobre el mapa, lleva a ella. */
+function pulsarReloj() {
+  if (ahoraAbierta || !tablaEnLaFicha()) { ponerAhora(!ahoraAbierta); return; }
+  const cuerpo = $('#panel-cuerpo');
+  cuerpo.scrollTop = 0;
+  cuerpo.focus({ preventScroll: true });
+}
 function ponerAhora(on) {
   ahoraAbierta = on;
-  $('#vista-ahora').hidden = !on;
   $('#ahora-boton')?.setAttribute('aria-pressed', String(on));
   claveVista = '';
   pintarVistaAhora();
@@ -262,6 +270,7 @@ function verLugares(b) {
   }));
 }
 function pintarVistaAhora() {
+  $('#vista-ahora').hidden = !ahoraAbierta || tablaEnLaFicha();
   if (!ahoraAbierta) return;
   const r = resumen(E.t);
   const w = BE.dondeEsta(E.t);
@@ -461,7 +470,7 @@ BE.inicios.push(() => {
     b.setAttribute('aria-label', 'Ahora mismo: quién está dónde en esta fecha');
     b.title = 'Ahora mismo: quién está dónde en esta fecha';
     b.innerHTML = ICONO_RELOJ;
-    b.addEventListener('click', () => ponerAhora(!ahoraAbierta));
+    b.addEventListener('click', pulsarReloj);
     botones.prepend(b);
   }
   document.addEventListener('click', (e) => {
