@@ -48,6 +48,11 @@ passages:
 - Lam 4:11
 - Eze 35:5
 - Os 8:14
+- Am 9:11
+- Miq 3:12
+- Miq 4:10
+- Hab 1:6-11
+- Sof 1:14-18
 summary: Un mes después de la toma llega Nebuzaradán. Queman el templo, el palacio y las casas, derriban las murallas, se
   llevan el cobre y los utensilios del templo y deportan a Babilonia a casi todos los que quedaban.
 reason: 'Estudio 3, párr. 6 (607, mes quinto). Los judíos vuelven en 537 y setenta años atrás es 607: La Atalaya,
@@ -78,6 +83,15 @@ sources:
 - si-lamentaciones
 - oseas-8
 - gwt-oseas
+- amos-9
+- miqueas-3
+- miqueas-4
+- habacuc-1
+- sofonias-1
+- gwt-amos
+- gwt-miqueas
+- gwt-habacuc
+- gwt-sofonias
 alternatives:
 - date:
     from: -586
@@ -133,6 +147,18 @@ history:
 - date: '2026-09-30'
   change: La razón cita a Perspicacia «Nebuzaradán», que explica los días 7 y 10 de ab.
   source: 2-reyes-25
+- date: '2026-12-22'
+  change: 'Entra la profecía de Amós sobre la caída de la casa de David: «Tu palabra es la verdad» (2026) la ve cumplida en 607.'
+  source: gwt-amos
+- date: '2026-12-22'
+  change: 'Entran las de Miqueas sobre la ruina y el destierro, cumplidas en 607 según «Tu palabra es la verdad» (2026).'
+  source: gwt-miqueas
+- date: '2026-12-22'
+  change: 'Entra la de Habacuc sobre los caldeos, cumplida en 607 según «Tu palabra es la verdad» (2026).'
+  source: gwt-habacuc
+- date: '2026-12-22'
+  change: 'Entra la de Sofonías sobre el día de Jehová, cumplida en 607 según «Tu palabra es la verdad» (2026).'
+  source: gwt-sofonias
 - date: '2026-12-23'
   change: 'La razón da la cuenta: regreso en 537 y setenta años atrás, 607. Cada enlace de la nota secular dice de qué
     trata su parte del artículo.'

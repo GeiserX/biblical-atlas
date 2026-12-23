@@ -444,7 +444,10 @@ test('a file kept while the new version waited, and changed, is still fetched af
   await page.goto(`${base}index.html#${CARD}`);
   await started(page);
   await waitCached(page, 'i18n/en.js');
-  assert.equal(await page.evaluate(async () => { for (const k of await caches.keys()) if ((await (await caches.open(k)).keys()).some((r) => r.url.endsWith('/.late'))) return true; return false; }), false, 'the list is still there');
+  // The worker looks at the rest of its files before it deletes the list, so the list goes a little after the file comes.
+  const listed = () => page.evaluate(async () => { for (const k of await caches.keys()) if ((await (await caches.open(k)).keys()).some((r) => r.url.endsWith('/.late'))) return true; return false; });
+  for (let i = 0; i < 100 && await listed(); i++) await page.waitForTimeout(100);
+  assert.equal(await listed(), false, 'the list is still there');
 });
 
 /** A deploy that changes `rel`: the new file, and a manifest with its fingerprint and another version. */
@@ -524,7 +527,11 @@ test('every file the three pages ask for when they open is in the lists of the w
   const page = await newPage(context);
   for (const url of ['index.html', `index.html#${CARD}`, 'acerca.html', 'calendario.html']) {
     await page.goto(base + url);
-    if (url.startsWith('index')) await started(page);
+    if (url.startsWith('index')) {
+      await started(page);
+      // The map comes after the page: a slow machine can be idle before it is asked for, and leaving would cancel it.
+      for (let i = 0; i < 100 && !context.requests.some((u) => u.includes('/maplibre-gl.mjs')); i++) await page.waitForTimeout(100);
+    }
     await page.waitForLoadState('networkidle');
   }
   const asked = new Set(context.requests.map((u) => (u.startsWith(base) ? decodeURIComponent(new URL(u).pathname.slice(1)) || 'index.html' : u.split('?')[0])));

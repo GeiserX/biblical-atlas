@@ -36,6 +36,7 @@ sources:
 - it-dario
 - tnm-tabla
 - w07-ageo-y-zacarias
+- gwt-zacarias
 links:
 - title: 'Perspicacia: «Zacarías, Libro de»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Zacar%C3%ADas-Libro-de/
@@ -43,5 +44,5 @@ links:
 - title: Zacarías 1 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Zacar%C3%ADas/1/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-22'
 status: verified

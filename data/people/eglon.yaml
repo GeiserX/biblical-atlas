@@ -4,11 +4,11 @@ name: Eglón
 names:
 - name: Eglón
 perspicacia: 1200001264#1
-disambiguation: Eglón, el rey moabita del tiempo de los jueces; no la ciudad cananea de Eglón que tomó Josué (Perspicacia,
+disambiguation: El rey de Moab, de la época de los jueces. Eglón es también una ciudad cananea que tomó Josué (Perspicacia,
   núm. 2).
 summary: Rey de Moab que, con ammonitas y amalequitas, tomó la ciudad de las palmeras y tuvo a Israel dieciocho años pagándole
   tributo. Era muy gordo. Ehúd lo mató a solas en su cámara fresca.
-reason: Perspicacia «Eglón», núm. 1; Jue 3:12-25. La Atalaya del 15 de marzo de 1997 sitúa su palacio en Jericó.
+reason: Perspicacia «Eglón», núm. 1; Jue 3:12-25. «La Atalaya» (15 mar. 1997) sitúa su palacio en Jericó.
 sources:
 - it-eglon
 - jueces-3
@@ -36,7 +36,7 @@ relations:
   sources:
   - jueces-3
   - w97-ehud
-  reason: Tras tomar la ciudad de las palmeras (Jue 3:13), dice La Atalaya del 15 de marzo de 1997, levantó allí su palacio.
+  reason: Tras tomar la ciudad de las palmeras (Jue 3:13), según «La Atalaya» (15 mar. 1997), levantó allí su palacio.
   checked_on: '2026-09-29'
   status: verified
 - type: died_in

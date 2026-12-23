@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: juan
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_430_VIDEO"
     title: "Información sobre Juan"
@@ -665,6 +665,18 @@ chapters:
       title: "Robert Luccioni: Estemos atentos a nuestra actitud para no volvernos traidores (Mal. 2:15)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-094_13_VIDEO"
       published: "2022-11-24"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb-144_3_VIDEO"
+      title: "David Schafer: Él vino para dar (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_3_VIDEO"
+      published: "2026-12-21"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb_201810_2_VIDEO"
+      title: "Geoffrey Jackson: “Padre, glorifica tu nombre”"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201810_2_VIDEO"
+      published: "2018-10-15"
       matched_by: [subtitles]
       citations: 1
     - docid: "pub-jwbgg_201603_3_VIDEO"

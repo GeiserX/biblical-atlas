@@ -21,6 +21,7 @@ people:
 - jesus
 passages:
 - Jn 2:13-25
+- Mal 3:1
 summary: En la Pascua de 30, la primera de su ministerio, Jesús vuelca las mesas de los cambistas y expulsa a los vendedores
   del templo. Habla de levantar «este templo» en tres días, refiriéndose a su cuerpo.
 reason: 'A7-B, fila 5: Pascua de 30, Jerusalén. La nota de Jn 2:13 explica por qué es la Pascua de la primavera de 30; la de
@@ -29,10 +30,16 @@ sources:
 - tnm-a7-b
 - juan-2
 - jy-cap-16
+- malaquias-3
+- w13-estoy-con-ustedes
 history:
 - date: '2026-09-29'
   change: 'Se añade el monte Moria, donde estaba el templo, detrás de Jerusalén: la expulsión pasa en el templo y Jn 2:23-25
     recorre la ciudad durante la fiesta.'
   source: juan-2
-checked_on: '2026-09-29'
+- date: '2026-12-22'
+  change: Se añade Mal 3:1. La Atalaya de 2013 lo relaciona con las dos limpiezas del templo, al principio y al final del
+    ministerio de Jesús.
+  source: w13-estoy-con-ustedes
+checked_on: '2026-12-22'
 status: verified

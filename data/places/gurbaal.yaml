@@ -10,7 +10,7 @@ precision: uncertain
 coord_source: null
 coord_url: null
 candidates:
-- name: En Edom, según OpenBible
+- name: En Edom
   geometry:
     type: zone
     lat: 30.745843

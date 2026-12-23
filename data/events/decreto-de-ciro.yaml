@@ -8,7 +8,7 @@ date:
   approx: true
   type: anchored
   chronology: tnm
-  text: finales de 538 o principios de 537 a.e.c.
+  text: entre finales de 538 y comienzos de 537 a.e.c.
 places: []
 people:
 - ciro
@@ -17,10 +17,10 @@ passages:
 - 2Cr 36:22, 23
 - Is 44:28
 - Esd 6:3-5
-summary: En su primer año como rey de Babilonia, Ciro autorizó a los judíos a volver y reconstruir el templo, les devolvió
-  los utensilios sagrados y costeó la obra. La Biblia no dice dónde lo proclamó.
-reason: 'Perspicacia «Ciro», apartado sobre el decreto; estudio 3 (párr. 5): antes de la primavera de 537. Sin lugar: el
-  texto no lo da.'
+summary: En su primer año como rey de Babilonia, Ciro dio permiso a los judíos para regresar y levantar de nuevo el templo,
+  les devolvió los utensilios sagrados y costeó la obra. La Biblia no dice dónde lo proclamó.
+reason: 'Perspicacia «Ciro», apartado sobre el decreto; estudio 3 (párr. 5): antes de la primavera de 537. «Tu palabra es
+  la verdad», en Daniel, ve probable la liberación hacia abril de 537. El texto no da lugar.'
 sources:
 - it-ciro
 - si-3
@@ -29,6 +29,7 @@ sources:
 - ip2-5
 - 2-cronicas-36
 - esdras-6
+- gwt-daniel
 links:
 - title: 'Perspicacia: «Ciro»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Ciro/
@@ -36,5 +37,10 @@ links:
 - title: Esdras 1 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/esdras/1/
   type: bible
-checked_on: '2026-10-13'
+history:
+- date: '2026-12-22'
+  change: 'Se añade cuándo quedaron libres los judíos: probablemente hacia abril de 537, según «Tu palabra es la verdad» (2026).
+    La fecha del decreto no cambia.'
+  source: gwt-daniel
+checked_on: '2026-12-22'
 status: verified

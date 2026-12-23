@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: 2-samuel
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_100_VIDEO"
     title: "Información sobre 2 Samuel"
@@ -97,6 +97,19 @@ chapters:
       title: "Leonard Myers: Jehová nos sostiene en los momentos difíciles (Sal. 55:22)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_27_VIDEO"
       published: "2026-08-21"
+      matched_by: [subtitles]
+      citations: 1
+  16:
+    - docid: "pub-jwb-143_1_VIDEO"
+      title: "JW Broadcasting: Noviembre de 2026"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-143_1_VIDEO"
+      published: "2026-11-02"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb-143_2_VIDEO"
+      title: "William Turner: Elige qué recordar"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-143_2_VIDEO"
+      published: "2026-11-03"
       matched_by: [subtitles]
       citations: 1
   17:

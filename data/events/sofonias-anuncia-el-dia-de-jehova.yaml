@@ -8,7 +8,7 @@ date:
   approx: true
   type: narrative
   chronology: tnm
-  text: 'entre 659 y 648 a.e.c. (tiempo narrativo: al principio del reinado de Josías, antes de sus reformas)'
+  text: 'entre 659 y 648 a.e.c. (tiempo narrativo: primeros años de Josías, antes de sus reformas)'
 narrative_order:
   series: sofonias
   order: 1001
@@ -46,6 +46,7 @@ sources:
 - it-keretitas
 - it-etiopia
 - it-ninive
+- gwt-sofonias
 links:
 - title: Sofonías 1 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Sofon%C3%ADas/1/
@@ -64,5 +65,5 @@ history:
   change: La razón decía que no consta dónde habló; «Toda Escritura», libro 36, párr. 3, lo pone en Judá por el primer
     versículo.
   source: si-sofonias
-checked_on: '2026-09-29'
+checked_on: '2026-12-22'
 status: verified

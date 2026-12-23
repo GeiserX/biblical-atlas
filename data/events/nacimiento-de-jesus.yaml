@@ -38,6 +38,7 @@ passages:
 - Lu 2:1-7
 - Jn 1:14
 - Gál 4:4
+- Miq 5:2
 summary: Por un censo ordenado por César Augusto, José viaja con María de Nazaret a Belén. Allí nace Jesús y lo acuestan en
   un pesebre, como Miqueas había predicho de Belén.
 reason: 'A7-A, fila 4, y cuadro del estudio 3: 2 a.e.c. Perspicacia «Jesucristo» fecha el nacimiento en el mes de etanim; «María»
@@ -52,6 +53,8 @@ sources:
 - juan-1
 - jy-cap-4
 - jy-cap-5
+- miqueas-5
+- gwt-miqueas
 links:
 - title: 'Perspicacia: «Jesucristo»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Jesucristo/
@@ -59,5 +62,10 @@ links:
 - title: Lucas 2 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/lucas/2/
   type: bible
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-22'
+  change: El resumen ya contaba que Miqueas anunció Belén; ahora la ficha lleva también el pasaje, Miq 5:2, que «Tu palabra
+    es la verdad» (2026) ve cumplido aquí.
+  source: gwt-miqueas
+checked_on: '2026-12-22'
 status: verified

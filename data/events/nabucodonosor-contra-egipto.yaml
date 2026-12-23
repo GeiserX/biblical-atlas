@@ -14,8 +14,8 @@ places:
 people:
 - nabucodonosor-ii
 passages: []
-summary: En el año 37 de Nabucodonosor, una tablilla babilonia menciona una campaña contra Egipto. Pudo ser cuando Egipto
-  quedó bajo Babilonia, como predijo Ezequiel.
+summary: Nabucodonosor ataca Egipto en su año 37, según una tablilla de Babilonia. Pudo ser cuando Egipto quedó bajo Babilonia,
+  como predijo Ezequiel.
 reason: Perspicacia «Babilonia» y «Egipto, egipcio» fechan la tablilla en 588 a.e.c. y dicen que no se sabe si fue la conquista
   o una acción posterior.
 sources:
@@ -25,7 +25,7 @@ search: Nabucodonosor Egipto
 history:
 - date: '2026-10-13'
   change: 'Sale Eze 29:17-20 de los pasajes: es la promesa de 591, no el relato de esta campaña, y Perspicacia no sabe si
-    la de 588 fue la conquista anunciada. El tramo la nombra en mentions, como Jer 46.'
+    la de 588 fue la conquista anunciada. Este tramo la da solo como mención, igual que Jer 46.'
   source: it-nabucodonosor
 checked_on: '2026-10-13'
 status: verified

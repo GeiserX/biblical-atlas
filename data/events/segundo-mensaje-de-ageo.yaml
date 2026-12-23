@@ -33,6 +33,7 @@ sources:
 - it-jesua
 - si-ageo
 - w07-ageo-y-zacarias
+- gwt-ageo
 links:
 - title: 'Perspicacia: «Ageo, Libro de»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Ageo-Libro-de/
@@ -40,5 +41,5 @@ links:
 - title: Ageo 2 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/ageo/2/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-22'
 status: verified

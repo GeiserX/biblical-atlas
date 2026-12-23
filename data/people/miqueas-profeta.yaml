@@ -26,6 +26,7 @@ sources:
 - miqueas-7
 - w03-que-espera-jehova
 - jeremias-26
+- gwt-miqueas
 links:
 - title: 'Perspicacia: «Miqueas»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Miqueas/
@@ -66,7 +67,7 @@ relations:
   inferred: false
   checked_on: '2026-10-12'
   status: verified
-checked_on: '2026-10-14'
+checked_on: '2026-12-22'
 status: verified
 distinct_from:
 - miqueas-de-efrain

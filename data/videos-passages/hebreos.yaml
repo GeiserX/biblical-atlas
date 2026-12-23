@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: hebreos
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_580_VIDEO"
     title: "Información sobre Hebreos"
@@ -248,6 +248,18 @@ chapters:
       published: "2024-09-16"
       matched_by: [title, subtitles]
       citations: 1
+    - docid: "pub-jwb-143_1_VIDEO"
+      title: "JW Broadcasting: Noviembre de 2026"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-143_1_VIDEO"
+      published: "2026-11-02"
+      matched_by: [subtitles]
+      citations: 4
+    - docid: "pub-jwb-143_2_VIDEO"
+      title: "William Turner: Elige qué recordar"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-143_2_VIDEO"
+      published: "2026-11-03"
+      matched_by: [subtitles]
+      citations: 4
     - docid: "pub-jwb_201712_1_VIDEO"
       title: "JW Broadcasting: Diciembre de 2017 (graduación de la clase 143 de la Escuela de Galaad)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201712_1_VIDEO"
@@ -294,18 +306,6 @@ chapters:
       title: "William Malenfant: Esté listo para predicar “las buenas noticias de la paz”. Ayude a sus estudiantes a madurar espiritualmente"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-co-r22_122_VIDEO"
       published: "2022-07-18"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-jwb-091_11_VIDEO"
-      title: "Trent Lippold: ¿Seré yo mucho más?"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-091_11_VIDEO"
-      published: "2022-06-07"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-jwb-091_1_VIDEO"
-      title: "JW Broadcasting: Junio de 2022 (graduación de la clase 151 de la Escuela de Galaad)"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-091_1_VIDEO"
-      published: "2022-06-06"
       matched_by: [subtitles]
       citations: 1
   8:
@@ -596,6 +596,12 @@ chapters:
       published: "2020-05-25"
       matched_by: [title, subtitles]
       citations: 2
+    - docid: "pub-jwbvod26_51_VIDEO"
+      title: "Jacob Rumph: Jehová seguirá apoyándote (Heb. 13:5)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_51_VIDEO"
+      published: "2026-11-28"
+      matched_by: [title, subtitles]
+      citations: 2
     - docid: "pub-jwbmw_201604_2_VIDEO"
       title: "Mark Sanderson: Enfrentemos los cambios con fe y confianza (Heb. 13:17)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbmw_201604_2_VIDEO"
@@ -636,11 +642,5 @@ chapters:
       title: "Domingo mañana (parte 1) | Asamblea regional del 2021 “Poderosos gracias a la fe”"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-co-r21_9_VIDEO"
       published: "2021-08-09"
-      matched_by: [subtitles]
-      citations: 2
-    - docid: "pub-co-r22_122_VIDEO"
-      title: "William Malenfant: Esté listo para predicar “las buenas noticias de la paz”. Ayude a sus estudiantes a madurar espiritualmente"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-co-r22_122_VIDEO"
-      published: "2022-07-18"
       matched_by: [subtitles]
       citations: 2

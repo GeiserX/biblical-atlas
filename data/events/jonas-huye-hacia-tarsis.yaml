@@ -36,6 +36,7 @@ sources:
 - si-3
 - it-tarsis
 - it-jope
+- gwt-jonas
 links:
 - title: Jonás 1 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Jon%C3%A1s/1/
@@ -43,5 +44,5 @@ links:
 - title: 'Perspicacia: «Jonás»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Jon%C3%A1s/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-22'
 status: verified

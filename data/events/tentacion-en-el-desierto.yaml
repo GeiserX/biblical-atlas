@@ -39,9 +39,18 @@ sources:
 - jy-cap-13
 - it-desierto-de-juda
 - it-satanas
+- w16-tentacion-en-el-templo
+- w16-recuerda-usted-junio
+not_claimed:
+- 'Que Jesús estuviera de verdad en lo alto del templo: Mt 4:5 y Lu 4:9 también caben como visión, y La Atalaya de 2016 lo
+  deja abierto.'
 history:
 - date: '2026-09-29'
   change: El desierto de Judá tiene ya ficha propia; se añaden Jerusalén (Mt 4:5) y Satanás, que tienta a Jesús.
   source: mateo-4
-checked_on: '2026-09-29'
+- date: '2026-12-22'
+  change: 'Se avisa de que no se sabe si la tentación en el templo de Jerusalén fue allí mismo o en visión: La Atalaya de
+    marzo de 2016 aclara que no se puede asegurar ninguna de las dos cosas.'
+  source: w16-tentacion-en-el-templo
+checked_on: '2026-12-22'
 status: verified
