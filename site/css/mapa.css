@@ -219,8 +219,8 @@ ol.paradas li:first-child .be-row { border-top: 0; }
   .be-ends { grid-template-columns: 1fr; }
   .be-ends__arrow { transform: rotate(90deg); padding: 4px 0; }
   .maplibregl-ctrl-attrib { font-size: 9px; }
-  .maplibregl-ctrl-attrib-button { width: auto !important; padding: 0 8px !important; background-image: none !important; display: inline-flex; align-items: center; }
-  .maplibregl-ctrl-attrib-button::after { content: "Créditos"; font: 600 10.5px/1 var(--font-sans); color: var(--ink-2); }
+  .maplibregl-ctrl-attrib-button { width: auto !important; padding: 0 8px !important; background-image: none !important; background-color: var(--surface) !important; border: 1px solid var(--line); display: inline-flex; align-items: center; }
+  .maplibregl-ctrl-attrib-button::after { content: "Créditos"; font: 600 10.5px/1 var(--font-sans); color: var(--ink); }
   /* Abierta, la atribución queda por encima de las píldoras y los rótulos del mapa, que si no la tapan. */
   .maplibregl-ctrl-top-right:has(.maplibregl-compact-show) { z-index: 6; }
   .maplibregl-ctrl-scale { display: none; }
