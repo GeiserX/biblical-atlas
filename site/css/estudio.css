@@ -713,7 +713,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .be-reunion .regla-quitar path { stroke: #1b1813; }
 /* El oro y el verde de las fuentes, rellenos bajo letra: letra oscura, que en blanco no llega a 4,5:1. */
 .be-reunion .be-node--evento, .be-reunion .be-cursor__flag, .be-reunion .marca-num--activa, .be-reunion .marca-num--vista,
-.be-reunion .pasaje-item--abierto .pasaje-num, .be-reunion .pasaje-item--visto .pasaje-num, .be-reunion .parada-num,
+.be-reunion .pasaje-item--abierto .pasaje-num, .be-reunion .pasaje-item--visto .pasaje-num, .be-reunion .parada-num, .be-reunion .follow__list [aria-current] .follow__n,
 .be-reunion .insignia summary, .be-reunion .be-tier--unverified::before { color: #1b1813; }
 .be-reunion .cursor-texto { fill: #1b1813; }
 .be-reunion .sinc-cursor::before { color: #1b1813; }
