@@ -83,11 +83,37 @@ function fraseAhora(t) {
 // ---------------------------------------------------------------------------
 // Ficha sin selección
 // ---------------------------------------------------------------------------
+/** Cuánto hace de una fecha, o cuánto falta (`falta`), nunca más fino que la menos exacta de las dos: con solo el año de
+    un suceso se cuentan años, con el mes, meses. El cursor vale un año si la ficha enseña el año, o su día (`fino`). */
+function distancia(t, f, { falta = false, fino = BE.span() < 4 } = {}) {
+  const di = (antes, despues, vars) => (falta ? BE.t(despues, vars) : BE.t(antes, vars));
+  const y = Math.floor(t), a = f?.desde ?? f?.hasta, b = f?.hasta ?? a;
+  if (a == null) return '';
+  const v = fino && f.detalle?.mes && a === b && ['día', 'mes'].includes(f.precision) && BE.ventanaFecha(f);
+  if (v) {
+    const cuenta = (u) => Math.max(0, Math.ceil((falta ? v[0] - t : t - v[1]) / u - 1e-6));
+    const dias = cuenta(BE.DIA), meses = cuenta(BE.MES_LUNAR);
+    if (f.precision === 'día' && f.detalle.dia && dias < 60) {
+      if (dias < 2) return dias ? di('el día anterior', 'al día siguiente') : BE.t('ese mismo día');
+      return di('hace {n} días', 'dentro de {n} días', { n: dias });
+    }
+    if (meses < 2) return meses ? di('el mes anterior', 'al mes siguiente') : BE.t('ese mismo mes');
+    if (meses < 24) return di('hace {n} meses', 'dentro de {n} meses', { n: meses });
+  }
+  const [cerca, lejos] = falta ? [a - y, b - y] : [y - b, y - a];
+  if (b - a > 20) return '';   // «829-740 a.e.c.» ya lo dice todo: «hace entre 1 y 90 años» no añade nada
+  if (a !== b) return cerca <= 0 ? BE.t('por esos mismos años') : di('hace entre {a} y {b} años', 'entre {a} y {b} años después', { a: cerca, b: lejos });
+  if (cerca <= 0) return f.aprox ? BE.t('hacia ese mismo año') : BE.t('ese mismo año');
+  if (cerca === 1) return f.aprox ? di('hace alrededor de un año', 'alrededor de un año después') : di('el año anterior', 'al año siguiente');
+  return f.aprox ? di('hace unos {n} años', 'dentro de unos {n} años', { n: cerca }) : di('hace {n} años', 'dentro de {n} años', { n: cerca });
+}
+const conDistancia = (e, t, opciones) => [e.fecha?.texto || '', distancia(t, e.fecha, opciones)].filter(Boolean).map(esc).join(', ');
 /** Clave de la ficha sin selección: si no cambia, la ficha no se vuelve a pintar. */
 function claveAhora() {
   const w = BE.dondeEsta(E.t);
   if (w) return `ahora|${w.en.key}|${w.parada ? '' : w.sig?.key}|${BE.D.cartas.filter((c) => BE.cartaVisible(c, E.t)).map((c) => c.id)}`;
-  return `res|${claveResumen(resumen(E.t))}|${Math.floor(E.t)}`;
+  const r = resumen(E.t);
+  return `res|${claveResumen(r)}|${BE.fmtMes(E.t, BE.span() < 4)}|${distancia(E.t, r.antes?.e.fecha)}|${distancia(E.t, r.despues?.e.fecha, { falta: true })}`;
 }
 function claveResumen(r) {
   return [r.era?.id, r.potencias.map((p) => p.id), r.gobierno.map((p) => p.id), r.lugares.map((g) => `${g.lugar.id}:${g.xs.map((x) => x.persona)}`), r.camino.map((x) => x.persona), r.ahora.map((e) => e.id), r.antes?.e.id, r.despues?.e.id].join('|');
@@ -111,8 +137,8 @@ function filasResumen(r, { max = 5 } = {}) {
   if (r.lugares.length > max) filas.push(['Y más', `${r.lugares.length - max} lugares con personas en esta fecha`]);
   if (r.camino.length) filas.push(['De camino', r.camino.slice(0, 4).map((x) => `${boton(`persona:${x.persona}`, BE.PERS[x.persona].nombre)} <span class="be-muted">de ${esc(x.w.en.lugar.nombre)} a ${esc(x.w.sig.lugar.nombre)} (c.)</span>`).join('<br>')]);
   if (r.ahora.length) filas.push(['Qué pasa', r.ahora.slice(0, 3).map((e) => `${boton(`evento:${e.id}`, e.titulo)}${BE.chipsCitas((e.pasajes || []).slice(0, 1).join('; '))}`).join('<br>')]);
-  if (r.antes && !r.ahora.includes(r.antes.e)) filas.push(['Antes', `${boton(`evento:${r.antes.e.id}`, r.antes.e.titulo)} <span class="be-muted">· ${esc(r.antes.e.fecha?.texto || '')}, hace ${esc(BE.duracion(r.t - r.antes.v[1]))}</span>`]);
-  if (r.despues) filas.push(['Qué viene', `${boton(`evento:${r.despues.e.id}`, r.despues.e.titulo)} <span class="be-muted">· ${esc(r.despues.e.fecha?.texto || '')}, dentro de ${esc(BE.duracion(r.despues.v[0] - r.t))}</span>`]);
+  if (r.antes && !r.ahora.includes(r.antes.e)) filas.push(['Antes', `${boton(`evento:${r.antes.e.id}`, r.antes.e.titulo)} <span class="be-muted">· ${conDistancia(r.antes.e, r.t)}</span>`]);
+  if (r.despues) filas.push(['Qué viene', `${boton(`evento:${r.despues.e.id}`, r.despues.e.titulo)} <span class="be-muted">· ${conDistancia(r.despues.e, r.t, { falta: true })}</span>`]);
   if (r.sinLugar.length) filas.push(['Sin lugar', `${r.sinLugar.map((p) => boton(`persona:${p.id}`, p.nombre)).join(', ')} <span class="be-muted">· activos en esta fecha; los datos no dicen dónde</span>`]);
   return filas;
 }
@@ -408,5 +434,5 @@ BE.parametros.push(
 );
 
 BE.sincronia = { alternar, abierta: () => S.abierta, pintar: pintarSincronia };
-Object.assign(BE, { claveAhora, fichaAhora, cartasCercaHtml, fraseAhora, resumenAhora: resumen });
+Object.assign(BE, { claveAhora, fichaAhora, cartasCercaHtml, fraseAhora, resumenAhora: resumen, distancia });
 })();

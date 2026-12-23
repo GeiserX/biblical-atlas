@@ -28,6 +28,7 @@
 //    five run trayectorias.js in node:vm on a few made-up events, without the page.
 //  - At the moment of every event, the people it places are at its place. On the page, Jonah is not in Nineveh while he is
 //    at sea, nor Solomon and Hiram in Ophir while their ships sail.
+//  - «Ahora mismo» does not count days or months from a date of which only the year is known.
 //  - During the baptism of Lydia the flag says Paul is in Philippi, on a desktop and on a phone.
 //
 // Run from the repository root, one browser at a time:
@@ -598,6 +599,46 @@ test('on the page Jonah is not in Nineveh while he is at sea, nor Solomon and Hi
   const fleet = await now('flota-de-salomon-a-ofir');
   assert.match(fleet['Qué pasa'] || '', /Ofir/, 'the fleet is in the card');
   assert.doesNotMatch(fleet['Ofir'] || '', /Salomón|Hiram/, 'the kings are not in Ophir');
+});
+
+test('«Ahora mismo» never counts finer than the less exact of the two dates', async () => {
+  const rows = async (hash) => {
+    const p = await open('', hash);
+    await p.waitForSelector('.ahora-kv', { timeout: BOOT });
+    const r = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.ahora-kv dt')].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim()])));
+    await p.context().close();
+    return r;
+  };
+  // January of a year, seen by months, when the last thing that happened is of the year before and the source gives only
+  // the year, as with the fall of Samaria.
+  const january = await page.evaluate(() => {
+    for (let y = -1500; y < 60; y++) {
+      const x = BE.resumenAhora(y + 0.05), f = x.antes?.e.fecha;
+      if (f && f.precision === 'año' && !f.aprox && !f.detalle && f.desde === y - 1 && f.hasta === y - 1 && !x.ahora.includes(x.antes.e)) return { t: y + 0.05, text: f.texto };
+    }
+    return null;
+  });
+  assert.ok(january, 'such a January exists');
+  const { Antes } = await rows(`t=${january.t}&v=1&ahora=1`);
+  assert.ok(Antes.endsWith(`${january.text}, el año anterior`), Antes);
+  // Inside the years of the conquest, known only as a span.
+  const conquest = await rows('t=-1470.7&v=1&ahora=1');
+  for (const k of ['Antes', 'Qué viene']) assert.match(conquest[k], /entre 1473 y 1467 a\.e\.c\..*, por esos mismos años$/, k);
+  const said = await page.evaluate(() => {
+    const e = (id) => BE.D.eventos.find((x) => x.id === id).fecha, d = (t, f, falta, fino) => BE.distancia(t, f, { falta, fino });
+    const nisan14 = e('muerte-de-jesus'), [a, b] = BE.ventanaFecha(nisan14), month = { desde: 33, hasta: 33, precision: 'mes', detalle: { mes: 'nisan' } }, m = BE.ventanaFecha(month), year = e('caida-de-samaria');
+    const finer = [];
+    for (const f of BE.D.eventos.map((x) => x.fecha).filter((x) => x && !x.detalle?.mes)) for (const falta of [false, true]) for (const step of [0.02, 0.4, 1.3]) {
+      const v = BE.ventanaFecha(f), text = v && d(falta ? v[0] - step : v[1] + step, f, falta, true);
+      if (text && /día|mes/.test(text)) finer.push(`${f.texto}: ${text}`);
+    }
+    return { finer, day: [d(b + 1.5 * BE.DIA, nisan14, false, true), d(a - 0.5 * BE.DIA, nisan14, true, true), d(b + 1.5 * BE.DIA, nisan14, false, false)],
+      month: [d(m[1] + 0.01, month, false, true), d(m[0] - 0.2, month, true, true)], year: [d(-736.5, year, false, true), d(-739.1, year, true, true), d(-741.5, year, true, true)] };
+  });
+  assert.deepEqual(said.finer, [], 'without a month in the source, no days and no months');
+  assert.deepEqual(said.day, ['hace 2 días', 'al día siguiente', 'ese mismo año']);
+  assert.deepEqual(said.month, ['el mes anterior', 'dentro de 3 meses']);
+  assert.deepEqual(said.year, ['hace 2 años', 'al año siguiente', 'dentro de 3 años']);
 });
 
 test('an event whose window is its own date but for the cut at the end is not «estimated»; one placed inside its year is', async () => {
