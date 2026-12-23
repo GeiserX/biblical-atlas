@@ -325,3 +325,17 @@ test('«lo dice el texto» stands only at what the passage says, not at an event
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('the boxes of a relation tell a person from a place of the same name, and the plain name still finds them (F-137)', async () => {
+  const page = await openSite(DESKTOP, '#conexion=persona:timoteo~persona:adan');
+  await page.waitForFunction(() => document.querySelector('#conexion-b')?.value);
+  assert.match(await page.locator('#conexion-b').inputValue(), /^Adán \(.+\)$/);
+  assert.equal(await page.locator('#conexion-a').inputValue(), 'Timoteo', 'a name that stands alone gets nothing beside it');
+  await page.locator('#conexion-b').fill('Adán');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(300);
+  assert.deepEqual(await page.evaluate(() => BE.conexion.extremos), ['persona:timoteo', 'persona:adan']);
+  const levels = await page.evaluate(() => [...document.querySelectorAll('#vista-conexion :is(h1, h2, h3, h4)')].map((h) => h.localName));
+  assert.ok(levels.length && levels.every((h) => h === 'h2'), `headings after the h1: ${levels}`);
+  await page.context().close();
+});

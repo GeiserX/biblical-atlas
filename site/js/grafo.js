@@ -1294,13 +1294,20 @@ async function copiarFrase() {
   catch { window.prompt(BE.t('Copia el texto:'), texto); }
 }
 /** Las opciones de las casillas (personas, y lugares sin tocayo), una vez por carga: los datos no cambian. */
-let OPCIONES = null;
+let OPCIONES = null, opcionesDe = -1;
 function opcionesConexion() {
-  if (OPCIONES) return OPCIONES;
-  const nombres = {};
+  // Lo que distingue a dos que se llaman igual llega con el detalle: la lista de antes no lo tenía.
+  if (OPCIONES && opcionesDe === BE.chunks.loaded.length) return OPCIONES;
+  opcionesDe = BE.chunks.loaded.length;
+  const nombres = {}, lugares = new Set(Object.values(BE.L).map((l) => l.nombre));
   const opciones = [];
   for (const p of Object.values(BE.PERS)) nombres[p.nombre] = (nombres[p.nombre] || 0) + 1;
-  for (const p of Object.values(BE.PERS)) opciones.push({ texto: nombres[p.nombre] > 1 ? `${p.nombre} (${(p.desambiguacion || p.id).split(/[.;,(]/)[0].slice(0, 40).trim()})` : p.nombre, sel: `persona:${p.id}` });
+  for (const p of Object.values(BE.PERS)) {
+    // También la que se llama como un lugar: Adán es el primer hombre y una ciudad.
+    const otra = nombres[p.nombre] > 1 || lugares.has(p.nombre);
+    const linea = otra ? BE.distinguishingLine?.({ tipo: 'persona', id: p.id }) || (nombres[p.nombre] > 1 ? p.id : '') : '';
+    opciones.push({ texto: linea ? `${p.nombre} (${linea.length > 44 ? `${linea.slice(0, 44).replace(/\s+\S*$/, '')}…` : linea})` : p.nombre, sel: `persona:${p.id}`, corto: nombres[p.nombre] === 1 ? BE.norm(p.nombre) : '' });
+  }
   for (const l of Object.values(BE.L)) if (!nombres[l.nombre]) opciones.push({ texto: l.nombre, sel: `lugar:${l.id}` });
   for (const o of opciones) o.norm = BE.norm(o.texto);
   OPCIONES = opciones;
@@ -1308,7 +1315,8 @@ function opcionesConexion() {
 }
 /** La lista de sugerencias de las casillas va fuera de la vista, que se repinta entera: se crea una vez. */
 function ponerListaOpciones() {
-  if (document.getElementById('conexion-opciones')) return;
+  if (document.getElementById('conexion-opciones') && OPCIONES && opcionesDe === BE.chunks.loaded.length) return;
+  document.getElementById('conexion-opciones')?.remove();
   const dl = document.createElement('datalist');
   dl.id = 'conexion-opciones';
   dl.innerHTML = opcionesConexion().map((o) => `<option value="${esc(o.texto)}"></option>`).join('');
@@ -1319,7 +1327,7 @@ function ponerListaOpciones() {
 function selDeTexto(texto) {
   const t = BE.norm(texto).trim();
   if (!t) return null;
-  const o = opcionesConexion().find((x) => x.norm === t);
+  const o = opcionesConexion().find((x) => x.norm === t) || opcionesConexion().find((x) => x.corto === t);
   if (o) return o.sel;
   const rs = BE.buscar(texto).filter((x) => x.sel && !x.accion && !x.parte && ['persona', 'lugar', 'carta'].includes(x.sel.tipo));
   // Un nombre a medio escribir es el que empieza así, no otro que lo lleva dentro: «Corin» es Corinto, no Erasto, el

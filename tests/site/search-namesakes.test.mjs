@@ -599,3 +599,19 @@ test('the box follows the open card, a tap selects its text and × empties it; t
   assert.equal(new Set(hints).size, 1, `hints: ${hints}`);
   assert.match(hints[0], /suceso/);
 });
+
+test('two places of one name are told apart before the texts arrive (F-137)', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
+  await page.route('**/data.detail.json*', () => { /* never answers */ });
+  await page.goto(`${base}index.html#t=30.5`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 30000 });
+  await page.locator('#q').fill('Belén');
+  await page.waitForFunction(() => !document.querySelector('#resultados').hidden);
+  const lines = await page.evaluate(() => { const rs = BE.buscar('Belén').filter((r) => r.sel?.tipo === 'lugar' && r.titulo === 'Belén'); return [BE.chunks.loaded.length, ...rs.map((r) => BE.filaResultado(r, rs).distinguisher)]; });
+  assert.equal(lines[0], 0, 'the texts arrived: this proves nothing');
+  assert.equal(lines.length, 3);
+  assert.ok(lines.slice(1).every((x) => /km de Jerusalén, al (sur|sudoeste|norte|noroeste)$/.test(x)) && lines[1] !== lines[2], lines.join(' | '));
+  await context.close();
+});

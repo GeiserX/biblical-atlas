@@ -691,11 +691,24 @@ function distinguishingClause(text, names, persona) {
     tiempos de Abrahán»), y si no hay, el de `resumen` («Ciudad de Benjamín»). Los dos textos llegan con el detalle;
     antes no hay línea. Que ningún grupo de homónimos de data/ repita la línea lo comprueba
     tests/site/search-namesakes.test.mjs con scripts/homonyms.py. */
+/** Antes de que llegue el detalle: dónde vivió la persona, o a qué distancia de Jerusalén y hacia dónde está el lugar. */
+function sinDetalle(sel, o) {
+  if (!o || BE.chunks?.loaded.length) return '';
+  if (sel.tipo === 'persona') {
+    const l = BE.L[(o.relaciones || []).find((r) => r.lugar && r.tipo === 'vivio_en')?.lugar];
+    return l ? BE.t('vivió en {lugar}', { lugar: l.nombre }) : '';
+  }
+  const j = BE.L.jerusalen;
+  if (sel.tipo !== 'lugar' || !j || o === j || o.lat == null || o.precision !== 'punto') return '';
+  const dy = (o.lat - j.lat) * 111.2, dx = (o.lon - j.lon) * 111.2 * Math.cos(j.lat * Math.PI / 180);
+  const rumbo = ['norte', 'nordeste', 'este', 'sudeste', 'sur', 'sudoeste', 'oeste', 'noroeste'][Math.round(((Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360) / 45) % 8];
+  return BE.t('a unos {n} km de Jerusalén, al {rumbo}', { n: Math.max(1, Math.round(Math.hypot(dx, dy))), rumbo: BE.t(rumbo) });
+}
 function distinguishingLine(sel) {
   const o = objetoSel(sel), names = [o?.nombre || o?.titulo, ...(o?.nombres || []).map((n) => n.nombre)];
   const persona = sel?.tipo === 'persona';
   const trozos = [distinguishingClause(o?.desambiguacion, names, persona), distinguishingClause(o?.resumen, names, persona)];
-  return trozos.find((x) => PARENTESCO.test(x)) || trozos.find(Boolean) || '';
+  return trozos.find((x) => PARENTESCO.test(x)) || trozos.find(Boolean) || sinDetalle(sel, o);
 }
 /** La línea de una fila sin las palabras del principio que comparte con la de otra fila homónima de la misma lista, para
     que el teléfono no corte justo lo que las distingue: «rey amalequita de tiempos de Balaam» y «rey amalequita que
