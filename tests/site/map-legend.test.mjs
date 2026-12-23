@@ -291,3 +291,26 @@ test('I-01c/F-083b/F-088a: no event box for the same open event, folded for anot
   if (!strip.hidden) assert.doesNotMatch(strip.text, /^Suceso ·|^Mientras tanto ·/i, `strip has prefix: ${strip.text}`);
   await pCtx.close();
 });
+
+test('I-08b/F-169b: ticking a layer keeps focus, and Escape closes the panel and returns focus to its button without closing the card', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await open(ctx, 'sel=lugar:corinto&t=50.3000');
+  await page.locator('#capas-boton').click();
+  await page.waitForSelector('#capas-menu:not([hidden])');
+  const cb = page.locator('#capas-menu input[name="capa"][value="viajes"]');
+  await cb.focus();
+  await page.keyboard.press('Space');
+  const afterTick = await page.evaluate(() => ({
+    focused: document.activeElement?.name === 'capa' && document.activeElement?.value === 'viajes',
+    checked: document.activeElement?.checked,
+  }));
+  assert.deepEqual(afterTick, { focused: true, checked: false }, 'ticking a layer keeps keyboard focus on that checkbox');
+  await page.keyboard.press('Escape');
+  const afterEsc = await page.evaluate(() => ({
+    panelHidden: document.querySelector('#capas-menu').hidden,
+    focusOnBtn: document.activeElement?.id === 'capas-boton',
+    cardStillOpen: window.BE.selTexto(window.BE.E.sel) === 'lugar:corinto',
+  }));
+  assert.deepEqual(afterEsc, { panelHidden: true, focusOnBtn: true, cardStillOpen: true });
+  await ctx.close();
+});

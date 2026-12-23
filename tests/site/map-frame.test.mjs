@@ -495,3 +495,20 @@ test('F-019: on phone, zoom buttons centre on the free map so the selected place
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('I-09: a journey stop frames its neighbours, and a wider view that holds a journey stays put', async () => {
+  const page = await open(DESKTOP, 'sel=parada:viaje-a-roma/6');
+  await still(page);
+  const stops = await inView(page, ['salmone', 'bellos-puertos', 'cauda']);
+  assert.deepEqual(stops, { salmone: true, 'bellos-puertos': true, cauda: true }, 'stop 6 frames Salmone and Cauda too');
+  // Zoom out wide so Roma and Antioquía both fit, then open primer-viaje: the wider frame is kept.
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [28, 38], zoom: 3.6 }));
+  await page.waitForTimeout(300);
+  const zBefore = await page.evaluate(() => window.__be.map.getZoom());
+  await page.evaluate(() => window.__be.seleccionar({ tipo: 'viaje', id: 'primer-viaje' }));
+  await still(page);
+  const zAfter = await page.evaluate(() => window.__be.map.getZoom());
+  assert.ok(Math.abs(zAfter - zBefore) < 0.2, `wider zoom ${zBefore.toFixed(2)} was not kept (became ${zAfter.toFixed(2)})`);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});

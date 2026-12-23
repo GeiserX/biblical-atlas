@@ -1071,15 +1071,30 @@ function enfocarCandidato(lugar, i, volar = true) {
 // ---------------------------------------------------------------------------
 // Hallazgos (F-07): una marca por lugar de hallazgo, con cuántos hay
 // ---------------------------------------------------------------------------
+/** ¿Hay un viaje, una parada, un recorrido guiado o un capítulo abierto? En ese modo, lo ajeno se atenúa y cede sus rótulos (I-09). */
+function focoEnCurso() {
+  return E.sel?.tipo === 'viaje' || E.sel?.tipo === 'parada' || E.sel?.tipo === 'recorrido'
+    || (document.getElementById('vista-lectura') && !document.getElementById('vista-lectura').hidden);
+}
+function personasDelFoco() {
+  const s = new Set(E.resaltado?.personas || []);
+  const vid = E.sel?.tipo === 'viaje' ? E.sel.id : E.sel?.tipo === 'parada' ? E.sel.id.split('/')[0] : null;
+  if (vid) {
+    const v = BE.D.viajes?.find((x) => x.id === vid);
+    if (v) { s.add(BE.duenoViaje(v)); for (const c of BE.acompanantes(v)) s.add(c); }
+  }
+  return s;
+}
 function pintarHallazgos() {
   const selH = E.sel?.tipo === 'hallazgo' ? E.sel.id : null;
   const selL = E.sel?.tipo === 'lugar' ? E.sel.id : null;
   const ventana = ventanaRelevante();
+  const foco = focoEnCurso();
   // Como los lugares: el hallazgo se ve si su fecha cae en el tramo a la vista, o si es de lo seleccionado.
   const hs = (BE.D.hallazgos || []).filter((h) => conPunto(BE.L[h.lugar_hallazgo]) && (F.capas.pendientes || h.estado !== 'pendiente')
     && (h.id === selH || h.lugar_hallazgo === selL || E.resaltado?.claves?.has(`hallazgo:${h.id}`) || cruza(tramo(h.fecha_objeto), ventana)));
   const ver = F.capas.hallazgos || selH;
-  const clave = `${hs.map((h) => h.id)}|${selH}|${F.capas.hallazgos}|${F.capas.pendientes}`;
+  const clave = `${hs.map((h) => h.id)}|${selH}|${F.capas.hallazgos}|${F.capas.pendientes}|${foco}|${E.sel?.id || ''}`;
   if (clave === pintarHallazgos.clave) return;
   pintarHallazgos.clave = clave;
   const porLugar = new Map();
@@ -1094,7 +1109,8 @@ function pintarHallazgos() {
       m = { el, marker: new maplibregl.Marker({ element: el, anchor: 'bottom-left', offset: [-2, 2] }).setLngLat(coord(BE.L[lid])).addTo(map) };
       marcasHallazgo.set(lid, m);
     }
-    m.el.className = conMarcador(m.el, `marca-hallazgo${lista.some((h) => h.id === selH) ? ' marca-hallazgo--sel' : ''}`);
+    const ajeno = foco && !E.resaltado?.lugares?.has(lid) && !lista.some((h) => h.id === selH);
+    m.el.className = conMarcador(m.el, `marca-hallazgo${lista.some((h) => h.id === selH) ? ' marca-hallazgo--sel' : ''}${ajeno ? ' atenuado' : ''}`);
     m.el.dataset.sel = lista.length === 1 ? `hallazgo:${lista[0].id}` : `lugar:${lid}`;
     m.el.innerHTML = `<span class="hallazgo-dibujo" aria-hidden="true"><span></span>${lista.length > 1 ? `<b>${lista.length}</b>` : ''}</span>`;
     m.el.setAttribute('aria-label', lista.length === 1 ? `Hallazgo: ${lista[0].nombre}` : `${lista.length} hallazgos en ${BE.L[lid].nombre}`);
@@ -1366,6 +1382,7 @@ function pintarViajeros(ver, wPablo) {
   // La persona elegida conserva su marcador aunque vaya con Pablo: es a quien se mira. Va encima del de Pablo, con su
   // nombre siempre a la vista y «con Pablo» debajo mientras viaja con él (dondeElegida).
   const conEl = marcaPablo.puesta ? conPablo(E.t) : new Set();
+  const foco = focoEnCurso(), delFoco = foco ? personasDelFoco() : null;
   let posElegida = null;
   for (const p of personas) {
     const esElegida = p === elegida;
@@ -1387,6 +1404,7 @@ function pintarViajeros(ver, wPablo) {
     m.el.classList.toggle('estimada', !!(w.estimada || w.incierto));
     m.el.classList.toggle('viajero--elegido', esElegida);
     m.el.classList.toggle('con-pablo', esElegida && !!w.conPablo);
+    m.el.classList.toggle('atenuado', foco && !esElegida && !delFoco.has(p));
     if (!m.puesta) { m.marker.addTo(map); m.puesta = true; }
     if (esElegida) posElegida = w.pos;
   }
@@ -1700,24 +1718,23 @@ function pintarEtiquetas() {
       const rt = m.el.querySelector('.region-texto');
       if (rt.textContent !== n) rt.textContent = n;
     }
-    // Importancia y tramo de zoom en que puede verse el rótulo.
+    // Importancia y tramo de zoom en que puede verse el rótulo (I-09): primero el lugar pedido, luego paradas, luego la persona.
     let prio, desde = -Infinity, hasta = Infinity;
-    // En un recorrido guiado, el lugar donde está Pablo en esa fecha no pasa por delante de las paradas del recorrido.
-    if (id === actual && !(vecinos && vecinosMapa)) prio = 100;
-    else if (esSel) prio = 95;
+    if (esSel) prio = 102;
+    else if (id === actual && !(vecinos && vecinosMapa)) prio = 100;
+    else if (enRes && !suave) prio = 96;
     else if (resaltadoMapa?.has(id)) prio = 92;             // la parada del recorrido o la fila elegida en «Nombres»
     else if (vecino) prio = 90;                              // la parada de antes y la de después (vecinosEnFoco)
-    else if (enRes && !suave) prio = 80;
-    else if (visitados.has(id) || futuros.has(id)) prio = 60;
+    else if (visitados.has(id) || futuros.has(id)) prio = 86;
     else if (deCartas.has(id)) prio = 50;
     // Un lugar secundario de la persona elegida espera a que haya sitio; su punto se ve siempre.
     else if (suave) { prio = 55; desde = 5.5; }
     else if (MAYORES.has(id) || deEpoca?.has(id)) { prio = 40; desde = 4.3; }
     else { prio = 20; desde = m.clase === 'incierto' ? 6.8 : 6.3; }   // primero se nombran los seguros
     if (MAYORES.has(id) && prio < 90) prio += 5;          // Jerusalén gana a Betania cuando las dos son de la selección
-    // Una región o un mar de la selección se nombra siempre, pero por detrás de las ciudades de la selección.
-    if (m.region) { if (esSel) prio = 90; else if (enRes) prio = suave ? 55 : 75; else { prio = 10; desde = 3.6; hasta = 8; } }
-    if (m.clase === 'agua') { if (esSel) prio = 90; else if (enRes) prio = suave ? 55 : 75; else { prio = 12; desde = m.l.tipo === 'mar' ? 4 : 6.5; } }
+    // Una región o un mar de la selección se nombra siempre, por delante de los viajeros (I-09) y por detrás de las ciudades elegidas.
+    if (m.region) { if (esSel) prio = 98; else if (enRes) prio = suave ? 55 : 94; else { prio = 10; desde = 3.6; hasta = 8; } }
+    if (m.clase === 'agua') { if (esSel) prio = 98; else if (enRes) prio = suave ? 55 : 94; else { prio = 12; desde = m.l.tipo === 'mar' ? 4 : 6.5; } }
     // Los nombres de lugar van por encima de los puntos de candidatos y hallazgos que los rodean; los resaltados, también
     // por encima de los «?» (z-index 2): en la entrada en Jerusalén, Betfagué y el monte
     // de los Olivos van juntos y el nombre del monte se lee por encima del punto.
@@ -1739,13 +1756,16 @@ function pintarEtiquetas() {
   // Siguiendo una ruta, el nombre de Pablo cede ante la parada actual, la de antes y la de después, como el de cualquier
   // otro viajero: en el recorrido de Pedro tapaba Jope, la parada de ese paso. Entre ellos y los números de las otras
   // paradas (89) se guarda el orden de fuera de una ruta: Pablo empata con un número y un viajero va detrás de los dos.
-  if (marcaPablo?.puesta) extra(marcaPablo.getElement(), '.pablo-rotulo', vecinos ? 89 : 99, marcaPablo.getLngLat().toArray());
+  if (marcaPablo?.puesta) extra(marcaPablo.getElement(), '.pablo-rotulo', vecinos || E.sel ? 82 : 95, marcaPablo.getLngLat().toArray());
   if (marcaProxima?.puesta) extra(marcaProxima.getElement(), null, 70, marcaProxima.getLngLat().toArray());
   // El nombre de la persona elegida no cede ante nadie, tampoco ante el de Pablo cuando va con él.
+  // Con un viaje, recorrido o capítulo abierto, los viajeros ajenos (atenuado) pierden su rótulo para dejar sitio a las paradas (I-09).
   for (const m of marcasViajero.values()) {
     if (!m.puesta) continue;
+    if (m.el.classList.contains('atenuado')) { m.el.classList.add('sin-etiqueta'); continue; }
     const suya = m.el.classList.contains('viajero--elegido');
-    extra(m.el, '.viajero-rotulo', suya ? 101 : vecinos ? 88 : 90, m.marker.getLngLat().toArray(), -Infinity, suya);
+    const esDuenoViaje = E.sel?.tipo === 'viaje' && BE.duenoViaje(BE.D.viajes?.find((x) => x.id === E.sel.id) || {}) === m.el.dataset.sel?.slice(8);
+    extra(m.el, '.viajero-rotulo', suya ? 101 : esDuenoViaje ? 84 : 80, m.marker.getLngLat().toArray(), -Infinity, suya || esDuenoViaje);
   }
   // Un «?» es siempre de lo que se ha abierto (sitiosAbiertos).
   for (const m of marcasCand.values()) {
@@ -2244,7 +2264,14 @@ function crearPanelesMapa() {
   const menu = $('#capas-menu');
   menu.addEventListener('change', (e) => {
     const x = e.target;
-    if (x.name === 'capa') F.capas[x.value] = x.checked;
+    if (x.name === 'capa') {
+      F.capas[x.value] = x.checked;
+      // Si la capa tocada no tiene nada a la vista en zonaLibre(), se avisa (I-09).
+      const tiene = x.value === 'cartas' ? [...marcasCarta.values()].some((m) => enZonaLibre(m.marker.getLngLat()))
+        : x.value === 'hallazgos' ? [...marcasHallazgo.values()].some((m) => enZonaLibre(m.marker.getLngLat()))
+          : true;
+      if (!tiene) avisar(BE.t('map.layerEmpty', 'No hay ninguna a la vista'));
+    }
     else if (x.name === 'nombres') F.nombres = x.value;
     else if (x.name === 'cartas') F.cartas = x.value;
     else if (x.name === 'nivel1') F.nivel1 = x.checked;
@@ -2274,7 +2301,10 @@ function crearPanelesMapa() {
     encuadrarLugares([id]);
     nom.querySelectorAll('[data-lugar]').forEach((x) => x.classList.toggle('fila--foco', x === f));
   });
-  for (const p of [menu, nom]) p.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); abrirPanelMapa(null); } });
+  for (const p of [menu, nom]) p.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); abrirPanelMapa(null, { devolverFoco: true }); } });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && panelAbierto) { e.preventDefault(); e.stopPropagation(); abrirPanelMapa(null, { devolverFoco: true }); }
+  }, true);
   $('#situacion').addEventListener('click', (e) => {
     if (e.detail === 0) return;   // Intro con el teclado da clientX/clientY = 0 y mandaba el mapa a la esquina noroeste
     const r = e.currentTarget.getBoundingClientRect();
@@ -2286,7 +2316,8 @@ function crearPanelesMapa() {
   pintarMenuCapas();
 }
 let panelAbierto = null;
-function abrirPanelMapa(cual) {
+function abrirPanelMapa(cual, { devolverFoco = false } = {}) {
+  const antes = panelAbierto;
   panelAbierto = panelAbierto === cual ? null : cual;
   $('#capas-menu').hidden = panelAbierto !== 'capas';
   $('#nombres-encuadre').hidden = panelAbierto !== 'nombres';
@@ -2295,15 +2326,19 @@ function abrirPanelMapa(cual) {
   if (panelAbierto !== 'nombres' && resaltadoMapa) resaltar(null);
   pintarNombresEncuadre();
   if (panelAbierto) (panelAbierto === 'capas' ? $('#capas-menu') : $('#nombres-encuadre')).querySelector('input, button')?.focus();
+  else if (devolverFoco && antes) (antes === 'capas' ? $('#capas-boton') : $('#nombres-boton'))?.focus();
 }
 function pintarMenuCapas() {
   const menu = $('#capas-menu');
   if (!menu) return;
+  const act = document.activeElement;
+  const foco = act && menu.contains(act) ? { name: act.name, value: act.value } : null;
   const radio = (grupo, [k, t], actual) => `<label class="capa-opcion"><input type="radio" name="${grupo}" value="${k}"${actual === k ? ' checked' : ''}> ${esc(t)}</label>`;
   menu.innerHTML = `<fieldset><legend class="be-card__eyebrow">Capas</legend>${CAPAS.map(([k, t]) => `<label class="capa-opcion"><input type="checkbox" name="capa" value="${k}"${F.capas[k] ? ' checked' : ''}> ${esc(t)}${k === 'pendientes' ? ' <span class="muestra-pendiente" aria-hidden="true"></span>' : ''}</label>`).join('')}</fieldset>
     <fieldset><legend class="be-card__eyebrow">Fuentes</legend><label class="capa-opcion"><input type="checkbox" name="nivel1"${F.nivel1 ? ' checked' : ''}> Solo fuentes principales</label></fieldset>
     <fieldset><legend class="be-card__eyebrow">Nombres en el mapa</legend>${NOMBRES.map((o) => radio('nombres', o, F.nombres)).join('')}</fieldset>
     <fieldset><legend class="be-card__eyebrow">Cartas</legend>${FILTRO_CARTAS.map((o) => radio('cartas', o, F.cartas)).join('')}</fieldset>`;
+  if (foco) (menu.querySelector(`input[name="${CSS.escape(foco.name)}"][value="${CSS.escape(foco.value)}"]`) || menu.querySelector(`input[name="${CSS.escape(foco.name)}"]`))?.focus();
   document.querySelector('#capas-boton')?.classList.toggle('con-filtros', CAPAS.some(([k]) => !F.capas[k]) || F.nivel1 || F.cartas !== 'cerca');
 }
 function pintarNombresEncuadre() {
@@ -2525,6 +2560,17 @@ function lugaresEnFoco(ids) {
   const s = E.sel, r = E.resaltado?.lugares;
   const deSeleccion = !!r && xs.length === r.size && xs.every((id) => r.has(id));
   if (deSeleccion && s?.tipo === 'lugar' && BE.L[s.id]) xs = [s.id];
+  else if (deSeleccion && s?.tipo === 'parada') {
+    // Una parada se encuadra junto a la de antes y la de después (I-09), como en un recorrido guiado.
+    const parada = BE.buscaParada?.(s.id);
+    if (parada?.viaje) {
+      const ps = [...(parada.viaje.paradas || [])].sort((a, b) => a.orden - b.orden);
+      const k = ps.findIndex((p) => p.orden === parada.p.orden);
+      const out = [parada.lugar.id];
+      for (const paso of [-1, 1]) for (let j = k + paso; j >= 0 && j < ps.length; j += paso) if (ps[j].lugar && ps[j].lugar !== parada.lugar.id && BE.L[ps[j].lugar]) { out.push(ps[j].lugar); break; }
+      return [...new Set(out)];
+    }
+  }
   else if (deSeleccion && s?.tipo === 'persona') {
     const est = (BE.estancias?.(s.id) || []).filter((e) => e.lugar?.id);
     const t = E.t, a = Math.min(t, Math.max(E.vista[0], t - 10)), b = Math.max(t, Math.min(E.vista[1], t + 10));
@@ -2560,6 +2606,16 @@ function encuadrarLugares(ids, { duracion = 700 } = {}) {
   const pts = foco.flatMap((id) => forma(id) || puntosDe(id));
   // Una selección sin lugar en el mapa (la muerte de Adán, la Septuaginta) no deja el encuadre de antes: enseña su época.
   if (!pts.length) { if (E.sel) encuadrarEpoca(E.t); return; }
+  // Si el encuadre actual es más amplio y ya contiene todos los puntos dentro de zonaLibre() sin quedar bajo tarjetas, se conserva (I-09).
+  if (duracion > 0 && E.sel?.tipo === 'viaje' && pts.length > 1) {
+    const z = zonaLibre(), ts = tapas(), m = 24;
+    const todosLibres = pts.every((pt) => {
+      const q = map.project(pt);
+      return q.x >= z.x0 + m && q.x <= z.x1 - m && q.y >= z.y0 + m && q.y <= z.y1 - m
+        && !ts.some((t) => q.x >= t.x0 && q.x <= t.x1 && q.y >= t.y0 && q.y <= t.y1);
+    });
+    if (todosLibres) return;
+  }
   const conForma = foco.some(forma);
   // Una persona o un periodo se ven con su región alrededor (AIRE); un lugar, un viaje o un recorrido, como antes.
   const amplio = E.sel?.tipo === 'persona' || E.sel?.tipo === 'periodo';

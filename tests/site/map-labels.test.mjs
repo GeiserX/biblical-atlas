@@ -449,3 +449,22 @@ test('1440: where two names of the same weight touch, the place whose site is su
   assert.deepEqual(named, [['penuel', true, true], ['ziclag', true, false]]);
   await page.context().close();
 });
+
+test('I-09: selected event place wins over traveller label, and unrelated travellers turn pale and nameless during a journey', async () => {
+  const page = await open(DESKTOP);
+  await choose(page, 'evento:david-mata-a-goliat');
+  await still(page);
+  const ela = await page.evaluate(() => {
+    const el = document.querySelector('.marca-lugar[data-sel="lugar:valle-de-ela"], .marca-region[data-sel="lugar:valle-de-ela"]');
+    return { exists: !!el, visible: !!el && !el.classList.contains('sin-etiqueta') };
+  });
+  assert.deepEqual(ela, { exists: true, visible: true }, 'Valle de Elá is named on david-mata-a-goliat');
+  await choose(page, 'viaje:primer-viaje');
+  await still(page);
+  const epafras = await page.evaluate(() => {
+    const el = document.querySelector('.viajero[data-sel="persona:epafras"]');
+    return el ? { pale: el.classList.contains('atenuado'), nameless: el.classList.contains('sin-etiqueta') } : null;
+  });
+  if (epafras) assert.deepEqual(epafras, { pale: true, nameless: true }, 'unrelated traveller turns pale and nameless during primer-viaje');
+  await page.context().close();
+});
