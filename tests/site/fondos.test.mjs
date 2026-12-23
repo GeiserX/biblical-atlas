@@ -86,8 +86,8 @@ after(async () => {
 
 /** Opens the map (no landing) with every other host but unpkg.com cut, so the map runs on its fallback style, the one
     that draws the images of today too. `fondos` lists each background asked for, with its bytes once it arrived. */
-async function open(screen, hash = 't=50.3000') {
-  const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
+async function open(screen, hash = 't=50.3000', on = browser) {
+  const context = await on.newContext({ deviceScaleFactor: 1, ...screen });
   context.setDefaultTimeout(60000);
   const page = await context.newPage();
   page.pageErrors = [];
@@ -321,4 +321,27 @@ test('maplibre-gl-shared failure: after a failed retry, notice offers page reloa
   await page.waitForFunction(() => window.__be?.map?.loaded?.(), null, { timeout: 30000 });
   assert.equal(await page.evaluate(() => window.BE.selTexto(window.BE.E.sel)), 'lugar:nazaret', 'reload kept selection');
   await ctx.close();
+});
+
+test('390 at scale 2, light: the relief reaches the screen over the whole map, also when the browser draws without a graphics card', async (t) => {
+  // The flags of the browser above draw the page with acceleration, and then the fault does not show.
+  const plain = await (await loadChromium()).launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined, args: ['--disable-gpu'] });
+  t.after(() => plain.close());
+  const page = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 't=-739.5&v=40&carriles=reyes-jerusalen,reyes-samaria', plain);
+  // This very view: the fault depends on what floats over the map. Whole page: a clipped screenshot hides it.
+  const png = (await page.screenshot()).toString('base64');
+  const bare = await page.evaluate(async (png) => {
+    const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }), g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'var(--map-sea)';
+    const sea = getComputedStyle(probe).color.match(/\d+/g).map(Number); probe.remove();
+    // Land only: east of the Mar Salado.
+    const [x, y, w, h] = [250, 235, 130, 43].map((v) => v * 2), d = g.getImageData(x, y, w, h).data;
+    let n = 0; for (let i = 0; i < d.length; i += 4) if (sea.every((v, k) => Math.abs(v - d[i + k]) <= 4)) n++;
+    return n / (w * h);
+  }, png);
+  assert.ok(bare < 0.1, `${Math.round(bare * 100)} % of the land shows the colour behind the map, not the relief`);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
 });

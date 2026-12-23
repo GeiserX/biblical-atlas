@@ -4,6 +4,9 @@
 .mapa { background: var(--map-sea); }   /* el mar del relieve antiguo, por si asoma en una animación */
 .app[data-mapa="actual"] .mapa, .app[data-mapa="cortina"] .mapa { background: var(--map-sea-actual); }
 .be-reunion .app[data-mapa="actual"] .mapa-gl .maplibregl-canvas { filter: none; }
+/* Un filtro que no cambia nada: sin tarjeta gráfica, Chrome dejaba sin pintar una franja del lienzo en el teléfono y asomaba
+   el color del mar sobre la tierra. Con filtro, el lienzo se compone entero (el fondo oscuro ya lleva el suyo). */
+.mapa-gl .maplibregl-canvas { filter: brightness(1); }
 .mapa::after { z-index: 1; }
 .mapa-gl { position: absolute; inset: 0; isolation: isolate; }   /* los marcadores del mapa quedan debajo de las tarjetas que flotan encima (suceso, leyenda, vistas), no por medio */
 .antiguo-dom { position: absolute; max-width: none; pointer-events: none; user-select: none; }
