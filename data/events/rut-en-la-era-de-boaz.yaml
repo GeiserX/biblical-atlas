@@ -13,8 +13,7 @@ narrative_order:
   series: rut
   order: 3001
   elapsed:
-    months: 2
-    reason: 'Rut 2:23: Rut espiga en las cosechas de la cebada y del trigo; van de nisán a siván, unos dos meses.'
+    reason: 'Rut 2:23; 3:2: Rut espiga hasta el final de la cebada y del trigo, y entonces va a la era; el texto no dice cuánto dura.'
 places:
 - belen
 people:
@@ -41,5 +40,5 @@ checked_on: '2026-12-23'
 status: verified
 history:
 - date: '2026-12-23'
-  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
   source: rut-3

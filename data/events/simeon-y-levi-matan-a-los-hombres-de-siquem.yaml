@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: genesis
   order: 34025
+  elapsed:
+    reason: 'Gé 34:24, 25: es al tercer día de la circuncisión; el texto no dice cuánto pasa desde que Hamor pide a Dina hasta ella.'
 places:
 - siquem
 people:
@@ -43,5 +45,9 @@ links:
 - title: Génesis 34 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/34/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
+  source: genesis-34

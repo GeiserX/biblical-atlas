@@ -13,8 +13,7 @@ narrative_order:
   series: jueces
   order: 14010
   elapsed:
-    days: 0
-    reason: 'Jue 14:9, 10: el banquete es en ese mismo viaje a Timná.'
+    reason: 'Jue 14:8-10: el banquete viene tras la miel, en la visita para casarse; el texto no dice cuántos días pasan.'
 places:
 - timna-de-dan
 people:
@@ -45,5 +44,5 @@ checked_on: '2026-12-23'
 status: verified
 history:
 - date: '2026-12-23'
-  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
   source: jueces-14
