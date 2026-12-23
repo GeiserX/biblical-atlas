@@ -204,11 +204,6 @@
 .linea-mas-abajo:hover { background: var(--paper-2); border-color: var(--ink-3); }
 :root.be-letra-grande .linea-pista { height: 34px; }
 :root.be-letra-grande .carril-rotulo .be-lane-label { top: 35px; }
-@media (max-height: 500px) {
-  .be-timeline { grid-template-rows: 42px 1fr; }
-  .linea-pista, :root.be-letra-grande .linea-pista { height: 34px; }
-  .carril-rotulo .be-lane-label, :root.be-letra-grande .carril-rotulo .be-lane-label { top: 35px; min-height: 34px; }
-}
 .sel-regla { fill: var(--ink); }
 
 /* ---------- Marcas: un botón por marca, con su dibujo y su nombre entero ---------- */
