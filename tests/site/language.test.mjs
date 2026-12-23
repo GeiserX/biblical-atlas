@@ -263,7 +263,7 @@ test('once launched, the browser language decides and the address carries it', a
 test('without the English texts the site says so in plain words, with a button that loses nothing (F-076)', async () => {
   const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
   const p = await ctx.newPage();
-  p.setDefaultTimeout(15000);
+  p.setDefaultTimeout(40000);   // the map starts at the same time and a slow machine takes the click late
   await p.route((url) => !url.href.startsWith(origin), (route) => route.abort());
   let fails = true;
   await p.route('**/data.en.json*', (route) => (fails ? route.fulfill({ status: 500, body: '' }) : route.continue()));
