@@ -463,7 +463,6 @@ test('a popular word leads to its event, and no other name says what the Bible d
     ['semana santa', 'recorrido:la-ultima-semana'], ['matanza de los inocentes', 'evento:matanza-de-los-ninos-de-belen'], ['jonas y la ballena', 'evento:un-gran-pez-se-traga-a-jonas'],
     // One main event for a name that fits several, or the earlier one first.
     ['las diez plagas', 'evento:primera-plaga-el-agua-se-convierte-en-sangre'], ['la última cena', 'evento:cena-del-senor'], ['el arca de Noé', 'evento:dios-manda-construir-el-arca'],
-    ['David y Betsabé', 'evento:david-comete-adulterio-con-bat-seba'], ['el arca de la alianza', 'evento:los-filisteos-capturan-el-arca'],
     ['Nehemías reconstruye las murallas', 'evento:muros-de-jerusalen-455'], ['caída de Jerusalén', 'evento:destruccion-de-jerusalen-607'],
   ];
   const got = await page.evaluate((qs) => qs.map((q) => { const r = BE.buscar(q).find((x) => x.sel && !x.accion); return r ? BE.selTexto(r.sel) : null; }), FIRST.map((x) => x[0]));
@@ -479,6 +478,13 @@ test('a popular word leads to its event, and no other name says what the Bible d
 const firstThree = (page, qs) => page.evaluate((list) => list.map((q) => BE.buscar(q).filter((r) => r.sel && !r.accion).slice(0, 3).map((r) => BE.selTexto(r.sel))), qs);
 const LOOSE = [
   ['Moisés abre el mar', 'evento:israel-cruza-el-mar-rojo'], ['cruce del mar Rojo', 'evento:israel-cruza-el-mar-rojo'],
+  ['el pecado original', 'evento:pecado-de-adan-y-eva'], ['el carro de fuego de Elías', 'evento:elias-llevado-en-la-tempestad'],
+  ['la venida del espíritu santo', 'evento:pentecostes-33'], ['las lenguas de fuego', 'evento:pentecostes-33'],
+  ['la serpiente de bronce', 'evento:moises-hace-la-serpiente-de-cobre'], ['las trompetas de Jericó', 'evento:caida-de-jerico'],
+  // No entry means exactly the seventy years: they lead to the period that holds them.
+  ['los setenta años', 'periodo:destierro-y-regreso'], ['los 70 años', 'periodo:destierro-y-regreso'],
+  ['el arca de la alianza', 'evento:los-filisteos-capturan-el-arca'], ['David y Betsabé', 'evento:david-comete-adulterio-con-bat-seba'],
+  ['las bienaventuranzas', 'evento:sermon-del-monte'],
 ];
 test('a phrase that is no name of an entry still finds it among the first three, and is not one of its names', async () => {
   const page = await openPage(DESKTOP, 't=50.3000');
