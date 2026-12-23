@@ -1405,3 +1405,23 @@ test('the ruler works with the keyboard as with the mouse, says what it measures
   assert.deepEqual(left, { regla: null, modo: false, sel: 'evento:caida-de-samaria' });
   await p.context().close();
 });
+
+test('while a guided story runs, the green button pauses the story and says so', async () => {
+  const p = await open(DESKTOP, 't=50.5&v=8');
+  // The state recorridos.js gives (BE.recorridos.playing and stop), so the button is tested without waiting for a stop.
+  await p.evaluate(() => {
+    window.__stops = 0; window.__on = true;
+    window.BE.recorridos = Object.create(window.BE.recorridos || {}, { playing: { get: () => window.__on }, stop: { value: () => { window.__stops++; window.__on = false; window.BE.programar(); } } });
+    window.BE.programar();
+  });
+  await frames(p);
+  const button = () => p.evaluate(() => { const b = document.querySelector('#reproducir'); return { name: b.getAttribute('aria-label'), on: b.classList.contains('en-marcha'), stops: window.__stops, play: window.BE.E.play }; });
+  assert.deepEqual(await button(), { name: 'Pausar el recorrido guiado', on: true, stops: 0, play: false });
+  await p.click('#reproducir');
+  await frames(p);
+  assert.deepEqual(await button(), { name: 'Reproducir (barra espaciadora)', on: false, stops: 1, play: false });
+  await p.click('#reproducir');
+  await frames(p);
+  assert.equal((await button()).play, true, 'without a story it plays the time line');
+  await p.context().close();
+});

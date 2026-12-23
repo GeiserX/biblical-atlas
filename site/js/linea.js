@@ -2264,6 +2264,16 @@ function ponerEscala(s) {
   const v0 = clamp(E.t - s * 0.4, BE.T_MIN, BE.T_MAX - s);
   E.vista = [v0, v0 + s]; sucio.linea = true; programar();
 }
+/** Mientras avanza solo un recorrido guiado (recorridos.js), el botón verde lo para: es lo que está en marcha. */
+let recorridoEnMarcha = false;
+function pintarReproducir() {
+  const on = !!BE.recorridos?.playing;
+  if (on === recorridoEnMarcha) return;
+  recorridoEnMarcha = on;
+  const b = $('#reproducir');
+  b.classList.toggle('en-marcha', on || E.play);
+  b.setAttribute('aria-label', on ? 'Pausar el recorrido guiado' : E.play ? 'Pausar (barra espaciadora)' : 'Reproducir (barra espaciadora)');
+}
 function iniciarLinea() {
   montarBarra();
   const pista = $('#pista'), cuerpo = $('#linea-cuerpo'), filas = $('#linea-filas');
@@ -2521,7 +2531,7 @@ function iniciarLinea() {
   }
 
   document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => ponerEscala(+b.dataset.zoom)));
-  $('#reproducir').addEventListener('click', () => reproducir(!E.play));
+  $('#reproducir').addEventListener('click', () => { if (BE.recorridos?.playing) BE.recorridos.stop(); else reproducir(!E.play); });
   $('#anterior').addEventListener('click', () => saltar(-1));
   $('#siguiente').addEventListener('click', () => saltar(1));
   new ResizeObserver(() => { sucio.linea = true; programar(); }).observe(pista);
@@ -2538,6 +2548,7 @@ function iniciarLinea() {
   });
   BE.pintores.push(ajustarBarraAlta);
   BE.pintores.push(() => vigilarReproduccion());
+  BE.pintores.push(pintarReproducir);
 }
 
 /** Momentos a los que saltan «anterior» y «siguiente» (T-13): con algo seleccionado, lo suyo; sin selección, las paradas,
