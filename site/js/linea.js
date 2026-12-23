@@ -1254,15 +1254,23 @@ function ajustarBarraAlta() {
   for (barra.dataset.cede = n; !estrecha() && n < 4 && !cabe(n);) barra.dataset.cede = ++n;
 }
 /** «← nombre» y «nombre →» van en la regla, en su lado. Si ahí tapan la bandera del cursor (en el teléfono casi no queda
-    regla libre), van a la columna de los nombres. Se decide otra vez cuando la bandera se mueve (pintarCursor). */
-function ponerIrSelDeLado(b = $('#linea-ir-sel')) {
+    regla libre), van a la columna de los nombres. Se decide otra vez cuando la bandera se mueve (pintarCursor), sin medir la
+    página en cada fotograma: solo se recoloca si la bandera empieza o deja de tapar su hueco en la regla (b._hueco). */
+let bandera = { x: 0, w: 0 };   // el sitio de la bandera del cursor en la regla (pintarCursor)
+const tapaHueco = ([a, z]) => a < bandera.x + bandera.w + 4 && z > bandera.x - 4;
+function ponerIrSelDeLado(b) {
+  const alMover = !b;
+  b = b || $('#linea-ir-sel');
   const lado = b?.dataset.lado;
   if (!b || b.hidden || (lado !== 'izq' && lado !== 'der')) return;
+  if (alMover && b._hueco && tapaHueco(b._hueco) === b._tapado) return;
   const cab = +b.dataset.cab;
   b.classList.remove('en-rotulos');
   b.style.left = lado === 'izq' ? `${+b.dataset.car + 4}px` : ''; b.style.right = lado === 'der' ? '6px' : ''; b.style.top = `${cab + 2}px`;
   const f = $('#linea-cursor .cursor-bandera')?.getBoundingClientRect(), r = b.getBoundingClientRect();
-  if (!f || r.left >= f.right + 4 || r.right <= f.left - 4) return;
+  b._hueco = f && [r.left - f.left + bandera.x, r.right - f.left + bandera.x];
+  b._tapado = !!f && tapaHueco(b._hueco);
+  if (!b._tapado) return;
   b.classList.add('en-rotulos');
   b.style.left = '4px'; b.style.right = '';
   // Debajo del nombre del primer carril, si ese carril tiene sitio; si no, sobre su pista, debajo de la regla: encima del
@@ -1887,9 +1895,10 @@ function pintarCursor() {
   const fc = fechaVisible(E.t, { corto: estrecha() });
   const fs = fsAxis();
   // Solo la fecha: quién está dónde lo dicen la ficha y «Ahora mismo», y aquí tapaba los años de al lado.
-  const entera = `${fc.c}${fc.primera}`, bandera = entera.replace(/ \([^)]*\)/, '');
-  const anchoB = Math.min(anchoLinea - 4, anchoTexto(bandera, fs) + 14);
+  const entera = `${fc.c}${fc.primera}`, rotulo = entera.replace(/ \([^)]*\)/, '');
+  const anchoB = Math.min(anchoLinea - 4, anchoTexto(rotulo, fs) + 14);
   const bx = clamp(x - anchoB / 2, 0, Math.max(0, anchoLinea - anchoB));
+  bandera = { x: bx, w: anchoB };
   const altoB = Math.max(20, Math.min(cabAlto - 2, Math.ceil(fs * 1.55)));
   const by = Math.max(1, Math.round((cabAlto - altoB) / 2));
   const ty = Math.round(by + altoB / 2 + fs * 0.36);
@@ -1902,7 +1911,7 @@ function pintarCursor() {
   const gf = $('#fondo-cursor');
   if (gf) gf.innerHTML = `${banda}<line x1="${x}" x2="${x}" y1="0" y2="${Math.max(1, altoFilas)}" class="cursor-linea"/>`;
   g.innerHTML = `<line x1="${x}" x2="${x}" y1="0" y2="${cabAlto}" class="cursor-linea"/>
-    <rect x="${bx}" y="${by}" width="${anchoB}" height="${altoB}" rx="5" class="cursor-bandera"/><text x="${bx + anchoB / 2}" y="${ty}" text-anchor="middle" class="cursor-texto${tonos('var(--gold)').texto}">${esc(bandera)}</text>`;
+    <rect x="${bx}" y="${by}" width="${anchoB}" height="${altoB}" rx="5" class="cursor-bandera"/><text x="${bx + anchoB / 2}" y="${ty}" text-anchor="middle" class="cursor-texto${tonos('var(--gold)').texto}">${esc(rotulo)}</text>`;
   for (const k of carrilesVista) { const s = k.tipo === 'meses' && carrilEls.get(k.id)?.cursor; if (s) { s.style.left = `${x}px`; s.hidden = x < 0 || x > anchoLinea; } }
   const pista = $('#pista');
   pista.setAttribute('aria-valuenow', E.t.toFixed(2));

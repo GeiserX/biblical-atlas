@@ -1919,6 +1919,37 @@ test('with a journey chosen, playback rests at its stops, also when it is not on
   await p.context().close();
 });
 
+test('the button to what lies out of view is measured when it changes place, not on each frame of a drag, and never covers the date', async () => {
+  const p = await open(DESKTOP, 't=-1500.5&v=40&sel=lugar:cesarea');
+  await frames(p, 20);
+  const r = await p.evaluate(async () => {
+    const b = document.querySelector('#linea-ir-sel'), read = b.getBoundingClientRect, BE = window.BE, [v0, v1] = BE.E.vista;
+    let reads = 0, covered = 0, moved = 0;
+    b.getBoundingClientRect = function () { reads++; return read.call(this); };
+    const go = async (from, to, n) => {
+      reads = 0;
+      const places = new Set();
+      for (let k = 0; k < n; k++) {
+        BE.setT(from + ((to - from) * k) / (n - 1));
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+        const a = read.call(b), f = document.querySelector('#linea-cursor .cursor-bandera').getBoundingClientRect();
+        if (a.left < f.right && a.right > f.left && a.top < f.bottom && a.bottom > f.top) covered++;
+        places.add(Math.round(a.left));
+      }
+      moved += places.size - 1;
+      return reads;
+    };
+    const far = await go(v0 + 8, v0 + 20, 25), across = await go(v0 + 20, v1 - 0.5, 40);
+    return { shown: !b.hidden, far, across, covered, moved, still: BE.E.vista[0] === v0 };
+  });
+  note(`measures of the button in a drag: ${JSON.stringify(r)}`);
+  assert.ok(r.shown && r.still && r.moved >= 1, `this drag proves nothing: ${JSON.stringify(r)}`);
+  assert.equal(r.far, 0, 'it was measured while the date was far from it');
+  assert.ok(r.across <= 3, `measured ${r.across} times`);
+  assert.equal(r.covered, 0, 'it covered the date');
+  await p.context().close();
+});
+
 test('moving the date ends a rest: the button says «Reproducir» and the first Space plays', async () => {
   const p = await open(DESKTOP, 't=-842.95&v=8&sel=viaje:viaje-de-jonas');
   const [stop] = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => s.a));
