@@ -413,6 +413,40 @@ test('a new deploy shows the notice and waits for the click to reload', async ()
   assert.deepEqual(page.errors, []);
 });
 
+test('a file kept while the new version waited, and changed, is still fetched after a visit cut short', async () => {
+  const context = await newContext();
+  const page = await newPage(context);
+  await page.goto(`${base}index.html#${CARD}`);
+  await started(page);
+  await controlled(page);
+  await waitFilled(page);
+  deploy('i18n/en.js', fs.readFileSync(path.join(SITE_DIR, 'i18n/en.js'), 'utf8') + '\n// new\n');
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update()));
+  const notice = page.locator('#nueva-version');
+  await notice.waitFor();
+  // The old version keeps the English of before while the new one waits, and the server stops giving the new one.
+  server.overrides.delete('/i18n/en.js');
+  await page.evaluate(() => fetch('i18n/en.js').then((r) => r.text()));
+  await waitCached(page, 'i18n/en.js');
+  const body = fs.readFileSync(path.join(SITE_DIR, 'i18n/en.js'), 'utf8') + '\n// new\n';
+  server.refused.add('/i18n/en.js');
+  await Promise.all([page.waitForEvent('load'), notice.getByRole('button', { name: 'Recargar' }).click()]);
+  await controlled(page);
+  for (let i = 0; i < 100 && server.asked.filter((x) => x === '/i18n/en.js').length < 2; i++) await page.waitForTimeout(100);
+  await page.waitForTimeout(500);
+  assert.equal(await cached(page, 'i18n/en.js'), false, 'it came after all: this proves nothing');
+  // The browser stops the worker between two visits: what it had in memory is gone.
+  const cdp = await browser.newBrowserCDPSession();
+  for (const x of (await cdp.send('Target.getTargets')).targetInfos) if (x.type === 'service_worker') await cdp.send('Target.closeTarget', { targetId: x.targetId });
+  server.refused.clear();
+  server.overrides.set('/i18n/en.js', body);
+  await page.goto('about:blank');
+  await page.goto(`${base}index.html#${CARD}`);
+  await started(page);
+  await waitCached(page, 'i18n/en.js');
+  assert.equal(await page.evaluate(async () => { for (const k of await caches.keys()) if ((await (await caches.open(k)).keys()).some((r) => r.url.endsWith('/.late'))) return true; return false; }), false, 'the list is still there');
+});
+
 /** A deploy that changes `rel`: the new file, and a manifest with its fingerprint and another version. */
 function deploy(rel, body) {
   const box = { self: {} };
