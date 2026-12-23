@@ -1269,7 +1269,7 @@ function ponerIrSelDeLado(b) {
   if (!b || b.hidden || (lado !== 'izq' && lado !== 'der')) return;
   if (alMover && b._hueco && tapaHueco(b._hueco) === b._tapado) return;
   const cab = +b.dataset.cab;
-  b.classList.remove('en-rotulos');
+  b.classList.remove('en-rotulos', 'tight');
   b.style.left = lado === 'izq' ? `${+b.dataset.car + 4}px` : ''; b.style.right = lado === 'der' ? '6px' : ''; b.style.top = `${cab + 2}px`;
   const f = $('#linea-cursor .cursor-bandera')?.getBoundingClientRect(), r = b.getBoundingClientRect();
   b._hueco = f && [r.left - f.left + bandera.x, r.right - f.left + bandera.x];
@@ -1280,13 +1280,16 @@ function ponerIrSelDeLado(b) {
   // Debajo del nombre del primer carril, si ese carril tiene sitio; si no, sobre su pista, debajo de la regla: encima del
   // nombre lo tapaba.
   let y = cab + cabAlto + 4;
-  const linea = $('#linea').getBoundingClientRect(), alto = b.getBoundingClientRect().height;   // aquí es más estrecho: un nombre largo pide más líneas
+  const linea = $('#linea').getBoundingClientRect(), height = () => b.getBoundingClientRect().height;   // aquí es más estrecho: un nombre largo pide más líneas
   for (const el of document.querySelectorAll('#linea-filas .carril:not([hidden])')) {
     const c = el.getBoundingClientRect();
     if (c.bottom <= linea.top + y) continue;
     const n = el.querySelector('.be-lane-label > :is(.carril-nombre, span)')?.getBoundingClientRect();
-    if (n && n.bottom + 2 + alto <= Math.min(c.bottom, linea.bottom)) y = Math.max(y, n.bottom + 2 - linea.top);
-    else if (n) { b.classList.remove('en-rotulos'); b.style.left = lado === 'izq' ? `${+b.dataset.car + 4}px` : ''; b.style.right = lado === 'der' ? '6px' : ''; }
+    const fits = () => n.bottom + 2 + height() <= Math.min(c.bottom, linea.bottom);
+    // One line more, with the letters of another system, and the button went over the names of the events: closer lines first.
+    if (n && !fits()) b.classList.add('tight');
+    if (n && fits()) y = Math.max(y, n.bottom + 2 - linea.top);
+    else if (n) { b.classList.remove('en-rotulos', 'tight'); b.style.left = lado === 'izq' ? `${+b.dataset.car + 4}px` : ''; b.style.right = lado === 'der' ? '6px' : ''; }
     break;
   }
   b.style.top = `${y}px`;
