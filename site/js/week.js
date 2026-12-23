@@ -222,7 +222,7 @@ function sheetHtml(x, ps) {
     ${ps.length ? '' : `<p>${esc(t('week.sheetEmpty', 'Estos capítulos no cuentan ningún suceso con lugar o fecha. Abajo hay sitio para apuntar lo que más te guste.'))}</p>`}
     ${places.length ? `${h('week.where', 'Dónde')}${map}<ol class="week-places">${places.map((p) => `<li>${esc(p.sure ? p.name : t('week.placeOffMap', '{place} (no está en el mapa: no se sabe bien dónde estaba)', { place: p.name }))}</li>`).join('')}</ol>` : ''}
     ${people.length ? `${h('week.who', 'Quién')}<p>${esc(people.join(', '))}</p>` : ''}
-    ${ps.length ? `${h('week.what', 'Qué pasó y cuándo')}<ol class="week-events">${ps.map((p) => `<li><b>${esc(p.titulo)}</b> <i>${esc(p.ref)}</i><br><span class="hoja-fecha">${esc([BE.lectura.passageDate(p), BE.precisionFecha(p.fecha)?.t].filter(Boolean).join(' · '))}</span>${startedBefore(p, x)}</li>`).join('')}</ol>` : ''}
+    ${ps.length ? `${h('week.what', 'Qué pasó y cuándo')}<ol class="week-events">${ps.map((p) => `<li><b>${esc(p.titulo)}</b> <i>${esc(p.ref)}</i><br><span class="hoja-fecha">${esc([BE.recorridos.withOurMonth(BE.lectura.passageDate(p)), BE.precisionFecha(p.fecha)?.t].filter(Boolean).join(' · '))}</span>${startedBefore(p, x)}</li>`).join('')}</ol>` : ''}
     ${questions.length ? `${h('week.questions', 'Preguntas')}<ol>${questions.map((q) => `<li>${esc(q.texto)} (${esc(q.opciones.join(' · '))})</li>`).join('')}</ol>` : ''}
     <section class="week-notes">${h('week.notes', 'Lo que hemos aprendido')}${'<div></div>'.repeat(7)}</section>
     ${questions.length ? `<p class="hoja-meta">${esc(t('week.answers', 'Respuestas: {answers}', { answers: questions.map((q, i) => `${i + 1}. ${q.respuesta}`).join(' · ') }))}</p>` : ''}

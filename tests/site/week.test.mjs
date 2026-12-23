@@ -203,7 +203,7 @@ test('«Imprimir una hoja» makes the page for the family: places on a map, peop
   const sheet = await prepareSheet(page);
   assert.equal(await text(sheet.locator('h1')), 'Ezequiel 7, 8');
   const all = await text(sheet);
-  for (const s of ['Lectura de la semana del 21 de diciembre de 2026', 'Jerusalén', 'Ezequiel', '5 de elul de 612 a.e.c.', 'orden cierto', 'Jaazanías', 'Lo que hemos aprendido']) assert.ok(all.includes(s), `«${s}» is not on the sheet`);
+  for (const s of ['Lectura de la semana del 21 de diciembre de 2026', 'Jerusalén', 'Ezequiel', '5 de elul de 612 a.e.c. (agosto o septiembre)', 'orden cierto', 'Jaazanías', 'Lo que hemos aprendido']) assert.ok(all.includes(s), `«${s}» is not on the sheet`);
   assert.equal(await sheet.locator('a[href*="jw.org"]').count(), 2, 'one link for each chapter');
   assert.ok(await sheet.locator('.week-map img').evaluate((i) => i.naturalWidth > 0), 'the map has no relief');
   // Jaazanías hijo de Azur is of chapter 11: he is not on the sheet of 7 and 8.
