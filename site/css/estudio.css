@@ -259,7 +259,12 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .lectura-wol { height: 42px; font-size: var(--fs-md); text-decoration: none; }
 .lectura-nota { margin: -6px 0 0; font-size: var(--fs-xs); }
 .lectura-controles, .lectura-acciones { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
-.lectura-acciones .be-btn { cursor: pointer; }
+/* Keep the controls together above the passage, including when it is longer than the panel. */
+.lectura-cuerpo { scroll-padding-block-start: 68px; }
+.lectura-acciones { position: sticky; inset-block-start: 0; z-index: 1; background: var(--surface); box-shadow: 0 -12px var(--surface); gap: 6px; padding-block: 4px; }
+.lectura-acciones .be-btn { min-block-size: 44px; cursor: pointer; }
+.lectura-acciones [data-lectura-play] { flex: 1; white-space: normal; line-height: 1.15; }
+.lectura-acciones [data-lectura-paso] { inline-size: 44px; font-size: var(--fs-xl); }
 .lectura-acciones .be-btn[disabled] { opacity: .4; cursor: default; }
 .indice-pasajes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .pasaje-item { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); }
@@ -752,7 +757,10 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .cadena-arista--deducida::before { border-left-style: dashed; }
   .cadena-verbo, .cadena-fecha { background: var(--paper); position: relative; z-index: 1; padding: 0 4px; }
   .vista-lectura { inset-block-start: auto; inset-inline: 0; width: auto; inset-block-end: var(--timeline-h); max-height: min(46vh, calc(100dvh - var(--topbar-h) - var(--timeline-h) - 8px)); border-inline-end: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 30px rgba(40, 28, 10, .18); }
-  .lectura-titulo { font-size: var(--fs-2xl); }
+  .lectura-cab { flex-wrap: nowrap; gap: 4px; padding: 8px 10px; }
+  .lectura-cab > div:first-child { min-inline-size: 0; }
+  .lectura-libro select { max-inline-size: 100%; }
+  .lectura-titulo { font-size: var(--fs-2xl); overflow-wrap: anywhere; }
   .marca-num { min-width: 30px; height: 30px; border-radius: 15px; font-size: 14px; }
   /* En el móvil la tarjeta del recorrido es una sola línea a lo ancho, hasta los botones del mapa: título, «3 de 11» y
      las flechas. Pulsada, se abre debajo la tarjeta entera; el mapa no cambia de alto ni de encuadre. */

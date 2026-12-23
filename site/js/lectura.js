@@ -119,7 +119,44 @@ function marcasMapa(ps) {
   }
 }
 
-/** El resumen de un suceso llega con el detalle de los datos: el pasaje abierto antes se vuelve a pintar con él. */
+function passageDetails(x) {
+  return `<div class="pasaje-detalle">${x.resumen ? `<p>${esc(x.resumen)}</p>` : ''}
+        ${x.lugares.length ? `<div class="fila-chips"><span class="be-muted">Lugares</span>${x.lugares.map((l) => `<button type="button" class="be-chip" data-sel="lugar:${esc(l)}">${esc(BE.L[l].nombre)}</button>`).join('')}</div>` : '<p class="be-muted">Lugar no indicado: el mapa se queda en el último lugar cierto.</p>'}
+        ${x.personas.length ? `<div class="fila-chips"><span class="be-muted">Personas</span>${x.personas.map((pp) => `<button type="button" class="be-chip" data-sel="persona:${esc(pp)}">${esc(BE.PERS[pp].nombre)}</button>`).join('')}</div>` : ''}
+        <div class="fila-chips">${BE.chipsCitas(x.ref)}</div></div>`;
+}
+
+const playLabel = () => L.play ? BE.t('reading.pause', 'Pausar') : BE.t('reading.follow', 'Seguir en el mapa ▶');
+function updatePlay() {
+  const button = $('#vista-lectura [data-lectura-play]');
+  if (button) button.textContent = playLabel();
+}
+
+// Moving through one reading leaves its scroller, keyboard controls and chapter list in place.
+function showPassage(i, reveal = true) {
+  const v = $('#vista-lectura'), items = v.querySelectorAll('.pasaje-item');
+  L.pas = i;
+  const focused = document.activeElement;
+  const detail = v.querySelector('.pasaje-detalle');
+  detail?.remove();
+  items.forEach((item, k) => {
+    item.classList.toggle('pasaje-item--abierto', k === i);
+    item.classList.toggle('pasaje-item--visto', k < i);
+    item.querySelector('button').setAttribute('aria-expanded', String(k === i));
+  });
+  const prev = v.querySelector('[data-lectura-paso="-1"]'), next = v.querySelector('[data-lectura-paso="1"]');
+  prev.disabled = i <= 0;
+  next.disabled = i === items.length - 1;
+  if (items[i]) {
+    items[i].insertAdjacentHTML('beforeend', passageDetails(L.ps[i]));
+    if (detail?.contains(focused) || ((focused === prev || focused === next) && focused.disabled)) {
+      items[i].querySelector('button').focus({ preventScroll: true });
+    }
+    if (reveal) items[i].scrollIntoView({ block: 'start' });
+  }
+  marcasMapa(L.ps);
+}
+
 /** El control de la lectura que tiene el foco, como selector: repintar cambia todos los elementos, y quien usa el teclado
     sigue en el mismo. Una flecha de semana es la de su lado, aunque ya lleve a otra. Sin foco en la lectura, null. */
 function controlConFoco(v) {
@@ -130,7 +167,7 @@ function controlConFoco(v) {
   return datos.length ? el.localName + datos.map((x) => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '.lectura-titulo';
 }
 const alLlegarDetalle = () => { if (abierta()) pintar(); };
-function pintar() {
+function pintar(reset = false) {
   aplicarFoco();
   const v = $('#vista-lectura');
   if (!abierta()) { if (!v.hidden) { v.hidden = true; v.innerHTML = ''; } marcasMapa([]); return; }
@@ -143,11 +180,13 @@ function pintar() {
   const lds = leidos();
   const conDatos = BE.capitulosConDatos(lib);
   const leido = caps.every((c) => lds.has(`${lib.num}-${c}`));
-  const actual = ps[L.pas];
   const sigCap = fin < (lib.capitulos || fin) ? fin + 1 : null;
   const sigLugares = sigCap ? [...new Set(pasajes(lib, sigCap).flatMap((x) => x.lugares))].map((x) => BE.L[x].nombre) : [];
   const anclada = ps.find((x) => !x.narrativa);
   const conFoco = controlConFoco(v);
+  const body = v.querySelector('.lectura-cuerpo'), chapters = v.querySelector('.capitulos');
+  const top = reset ? 0 : body?.scrollTop;
+  const chapterPosition = chapters && !reset && [chapters.scrollLeft, chapters.scrollTop];
   v.hidden = false;
   v.innerHTML = `<header class="vista-cab lectura-cab">
       <div><div class="be-card__eyebrow">Modo lectura</div>
@@ -168,38 +207,38 @@ function pintar() {
     <div class="lectura-foco"><label class="interruptor"><input type="checkbox" data-lectura-foco ${foco ? 'checked' : ''}> Solo lectura y mapa</label></div>
     ${foco ? '<p class="be-muted lectura-nota">Los paneles de contexto están ocultos. El mapa conserva los demás lugares y rutas.</p>' : ''}
     ${ps.length ? `<div class="lectura-fecha be-note${anclada ? '' : ' be-note--uncertain'}">${anclada && ps.some((x) => x.narrativa) ? 'Orden cierto; fechas aproximadas salvo donde la fuente las da.' : anclada ? 'Cada pasaje con su fecha según la fuente.' : 'Orden cierto; sin fecha exacta: tiempo narrativo.'}</div>
-    <div class="lectura-acciones"><button type="button" class="be-btn be-btn--sm" data-lectura-play>${L.play ? 'Pausar' : 'Seguir en el mapa ▶'}</button>
-      <button type="button" class="be-btn be-btn--sm be-btn--ghost" data-lectura-paso="-1" ${L.pas <= 0 ? 'disabled' : ''}>‹ Pasaje anterior</button>
-      <button type="button" class="be-btn be-btn--sm be-btn--ghost" data-lectura-paso="1" ${L.pas >= ps.length - 1 ? 'disabled' : ''}>Pasaje siguiente ›</button></div>
-    <ol class="indice-pasajes">${ps.map((x, i) => `<li class="pasaje-item${i === L.pas ? ' pasaje-item--abierto' : ''}${i < L.pas ? ' pasaje-item--visto' : ''}">
-      <button type="button" class="pasaje-boton" data-lectura-pasaje="${i}" aria-expanded="${i === L.pas}"><span class="pasaje-num">${i + 1}</span><span class="pasaje-texto"><span class="pasaje-ref">${esc(x.ref)}</span><span class="pasaje-tit">${esc(x.titulo)}</span></span>${x.narrativa ? '<span class="be-chrono be-chrono--approx">tiempo narrativo</span>' : `<span class="be-chrono be-chrono--tnm">${esc(x.fecha?.texto || fechaCorta(x.fecha))}</span>`}</button>
-      ${i === L.pas ? `<div class="pasaje-detalle">${x.resumen ? `<p>${esc(x.resumen)}</p>` : ''}
-        ${x.lugares.length ? `<div class="fila-chips"><span class="be-muted">Lugares</span>${x.lugares.map((l) => `<button type="button" class="be-chip" data-sel="lugar:${esc(l)}">${esc(BE.L[l].nombre)}</button>`).join('')}</div>` : '<p class="be-muted">Lugar no indicado: el mapa se queda en el último lugar cierto.</p>'}
-        ${x.personas.length ? `<div class="fila-chips"><span class="be-muted">Personas</span>${x.personas.map((pp) => `<button type="button" class="be-chip" data-sel="persona:${esc(pp)}">${esc(BE.PERS[pp].nombre)}</button>`).join('')}</div>` : ''}
-        <div class="fila-chips">${BE.chipsCitas(x.ref)}</div></div>` : ''}</li>`).join('')}</ol>`
+    <div class="lectura-acciones"><button type="button" class="be-btn be-btn--sm" data-lectura-play>${esc(playLabel())}</button>
+      <button type="button" class="be-btn be-btn--sm be-btn--ghost" data-lectura-paso="-1" aria-label="${esc(BE.t('reading.previous', 'Pasaje anterior'))}">‹</button>
+      <button type="button" class="be-btn be-btn--sm be-btn--ghost" data-lectura-paso="1" aria-label="${esc(BE.t('reading.next', 'Pasaje siguiente'))}">›</button></div>
+    <ol class="indice-pasajes">${ps.map((x, i) => `<li class="pasaje-item">
+      <button type="button" class="pasaje-boton" data-lectura-pasaje="${i}"><span class="pasaje-num">${i + 1}</span><span class="pasaje-texto"><span class="pasaje-ref">${esc(x.ref)}</span><span class="pasaje-tit">${esc(x.titulo)}</span></span>${x.narrativa ? '<span class="be-chrono be-chrono--approx">tiempo narrativo</span>' : `<span class="be-chrono be-chrono--tnm">${esc(x.fecha?.texto || fechaCorta(x.fecha))}</span>`}</button></li>`).join('')}</ol>`
     : `<div class="be-card"><div class="be-card__pad"><p class="lectura-sin-fecha"><b>${esc(BE.t(fin > cap ? 'Estos capítulos no cuentan ningún suceso con lugar o fecha.' : BE.SIN_SUCESOS))}</b></p><h3 class="be-card__eyebrow">${esc(BE.t('Sobre el libro de {libro}', { libro: lib.nombre }))}</h3>${BE.hechosLibroHtml(lib)}</div></div>`}
     ${BE.week?.sameYearsHtml(p, ps) ?? ''}
     ${sigCap ? `<button type="button" class="siguiente-cap" data-lectura-cap="${sigCap}" data-lectura-terminar><span class="be-caps">Siguiente capítulo</span><span class="siguiente-cap__tit">${esc(lib.nombre)} ${sigCap}</span>${sigLugares.length ? `<span class="siguiente-cap__lug">${esc(sigLugares.slice(0, 6).join(' · '))}</span>` : ''}</button>` : ''}
     <div class="lectura-extra">${caps.map((c) => { const h = BE.videosPasajeHtml(lib, c); return h && fin > cap ? `<h3 class="be-caps">${esc(lib.nombre)} ${c}</h3>${h}` : h; }).join('')}</div>
     </div>`;
-  marcasMapa(ps);
   L.ps = ps;
-  if (conFoco) (v.querySelector(`${conFoco}:not([disabled])`) || v.querySelector('.lectura-titulo')).focus({ preventScroll: true });
+  if (ps.length) showPassage(L.pas, reset);
+  else marcasMapa([]);
+  if (top) v.querySelector('.lectura-cuerpo').scrollTop = top;
+  if (chapterPosition) v.querySelector('.capitulos').scrollTo(...chapterPosition);
+  if (conFoco) {
+    const target = v.querySelector(`${conFoco}:not([disabled])`) || v.querySelector('.lectura-titulo');
+    target.focus({ preventScroll: !reset });
+  }
 }
 
 function abrirPasaje(i, { encuadrar } = {}) {
   const ps = L.ps || [];
   const x = ps[i];
   if (!x) return;
-  L.pas = i;
+  showPassage(i);
   const sel = BE.parseSel(x.sel);
-  pintar();
   // Un área que la fuente no sitúa no mueve el mapa si su parada vecina, junto a la que se dibuja, ya se ve; si no, el
   // mapa va a la vecina, nunca a la época.
   const vecina = x.vecina && BE.puntoLugar(BE.L[x.vecina]), gl = BE.mapa.gl;
   const quieto = x.sel.startsWith('parada:') && !x.lugares.length && !!vecina && !!gl?.getBounds().contains(vecina.c);
   if (sel) BE.seleccionar(sel, { mover: true, encuadrar: encuadrar ?? (L.sigue && !quieto) });
-  $('#vista-lectura').querySelector('.pasaje-item--abierto')?.scrollIntoView({ block: 'nearest' });
   BE.guardarHash();
 }
 /** `id`: un capítulo («eze-7») o varios seguidos («eze-7-8»). */
@@ -212,7 +251,7 @@ function abrir(id, { pas = -1, desdeHash = false, sel = null } = {}) {
   L.pas = pas;
   parar();
   BE.cargarVideosPasajes?.();
-  pintar();
+  pintar(true);
   BE.estudio.relleno?.();
   if (!desdeHash) {
     if (L.pas < 0) BE.seleccionar(sel || selTramo(p), { mover: true, encuadrar: L.sigue });
@@ -281,20 +320,27 @@ function cerrar(silencioso) {
   BE.estudio.relleno?.();
   // Con la lectura abierta la ficha del capítulo es más corta (tipos/pasaje.js): al cerrarla vuelve entera.
   if (E.sel?.tipo === 'pasaje') { BE.pintarPanel(true); BE.programar(); }
-  if (!silencioso) BE.guardarHash();
+  if (!silencioso) {
+    BE.guardarHash();
+    const card = $('#panel-cuerpo');
+    (card.checkVisibility() ? card : $('#estudio-boton'))?.focus({ preventScroll: true });
+  }
 }
-function parar() { clearTimeout(L.play); L.play = 0; }
+function parar() { clearTimeout(L.play); L.play = 0; updatePlay(); }
 function reproducir() {
-  if (L.play) { parar(); pintar(); return; }
+  if (L.play) { parar(); return; }
   const paso = () => {
     const sig = L.pas + 1;
-    if (sig >= (L.ps || []).length) { parar(); pintar(); return; }
+    if (sig >= L.ps.length) {
+      parar();
+      BE.avisar(BE.t('reading.finished', 'Ha terminado la lectura en el mapa.'));
+      return;
+    }
     abrirPasaje(sig);
     L.play = setTimeout(paso, BE.reducido?.() ? 6000 : 4500);
-    pintar();
   };
   L.play = setTimeout(paso, 10);
-  pintar();
+  updatePlay();
 }
 function mover(d) {
   if (!abierta()) return false;
@@ -319,7 +365,7 @@ function iniciar() {
       return;
     }
     const pa = t.closest('[data-lectura-pasaje]');
-    if (pa) { parar(); const i = +pa.dataset.lecturaPasaje; if (i === L.pas) { L.pas = -1; pintar(); BE.guardarHash(); } else abrirPasaje(i); return; }
+    if (pa) { parar(); const i = +pa.dataset.lecturaPasaje; if (i === L.pas) { showPassage(-1); BE.guardarHash(); } else abrirPasaje(i); return; }
     const d = t.closest('[data-lectura-paso]');
     if (d) { parar(); mover(+d.dataset.lecturaPaso); return; }
     if (t.closest('[data-lectura-play]')) { reproducir(); return; }
@@ -335,6 +381,13 @@ function iniciar() {
   });
   // «Modo lectura» desde cualquier ficha (pasaje, libro) o desde un número de capítulo.
   document.addEventListener('click', (e) => {
+    // The card is already selected. Reveal it in this same history entry, so Back restores the passage.
+    if (abierta() && (foco || matchMedia('(max-width: 900px)').matches) &&
+        e.target.closest('#vista-lectura [data-sel], #mapa .maplibregl-marker') && ['lugar', 'persona'].includes(E.sel?.tipo)) {
+      if (E.hojaPlegada) $('#hoja-asa').click();
+      cerrar();
+      return;
+    }
     const b = e.target.closest('[data-leer]');
     if (b && !b.closest('#vista-lectura')) { e.preventDefault(); abrir(b.dataset.leer); }
   });
@@ -354,7 +407,7 @@ BE.parametros.push(
   { nombre: 'foco', escribir: () => (abierta() && foco ? '1' : null),
     leer(v) { foco = v === '1'; if (abierta()) pintar(); else aplicarFoco(); } },
   { nombre: 'pas', escribir: () => (abierta() && L.pas >= 0 ? String(L.pas + 1) : null),
-    leer(v) { if (abierta()) { const n = (+v || 0) - 1; if (n !== L.pas) { L.pas = n; pintar(); } } } },
+    leer(v) { if (abierta()) { const n = (+v || 0) - 1; if (n !== L.pas && L.ps.length) { parar(); showPassage(Math.max(-1, Math.min(n, L.ps.length - 1))); } } } },
 );
 
 BE.lectura = { abrir, abrirTramo, tramoDeId, nombreTramo, cerrar, mover, pasajes, leerSel,

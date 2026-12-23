@@ -5,11 +5,11 @@
 // can be reached and pressed at 390 and at 320 wide, and the page never scrolls sideways.
 //
 // Run from the root of the repository, one browser at a time:
-//   node --test --test-concurrency=1 tests/site/lectura-foco.test.mjs
+//   node --import ./tests/site/content-types.mjs --test --test-concurrency=1 tests/site/lectura-foco.test.mjs
 // Needs playwright-core with a Chromium (importable, or PLAYWRIGHT_CORE=<path to playwright-core>). It uses
 // site/data.json when it exists, BE_DATA_FILE=<data.json> when given, or builds the data into a temporary directory
 // with python3 scripts/build.py. BE_SITE_DIR=<dir> tests another copy of the site. Hosts other than the local server
-// are blocked, so MapLibre does not load: what is measured is the map's box, not its drawing.
+// are blocked. The place and passage tests use the markers drawn by the local copy of MapLibre.
 import { test, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -62,8 +62,9 @@ before(async () => {
   server = await serve(SITE_DIR, data);
   base = `http://127.0.0.1:${server.address().port}/`;
   const chromium = loadChromium();
-  try { browser = await chromium.launch({ headless: true }); }
-  catch { browser = await chromium.launch({ headless: true, channel: 'chrome' }); }
+  const args = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+  try { browser = await chromium.launch({ headless: true, args }); }
+  catch { browser = await chromium.launch({ headless: true, args, channel: 'chrome' }); }
 });
 afterEach(async () => { for (const c of browser?.contexts() || []) await c.close().catch(() => {}); });
 after(async () => { await browser?.close(); server?.close(); if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
@@ -189,3 +190,90 @@ for (const width of [390, 320]) {
     assert.deepEqual(page.pageErrors, []);
   });
 }
+
+test('following Hechos 27 keeps the current passage and pause together through four steps and a repaint', async () => {
+  const page = await openPage(phone(390), 'leer=hch-27');
+  await page.waitForFunction(() => BE.chunks.loaded.length);
+  await page.clock.install();
+  const play = page.locator('[data-lectura-play]');
+  await play.tap();
+  const current = page.locator('.pasaje-item--abierto .pasaje-boton');
+  for (let i = 0; i < 4; i++) {
+    await page.clock.fastForward(i ? 6100 : 100);
+    assert.equal(await current.getAttribute('data-lectura-pasaje'), String(i));
+    assert.equal(await play.textContent(), 'Pausar');
+    const bounds = await page.evaluate(() => {
+      const box = (s) => document.querySelector(s).getBoundingClientRect();
+      const panel = box('.lectura-cuerpo'), play = box('[data-lectura-play]'), passage = box('.pasaje-item--abierto .pasaje-boton');
+      return [panel.top, play.top, play.bottom, passage.top, passage.bottom, panel.bottom];
+    });
+    assert.deepEqual(bounds, [...bounds].sort((a, b) => a - b), `pause and heading at passage ${i + 1}`);
+    if (i === 1) {
+      const before = await page.locator('.lectura-cuerpo').evaluate((e) => e.scrollTop += 15);
+      await page.evaluate(() => BE.lectura.repintar());
+      assert.equal(await page.locator('.lectura-cuerpo').evaluate((e) => e.scrollTop), before);
+    }
+  }
+  await play.tap();
+  await page.clock.fastForward(20000);
+  assert.equal(await current.getAttribute('data-lectura-pasaje'), '3');
+  await page.locator('[data-lectura-pasaje]').last().tap();
+  await play.tap();
+  await page.clock.fastForward(6100);
+  assert.match(await page.locator('#aviso').textContent(), /terminado/i);
+});
+
+test('a place or person opens above the phone reading and Back restores the passage', async () => {
+  const page = await openPage(phone(390), 'leer=hch-27');
+  await page.waitForFunction(() => window.__be.map?.loaded() && !window.__be.map.isMoving());
+  await page.locator('#mapa [data-sel="lugar:malta"] .punto').first().tap();
+  for (const name of ['Malta', 'Julio']) {
+    if (name === 'Julio') {
+      await page.locator('[data-lectura-pasaje="1"]').tap();
+      await frames(page);
+      await page.locator('.pasaje-detalle [data-sel^="persona:julio"]').tap();
+    }
+    await frames(page);
+    const heading = page.locator('#panel-cuerpo .be-card__title').first();
+    assert.ok((await heading.textContent()).includes(name));
+    assert.ok(await heading.evaluate((e) => {
+      const r = e.getBoundingClientRect();
+      return e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }), name);
+    await page.goBack();
+    await frames(page);
+    assert.ok(await page.locator('#vista-lectura').isVisible());
+  }
+  assert.equal(await page.locator('.pasaje-item--abierto .pasaje-num').textContent(), '2');
+});
+
+test('closing a reading with Enter or Escape returns the keyboard to the card or Estudio', async () => {
+  for (const key of ['Enter', 'Escape']) {
+    const page = await openPage(DESKTOP, 'leer=hch-16');
+    await page.locator('[data-lectura-cerrar]').press(key);
+    await frames(page);
+    assert.ok(await page.evaluate(() => document.activeElement.matches('#panel-cuerpo, #estudio-boton')), key);
+  }
+});
+
+test('the keyboard stays on reading controls through changes and when the last passage disables Next', async () => {
+  const page = await openPage(DESKTOP, 'leer=hch-16');
+  const press = async (selector, key) => {
+    await page.locator(selector).press(key);
+    await frames(page);
+    assert.ok(await page.evaluate((s) => document.activeElement.matches(s), selector), selector);
+  };
+  await press('[data-lectura-leido]', 'Space');
+  await press('[data-lectura-paso="1"]', 'Enter');
+  await press('[data-lectura-pasaje="1"]', 'Enter');
+  await press('.cap[data-lectura-cap="17"]', 'Enter');
+  await press('[data-lectura-libro]', 'r');
+  await press('[data-lectura-foco]', 'Space');
+  await page.evaluate(() => BE.lectura.abrir('hch-27'));
+  await press('[data-lectura-play]', 'Enter');
+  await press('[data-lectura-play]', 'Enter');
+  await page.locator('[data-lectura-pasaje]').nth(-2).press('Enter');
+  await page.locator('[data-lectura-paso="1"]').press('Enter');
+  assert.ok(await page.evaluate(() => document.activeElement.matches('.pasaje-item--abierto .pasaje-boton')));
+  assert.deepEqual(page.pageErrors, []);
+});
