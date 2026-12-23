@@ -1214,7 +1214,8 @@ function estancias(persona) {
   // Un suceso empezado antes, que dura en la línea lo que dura su fecha, acaba para ella ahí. Lo de después empieza después.
   if (finVida != null) for (const s of lista) if (s.origen === 'evento' && s.a < finVida && s.b > finVida) s.b = finVida;
   const vivas = finVida == null ? lista : lista.filter((s) => s.origen === 'evento' || s.a < finVida);
-  if (finVida != null) vivas.forEach((s) => { if (s.origen !== 'evento' && s.b > finVida) s.b = finVida; });
+  // La parada en que muere empieza antes si le queda menos de PARADA_MINIMA: también se encuentra con su fecha.
+  if (finVida != null) vivas.forEach((s) => { if (s.origen !== 'evento' && s.b > finVida) { s.b = finVida; if (s.viaje) s.a = Math.min(s.a, finVida - PARADA_MINIMA); } });
   vivas.push(...residencias(p, vivas, finVida));
   vivas.sort((x, y) => x.a - y.a || (y.b - y.a) - (x.b - x.a));
   vivas.forEach((s, g) => { s.g = g; });
