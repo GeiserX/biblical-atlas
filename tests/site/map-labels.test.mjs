@@ -558,3 +558,24 @@ test('1513 a.e.c.: Moisés keeps his label at the exodus', async () => {
   if (moises.exists) assert.equal(moises.visible, true, 'Moisés label stays visible at the exodus (1513 a.e.c.)');
   await desk.context().close();
 });
+
+test('actual map: dragging the date and the map calls neither setFilter nor setLayoutProperty', async () => {
+  const page = await open(DESKTOP);
+  await page.click('.modos [data-mapa="actual"]');
+  await still(page);
+  const calls = await page.evaluate(async () => {
+    const m = window.__be.map;
+    const log = [];
+    const origFilter = m.setFilter.bind(m), origLayout = m.setLayoutProperty.bind(m);
+    m.setFilter = (...a) => { log.push(`setFilter:${a[0]}`); return origFilter(...a); };
+    m.setLayoutProperty = (...a) => { log.push(`setLayoutProperty:${a[0]}:${a[1]}`); return origLayout(...a); };
+    for (const [lon, lat, t] of [[28, 38, 50.5], [32, 34, 51.0], [35, 31, -1512.5]]) {
+      window.__be.setT(t);
+      m.jumpTo({ center: [lon, lat], zoom: 5.5 });
+      await new Promise((r) => setTimeout(r, 250));
+    }
+    return log;
+  });
+  assert.deepEqual(calls, [], `unexpected style mutations while moving map/date in Actual: ${calls.join(', ')}`);
+  await page.context().close();
+});

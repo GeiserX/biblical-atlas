@@ -437,7 +437,7 @@ function alternar(sel, opciones = {}) {
 function estiloSinTeselas() {
   return { version: 8, sources: {}, layers: [{ id: 'fondo', type: 'background', paint: { 'background-color': '#dfe8ec' } }] };
 }
-let estilosActualBase = new Map(), filtrosPaisBase = new Map();
+let estilosActualBase = new Map();
 function aplicarTemaActual() {
   if (!mapaListo || !map) return;
   const oscuro = document.documentElement.classList.contains('be-reunion') && E.mapa === 'actual';
@@ -449,16 +449,25 @@ function aplicarTemaActual() {
   }
 }
 const MICROESTADOS = ['Ciudad del Vaticano', 'San Marino', 'Mónaco', 'Andorra', 'Liechtenstein'];
-const DESPLAZ_PAIS = [[0, 0], [0, -1.6], [0, 1.6], [2.6, 0], [-2.6, 0], [2.2, -1.4], [-2.2, -1.4], [2.2, 1.4], [-2.2, 1.4], [0, -2.6], [0, 2.6], [3.6, 0], [-3.6, 0]];
+// Desplazamientos fijos (en em) para que los países de la zona no caigan bajo las rutas o ciudades bíblicas más densas.
+const OFFSET_PAIS = [
+  'Italia', ['literal', [0, -1.6]],
+  'Grecia', ['literal', [0, -2.2]],
+  'Chipre', ['literal', [-2.0, -1.2]],
+  'Líbano', ['literal', [0, -1.4]],
+  'Israel', ['literal', [-1.2, 0.8]],
+  'Jordania', ['literal', [1.4, 0.6]],
+  'Malta', ['literal', [0, -1.4]],
+];
 function montarCapas() {
   capasBase = map.getStyle().layers.map((l) => ({ id: l.id, min: l.minzoom ?? 0, max: l.maxzoom ?? 24 }));
   estilosActualBase = new Map();
-  filtrosPaisBase = new Map();
   const guardarPintura = (id, oscuro) => {
     const claro = {};
     for (const prop of Object.keys(oscuro)) claro[prop] = map.getPaintProperty(id, prop);
     estilosActualBase.set(id, { claro, oscuro });
   };
+  const exprOffsetPais = ['match', ['coalesce', ['get', 'name:es'], ['get', 'name']], ...OFFSET_PAIS, ['literal', [0, 0]]];
   for (const l of map.getStyle().layers) {
     if (l.type === 'symbol' && /^(label_country|label_city|label_town|water_name)/.test(l.id)) {
       map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:es'], ['get', 'name:latin'], ['get', 'name']]);
@@ -466,9 +475,8 @@ function montarCapas() {
       if (/^label_country/.test(l.id)) {
         const orig = map.getFilter(l.id) || null;
         const sinMicro = ['case', ['<', ['zoom'], 8], ['!', ['in', ['coalesce', ['get', 'name:es'], ['get', 'name']], ['literal', MICROESTADOS]]], true];
-        const baseF = orig ? ['all', orig, sinMicro] : sinMicro;
-        filtrosPaisBase.set(l.id, baseF);
-        map.setFilter(l.id, baseF);
+        map.setFilter(l.id, orig ? ['all', orig, sinMicro] : sinMicro);
+        map.setLayoutProperty(l.id, 'text-offset', exprOffsetPais);
       }
     } else if (l.type === 'background') {
       guardarPintura(l.id, { 'background-color': '#262b28' });
@@ -1900,21 +1908,29 @@ function pintarEtiquetas() {
     const pPos = marcaPablo.getLngLat().toArray();
     const pPx = map.project(pPos);
     const marcoP = map.getContainer().getBoundingClientRect();
-    const textoDeseado = estrecha() ? 'Pablo' : (pRot?.dataset.full || 'Pablo');
-    if (pRot) {
-      const html = `${esc(textoDeseado)}<small>posición estimada</small>`;
-      if (pRot.dataset.html !== html) { pRot.innerHTML = html; pRot.dataset.html = html; }
-    }
-    pEl.classList.toggle('pablo--der', pPx.x < (estrecha() ? 80 : 180));
-    // En escritorio, si el rótulo largo choca con paradas o cartas cercanas, se acorta a «Pablo» (una sola línea).
-    if (!estrecha() && pRot && textoDeseado !== 'Pablo') {
-      const pr = pRot.getBoundingClientRect();
-      const chocaParada = marcas.some(({ m }) => !m.region && m.clase !== 'agua' && (m.el.classList.contains('visitado') || m.el.classList.contains('futuro'))
-        && (() => { const q = map.project(m.pos); return Math.hypot(q.x - pPx.x, q.y - pPx.y) > 4 && q.x + marcoP.left >= pr.left - 4 && q.x + marcoP.left <= pr.right + 4 && q.y + marcoP.top >= pr.top - 4 && q.y + marcoP.top <= pr.bottom + 4; })());
-      if (chocaParada || pr.left < marcoP.left + 4 || pr.right > marcoP.right - 4) {
-        const html = 'Pablo<small>posición estimada</small>';
-        pRot.innerHTML = html; pRot.dataset.html = html;
+    const full = pRot?.dataset.full || 'Pablo';
+    const der = pPx.x < (estrecha() ? 80 : 180);
+    pEl.classList.toggle('pablo--der', der);
+    let texto = estrecha() ? 'Pablo' : full;
+    // En escritorio, medimos el ancho del texto largo una sola vez por texto (sin escribir ni medir el DOM en cada arrastre).
+    if (!estrecha() && pRot && full !== 'Pablo') {
+      if (pRot._anchoTexto !== full) {
+        const prev = pRot.innerHTML;
+        pRot.innerHTML = `${esc(full)}<small>posición estimada</small>`;
+        const r = pRot.getBoundingClientRect();
+        pRot._anchoTexto = full; pRot._anchoW = r.width; pRot._anchoH = r.height;
+        pRot.innerHTML = prev;
       }
+      const w = pRot._anchoW || 0, h = pRot._anchoH || 14;
+      const left = marcoP.left + (der ? pPx.x + 22 : pPx.x - 22 - w), right = left + w;
+      const top = marcoP.top + pPx.y - 18, bottom = top + h;
+      const chocaParada = marcas.some(({ m }) => !m.region && m.clase !== 'agua' && (m.el.classList.contains('visitado') || m.el.classList.contains('futuro'))
+        && (() => { const q = map.project(m.pos); return Math.hypot(q.x - pPx.x, q.y - pPx.y) > 4 && q.x + marcoP.left >= left - 4 && q.x + marcoP.left <= right + 4 && q.y + marcoP.top >= top - 4 && q.y + marcoP.top <= bottom + 4; })());
+      if (chocaParada || left < marcoP.left + 4 || right > marcoP.right - 4) texto = 'Pablo';
+    }
+    if (pRot) {
+      const html = `${esc(texto)}<small>posición estimada</small>`;
+      if (pRot.dataset.html !== html) { pRot.innerHTML = html; pRot.dataset.html = html; }
     }
     const pFoco = !personaElegida() && (!E.sel || E.sel.tipo === 'viaje' || E.sel.tipo === 'parada');
     extra(pEl, '.pablo-rotulo', vecinos || E.sel ? 82 : 95, pPos, -Infinity, pFoco);
@@ -2091,56 +2107,6 @@ function pintarEtiquetas() {
     }
   }
   items.forEach((x, i) => { if (!x.ajeno || x.num) x.el.classList.toggle('sin-etiqueta', !ver[i]); if (x.deLugar) x.el.classList.toggle('rotulo-izq', izq.has(x)); });
-  // En «Actual», un país que choca con nuestros rótulos o marcas se desplaza a un hueco libre (text-offset); solo se
-  // oculta si a ese zoom no cabe en ninguno de los desplazamientos.
-  if (E.mapa === 'actual' && filtrosPaisBase.size) {
-    const nuestros = items.map((x, i) => (ver[i] && !x.ajeno && !x.obstaculo && x.medir ? x.medir.getBoundingClientRect() : null)).filter((r) => r && r.width > 0);
-    for (const { m } of marcas) {
-      if (m.region || m.clase === 'agua' || m.el.classList.contains('agrupado')) continue;
-      const p = map.project(m.pos);
-      nuestros.push({ left: marco.left + p.x - 8, right: marco.left + p.x + 8, top: marco.top + p.y - 8, bottom: marco.top + p.y + 8 });
-    }
-    const ls = [...filtrosPaisBase.keys()].filter((id) => map.getLayer(id));
-    if (ls.length) {
-      const desplazar = new Map(), ocultar = new Set();
-      for (const f of map.queryRenderedFeatures({ layers: ls })) {
-        if (f.geometry?.type !== 'Point') continue;
-        const nombre = f.properties?.['name:es'] || f.properties?.name || '';
-        if (!nombre || desplazar.has(nombre) || ocultar.has(nombre)) continue;
-        const p = map.project(f.geometry.coordinates);
-        const hw = Math.min(48, Math.max(22, nombre.length * 3.8)), hh = 9;
-        let elegido = null;
-        for (const [ox, oy] of DESPLAZ_PAIS) {
-          const cx = marco.left + p.x + ox * 13, cy = marco.top + p.y + oy * 13;
-          const box = { left: cx - hw, right: cx + hw, top: cy - hh, bottom: cy + hh };
-          if (dentro(box) && !nuestros.some((r) => choca(r, box))) { elegido = [ox, oy]; break; }
-        }
-        if (!elegido) ocultar.add(nombre);
-        else if (elegido[0] !== 0 || elegido[1] !== 0) desplazar.set(nombre, elegido);
-      }
-      const clavePais = `${[...ocultar].sort().join('|')}::${[...desplazar.entries()].sort().map(([k, v]) => `${k}=${v}`).join('|')}`;
-      if (clavePais !== pintarEtiquetas.clavePais) {
-        pintarEtiquetas.clavePais = clavePais;
-        const matchOff = desplazar.size
-          ? ['match', ['coalesce', ['get', 'name:es'], ['get', 'name']], ...[...desplazar.entries()].flatMap(([k, v]) => [k, ['literal', v]]), ['literal', [0, 0]]]
-          : [0, 0];
-        for (const id of ls) {
-          const orig = filtrosPaisBase.get(id);
-          map.setLayoutProperty(id, 'text-offset', matchOff);
-          if (!ocultar.size) { map.setFilter(id, orig); continue; }
-          const excl = ['!', ['in', ['coalesce', ['get', 'name:es'], ['get', 'name']], ['literal', [...ocultar]]]];
-          map.setFilter(id, orig ? ['all', orig, excl] : excl);
-        }
-      }
-    }
-  } else if (pintarEtiquetas.clavePais) {
-    pintarEtiquetas.clavePais = '';
-    for (const [id, orig] of filtrosPaisBase) {
-      if (!map.getLayer(id)) continue;
-      map.setLayoutProperty(id, 'text-offset', [0, 0]);
-      map.setFilter(id, orig);
-    }
-  }
   for (const { m, it } of marcas) m.el.classList.toggle('agrupado', agrupables.has(it) && zoom < grupos.libre.get(it.id));
   // El nombre de una región se aparta si pisa un punto de lugar visible (p. ej. VALLE DE ELÁ sobre un aro, F-067).
   const ptsVis = marcas.filter(({ m }) => !m.region && m.clase !== 'agua' && !m.el.classList.contains('agrupado')).map(({ m }) => {
