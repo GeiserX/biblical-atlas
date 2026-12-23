@@ -31,12 +31,13 @@ function mesDe(f) {
   let nuestro = String(mes.equivale || '');
   const M = f.detalle.dia && y != null && BE.anioHebreo?.(y).meses[mes.orden - 1];
   if (M) { const t = M.a + (f.detalle.dia - 0.5) * BE.DIA; nuestro = BE.t('hacia {mes}', { mes: MESES_NUESTROS[Math.floor((t - Math.floor(t)) * 12)] }); }
-  return { uno, nombre: epoca === uno ? uno : `${uno} (${epoca})`, nuestro };
+  return { uno, epoca, nombre: epoca === uno ? uno : `${uno} (${epoca})`, nuestro };
 }
-/** El texto de la fecha con el segundo nombre del mes detrás del primero: «día 16 de tisri (etanim)». */
+/** El texto de la fecha con el segundo nombre del mes detrás del primero: «día 16 de tisri (etanim)». Si ya dice los dos,
+    en el orden que sea («abib (nisán)»), queda como está. */
 function textoConMes(f) {
   const tx = f.texto || fechaCorta(f), m = mesDe(f);
-  return m && m.nombre !== m.uno && !tx.toLowerCase().includes(m.nombre) ? tx.replace(new RegExp(`\\b${m.uno}\\b`, 'i'), m.nombre) : tx;
+  return m && m.nombre !== m.uno && !tx.toLowerCase().includes(m.epoca) ? tx.replace(new RegExp(`\\b${m.uno}\\b`, 'i'), m.nombre) : tx;
 }
 /** «14 de nisán, abril», «mes de tisri (etanim), septiembre-octubre», «otoño», a partir de fecha.detalle. Lo que el texto
     de la fecha ya dice no se repite. */

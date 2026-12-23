@@ -618,6 +618,18 @@ test('the card of an event says the month once with its two names and ours, and 
   }));
   assert.ok(cs.every((x) => (x.match(/(^|\s)c\./g) || []).length <= 1), cs.join(' | '));
   assert.match(cs[1], /^principios de/, 'a «c.» before words does not read');
+  // No date of any event says a month twice, in whichever order its text gives the two names.
+  const twice = await page.evaluate(() => {
+    const months = BE.D.calendario.meses.flatMap((m) => [m.nombre, ...(m.nombres || []).map((n) => n.nombre)]).map((x) => x.toLowerCase());
+    return BE.D.eventos.filter((e) => e.fecha).flatMap((e) => {
+      const box = document.createElement('div');
+      box.innerHTML = BE.tipo('evento').ficha(e.id);
+      const says = box.querySelector('.fecha-tnm .fecha-grande')?.textContent.toLowerCase() || '', own = (e.fecha.texto || '').toLowerCase();
+      const times = (t, m) => (t.match(new RegExp(`(?<![\\p{L}])${m}(?![\\p{L}])`, 'gu')) || []).length;
+      return [...new Set(months)].some((m) => times(says, m) > Math.max(1, times(own, m))) || /\([^)]*\(/.test(says) ? [`${e.id}: ${says}`] : [];
+    });
+  });
+  assert.deepEqual(twice, []);
   assert.deepEqual(page.pageErrors, []);
 });
 
