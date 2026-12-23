@@ -1305,7 +1305,22 @@ class Transcurrido(unittest.TestCase):
         self.assertIn("solo dejan 1.00", e[0])
         e = self.errores(self.suceso("a", 1, desde=-1172, hasta=-1116), self.suceso("b", 2, {"years": 200, "reason": "x"}, -1172, -1116))
         self.assertEqual(len(e), 1)
+        # The last event lasts a day too: a year after another of the same year does not fit, as the site finds.
+        self.assertEqual(len(self.errores(self.suceso("a", 1, desde=-1179, hasta=-1179), self.suceso("b", 2, {"years": 1, "reason": "x"}, -1179, -1179))), 1)
         self.assertEqual(self.errores(self.suceso("a", 1, desde=-1172, hasta=-1116), self.suceso("b", 2, {"years": 20, "reason": "x"}, -1172, -1116)), [])
+
+    def test_un_after_que_da_la_vuelta(self):
+        def errores(**tras):
+            sucesos = [self.suceso(k, i) for i, k in enumerate("abcd")]
+            for o in sucesos:
+                if o["id"] in tras:
+                    o["narrative_order"]["after"] = tras[o["id"]]
+            out = []
+            validate.validar_tras({"events": sucesos}, out.append)
+            return out
+        self.assertEqual(errores(b="a", c="b"), [])
+        self.assertEqual(len(errores(a="a")), 1)
+        self.assertEqual(len(errores(a="b", b="a", c="a")), 2)
 
     def test_el_primero_de_la_serie_no_tiene_de_donde_partir(self):
         self.assertEqual(len(self.errores(self.suceso("a", 1, {"days": 1, "reason": "x"}))), 1)

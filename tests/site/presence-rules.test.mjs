@@ -17,6 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { ROUTES } from './route-events.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const DAYS = 365.2425, HERE = 2;   // two places closer than this, in km, are one
@@ -55,6 +56,14 @@ function km(a, b) {
 }
 const same = (a, b) => a === b || (a?.id != null && a.id === b?.id) || km(a, b) < HERE;
 const placesOf = (e) => (e.lugares || []).map((id) => D.lugares[id]);
+/** Where an event may have somebody: at its first place; at any of them if it is a route (ROUTES) or is named
+    after the place where it ends (STARTS_ELSEWHERE); and at another one where
+    a journey of that person stops, if the event tells the verses of that stop (Israel camps at Dofca and then at Alús). */
+function whereIs(e, who) {
+  const places = placesOf(e), says = verses((e.pasajes || []).join(';'));
+  return places.filter((p, i) => !i || ROUTES[e.id] || STARTS_ELSEWHERE[`${who} ${e.id}`] || stopsOf(who).some((s) => same(p, s.lugar) && tells(says, s)));
+}
+const tells = (says, s) => { const vs = verses(s.p.referencia); return vs.size > 0 && [...vs].every((v) => says.has(v)); };
 const presentAt = (e) => e.presentes || e.personas || [];
 /** Every event with a time, a place and somebody there: [{ e, w }]. */
 const events = () => D.eventos.map((e) => ({ e, w: BE.ventanaEvento(e) })).filter(({ e, w }) => w && placesOf(e).length && presentAt(e).length);
@@ -80,9 +89,9 @@ const STARTS_ELSEWHERE = {
 test('(a) who is present at an event is in its place from its first moment to its last', () => {
   const found = new Map();
   for (const { e, w } of events()) {
-    const long = w[1] - w[0], edge = Math.min(1e-7, long / 100), places = placesOf(e);
+    const long = w[1] - w[0], edge = Math.min(1e-7, long / 100);
     // The very first moment counts too. The last one does not: what comes next may start there.
-    for (const who of presentAt(e)) for (const part of [0, 0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95, 1]) {
+    for (const [who, places] of presentAt(e).map((id) => [id, whereIs(e, id)])) for (const part of [0, 0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95, 1]) {
       const t = Math.min(w[0] + long * part, w[1] - edge), at = BE.donde(who, t);
       if (!at) { if (!(part >= 0.5 && BE.haMuerto(who, t))) found.set(`${who} ${e.id}`, `nowhere at ${show(t)}, the event is ${span(w)}`); continue; }
       const ok = at.parada ? same(at.en.lugar, places[0]) || (part > 0 && places.some((p) => same(at.en.lugar, p)))
@@ -157,18 +166,20 @@ function attended() {
 // A long event that sums up months or years, and the trip really happened inside them.
 const INSIDE = {
   'acaz-va-a-damasco/2 acaz-cierra-el-templo-y-sirve-a-otros-dioses': '2Re 16:10-16; 2Cr 28:22-25: the event sums up thirteen years of his reign, and he goes to Damasco in one of them',
+  'acaz acaz-cierra-el-templo-y-sirve-a-otros-dioses acaz-va-a-damasco-a-ver-a-tiglat-pileser': '2Re 16:10-16: the same trip, told as an event',
+  'tiquico-lleva-las-cartas-a-asia/3 pablo-escribe-colosenses': 'Col 4:7-9: he takes the letter as far as Colosas, and the event lasts all the doubt on its date',
   'tiquico-lleva-las-cartas-a-asia/2 pablo-escribe-colosenses': 'Col 4:7-9: he leaves with the letter, and the event lasts all the doubt on its date, c. 60-61',
 };
 test('(c) nobody is in two places at once, at two events or at an event and at a stop', () => {
   const found = new Map();
   for (const [who, xs] of attended()) {
     for (const s of stopsOf(who)) for (const { e, w } of xs) {
-      if (s.a < w[1] - 1e-9 && s.b > w[0] + 1e-9 && !placesOf(e).some((p) => same(p, s.lugar))) found.set(`${s.key} ${e.id}`, `${who} in ${s.lugar.id} ${span([s.a, s.b])}, the event is ${span(w)} in ${e.lugares[0]}`);
+      if (s.a < w[1] - 1e-9 && s.b > w[0] + 1e-9 && !whereIs(e, who).some((p) => same(p, s.lugar))) found.set(`${s.key} ${e.id}`, `${who} in ${s.lugar.id} ${span([s.a, s.b])}, the event is ${span(w)} in ${e.lugares[0]}`);
     }
     xs.sort((x, y) => x.w[0] - y.w[0]);
     xs.forEach((x, i) => {
       for (let k = i + 1; k < xs.length && xs[k].w[0] < x.w[1] - 1e-9; k++) {
-        if (!placesOf(x.e).some((p) => placesOf(xs[k].e).some((q) => same(p, q)))) found.set(`${who} ${x.e.id} ${xs[k].e.id}`, `${span(x.w)} and ${span(xs[k].w)}`);
+        if (!whereIs(x.e, who).some((p) => whereIs(xs[k].e, who).some((q) => same(p, q)))) found.set(`${who} ${x.e.id} ${xs[k].e.id}`, `${span(x.w)} and ${span(xs[k].w)}`);
       }
     });
   }

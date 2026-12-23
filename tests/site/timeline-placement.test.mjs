@@ -47,6 +47,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import { fixtureData } from './fixture-data.mjs';
+import { ROUTES } from './route-events.mjs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
@@ -75,6 +76,7 @@ const BOOT = 60000;
 // 8: the account says how much time passes since the event before (narrative_order.elapsed), or one more event shares
 // its years.
 // 9: the event leaves its people the time to walk to it or from it, or its share of the year gives room to that walk.
+// 10: its own date names the days the account gives, where it only named the month, or its text names a part of the year.
 // Only events and letters that existed at REFERENCE_REV are listed: the record compares no other.
 const EXPECTED_CHANGES = {
   'evento:creacion-de-eva': 1, 'evento:pecado-de-adan-y-eva': 1, 'evento:juicio-en-eden': 1, 'evento:expulsion-del-eden': 1,
@@ -113,8 +115,11 @@ const EXPECTED_CHANGES = {
   // Judas put enoc-anuncia-el-juicio-de-jehova (Enoc's lifetime, until 3039) at 5020, just before God takes Enoc (5021):
   // the taking now shares its year with it and sits in the second half (5): [-3038, -3037] before, [-3037.5, -3037.001] now.
   'evento:dios-toma-a-enoc': 5,
-  // 8: the text of the date says a part of the year («finales de 538 o principios de 537 a.e.c.»), and the code reads it now.
-  'evento:decreto-de-ciro': 8,
+  // «entre finales de 538 y principios de 537 a.e.c.»: from the autumn of 538 to the end of that winter: [-537, -535.001]
+  // before, [-536.28, -535.78] now.
+  'evento:decreto-de-ciro': 10,
+  // Éx 16:1, 13: the quails come on the 15th of iyar and the manna the next morning.
+  'evento:codornices-y-mana-en-el-desierto-de-sin': 10,
   ...Object.fromEntries(`
     agricultores-asesinos-y-banquete-de-boda alimenta-a-5000 altar-reconstruido-537 ante-pilato-y-herodes
     aparicion-a-las-mujeres aparicion-a-los-discipulos-sin-tomas aparicion-a-maria-magdalena aparicion-a-pedro
@@ -626,22 +631,22 @@ test('a stay dated by years starts when the person gets there', () => {
 });
 
 test('at the moment of every event the people it places are at its place', async () => {
-  const wrong = await page.evaluate(() => window.BE.D.eventos.flatMap((e) => {
+  const wrong = await page.evaluate((routes) => window.BE.D.eventos.flatMap((e) => {
     const w = BE.ventanaEvento(e), places = (e.lugares || []).map((id) => BE.L[id]);
     if (!w || !places.length) return [];
-    // Two places less than 2 km apart are one (the temple and Jerusalén). An event that tells a route names its places (the
-    // flight of David, 2Sa 15:16-30): halfway through it he is at one of them, or on the road between two.
+    // Two places less than 2 km apart are one (the temple and Jerusalén). The people are at the first place of the event; only
+    // in one that is a route (ROUTES) may they be at another of its places, or on the road between two.
     const km = (a, b) => { const x = BE.puntoLugar(a)?.c, y = BE.puntoLugar(b)?.c; return x && y ? Math.hypot(x[1] - y[1], (x[0] - y[0]) * Math.cos(y[1] * Math.PI / 180)) * 111.2 : Infinity; };
-    const named = (l, of = places) => of.some((p) => p === l || km(p, l) < 2);
+    const named = (l, of) => of.some((p) => p === l || km(p, l) < 2);
     // Paul has his own model: an event happens at one of his stops, and its place may be a part of the stop's.
     return [...new Set(e.presentes || e.personas || [])].filter((p) => p !== 'pablo' && BE.D.personas[p]).filter((p) => {
       const d = BE.donde(p, (w[0] + w[1]) / 2);
       if (!d) return true;
       // Who dies in the event dies at its first place: the others are of the burial (Acab in Samaria, 1Re 22:37).
-      if (e.roles?.[p]?.role === 'died') return !d.parada || !named(d.en.lugar, places.slice(0, 1));
-      return !(d.parada ? named(d.en.lugar) : named(d.en.lugar) && named(d.sig.lugar));
+      const of = routes.includes(e.id) && e.roles?.[p]?.role !== 'died' ? places : places.slice(0, 1);
+      return !(d.parada ? named(d.en.lugar, of) : of.length > 1 && named(d.en.lugar, of) && named(d.sig.lugar, of));
     }).map((p) => `${e.id}: ${p}`);
-  }));
+  }), Object.keys(ROUTES));
   assert.deepEqual(wrong.sort(), []);
 });
 
@@ -749,6 +754,8 @@ test('an approximate date never counts in days, and its distance says «unos», 
 test('the floating «Ahora mismo» counts again when the date moves inside one month', async () => {
   const p = await open('', 't=33.2600&v=1&ahora=1');
   await p.waitForSelector('#vista-ahora .ahora-kv', { state: 'attached', timeout: BOOT });   // out of sight: the card has the table
+  // The card counts in years until the timeline reaches the scale of the address: only then does it say the days.
+  await p.waitForFunction(() => ['#vista-ahora', '#panel'].every((root) => [...document.querySelectorAll(`${root} .ahora-kv dd`)].some((d) => /hace \d+ días$/.test(d.textContent.trim()))), null, { timeout: BOOT });
   const read = () => p.evaluate(() => {
     const row = (root) => Object.fromEntries([...document.querySelectorAll(`${root} .ahora-kv dt`)].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim()]));
     return { floating: row('#vista-ahora').Antes, side: row('#panel').Antes };
@@ -845,10 +852,10 @@ test('a stop dated «principios de» a year stands in that part of the year, and
 
 test('«principios de» narrows only the year where a date ends, and «finales de» only the one where it starts', () => {
   const S = calc({ events: [] }), win = (desde, hasta, texto) => [...S.BE.ventanaFecha({ desde, hasta, tipo: 'anclada', texto })].map((x) => +x.toFixed(2));
-  assert.deepEqual(win(56, 56, 'principios de 56 e.c.'), [56, 56.33]);
-  assert.deepEqual(win(-1, -1, 'c. principios de 2 a.e.c.'), [-1, -0.67]);
-  assert.deepEqual(win(-537, -536, 'finales de 538 o principios de 537 a.e.c.'), [-536.33, -535.67]);
-  assert.deepEqual(win(-537, -536, 'entre finales de 538 y comienzos de 537 a.e.c.'), [-536.33, -535.67]);
+  assert.deepEqual(win(56, 56, 'principios de 56 e.c.'), [56, 56.22]);
+  assert.deepEqual(win(-1, -1, 'c. principios de 2 a.e.c.'), [-1, -0.78]);
+  assert.deepEqual(win(-537, -536, 'finales de 538 o principios de 537 a.e.c.'), [-536.28, -535.78]);
+  assert.deepEqual(win(-537, -536, 'entre finales de 538 y comienzos de 537 a.e.c.'), [-536.28, -535.78]);
   assert.deepEqual(win(33, 36, 'de principios de 33 e.c. a 36 e.c.'), [33, 37]);
   assert.deepEqual(win(-1069, -1039, 'entre 1070 y 1040 a.e.c. (tiempo narrativo: hacia el final del reinado de David)'), [-1069, -1038]);
 });

@@ -21,7 +21,6 @@ const ESTACIONES = {
 const RE_ESTACION = /finales del verano|principios del otono|primavera|verano|otono|invierno|pascua|pentecostes/g;
 // Parte del año que nombra el texto de la fecha: «principios de 56 e.c.» o «finales de 32 e.c.».
 const RE_PARTE = /\b(principios|comienzos|final(?:es)?) de (\d+)( a\. ?e\. ?c)?/g;
-const PARTE = 1 / 3;
 // Tramo del año de cada estación de fecha.detalle.estacion (invierno pasa al año siguiente).
 const TRAMO_ESTACION = { primavera: [0.22, 0.47], verano: [0.47, 0.72], 'otoño': [0.72, 0.97], otono: [0.72, 0.97], invierno: [0.97, 1.22] };
 
@@ -125,16 +124,17 @@ function ventanaFecha(f) {
   }
   return parteDelTexto(f, tr) || tr;
 }
-/** La fecha recortada a la parte del año que dice su texto, o null si no dice ninguna. «Principios de» el año en que acaba
-    la fecha (o «comienzos de») la acaba en abril, y «finales de» el año en que empieza la empieza en septiembre. */
+/** La fecha recortada a la parte del año que dice su texto, o null si no dice ninguna. «Principios de» (o «comienzos de»)
+    el año en que acaba la fecha la acaba con el invierno: «49 o principios de 50 e.c.» no llega a la primavera de 50.
+    «Finales de» el año en que empieza la empieza con el otoño. */
 function parteDelTexto(f, tr) {
   const texto = norm(f.texto || '');
   let [a, b] = tr;
   for (const [, parte, n, aec] of texto.matchAll(RE_PARTE)) {
     const y = aec || tr[1] <= 0 ? 1 - n : +n;
     const abre = !parte.startsWith('final');
-    if (abre && y + 1 === tr[1]) b = y + PARTE;
-    if (!abre && y === tr[0]) a = y + 1 - PARTE;
+    if (abre && y + 1 === tr[1]) b = y + TRAMO_ESTACION.invierno[1] - 1;
+    if (!abre && y === tr[0]) a = y + TRAMO_ESTACION.otono[0];
   }
   return b > a && (a > tr[0] || b < tr[1]) ? [a, b] : null;
 }
@@ -1359,9 +1359,14 @@ function inicioDe(e) {
 }
 /** Si el destino de su «tras» empezaba a la vez que él y ha cedido su principio, él tampoco empieza antes: Pablo manda a
     Timoteo a Corinto cuando ya han llegado Estéfanas y los demás. */
+const enCurso = new Set();   // un «tras» que da la vuelta (validate.py no lo deja escribir) no se sigue sin fin
 function desdeSuTras(e, v, tope) {
-  const t = e.orden_relato?.tras && BE.D.eventos.find((x) => x.id === e.orden_relato.tras), w = t && ventanaEntera(t);
-  return w && Math.abs(w[0] - v[0]) < 1e-9 && w[1] >= v[1] - 1e-9 ? Math.max(v[0], Math.min(inicioDe(t), tope)) : v[0];
+  const t = e.orden_relato?.tras && BE.D.eventos.find((x) => x.id === e.orden_relato.tras), w = t && t !== e && !enCurso.has(t) && ventanaEntera(t);
+  if (!w || Math.abs(w[0] - v[0]) >= 1e-9 || w[1] < v[1] - 1e-9) return v[0];
+  enCurso.add(e);
+  const a = inicioDe(t);
+  enCurso.delete(e);
+  return Math.max(v[0], Math.min(a, tope));
 }
 /** El camino de un suceso al siguiente: directo, o por las paradas que nadie más fija al final del viaje del primero y al
     principio del viaje del segundo (de Jezreel a Samaria, de donde sale Acab hacia la viña). */

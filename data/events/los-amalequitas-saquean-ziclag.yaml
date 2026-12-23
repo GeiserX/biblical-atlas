@@ -13,6 +13,7 @@ narrative_order:
   series: 1-samuel
   order: 30001
   elapsed:
+    since: los-principes-filisteos-rechazan-a-david
     days: 2
     travel: true
     reason: '1Sa 29:11; 30:1: David sale de madrugada y llega a Ziclag al tercer día, dos después de salir.'
@@ -50,5 +51,5 @@ checked_on: '2026-12-23'
 status: verified
 history:
 - date: '2026-12-23'
-  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  change: 'Lleva el plazo que da el relato desde que los príncipes filisteos despiden a David: el sitio repartía los dos por todo el tramo de años.'
   source: 1-samuel-30
