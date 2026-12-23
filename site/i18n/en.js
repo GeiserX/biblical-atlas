@@ -38,6 +38,11 @@ window.BE_I18N.en = {
   'Suceso': 'Event',
   ' · fecha estimada': ' · estimated date',
   'Cuándo': 'When',
+  // Period card (js/tipos/periodo.js)
+  'Gobernantes en orden': 'Rulers in order',
+  'Reinaban en otros lugares en ese tiempo': 'Ruling elsewhere at that time',
+  'Sucesos de este tiempo': 'Events of this time',
+  'Ver en la línea los demás sucesos de este tiempo ({n})': 'See the other events of this time on the timeline ({n})',
   // Stop card (js/tipos/parada.js)
   'Anterior: {lugar}': 'Previous: {lugar}',
   'Siguiente: {lugar}': 'Next: {lugar}',

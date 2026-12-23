@@ -276,3 +276,33 @@ test('a card of each kind offers a correction, of a file that exists, and says t
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('the card of a world power names its own rulers and its own events first (F-042)', async () => {
+  const page = await openCard('periodo:potencia-asiria');
+  const read = (id) => page.evaluate((id) => {
+    const div = document.createElement('div');
+    div.innerHTML = BE.tipo('periodo').ficha(id);
+    const sections = [...div.querySelectorAll('.ficha-sec')].map((s) => ({ title: s.querySelector('.be-card__eyebrow')?.textContent.replace(/\s*\d+$/, '').trim(), rows: [...s.querySelectorAll('.be-list [data-sel]')].map((b) => b.dataset.sel) }));
+    const events = sections.find((s) => /^Sucesos/.test(s.title));
+    return { sections, eventsTitle: events?.title, first: events && BE.momentoEvento(BE.D.eventos.find((e) => `evento:${e.id}` === events.rows[0])),
+      own: events?.rows.every((r) => { const e = BE.D.eventos.find((x) => `evento:${x.id}` === r); const p = BE.D.periodos.find((x) => x.id === id); return (p.sucesos || []).includes(e.id) || (e.lugares || []).some((l) => p.lugares.includes(l)); }),
+      more: div.querySelector('[data-encuadrar]')?.dataset.encuadrar || '', text: div.textContent };
+  }, id);
+  const kingdoms = await page.evaluate(() => BE.D.periodos.filter((p) => p.tipo === 'rey' && / (en|sobre todo) (Judá|Israel)/.test(p.nombre)).map((p) => `periodo:${p.id}`));
+  assert.ok(kingdoms.length > 20, `${kingdoms.length} kings of Israel and Judah`);
+  const asiria = await read('potencia-asiria'), rulers = asiria.sections.find((s) => s.title === 'Gobernantes en orden')?.rows || [];
+  assert.deepEqual(rulers.filter((r) => kingdoms.includes(r)), [], 'kings of Israel or Judah among the rulers of Assyria');
+  assert.equal(asiria.eventsTitle, 'Sucesos');
+  assert.ok(asiria.own, 'an event that is not of Assyria among its own');
+  assert.ok(asiria.first >= -740, `the first event is of ${asiria.first}`);
+  assert.doesNotMatch(asiria.text, /más en la línea de tiempo\./, 'a line that says there is more and leads nowhere');
+  const roma = await read('potencia-romana');
+  assert.ok((roma.sections.find((s) => s.title === 'Gobernantes en orden')?.rows || []).length >= 3, 'the emperors of Rome');
+  // The last line is a button that moves the timeline.
+  assert.match(asiria.more, /^-?\d/);
+  const before = await page.evaluate(() => JSON.stringify(BE.E.vista));
+  await page.locator('#panel-cuerpo [data-encuadrar]').last().click();
+  await page.waitForFunction((b) => JSON.stringify(BE.E.vista) !== b, before);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
