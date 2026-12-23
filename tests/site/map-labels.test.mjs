@@ -644,5 +644,26 @@ test('actual map: dragging the date and the map calls neither setFilter nor setL
     return log;
   });
   assert.deepEqual(calls, [], `unexpected style mutations while moving map/date in Actual: ${calls.join(', ')}`);
+  // Pablo label width cache: width 0 (while hidden) is never stored, and once visible it caches a positive width.
+  await page.evaluate(() => { window.__be.setT(50.3); });
+  await still(page);
+  const cacheCheck = await page.evaluate(async () => {
+    const pablo = document.querySelector('.pablo'), rot = pablo?.querySelector('.pablo-rotulo');
+    if (!pablo || !rot) return null;
+    rot._anchoTexto = ''; rot._anchoW = 0;
+    pablo.style.display = 'none';
+    window.__be.map.jumpTo({ center: window.__be.map.getCenter(), zoom: window.__be.map.getZoom() });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const whileHidden = { cached: rot._anchoTexto === rot.dataset.full, w: rot._anchoW || 0 };
+    pablo.style.display = '';
+    window.__be.map.jumpTo({ center: window.__be.map.getCenter(), zoom: window.__be.map.getZoom() });
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const whileShown = { cached: rot._anchoTexto === rot.dataset.full, w: rot._anchoW || 0 };
+    return { full: rot.dataset.full, whileHidden, whileShown };
+  });
+  assert.ok(cacheCheck && cacheCheck.full !== 'Pablo', 'Pablo has companion text on desktop at year 50.3');
+  assert.equal(cacheCheck.whileHidden.cached, false, 'zero-width measurement must not be cached');
+  assert.equal(cacheCheck.whileShown.cached, true, 'positive width is cached once visible');
+  assert.ok(cacheCheck.whileShown.w > 20, `cached Pablo width too small: ${cacheCheck.whileShown.w}`);
   await page.context().close();
 });

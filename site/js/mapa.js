@@ -459,7 +459,7 @@ function aplicarTemaActual() {
     }
   }
 }
-const MICROESTADOS = ['Ciudad del Vaticano', 'San Marino', 'Mónaco', 'Andorra', 'Liechtenstein'];
+const MICROESTADOS = ['Ciudad del Vaticano', 'San Marino', 'Mónaco', 'Andorra', 'Liechtenstein', 'Territorios Palestinos', 'Palestina', 'Palestinian Territories'];
 // Desplazamientos fijos (en em) para que los países de la zona no caigan bajo las rutas o ciudades bíblicas más densas.
 const OFFSET_PAIS = [
   'Italia', ['literal', [0, -1.6]],
@@ -1948,7 +1948,7 @@ function pintarEtiquetas() {
         const prev = pRot.innerHTML;
         pRot.innerHTML = `${esc(full)}<small>${esc(BE.t('map.estimatedPosShort', 'posición estimada'))}</small>`;
         const r = pRot.getBoundingClientRect();
-        pRot._anchoTexto = full; pRot._anchoW = r.width; pRot._anchoH = r.height;
+        if (r.width > 0) { pRot._anchoTexto = full; pRot._anchoW = r.width; pRot._anchoH = r.height; }
         pRot.innerHTML = prev;
       }
       const w = pRot._anchoW || 0, h = pRot._anchoH || 14;
@@ -3065,6 +3065,11 @@ function iniciar() {
   BE.pintores.push(() => { if (candFoco && !(E.sel?.tipo === 'lugar' && E.sel.id === candFoco.lugar)) { candFoco = null; sucio.mapa = true; } });
   // Al cambiar entre tema claro y modo reunión, se repintan los nombres del mapa actual.
   new MutationObserver(() => aplicarTemaActual()).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  // Cuando cargan las fuentes web, olvidamos el ancho guardado del rótulo de Pablo para medirlo con la fuente real.
+  document.fonts?.ready?.then(() => {
+    const pRot = marcaPablo?.getElement?.()?.querySelector('.pablo-rotulo');
+    if (pRot) { pRot._anchoTexto = ''; sucio.etiquetas = true; programar(); }
+  });
   // Las flechas dentro de .modos cambian el modo de mapa sin mover la fecha en base.js (F-171a).
   $('.modos')?.addEventListener('keydown', (e) => {
     const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
