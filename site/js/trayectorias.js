@@ -264,7 +264,7 @@ function prepararParadas(persona = 'pablo') {
     // Entre los sucesos que la rodean, su momento de siempre (la mitad del año) si cae dentro; si no, el más cercano.
     if (r && !r.exacta) { const d = Math.min(b - a, w[1] - w[0]); a = clampT(a, w[0], w[1] - d); b = a + d; }
     const hi = finVida != null && finVida > w[0] && finVida < w[1] ? finVida : w[1];
-    return { a, b, lo: w[0], hi, clave: `${w[0]}|${w[1]}`, g: 0.04 * (j - (k ? anclas[k - 1] : -1)) };
+    return { a, b, fin: r?.exacta && r.en == null ? Math.min(b, hi) : null, lo: w[0], hi, clave: `${w[0]}|${w[1]}`, g: 0.04 * (j - (k ? anclas[k - 1] : -1)) };
   });
   A.forEach((x, k) => {
     if (k && x.a < A[k - 1].b + x.g) { x.a = A[k - 1].b + x.g; x.b = Math.max(x.b, x.a); }
@@ -286,6 +286,9 @@ function prepararParadas(persona = 'pablo') {
       if (x.a > tope) { x.a = Math.max(x.lo, tope); x.b = x.a + x.d; }
       tope = x.a - x.g;
     }
+    // El empujón se comió el final de las que tienen sucesos: vuelven a durar hasta que acaba el último (el Arca sigue en
+    // Ebenézer cuando la capturan). Lo que pase de la siguiente se corta aquí debajo.
+    for (const x of A) if (x.fin != null && x.a < x.fin) x.b = Math.max(x.b, x.fin);
     // Las que se adelantan no pasan por encima de la anterior, y la anterior acaba antes de que llegue la siguiente.
     A.forEach((x, k) => {
       if (!k) return;
