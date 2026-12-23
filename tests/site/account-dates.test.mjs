@@ -169,6 +169,23 @@ test('a figure of the text wins over the walks and the untimed steps before it',
   assert.deepEqual([...M.bloquesSinSitio()], []);
 });
 
+/** The stops of the journeys with a point on the map, by traveller. */
+const travelled = () => [...new Set(D.viajes.map(BE.duenoViaje))].map((o) => [o, (o === 'pablo' ? BE.P : BE.estancias(o)).filter((s) => s.viaje && BE.puntoLugar(s.lugar))]);
+
+test('every stop is found with its own date, rounded to the four decimals of the address', () => {
+  let looked = 0; const lost = [];
+  for (const [o, xs] of travelled()) for (const s of xs) {
+    looked++;
+    const t = +((s.a + s.b) / 2).toFixed(4), w = BE.donde(o, t);
+    if (!(t >= s.a && t <= s.b)) { lost.push(`${s.key}: ${t} is outside ${s.a}..${s.b}`); continue; }
+    if (w?.parada && (w.en.lugar.id === s.lugar.id || s.paralelaDe)) continue;
+    // Something told at that same date in another place wins; the road or nowhere never does.
+    if (!w?.parada || !(w.en.a <= t && t <= w.en.b)) lost.push(`${s.key} ${t}: ${w ? 'on the way' : 'nowhere'}`);
+  }
+  assert.ok(looked > 900, `${looked} stops`);
+  assert.deepEqual(lost, []);
+});
+
 test('months and days of one figure add up', () => {
   const f = range(-1070, -1050);
   const { w } = madeUp({ date: f, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('told', 'a', 2, f, { months: 9, days: 20 })] });

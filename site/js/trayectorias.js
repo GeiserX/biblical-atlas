@@ -222,11 +222,11 @@ function sucesosDeParadas(persona, P) {
       }
       if (j < i) { m.set(s, { w: v, exacta: true, en: v[1] - Math.min(1e-3, (v[1] - v[0]) / 10) }); continue; }
       // Si está a un día de camino, sale el mismo día en que empieza (el Arca, de Siló al campamento).
-      if (kmLugares(s.lugar, BE.L[nombra.lugar]) < 40) { m.set(s, { w: v, exacta: true, en: v[0] }); continue; }
+      if (kmLugares(s.lugar, BE.L[nombra.lugar]) < 40) { m.set(s, { w: v, exacta: true, en: v[0], antes: true }); continue; }
       const antes = Math.max(ts ? ts[0] : -Infinity, ...evs.map((x) => (x.presente && ventana(x)[1] <= v[0] + 1e-9 ? ventana(x)[1] : -Infinity)));
       let en = Math.min(v[0], Math.max(v[0] - TRAMO, (Math.max(antes, v[0] - 2 * TRAMO) + v[0]) / 2));
       if (pie) en = Math.min(en, Math.max(antes, v[0] - pie));
-      m.set(s, { w: [en, v[1]], exacta: true, en, sale: true });
+      m.set(s, { w: [en, v[1]], exacta: true, en, sale: true, antes: true });
       continue;
     }
     const r = vs[0], f = s.p.fecha || {};
@@ -348,8 +348,26 @@ function prepararParadas(persona = 'pablo') {
   }
   for (const s of todas) if (s.paralelaDe) { s.a = s.paralelaDe.a; s.b = s.paralelaDe.b; if (s.paralelaDe.banda) s.banda = s.paralelaDe.banda; }
   // Cada destino en paralelo va justo después del primero de su salida, que es el que tiene su momento.
-  const P = colocarAreas(todas.some((s) => s.paralelaDe) ? todas.flatMap((s) => (s.paralelaDe ? [] : [s, ...todas.filter((x) => x.paralelaDe === s)])) : todas);
+  const P = ensanchar(colocarAreas(todas.some((s) => s.paralelaDe) ? todas.flatMap((s) => (s.paralelaDe ? [] : [s, ...todas.filter((x) => x.paralelaDe === s)])) : todas), new Set([...suceso].filter(([, r]) => r.antes).map(([s]) => s)));
   P.forEach((s, i) => { s.g = i; s.sel = `parada:${s.key}`; s.titulo = s.lugar.nombre; s.referencia = s.p.referencia; });
+  return P;
+}
+// La dirección lleva la fecha con cuatro decimales (base.js): una parada más corta que esto no se encuentra con la suya.
+const PARADA_MINIMA = 1.1e-4;   // unos 58 minutos
+/** Ninguna parada dura menos que PARADA_MINIMA: la que es un instante toma ese rato del camino que la sigue o, si es de
+    `antes` (quien sale hacia un suceso ya no está cuando empieza), del que la trae. Las que coinciden en un instante van
+    una tras otra, en su orden; los destinos en paralelo siguen al primero de su salida. */
+function ensanchar(P, antes) {
+  let fin = -Infinity;
+  for (const s of P.filter((x) => !x.paralelaDe).sort((x, y) => x.a - y.a || x.b - y.b)) {
+    if (s.b - s.a < PARADA_MINIMA) {
+      if (antes.has(s)) s.a = Math.max(Math.min(fin, s.a), s.b - PARADA_MINIMA);
+      else if (fin - s.a < 10 * PARADA_MINIMA) s.a = Math.max(s.a, fin);
+      s.b = Math.max(s.b, s.a + PARADA_MINIMA);
+    }
+    fin = Math.max(fin, s.b);
+  }
+  for (const s of P) if (s.paralelaDe) { s.a = s.paralelaDe.a; s.b = s.paralelaDe.b; }
   return P;
 }
 /** Reparte por igual entre t0 y t1 las paradas en tiempo narrativo seguidas, cada una dentro de su propia fecha: sin otra
