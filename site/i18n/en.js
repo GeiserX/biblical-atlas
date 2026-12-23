@@ -10,8 +10,6 @@ window.BE_I18N.en = {
   'Leer {cita} en jw.org': 'Read {cita} on jw.org',
   'Todavía nadie lo ha comprobado en la fuente.': 'Nobody has checked it against the source yet.',
   'Pendiente de verificar': 'Not yet verified',
-  'Verificado': 'Verified',
-  'Alguien abrió la fuente enlazada y lo dice.': 'Someone opened the linked source and it says so.',
   'Sin fuente todavía.': 'No source yet.',
   'Historial': 'History',
   'Abre una incidencia en GitHub con el fichero {fichero}': 'Opens a GitHub issue with the file {fichero}',

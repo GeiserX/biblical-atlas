@@ -2203,7 +2203,6 @@ function abrirAyudaFechas(origen = $('#fecha'), help = false) {
     ['a.e.c.', 'Antes de la era común. Los años se cuentan hacia atrás: 607 a.e.c. es antes que 537 a.e.c.'],
     ['e.c.', 'Era común: del año 1 en adelante. No hubo año cero.'],
     ['Fecha exacta', 'La fuente da ese año, ese mes o ese día, sin decir «hacia».'],
-    ['Verificado', 'Alguien abrió la fuente enlazada y lo dice.'],
     ['Pendiente de verificar', 'Todavía nadie lo ha comprobado en la fuente.'],
   ])}</dl>
     <ul class="fa-lista">
