@@ -762,3 +762,31 @@ test('during the baptism of Lydia the flag says Paul is in Philippi, on a deskto
   }
   assert.deepEqual(errors, [], 'no page error or console error while the pages loaded');
 });
+
+/** The stops of some journeys, by key, and the windows of some events, as the page places them. */
+const placed = (journeys, events = []) => page.evaluate(([js, es]) => ({
+  stops: Object.fromEntries(js.flatMap((id) => {
+    const who = BE.duenoViaje(BE.D.viajes.find((v) => v.id === id));
+    return (who === 'pablo' ? BE.P : BE.estancias(who)).filter((s) => s.viaje?.id === id).map((s) => [s.key, [s.a, s.b]]);
+  })),
+  events: Object.fromEntries(es.map((id) => [id, [...BE.ventanaEvento(BE.D.eventos.find((e) => e.id === id))]])),
+}), [journeys, events]);
+
+test('a stop dated «principios de» a year or between two seasons stands in that part of the year', async () => {
+  const { stops } = await placed(['febe-a-roma', 'viaje-de-maria-a-judea', 'viajes-de-aquila-y-priscila', 'tito-y-la-colecta-de-corinto']);
+  for (const [key, from, to] of [['febe-a-roma/1', 56, 56.34], ['febe-a-roma/2', 56, 56.34], ['viaje-de-maria-a-judea/3', -1, -0.55],
+    ['viajes-de-aquila-y-priscila/1', 49, 50.34], ['tito-y-la-colecta-de-corinto/4', 55.58, 55.84]]) {
+    assert.ok(stops[key][0] >= from && stops[key][1] <= to, `${key}: ${stops[key]} is not in ${from}..${to}`);
+  }
+  const said = await page.evaluate((t) => { const w = BE.donde('pablo', t); return w.parada ? w.en.lugar.id : w.sig.lugar.id; }, stops['febe-a-roma/1'][0]);
+  assert.notEqual(said, 'mileto');
+});
+
+test('«principios de» narrows only the year where a date ends, and «finales de» only the one where it starts', () => {
+  const S = calc({ events: [] }), win = (desde, hasta, texto) => [...S.BE.ventanaFecha({ desde, hasta, tipo: 'anclada', texto })].map((x) => +x.toFixed(2));
+  assert.deepEqual(win(56, 56, 'principios de 56 e.c.'), [56, 56.33]);
+  assert.deepEqual(win(-1, -1, 'c. principios de 2 a.e.c.'), [-1, -0.67]);
+  assert.deepEqual(win(-537, -536, 'finales de 538 o principios de 537 a.e.c.'), [-536.33, -535.67]);
+  assert.deepEqual(win(33, 36, 'de principios de 33 e.c. a 36 e.c.'), [33, 37]);
+  assert.deepEqual(win(-1069, -1039, 'entre 1070 y 1040 a.e.c. (tiempo narrativo: hacia el final del reinado de David)'), [-1069, -1038]);
+});
