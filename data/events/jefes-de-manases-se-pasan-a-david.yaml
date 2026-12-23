@@ -11,19 +11,10 @@ date:
   text: c. 1078 a.e.c.
 narrative_order:
   series: 1-samuel
-  order: 30006
-places:
-- ziclag
+  order: 29012
+  elapsed:
+    reason: '1Cr 12:19, 20: se le unen cuando va a Ziclag, tras despedirlo los príncipes filisteos. El texto no da el día.'
 people:
-- david
-- adna-de-manases
-- jozabad-de-manases-1
-- jediael-de-manases
-- miguel-de-manases
-- jozabad-de-manases-2
-- elihu-de-manases
-- ziletai-de-manases
-present:
 - david
 - adna-de-manases
 - jozabad-de-manases-1
@@ -47,7 +38,7 @@ sources:
 - si-3
 history:
 - date: '2026-12-23'
-  change: 'Entra en el orden de 1 Samuel, antes de perseguir a los amalequitas: 1Cr 12:21 dice que ayudaron a David contra aquella banda.'
+  change: 'Entra en el orden de 1 Samuel, entre el rechazo de los príncipes y la llegada a la ciudad quemada: 1Cr 12:20 lo pone en el camino. Deja Ziclag como lugar, porque aún no habían llegado.'
   source: 1-cronicas-12
 checked_on: '2026-12-23'
 status: verified
