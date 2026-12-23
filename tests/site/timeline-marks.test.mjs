@@ -1881,6 +1881,31 @@ test('a measure left half done, with Escape from elsewhere or with «Quitar la m
   await p.context().close();
 });
 
+test('opening the menu «Estudio», a reading or a story ends the ruler, so the first Escape is for what is open', async () => {
+  const p = await open(DESKTOP, 't=-606.5&v=40');
+  const ruler = () => p.evaluate(() => ({ mode: window.BE.lineaEstado.modoRegla, cursor: document.querySelector('#pista').classList.contains('modo-regla'), span: window.BE.lineaEstado.regla }));
+  const start = async () => {
+    await p.click('#linea-menu-boton');
+    await p.click('#linea-menu [data-linea="regla"]');
+    await p.keyboard.press('Enter');
+    assert.equal((await ruler()).mode, true);
+  };
+  const closed = { mode: false, cursor: false, span: null };
+  await start();
+  await p.click('#estudio-boton');
+  assert.deepEqual(await ruler(), closed, 'the menu «Estudio»');
+  await p.keyboard.press('Escape');
+  assert.equal(await p.evaluate(() => document.querySelector('#estudio-menu').hidden), true, 'the first Escape did not close the menu');
+  for (const [name, view, go] of [['a reading', '#vista-lectura', () => window.BE.lectura.abrir('hch-1')], ['a story', '#vista-recorrido', () => window.BE.seleccionar(window.BE.parseSel(`recorrido:${window.BE.D.recorridos[0].id}`))]]) {
+    await start();
+    await p.evaluate(go);
+    await p.waitForFunction((v) => !document.querySelector(v).hidden, view);
+    await frames(p);
+    assert.deepEqual(await ruler(), closed, name);
+  }
+  await p.context().close();
+});
+
 test('the mouse over a mark measures the page once when it enters a joined mark, never over another, and a joined mark still names the stay under it', async () => {
   const p = await open(DESKTOP, 't=-575.5&v=400&carriles=daniel');
   const s = await p.evaluate(() => {

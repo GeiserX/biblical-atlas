@@ -2158,7 +2158,7 @@ function clicMenu(e) {
   cerrarMenu();
   if (que === 'grande') alternarGrande();
   else if (que === 'sincronia') BE.sincronia.alternar();
-  else if (que === 'regla') { if (L.regla) salirDeRegla(); else { L.modoRegla = true; $('#pista').classList.add('modo-regla'); $('#pista').focus({ preventScroll: true }); BE.avisar('Arrastra sobre la línea entre las dos fechas. Con el teclado: ve a cada fecha con las flechas y pulsa Intro. Esc, salir.', 9000); } }
+  else if (que === 'regla') { if (L.regla) salirDeRegla(); else { L.modoRegla = true; $('#pista').classList.add('modo-regla'); vigilarVistas(); $('#pista').focus({ preventScroll: true }); BE.avisar('Arrastra sobre la línea entre las dos fechas. Con el teclado: ve a cada fecha con las flechas y pulsa Intro. Esc, salir.', 9000); } }
   else if (que === 'bucle') ponerBucle();
   else if (que === 'marcar') nuevoMarcador();
 }
@@ -2599,7 +2599,14 @@ let regla = null, reglaTecla = null;
 function salirDeRegla(medida = null) {
   regla = reglaTecla = null;
   L.regla = medida; L.modoRegla = false; $('#pista').classList.remove('modo-regla');
+  alAbrirVista.disconnect();
   sucio.linea = true; programar(); BE.guardarHash();
+}
+/** Mientras se mide, abrir un recorrido, la lectura, el menú «Estudio» u otra vista acaba la regla: el Esc siguiente es
+    de lo que se acaba de abrir, no de una regla que ya no se mira. Cada vista se abre quitándose `hidden`. */
+const alAbrirVista = new MutationObserver((cambios) => { if (cambios.some((c) => !c.target.hidden)) salirDeRegla(); });
+function vigilarVistas() {
+  for (const v of document.querySelectorAll('.vista, #estudio-menu')) alAbrirVista.observe(v, { attributes: true, attributeFilter: ['hidden'] });
 }
 function iniciarLinea() {
   montarBarra();
