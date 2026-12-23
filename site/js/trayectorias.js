@@ -1039,6 +1039,39 @@ function ajustarRelaciones(lista) {
   }
 }
 
+/** Dónde vive quien tiene un cargo mientras nada más lo sitúa: Salomón, en Jerusalén a mitad de su reinado. Hacen falta dos
+    datos que coincidan: un cargo con fecha en un solo lugar y un `vivio_en` sin fecha en ese lugar. El lugar del cargo solo
+    no basta (Ciro no vive en Babilonia ni Agripa en toda Iturea). Rellena los huecos en que lo último que se sabe de su
+    mandato lo deja allí: tras verlo en otro sitio (Manasés, preso en Babilonia), hasta que vuelva no se dice nada. El primer
+    año, en que pudo llegar al cargo en otra parte, y el último, si no hay suceso de su muerte, quedan fuera. */
+function residencias(p, lista, finVida) {
+  const out = [];
+  for (const o of p?.offices || []) {
+    const lugar = BE.L[o.place], v = o.date && ventanaFecha(o.date);
+    if (!lugar || !v || !(p.relaciones || []).some((r) => r.tipo === 'vivio_en' && r.lugar === o.place && !r.fecha)) continue;
+    const periodo = o.origin?.startsWith('period:') && BE.D.periodos.find((x) => x.id === o.origin.slice(7));
+    if (periodo && periodo.lugares?.length !== 1) continue;
+    const fin = finVida != null && finVida <= v[1] ? finVida : v[1] - 1;
+    const alli = (s) => s.lugar.id === lugar.id || enElMismoSitio(s.lugar, lugar);
+    const xs = lista.filter((s) => s.b > v[0] && s.a < fin).sort((x, y) => x.a - y.a);
+    let desde = v[0] + 1, ultimas = [];   // ultimas: las estancias que acaban más tarde de las ya vistas
+    for (const s of [...xs, null]) {
+      const hasta = s ? s.a - (alli(s) ? 0 : TRAMO) : fin;
+      if (hasta - desde > (s ? HUECO_CAMINO : 0) && ultimas.every(alli)) {
+        out.push({ key: `cargo:${p.id}:${out.length}`, sel: `persona:${p.id}`, lugar, a: desde, b: hasta, narrativa: true, titulo: `En ${lugar.nombre}`,
+          referencia: o.date.texto || '', origen: 'vivio_en', fecha: o.date, larga: true });
+      }
+      if (!s) break;
+      const max = ultimas[0]?.b ?? -Infinity;
+      if (s.b > max) ultimas = [s]; else if (s.b === max) ultimas.push(s);
+      desde = Math.max(ultimas[0].b, v[0]);
+    }
+  }
+  return out;
+}
+/** ¿Está un punto dentro del otro o a su lado (el monte Moria y Jerusalén)? A menos de unos 2 km. */
+const enElMismoSitio = (x, y) => x.lat != null && y.lat != null && Math.hypot(x.lat - y.lat, (x.lon - y.lon) * Math.cos(y.lat * Math.PI / 180)) * 111.2 < 2;
+
 const cacheEst = new Map();
 /** Estancias de una persona, ordenadas: { key, sel, lugar, a, b, narrativa, titulo, referencia, origen }.
     Pablo: sus paradas. Los demás: sus viajes, los sucesos que la nombran con un lugar situado y sus relaciones
@@ -1076,6 +1109,7 @@ function estancias(persona) {
   const finVida = muerte ? ventanaEvento(muerte)?.[1] : null;
   const vivas = finVida == null ? lista : lista.filter((s) => s.origen === 'evento' || s.a < finVida);
   if (finVida != null) vivas.forEach((s) => { if (s.origen !== 'evento' && s.b > finVida) s.b = finVida; });
+  vivas.push(...residencias(p, vivas, finVida));
   vivas.sort((x, y) => x.a - y.a || (y.b - y.a) - (x.b - x.a));
   vivas.forEach((s, g) => { s.g = g; });
   cacheEst.set(persona, { D: BE.D, lista: vivas });

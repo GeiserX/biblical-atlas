@@ -105,7 +105,7 @@ const act = (id, lugares, orden, fecha, pasaje, extra = {}) => ({ id, titulo: id
 const stop = (orden, lugar, referencia, fecha) => ({ orden, lugar, referencia, fecha });
 function madeUp({ who = 'ana', events, stops: paradas, date, people = {}, journeys }) {
   const personas = { [who]: { id: who, nombre: who }, ...people };
-  const M = load({ eventos: events, personas, lugares: Object.fromEntries(['a', 'b', 'c', 'd'].map((id) => [id, { id, nombre: id, lat: 31, lon: 35 }])),
+  const M = load({ eventos: events, personas, lugares: Object.fromEntries(['a', 'b', 'c', 'd'].map((id, i) => [id, { id, nombre: id, lat: 31 + i, lon: 35 }])),
     viajes: journeys || [{ id: 'j', persona: who, fecha: date, paradas }], cartas: [], periodos: [], calendario: { meses: MONTHS } });
   const w = (id) => M.ventanaEvento(events.find((e) => e.id === id));
   return { M, w, s: new Map((who === 'pablo' ? M.P : M.estancias(who)).filter((x) => x.viaje).map((x) => [x.p.orden, x])) };
@@ -153,4 +153,23 @@ test('who dies together with another is dead too, though the event names the oth
   const { M, w } = madeUp({ people, date: f, events: [died], stops: [stop(1, 'a', 'Le 10:1', f)] });
   const after = w('muerte-de-ana-y-bea')[1] + 0.5;
   for (const who of ['ana', 'bea']) assert.equal(M.donde(who, after), null, `${who} is nowhere after the death`);
+});
+
+test('a ruler with a dated office and a home in one same place is there, estimated, while nothing else places him', () => {
+  const w = BE.donde('salomon', -1016);   // 1017 a.e.c., between the Song and the conquest of Hamat-Zobá
+  assert.equal(w?.parada && w.en.lugar.id, 'jerusalen');
+  assert.ok(w.estimada, 'as an estimated position');
+  const filled = Object.keys(D.personas).filter((id) => id !== 'pablo').flatMap((id) => BE.estancias(id).filter((s) => s.key.startsWith('cargo:')).map((s) => ({ id, s })));
+  assert.ok(new Set(filled.map((x) => x.id)).size > 20, 'the same rule for every ruler');
+  const dead = filled.filter(({ id, s }) => D.eventos.some((e) => e.roles?.[id]?.role === 'died' && BE.ventanaEvento(e)?.[1] < s.b - 1e-6)).map((x) => x.id);
+  assert.deepEqual(dead, [], 'nobody after his death');
+  for (const id of ['ciro', 'tiberio', 'herodes-agripa-ii', 'david']) assert.ok(!filled.some((x) => x.id === id), `${id}: the place of the office alone does not say where he lived`);
+});
+
+test('a ruler seen away is not taken home by his office, nor put there in the year he got it', () => {
+  const people = { ana: { id: 'ana', nombre: 'ana', relaciones: [{ tipo: 'vivio_en', lugar: 'a' }], offices: [{ office: 'king', place: 'a', date: range(-700, -661, { tipo: 'anclada' }) }] } };
+  const at = (...events) => { const { M } = madeUp({ people, journeys: [], events }); return (t) => M.donde('ana', t)?.en.lugar.id ?? null; };
+  const on = (y) => range(y, y, { tipo: 'anclada' });
+  const captive = at(act('home', ['a'], 1, on(-690), '2Cr 33:1'), act('taken', ['b'], 2, on(-680), '2Cr 33:11'), act('back', ['a'], 3, on(-670), '2Cr 33:13'));
+  assert.deepEqual([-699.5, -695, -685, -675, -665].map(captive), [null, 'a', 'a', null, 'a']);
 });
