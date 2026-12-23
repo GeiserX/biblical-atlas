@@ -736,6 +736,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .be-result--fecha-abajo { flex-wrap: wrap; row-gap: 4px; }
   .be-result--fecha-abajo .res-texto { flex-basis: calc(100% - 48px); }
   .be-result--fecha-abajo .res-fecha { margin-inline: 34px auto; }
+  .be-letra-grande .be-result--fecha-abajo .res-fecha { margin-inline-start: 40px; }   /* el círculo del tipo también crece */
   .resultados { position: fixed; top: calc(var(--topbar-h) - 6px); left: 12px; right: 12px; width: auto; }
   .be-search input { font-size: 15px; }
   #estudio-boton { padding: 0 4px; width: 30px; }
