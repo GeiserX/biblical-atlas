@@ -127,7 +127,6 @@ const E = {
 // ---------------------------------------------------------------------------
 // El núcleo, el detalle, ?datos= y file:// los lleva js/data-chunks.js (BE.chunks).
 async function cargarVideos() {
-  if (ES_FILE) return null;           // fetch no funciona desde file://; la ficha lo explica
   const r = await fetch('videos.json', { cache: 'no-cache' });
   if (!r.ok) throw new Error(`videos.json respondió ${r.status}`);
   return r.json();
@@ -141,7 +140,7 @@ function lugarDeLaFicha() {
   return parada?.lugar?.id || null;
 }
 function pedirVideos() {
-  if (videosPedidos || BE.portada?.abierta || !lugarDeLaFicha()) return;
+  if (ES_FILE || videosPedidos || BE.portada?.abierta || !lugarDeLaFicha()) return;   // desde file:// no hay fetch: BE.VIDEOS se queda en null y la ficha lo explica
   videosPedidos = true;
   cargarVideos().then((v) => {
     BE.VIDEOS = v || {};

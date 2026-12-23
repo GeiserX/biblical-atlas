@@ -122,20 +122,20 @@ function apareceEnHtml(lib, cap, yaListados) {
 // ---------------------------------------------------------------------------
 // Vídeos de jw.org que citan el capítulo (site/videos-pasajes.json). Si el fichero falta, la sección no sale.
 // ---------------------------------------------------------------------------
-let VIDEOS_PASAJES;   // undefined: sin pedir; null: no hay; objeto: cargado
+let VIDEOS_PASAJES;   // undefined: sin pedir; null: por llegar; objeto: lo que hay, vacío si no llegó
 function cargarVideosPasajes() {
   if (VIDEOS_PASAJES !== undefined || ES_FILE) return;
   VIDEOS_PASAJES = null;
   // Junto a data.json: con ?datos=_local/<carril>/data.json, los datos de prueba llevan su propio fichero.
   const d = new URLSearchParams(location.search).get('datos');
   const ruta = d && /^_local\/[\w./-]+\.json$/.test(d) && !d.split('/').includes('..') ? d.replace(/[^/]+$/, 'videos-pasajes.json') : 'videos-pasajes.json';
-  fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
-    VIDEOS_PASAJES = j && typeof j === 'object' ? j : null;
+  fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
+    VIDEOS_PASAJES = j && typeof j === 'object' ? j : {};
     const slot = document.querySelector('#panel-cuerpo [data-chapter-videos]');
     const chapter = slot && pasajeDeId(slot.dataset.chapterVideos);
     if (chapter) slot.outerHTML = videosPasajeHtml(chapter.libro, chapter.cap);
     BE.lectura?.repintar?.();
-  }).catch(() => { VIDEOS_PASAJES = null; });
+  });
 }
 /** Los vídeos que citan un capítulo. El fichero es { <libro>: { serie: [...], capitulos: { "16": [...] } } } y cada vídeo,
     { titulo, url, publicado? }. */

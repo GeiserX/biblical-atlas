@@ -366,6 +366,11 @@ test('from file:// the site loads data.js whole and a card opens with its texts'
   await page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 30000 });
   assert.deepEqual(await page.evaluate(() => window.BE.chunks.loaded), ['whole']);
   await page.locator('#panel-cuerpo .razon', { hasText: D.personas.pablo.razon.slice(0, 40) }).first().waitFor();
+  for (const id of ['antioquia-de-siria', 'corinto']) {   // the second one too: the first card asks for the list
+    await page.evaluate((x) => BE.seleccionar({ tipo: 'lugar', id: x }), id);
+    await page.locator('#panel-cuerpo h2', { hasText: D.lugares[id].nombre }).first().waitFor();
+    await page.locator('#panel-cuerpo', { hasText: 'La lista de vídeos se ve al abrir el sitio con un servidor local' }).waitFor({ timeout: 5000 });
+  }
   assert.deepEqual(errors, []);
 });
 

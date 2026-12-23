@@ -473,6 +473,19 @@ test('the videos of a chapter that come late fill their place without painting t
   assert.deepEqual(page.pageErrors, []);
 });
 
+test('a list of videos that fails leaves no empty slot in the card of a person or of a chapter', async () => {
+  const page = await openCard('nabucodonosor-ii', PHONE);
+  await page.route('**/videos-p*.json', (route) => route.abort());
+  for (const sel of ['persona:pablo', 'pasaje:hch-16']) {
+    await page.goto(`${base}index.html?${sel.length}#sel=${sel}`);
+    await page.waitForFunction(() => BE.chunks.loaded.length && document.querySelector('#panel-cuerpo h2'));
+    await page.waitForFunction(() => !document.querySelector('#panel-cuerpo template'), null, { timeout: 10000 });
+    await page.evaluate(() => BE.pintarPanel(true));
+    await frames(page);
+    assert.equal(await page.locator('#panel-cuerpo template').count(), 0, `${sel}: painted again, it waits for a list that will not come`);
+  }
+});
+
 test('the videos of a place or of a stop that come late fill their place, and the card is not painted again', async () => {
   for (const [sel, place] of [[{ tipo: 'lugar', id: 'jerusalen' }, 'jerusalen'], [{ tipo: 'parada', id: 'abrahan-de-ur-a-haran/1' }, 'ur']]) {
     const page = await openCard('nabucodonosor-ii', PHONE);

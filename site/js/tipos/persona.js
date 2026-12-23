@@ -289,7 +289,7 @@ document.addEventListener('click', (e) => {
 
 // Vídeos de jw.org que nombran a la persona (site/videos-personas.json). Si el fichero falta o se abre desde file://,
 // la sección no sale y no se dice nada.
-let VIDEOS_PERSONAS;   // undefined: sin pedir; null: no hay; objeto: cargado
+let VIDEOS_PERSONAS;   // undefined: sin pedir; null: por llegar; objeto: lo que hay, vacío si no llegó
 function cargarVideosPersonas() {
   if (VIDEOS_PERSONAS !== undefined) return;
   VIDEOS_PERSONAS = null;
@@ -297,11 +297,11 @@ function cargarVideosPersonas() {
   // Junto a data.json: con ?datos=_local/<carril>/data.json, los datos de prueba llevan su propio fichero.
   const d = new URLSearchParams(location.search).get('datos');
   const ruta = d && /^_local\/[\w./-]+\.json$/.test(d) && !d.split('/').includes('..') ? d.replace(/[^/]+$/, 'videos-personas.json') : 'videos-personas.json';
-  fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
-    VIDEOS_PERSONAS = j && typeof j === 'object' ? j : null;
+  fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
+    VIDEOS_PERSONAS = j && typeof j === 'object' ? j : {};
     const slot = document.querySelector('#panel-cuerpo [data-person-videos]');
-    if (slot) slot.outerHTML = BE.videosHtml(slot.dataset.personVideos, VIDEOS_PERSONAS || {}, true);
-  }).catch(() => { VIDEOS_PERSONAS = null; });
+    if (slot) slot.outerHTML = BE.videosHtml(slot.dataset.personVideos, VIDEOS_PERSONAS, true);
+  });
 }
 
 /** La primera publicación de jw.org entre las fuentes de una relación: su referencia cuando la Biblia no la dice (el
