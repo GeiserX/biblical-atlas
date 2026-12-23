@@ -91,17 +91,18 @@ function choiceText(s) {
   return `${precision === 'day' ? `${h.dia} de ` : ''}${h.nombre.toLowerCase()} de ${BE.fmtAnio(Math.floor(t))}`;
 }
 /** The panel opens on the date of the cursor, as precise as the date at the top: the year at the scale of years, the
-    month at the scale of months, the day at the scale of days (the same cuts as linea.js, fechaCursor). */
+    month at the scale of months, the day at the scale of days, and never finer than what is known (linea.js,
+    fechaVisible). */
 function stateAt(t) {
   const [lo, hi] = yearRange();
   const s = { year: clamp(Math.floor(t), lo, hi), month: null, run: 0, day: null, carry: null };
-  const span = BE.span();
-  const h = span < 4 && months().length ? BE.diaHebreo(t) : null;
+  const { precision } = BE.fechaVisible(t);
+  const h = precision !== 'year' ? BE.diaHebreo(t) : null;
   const runs = h ? monthsIn(s.year).get(h.mes.id)?.runs || [] : [];
   const i = h ? runs.findIndex((r) => Math.abs(r.a - h.a) < 1e-9) : -1;
   if (i >= 0) {
     s.month = h.mes.id; s.run = i;
-    if (span < 0.35 && runs[i].days.some((x) => x.day === h.dia)) s.day = h.dia;
+    if (precision === 'day' && runs[i].days.some((x) => x.day === h.dia)) s.day = h.dia;
   }
   return s;
 }
@@ -120,29 +121,19 @@ const monthsMode = () => BE.lineaEstado?.meses || 'ambos';
 /** The date of the cursor in its long form («c. 26 de tebet de 49 e.c.»), whatever the width: on a phone the chip has
     the short one. The same choices as the chip: the calendar of the «Meses» selector, the day or the month by scale. */
 function longDate(t) {
-  const span = BE.span(), y = Math.floor(t);
-  const c = /^c\.\s/.test($('#fecha-valor')?.textContent || '') ? 'c. ' : '';
-  if (!(span < 4) || !months().length) return esc(`${c}${BE.fmtAnio(y)}`);
-  const days = span < 0.35;
-  if (monthsMode() === 'nuestros') {
-    const n = ourDate(t);
-    return esc(`${c}${days ? `${n.day} de ` : ''}${LONG_MONTHS[n.m]} de ${BE.fmtAnio(y)}`);
-  }
-  const h = BE.diaHebreo(t);
-  const text = `${days ? `${h.dia} de ` : ''}${h.nombre.toLowerCase()} de ${BE.fmtAnio(y)}`;
-  return `${esc(c)}${h.anacronico ? `<i>${esc(text)}</i>` : esc(text)}`;
+  const f = BE.fechaVisible(t);
+  return `${f.c}${f.anacronico ? `<i>${esc(f.primera)}</i>` : esc(f.primera)}`;
 }
 function partThisDate() {
-  const t = BE.E.t, span = BE.span();
-  const chip = $('#fecha-valor')?.textContent || '';
+  const t = BE.E.t, shown = BE.fechaVisible(t), day = shown.precision === 'day';
   const ours = monthsMode() === 'nuestros';
   const lines = [];
   const estimated = BE.dondeEsta?.(t)?.estimada;
-  const h = span < 4 && months().length ? BE.diaHebreo(t) : null;
-  if (/^c\.\s/.test(chip)) {
+  const h = shown.precision !== 'year' ? BE.diaHebreo(t) : null;
+  if (shown.c) {
     const why = [];
     if (estimated) why.push('En este tramo el relato da el orden de los hechos, no el día.');
-    if (!h) why.push('A esta escala la línea marca solo el año.');
+    if (!h) { if (!estimated) why.push('La fuente la da más o menos.'); }
     else if (ours) why.push('La fecha hebrea de al lado sale de un calendario lunar que calculamos con lunas medias; nuestro calendario aquí solo orienta.');
     else why.push('El mes y el día salen de un calendario lunar que calculamos con lunas medias, no observadas.');
     lines.push(`<li><span class="date-picker__term">c.</span><span>Quiere decir «hacia»: la fecha es aproximada. ${why.join(' ')}</span></li>`);
@@ -151,15 +142,15 @@ function partThisDate() {
     const name = h.nombre.toLowerCase();
     const which = h.mes.orden <= 12 ? `el ${ORDINAL[h.mes.orden - 1]} mes del año hebreo` : 'el mes que se añadía algunos años después de adar';
     const eq = typeof h.mes.equivale === 'string' && h.mes.equivale ? ` Cae más o menos en ${esc(h.mes.equivale)} de nuestro calendario.` : '';
-    const what = span < 0.35 ? `Día ${h.dia} de ${esc(name)}, ${which}.` : `${esc(h.nombre)} es ${which}.`;
-    const sunset = span < 0.35 ? ' El día hebreo empezaba al ponerse el sol.' : ' Cada mes empezaba con la luna nueva.';
+    const what = day ? `Día ${h.dia} de ${esc(name)}, ${which}.` : `${esc(h.nombre)} es ${which}.`;
+    const sunset = day ? ' El día hebreo empezaba al ponerse el sol.' : ' Cada mes empezaba con la luna nueva.';
     const hebrew = `<li><span class="date-picker__term">${esc(name)}</span><span>${what}${eq}${sunset}${h.anacronico ? ` ${ANACHRONIC}` : ''}</span></li>`;
     const n = ourDate(t), month = LONG_MONTHS[n.m];
-    const our = `<li><span class="date-picker__term">${esc(month)}</span><span>Cae en ${esc(`${span < 0.35 ? `${n.day} de ` : ''}${month} de ${BE.fmtAnio(Math.floor(t))}`)} en nuestro calendario, que aquí solo orienta: el gregoriano es de 1582.</span></li>`;
+    const our = `<li><span class="date-picker__term">${esc(month)}</span><span>Cae en ${esc(`${day ? `${n.day} de ` : ''}${month} de ${BE.fmtAnio(Math.floor(t))}`)} en nuestro calendario, que aquí solo orienta: el gregoriano es de 1582.</span></li>`;
     // With «Meses: Nuestros» the date at the top is ours, so ours comes first.
     lines.push(...(ours ? [our, hebrew] : [hebrew, our]));
   } else if (months().length) {
-    lines.push('<li><span class="date-picker__term">mes</span><span>Con la escala «Meses» o más cerca, la fecha dice también el mes y el día del calendario hebreo.</span></li>');
+    lines.push(`<li><span class="date-picker__term">mes</span><span>${BE.span() < 4 ? 'Aquí la fecha es de un año entero o de varios: no dice el mes. Al mover el cursor, sí.' : 'Con la escala «Meses» o más cerca, la fecha dice también el mes y el día del calendario hebreo.'}</span></li>`);
   }
   lines.push(Math.floor(t) > 0
     ? '<li><span class="date-picker__term">e.c.</span><span>Quiere decir «era común».</span></li>'

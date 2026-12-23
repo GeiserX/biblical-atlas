@@ -658,3 +658,48 @@ test('the words fit the date: «Meses: Nuestros», and the full date on a phone 
     await page.context().close();
   }
 });
+
+/** Opens an event at a scale and reads the date at the top and the label of the cursor. */
+async function shownDate(page, id, span) {
+  return page.evaluate(async ([id, span]) => {
+    BE.limpiarSeleccion();
+    BE.seleccionar({ tipo: 'evento', id });
+    BE.E.vista = [BE.E.t - span * 0.4, BE.E.t + span * 0.6];
+    BE.sucio.linea = BE.sucio.cursor = true; BE.programar();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+    return { chip: document.querySelector('#fecha-valor').textContent, flag: document.querySelector('#linea-cursor .cursor-texto').textContent };
+  }, [id, span]);
+}
+test('the date at the top says «c.» only for an approximate date, and a month or a day only when the source gives it', async () => {
+  const page = await openSite(DESKTOP, 't=50.3&v=40');
+  const cases = [
+    ['caida-de-babilonia', { 400: /^539 a\.e\.c\.$/, 40: /^539 a\.e\.c\.$/, 8: /^539 a\.e\.c\.$/, 1.5: /^\S.* de 539 a\.e\.c\.$/, 0.12: /^16 de \S.* de 539 a\.e\.c\.$/ }],
+    ['destruccion-de-jerusalen-607', { 400: /^607 a\.e\.c\.$/, 40: /^607 a\.e\.c\.$/, 8: /^607 a\.e\.c\.$/ }],
+    ['caida-de-samaria', { 400: /^740 a\.e\.c\.$/, 40: /^740 a\.e\.c\.$/, 8: /^740 a\.e\.c\.$/, 1.5: /^740 a\.e\.c\.$/, 0.12: /^740 a\.e\.c\.$/ }],
+    ['sargon-toma-asdod', { 40: /^c\. 740-732 a\.e\.c\.$/, 1.5: /^c\. 740-732 a\.e\.c\.$/, 0.12: /^c\. 740-732 a\.e\.c\.$/ }],
+    ['david-mata-a-goliat', { 400: /^c\. 1107-1078 a\.e\.c\.$/, 1.5: /^c\. 1107-1078 a\.e\.c\.$/ }],
+  ];
+  for (const [id, scales] of cases) for (const [span, want] of Object.entries(scales)) {
+    const { chip, flag } = await shownDate(page, id, +span);
+    assert.match(chip, want, `${id} at ${span}: «${chip}»`);
+    assert.ok(!/^c\./.test(chip) || /^c\./.test(flag), `${id} at ${span}: the label says «${flag}»`);
+    assert.ok(/^c\./.test(chip) || !/^c\./.test(flag), `${id} at ${span}: the label says «${flag}»`);
+  }
+  // Moved by hand, the cursor has a month again, of a calendar that is approximate.
+  await shownDate(page, 'caida-de-samaria', 1.5);
+  await page.focus('#pista');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(100);
+  assert.match((await cursor(page)).chip, /^c\. \S+ de 740 a\.e\.c\.$/);
+  // Without anything chosen a year is a year.
+  await page.evaluate(() => { BE.limpiarSeleccion(); BE.irA(-605.7, 40); });
+  await page.waitForTimeout(100);
+  assert.equal((await cursor(page)).chip, '607 a.e.c.');
+  // Going to a year at the scale of days claims no day of it.
+  await page.evaluate(() => BE.irA(0.5, 0.12));
+  await page.waitForTimeout(100);
+  assert.equal((await cursor(page)).chip, '1 a.e.c.');
+  await openPanel(page, DESKTOP);
+  assert.equal(await page.locator('#date-picker .date-picker__date').textContent(), '1 a.e.c.', 'the panel says the same');
+  assert.deepEqual(page.pageErrors, []);
+});

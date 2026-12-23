@@ -941,7 +941,7 @@ function elegirMarca(it, tSeñalado) {
   if (FIL.nextSel(it.sel, it.id, BE.selTexto(E.sel), marcaPulsada()) == null) { BE.limpiarSeleccion(); vivo('Nada elegido.'); return; }
   lastClicked = { id: it.id, sel: it.sel };
   const t = it.sinCursor ? null : FIL.clickTarget(it, tSeñalado, E.t, { v0: E.vista[0], span: span() }, BE.DIA);
-  if (t != null) setT(t);
+  if (t != null) { setT(t); puesta = { sel: it.sel, t: E.t }; }
   else if (!it.sinCursor) traerMarca(it, (it.shape === 'moment' ? it.w0 : it.start) >= E.vista[1] ? 'der' : 'izq');
   desdeFranja = true;
   const sel = BE.parseSel(it.sel);
@@ -1574,27 +1574,62 @@ function pintarMarcadores() {
 // ---------------------------------------------------------------------------
 const estrecha = () => matchMedia('(max-width: 760px)').matches;
 const CURSIVA_CHIP = 'En cursiva: nombre de después del exilio; la Biblia de esa época no llama así a ese mes.';
-/** La fecha del cursor en los dos calendarios, según la escala y el selector «Meses». `primera` es la que manda (con su
-    año); `segunda`, la otra, sin año: en hebreo la equivalencia de la tabla B15 («marzo-abril»), en nuestro calendario
-    el día o el mes hebreo. A escala de años o más, solo el año. `anacronico`: el nombre hebreo no es de esa época. */
-function fechaCursor(t, corto = false) {
-  const s = span();
-  if (!(s < 4) || !BE.calendario().meses.length) return { primera: fmtMes(t, s < 4), segunda: '' };
-  const dias = s < 0.35, y = Math.floor(t);
+/** Un año entero: el sitio lo pone siempre a mitad («Ir a 1 a.e.c.», un suceso con solo el año). Ese medio año no es una
+    fecha: ni el mes ni el día en que cae se dicen. */
+const esAnioEntero = (t) => Math.abs(t - Math.floor(t) - 0.5) < 1e-6;
+/** La fecha de lo elegido mientras el cursor sigue donde lo puso elegirlo: { desde, hasta, aprox, detalle }, o null si no
+    hay nada elegido, no tiene fecha o alguien movió el cursor. Un viaje y un periodo dan solo si es aproximada: el cursor
+    va a su comienzo. */
+let cacheElegida = null, puesta = null;   // puesta: { sel, t }, dónde dejó el cursor un clic en una marca
+function fechaElegida(t = E.t) {
+  const selT = BE.selTexto(E.sel);
+  if (!selT || E.sinFecha) return null;
+  if (cacheElegida?.selT !== selT || cacheElegida.D !== BE.D) {
+    const { tipo, id } = E.sel;
+    let f = null, m = null;
+    if (tipo === 'evento') { const e = BE.D.eventos.find((x) => x.id === id); f = e?.fecha; m = e && BE.momentoEvento(e); }
+    else if (tipo === 'carta') { const c = BE.D.cartas.find((x) => x.id === id); f = c?.fecha; m = c && BE.momentoCarta(c); }
+    else if (tipo === 'parada') { const p = BE.buscaParada(id); f = p && (p.fecha || p.p?.fecha || { aprox: true }); m = p && BE.momentoDe(E.sel); }
+    else if (tipo === 'viaje') { const v = BE.D.viajes.find((x) => x.id === id); f = v && { aprox: v.fecha?.aprox }; m = v && BE.momentoDe(E.sel); }
+    else if (tipo === 'periodo') { const p = BE.D.periodos.find((x) => x.id === id), a = p && BE.inicioPeriodo(p); f = p && { aprox: p.fecha?.aprox }; m = a == null ? null : a + 0.01; }
+    cacheElegida = { selT, D: BE.D, f, t: m };
+  }
+  const c = cacheElegida;
+  // La dirección guarda t con cuatro decimales: al volver a ella el cursor sigue en su sitio.
+  const suya = (c.t != null && Math.abs(t - c.t) < 6e-5) || (puesta?.sel === selT && Math.abs(t - puesta.t) < 6e-5);
+  return c.f && suya ? c.f : null;
+}
+/** Los años de una fecha: «740 a.e.c.» o, si son varios, «740-732 a.e.c.». */
+function textoAnios(f, t) {
+  const a = f.desde ?? f.hasta ?? Math.floor(t), b = f.hasta ?? a;
+  if (a === b) return fmtAnio(a);
+  if (a > 0) return `${a}-${b} e.c.`;
+  return b <= 0 ? `${1 - a}-${1 - b} a.e.c.` : `${fmtAnio(a)} - ${fmtAnio(b)}`;
+}
+/** La fecha de arriba, la única que leen la barra, la bandera del cursor, el panel de la fecha y los marcadores. Dice lo
+    que se sabe y nada más: con algo elegido, su fecha, con mes o día solo si la fuente los da y con «c.» solo si es
+    aproximada; con el cursor movido a mano, el año o, de cerca, el mes y el día del calendario, que es aproximado («c.»).
+    `precision`: «year», «month» o «day». `primera` es la que manda (con su año); `segunda`, la del otro calendario, sin
+    año: en hebreo la equivalencia de la tabla B15 («marzo-abril»), en nuestro calendario el día o el mes hebreo.
+    `anacronico`: el nombre hebreo no es de esa época. `fina`: con toda la precisión que tenga, a cualquier escala. */
+function fechaVisible(t = E.t, { corto = false, fina = false } = {}) {
+  const f = fechaElegida(t), s = span(), d = f?.detalle;
+  const LEVELS = ['year', 'month', 'day'];
+  const porEscala = !BE.calendario().meses.length ? 0 : s < 0.35 ? 2 : s < 4 ? 1 : 0;
+  const porFecha = f ? (d?.mes ? (d.dia ? 2 : 1) : 0) : esAnioEntero(t) ? 0 : 2;
+  const nivel = fina && f ? porFecha : Math.min(porEscala, porFecha);
+  const out = { precision: LEVELS[nivel], elegida: !!f, segunda: '', anacronico: false };
+  if (!nivel) return { ...out, c: f?.aprox ? 'c. ' : '', primera: f ? textoAnios(f, t) : fmtAnio(Math.floor(t)) };
+  const dias = nivel === 2, y = Math.floor(t), nuestros = modoMeses() === 'nuestros';
+  out.c = f && !f.aprox && !nuestros ? '' : 'c. ';
   const h = BE.diaHebreo(t), n = mesNuestro(t);
   const mesH = h.nombre.toLowerCase();   // sin abreviar: «abi.» o «kis.» no los reconoce nadie, y el más largo tiene seis letras
   const mesN = corto ? MESES[n.m] : MESES_LARGOS[n.m];
   const de = corto ? ' ' : ' de ';
-  const hebreo = dias ? `${h.dia}${de}${mesH}` : mesH;
-  const hebreoEntero = dias ? `${h.dia} de ${h.nombre.toLowerCase()}` : h.nombre.toLowerCase();
   const nuestro = dias ? `${n.dia}${de}${mesN}` : mesN;
-  if (modoMeses() === 'nuestros') return { primera: `${nuestro}${de}${fmtAnio(y)}`, segunda: hebreoEntero, anacronico: false, anacronicoSegunda: h.anacronico };
+  if (nuestros) return { ...out, primera: `${nuestro}${de}${fmtAnio(y)}`, segunda: dias ? `${h.dia} de ${mesH}` : mesH, anacronicoSegunda: h.anacronico };
   const eq = typeof h.mes.equivale === 'string' ? h.mes.equivale : nuestro;
-  return { primera: `${hebreo}${de}${fmtAnio(y)}`, segunda: eq, anacronico: h.anacronico };
-}
-function textoCursor(t, fino, corto = false) {
-  const f = fechaCursor(t, corto);
-  return f.primera;
+  return { ...out, primera: `${dias ? `${h.dia}${de}` : ''}${mesH}${de}${fmtAnio(y)}`, segunda: eq, anacronico: h.anacronico };
 }
 function pintarCursor() {
   const g = $('#linea-cursor');
@@ -1603,14 +1638,13 @@ function pintarCursor() {
   // La bandera dice de quién es el lugar: la persona elegida o, si no, Pablo. Sale de BE.donde, como «Ahora mismo».
   const quien = E.sel?.tipo === 'persona' && BE.PERS[E.sel.id] ? E.sel.id : 'pablo';
   const w = BE.donde(quien, E.t);
-  const fino = span() < 4;
+  const fc = fechaVisible(E.t, { corto: estrecha() });
   // «Juan, el apóstol en Patmos» se lee mal: la aclaración va entre paréntesis.
   const nombre = (BE.PERS[quien]?.nombre || 'Pablo').replace(/^([^,]+), (.+)$/, '$1 ($2)');
   // Con algo sin fecha elegido (E.sinFecha), la bandera dice solo la fecha: el lugar sería de otro suceso.
   const lugar = w && !E.sinFecha ? `${nombre} ${w.parada ? 'en' : 'hacia'} ${(w.parada ? w.en : w.sig).lugar.nombre}` : '';
-  const aprox = w?.estimada || !fino || span() < 4;   // una fecha de mes o de día sale de un calendario aproximado
   const fs = fsAxis();
-  const baseBandera = `${aprox ? 'c. ' : ''}${textoCursor(E.t, fino, estrecha())}`;
+  const baseBandera = `${fc.c}${fc.primera}`;
   let bandera = `${baseBandera}${lugar ? ` · ${lugar}` : ''}`;
   let anchoB = anchoTexto(bandera, fs) + 14;
   if (anchoB > anchoLinea - 4 && lugar) {
@@ -1635,9 +1669,7 @@ function pintarCursor() {
   pista.setAttribute('aria-valuenow', E.t.toFixed(2));
   pista.setAttribute('aria-valuetext', bandera);
   const pw = BE.dondeEsta(E.t);
-  const fc = fechaCursor(E.t, estrecha());
-  const c = pw?.estimada || !fino || span() < 4 ? 'c. ' : '';
-  const valor = `${c}${fc.anacronico ? `<i>${esc(fc.primera)}</i>` : esc(fc.primera)}`;
+  const valor = `${fc.c}${fc.anacronico ? `<i>${esc(fc.primera)}</i>` : esc(fc.primera)}`;
   if ($('#fecha-valor').innerHTML !== valor) $('#fecha-valor').innerHTML = valor;
   const otra = $('#fecha-otra');
   if (otra) {
@@ -1648,7 +1680,7 @@ function pintarCursor() {
     otra.title = !txt ? '' : modoMeses() === 'nuestros' ? `Fecha hebrea aproximada.${fc.anacronicoSegunda ? ` ${CURSIVA_CHIP}` : ''}` : 'Nuestros meses, aproximados: el calendario gregoriano es de 1582 y aquí solo orienta';
   }
   // La cronología va en el texto emergente de la fecha, no en una pista visible: es jerga para quien lee.
-  const ayuda = `${pw?.estimada || BE.relatoEn?.(E.t) ? 'Fecha estimada: sabemos el orden del relato, no el día. ' : ''}${fc.anacronico ? `${CURSIVA_CHIP} ` : ''}Fechas según la cronología de la Traducción del Nuevo Mundo. Pulsa para ir a otra fecha.`;
+  const ayuda = `${!(fc.elegida && !fc.c) && (pw?.estimada || BE.relatoEn?.(E.t)) ? 'Fecha estimada: sabemos el orden del relato, no el día. ' : ''}${fc.anacronico ? `${CURSIVA_CHIP} ` : ''}Fechas según la cronología de la Traducción del Nuevo Mundo. Pulsa para ir a otra fecha.`;
   if ($('#fecha-valor').title !== ayuda) $('#fecha-valor').title = ayuda;
   // Detrás de la portada nadie la oye, y buscar dónde está cada persona es lo más caro del arranque: al quitarla se pinta.
   if (!BE.portada?.abierta) {
@@ -2487,7 +2519,7 @@ function ponerMarcaPulsada(id, persona = null) {
 }
 
 Object.assign(BE, {
-  pintarLineaFija, pintarCursor, iniciarLinea, irA, encuadrarTiempo, duracion, ponerGrande, alternarGrande, colorPotencia, fmtMes,
+  pintarLineaFija, pintarCursor, fechaVisible, iniciarLinea, irA, encuadrarTiempo, duracion, ponerGrande, alternarGrande, colorPotencia, fmtMes,
   marcaPulsada, carrilPulsado, ponerMarcaPulsada, lineaEstado: L, SPAN_MIN,
 });
 })();
