@@ -37,15 +37,15 @@ const L = {
 };
 
 const ICONOS = {
-  persona: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
-  carta: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11h6M9 15h6" stroke="currentColor" stroke-width="1.6"/></svg>',
-  reloj: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
-  corona: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><path d="m4 17-1-9 5 4 4-6 4 6 5-4-1 9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
-  reloj2: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
-  templo: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><path d="M3 9 12 4l9 5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
-  calendario: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="1.7"/></svg>',
-  secular: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2.4"/></svg>',
-  alfiler: '<svg class="be-i be-i--sm" viewBox="0 0 24 24"><path d="M9 3h6l-1 6 3 3H7l3-3Zm3 9v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  persona: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  carta: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 11h6M9 15h6" stroke="currentColor" stroke-width="1.6"/></svg>',
+  reloj: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  corona: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 17-1-9 5 4 4-6 4 6 5-4-1 9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>',
+  reloj2: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
+  templo: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 12 4l9 5M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>',
+  calendario: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="1.7"/></svg>',
+  secular: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-dasharray="3 2.4"/></svg>',
+  alfiler: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6l-1 6 3 3H7l3-3Zm3 9v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
   info: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.2" fill="currentColor"/></svg>',
   desplegar: '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   menu: '<svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>',
@@ -416,6 +416,11 @@ function pintarCarriles() {
   // «Filas» abre el menú de los carriles, que quien usa el sitio ve como filas: se dibuja como un botón, con su flecha,
   // para que se vea que se pulsa.
   if (!$('#carriles .carriles-boton')) $('#carriles').insertAdjacentHTML('afterbegin', `<button type="button" class="carriles-boton" data-linea="carriles" aria-haspopup="dialog" aria-expanded="false" aria-label="Filas: fijar arriba" title="Fijar filas arriba, también las de una persona"><span>Filas</span>${ICONOS.desplegar}</button>`);
+  // El foco no se pierde al volver a pintar los nombres o al cambiar de sitio una fila: un alfiler pulsado con el teclado
+  // se puede volver a pulsar sin moverse.
+  const foco = filas.contains(document.activeElement) ? document.activeElement : null;
+  const mismo = foco && ['data-fijar', 'data-sel'].map((a) => (foco.closest('.carril-rotulo') && foco.hasAttribute(a) ? `.carril-rotulo [${a}="${CSS.escape(foco.getAttribute(a))}"]` : '')).find(Boolean);
+  const conTeclado = !!foco?.matches(':focus-visible');
   const vivos = new Set();
   for (const c of carrilesVista) {
     let x = carrilEls.get(c.id);
@@ -424,7 +429,7 @@ function pintarCarriles() {
       const el = document.createElement('div');
       el.className = `carril carril--${c.tipo}`;
       el.dataset.carril = c.id;
-      el.innerHTML = `<div class="carril-rotulo"></div><div class="carril-pista">${c.tipo === 'meses' ? '<svg class="meses-svg" aria-hidden="false"></svg>' : ''}</div>`;
+      el.innerHTML = `<div class="carril-rotulo"></div><div class="carril-pista">${c.tipo === 'meses' ? '<svg class="meses-svg" role="group" aria-label="Meses y fiestas"></svg>' : ''}</div>`;
       x = { c, el, rotulo: el.firstElementChild, pista: el.lastElementChild, shown: new Set() };
       carrilEls.set(c.id, x);
     }
@@ -433,7 +438,13 @@ function pintarCarriles() {
     vivos.add(c.id);
   }
   for (const [id, x] of carrilEls) if (!vivos.has(id)) x.el.remove();
+  if (foco && document.activeElement !== foco) {
+    const otra = foco.isConnected ? foco : mismo && filas.querySelector(mismo);
+    otra?.focus({ preventScroll: true });
+    if (otra?.dataset.fijar && conTeclado) filaConFoco = otra.dataset.fijar;   // y su fila se ve (pintarFilas)
+  }
 }
+let filaConFoco = null;
 
 // ---------------------------------------------------------------------------
 // Dibujo de la línea: la regla arriba (fija al bajar por los carriles), los carriles con sus marcas y, detrás de ellas,
@@ -653,6 +664,12 @@ function pintarFilas(V, med) {
   vac.hidden = !vacios.length;
   pintarFondo();
   ventanaMarcas(true, V, selT, med);
+  if (marcaPorVer) {
+    const m = marcasVisibles().find(({ it }) => FIL.members(it).includes(marcaPorVer))?.it;
+    marcaPorVer = null;
+    if (m) { verFila(m); med = null; }
+  }
+  if (filaConFoco) { const c = carrilesVista.find((x) => x.id === filaConFoco && x.alto); filaConFoco = null; if (c) { verCarril(c); med = null; } }
   // Una selección que llega de fuera de la franja (la búsqueda, una ficha, el grafo, la dirección) baja los carriles
   // hasta su marca, una vez. Un clic en una marca nunca los mueve.
   if (selT !== ultimaSel) {
@@ -2232,9 +2249,23 @@ function cuentaDelAnio(ms) {
   const a = Math.min(...n), b = Math.max(...n);
   return ` (${a === b ? a : `${a}–${b}`} de ${deEse.length} en ${BE.fmtAnio(anio)})`;
 }
+/** Lo que pasa sin parar se dice abajo cada 2,5 s de reproducción, hasta tres sucesos a la vez: uno por fotograma no había
+    quien lo leyera. Un lector de pantalla no lo lee: oye los descansos. */
+const DE_PASO_S = 2.5;
+let porDecir = [], callado = Infinity;
+function decirDePaso(ms, segundos) {
+  callado += Math.max(0, segundos);
+  porDecir.push(...ms.map((m) => m.texto));
+  if (!porDecir.length || callado < DE_PASO_S) return;
+  callado = 0;
+  const a = $('#aviso');
+  a.setAttribute('aria-live', 'off');
+  BE.avisar(porDecir.splice(0, 3).join(' / '));
+  setTimeout(() => a.removeAttribute('aria-live'), 150);
+}
 function vigilarReproduccion() {
   congelarAlReproducir();
-  if (!E.play) { tAnterior = null; desdeParada = 0; return; }
+  if (!E.play) { tAnterior = null; desdeParada = 0; porDecir = []; callado = Infinity; return; }
   if (tAnterior == null) tParada = E.t;
   if (L.bucle && (E.t >= L.bucle[1] || E.t < L.bucle[0] - 1e-6)) {
     tAnterior = null; setT(L.bucle[0]); BE.asegurarVisible(L.bucle[0], false); return;
@@ -2266,16 +2297,18 @@ function vigilarReproduccion() {
     desdeParada = r.since;
     // Los que pasan a la vez que el que para (dos sucesos del mismo momento) tampoco se callan.
     const dePaso = [...mismoDia, ...(r.stop ? deOtroDia.slice(1) : r.passed)];
+    if (!r.stop) decirDePaso(dePaso, (E.t - tAnterior) / BE.velocidad());
     if (dePaso.length) {
       // De paso: el aviso de abajo va diciendo cada suceso y su marca se queda señalada, sin parar.
       if (deDiana) { pasados.clear(); deDiana = false; }
       for (const m of dePaso) pasados.add(m.sel);
-      BE.avisar(dePaso[dePaso.length - 1].texto);
       marcarPasados();
     }
     if (r.stop) {
       reproducir(false, true);
       const juntos = [...mismoDia, ...deOtroDia], todos = juntos.map((m) => m.texto);
+      porDecir = [];
+      callado = Infinity;
       BE.avisar(todos.slice(0, 3).join(' / ') + (todos.length > 3 ? ' …' : '') + cuentaDelAnio(juntos));
       if (gruesa) { pasados.add(r.stop.sel); deDiana = true; marcarPasados(); } else if (pasados.size && !dePaso.length) { pasados.clear(); marcarPasados(); }
       clearTimeout(reanudar);
@@ -2578,9 +2611,19 @@ function iniciarLinea() {
       if (reglaTecla != null) L.regla = null;
       reglaTecla = null; L.modoRegla = false; pista.classList.remove('modo-regla');
       sucio.linea = true; programar(); vivo('Regla cerrada.');
-    } else if (reglaTecla != null && e.key.startsWith('Arrow')) {
+    } else if (reglaTecla != null && /^(Arrow|Home$|End$|Page)/.test(e.key)) {
       setTimeout(() => { if (reglaTecla != null) { L.regla = [reglaTecla, ajustar(E.t)]; sucio.linea = true; programar(); } });
     }
+  });
+  // Las teclas de un deslizador: Inicio y Fin, los extremos; Av Pág y Re Pág, un cuarto de lo que se ve (una flecha es un
+  // cuarentavo, base.js). El tabulador pasa de la regla a la marca elegida, que en la página va detrás de todas las filas.
+  pista.addEventListener('keydown', (e) => {
+    if (e.altKey || e.metaKey || e.ctrlKey) return;
+    const t = { Home: BE.T_MIN, End: BE.T_MAX, PageUp: E.t + span() / 4, PageDown: E.t - span() / 4 }[e.key];
+    if (t != null) { e.preventDefault(); setT(t); BE.asegurarVisible(E.t, false); return; }
+    if (e.key !== 'Tab' || e.shiftKey || e.target !== ([...pista.querySelectorAll('[tabindex="0"]')].at(-1) || pista)) return;
+    const it = E.sel && marcasDeSel(BE.selTexto(E.sel))[0];
+    if (it) { e.preventDefault(); enfocar(it); }
   });
   pista.addEventListener('keydown', (e) => {
     const g = e.target.closest?.('[data-marcador], [data-linea]');

@@ -1774,3 +1774,49 @@ test('a deleted date mark leaves «Deshacer» in its place, and it comes back al
   assert.deepEqual(await saved(), before);
   await p.context().close();
 });
+
+test('the time line by keyboard and screen reader: a pin keeps the focus, the ruler has the keys of a slider, Tab goes to the chosen mark, and playback says little', async () => {
+  const p = await open(DESKTOP, 't=50.5&v=40');
+  await p.focus('.carril-pin[data-fijar="eras"]');
+  const pinned = [];
+  for (let i = 0; i < 2; i++) {
+    await p.keyboard.press('Enter');
+    await frames(p);
+    pinned.push(await p.evaluate(() => [document.activeElement.dataset.fijar, window.BE.lineaEstado.fijados.includes('eras')]));
+  }
+  assert.deepEqual(pinned, [['eras', true], ['eras', false]]);
+  await p.focus('#pista');
+  const t = () => p.evaluate(() => { const E = window.BE.E; return { t: E.t, seen: E.t >= E.vista[0] && E.t <= E.vista[1] }; });
+  await p.keyboard.press('PageDown');
+  await frames(p);
+  assert.ok(Math.abs((await t()).t - 40.5) < 0.01, JSON.stringify(await t()));
+  for (const [key, want] of [['Home', 'T_MIN'], ['End', 'T_MAX']]) {
+    await p.keyboard.press(key);
+    await frames(p);
+    const at = await t();
+    assert.ok(Math.abs(at.t - await p.evaluate((k) => window.BE[k], want)) < 1e-6 && at.seen, `${key}: ${JSON.stringify(at)}`);
+  }
+  const nameless = await p.evaluate(() => [...document.querySelectorAll('#linea-filas svg, #linea-filas [role="img"], #carriles svg')].filter((x) => x.getAttribute('aria-hidden') !== 'true' && !x.closest('[aria-hidden="true"]') && !x.getAttribute('aria-label')).map((x) => x.outerHTML.slice(0, 80)));
+  assert.deepEqual(nameless, []);
+  await p.context().close();
+
+  const q = await open(DESKTOP, 'sel=evento:dioses-en-listra');
+  await q.focus('#pista');
+  await q.keyboard.press('Tab');
+  assert.equal(await q.evaluate(() => document.activeElement.dataset.sel), 'evento:dioses-en-listra');
+  await q.context().close();
+
+  const r = await open(DESKTOP, 't=29.5&v=40');
+  const said = await r.evaluate(async () => {
+    const a = document.querySelector('#aviso'), out = [];
+    a.textContent = '';
+    new MutationObserver(() => out.push([a.textContent, a.getAttribute('aria-live'), window.BE.E.play])).observe(a, { childList: true, characterData: true, subtree: true });
+    document.querySelector('#reproducir').click();
+    await new Promise((ok) => setTimeout(ok, 5000));
+    return out;
+  });
+  note(`5 s of playback: ${JSON.stringify(said)}`);
+  assert.ok(said.length >= 1 && said.length <= 3, `${said.length} messages in 5 s`);
+  assert.ok(said.every(([, live, playing]) => !playing || live === 'off'), 'a passing event is announced');
+  await r.context().close();
+});
