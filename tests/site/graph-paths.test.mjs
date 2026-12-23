@@ -389,3 +389,23 @@ test('a relation entered by hand moves the map and the date like one asked in th
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('the first box takes the focus when the texts come late, unless the reader went elsewhere (F-139)', async () => {
+  for (const elsewhere of [false, true]) {
+    const context = await browser.newContext({ viewport: { width: DESKTOP.width, height: DESKTOP.height } }), page = await context.newPage();
+    let release;
+    const held = new Promise((r) => { release = r; });
+    await page.route((url) => !url.href.startsWith(base.slice(0, base.lastIndexOf('/'))), (r) => r.abort());
+    await page.route('**/data.detail.json*', async (r) => { await held; await r.continue(); });
+    await page.goto(`${base}#t=50.3`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.BE?.D && window.__be && window.BE.conexion, null, { timeout: 30000 });
+    await page.evaluate(() => BE.conexion.abrir(null, null));
+    await page.waitForTimeout(200);
+    if (elsewhere) await page.locator('#q').focus();
+    release();
+    await page.locator('#conexion-a').waitFor();
+    await page.waitForTimeout(150);
+    assert.equal(await page.evaluate(() => document.activeElement.id), elsewhere ? 'q' : 'conexion-a');
+    await context.close();
+  }
+});

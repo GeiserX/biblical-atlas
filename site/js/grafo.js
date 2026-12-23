@@ -1172,7 +1172,7 @@ function cerrarGrafo(silencioso) {
 // ---------------------------------------------------------------------------
 // Conexión entre dos (G-05, pantalla 10)
 // ---------------------------------------------------------------------------
-const C = { a: null, b: null, deducciones: true, lugares: false, camino: 0, caminos: [], recorrer: 0, ultima: 'b' };
+const C = { a: null, b: null, deducciones: true, lugares: false, camino: 0, caminos: [], recorrer: 0, ultima: 'b', luz: false, sinFoco: null };
 const conAbierta = () => !!(C.a || C.b || C.forzada);
 
 /** Grafo de todo: personas, lugares y cartas, con aristas que llevan verbo, tramo y referencia. Los datos no cambian
@@ -1416,6 +1416,7 @@ function pintarConexion() {
     <div class="conexion-cuerpo">${cuerpo}</div>`;
   if (foco) (v.querySelector(foco) || v.querySelector('#conexion-b')).focus({ preventScroll: true });
   decirCaminos(listos ? cuentaCaminos(hallado) : '');
+  if (C.sinFoco) setTimeout(enfocarVacia, 0);
 }
 /** Cuántos caminos hay, sin inventar: pasado el tope, «más de 300». */
 function cuentaCaminos({ total, cortado }) {
@@ -1483,7 +1484,15 @@ function abrirConexion(a, b, { desdeHash = false } = {}) {
   // Una dirección sin fecha ni selección hace lo mismo que abrirla a mano.
   if (desdeHash) estudio.trasEnlace(irAlPrimerPaso); else { irAlPrimerPaso(); BE.guardarHash(); }
   // Quien ya escribe en una casilla conserva el foco: en un equipo lento, lo tecleado en la primera caía en la segunda.
-  if (!C.a || !C.b) setTimeout(() => { if (!document.activeElement?.matches('.casilla')) $(C.a ? '#conexion-b' : '#conexion-a')?.focus(); }, 30);
+  if (!C.a || !C.b) { C.sinFoco = document.activeElement; setTimeout(enfocarVacia, 30); }
+}
+/** El foco va a la primera casilla vacía. Si las casillas aún esperan a los textos, va al llegar ellas, salvo que
+    mientras tanto se haya ido a otro sitio. */
+function enfocarVacia() {
+  const vacia = conAbierta() && $(C.a ? '#conexion-b' : '#conexion-a'), ahora = document.activeElement;
+  if (!vacia || C.sinFoco === null) return;
+  if (!ahora || ahora === document.body || ahora === C.sinFoco || !ahora.checkVisibility()) vacia.focus();
+  C.sinFoco = null;
 }
 /** Lo elegido en la búsqueda de arriba entra en la conexión abierta (be-u66.1): en la casilla que se tocó la última
     vez, o en la vacía; por defecto, en la segunda («con…»). Solo personas, lugares y cartas tienen caminos: lo demás
@@ -1499,7 +1508,7 @@ function rellenarConexion(sel) {
 }
 function cerrarConexion(silencioso) {
   if (!conAbierta()) return;
-  C.a = C.b = null; C.forzada = false; clearTimeout(C.recorrer);
+  C.a = C.b = null; C.forzada = false; C.sinFoco = null; clearTimeout(C.recorrer);
   if (C.luz) { C.luz = false; BE.mapa.resaltar(null); }   // los lugares del paso no quedan encendidos sin la pregunta
   pintarConexion();
   desplegarHoja();
