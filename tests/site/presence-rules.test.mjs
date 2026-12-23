@@ -93,6 +93,13 @@ test('(a) who is present at an event is in its place from its first moment to it
   check('a', found, STARTS_ELSEWHERE);
 });
 
+test('an event without a place says nothing of where anybody was, and moves nothing', () => {
+  const data = structuredClone(D), told = (at) => new Map(at.D.eventos.map((e) => [e.id, at.ventanaEvento(e)]));
+  for (const e of data.eventos) if (!e.lugares?.length && !presentAt(e).includes('pablo')) e.presentes = [];
+  const now = told(load(data)), moved = [...told(BE)].filter(([id, w]) => w && w.some((t, i) => Math.abs(t - now.get(id)[i]) > 1e-9)).map(([id]) => id);
+  assert.deepEqual(moved, []);
+});
+
 /** The verses of a list of references of one book each: a Set of «book chapter:verse». */
 function verses(text) {
   const out = new Set();
