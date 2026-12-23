@@ -937,8 +937,7 @@ details.grafo-leyenda[open] { padding-bottom: 8px; }
 }
 /* En círculo y estrecho (pedido a mano), los rótulos más cortos se pisan menos entre vecinos. */
 @container (max-width: 480px) {
-  .gnodo:not(.gnodo--grupo), .gnodo .be-gnode__label { max-width: 104px; }
-  .gnodo:not(.gnodo--grupo), .gnodo .be-gnode__meta { max-width: 114px; }   /* «de camino desde aquí · Hch 16:11», entero */
+  .gnodo:not(.gnodo--grupo), .gnodo .be-gnode__label, .gnodo .be-gnode__meta { max-width: 104px; }
   .gnodo--grupo, .gnodo--grupo .be-gnode__label { max-width: none; }   /* la palabra entera: es lo que abre */
   .gnodo--grupo .resto-num, .gnodo--grupo .resto-mas { display: none; }   /* «+12» ya está en el círculo */
   .gnodo-centro .be-node--lg { width: 44px; height: 44px; font-size: 19px; }
