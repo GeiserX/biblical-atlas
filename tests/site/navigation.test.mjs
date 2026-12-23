@@ -710,8 +710,8 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.equal(await focus(), 'opens');
     assert.equal(await page.evaluate(() => document.getElementById('linea-cuerpo').inert), false);
   }, { map: false }));
-  test('the heading of «Ahora mismo» has the month at any scale', () => on(DESKTOP, 't=-605.45&v=40', async (page) => {
-    assert.match(await page.locator('#panel .be-card__title').first().textContent(), /^[a-z]{3,4}\.? (de )?607 a\.e\.c\./);
+  test('the heading of «Ahora mismo» has the day that the data give, at any scale', () => on(DESKTOP, 't=-605.4107&v=40', async (page) => {
+    assert.match(await page.locator('#panel .be-card__title').first().textContent(), /^10 de ab \(julio-agosto\) de 607 a\.e\.c\. ·/);
   }, { map: false }));
   test('from «Acerca de», «Volver al mapa» brings back the frame of the map and the place of the card; a link of the start page leads to the map', () => on(DESKTOP, 'sel=viaje:primer-viaje', async (page) => {
     await page.waitForFunction(() => window.BE.mapa.gl?.loaded() && !window.BE.mapa.gl.isMoving(), null, { timeout: 30000 });
