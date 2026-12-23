@@ -464,6 +464,16 @@ test('«Solo lectura y mapa»: the way back is in the head of the reading, in vi
   }
 });
 
+test('a passage keeps the date its source gives, with its season, and an order alone says it is certain', async () => {
+  const page = await openPage(DESKTOP, 'leer=hch-21');
+  const item = page.locator('.pasaje-item', { hasText: 'Siete días con los discípulos de Tiro' });
+  assert.equal((await item.locator('.be-chrono').textContent()).trim(), 'primavera de 56');
+  await page.evaluate(() => BE.lectura.abrir('eze-7'));
+  await frames(page);
+  assert.match(await page.locator('.lectura-nota').first().textContent(), /^El orden es cierto; las fechas son aproximadas\.$/);
+  await page.context().close();
+});
+
 test('closing a reading with Enter or Escape returns the keyboard to the card or Estudio', async () => {
   for (const key of ['Enter', 'Escape']) {
     const page = await openPage(DESKTOP, 'leer=hch-16');

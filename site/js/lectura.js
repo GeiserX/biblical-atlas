@@ -235,7 +235,7 @@ function linksHtml(lib, caps) {
       ${n ? `<button type="button" class="enlace-texto" data-lectura-videos>${esc(n === 1 ? BE.t('reading.oneVideo', '1 vídeo') : BE.t('reading.videos', '{n} vídeos', { n }))} <span aria-hidden="true">↓</span></button>` : ''}`;
 }
 /** La fecha de un pasaje, como en su ficha: la de la fuente o, si solo se sabe el orden, los años entre los que cae, con «c.». */
-const passageDate = ({ fecha: f, narrativa }) => (!f || (f.desde ?? f.hasta) == null ? '' : narrativa ? fechaCorta({ ...f, aprox: true }) : /e\.c\./.test(f.texto || '') ? f.texto : fechaCorta(f));
+const passageDate = ({ fecha: f, narrativa }) => (!f || (f.desde ?? f.hasta) == null ? '' : narrativa ? fechaCorta({ ...f, aprox: true }) : /\d/.test(f.texto || '') ? f.texto : fechaCorta(f));
 function pintar(reset = false) {
   aplicarFoco();
   const v = $('#vista-lectura');
