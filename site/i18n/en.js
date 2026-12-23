@@ -271,4 +271,6 @@ window.BE_I18N.en = {
   'El mapa ya está en {fecha}': 'The map is already at {fecha}',
   'El número de capítulo de un título es el del libro del que trata el vídeo.': 'The chapter number in a title is that of the book the video is about.',
   'Cada enlace abre la página del vídeo en jw.org; el reproductor está más abajo en ella.': 'Each link opens the page of the video on jw.org; the player is further down on it.',
+  'sitio aproximado': 'approximate place',
+  '{lugar} no tiene un punto en el mapa': '{lugar} has no point on the map',
 };
