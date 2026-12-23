@@ -41,8 +41,13 @@ history:
   change: Los versículos 17-19 pasan antes, donde Acab sale al encuentro de Elías, y el 40 junto al Cisón; cada escena tiene
     ahora su propio suceso.
   source: 1-reyes-18
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-reyes-18
 narrative_order:
   series: 1-reyes
   order: 18020
-checked_on: '2026-09-30'
+  elapsed:
+    reason: '1Re 18:19, 20: Acab reúne a Israel en el Carmelo. El texto no da el plazo.'
+checked_on: '2026-12-23'
 status: verified

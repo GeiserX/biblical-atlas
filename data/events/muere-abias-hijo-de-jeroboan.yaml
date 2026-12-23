@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: 1-reyes
   order: 14017
+  elapsed:
+    reason: '1Re 14:12, 17: el niño muere al llegar su madre a casa, en Tirzá; el texto no dice cuánto dura el camino.'
 type: death
 roles:
   abias-hijo-de-jeroboan: died
@@ -43,5 +45,8 @@ history:
 - date: '2026-10-14'
   change: Empieza en 978 y no en 980, como la consulta a Ahíya, cuya fecha lleva.
   source: it-jeroboan
-checked_on: '2026-10-14'
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-reyes-14
+checked_on: '2026-12-23'
 status: verified

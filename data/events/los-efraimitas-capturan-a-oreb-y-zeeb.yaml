@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: jueces
   order: 7023
+  elapsed:
+    reason: 'Jue 7:22-24: persiguen a los que huyen de esa batalla. El texto no da el plazo.'
 places:
 - bet-bara
 - rio-jordan
@@ -51,5 +53,9 @@ links:
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Oreb/
   type: perspicacia
 search: Oreb Zeeb efraimitas Bet-bará Jordán
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: jueces-7

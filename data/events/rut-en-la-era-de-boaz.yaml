@@ -12,6 +12,10 @@ date:
 narrative_order:
   series: rut
   order: 3001
+  elapsed:
+    months: 2
+    estimated: true
+    reason: 'Rut 2:23: espiga hasta que acaban la cebada y el trigo. Según B15, la cebada se siega en nisán y el trigo en iyar y siván: unos dos meses.'
 places:
 - belen
 people:
@@ -30,9 +34,14 @@ sources:
 - it-rut
 - it-rut-libro
 - it-boaz
+- tnm-b15
 links:
 - title: Rut 3 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/rut/3/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior, con unos dos meses calculados por las dos cosechas: el sitio repartía los dos por todo el tramo de años.'
+  source: rut-3

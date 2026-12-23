@@ -5,7 +5,7 @@
 //    takes months, not decades; the Ark is seven months among the Philistines and twenty years at Kiriath-jearim.
 //  - The block stays inside the dates of its events, in the middle of the stretch the even spread gave its events, and
 //    every event in it says it is estimated. Every event outside a block stays where the even spread puts it.
-//  - The drawing conventions: six hours between two events of one day, one day for a step the text gives no figure
+//  - The drawing conventions: six hours between two events of one day (less when they are so many that they would not fit in it), one day for a step the text gives no figure
 //    for, one day for the last event of a block.
 //  - Without elapsed the same events spread over decades again (the control that proves the first test can fail),
 //    and a block too long for its stretch falls back to exactly that spread and is reported. No block of the real data does: this is the only check.
@@ -175,6 +175,24 @@ test('the drawing conventions: six hours within a day, one day for a step with n
   assert.ok(ultimo[1] - ultimo[0] <= DIA && ultimo[1] - ultimo[0] > DIA - 1.1e-3, `the last event of the block lasts one day (${((ultimo[1] - ultimo[0]) / DIA).toFixed(2)} days)`);
 });
 
+test('the events of one day all begin within eighteen hours of the first one', () => {
+  const S = sitio(), long = [], days = new Map();
+  let first = null, last = null;
+  for (const e of S.D.eventos.filter((x) => x.orden_relato).sort((x, y) => x.orden_relato.serie.localeCompare(y.orden_relato.serie) || x.orden_relato.orden - y.orden_relato.orden)) {
+    const el = e.orden_relato.elapsed, same = el?.days === 0 && el.months == null && el.years == null && last?.orden_relato.serie === e.orden_relato.serie;
+    if (!same) first = e; else if (!el.since) days.set(first.id, [...(days.get(first.id) || [first]), e]);
+    last = e;
+  }
+  for (const xs of days.values()) {
+    const at = xs.map((e) => S.w(e.id)[0]);
+    if (at.at(-1) - at[0] > 0.76 * DIA || at.some((a, k) => k && a <= at[k - 1])) long.push(`${xs[0].id} to ${xs.at(-1).id}: ${((at.at(-1) - at[0]) / DIA).toFixed(2)} days`);
+  }
+  assert.ok(Math.max(...[...days.values()].map((xs) => xs.length)) > 8, 'the flight of David is one of them');
+  assert.deepEqual(long, []);
+  const cruza = (S.w('david-cruza-el-jordan-y-llega-a-mahanaim')[0] - S.w('david-huye-de-absalon')[0]) / DIA;
+  assert.ok(Math.abs(cruza - 1) < 0.1, `David crosses the Jordán the morning after he flees, ${cruza.toFixed(2)} days later (2Sa 17:16, 22)`);
+});
+
 test('a stop with an anchored date is not stretched by an event placed only by the account', () => {
   const S = sitio();
   const colosas = S.BE.estancias('epafras').find((s) => s.key === 'epafras-a-roma/1');
@@ -191,4 +209,36 @@ test('a stop with an anchored date is not stretched by an event placed only by t
   const santiago = S.w('muerte-de-santiago-hijo-de-zebedeo');
   assert.ok(santiago[0] < S.BE.ventanaFecha(h1.p.fecha)[0] - 0.05, 'the death of James starts well before the Passover of 44');
   assert.ok(h1.a <= santiago[0] + 1e-9, `a stop stretched by an anchored event is not cut (${h1.a.toFixed(3)})`);
+});
+
+/** The stops the account reaches days or weeks after the one before, and that the site put years later. */
+const SOON = `abrahan-a-moria/2 juda-a-timna/2 abimelec-va-a-ver-a-isaac/2 noemi-vuelve-a-belen/2 finehas-va-a-galaad/2 ehud-libra-a-israel-de-moab/5
+    barac-contra-sisara/7 huida-de-sisara/3 campana-de-gedeon/4 campana-de-gedeon/7 guerra-de-abimelec/4 sanson-en-timna/4 campana-de-kedorlaomer/8
+    saul-contra-los-filisteos-en-micmash/7 saul-contra-amalec/7 david-va-al-valle-de-ela/2 jonatan-y-ahimaaz-avisan-a-david/3
+    huida-de-david-de-absalon/5 urias-va-a-jerusalen/2 elias-vuelve-ante-acab/5 campana-contra-moab/2 recab-y-baana-van-a-hebron/2`.split(/\s+/);
+const stopsOf = (S, id) => S.BE.estancias(S.BE.duenoViaje(S.D.viajes.find((v) => v.id === id))).filter((x) => x.viaje?.id === id);
+/** Those of SOON for which `far(before, stop)` holds. */
+const which = (S, far) => SOON.filter((key) => {
+  const [id, n] = key.split('/'), stops = stopsOf(S, id), k = stops.findIndex((x) => x.p.orden === +n);
+  assert.ok(k > 0, `${key} has a stop before it`);
+  return far(stops[k - 1], stops[k]);
+});
+
+test('a trip the account tells in days is not spread over years, and the long ones keep their years', () => {
+  const S = sitio();
+  assert.deepEqual(which(S, (x, y) => y.a - x.b >= 1), [], 'a year or more on the road');
+  // From one start to the next: more than a year only where the stop before was a long stay.
+  const years = (x, y) => y.a - x.a > 1.2, long = which(S, years);
+  assert.deepEqual(long, ['sanson-en-timna/4', 'campana-contra-moab/2']);
+  assert.deepEqual([...S.BE.bloquesSinSitio()], [], 'every block fits in the dates of its events');
+  // The control: without the times of the account, some of them are years late again.
+  const without = which(sitio((D) => D.eventos.forEach((e) => { delete e.orden_relato?.elapsed; })), years);
+  assert.ok(without.length > long.length + 2, `${without}`);
+  // Abrahán leaves for Moria and gets there in one year; Noemí's family lives ten years in Moab.
+  const [out, there] = stopsOf(S, 'abrahan-a-moria');
+  assert.equal(Math.floor(out.a), Math.floor(there.a));
+  const moab = stopsOf(S, 'viaje-de-elimelec-a-moab')[1];
+  assert.ok(moab.b - moab.a > 9.9 && moab.b - moab.a < 10.1, `${moab.b - moab.a} years in Moab`);
+  const desert = stopsOf(S, 'treinta-y-ocho-anos-en-el-desierto');
+  assert.ok(desert.at(-1).a - desert[0].b > 35, 'the years in the desert keep their length');
 });

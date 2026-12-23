@@ -20,7 +20,11 @@ sources:
 - filemon-1
 - colosenses-4
 - it-onesimo
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-23'
+  change: 'Sale de Colosas en 59, antes de tratar a Pablo en Roma. Con la fecha abierta hasta 61, el sitio ponía la huida después de volver con la carta.'
+  source: filemon-1
+checked_on: '2026-12-23'
 status: verified
 stops:
 - order: 1
@@ -28,19 +32,19 @@ stops:
   reference: Col 4:9; Flm 10
   date:
     from: 59
-    to: 61
-    precision: range
+    to: 59
+    precision: year
     approx: true
     type: narrative
     chronology: tnm
-    text: 'entre 59 y 61 e.c. (tiempo narrativo: dentro del primer encierro de Pablo en Roma)'
+    text: 'c. 59 e.c. (tiempo narrativo: antes de tratar a Pablo en Roma)'
   note: Perspicacia cree posible que robara a su amo para pagarse el viaje (Flm 18).
-  reason: Col 4:9 lo cuenta entre los de Colosas y Perspicacia dice que huyó de allí. Tiempo narrativo entre los sucesos llegada-a-roma
-    y pablo-queda-libre.
+  reason: Col 4:9 lo cuenta entre los de Colosas y Perspicacia dice que huyó de allí. Va antes
+    de tratar a Pablo en Roma (Flm 10); el año 59 es cálculo nuestro.
   sources:
   - colosenses-4
   - it-onesimo
-  checked_on: '2026-09-30'
+  checked_on: '2026-12-23'
   status: verified
 - order: 2
   place: roma

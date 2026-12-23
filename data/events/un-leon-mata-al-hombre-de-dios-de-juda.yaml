@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: 1-reyes
   order: 13023
+  elapsed:
+    reason: '1Re 13:23, 24: el león lo mata en el camino, después de comer con el profeta viejo; el texto no da más plazo.'
 type: death
 roles: {}
 places:
@@ -36,5 +38,9 @@ links:
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Betel/
   type: perspicacia
 search: hombre de Dios león Betel
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-reyes-13

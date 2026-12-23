@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: jueces
   order: 6036
+  elapsed:
+    reason: 'Jue 6:36: pide la señal con el ejército ya convocado. El texto no da el plazo.'
 places:
 - israel
 people:
@@ -37,5 +39,9 @@ links:
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Gede%C3%B3n/
   type: perspicacia
 search: vellón de lana Gedeón rocío señal
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: jueces-6

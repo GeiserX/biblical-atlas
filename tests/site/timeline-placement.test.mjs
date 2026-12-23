@@ -144,10 +144,10 @@ const EXPECTED_CHANGES = {
     noche-en-betania-10-de-nisan primera-carta-de-pablo`.trim().split(/\s+/).map((id) => [`evento:${id}`, 7])),
   ...Object.fromEntries(`
     abrahan-compra-la-cueva-de-macpela abrahan-ofrece-a-isaac abran-rescata-a-lot batalla-del-valle-de-sidim
-    dios-bendice-a-jacob-en-betel elimelec-se-va-a-moab
+    boaz-recompra-la-herencia-de-elimelec dios-bendice-a-jacob-en-betel elimelec-se-va-a-moab
     hamor-pide-a-dina-para-siquem jehova-se-aparece-a-isaac-en-beer-seba kedorlaomer-arrasa-la-region
-    melquisedec-bendice-a-abran muere-raquel-al-dar-a-luz-a-benjamin
-    pacto-de-isaac-con-abimelec
+    melquisedec-bendice-a-abran muere-raquel-al-dar-a-luz-a-benjamin noemi-y-rut-llegan-a-belen
+    orpa-vuelve-y-rut-se-queda pacto-de-isaac-con-abimelec rut-en-la-era-de-boaz rut-espiga-en-el-campo-de-boaz
     simeon-y-levi-matan-a-los-hombres-de-siquem elias-en-el-carmelo muerte-de-josias pacto-con-david`.trim().split(/\s+/).map((id) => [`evento:${id}`, 8])),
   ...Object.fromEntries(`
     aaron-sale-al-encuentro-de-moises abran-acampa-entre-betel-y-hai abran-llega-a-siquem abran-y-lot-se-separan
