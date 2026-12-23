@@ -165,7 +165,7 @@
   .modos { inset-inline-start: 2px; padding-inline: 1px; gap: 0; }
   #reunion-boton { inset-inline-start: 143px; }
 }
-@media (pointer: coarse) and (max-width: 349px) {
+@media (pointer: coarse) and (max-width: 336px) {
   .linea-barra, .linea-barra .be-play, .linea-botones { gap: 0; }
   .linea-barra { padding-inline: 2px; }
   .linea-alto, .be-play__btn, #ahora-boton, #linea-menu-boton { inline-size: 30px; }

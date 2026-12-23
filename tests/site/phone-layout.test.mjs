@@ -633,10 +633,11 @@ test('in a guided tour «12 paradas» reads whole', async () => {
 });
 
 test('narrow touch screens keep the timeline menu and layers reachable', async () => {
-  for (const width of [300, 320, 360]) {
+  for (const width of [300, 320, 336, 337, 360]) {
     const page = await openApp({ width, height: 650 }, 'leer=hch-16', { touch: true });
     const menu = page.locator('#linea-menu-boton'), r = await menu.boundingBox();
     assert.ok(r.x + r.width <= width, `menu ends at ${r.x + r.width} of ${width}`);
+    if (width > 336) assert.ok(r.width >= 36, `regular menu width at ${width}`);
     const moon = await page.locator('#reunion-boton').boundingBox();
     const layers = await page.locator('.control-capas').boundingBox();
     assert.ok(moon.x + moon.width < layers.x || moon.y + moon.height < layers.y, `layers at ${width}`);
