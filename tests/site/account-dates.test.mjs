@@ -507,3 +507,28 @@ test('an event with «tras» does not start before its target, also when the tar
 test('the exodus runs from the night of the 14th into the 15th', () => {
   assert.deepEqual([...win('exodo')].map((t) => BE.diaHebreo(t).dia), [14, 15]);
 });
+test('Israel gathers the manna on the 16th, and still reaches Refidim before the Sinai', () => {
+  // Éx 16:1, 13: they arrive on the 15th of the second month, and the manna comes the next morning.
+  const w = win('codornices-y-mana-en-el-desierto-de-sin');
+  assert.deepEqual([...w].map((t, i) => BE.diaHebreo(t + (i ? -1e-6 : 1e-6)).dia), [15, 16]);
+  assert.ok(win('agua-de-la-roca-en-horeb')[0] > w[1] && win('batalla-contra-amalec-en-refidim')[1] < win('israel-llega-al-sinai')[0]);
+});
+test('the chiefs of Manasés join David on his way, before he finds Ziclag burnt', () => {
+  const w = win('jefes-de-manases-se-pasan-a-david');   // 1Cr 12:19, 20
+  assert.ok(w[0] >= win('los-principes-filisteos-rechazan-a-david')[1] - 1e-9 && w[1] <= win('los-amalequitas-saquean-ziclag')[0] + 1e-9, `it is ${w}`);
+});
+test('Sansón leaves Timná on the seventh day of the feast, not before', () => {
+  const feast = win('la-adivinanza-de-sanson'), days = (feast[1] - feast[0]) * 365.2425;   // Jue 14:17, 18
+  assert.ok(days > 6 && days < 7, `the feast lasts ${days} days`);
+  assert.ok(win('sanson-mata-a-treinta-hombres-de-asquelon')[0] > feast[1]);
+});
+test('an «after» that goes round in a circle is not followed for ever', () => {
+  const data = structuredClone(D), one = (id) => data.eventos.find((e) => e.id === id), a = one('claudio-expulsa-a-los-judios-de-roma'), b = one('muerte-de-josue');
+  for (const [x, y] of [[a, a], [b, b]]) x.orden_relato = { ...x.orden_relato, tras: y.id };
+  const c = structuredClone(b); c.id = 'otro'; c.orden_relato.tras = b.id; data.eventos.push(c);
+  const at = load(data);
+  for (const e of [a, b, c]) assert.ok(at.ventanaEvento(e));
+  b.orden_relato = { ...b.orden_relato, tras: c.id };
+  const again = load(structuredClone(data));
+  for (const id of [b.id, c.id]) assert.ok(again.ventanaEvento(again.D.eventos.find((e) => e.id === id)));
+});

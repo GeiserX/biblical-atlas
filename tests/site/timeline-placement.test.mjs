@@ -47,6 +47,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import { fixtureData } from './fixture-data.mjs';
+import { ROUTES } from './route-events.mjs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
@@ -625,15 +626,6 @@ test('a stay dated by years starts when the person gets there', () => {
   assert.equal(S.at('ana', S.mid('settles')), 'b');
 });
 
-// The events that are a route: halfway through them their people are on the road between two of the places they name.
-const ROUTES = {
-  'abran-rescata-a-lot': 'Gé 14:14-16: from Dan to Hobá, north of Damasco, and back',
-  'saul-derrota-a-los-amalequitas': '1Sa 15:7: from Havilá as far as Sur',
-  'david-vence-otra-vez-a-los-filisteos-en-el-valle-de-refaim': '2Sa 5:25; 1Cr 14:16: he pursues them to Guézer',
-  'david-manda-censar-a-israel-y-a-juda': '2Sa 24:4-8: Joab goes round the whole country',
-  'abias-toma-betel-jesana-y-efren': '2Cr 13:19: he pursues Jeroboán and takes one city after another',
-  'hijo-del-funcionario-y-sinagoga-de-nazaret': 'Jn 4:46; Lu 4:16, 31: from Caná to Nazaret and Capernaúm',
-};
 test('at the moment of every event the people it places are at its place', async () => {
   const wrong = await page.evaluate((routes) => window.BE.D.eventos.flatMap((e) => {
     const w = BE.ventanaEvento(e), places = (e.lugares || []).map((id) => BE.L[id]);
