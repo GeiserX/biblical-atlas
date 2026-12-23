@@ -331,6 +331,8 @@ test('in English the results name their groups and kinds, and the box says what 
   p.setDefaultTimeout(15000);
   await p.goto(`${origin}/index.html?lang=en#t=50.3`, { waitUntil: 'domcontentloaded' });
   await p.waitForFunction(() => window.BE?.D && window.__be);
+  // The hint is measured again when the letter of the site and the width of the box are there.
+  await p.waitForFunction(() => document.querySelector('#q').placeholder !== 'Search', null, { timeout: 10000 }).catch(() => {});
   assert.deepEqual(await p.evaluate(() => { const q = document.querySelector('#q'); return [q.placeholder, q.getAttribute('aria-description')]; }), ['Name, place, event or year', 'Name, place, event or year']);
   await p.locator('#q').fill('Filipos');
   await p.locator('#resultados .be-result').first().waitFor();
