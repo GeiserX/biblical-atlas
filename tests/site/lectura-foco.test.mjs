@@ -325,6 +325,25 @@ test('the reading row of the menu opens the chapter in view, and «Cerrar» retu
   assert.deepEqual([...page.pageErrors, ...empty.pageErrors], []);
 });
 
+test('the reading has one name, «El capítulo en el mapa»: on the cards, in the menu, in the view and in «Acerca de»', async () => {
+  const NAME = 'El capítulo en el mapa', OLD = /modo (de )?lectura/i;
+  const said = () => page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label], [title]')].flatMap((e) => [e.getAttribute('aria-label'), e.title])].join('\n'));
+  const page = await openPage(DESKTOP, 'sel=pasaje:hch-16');
+  assert.equal(await page.locator('#panel-cuerpo [data-leer="hch-16"]').first().textContent(), NAME);
+  await page.locator('#estudio-boton').click();
+  assert.equal((await page.locator('[data-menu="lectura"]').textContent()).trim(), NAME);
+  assert.doesNotMatch(await said(), OLD);
+  await page.locator('[data-menu="lectura"]').click();
+  await frames(page);
+  assert.equal(await page.locator('#vista-lectura').getAttribute('aria-label'), NAME);
+  // The card of the open chapter says where it is open.
+  await page.waitForFunction((n) => document.querySelector('#panel-cuerpo').textContent.includes(`Abierto en «${n}»`), NAME);
+  assert.doesNotMatch(await said(), OLD);
+  const about = fs.readFileSync(path.join(SITE_DIR, 'acerca.html'), 'utf8');
+  assert.ok(about.includes(`«${NAME}»`) && !OLD.test(about));
+  assert.deepEqual(page.pageErrors, []);
+});
+
 test('the first line stays while the reading scrolls, and its box changes the chapter and the book', async () => {
   const page = await openPage(DESKTOP, 'leer=eze-7-8');
   await page.locator('.lectura-cuerpo').evaluate((e) => { e.scrollTop = e.scrollHeight; });

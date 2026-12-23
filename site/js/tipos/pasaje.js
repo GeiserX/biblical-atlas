@@ -202,7 +202,7 @@ function tramosDe(q) {
   return ref ? BE.pasajeEnlace?.parseRefs(ref) || [] : [];
 }
 
-/** El capítulo que se lee ahora en el modo lectura no se repite en la ficha: queda lo que la lectura no dice. */
+/** El capítulo que se lee ahora en «El capítulo en el mapa» no se repite en la ficha: queda lo que la lectura no dice. */
 const enLectura = (lib, cap) => !!BE.lectura?.abarca?.(lib, cap);
 
 /** ¿Abrió este capítulo un enlace a un pasaje que nada cita? Entonces passage-link.js pone en la ficha su propia línea,
@@ -224,7 +224,7 @@ function fichaPasaje(id) {
   if (enLectura(lib, cap)) {
     return `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
-      <div class="be-card__eyebrow">${esc(BE.t('Abierto en el modo lectura'))}</div>
+      <div class="be-card__eyebrow">${esc(BE.t('reading.openHere', 'Abierto en «El capítulo en el mapa»'))}</div>
       <p class="be-card__body">${esc(BE.t('Aquí queda lo demás del atlas que cita este capítulo.'))} <button type="button" class="enlace-texto" data-sel="libro:${esc(lib.slug)}">${esc(BE.t('Ficha de {libro}', { libro: lib.nombre }))}</button></p>
     </div></section>
     ${cartasHtml(cartas)}
