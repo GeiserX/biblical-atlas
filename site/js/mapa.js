@@ -296,6 +296,7 @@ function crearMapa() {
   // En pantallas estrechas la atribución se pliega en un botón «Créditos» y va arriba, bajo los botones del mapa: abajo la
   // taparía la hoja de la ficha, y las licencias piden que se vea.
   map.addControl(new maplibregl.AttributionControl({ compact: estrecha(), customAttribution: ATRIBUCION }), estrecha() ? 'top-right' : 'bottom-right');
+  map.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
   map.addControl(new maplibregl.ScaleControl({ maxWidth: 110, unit: 'metric' }), 'bottom-right');
   map.on('error', (e) => {
     const url = String(e?.error?.url || '');
@@ -2604,7 +2605,8 @@ function tapas() {
   // con él: el mismo enlace quedaba en otro sitio según de dónde se viniera. En el escritorio se mide siempre.
   const sit = $('#situacion'), mostrar = !!sit && sit.hidden && !estrecha();
   if (mostrar) sit.hidden = false;
-  const cajas = loQueTapa().map((el) => el.getBoundingClientRect());
+  // La barra de escala cambia de ancho según el zoom anterior y en móvil la atribución ya va dentro de top-right: cuentan para rótulos (loQueTapa), no para encuadrar.
+  const cajas = loQueTapa().filter((el) => !el.classList.contains('maplibregl-ctrl-scale') && !el.classList.contains('maplibregl-ctrl-attrib')).map((el) => el.getBoundingClientRect());
   if (mostrar) sit.hidden = true;
   for (const r of cajas) {
     if (r.width < 2 || r.height < 2 || r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= c.bottom) continue;
