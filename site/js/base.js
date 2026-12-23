@@ -450,6 +450,7 @@ function pintarPanel(forzar, preview = false) {
   const clave = `${listo ? '' : BE.chunks.failed ? 'fallo|' : 'cargando|'}${E.sel ? selTexto(E.sel) : BE.claveAhora()}`;
   if (!forzar && clave === clavePanel) return;
   clavePanel = clave;
+  $('#app').dataset.card = E.sel?.tipo || '';   // en el móvil, el alto de la hoja depende de qué se lee (base.css)
   const type = E.sel && TIPOS.get(E.sel.tipo);
   pendingCard = preview && listo && type?.details ? { details: type.details, id: E.sel.id } : null;
   const html = E.sel ? (listo ? type.ficha(E.sel.id, !!pendingCard) : BE.chunks.waitingHtml()) : BE.fichaAhora();
