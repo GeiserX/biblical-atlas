@@ -89,6 +89,13 @@ const STARTS_ELSEWHERE = {
   'aristarco tormenta-y-naufragio': 'Hch 27:2, 16: he is on the ship with Pablo, and they pass Cauda first',
   'pablo pablo-en-peligro-de-muerte-en-asia': '2Co 1:8: the province of Asia, and he lives in its capital, Éfeso',
 };
+// The event lasts all the doubt on its date, and they leave Roma with the letters inside it.
+const LEAVES_BEFORE = {
+  'tiquico pablo-escribe-colosenses': 'Col 4:7, 8: he takes the letter',
+  'onesimo pablo-escribe-colosenses': 'Col 4:9: he goes with Tíquico',
+  'onesimo pablo-escribe-filemon': 'Flm 10-12: Pablo sends him back with it',
+  'onesimo onesimo-se-hace-cristiano-en-roma': 'Flm 10-12: he becomes a Christian before Pablo sends him back',
+};
 test('(a) who is present at an event is in its place from its first moment to its last', () => {
   const found = new Map();
   for (const { e, w } of events()) {
@@ -102,7 +109,7 @@ test('(a) who is present at an event is in its place from its first moment to it
       if (!ok) found.set(`${who} ${e.id}`, `${at.parada ? 'at' : 'on the road from'} ${at.en.lugar.id}${at.parada ? '' : ` to ${at.sig.lugar.id}`} at ${show(t)}, the event is ${span(w)} in ${e.lugares[0]}`);
     }
   }
-  check('a', found, STARTS_ELSEWHERE);
+  check('a', found, { ...STARTS_ELSEWHERE, ...LEAVES_BEFORE });
 });
 
 test('an event without a place says nothing of where anybody was, and moves nothing', () => {
@@ -170,6 +177,10 @@ function attended() {
 const INSIDE = {
   'acaz-va-a-damasco/2 acaz-cierra-el-templo-y-sirve-a-otros-dioses': '2Re 16:10-16; 2Cr 28:22-25: the event sums up thirteen years of his reign, and he goes to Damasco in one of them',
   'acaz acaz-cierra-el-templo-y-sirve-a-otros-dioses acaz-va-a-damasco-a-ver-a-tiglat-pileser': '2Re 16:10-16: the same trip, told as an event',
+  'tiquico-lleva-las-cartas-a-asia/2 onesimo-se-hace-cristiano-en-roma': 'Flm 10-12: Onésimo goes back after it, and the event lasts all the doubt on its date',
+  'tiquico-lleva-las-cartas-a-asia/2 pablo-escribe-filemon': 'Flm 10-12: Onésimo goes back with the letter, and the event lasts all the doubt on its date',
+  'tiquico-lleva-las-cartas-a-asia/3 onesimo-se-hace-cristiano-en-roma': 'Flm 10-12: Onésimo goes back after it, and the event lasts all the doubt on its date',
+  'tiquico-lleva-las-cartas-a-asia/3 pablo-escribe-filemon': 'Flm 10-12: Onésimo goes back with the letter, and the event lasts all the doubt on its date',
   'tiquico-lleva-las-cartas-a-asia/3 pablo-escribe-colosenses': 'Col 4:7-9: he takes the letter as far as Colosas, and the event lasts all the doubt on its date',
   'tiquico-lleva-las-cartas-a-asia/2 pablo-escribe-colosenses': 'Col 4:7-9: he leaves with the letter, and the event lasts all the doubt on its date, c. 60-61',
 };
@@ -204,7 +215,6 @@ const SAME_DAYS = {
   'elias-vuelve-ante-acab/4': '1Re 18:42: he goes up again before the rain of that day',
   'huida-de-david-de-absalon/5': '2Sa 17:16, 22: they are told not to stay there that night, and by dawn all have crossed the Jordan',
   'jonatan-y-ahimaaz-avisan-a-david/3': '2Sa 17:16, 21: they hurry to the king that same night',
-  'evento:jonatan-y-ahimaaz-se-esconden-en-un-pozo-de-bahurim evento:david-cruza-el-jordan-y-llega-a-mahanaim': '2Sa 17:16, 21: they hurry to the king that same night',
   'david-vuelve-a-jerusalen/3': '2Sa 19:39, 40: he crosses the Jordan and goes on to Guilgal',
   'david-con-akis-en-afec/3': '1Sa 30:1: they arrive at Ziclag on the third day',
   'campana-central-de-josue/3': 'Jos 4:19: they come up from the Jordan on the tenth, and that day they camp in Guilgal',
@@ -253,12 +263,21 @@ const together = () => D.viajes.flatMap((j) => {
 const placeAt = (who, t) => { const at = BE.donde(who, t); return at && (at.parada ? at.en.lugar : null); };
 test('who travels with somebody is with them at every stop the text gives to both', () => {
   const all = together(), apart = [];
-  for (const { s, who, owner } of all) {
-    const t = (s.a + s.b) / 2, mine = placeAt(who, t), theirs = placeAt(owner, t);
-    if (!mine || !(same(mine, s.lugar) || (theirs && same(mine, theirs)))) apart.push(`${who} at ${s.key} (${s.lugar.id}): ${mine?.id}`);
+  // The place of the stop, and not that of whoever leads the journey: both may be wrong at once.
+  for (const { s, who, owner } of all) for (const id of [who, owner]) {
+    const mine = placeAt(id, (s.a + s.b) / 2);
+    if (!mine || !same(mine, s.lugar)) apart.push(`${id} at ${s.key} (${s.lugar.id}): ${mine?.id}`);
   }
   assert.ok(all.length > 1200, `only ${all.length} stops with a companion`);
   assert.deepEqual(apart, []);
+});
+test('Tíquico and Onésimo are in Roma until they leave with the letters, and then in Éfeso and Colosas', () => {
+  for (const who of ['tiquico', 'onesimo']) {
+    const at = (n) => BE.estancias(who).find((s) => s.key === `tiquico-lleva-las-cartas-a-asia/${n}`), stays = BE.estancias(who).filter((s) => s.key === 'evento:pablo-escribe-colosenses');
+    assert.equal(stays.length, 1);
+    assert.ok(stays[0].b <= at(1).b + 1e-9, `${who} leaves Roma at ${at(1).b}, and the letter keeps him until ${stays[0].b} (Col 4:7-9)`);
+    assert.deepEqual([1, 2, 3].map((n) => placeAt(who, (at(n).a + at(n).b) / 2).id), ['roma', 'efeso', 'colosas']);
+  }
 });
 test('Sara and Lot reach Harán with Abrahán, and Rebeca reaches Guerar with Isaac', () => {
   for (const [key, owner, ...with_] of [['abrahan-de-ur-a-haran/2', 'abrahan', 'sara', 'lot'], ['isaac-en-guerar/2', 'isaac', 'rebeca'], ['viaje-de-los-doce-espias/4', 'josue-hijo-de-nun', 'caleb-hijo-de-jefune']]) {
@@ -267,8 +286,8 @@ test('Sara and Lot reach Harán with Abrahán, and Rebeca reaches Guerar with Is
   }
 });
 test('a companion has no stop where the text does not have them together', () => {
-  // Gé 13:11, 18; 1Sa 13:2, 16; Jn 21:2; 1Te 3:2; Hch 15:33, 40 (nobody knows whether Silas went back).
-  for (const [who, key] of [['lot', 'abrahan-en-egipto/5'], ['jonatan-hijo-de-saul', 'saul-contra-los-filisteos-en-micmash/1'], ['andres', 'los-apostoles-en-galilea/2'], ['silas', 'timoteo-de-berea-a-corinto/2'],
+  // Gé 13:11, 18; 1Sa 13:2, 16; 14:1-3, 17; Jn 21:2; 1Te 3:2; Hch 15:33, 40 (nobody knows whether Silas went back).
+  for (const [who, key] of [['lot', 'abrahan-en-egipto/5'], ['jonatan-hijo-de-saul', 'saul-contra-los-filisteos-en-micmash/1'], ['jonatan-hijo-de-saul', 'saul-contra-los-filisteos-en-micmash/4'], ['andres', 'los-apostoles-en-galilea/2'], ['silas', 'timoteo-de-berea-a-corinto/2'],
     ['silas', 'judas-y-silas-llevan-la-carta/3'], ['lucas', 'segundo-viaje/13'], ['juan-marcos', 'primer-viaje/6']]) assert.ok(!BE.estancias(who).some((s) => s.key === key), `${who} is not at ${key}`);
   const extra = Object.keys(D.personas).filter((who) => who !== 'pablo').flatMap((who) => BE.estancias(who).filter((s) => s.viaje && BE.duenoViaje(s.viaje) !== who && !BE.acompanantes(s.viaje, s.p.orden).includes(who)).map((s) => `${who} at ${s.key}`));
   assert.deepEqual(extra, []);
@@ -294,7 +313,8 @@ test('«who is where» at a date does not place the journeys of other centuries'
 });
 test('the answer for one date is the same whether or not the journeys of other years are placed', () => {
   const quick = load(D), wrong = [], say = (at) => at && `${at.en.key} ${at.en.lugar.id} ${show(at.en.a)}..${show(at.en.b)}`;
-  const dates = [...new Set(together().map(({ s }) => +((s.a + s.b) / 2).toFixed(4)).concat(events().map(({ w }) => +((w[0] + w[1]) / 2).toFixed(4))))].sort((x, y) => x - y).filter((t, i) => i % 5 === 0);
+  // The first moment, the middle and the last of every shared stop, and the middle of every event.
+  const dates = [...new Set([...together().flatMap(({ s }) => [s.a + 1e-4, (s.a + s.b) / 2, s.b - 1e-4]), ...events().map(({ w }) => (w[0] + w[1]) / 2)].map((t) => +t.toFixed(4)))];
   for (const t of dates) {
     const now = new Map(quick.presentes(t).map(({ persona, w }) => [persona, say(w)]));
     for (const who of BE.personasCerca(t)) { const at = BE.donde(who, t), full = at?.parada && at.en.lugar.id ? say(at) : undefined; if (full !== now.get(who)) wrong.push(`${who} at ${t}: ${full} / ${now.get(who)}`); }
