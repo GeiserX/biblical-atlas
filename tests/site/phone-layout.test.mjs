@@ -540,14 +540,22 @@ test('360 px at the scale of days: no lane name falls on the next one', async ()
 
 test('an undated card: the flag of the timeline gives the date and names no place', async () => {
   const page = await openApp({ width: 1280, height: 800 }, 't=50.3000');
-  const flag = () => page.evaluate(() => ({ text: document.querySelector('#linea-cursor .cursor-texto').textContent, undated: BE.E.sinFecha }));
-  assert.match((await flag()).text, / · Pablo (en|hacia) /, 'the date has nobody on the way: this test proves nothing');
-  const select = async (sel) => { await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel); await page.waitForTimeout(300); return flag(); };
-  const undated = await select('pasaje:pr-5');
-  assert.equal(undated.undated, true);
-  assert.doesNotMatch(undated.text, /Pablo|·/, 'the flag names a place that has nothing to do with the card');
-  assert.match(undated.text, /50 e\.c\./);
-  assert.match((await select('persona:pablo')).text, / · Pablo (en|hacia) /, 'the flag did not name the place again');
+  // The flag is painted some frames after the choice, later on a loaded machine: wait for what it must say, not for a time.
+  const flag = async (undated, text, message) => {
+    try {
+      await page.waitForFunction(([u, source]) => !!BE.E.sinFecha === u && new RegExp(source).test(document.querySelector('#linea-cursor .cursor-texto').textContent), [undated, text.source], { timeout: 15000 });
+    } catch (error) {
+      const now = await page.evaluate(() => `sinFecha ${BE.E.sinFecha}, «${document.querySelector('#linea-cursor .cursor-texto').textContent}»`);
+      assert.fail(`${message}: ${now} (${error.message.split('\n')[0]})`);
+    }
+  };
+  const select = (sel) => page.evaluate((s) => { BE.seleccionar(BE.parseSel(s)); }, sel);
+  const named = / · Pablo (en|hacia) /;
+  await flag(false, named, 'the date has nobody on the way: this test proves nothing');
+  await select('pasaje:pr-5');
+  await flag(true, /^(?!.*(?:Pablo|·)).*50 e\.c\./, 'the flag names a place that has nothing to do with the card, or lost its date');
+  await select('persona:pablo');
+  await flag(false, named, 'the flag did not name the place again');
 });
 
 test('the top bar with a long date and a selection: nothing leaves it at any width, the search stays usable, and it gives way in order', async () => {
