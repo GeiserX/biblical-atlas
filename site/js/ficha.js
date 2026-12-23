@@ -99,9 +99,10 @@ function proponerHtml(tipo, id, nombre) {
 }
 /** Solo «Proponer una corrección», para una ficha sin «Por qué lo decimos»: la de un capítulo. */
 const correccionHtml = (tipo, id, nombre) => `<section class="be-card ficha-sec"><div class="be-card__pad">${proponerHtml(tipo, id, nombre)}</div></section>`;
-/** Algo que no llegó y el botón que lo vuelve a pedir. Quien lo pide pone su función en BE.reintentos[que]. */
+/** Algo que no llegó y el botón que lo vuelve a pedir. Quien lo pide pone su función en BE.reintentos[que],
+    y crea el objeto si es el primero: ningún módulo depende de que este se lea antes. */
 const falloHtml = (texto, que) => `<p class="be-muted" role="status">${esc(texto)} <button type="button" class="enlace-texto" data-reintentar="${esc(que)}">${BE.t('Volver a intentarlo')}</button></p>`;
-BE.reintentos = { textos() { BE.chunks.load().catch(() => {}); BE.pintarPanel(); } };
+Object.assign(BE.reintentos ||= {}, { textos() { BE.chunks.load().catch(() => {}); BE.pintarPanel(); } });
 document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-reintentar]'); if (b) BE.reintentos[b.dataset.reintentar]?.(); });
 /** La lista de vídeos que no llegó: una sección que lo dice, en vez de ninguna. */
 const videosFallidosHtml = (que) => `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Vídeos de jw.org')}</h3>${falloHtml(BE.t('No se pudo cargar la lista de vídeos.'), que)}</div></section>`;

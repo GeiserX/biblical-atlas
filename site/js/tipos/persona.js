@@ -309,7 +309,7 @@ function cargarVideosPersonas() {
 }
 
 const videosPersonaHtml = (id) => (VIDEOS_PERSONAS === false ? BE.videosFallidosHtml('videos-persona') : BE.videosHtml(id, VIDEOS_PERSONAS || {}, true));
-BE.reintentos['videos-persona'] = () => { VIDEOS_PERSONAS = undefined; BE.pintarPanel(true); };
+(BE.reintentos ||= {})['videos-persona'] = () => { VIDEOS_PERSONAS = undefined; BE.pintarPanel(true); };
 /** La primera publicación de jw.org entre las fuentes de una relación: su referencia cuando la Biblia no la dice (el
     padre de Nabucodonosor lo da Perspicacia, no un pasaje). */
 function fuenteJw(ids) {
