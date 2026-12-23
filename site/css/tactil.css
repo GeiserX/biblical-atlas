@@ -11,9 +11,8 @@
   #inicio { min-width: 44px; min-height: 44px; justify-content: center; margin-left: -8px; margin-right: -8px; }
   .buscador .be-search { height: 44px; }
   #fecha { min-height: 44px; align-items: center; }
-  #estudio-boton, #acerca, #compartir, #reunion-boton { min-width: 44px; height: 44px; }
+  #estudio-boton, #acerca, #reunion-boton { min-width: 44px; height: 44px; }
   .atras-adelante .be-btn--icon { width: 44px; height: 44px; }   /* atrás y adelante, en la barra y en la hoja */
-  .filtro { min-height: 44px; }
   .modos .be-seg__opt { height: 44px; min-width: 44px; justify-content: center; }
 
   /* ---------- Mapa ---------- */
@@ -36,6 +35,10 @@
   .zoom button { min-width: 44px; min-height: 44px; }
   .zoom-select { height: 44px; }
   .linea-barra .fechas-boton { min-height: 44px; }
+  .carriles-boton { position: relative; }
+  /* 44 px desde el borde de la barra, que recorta por arriba: el resto baja por el eje, que en esa columna está vacío. */
+  .carriles-boton::after { content: ""; position: absolute; inset-inline: 0; inset-block: calc(50% - 12px) calc(50% - 32px); }
+  #q-vaciar { width: 44px; height: 44px; margin-inline-end: -12px; }
   /* El separador de la ficha (tabletas): una zona de 44 × 88 px alrededor de su asa. */
   .separador--panel::before { opacity: 0 !important; left: -17px; width: 44px; top: 50%; bottom: auto; height: 88px; margin-top: -44px; background: transparent; }
 
@@ -56,6 +59,9 @@
     left: min(0px, calc(50% - 22px)); right: min(0px, calc(50% - 22px));
     top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px));
   }
+  /* Los tramos de un recorrido largo miden menos de 44 px y se tocan: su zona crece solo hacia arriba y hacia abajo, para
+     que el centro de cada uno sea suyo. */
+  .progreso .progreso-tramo::after { inset-inline: 0; }   /* con .progreso: sola pesaba menos que la regla de arriba, y cada toque abría la siguiente */
   /* Portada: los enlaces del pie, dentro de una frase, reciben el toque en 44 px de alto. */
   .portada-pie a { display: inline-block; padding: 13px 0; }
   /* Lo que recorta su propio contenido (texto cortado con «…») no puede sacar su zona fuera: crece de verdad. */
@@ -124,10 +130,9 @@
   .mientras, .situacion, .cortina-tag, .panel-mapa, .vista-ahora, .vista-recorrido, .leyenda.abierta { top: 64px; }
 }
 @media (pointer: coarse) and (max-width: 760px) {
-  /* En la barra del móvil, «Estudio» y «Acerca de» se dibujan de 36 px y su zona de toque llega a 44 por los lados,
-     hasta tocarse sin pisarse: la búsqueda, que es lo principal, recupera 16 px. */
-  #estudio-boton, #acerca { min-width: 36px; width: 36px; position: relative; }
-  #estudio-boton::after, #acerca::after { content: ""; position: absolute; inset: 0 -5px; }
+  /* En la barra del móvil, «Acerca de» se dibuja de 36 px y su zona de toque llega a 44 por los lados. */
+  #acerca { min-width: 36px; width: 36px; position: relative; }
+  #acerca::after { content: ""; position: absolute; inset: 0 -5px; }
   #acerca { margin-left: 4px; }   /* la separación de la barra es de 6 px: con 4 más, las dos zonas de 44 no se pisan */
   .buscador .be-search { padding: 0 10px; gap: 6px; }
   /* Los botones del mapa, en dos columnas: cinco de 44 px en una sola no caben encima de la hoja. */

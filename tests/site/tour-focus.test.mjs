@@ -421,3 +421,92 @@ for (const [width, height] of [[390, 844], [820, 1180]]) {
     } finally { await page.context().close(); }
   });
 }
+
+test('1440: the story is told once, in the card; on the phone the bar with the arrows is over the map', async () => {
+  const page = await open(DESKTOP, 'sel=recorrido:de-babilonia-a-jerusalen&paso=3');
+  for (const i of [2, 3, 7]) {
+    await page.evaluate((k) => window.BE.recorridos.irA(k), i);
+    assert.equal(await page.locator('#vista-recorrido :visible').count(), 0, `a box of the story is on the map at stop ${i + 1}`);
+    const twice = await page.evaluate((k) => {
+      const p = window.BE.D.recorridos.find((r) => r.id === 'de-babilonia-a-jerusalen').paradas[k], all = document.body.innerText;
+      return [p.texto, p.no_sabemos].filter(Boolean).map((s) => all.split(s).length - 1);
+    }, i);
+    assert.ok(twice.length && twice.every((n) => n === 1), `stop ${i + 1}: ${twice}`);
+  }
+  // Each stop names its own book, and the first one says how many questions there are.
+  const eyebrow = () => page.locator('.recorrido .be-card__eyebrow').innerText();
+  await choose(page, 'recorrido:pedro');
+  await still(page);   // the story opens in the next frame
+  await page.evaluate(() => window.BE.recorridos.irA(0));
+  assert.match(await eyebrow(), /parada 1 de 16 .*preguntas? de repaso/i);
+  await page.evaluate(() => window.BE.recorridos.irA(5));
+  assert.match(await eyebrow(), /parada 6 de 16 · Hechos$/i);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+  const phone = await open(PHONE, 'sel=recorrido:pedro&paso=3');
+  assert.equal(await phone.locator('#vista-recorrido .recorrido-flecha:visible').count(), 2);
+  await phone.context().close();
+});
+
+for (const [width, height] of [[390, 844], [820, 1180]]) {
+  test(`${width}: every bar of the two long stories opens its own stop by touch`, async () => {
+    const page = await open({ viewport: { width, height }, isMobile: true, hasTouch: true }, 'sel=recorrido:pedro&paso=1');
+    for (const id of ['pedro', 'la-ultima-semana']) {
+      await choose(page, `recorrido:${id}`);
+      await still(page);
+      const n = await page.locator('.progreso-tramo').count(), opened = [];
+      assert.ok(n >= 16, `${id}: ${n} bars`);
+      for (let k = 0; k < n; k++) {
+        const r = await page.locator('.progreso-barra').nth(k).evaluate((b) => { b.scrollIntoView({ block: 'center' }); const x = b.closest('button').getBoundingClientRect(), y = b.getBoundingClientRect(); return [x.x + x.width / 2, y.y + y.height / 2]; });
+        await page.touchscreen.tap(...r);
+        opened.push(await page.evaluate((x) => window.BE.recorridos.pasoDe(x), id));
+      }
+      assert.deepEqual(opened, [...Array(n).keys()], id);
+    }
+    await page.context().close();
+  });
+}
+
+test('a presentation starts at the top of the card, with the map as wide as before and the stop in it', async () => {
+  for (const screen of [DESKTOP, { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }]) {
+    const page = await open(screen, 'sel=recorrido:pedro&paso=6');
+    const width = () => page.evaluate(() => document.querySelector('#mapa').getBoundingClientRect().width);
+    const before = await width();
+    await page.locator('#panel-cuerpo').evaluate((c) => { c.scrollTop = 400; });
+    await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; });
+    await page.locator('#panel-cuerpo [data-share-view]').click();
+    await page.locator('[data-share-action="present"]').click();
+    await still(page);
+    assert.equal(await page.locator('#panel-cuerpo').evaluate((c) => c.scrollTop), 0);
+    for (const q of ['.parada-num', '.parada-cab .be-chrono', '.parada-cab .be-card__title']) assert.ok(await page.locator(q).evaluate((e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), q);
+    const [text, date] = await page.evaluate(() => ['.recorrido-texto', '.parada-cab .be-chrono'].map((q) => parseFloat(getComputedStyle(document.querySelector(q)).fontSize)));
+    assert.ok(date >= text, `the date is ${date} px and the text ${text}`);
+    assert.ok(await width() >= before - 1, `the map went from ${before} to ${await width()} px`);
+    const inside = await page.evaluate(() => { const { BE } = window, s = BE.parseSel(BE.D.recorridos.find((r) => r.id === 'pedro').paradas[5].sel), b = window.__be.map.getBounds(); return [...BE.implicados(s).lugares].filter((id) => BE.L[id]?.lat != null).some((id) => b.contains([BE.L[id].lon, BE.L[id].lat])); });
+    assert.ok(inside, 'the stop is not on the map');
+    await page.locator('.presentar-salir').click();
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('be-presentando')), false);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
+test('the sheet of a story: dates that do not overlap, the address of its start, and the answers on their own page', async () => {
+  const page = await open(DESKTOP, 'sel=recorrido:de-babilonia-a-jerusalen&paso=4');
+  await page.evaluate(() => { window.print = () => {}; });
+  await page.locator('#panel-cuerpo [data-share-view]').click();
+  await page.locator('[data-share-action="print"]').click();
+  await page.emulateMedia({ media: 'print' });
+  const s = await page.evaluate(() => {
+    const sheet = document.querySelector('#hoja-recorrido'), years = [...sheet.querySelectorAll('.hoja-anio')].map((x) => x.getBoundingClientRect());
+    const hits = years.flatMap((a, i) => years.slice(i + 1).filter((b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)).length;
+    const answers = sheet.querySelector('.hoja-respuestas');
+    return { n: years.length, hits, text: sheet.textContent, breaks: getComputedStyle(answers).breakBefore, questions: sheet.querySelector('.hoja-preguntas').textContent };
+  });
+  assert.deepEqual([s.n, s.hits], [8, 0]);
+  assert.match(s.text, /#sel=recorrido:de-babilonia-a-jerusalen&paso=1/);
+  assert.match(s.questions, /^Parada 4\. ¿/);
+  assert.equal(s.breaks, 'page');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
