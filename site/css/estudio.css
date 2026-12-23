@@ -948,9 +948,10 @@ details.grafo-leyenda[open] { padding-bottom: 8px; }
 /* At high zoom the map row alone is shorter than a header. Give the open study view its own scroll area. */
 @media (max-width: 760px) and (max-height: 350px) {
   .vista-grafo, .vista-conexion, .vista-lectura {
-    position: fixed; inset: 0; z-index: 8; max-block-size: none; padding-block-end: 0; border-radius: 0; overflow: auto;
+    position: fixed; inset: 0; z-index: 9; max-block-size: none; padding-block-end: 0; border-radius: 0; overflow: auto;
   }
   .vista-grafo > *, .vista-conexion > *, .lectura-cab { flex-shrink: 0; }
+  .vista > .vista-cab { position: sticky; inset-block-start: 0; z-index: 2; background: inherit; }
   .vista-grafo .grafo-lista { flex: none; overflow: visible; }
   .lectura-cuerpo { min-block-size: 120px; }
   .lectura-cab .be-card__eyebrow { display: none; }

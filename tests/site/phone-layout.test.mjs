@@ -661,6 +661,22 @@ test('at 400% zoom reading, graph and connection can scroll and close', async ()
         b.querySelector('.pasaje-tit').getBoundingClientRect().right <= b.querySelector('.be-chrono').getBoundingClientRect().left ||
         b.querySelector('.pasaje-tit').getBoundingClientRect().bottom <= b.querySelector('.be-chrono').getBoundingClientRect().top)));
     }
+    assert.ok(await view.evaluate((v) => {
+      const cue = document.querySelector('#linea-mas-abajo').getBoundingClientRect();
+      if (!cue.width || cue.top >= innerHeight) return true;
+      const y = Math.min(innerHeight - 1, cue.y + cue.height / 2);
+      return v.contains(document.elementFromPoint(cue.x + cue.width / 2, y));
+    }), `the timeline cannot intercept a tap over ${hash}`);
+    const scrolled = await view.evaluate((v) => {
+      const body = v.querySelector('.lectura-cuerpo') || v;
+      body.scrollTop = 350;
+      return body.scrollTop;
+    });
+    assert.ok(scrolled > 0, `scrollable ${hash}`);
+    assert.ok(await close.evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }), `close stays reachable in ${hash}`);
     await close.click();
     assert.equal(await view.count(), 0);
     await page.context().close();
