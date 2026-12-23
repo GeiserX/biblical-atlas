@@ -150,7 +150,7 @@
       </div>
       <span class="linea-estado" id="linea-estado"></span>
       <div class="be-spacer"></div>
-      <button class="be-btn be-btn--icon be-btn--ghost linea-alto" id="linea-alto" type="button" aria-label="Alto de la línea de tiempo: arrastra hacia arriba o hacia abajo; pulsa para ampliarla o volver" title="Arrastra hacia arriba o hacia abajo para ver más o menos carriles; pulsa para ampliar la línea o volver"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="be-btn be-btn--icon be-btn--ghost linea-alto" id="linea-alto" type="button" aria-label="Alto de la línea de tiempo: arrastra hacia arriba o hacia abajo; pulsa para ampliarla o volver" title="Arrastra hacia arriba o hacia abajo para ver más o menos filas; pulsa para ampliar la línea o volver"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <span class="cronologia" role="img" title="Las fechas siguen la cronología de la Traducción del Nuevo Mundo. Si una fecha secular difiere, sale solo como nota." aria-label="Las fechas siguen la cronología de la Traducción del Nuevo Mundo"><svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.2" fill="currentColor"/></svg><span class="cronologia-texto">Fechas</span></span>
     </div>
     <!-- Un solo desplazamiento: la regla queda arriba y los carriles bajan debajo (linea.js, linea-filas.js). -->
@@ -169,11 +169,11 @@
     </div>
     <button type="button" class="linea-ir-sel" id="linea-ir-sel" hidden></button>
     <p class="sr-only" id="linea-vivo" aria-live="polite"></p>
-    <section class="vista vista-sincronia" id="vista-sincronia" aria-label="Sincronía" hidden></section>
+    <section class="vista vista-sincronia" id="vista-sincronia" aria-label="Quién había en un lugar" hidden></section>
   </section>
   <!-- Separadores: arrastrar, flechas del teclado o doble clic para volver al tamaño de siempre (base.js, marcos). -->
   <div class="separador separador--panel" id="sep-panel" role="separator" aria-orientation="vertical" aria-controls="panel" aria-label="Ancho de la ficha" tabindex="0" title="Arrastra para cambiar el ancho de la ficha (flechas izquierda y derecha; doble clic, el de siempre)"></div>
-  <div class="separador separador--linea" id="sep-linea" role="separator" aria-orientation="horizontal" aria-controls="linea" aria-label="Alto de la línea de tiempo" tabindex="0" title="Arrastra para subir o bajar la línea de tiempo y ver más carriles (flechas arriba y abajo; doble clic, el de siempre)"></div>
+  <div class="separador separador--linea" id="sep-linea" role="separator" aria-orientation="horizontal" aria-controls="linea" aria-label="Alto de la línea de tiempo" tabindex="0" title="Arrastra para subir o bajar la línea de tiempo y ver más filas (flechas arriba y abajo; doble clic, el de siempre)"></div>
   <section class="vista vista-lectura" id="vista-lectura" aria-label="Modo lectura" hidden></section>
   <section class="vista vista-portada" id="vista-portada" aria-label="Portada" tabindex="-1">
     <!-- Formas de cada tipo, una sola vez: las usan la portada y su lista de sugerencias (<use href="#f-…">). -->

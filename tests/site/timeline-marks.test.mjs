@@ -1950,6 +1950,13 @@ test('the button to what lies out of view is measured when it changes place, not
   await p.context().close();
 });
 
+test('the page calls the rows «filas», as their menu does, and no title or name says «carriles» or «Sincronía»', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'site/index.html'), 'utf8');
+  const said = [...html.matchAll(/(?:title|aria-label|placeholder)="([^"]*)"/g)].map((m) => m[1]);
+  assert.ok(said.some((s) => /más filas/.test(s)));
+  assert.deepEqual(said.filter((s) => /carril|sincron/i.test(s)), []);
+});
+
 test('no rule is left for the speed or «Sobre las fechas» in the bar, which are not there any more', () => {
   const css = ['linea.css', 'base.css', 'tactil.css'].map((f) => fs.readFileSync(path.join(ROOT, 'site/css', f), 'utf8')).join('\n');
   assert.deepEqual(css.match(/fechas-boton|\.linea-barra (?:\.velocidad|\.fechas)|data-compacta="3"\] :is\(\.velocidad/g), null);
