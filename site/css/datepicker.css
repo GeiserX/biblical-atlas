@@ -105,11 +105,12 @@
   .date-picker__moments--milestones { grid-template-columns: 1fr; }
 }
 
-/* «Sobre las fechas» (linea.js): words and keys, each with what it means. */
+/* «Sobre las fechas» (linea.js): words and keys, each with what it means, below its word when the text is so large that
+   both do not fit side by side. */
 .fa-palabras { margin: 0; display: flex; flex-direction: column; gap: 6px; line-height: 1.35; }
-.fa-palabras > div { display: grid; grid-template-columns: 9.5em 1fr; gap: 10px; }
-.fa-palabras dt { color: var(--ink); font-weight: 700; }
-.fa-palabras dd { margin: 0; }
+.fa-palabras > div { display: flex; flex-wrap: wrap; gap: 0 10px; }
+.fa-palabras dt { flex: 0 1 9.5em; min-width: 0; color: var(--ink); font-weight: 700; }
+.fa-palabras dd { flex: 1 1 8em; min-width: 0; margin: 0; }
 .fa-titulo { margin: 4px 0 0; font: 700 var(--fs-sm) var(--font-sans); color: var(--ink); }
 
 /* Pinned rows of the time line (linea.js): the pin is filled and the name has an edge; with a finger every pin shows,

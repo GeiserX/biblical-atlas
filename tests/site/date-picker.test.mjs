@@ -118,6 +118,25 @@ test('the targets for a finger also grow on a tablet with a trackpad, whose main
   assert.deepEqual(css.match(/\(pointer: coarse\)/g), null);
 });
 
+test('«Sobre las fechas» fits a phone at any size of text: no word is cut and no column is a sliver', async () => {
+  const page = await openSite({ width: 390, height: 844, touch: true }, 't=50.3&v=40');
+  for (const [name, factor] of [['normal', 1], ['large', 1.36], ['twice', 2]]) {
+    const r = await page.evaluate(async (k) => {
+      const root = document.documentElement;
+      for (const [v, px] of Object.entries({ '2xs': 12.5, xs: 13.5, sm: 15, md: 16.5 })) root.style.setProperty(`--fs-${v}`, `${px * k}px`);
+      window.BE.sobreLasFechas();
+      await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      const box = document.querySelector('#fechas-ayuda'), em = parseFloat(getComputedStyle(box).fontSize);
+      return { over: box.scrollWidth - box.clientWidth, narrow: [...box.querySelectorAll('.fa-palabras dd')].map((d) => d.getBoundingClientRect().width / em).reduce((a, b) => Math.min(a, b)),
+        side: [...box.querySelectorAll('.fa-palabras > div')].filter((d) => Math.abs(d.children[0].getBoundingClientRect().top - d.children[1].getBoundingClientRect().top) < 2).length };
+    }, factor);
+    assert.ok(r.over <= 0, `${name}: ${r.over} px do not fit`);
+    assert.ok(r.narrow >= 7.9, `${name}: a column of ${r.narrow.toFixed(1)} em`);
+    if (factor === 1) assert.ok(r.side >= 14, `normal text: only ${r.side} words have their meaning beside them`);
+  }
+  await page.context().close();
+});
+
 test('touching the date opens a named dialog with only the year input inside it', async () => {
   const page = await openSite(DESKTOP, 't=49.05&v=0.2');
   await openPanel(page, DESKTOP);
