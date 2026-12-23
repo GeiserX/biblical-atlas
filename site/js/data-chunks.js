@@ -47,6 +47,17 @@ let failure = null, failedAt = 0;   // el error de la última descarga fallida y
 const RETRY_MS = 5000;      // tras un fallo, un repintado no vuelve a pedirlo antes: nada de bucles sin red
 const CARD_MS = 8000;       // una ficha suelta son pocos KB: si no llega en este tiempo, no va a llegar
 
+/** Las palabras «tiempo narrativo» son nuestras, de los YAML, y nadie más las usa: salen de cada fecha aquí, una sola vez,
+    y «(tiempo narrativo: en vida de Josué)» llega a todas las pantallas como «(en vida de Josué)». Todas las fechas van
+    en el núcleo; el detalle no trae ninguna (scripts/build.py, y una prueba lo comprueba). */
+function plainDates(node) {
+  if (typeof node.texto === 'string' && node.texto.includes('(tiempo narrativo')) {
+    node.texto = node.texto.replace(/ ?\(tiempo narrativo\)/g, '').replace(/\(tiempo narrativo[:;] /g, '(');
+  }
+  for (const k in node) if (node[k] && typeof node[k] === 'object') plainDates(node[k]);
+  return node;
+}
+
 /** El núcleo, o los datos enteros si no hay núcleo. base.js lo pone en BE.D al arrancar. */
 function loadCore() {
   if (!core) {
@@ -57,11 +68,11 @@ function loadCore() {
         if (!window.BIBLICAL_ATLAS_DATA) await loadScript(js);
         if (!window.BIBLICAL_ATLAS_DATA) throw new Error(`No encuentro ${js} junto a ${location.pathname.split('/').pop() || 'index.html'}.`);
         whole = true;
-        return window.BIBLICAL_ATLAS_DATA;
+        return plainDates(window.BIBLICAL_ATLAS_DATA);
       }
-      try { return await fetchJson(chunkPath('core')); } catch (err) { if (err.status !== 404) throw err; }
+      try { return plainDates(await fetchJson(chunkPath('core'))); } catch (err) { if (err.status !== 404) throw err; }
       whole = true;
-      return fetchJson(path);
+      return plainDates(await fetchJson(path));
     })();
   }
   return core;
@@ -106,7 +117,7 @@ function load(name = 'detail') {
         // Un despliegue cayó entre las dos descargas: unirlos mezclaría dos versiones. js/fresh.js carga la página otra vez.
         if (detail.version !== D.version) {
           if (window.atlasRefresh?.()) return new Promise(() => {});
-          throw new Error('hay una versión nueva del atlas');
+          throw Object.assign(new Error('hay una versión nueva del atlas'), { newer: true });
         }
         mergeInto(D, detail);
         merges++;
@@ -188,12 +199,25 @@ function whenReady(repaint, name = 'detail') {
   waiting.add(repaint);
   return false;
 }
-/** El aviso mientras llega el detalle, o el error si no llegó. */
+/** El aviso mientras llega el detalle, o el fallo con un botón que lo pide otra vez. Lo que falló (un fichero, un número)
+    no le sirve a quien lee. Si la página y el detalle son de dos versiones, solo lo arregla cargar la página de nuevo:
+    ese botón es el de js/fresh.js. */
 function waitingHtml(what = 'la ficha') {
-  return failure
-    ? `<div class="be-card__pad"><p class="be-muted" role="status">No se pudo cargar ${what}: ${BE.esc(failure.message)}. Vuelve a intentarlo en unos segundos o recarga la página.</p></div>`
-    : `<div class="be-card__pad"><p class="be-muted" role="status" aria-busy="true">Cargando ${what}…</p></div>`;
+  if (!failure) return `<div class="be-card__pad"><p class="be-muted" role="status" aria-busy="true">Cargando ${what}…</p></div>`;
+  const words = what === 'el grafo' ? BE.t('data.graphFailed', 'No se pudo cargar el grafo.')
+    : what === 'la conexión' ? BE.t('data.connectionFailed', 'No se pudo cargar la conexión.')
+      : BE.t('data.cardFailed', 'No se pudieron cargar los textos de esta ficha.');
+  return `<div class="be-card__pad"><p role="status">${words}</p><button type="button" class="be-btn" ${failure.newer ? 'data-atlas-reload' : 'data-detail-retry'}>${BE.t('start.retry', 'Volver a intentarlo')}</button></div>`;
 }
+/** «Volver a intentarlo»: quien pintó el fallo espera en `waiting`; se repinta, y al hacerlo pide el detalle. */
+document.addEventListener('click', (e) => {
+  if (!e.target.closest?.('[data-detail-retry]')) return;
+  failure = null;
+  const painters = [...waiting];
+  waiting.clear();
+  painters.forEach((f) => f());
+  load().catch(() => {});
+});
 
 // El detalle se pide antes de que haga falta. Si la dirección ya abre una ficha (también un enlace a un pasaje, #p=),
 // el grafo o la conexión, sus textos van a la vez que el núcleo, y el arranque los espera (start): si esperaran al mapa,

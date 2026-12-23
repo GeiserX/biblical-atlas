@@ -452,9 +452,16 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.waitForFunction(() => { const a = document.getElementById('aviso'); return !a.hidden && /Copia la dirección de la barra/.test(a.textContent); }, null, { timeout: 3000 });
   }));
   test('a copied link is the view of this very moment', () => on(DESKTOP, START, async (page) => {
-    const url = await page.evaluate(async () => { window.BE.setT(-606.5); document.getElementById('compartir').click(); await null; return window.__copied[0] || ''; });
+    // Through the menu, and with no share sign in the bar: the start of base.js does not need it.
+    await page.locator('#estudio-boton').click();
+    await page.locator('[data-menu="compartir"]').waitFor();
+    const url = await page.evaluate(async () => { navigator.share = undefined; window.BE.setT(-606.5); document.querySelector('[data-menu="compartir"]').click(); await new Promise((ok) => setTimeout(ok)); return window.__copied[0] || ''; });
     assert.match(url, /t=-606\.5000/);
   }));
+  test('base.js starts without the share sign of the bar', async () => {
+    const source = fs.readFileSync(path.join(SITE_DIR, 'js/base.js'), 'utf8');
+    assert.ok(!/\$\('#compartir'\)\./.test(source), 'it would stop at the missing sign');
+  });
 
   test('Enter on a search of the landing page puts the focus on the answer', async () => {
     for (const [q, focus] of [['Pedro', 'panel-cuerpo'], ['607 a.e.c.', 'panel-cuerpo'], ['Hechos 16', 'lectura-titulo']]) {
@@ -499,5 +506,202 @@ describe('navigation', { concurrency: 4 }, () => {
   test('a click on the date of an event moves the date once', () => on(DESKTOP, `${START}&v=40&sel=evento:muerte-de-jesus`, async (page) => {
     const n = await page.evaluate(() => { let k = 0; const f = window.BE.setT; window.BE.setT = (t) => { k++; f(t); }; document.querySelector('.fecha-tnm[data-ir-t]').click(); return k; });
     assert.equal(n, 1);
+  }));
+  test('with a card open the bar has no pill, on any screen, and the map types keep their words', async () => {
+    for (const screen of [DESKTOP, PHONE]) {
+      await on(screen, 'sel=viaje:primer-viaje', async (page) => {
+        assert.equal(await page.evaluate(() => document.getElementById('filtro')?.checkVisibility() ?? false), false);
+        if (screen === DESKTOP) assert.match(await page.locator('button[data-mapa="antiguo"]').innerText(), /Mapa antiguo/);
+      }, { map: false });
+    }
+  });
+  test('the clock shows one table: beside a card on the map, and not again when the card already has it', () => on(DESKTOP, 't=-605.5', async (page) => {
+    const tables = () => page.evaluate(() => [...document.querySelectorAll('.ahora-kv')].filter((x) => x.checkVisibility()).map((x) => x.closest('#panel, #vista-ahora').id));
+    await page.locator('#ahora-boton').click();
+    await frames(page);
+    assert.deepEqual(await tables(), ['panel']);
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'panel-cuerpo', 'the clock did not lead to the table');
+    await page.evaluate(() => window.BE.seleccionar({ tipo: 'persona', id: 'ezequiel' }, { mover: false }));
+    await page.locator('#ahora-boton').click();
+    await frames(page);
+    assert.deepEqual(await tables(), ['vista-ahora']);
+    // The card closes under the open box: the table goes to the column, and the box does not repeat it.
+    await page.locator('#panel [data-accion="cerrar"]').first().click();
+    await frames(page);
+    assert.deepEqual(await tables(), ['panel']);
+  }, { map: false }));
+  test('Escape closes only the thing on top, one at a time, and the card at the end', () => on(DESKTOP, 'sel=lugar:ofir', async (page) => {
+    const sel = () => page.evaluate(() => window.BE.selTexto(window.BE.E.sel));
+    const things = [['#capas-boton', '#capas-menu'], ['#nombres-boton', '#nombres-encuadre'], ['.carriles-boton', '#linea-menu'], ['#linea-menu-boton', '#linea-menu'], ['#estudio-boton', '#estudio-menu'], ['#fecha', '#date-picker']];
+    for (const [button, thing] of things) for (const focus of ['inside', 'nowhere']) {
+      if (thing === '#date-picker' && focus === 'nowhere') continue;   // a modal dialog keeps the focus
+      await page.locator(button).first().click();
+      await page.locator(thing).waitFor();
+      if (focus === 'nowhere') await page.evaluate(() => document.activeElement.blur());
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator(thing).isVisible(), false, `${button}, focus ${focus}: still open`);
+      assert.equal(await sel(), 'lugar:ofir', `${button}, focus ${focus}: the card closed too`);
+    }
+    await type(page, 'Pablo');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#resultados').isVisible(), false);
+    assert.equal(await sel(), 'lugar:ofir', 'the list took the card with it');
+    await page.evaluate(() => { document.activeElement.blur(); window.BE.grafo.abrir('pablo'); });
+    await page.locator('#vista-grafo').waitFor();
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#vista-grafo').isVisible(), false);
+    assert.equal(await sel(), 'persona:pablo', 'the graph took the card with it');
+    await page.keyboard.press('Escape');
+    assert.equal(await sel(), '');
+  }));
+  test('a card painted again by a setting keeps its place; another card starts at the top', () => on(DESKTOP, 'sel=viaje:primer-viaje', async (page) => {
+    const top = () => page.evaluate(() => document.getElementById('panel-cuerpo').scrollTop);
+    await page.evaluate(() => { document.getElementById('panel-cuerpo').scrollTop = 600; });
+    const was = await top();
+    assert.ok(was > 300, 'the card does not scroll: this proves nothing');
+    await page.locator('#capas-boton').click();
+    await page.locator('#capas-menu input[type="checkbox"]').first().click();
+    await frames(page);
+    assert.equal(await top(), was);
+    await page.evaluate(() => window.BE.seleccionar({ tipo: 'viaje', id: 'segundo-viaje' }));
+    assert.equal(await top(), 0);
+  }));
+  test('on the phone and the tablet a closed card leaves its room to the map, and the next one takes it back', async () => {
+    const size = (page) => page.evaluate(() => { const m = document.getElementById('mapa').getBoundingClientRect(), c = document.getElementById('panel').getBoundingClientRect(); return { free: Math.round(Math.min(m.right, c.left)), card: Math.round(c.height) }; });
+    const TABLET = { viewport: { width: 820, height: 1180 }, hasTouch: true };
+    for (const screen of [PHONE, TABLET, DESKTOP]) {
+      await on(screen, 'sel=lugar:ofir', async (page) => {
+        const before = await size(page);
+        await page.locator('#panel [data-accion="cerrar"]').first().click();
+        await frames(page);
+        const after = await size(page);
+        if (screen === PHONE) assert.ok(after.card < 110 && before.card > 150, JSON.stringify({ before, after }));
+        else if (screen === TABLET) assert.ok(after.free >= 818 && before.free < 600, JSON.stringify({ before, after }));
+        else assert.deepEqual(after.free, before.free, 'on a desktop the column stays');
+        await page.evaluate(() => window.BE.seleccionar({ tipo: 'lugar', id: 'corinto' }));
+        await frames(page);
+        const again = await size(page);
+        assert.ok(screen === PHONE ? again.card > 150 : again.free === before.free, JSON.stringify({ before, again }));
+      }, { map: false });
+    }
+  });
+  test('the handle of the card: a tap for half and high, a drag from every height, and a new choice unfolds it', () => on(PHONE, 'sel=lugar:bellos-puertos', async (page) => {
+    const height = () => page.evaluate(() => document.getElementById('panel').offsetHeight);
+    const name = () => page.locator('#hoja-asa').getAttribute('aria-label');
+    const tap = async () => { await page.locator('#hoja-asa').click(); await frames(page); return height(); };
+    const drag = async (dy) => {
+      const b = await page.locator('#hoja-asa').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + dy, { steps: 10 }); await page.mouse.up(); await frames(page);
+      return height();
+    };
+    const half = await height();
+    assert.equal(await name(), 'Subir la ficha');
+    const high = await tap();
+    assert.ok(high > half + 60, `${half} → ${high}`);
+    assert.equal(await tap(), half);
+    const folded = await drag(half);
+    assert.ok(folded < 110, `pulled down it still takes ${folded}px`);
+    assert.equal(await page.locator('#hoja-asa').getAttribute('aria-expanded'), 'false');
+    const pulled = await drag(-150);
+    assert.ok(Math.abs(pulled - (folded + 150)) < 12, `from folded the finger moved 150px and the card went ${folded} → ${pulled}`);
+    await page.evaluate(() => { window.BE.plegarFicha(true); window.BE.seleccionar({ tipo: 'lugar', id: 'cauda' }); });
+    await frames(page);
+    assert.ok(await page.locator('#panel-cuerpo .be-card__title').first().isVisible(), 'the name of what was chosen is not in sight');
+  }, { map: false }));
+  test('«Antes» brings back the date that a choice moved, and keeps the card', () => on(DESKTOP, 't=-518.5', async (page) => {
+    const before = page.locator('#fecha-antes');
+    await go(page, 'Jeremías');
+    const { sel, t } = await view(page);
+    assert.ok(Math.abs(t + 518.5) > 1, 'the date did not move: this proves nothing');
+    assert.match(await before.textContent(), /^Antes: (c\. )?520 a\.e\.c\.$/);
+    await before.click();
+    assert.deepEqual([(await view(page)).sel, (await view(page)).t], [sel, -518.5]);
+    assert.equal(await before.count(), 0);
+    await page.evaluate(() => { window.BE.setT(-518.5); window.BE.E.fromStart = true; window.BE.seleccionar({ tipo: 'persona', id: 'pablo' }); });
+    assert.equal(await before.count(), 0, 'shown for the first choice of the start page');
+    await page.evaluate(() => { window.BE.E.fromStart = false; window.BE.seleccionar({ tipo: 'persona', id: 'jeremias-profeta' }); });
+    assert.equal(await before.count(), 1);
+    await page.evaluate(() => window.BE.setT(30));
+    assert.equal(await before.count(), 0, 'it stays after an own change of date');
+  }, { map: false }));
+  test('on a phone «Antes» is clear of the buttons on the map, and gives way to «Ahora mismo»', () => on(PHONE, 't=-518.5', async (page) => {
+    await page.evaluate(() => window.BE.seleccionar({ tipo: 'persona', id: 'pablo' }));
+    const button = page.locator('#fecha-antes');
+    await button.waitFor();
+    await frames(page);
+    const covered = await button.evaluate((b) => {
+      const r = b.getBoundingClientRect(), hit = (x, y) => b.contains(document.elementFromPoint(x, y));
+      return [[r.left + 4, r.top + 4], [r.right - 4, r.top + 4], [r.left + 4, r.bottom - 4], [r.right - 4, r.bottom - 4]].filter(([x, y]) => !hit(x, y)).length;
+    });
+    assert.equal(covered, 0, 'something covers a corner of it');
+    const over = await button.evaluate((b) => { const r = b.getBoundingClientRect(); return [...document.querySelectorAll('.modos, #reunion-boton, .maplibregl-ctrl')].filter((x) => { const q = x.getBoundingClientRect(); return q.width && q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; }).map((x) => x.className || x.id); });
+    assert.deepEqual(over, []);
+    await page.locator('#ahora-boton').click();
+    await frames(page);
+    assert.equal(await button.isVisible(), false, 'it lies on the table of «Ahora mismo»');
+  }));
+  test('from the card, Space scrolls it and + and − change the map; time starts from the time line', () => on(DESKTOP, 'sel=lugar:listra', async (page) => {
+    await page.waitForFunction(() => window.BE.mapa.gl?.loaded(), null, { timeout: 30000 });
+    const now = () => page.evaluate(() => ({ top: document.getElementById('panel-cuerpo').scrollTop, zoom: window.BE.mapa.gl.getZoom(), play: window.BE.E.play }));
+    await page.locator('#panel-cuerpo').focus();
+    const before = await now();
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => document.getElementById('panel-cuerpo').scrollTop > 50);
+    assert.equal((await now()).play, false, 'Space on the card started time');
+    await page.keyboard.press('+');
+    await page.waitForFunction((z) => window.BE.mapa.gl.getZoom() > z + 0.5, before.zoom);
+    await page.waitForFunction(() => !window.BE.mapa.gl.isMoving());
+    const near = (await now()).zoom;
+    await page.keyboard.press('-');
+    await page.waitForFunction((z) => window.BE.mapa.gl.getZoom() < z - 0.5, near);
+    await page.locator('#pista').focus();
+    await page.keyboard.press('Space');
+    assert.equal((await now()).play, true, 'Space on the time line does not start time');
+  }));
+  test('«Ahora mismo» and «¿Quién había en un lugar?» take the focus, close with Escape and give it back', () => on(DESKTOP, 't=50.3', async (page) => {
+    const focus = () => page.evaluate(() => { const a = document.activeElement; return a.id || a.closest('.vista')?.id; });
+    await page.locator('#ahora-boton').focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await focus(), 'vista-ahora');
+    await page.evaluate(() => window.BE.setT(60.5));
+    await frames(page);
+    assert.equal(await focus(), 'vista-ahora', 'a new date took the focus away');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#vista-ahora').isVisible(), false);
+    assert.equal(await focus(), 'ahora-boton');
+    await page.evaluate(() => { document.getElementById('panel-cuerpo').insertAdjacentHTML('afterbegin', '<button id="opens" data-sinc-abrir="potencia-romana" data-sinc-lugar="jerusalen">x</button>'); document.getElementById('opens').focus(); });
+    await page.keyboard.press('Enter');
+    assert.equal(await focus(), 'vista-sincronia');
+    assert.equal(await page.evaluate(() => document.getElementById('linea-cuerpo').inert), true, 'Tab goes under the view');
+    // The name of a bar says whose it is.
+    const bars = await page.evaluate(() => [...document.querySelectorAll('#vista-sincronia .sinc-estancia')].map((b) => [b.closest('.sinc-fila').querySelector('.sinc-nombre button').dataset.sel, b.getAttribute('aria-label')]));
+    assert.ok(new Set(bars.map(([who]) => who)).size > 5);
+    const owner = new Map();
+    for (const [who, name] of bars) { assert.ok(!owner.has(name) || owner.get(name) === who, `«${name}» names two people`); owner.set(name, who); }
+    assert.ok(bars.some(([who, name]) => who === 'persona:pedro' && /^Pedro en Jerusalén, /.test(name)), JSON.stringify(bars.slice(0, 5)));
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('#vista-sincronia').isVisible(), false);
+    assert.equal(await focus(), 'opens');
+    assert.equal(await page.evaluate(() => document.getElementById('linea-cuerpo').inert), false);
+  }, { map: false }));
+  test('the heading of «Ahora mismo» has the month at any scale', () => on(DESKTOP, 't=-605.45&v=40', async (page) => {
+    assert.match(await page.locator('#panel .be-card__title').first().textContent(), /^[a-z]{3,4}\.? (de )?607 a\.e\.c\./);
+  }, { map: false }));
+  test('from «Acerca de», «Volver al mapa» brings back the frame of the map and the place of the card; a link of the start page leads to the map', () => on(DESKTOP, 'sel=viaje:primer-viaje', async (page) => {
+    await page.waitForFunction(() => window.BE.mapa.gl?.loaded() && !window.BE.mapa.gl.isMoving(), null, { timeout: 30000 });
+    const frame = () => page.evaluate(() => { const m = window.BE.mapa.gl, c = m.getCenter(); return [c.lng, c.lat, m.getZoom()].map((x) => +x.toFixed(2)); });
+    await page.evaluate(() => window.BE.mapa.gl.jumpTo({ center: [33, 29], zoom: 5.5 }));
+    await page.evaluate(() => { document.getElementById('panel-cuerpo').scrollTop = 500; });
+    const was = await frame();
+    await page.waitForTimeout(400);
+    await Promise.all([page.waitForURL(/acerca/), page.locator('#acerca').click()]);
+    await Promise.all([page.waitForURL(/index\.html/), page.locator('a.be-btn[data-volver]').click()]);
+    await page.waitForFunction(() => window.BE?.mapa?.gl?.loaded() && document.getElementById('panel-cuerpo').scrollTop > 0, null, { timeout: 30000 });
+    assert.deepEqual(await frame(), was);
+    assert.equal(await page.evaluate(() => document.getElementById('panel-cuerpo').scrollTop), 500);
+    await page.goto(`${base}calendario.html#desde=${encodeURIComponent('t=50.3000&sel=lugar:corinto&portada=1')}`);
+    await Promise.all([page.waitForURL(/index\.html/), page.locator('a.be-btn[data-volver]').click()]);
+    await page.waitForFunction(() => window.BE?.E.sel);
+    assert.equal(await page.evaluate(() => window.BE.portada.abierta), false, 'the way back to the map led to the start page');
   }));
 });

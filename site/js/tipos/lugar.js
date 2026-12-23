@@ -420,10 +420,11 @@ function placeDetails(id) {
 
 /** Hechos fechados del lugar que caen en la vista de la línea de tiempo. */
 const hechosEnVista = (hs) => hs.filter((h) => h.tr[0] < E.vista[1] && h.tr[1] > E.vista[0]);
-/** Un suceso que abarca más de medio siglo («Una colonia judía vive en Babilonia», todo el siglo I) no dice qué pasa
-    aquí en una fecha concreta: ni retiene el cursor ni cuenta como el hecho más cercano (be-64b.7). Las estancias de
-    personas, los reinados y los periodos, aunque sean largos, sí cuentan. */
-const sucesoLargo = (h) => h.tipo === 'evento' && h.tr[1] - h.tr[0] > 50;
+/** Un suceso que abarca más de medio siglo («Una colonia judía vive en Babilonia», todo el siglo I), o un hallazgo del que
+    solo se sabe el siglo (la inscripción de Corinto), no dice qué pasa aquí en una fecha concreta: ni retiene el cursor
+    ni cuenta como el hecho más cercano (be-64b.7). Las estancias de personas, los reinados y los periodos, aunque sean
+    largos, sí cuentan. */
+const sucesoLargo = (h) => (h.tipo === 'evento' || h.tipo === 'hallazgo') && h.tr[1] - h.tr[0] > 50;
 /** Fecha a la que salta el cursor al elegir un lugar: ninguna si ya pasa algo aquí o no tiene nada fechado. Si nada suyo
     cae en la vista (Edén elegido en 1473 a.e.c.), la sede de una potencia va al inicio de esa potencia (Babilonia
     elegida en 33 e.c. va a 632 a.e.c.) y cualquier otro lugar a su primer hecho, como una persona; si algo cae en la

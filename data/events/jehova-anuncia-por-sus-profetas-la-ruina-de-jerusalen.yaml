@@ -10,8 +10,8 @@ date:
   chronology: tnm
   text: 'entre 716 y 661 a.e.c. (tiempo narrativo: durante el reinado de Manasés)'
 narrative_order:
-  series: 2-reyes
-  order: 21010
+  series: 2-cronicas
+  order: 33010
 type: speech
 roles: {}
 places:
@@ -39,5 +39,9 @@ links:
 - title: 'Perspicacia: «Manasés»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Manas%C3%A9s/
   type: perspicacia
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Pasa de la serie 2-reyes a 2-cronicas, con el número de 2Cr 33:10: en series distintas, la idolatría y los avisos llenaban todo el reinado y el destierro quedaba en sus últimas horas.'
+  source: 2-cronicas-33

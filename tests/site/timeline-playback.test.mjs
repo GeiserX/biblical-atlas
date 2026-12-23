@@ -437,3 +437,62 @@ test('the events of one day are one pause, wherever in the day it starts; the ne
   await p.context().close();
   assert.deepEqual(stops, [[], [15]]);
 });
+
+test('«Ahora mismo» shows the one place that is left, and a button opens the rest, by keyboard too', async () => {
+  const p = await open('t=-605.5&sel=persona:ezequiel&ahora=1');
+  const rows = () => p.evaluate(() => [...document.querySelectorAll('#vista-ahora .ahora-kv dt')].map((x) => x.textContent.trim()));
+  await p.waitForSelector('#vista-ahora .ahora-kv');
+  const goTo = async (from, to) => {
+    const t = await p.evaluate(([a, b]) => { for (let y = 60; y > -1200; y -= 0.5) { const n = BE.resumenAhora(y).lugares.length; if (n >= a && n <= b) return y; } return null; }, [from, to]);
+    assert.notEqual(t, null, `no date has ${from} to ${to} places: this proves nothing`);
+    await p.evaluate((x) => BE.setT(x), t);
+    await frames(p);
+    return p.evaluate(() => BE.resumenAhora(BE.E.t).lugares.map((g) => g.lugar.nombre));
+  };
+  // The box shows four places; with five, the fifth takes the room of saying that it is missing.
+  const five = await goTo(5, 5), all = await rows();
+  assert.deepEqual(five.filter((n) => !all.includes(n)), []);
+  assert.equal(await p.locator('#vista-ahora [data-ahora="lugares"]').count(), 0);
+  const names = await goTo(6, 99), before = await rows();
+  assert.equal(names.filter((n) => before.includes(n)).length, 4);
+  const more = p.locator('#vista-ahora [data-ahora="lugares"]');
+  assert.equal(await more.textContent(), `Ver ${names.length - 4} lugares más con personas`);
+  await more.focus();
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.querySelector('#vista-ahora [data-ahora="lugares"]')?.getAttribute('aria-expanded') === 'true');
+  await frames(p);
+  const after = await rows();
+  assert.deepEqual(names.filter((n) => !after.includes(n)), []);
+  assert.equal(await p.evaluate(() => document.activeElement.textContent.trim()), names[4], 'the keys go to the first place that was hidden');
+  await p.context().close();
+});
+
+test('at a rest the play button still says «Pausar», and a press there stops for good', async () => {
+  const p = await open('t=50.3');
+  const label = () => p.evaluate(() => { const b = document.querySelector('#reproducir'); return [b.getAttribute('aria-label').split(' ')[0], b.classList.contains('en-marcha'), BE.E.play]; });
+  await p.evaluate(() => BE.reproducir(true));
+  assert.deepEqual(await label(), ['Pausar', true, true]);
+  await p.evaluate(() => { BE.reproducir(false, true); document.activeElement.blur(); });
+  assert.deepEqual(await label(), ['Pausar', true, false], 'the label changed at a rest');
+  await p.keyboard.press('Space');
+  assert.deepEqual([...await label(), await p.evaluate(() => BE.E.rest)], ['Reproducir', false, false, false], 'the press went on playing');
+  await p.keyboard.press('Space');
+  assert.deepEqual(await label(), ['Pausar', true, true]);
+  await p.context().close();
+});
+
+test('Space stops a story that goes on by itself, and does not start the line', async () => {
+  const p = await open('t=50.3');
+  await p.evaluate(() => {
+    let on = true;
+    BE.recorridos = { ...BE.recorridos, stop: () => { on = false; } };
+    Object.defineProperty(BE.recorridos, 'playing', { get: () => on });
+    document.activeElement.blur();
+  });
+  const state = () => p.evaluate(() => [BE.recorridos.playing, BE.E.play]);
+  await p.keyboard.press('Space');
+  assert.deepEqual(await state(), [false, false], 'the press stops the story only');
+  await p.keyboard.press('Space');
+  assert.deepEqual(await state(), [false, true], 'and the next one plays the line');
+  await p.context().close();
+});

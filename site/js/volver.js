@@ -40,6 +40,7 @@ function iniciar(marca) {
   try { history.replaceState(estado, '', sinMarca()); } catch { /* sin historial */ }
   document.addEventListener('click', (e) => {
     const a = e.target.closest?.('a[data-volver]');
+    if (a) a.href = a.getAttribute('href').replace(/([#&])portada=1(&|$)/, (m, antes, fin) => (fin ? antes : ''));   // promete el mapa, no la portada
     if (!a || !history.state?.[CLAVE] || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     history.back();

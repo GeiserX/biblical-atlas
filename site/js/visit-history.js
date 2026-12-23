@@ -167,7 +167,7 @@ function viewName(v = {}) {
     return a || b ? `Conexión desde ${a || b}` : 'Conexión entre dos';
   }
   // «Ahora mismo» and the sincronía are opened over whatever is behind, a reading too: they name the view.
-  if (v.sync !== undefined && v.sync !== null) return v.sync ? `Sincronía de ${v.sync}` : 'Sincronía';
+  if (v.sync !== undefined && v.sync !== null) return v.sync ? BE.t('present.titleOf', 'Quién había en {place}', { place: v.sync }) : BE.t('present.title', 'Quién había en un lugar');
   if (v.now) return v.date ? `Ahora mismo en ${v.date}` : 'Ahora mismo';
   if (v.reading?.chapter) return `Lectura de ${v.reading.chapter}${v.reading.passage ? `, pasaje ${v.reading.passage}` : ''}`;
   if (v.tour?.name) return v.tour.stop ? `${v.tour.name}, parada ${v.tour.stop}` : v.tour.name;

@@ -330,6 +330,19 @@ for (const [when, rel] of [['the application', () => APP], ['the data', () => 'd
   });
 }
 
+test('a link to something the atlas does not have says so and keeps the rest', { timeout: 240000 }, async () => {
+  const wrong = { 'sel=persona:noexiste': 'persona:noexiste', 'sel=persona:constructor': 'persona:constructor', 'sel=nada:pablo': 'nada:pablo', 'sel=evento:toString': 'evento:toString',
+    'leer=hch-99': 'hch-99', 'grafo=persona:nadie': 'persona:nadie', 'grafo=nadie': 'persona:nadie', 'conexion=persona:rut~persona:nadie': 'persona:nadie' };
+  for (const [link, what] of Object.entries(wrong)) {
+    const page = await open(`t=30.0000&${link}`);
+    await started(page);
+    await page.locator('#aviso', { hasText: `El atlas no tiene «${what}».` }).waitFor({ state: 'attached' });   // it goes away by itself: on a slow machine it was already gone
+    assert.ok(Math.abs(await page.evaluate(() => window.BE.E.t) - 30) < 1e-6, `${link}: the date was lost`);
+    assert.equal(await page.locator('#panel-cuerpo [aria-busy="true"]').count(), 0, `${link}: it waits for ever`);
+    await page.context().close();
+  }
+});
+
 test('the link to the reading of the week, in a week without one, opens the landing, which says why', async () => {
   const page = await open('leer=semana', { now: '2027-03-24T10:00:00Z' });
   await page.locator('#portada-semana-texto', { hasText: 'Esta semana no toca lectura' }).waitFor();
@@ -489,7 +502,7 @@ test('a card file that never comes leaves the map and a notice; if the detail fa
   await page.locator('#panel-cuerpo', { hasText: 'Cargando' }).waitFor({ state: 'attached' });
   await page.waitForFunction(() => document.querySelectorAll('#mapa-gl .maplibregl-marker').length > 0);
   // The card is given up and the detail answers 503: the panel says so.
-  await page.locator('#panel-cuerpo', { hasText: 'No se pudo cargar la ficha' }).waitFor({ state: 'attached' });
+  await page.locator('#panel-cuerpo', { hasText: 'No se pudieron cargar los textos de esta ficha' }).waitFor({ state: 'attached' });
   broken.clear();
   await page.waitForTimeout(9000);   // past the limit of the card and the wait after a failure
   await page.evaluate(() => { window.BE.seleccionar(null); window.BE.seleccionar({ tipo: 'persona', id: 'pedro' }); });
@@ -522,7 +535,7 @@ test('a card opened from the landing, and the next one from it, do not wait for 
   await page.locator('[data-p="ej-pedro"]').click();
   await page.locator('#panel-cuerpo [aria-busy="true"]').waitFor();
   const loading = await page.locator('#panel').boundingBox();
-  await page.locator('#hoja-asa').click();
+  await page.evaluate(() => window.BE.plegarFicha(true));
   assert.ok((await page.locator('#panel').boundingBox()).height < 120, 'folded, it still takes its whole height');
   await page.locator('#hoja-asa').click();
   come();
@@ -588,7 +601,7 @@ test('a detail of another version is never merged: the page loads again once, an
   hold.set('cards/persona-pablo.json', Promise.resolve());
   swap.set('cards/persona-pablo.json', '{}');
   const page = await open('sel=persona:pablo&t=50.3000');
-  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudo cargar la ficha' }).waitFor();
+  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudieron cargar los textos de esta ficha' }).waitFor();
   await page.waitForTimeout(6000);
   assert.equal(sent.filter((x) => x.rel === 'index.html').length, 2, 'one reload, never a loop');
   assert.ok(!(await page.locator('#panel-cuerpo').textContent()).includes('otra versión.'), 'two versions were merged');
@@ -611,6 +624,12 @@ test('without the application, after one reload, the button stays whatever is do
   await page.locator(PEDRO).tap();
   assert.equal(await button.isVisible(), true, 'the only way out went away');
   assert.deepEqual([await page.locator('#vista-portada [aria-busy]').count(), await page.locator('#portada-aviso', { hasText: 'Abriendo' }).count()], [0, 0]);
+  // With the line cut, the press does not trade the page for the browser's own error.
+  await page.context().setOffline(true);
+  await button.click();
+  await page.locator('#portada-aviso [data-atlas-offline]', { hasText: 'Sigue sin conexión.' }).waitFor();
+  assert.equal(await button.isVisible(), true, 'the button went away without a connection');
+  await page.context().setOffline(false);
   swap.clear();
   await button.click();
   await selected(page, 'persona:pedro');

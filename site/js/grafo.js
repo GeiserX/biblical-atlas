@@ -181,18 +181,11 @@ $('#hoja-asa')?.addEventListener('pointerdown', () => { plegadaPorVista = false;
 function plegarHoja() {
   if (!estrecha() || BE.E.hojaPlegada) return;
   plegadaPorVista = true;
-  // Sin pulsar el asa: la portada se traga el primer clic tras un toque en su lista, y la hoja se quedaba encima.
-  BE.E.hojaPlegada = true;
-  $('#panel').classList.add('plegada');
-  $('#hoja-asa')?.setAttribute('aria-expanded', 'false');
+  BE.plegarFicha(true);
 }
 /** Al cerrar la vista, la hoja que ella plegó vuelve a abrirse: si no, lo siguiente que se elegía quedaba escondido. */
 function desplegarHoja() {
-  if (plegadaPorVista && BE.E.hojaPlegada) {
-    BE.E.hojaPlegada = false;
-    $('#panel').classList.remove('plegada');
-    $('#hoja-asa')?.setAttribute('aria-expanded', 'true');
-  }
+  if (plegadaPorVista && BE.E.hojaPlegada) BE.plegarFicha(false);
   plegadaPorVista = false;
 }
 const inicial = (sel) => { const n = nombreDe(sel) || '?'; return sel.startsWith('carta:') ? (BE.abrCarta?.(BE.D.cartas.find((c) => `carta:${c.id}` === sel)) || n[0]) : n[0]; };

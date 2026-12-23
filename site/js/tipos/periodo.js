@@ -67,7 +67,7 @@ function fichaPeriodo(id) {
       <div class="fila-chips">${(p.lugares || []).map((x) => BE.L[x] ? `<button type="button" class="be-chip" data-sel="lugar:${esc(x)}">${esc(BE.L[x].nombre)}</button>` : '').join('')}</div>
       <div class="fila-chips">
         ${tr ? `<button type="button" class="be-btn be-btn--sm" data-encuadrar="${tr[0]}~${tr[1]}">Ver este tramo en la línea</button>` : ''}
-        ${epoca && BE.sincronia ? `<button type="button" class="be-btn be-btn--sm" data-sinc-abrir="${esc(epoca.id)}">¿Quién había? Sincronía</button>` : ''}
+        ${epoca && BE.sincronia ? `<button type="button" class="be-btn be-btn--sm" data-sinc-abrir="${esc(epoca.id)}">${esc(BE.t('present.open', '¿Quién había en un lugar?'))}</button>` : ''}
       </div>
       ${potencias.length > 1 ? `<div class="be-list">${vecina(potencias[i - 1], 'Antes:')}${vecina(potencias[i + 1], 'Después:')}</div>` : ''}
     </div>${BE.pieHtml(BE.estadoHtml(p.estado))}</section>

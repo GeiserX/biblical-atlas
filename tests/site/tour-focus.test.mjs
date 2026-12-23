@@ -293,10 +293,14 @@ test('430: leaving a tour gives the names back, as they are without it at the sa
   await page.evaluate(() => window.BE.recorridos.salir());
   await still(page);
   const after = await named(page);
-  const scene = await page.evaluate(() => { const m = window.__be.map; return { hash: location.hash.slice(1), center: m.getCenter().toArray(), zoom: m.getZoom() }; });
+  const scene = await page.evaluate(() => { const m = window.__be.map; return { hash: location.hash.slice(1), center: m.getCenter().toArray(), zoom: m.getZoom(), folded: window.BE.fichaPlegada() }; });
   assert.doesNotMatch(scene.hash, /recorrido/, 'the tour is left');
+  assert.equal(scene.folded, true, 'the closed card leaves its room to the map');
   await page.context().close();
   const fresh = await open(PHONE, scene.hash);
+  // The same screen: with the card folded the map is taller, and more towns fit in it.
+  await fresh.evaluate(() => window.BE.plegarFicha(true));
+  await still(fresh);
   await fresh.evaluate(({ center, zoom }) => window.__be.map.jumpTo({ center, zoom }), scene);
   await still(fresh);
   const without = await named(fresh);

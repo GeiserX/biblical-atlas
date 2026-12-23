@@ -179,7 +179,7 @@ function parseSel(s) {
   if (!existe(tipo, id)) return null;
   return { tipo, id };
 }
-function existe(tipo, id) { return !!TIPOS.get(tipo)?.existe(id); }
+function existe(tipo, id) { return !(id in Object.prototype) && !!TIPOS.get(tipo)?.existe(id); }   // «constructor» está en todos los objetos
 const selTexto = (sel) => (sel ? `${sel.tipo}:${sel.id}` : '');
 
 /** Todo lo que implica una selección: claves de la línea de tiempo y lugares del mapa. */
@@ -214,21 +214,22 @@ function nombreSel(sel) {
 }
 
 function seleccionar(sel, { mover = true, encuadrar = true, fromHash = false } = {}) {
+  const cerrada = E.sel && !sel;
   E.sel = sel;
   E.resaltado = sel ? implicados(sel) : null;
-  const filtro = $('#filtro');   // puede no estar en la página
-  if (!filtro) { /* sin pastilla */ } else if (sel) {
-    filtro.hidden = false;
-    filtro.innerHTML = `<span>${esc(nombreSel(sel))} y su cronología</span><span class="filtro-x" aria-hidden="true">×</span>`;
-    filtro.setAttribute('aria-label', `Quitar el resaltado de ${nombreSel(sel)}`);
-  } else {
-    filtro.hidden = true;
-  }
+  // Lo elegido abre la ficha plegada, salvo sobre el grafo o la conexión, que la pliegan para tener sitio; la ficha que se
+  // cierra en el teléfono o la tableta deja su sitio al mapa.
+  const { grafo, conexion } = BE.estudio?.vistas || {};
+  if (sel ? E.hojaPlegada && !grafo?.abierta() && !conexion?.abierta() : cerrada && !fromHash && BE.D && conPliegue()) plegarFicha(!sel);
   // Elegir algo desde fuera de la línea (la búsqueda, una ficha, el grafo, un recorrido) lleva el cursor a su momento,
   // pero la escala no cambia y la vista solo se mueve si ese momento queda fuera. Una marca de la línea no pasa por
   // aquí con `mover`: linea.js pone el cursor donde se pulsó.
   const t = sel ? momentoDe(sel, E.resaltado) : null;
-  if (mover && t != null) { setT(t); asegurarVisible(t, false); }
+  if (mover && t != null) {
+    const antes = fechaAntes ?? E.t;
+    setT(t); asegurarVisible(t, false);
+    if (!fromHash && !E.fromStart && !E.play && Math.abs(E.t - antes) > 1) { fechaAntes = antes; pintarFechaAntes(); }
+  }
   E.sinFecha = !!sel && t == null && !tieneFecha(sel);
   // A navigation or study mode already has its own framing and focus sequence.
   const preview = encuadrar && !fromHash && !E.play && !BE.estudio?.vistas.grafo?.abierta() && !BE.lectura?.abierta;
@@ -255,7 +256,28 @@ function programar() {
   rafPendiente = true;
   requestAnimationFrame(() => { rafPendiente = false; pintar(); });
 }
+/** «Antes: 520 a.e.c.», bajo la fecha: la que había cuando algo que se abrió la movió más de un año. Pulsarla vuelve a ella y
+    deja la ficha. Se quita con el siguiente cambio de fecha propio (setT). */
+let fechaAntes = null;
+function pintarFechaAntes() {
+  let b = $('#fecha-antes');
+  if (fechaAntes == null) { b?.remove(); return; }
+  const caja = $('#fecha');
+  if (!b) {
+    caja.insertAdjacentHTML('afterend', '<button type="button" class="be-btn be-btn--sm" id="fecha-antes" style="position:absolute;z-index:4;white-space:nowrap"></button>');
+    b = $('#fecha-antes');
+    b.addEventListener('click', () => { const t = fechaAntes; setT(t); asegurarVisible(t, false); $('#fecha').focus({ preventScroll: true }); });
+  }
+  b.textContent = BE.t('date.before', 'Antes: {date}', { date: BE.fmtMes(fechaAntes) });
+  // Con el mapa base fuera de la barra (pantalla estrecha), va debajo de él: bajo la fecha lo tapaban los botones del mapa.
+  const barra = caja.parentElement.getBoundingClientRect(), modos = $('.modos').getBoundingClientRect();
+  const estrecha = modos.top >= barra.bottom;
+  b.style.display = estrecha && [...document.querySelectorAll('.vista')].some((v) => v.childElementCount && v.checkVisibility()) ? 'none' : '';   // ahí va la tarjeta de «Ahora mismo» o del recorrido
+  b.style.top = estrecha ? `${modos.bottom - barra.top + 8}px` : 'calc(100% + 8px)';
+  b.style.left = `${estrecha ? modos.left - barra.left : Math.max(8, Math.min(caja.offsetLeft, caja.parentElement.clientWidth - b.offsetWidth - 8))}px`;
+}
 function setT(t) {
+  if (fechaAntes != null) { fechaAntes = null; pintarFechaAntes(); }
   E.t = clamp(t, BE.T_MIN, BE.T_MAX);
   E.sinFecha = false;
   sucio.mapa = sucio.cursor = sucio.panel = true;
@@ -282,10 +304,17 @@ function asegurarVisible(t, centrar) {
   }
 }
 let ultimoFrame = 0;
-function reproducir(on) {
+/** Lo que hace pulsar el botón o la barra espaciadora: en una parada, parar. Un recorrido que avanza solo también se para,
+    sin que la línea eche a andar. */
+const alternarReproduccion = () => (BE.recorridos?.playing ? BE.recorridos.stop() : reproducir(!(E.play || E.rest)));
+/** rest: se para un momento en un suceso y seguirá solo (linea.js). El botón sigue diciendo «Pausar», y pulsarlo ahí para
+    de verdad: E.rest queda en false y nadie reanuda. */
+function reproducir(on, rest = false) {
   E.play = on;
-  $('#reproducir').classList.toggle('en-marcha', on);
-  $('#reproducir').setAttribute('aria-label', on ? 'Pausar (barra espaciadora)' : 'Reproducir (barra espaciadora)');
+  E.rest = !on && rest;
+  const enMarcha = on || E.rest;
+  $('#reproducir').classList.toggle('en-marcha', enMarcha);
+  $('#reproducir').setAttribute('aria-label', enMarcha ? 'Pausar (barra espaciadora)' : 'Reproducir (barra espaciadora)');
   if (on) { ultimoFrame = performance.now(); requestAnimationFrame(paso); }
   sucio.panel = true; programar();
 }
@@ -377,6 +406,12 @@ function leerHash() {
   if (['antiguo', 'actual', 'cortina'].includes(m)) r.mapa = m;
   return r;
 }
+/** Lo que nombra una dirección y el atlas no tiene: un enlace mal copiado, o de algo que cambió de nombre. */
+function desconocidos(p) {
+  const sels = [p.get('sel'), ...(p.get('grafo') || '').split('.').map((x) => (x && !x.includes(':') ? `persona:${x}` : x)), ...(p.get('conexion') || '').split('~')];
+  const leer = p.get('leer');
+  return [...new Set([...sels.filter((s) => s && !parseSel(s)), ...(leer && !BE.lectura?.tramoDeId(leer) ? [leer] : [])])];
+}
 /** La dirección que se comparte: la de ahora o, desde la copia local (file://), la pública con el mismo «#…». La local solo
     sirve en este equipo y enseña sus carpetas. El idioma («?lang=en») va con ella. */
 function direccionPublica() {
@@ -404,7 +439,7 @@ function aplicarHash(inicial) {
   // pone ese, no el de la selección. Se lee antes de nada: lo que mueva el mapa en esta vuelta lo reescribiría. Al
   // arrancar lo pone encuadreDeInicio.
   const encuadreGuardado = inicial ? null : BE.historia?.marco();
-  if (h.t != null) E.t = h.t;
+  if (h.t != null) { E.t = h.t; fechaAntes = null; pintarFechaAntes(); }
   // Un enlace de los de antes, sin v, con un suceso y una fecha fuera de donde la línea pone hoy ese suceso (los de antes
   // de que el relato se atara con sus plazos, be-64b.15): el cursor va al suceso, para que su marca se vea. Con v, la fecha
   // es la que eligió quien compartió la vista, aunque sea otra que la del suceso.
@@ -428,6 +463,8 @@ function aplicarHash(inicial) {
     if (extras() !== extrasAntes) clavePanel = '';   // el fotograma la repinta sin mover su desplazamiento
   }
   if (encuadreGuardado) BE.mapa.ponerMarco(encuadreGuardado);
+  const faltan = desconocidos(h.p);
+  if (faltan.length) avisar(BE.t('link.unknown', 'El atlas no tiene {what}.', { what: faltan.map((x) => `«${x}»`).join(', ') }), 8000);
   if (h.v != null) {
     const v0 = clamp(E.t - h.v * 0.4, BE.T_MIN, BE.T_MAX - h.v);
     E.vista = [v0, v0 + h.v];
@@ -440,7 +477,11 @@ function aplicarHash(inicial) {
 // ---------------------------------------------------------------------------
 // Ficha: sin selección la pinta ahora.js; con selección, el tipo registrado
 // ---------------------------------------------------------------------------
-let clavePanel = '', pendingCard = null;
+let clavePanel = '', fichaDe = '', pendingCard = null;
+// Dónde se leía la ficha al salir de la página (al calendario, a «Acerca de», una recarga): va en la entrada del historial, y al volver se pone.
+// Se lee al cargar: buscar.js numera después la entrada y la escribe entera.
+let alVolver = window.history?.state?.cardTop ?? null;
+let alturaFicha = null;   // la que toca poner cuando los pintores acaben con la ficha
 const repintarPanel = () => { sucio.panel = true; programar(); };
 function pintarPanel(forzar, preview = false) {
   // Una ficha lee los textos del detalle (js/data-chunks.js): mientras llega, un aviso; al llegar, la ficha. «Ahora
@@ -466,9 +507,15 @@ function pintarPanel(forzar, preview = false) {
   const datos = conFoco && antes !== cuerpo ? [...antes.attributes].filter((a) => a.name.startsWith('data-')) : [];
   const mismo = antes?.dataset?.foco && conFoco ? `[data-foco="${CSS.escape(antes.dataset.foco)}"]:not([disabled])`
     : datos.length ? antes.localName + datos.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : '';
+  const altura = cuerpo.scrollTop;
   cuerpo.innerHTML = html;
   if (conFoco && !cuerpo.contains(document.activeElement)) ((mismo && cuerpo.querySelector(mismo)) || cuerpo).focus({ preventScroll: true });
-  if (forzar) cuerpo.scrollTop = 0;
+  // La misma ficha pintada otra vez (una capa, los nombres) se queda donde se leía; otra ficha, u otra parada de un recorrido, empieza arriba.
+  const de = E.sel ? `${selTexto(E.sel)}|${E.sel.tipo === 'recorrido' ? BE.recorridos?.pasoDe(E.sel.id) : ''}` : '';
+  if (de && de === fichaDe) alturaFicha = altura;
+  else if (forzar) cuerpo.scrollTop = alturaFicha = 0;
+  fichaDe = de;
+  if (alVolver && listo) { if (alVolver.de === de) alturaFicha = alVolver.top; alVolver = null; }
   programar();   // los pintores ponen la fila de acciones en la ficha nueva, la pinte quien la pinte
 }
 
@@ -501,6 +548,7 @@ function pintar() {
     finishCard();
   }
   const cambios = { ...sucio };
+  if (fechaAntes != null) pintarFechaAntes();
   // Un zoom sin mover el cursor también cambia la dirección: v guarda lo que abarca la línea.
   if (sucio.linea && (spanHash == null || Math.abs(span() - spanHash) > spanHash * 1e-4)) { spanHash = span(); guardarHash(); }
   if (sucio.linea || (BE.pintarLineaFija.claveV !== BE.viajeActual(BE.dondeEsta(E.t))?.id)) { sucio.linea = false; BE.pintarLineaFija(); }
@@ -519,6 +567,7 @@ function pintar() {
     }
   }
   for (const f of pintores) f(cambios);
+  if (alturaFicha != null && !pendingCard) { $('#panel-cuerpo').scrollTop = alturaFicha; alturaFicha = null; }
 }
 let etiquetasTimer = 0;
 function pintarEtiquetasDiferido() {
@@ -537,7 +586,32 @@ function avisar(texto, ms = 3500) {
 // ---------------------------------------------------------------------------
 // Teclado y eventos generales
 // ---------------------------------------------------------------------------
+/** Lo que se abre encima de la ficha, de lo más alto a lo más bajo: qué es y qué lo cierra, su botón o una función. */
+const ENCIMA = [
+  ['#resultados', () => BE.cerrarResultados()], ['#estudio-menu', '#estudio-boton'], ['#fechas-ayuda', '#fechas-boton'], ['#linea-menu', '#linea-menu-boton'],
+  ['#capas-menu', '#capas-boton'], ['#nombres-encuadre', '#nombres-boton'], ['#leyenda.abierta', '#leyenda-boton'],
+  ['#vista-lectura', () => BE.lectura.cerrar(), true], ['#vista-conexion', () => BE.conexion.cerrar(), true], ['#vista-grafo', () => BE.grafo.cerrar(), true],
+  ['#vista-sincronia', () => BE.sincronia.alternar(false)], ['#vista-ahora', () => BE.cerrarAhora()],
+];
+/** Escape cierra solo lo primero de ENCIMA que esté abierto; sin nada encima, la ficha (abajo). Los diálogos y la presentación
+    tienen el suyo, y también las vistas marcadas con `true` cuando el foco está dentro. */
+function cerrarLoDeEncima(e) {
+  if (e.key !== 'Escape' || BE.portada?.abierta || document.querySelector('dialog[open], .be-presentando, #grafo-tarjeta:not([hidden])')) return;
+  for (const [que, cierra, propio] of ENCIMA) {
+    const el = $(que), boton = typeof cierra === 'string' ? $(cierra) : null;
+    if (!el?.checkVisibility() || (que === '#leyenda.abierta' && !boton.checkVisibility())) continue;
+    const dentro = el.contains(document.activeElement);
+    if (propio && dentro) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (boton) { boton.click(); if (dentro) boton.focus(); } else cierra();
+    return;
+  }
+}
 function iniciarEventos() {
+  window.addEventListener('keydown', cerrarLoDeEncima, true);
+  window.addEventListener('pagehide', () => {
+    try { history.replaceState({ ...history.state, cardTop: { de: fichaDe, top: $('#panel-cuerpo').scrollTop } }, ''); } catch { /* sin historial */ }
+  });
   document.addEventListener('click', (e) => {
     const cerrar = e.target.closest('[data-accion="cerrar"]');
     if (cerrar) { limpiarSeleccion(); return; }
@@ -561,13 +635,18 @@ function iniciarEventos() {
     if (BE.portada?.abierta) return;   // con la portada puesta, el sitio de detrás no recibe teclas
     const t = e.target;
     const enCampo = t.matches?.('input, textarea, select');
-    if (e.key === 'Escape') { limpiarSeleccion(); return; }
+    if (e.key === 'Escape') { if (!$('#pista.modo-regla')) limpiarSeleccion(); return; }
     if (enCampo) return;
     if (e.key === '/' ) { e.preventDefault(); $('#q').focus(); return; }
     if (t.closest?.('.maplibregl-map') && !t.closest('.maplibregl-marker')) return;   // el mapa usa sus flechas
+    // También desde la ficha: el foco está en ella después de elegir algo.
+    if ((e.key === '+' || e.key === '-') && !e.altKey && !e.metaKey && !e.ctrlKey && !t.closest?.('.maplibregl-map') && BE.mapa.gl) {
+      e.preventDefault(); BE.mapa.gl[e.key === '+' ? 'zoomIn' : 'zoomOut'](); return;
+    }
     if (e.key === ' ' || e.code === 'Space') {
-      if (t.matches?.('button, a, [role="button"]')) return;
-      e.preventDefault(); reproducir(!E.play); return;
+      // En la ficha (y en cualquier otra parte con texto) baja la página, como en todas; el tiempo echa a andar desde la línea o sin foco.
+      if (t.matches?.('button, a, [role="button"]') || (t !== document.body && !t.closest?.('#linea'))) return;
+      e.preventDefault(); alternarReproduccion(); return;
     }
     // Con Alt, ⌘ o Ctrl las flechas son del navegador (Alt + ← y ⌘ + ←, atrás): no mueven el cursor.
     if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.altKey && !e.metaKey && !e.ctrlKey) {
@@ -581,19 +660,24 @@ function iniciarEventos() {
   document.querySelectorAll('[data-salto]').forEach((b) => b.addEventListener('click', () => {
     const destino = $(b.dataset.salto);
     // En el teléfono, con la hoja plegada, la ficha no se ve y no toma el foco: primero se despliega, como con el asa.
-    if (destino && !destino.checkVisibility() && E.hojaPlegada) $('#hoja-asa').click();
+    if (destino && E.hojaPlegada && $('#panel').contains(destino)) plegarFicha(false);
     destino?.focus();
   }));
-  $('#compartir').addEventListener('click', () => copiarEnlace(BE.t('Enlace copiado: abre esta misma vista.')));
-  $('#inicio').addEventListener('click', (e) => { e.preventDefault(); limpiarSeleccion(); setT(T_INICIAL); E.vista = [...VISTA_INICIAL]; sucio.linea = true; BE.mapa.volverAlInicio(); });
+  $('#compartir')?.addEventListener('click', () => copiarEnlace(BE.t('shell.linkCopied', 'Enlace copiado: abre este tema, esta fecha y esta escala.')));
+  $('#inicio').addEventListener('click', (e) => { e.preventDefault(); limpiarSeleccion(); plegarFicha(false); setT(T_INICIAL); E.vista = [...VISTA_INICIAL]; sucio.linea = true; BE.mapa.volverAlInicio(); });
   $('#leyenda-boton').addEventListener('click', () => {
     const abierta = $('#leyenda').classList.toggle('abierta');
     $('#leyenda-boton').setAttribute('aria-expanded', String(abierta));
   });
+  // Tres alturas: plegada, media y alta. Un toque despliega la plegada y pasa de media a alta y de alta a media.
   $('#hoja-asa').addEventListener('click', () => {
-    E.hojaPlegada = !E.hojaPlegada;
-    $('#panel').classList.toggle('plegada', E.hojaPlegada);
-    $('#hoja-asa').setAttribute('aria-expanded', String(!E.hojaPlegada));
+    if (E.hojaPlegada) plegarFicha(false);
+    else ponerMarco('hoja', hojaAlta() ? null : MARCOS.hoja.max());
+  });
+  $('#hoja-asa').addEventListener('keydown', (e) => {
+    if (E.hojaPlegada && e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); plegarFicha(false); }
+    else if (!E.hojaPlegada && e.key === 'ArrowDown' && (leerMarco('hoja') ?? Infinity) <= MARCOS.hoja.min()) { e.preventDefault(); e.stopPropagation(); plegarFicha(true); }
+    else if (!E.hojaPlegada) teclaMarco(e, 'hoja', false);
   });
   window.addEventListener('beforeprint', finishCard);   // the paper does not wait for the next frame
   window.addEventListener('hashchange', () => { if (location.hash !== ultimoHash) aplicarHash(false); });
@@ -646,6 +730,12 @@ function aplicarMarco(k) {
   const v = leerMarco(k);
   if (v == null || st.manda === 'clase') app.style.removeProperty(m.var);
   else app.style.setProperty(m.var, `${Math.round(clamp(v, m.min(), m.max()))}px`);
+  if (k === 'hoja') nombrarAsa();
+  if (k === 'panel') {
+    const fuera = fichaPlegada() && !estrechaMarco();
+    if (fuera) app.style.setProperty(m.var, '0px');
+    $('#panel').inert = fuera;
+  }
   const sep = m.sep && $(m.sep);
   if (sep) {
     const ahora = Math.round(m.medir());
@@ -654,6 +744,23 @@ function aplicarMarco(k) {
     sep.setAttribute('aria-valuenow', String(ahora));
     sep.setAttribute('aria-valuetext', m.texto(ahora));
   }
+}
+/** La ficha se pliega en el teléfono (queda su asa) y en la tableta en vertical (el mapa toma su ancho). */
+const conPliegue = () => matchMedia('(max-width: 900px)').matches;
+const fichaPlegada = () => E.hojaPlegada && conPliegue();
+const hojaAlta = () => (leerMarco('hoja') ?? 0) > (innerHeight * 0.36 + MARCOS.hoja.max()) / 2;
+function plegarFicha(on) {
+  E.hojaPlegada = on;
+  // Arrastrada hasta casi nada antes de plegarla, vuelve a su altura de siempre: con el nombre a la vista.
+  if (!on && (leerMarco('hoja') ?? Infinity) < 160) guardarMarco('hoja', null);
+  $('#panel').classList.toggle('plegada', on);
+  for (const k of ['panel', 'hoja']) aplicarMarco(k);
+  sucio.linea = sucio.etiquetas = sucio.panel = true; programar();
+}
+/** Lo que hará pulsar el asa. */
+function nombrarAsa() {
+  $('#hoja-asa').setAttribute('aria-expanded', String(!E.hojaPlegada));
+  $('#hoja-asa').setAttribute('aria-label', E.hojaPlegada ? BE.t('sheet.open', 'Desplegar la ficha') : hojaAlta() ? BE.t('sheet.half', 'Bajar la ficha a media altura') : BE.t('sheet.high', 'Subir la ficha'));
 }
 /** Tamaño elegido a mano (arrastre o teclado); null vuelve al de siempre. */
 function ponerMarco(k, v) {
@@ -678,7 +785,11 @@ function arrastrarMarco(asa, k) {
     if (!inicio.movido && Math.hypot(dx, dy) < 4) return;
     if (!inicio.movido) { inicio.movido = true; asa.classList.add('arrastrando'); document.documentElement.classList.add('marco-arrastrando'); }
     e.preventDefault();
-    ponerMarco(k, inicio.v - (k === 'panel' ? dx : dy));   // hacia la izquierda, ficha más ancha; hacia arriba, más alto
+    const v = inicio.v - (k === 'panel' ? dx : dy);   // hacia la izquierda, ficha más ancha; hacia arriba, más alto
+    // Se despliega al tirar de ella, y la hoja se pliega al bajarla del todo.
+    const plegada = k === 'linea' ? E.hojaPlegada : k === 'hoja' ? v < m.min() - 10 : false;
+    if (plegada !== E.hojaPlegada) plegarFicha(plegada);
+    if (!plegada || k === 'linea') ponerMarco(k, v);
   });
   const soltar = () => {
     if (!inicio) return;
@@ -776,7 +887,9 @@ async function arrancar() {
     BE.D = datos;
     BE.VIDEOS = ES_FILE ? null : undefined;   // la lista llega con la primera ficha que la lee (pedirVideos)
   } catch (err) {
-    $('#panel-cuerpo').innerHTML = `<section class="be-card"><div class="be-card__pad"><h2 class="be-card__title">No se pudieron cargar los datos</h2><p class="be-card__body">${esc(err.message)} Mira site/README.md para abrir el sitio en local.</p></div></section>`;
+    // Las mismas palabras y el mismo botón que la portada (fresh.js). Solo quien lo abre desde su ordenador lee cómo hacerlo.
+    const local = ES_FILE ? `<p class="be-card__body">${esc(err.message)} Mira site/README.md para abrir el sitio en local.</p>` : '';
+    $('#panel-cuerpo').innerHTML = `<section class="be-card"><div class="be-card__pad"><p role="alert">${BE.t('start.failed', 'No se ha podido abrir el mapa.')}</p>${local}<button type="button" class="be-btn" data-atlas-reload>${BE.t('start.retry', 'Volver a intentarlo')}</button></div></section>`;
     // La portada, si está puesta, lo dice en su sitio y ofrece volver a intentarlo (portada.js).
     BE.fallo = err;
     BE.alFallar?.(err);
@@ -884,9 +997,9 @@ Object.assign(BE, {
   libro, citas, mercY, latDeY, interpolar, duenoViaje, esGrupo, nombreDueno, nombreDeDueno, acompanantes,
   conRamas, anterioresParada, destinosParalelos, frasesParalelos,
   // estado, registro y selección
-  E, tipo, tipos: TIPOS, existe, parseSel, selTexto, implicados, momentoDe, nombreSel, seleccionar, limpiarSeleccion,
+  E, tipo, tipos: TIPOS, existe, parseSel, selTexto, implicados, momentoDe, nombreSel, seleccionar, limpiarSeleccion, plegarFicha, fichaPlegada,
   // cursor, reproducción, dirección y pintado
-  sucio, programar, setT, span, asegurarVisible, reproducir, saltar, guardarHash, escribirHash, copiarEnlace, direccionPublica, textoHash, aplicarHash, parametros,
+  sucio, programar, setT, span, asegurarVisible, reproducir, alternarReproduccion, saltar, guardarHash, escribirHash, copiarEnlace, direccionPublica, textoHash, aplicarHash, parametros,
   pintarPanel, otraVezVideos, pintores, inicios, avisar, ponerPreferencia,
 });
 // Con defer, DOMContentLoaded llega cuando ya se han ejecutado todos los scripts de site/js/: todos los tipos están registrados.

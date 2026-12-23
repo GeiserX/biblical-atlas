@@ -54,5 +54,18 @@
     const [, kind] = /\/app\.[0-9a-f]+\.(css|js)$/.exec(e.target?.src || e.target?.href || '') || [];
     if (kind && !window.atlasRefresh()) window.atlasFail(kind === 'css');
   }, true);
-  document.addEventListener('click', (e) => { if (e.target.closest?.('[data-atlas-reload]')) reload(); });
+  /** Without a connection the page stays: loading it again could leave the browser's own error in its place. */
+  document.addEventListener('click', (e) => {
+    const button = e.target.closest?.('[data-atlas-reload]');
+    if (!button) return;
+    if (navigator.onLine !== false) { reload(); return; }
+    let note = button.parentElement.querySelector('[data-atlas-offline]');
+    if (!note) {
+      note = document.createElement('span');
+      note.dataset.atlasOffline = '';
+      note.setAttribute('role', 'status');
+      button.after(' ', note);
+    }
+    note.textContent = (window.BE?.t || ((key, es) => es))('start.stillOffline', 'Sigue sin conexión.');
+  });
 }

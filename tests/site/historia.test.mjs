@@ -288,7 +288,7 @@ test('on the phone the pair sits in the sheet row, left of «Leyenda», also wit
   const box = (sel) => page.locator(sel).boundingBox();
   assert.equal(await page.locator('.be-topbar .atras-adelante').isVisible(), false, 'the top bar pair shows on the phone');
   for (const folded of [false, true]) {
-    if (folded) { await page.locator('#hoja-asa').click(); await settle(page); }
+    if (folded) { await page.evaluate(() => window.BE.plegarFicha(true)); await settle(page); }
     const a = await box('#hoja-atras'), f = await box('#hoja-adelante'), l = await box('#leyenda-boton');
     assert.ok(a && f && l, `folded=${folded}: a button is not visible`);
     assert.ok(a.x + a.width <= f.x && f.x + f.width <= l.x, `folded=${folded}: the order is not ← → «Leyenda»`);

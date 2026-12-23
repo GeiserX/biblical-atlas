@@ -349,7 +349,7 @@ test('the first two Tab stops skip the map: «Ir a la ficha» and «Ir a la lín
 
 test('430: with the sheet folded, «Ir a la ficha» unfolds it and moves the focus to the card', async () => {
   const page = await keyboardPage('430', 'sel=persona:pablo&t=50.3000');
-  await page.locator('#hoja-asa').click();
+  await page.evaluate(() => window.BE.plegarFicha(true));
   assert.equal(await page.locator('#hoja-asa').getAttribute('aria-expanded'), 'false', 'the sheet did not fold');
   await page.locator('.salto[data-salto="#panel-cuerpo"]').focus();
   await page.keyboard.press('Enter');
