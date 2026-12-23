@@ -120,6 +120,8 @@ function ventanaFecha(f) {
     const [x, y] = TRAMO_ESTACION[d.estacion];
     return [tr[0] + x, tr[0] + y];
   }
+  // «49 o principios de 50 e.c.»: del último año solo cuenta el principio, hasta que acaba el invierno.
+  if (!d && f.desde < f.hasta && (f.texto || '').includes(`principios de ${BE.fmtAnio(f.hasta)}`)) return [tr[0], f.hasta + ESTACIONES.invierno[1]];
   return tr;
 }
 

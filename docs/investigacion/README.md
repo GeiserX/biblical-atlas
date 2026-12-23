@@ -51,6 +51,7 @@ Un objeto fecha vive en `date`, en `object_date` de un hallazgo y en `covers` de
 
 | Campo | Qué es |
 |---|---|
+| `text` | En una fecha de varios años (`from` < `to`) sin `detail`, si dice «principios de» el último, el sitio cuenta de ese año solo hasta que acaba el invierno: «49 o principios de 50 e.c.». |
 | `type: derived` | Cálculo nuestro, no de la fuente. Exige `date.note` con la cuenta y `status: pending` en el hecho. Los otros tipos son `anchored` y `narrative`. |
 | `detail` | Opcional: `{month: nisan, day: 14}` o `{season: autumn}`. El mes es un id de `data/calendar.yaml`; el día va de 1 a 30 y necesita mes; varios días seguidos llevan también el último en `to_day` (`{month: nisan, day: 14, to_day: 15}`); las estaciones son `spring`, `summer`, `autumn` y `winter`. Solo en una fecha de un año (`from == to`): en un tramo de años el sitio leería el mes en el primero. |
 | `alternatives` | Opcional, en cualquier entidad: lista de `{date, sources, note}` cuya `date` lleva `chronology: secular`. Solo con una fuente que jw.org haya usado. |
