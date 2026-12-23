@@ -176,12 +176,24 @@ function seriesOf(e) {
   return SERIES.get(e?.orden_relato?.serie) || null;
 }
 /** En el móvil la vista ocupa el mapa: la hoja de la ficha se pliega para dejarla a la vista. */
+let plegadaPorVista = false;
+$('#hoja-asa')?.addEventListener('pointerdown', () => { plegadaPorVista = false; });   // desde ahí manda quien la toca
 function plegarHoja() {
   if (!estrecha() || BE.E.hojaPlegada) return;
+  plegadaPorVista = true;
   // Sin pulsar el asa: la portada se traga el primer clic tras un toque en su lista, y la hoja se quedaba encima.
   BE.E.hojaPlegada = true;
   $('#panel').classList.add('plegada');
   $('#hoja-asa')?.setAttribute('aria-expanded', 'false');
+}
+/** Al cerrar la vista, la hoja que ella plegó vuelve a abrirse: si no, lo siguiente que se elegía quedaba escondido. */
+function desplegarHoja() {
+  if (plegadaPorVista && BE.E.hojaPlegada) {
+    BE.E.hojaPlegada = false;
+    $('#panel').classList.remove('plegada');
+    $('#hoja-asa')?.setAttribute('aria-expanded', 'true');
+  }
+  plegadaPorVista = false;
 }
 const inicial = (sel) => { const n = nombreDe(sel) || '?'; return sel.startsWith('carta:') ? (BE.abrCarta?.(BE.D.cartas.find((c) => `carta:${c.id}` === sel)) || n[0]) : n[0]; };
 
@@ -1152,6 +1164,7 @@ function cerrarGrafo(silencioso) {
   G.ruta = []; G.clave = ''; G.leyenda = null; G.openFolds.clear();
   ocultarTarjeta();
   pintarGrafo(true);
+  desplegarHoja();
   estudio.relleno();
   if (!silencioso) BE.guardarHash();
 }
@@ -1490,6 +1503,7 @@ function cerrarConexion(silencioso) {
   if (!conAbierta()) return;
   C.a = C.b = null; C.forzada = false; clearTimeout(C.recorrer);
   pintarConexion();
+  desplegarHoja();
   estudio.relleno();
   if (!silencioso) BE.guardarHash();
 }

@@ -339,3 +339,29 @@ test('the boxes of a relation tell a person from a place of the same name, and t
   assert.ok(levels.length && levels.every((h) => h === 'h2'), `headings after the h1: ${levels}`);
   await page.context().close();
 });
+
+test('on a phone the sheet a relation or the graph folded opens again with what comes next (F-138)', async () => {
+  const page = await openSite({ width: 390, height: 844, touch: true }, '');
+  await page.locator('#portada-q').fill('timoteo y lidia');
+  await page.locator('#portada-op-0').click();
+  await page.waitForFunction(() => document.querySelector('#vista-conexion .paso-tarjeta'));
+  await page.locator('#q').fill('Viaje de Jonás');
+  await page.locator('#resultados [data-i="0"]').click();
+  await page.waitForFunction(() => window.BE.E.sel?.tipo === 'viaje');
+  const sheet = () => page.evaluate(() => ({ folded: BE.E.hojaPlegada, card: document.querySelector('#panel-cuerpo .be-card__title')?.checkVisibility() ?? false, says: document.querySelector('#hoja-asa').getAttribute('aria-expanded') }));
+  assert.deepEqual(await sheet(), { folded: false, card: true, says: 'true' }, 'the journey is hidden under a folded sheet');
+  await page.goBack();
+  await page.waitForFunction(() => !document.querySelector('#vista-conexion').hidden);
+  assert.equal((await sheet()).folded, true);
+  await page.goForward();
+  await page.waitForFunction(() => window.BE.E.sel?.tipo === 'viaje' && document.querySelector('#vista-conexion').hidden);
+  assert.equal((await sheet()).card, true, 'Forward leaves the journey hidden');
+  // The graph does the same; a sheet the reader folded stays folded.
+  await page.evaluate(() => { BE.grafo.abrir('pablo'); BE.grafo.cerrar(); });
+  assert.equal((await sheet()).folded, false);
+  await page.locator('#hoja-asa').click();
+  await page.evaluate(() => { BE.grafo.abrir('pablo'); BE.grafo.cerrar(); });
+  assert.equal((await sheet()).folded, true, 'the reader folded it');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
