@@ -171,7 +171,12 @@ test('a stop next to the right edge keeps its name on the inner side, and the ol
     // The selected place keeps its name at the edge too, on the inner side.
     await choose(page, 'lugar:jerusalen');
     await still(page);
-    await placeAt(page, 'jerusalen', W - 20);
+    // Halfway between the buttons of the map and the sheet: beside the buttons the inner side is under them.
+    const y = await page.evaluate(() => {
+      const mc = window.__be.map.getContainer(), top = mc.getBoundingClientRect().top;
+      return (mc.querySelector('.maplibregl-ctrl-top-right').getBoundingClientRect().bottom + document.querySelector('#panel').getBoundingClientRect().top) / 2 - top;
+    });
+    await placeAt(page, 'jerusalen', W - 20, y);
     await still(page);
     assert.deepEqual(await nameOf(page, 'jerusalen'), { drawn: true, inner: true, inside: true }, `${theme}: Jerusalén selected at the right edge`);
     // A crowded corner: Pablo's second journey with Filipos at the edge; nothing drawn touches, nothing covers a point.
@@ -198,7 +203,8 @@ test('430: a name moved to the inner side keeps off a candidate point half under
   await page.evaluate(() => { location.hash = 't=-904&v=500&sel=lugar:valle-de-la-sal'; });
   await page.waitForFunction(() => window.BE.E.sel?.tipo === 'lugar');
   await still(page);
-  await page.evaluate(() => window.__be.map.jumpTo({ zoom: 8 }));
+  // Around Zaír: a mark far from what is in view is not in the page.
+  await page.evaluate(() => window.__be.map.jumpTo({ zoom: 8, center: [window.BE.L.zair.lon, window.BE.L.zair.lat] }));
   await still(page);
   const CAND = 'Llanura al sur del mar Salado';
   // Zaír 20 px from the right edge, its name just below the controls; the zoom puts the candidate on their edge.
