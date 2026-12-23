@@ -125,6 +125,8 @@ const HOURS = 1.1e-3;   // what the engine may leave between one event and the n
 test('the walk between two events does not cut what Paul lives at sea', () => {
   const w = BE.ventanaEvento(D.eventos.find((e) => e.id === 'tormenta-y-naufragio'));
   assert.ok((w[1] - w[0]) * DAYS > 5, `Hch 27:27 tells of fourteen nights, and the storm lasts ${((w[1] - w[0]) * DAYS).toFixed(1)} days`);
+  const before = BE.ventanaEvento(D.eventos.find((e) => e.id === 'pablo-advierte-en-bellos-puertos'));
+  assert.ok((before[1] - before[0]) * DAYS > 5, `Hch 27:9 says that much time had passed there, and it lasts ${((before[1] - before[0]) * DAYS).toFixed(1)} days`);
 });
 
 test('(b) the stops of a journey keep their order and never overlap, and a stop is there when its event happens', () => {
@@ -236,4 +238,25 @@ test('the first answer to «who is where» does not search the same data again f
   const people = Object.keys(data.personas).length, per = (n, of) => Math.round(n / of);
   assert.ok(read.passages < 6 * data.eventos.length, `the passages of each event are read ${per(read.passages, data.eventos.length)} times`);
   assert.ok(read.owners < people * data.viajes.length / 4, `the owner of each journey is asked ${per(read.owners, data.viajes.length)} times, for ${people} people`);
+});
+test('«who is where» at a date does not place the journeys of other centuries', () => {
+  const data = structuredClone(D), old = data.viajes.filter((j) => j.fecha?.hasta < -100), placed = new Set();
+  for (const j of old) for (const s of j.paradas) { const v = s.referencia; Object.defineProperty(s, 'referencia', { get() { placed.add(j.id); return v; }, enumerable: true, configurable: true }); }
+  load(data).presentes(33);
+  assert.ok(old.length > 50, `only ${old.length} journeys to tell by`);
+  assert.ok(placed.size < old.length / 4, `${placed.size} of ${old.length} journeys of other centuries are placed to answer for 33`);
+});
+test('nobody who is somewhere at a date is left out of those near it', () => {
+  const lost = [];
+  const dates = [...new Set(events().flatMap(({ w }) => [w[0], (w[0] + w[1]) / 2, w[1] + 0.2]).map((t) => +t.toFixed(4)))].sort((x, y) => x - y).filter((t, i) => i % 7 === 0);
+  const everybody = BE.personasConEstancias();
+  for (const t of dates) {
+    const near = new Set(BE.personasCerca(t));
+    for (const id of everybody) if (!near.has(id) && BE.donde(id, t)) lost.push(`${id} at ${t}`);
+  }
+  assert.deepEqual(lost, []);
+});
+test('the time of an event does not depend on what was asked before', () => {
+  const back = load(D), late = [...D.eventos].reverse().filter((e) => String(back.ventanaEvento(e)) !== String(BE.ventanaEvento(e)));
+  assert.deepEqual(late.map((e) => e.id), []);
 });
