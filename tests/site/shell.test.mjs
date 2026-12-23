@@ -441,6 +441,13 @@ test('the local copy (file://) shares the public address with the same view, and
   await ctx.close();
 });
 
+test('«Acerca de» says in one sentence who makes the site, and no other page does (F-020)', () => {
+  const text = (p) => fs.readFileSync(path.join(SITE, p), 'utf8');
+  assert.equal(text('acerca.html').match(/<p>Lo hace Sergio Fernández \(<a href="https:\/\/github\.com\/GeiserX" target="_blank" rel="noopener">GeiserX<\/a> en GitHub\)\.<\/p>/g)?.length, 1);
+  assert.doesNotMatch(text('acerca.html'), /mailto:|[\w.]+@[\w-]+\.\w/);
+  for (const p of ['index.html', 'calendario.html', '404.html']) assert.doesNotMatch(text(p), /Sergio/, p);
+});
+
 test('PWA manifest, icons (192, 512, maskable), and theme-color exist on every page', () => {
   const manifestPath = path.join(SITE, 'manifest.webmanifest');
   assert.ok(fs.existsSync(manifestPath), 'site/manifest.webmanifest missing');
