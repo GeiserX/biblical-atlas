@@ -107,7 +107,7 @@ BE.tipo('periodo', {
       const sede = p.tipo === 'potencia' && BE.L[p.lugares?.[0]];
       const ps = sede && puntuar([sede.nombre]);
       if (ps) out.push({ grupo: 'Lugares', sel: { tipo: 'periodo', id: p.id }, titulo: p.nombre, meta: `potencia mundial con sede en ${sede.nombre}`, puntos: ps - 0.5 });
-      else if (pp) out.push({ grupo: 'Periodos', sel: { tipo: 'periodo', id: p.id }, titulo: p.nombre, meta: `${TIPOS[p.tipo] || p.tipo} · ${p.fecha?.texto || ''}`, puntos: pp });
+      else if (pp) out.push({ grupo: 'Periodos', sel: { tipo: 'periodo', id: p.id }, titulo: p.nombre, meta: `${TIPOS[p.tipo] || p.tipo} · ${p.fecha?.desde == null && p.fecha?.hasta != null ? BE.t('hasta {fecha}', { fecha: BE.fmtAnio(p.fecha.hasta) }) : p.fecha?.texto || ''}`, puntos: pp });
     }
     return out;
   },
