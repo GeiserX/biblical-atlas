@@ -170,11 +170,11 @@ function sucesosDeParadas(persona, P) {
   const evs = (BE.D.eventos || []).filter((e) => (vsGrupo ? seCruzan(versiculos((e.pasajes || []).join('; ')), vsGrupo) : (e.personas || []).includes(persona)))
     .map((e) => ({ e, presente: !!vsGrupo || !e.presentes || e.presentes.includes(persona), vs: versiculos((e.pasajes || []).join('; ')), primero: versiculos((e.pasajes || [])[0])[0], v: null }));
   if (!evs.length) return m;
-  const ventana = (x) => (x.v ??= ventanaEvento(x.e) || false);
+  const ventana = (x) => (x.v ??= (enParadas(x.e) ? ventanaEnSuParada(x.e) : ventanaEvento(x.e)) || false);
   for (const s of P) {
     const ts = tramo(s.p.fecha);
     const vs = versiculos(s.p.referencia);
-    let w = null, narr = false, nombra = null;
+    let w = null, narr = false, nombra = null, parte = false;
     // Un suceso pone a la persona en su primer lugar (estancias): los demás de la lista solo se nombran. Jonás huye en
     // Jope y su suceso nombra Nínive, pero no llega allí hasta que predica.
     for (const x of evs) {
@@ -182,10 +182,14 @@ function sucesosDeParadas(persona, P) {
       // Con `presentes` vacío nadie dice dónde estaba, salvo este viaje, si su parada cuenta lo mismo y el suceso no nombra más lugares.
       if (!(x.presente || (!x.e.presentes.length && x.e.lugares?.length === 1)) || !(x.e.lugares || []).includes(s.lugar.id) || !te || (ts && !(te[0] < ts[1] && ts[0] < te[1])) || !seCruzan(x.vs, vs)) continue;
       const v = ventana(x);
-      if (x.e.lugares[0] !== s.lugar.id) { if (v) nombra ??= { v, lugar: x.e.lugares[0] }; continue; }
+      if (x.e.lugares[0] !== s.lugar.id) { if (v) nombra ??= { v, lugar: x.e.lugares[0], entera: contiene(x.vs, vs) }; continue; }
+      if (v && !contiene(x.vs, vs)) parte = true;
       if (v) w = w ? [Math.min(w[0], v[0]), Math.max(w[1], v[1])] : [v[0], v[1]];
       if (v && x.e.fecha?.tipo === 'narrativa') narr = true;
     }
+    // Si el suceso de aquí solo comparte un trozo de la referencia y el que la nombra la cuenta entera, la parada es del
+    // segundo: David sale de Belén hacia el valle de Elá (1Sa 17:12-20) años después de nacer allí (1Sa 17:12-14).
+    if (w && parte && nombra?.entera) w = null;
     // Una fecha anclada gana a un tramo narrativo: la parada no sale de la suya aunque la alargue un suceso que solo el
     // orden del relato sitúa (Epafras enseña en Colosas entre 33 y 61; la parada es su salida hacia Roma, c. 59-61).
     const propia = w && narr && s.p.fecha?.tipo === 'anclada' && ventanaParada(s.p.fecha);
@@ -204,6 +208,8 @@ function sucesosDeParadas(persona, P) {
     if (j >= 0 && !(s.p.fecha?.tipo === 'anclada' && s.p.fecha.detalle)) {
       const { v } = nombra;
       if (j < i) { m.set(s, { w: v, exacta: true, en: v[1] - Math.min(1e-3, (v[1] - v[0]) / 10) }); continue; }
+      // Si está a un día de camino, sale el mismo día en que empieza (el Arca, de Siló al campamento).
+      if (kmEntre(s.lugar, BE.L[nombra.lugar]) < 40) { m.set(s, { w: v, exacta: true, en: v[0] }); continue; }
       const antes = Math.max(ts ? ts[0] : -Infinity, ...evs.map((x) => (x.presente && ventana(x)[1] <= v[0] + 1e-9 ? ventana(x)[1] : -Infinity)));
       const en = Math.min(v[0], Math.max(v[0] - TRAMO, (Math.max(antes, v[0] - 2 * TRAMO) + v[0]) / 2));
       m.set(s, { w: [en, v[1]], exacta: true, en, sale: true });
@@ -462,6 +468,8 @@ function versiculos(texto) {
 }
 /** ¿Comparten algún versículo dos listas de versiculos()? */
 const seCruzan = (xs, ys) => xs.some(([l, a, b]) => ys.some(([m, c, d]) => l === m && a <= d && c <= b));
+/** ¿Están todos los versículos de ys en xs? */
+const contiene = (xs, ys) => ys.length > 0 && ys.every(([m, c, d]) => xs.some(([l, a, b]) => l === m && a <= c && d <= b));
 /** Parte del tramo tr en que la persona está en la parada g: dentro de la estancia si el tramo la toca y ella dura;
     si no (una parada de un solo momento, o un suceso fuera de ella), dentro de su alcance. null si no cabe. */
 function ventanaEnParada(P, g, tr) {
@@ -526,7 +534,7 @@ function colocarEnParadas(P, persona, quien) {
     const r = elegida || libre;
     if (r) { m.set(c.x, r.w); colocadas.push({ ...r, c }); } else m.set(c.x, fueraDeLista(P, c.tr));
   }
-  ordenarEnParada(colocadas, m);
+  m.repartidos = ordenarEnParada(colocadas, m);
   // Las paradas se alargan después de colocarlo todo: el alcance de cada una se mide con las paradas sin alargar.
   for (const s of P) { s.a0 = s.a; s.b0 = s.b; }
   for (const { g, w } of colocadas) { P[g].a = Math.min(P[g].a, w[0]); P[g].b = Math.max(P[g].b, w[1]); }
@@ -546,6 +554,7 @@ function colocarEnParadas(P, persona, quien) {
     no está, con alguien en común (Agripa visita a Festo antes de oír a Pablo), se le deja su hueco. Una ventana de más
     de un año no se reparte: puede ser lo que dura el suceso (predica dos años en Roma). */
 function ordenarEnParada(colocadas, m) {
+  const partes = new Map();
   const grupos = new Map();
   for (const x of colocadas) {
     if (!x.c.o) continue;
@@ -565,8 +574,9 @@ function ordenarEnParada(colocadas, m) {
     }).map((e) => ({ e, orden: e.orden_relato.orden }));
     const fila = [...xs.map((x) => ({ e: x.c.x, orden: x.c.o.orden, suyo: true })), ...huecos];
     fila.sort((x, y) => x.orden - y.orden);   // estable: con el mismo número, el orden en que se colocaron
-    fila.forEach((x, k) => { if (x.suyo) m.set(x.e, [a + (b - a) * k / fila.length, a + (b - a) * (k + 1) / fila.length]); });
+    fila.forEach((x, k) => { if (x.suyo) partes.set(x.e, [a + (b - a) * k / fila.length, a + (b - a) * (k + 1) / fila.length]); });
   }
+  return partes;
 }
 
 // ---------------------------------------------------------------------------
@@ -683,7 +693,7 @@ function repartoRelato() {
     if (!o) return;
     if (!series.has(o.serie)) series.set(o.serie, { xs: [], fijos: [] });
     const S = series.get(o.serie);
-    if (enParadas(e)) { const v = ventanaEvento(e); if (v) S.fijos.push({ e, v }); return; }
+    if (enParadas(e)) { const v = ventanaEnSuParada(e); if (v) S.fijos.push({ e, v }); return; }
     const v = ventanaFecha(e.fecha);
     if (v) S.xs.push({ e, v, i, ancla: v[1] - v[0] <= ANCLA_MAX, lo: -Infinity, hi: Infinity });
   });
@@ -692,7 +702,7 @@ function repartoRelato() {
   /** Ventana en que quedó colocado un suceso de otra serie (o de quien viaja), y si de verdad se colocó. En un ciclo de
       series, su fecha. */
   const colocado = (e) => {
-    if (enParadas(e)) return { v: ventanaEvento(e), puesto: true };
+    if (enParadas(e)) return { v: ventanaEnSuParada(e), puesto: true };
     const s = e.orden_relato?.serie;
     if (series.has(s) && !estado.has(s)) colocarSerie(s);
     return m.has(e) ? { v: m.get(e), puesto: true } : { v: ventanaFecha(e.fecha), puesto: false };
@@ -964,12 +974,15 @@ const ventanaCarta = (c) => {
   }
   return ventanas.get(c);
 };
+/** Toda la ventana que la parada da a un suceso de quien viaja, sin la parte que le toca entre los de esa parada
+    (ordenarEnParada). Quien vivió con él uno de ellos sigue allí mientras duran: Timoteo no sale de Éfeso a mitad. */
+const ventanaEnSuParada = (e) => itinerario(viajeroDe(e)).m.get(e) || ventanaFecha(e.fecha);
 /** Los sucesos de quien viaja (viajeroDe) siguen sus paradas; los demás, su fecha afinada con el detalle o el orden del
     relato. */
 const ventanaEvento = (e) => {
   if (!ventanas.has(e)) {
     let v;
-    if (enParadas(e)) v = itinerario(viajeroDe(e)).m.get(e) || ventanaFecha(e.fecha);
+    if (enParadas(e)) v = itinerario(viajeroDe(e)).m.repartidos?.get(e) || ventanaEnSuParada(e);
     else v = repartoRelato().get(e) || delMismoDia.get(e) || sueltos().get(e) || ventanaFecha(e.fecha);
     ventanas.set(e, v);
   }
@@ -1069,8 +1082,10 @@ function residencias(p, lista, finVida) {
   }
   return out;
 }
-/** ¿Está un punto dentro del otro o a su lado (el monte Moria y Jerusalén)? A menos de unos 2 km. */
-const enElMismoSitio = (x, y) => x.lat != null && y.lat != null && Math.hypot(x.lat - y.lat, (x.lon - y.lon) * Math.cos(y.lat * Math.PI / 180)) * 111.2 < 2;
+/** Kilómetros en línea recta entre dos lugares cercanos; infinito si uno no tiene punto. */
+const kmEntre = (x, y) => (x?.lat != null && y?.lat != null ? Math.hypot(x.lat - y.lat, (x.lon - y.lon) * Math.cos(y.lat * Math.PI / 180)) * 111.2 : Infinity);
+/** ¿Está un punto dentro del otro o a su lado (el monte Moria y Jerusalén)? */
+const enElMismoSitio = (x, y) => kmEntre(x, y) < 2;
 
 const cacheEst = new Map();
 /** Estancias de una persona, ordenadas: { key, sel, lugar, a, b, narrativa, titulo, referencia, origen }.
@@ -1088,7 +1103,7 @@ function estancias(persona) {
   for (const e of BE.eventsForPerson(persona)) {
     if (e.presentes && !e.presentes.includes(persona)) continue;
     const lugar = BE.L[(e.lugares || [])[0]];
-    const v = ventanaEvento(e);
+    const v = enParadas(e) ? ventanaEnSuParada(e) : ventanaEvento(e);
     if (!lugar || !v) continue;
     lista.push({ key: `evento:${e.id}`, sel: `evento:${e.id}`, lugar, a: v[0], b: v[1], narrativa: eventoEstimado(e), titulo: e.titulo,
       referencia: (e.pasajes || []).join('; '), origen: 'evento', fecha: e.fecha });
@@ -1106,7 +1121,10 @@ function estancias(persona) {
   // Nadie se sitúa después de su muerte: sus relaciones y sus viajes acaban ahí, aunque su fecha sea de todo el año.
   // Solo un suceso que la nombra la sitúa después (su entierro; Jesús resucitado).
   const muerte = muerteDe(persona);
-  const finVida = muerte ? ventanaEvento(muerte)?.[1] : null;
+  // Muere en la mitad de la ventana de ese suceso, el momento que dan su ficha y las flechas: lo que venga después, aunque
+  // caiga en esos mismos días, ya no la encuentra. El margen es el redondeo de la fecha en la dirección.
+  const finVida = muerte ? momentoEvento(muerte) + 6e-5 : null;
+  for (const s of lista) if (muerte && s.key === `evento:${muerte.id}`) s.b = finVida;
   const vivas = finVida == null ? lista : lista.filter((s) => s.origen === 'evento' || s.a < finVida);
   if (finVida != null) vivas.forEach((s) => { if (s.origen !== 'evento' && s.b > finVida) s.b = finVida; });
   vivas.push(...residencias(p, vivas, finVida));
