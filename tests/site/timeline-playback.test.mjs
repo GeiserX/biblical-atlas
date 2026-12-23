@@ -375,3 +375,23 @@ test('dragging the date leaves the summary alone until release and then paints t
   await p.context().close();
   assert.deepEqual(result, { during: 0, changed: true, paints: 1, settled: true });
 });
+
+test('the events of one day are one pause, wherever in the day it starts; the next day is another', async () => {
+  const p = await open('sel=recorrido:la-ultima-semana&paso=12');
+  const stops = await p.evaluate(async () => {
+    const b = window.BE, at = (id) => b.momentoEvento(b.D.eventos.find((e) => e.id === id)), out = [];
+    const frame = () => new Promise(requestAnimationFrame);
+    const play = async (from, to) => {
+      b.setT(from); b.E.play = false; await frame(); await frame();
+      b.E.play = true;   // no loop of its own: the test moves the date, a tenth of a day at a time
+      const seen = [];
+      for (let t = from; t < to; t += b.DIA / 10) { b.E.play = true; b.setT(t); await frame(); if (!b.E.play) seen.push(Math.floor((t - b.ventanaFecha(b.D.eventos.find((e) => e.id === 'muerte-de-jesus').fecha)[0]) / b.DIA) + 14); }
+      return seen;
+    };
+    out.push(await play(at('muerte-de-jesus') - 1e-4, at('entierro-de-jesus') + b.DIA / 5));   // the burial comes hours later, the same day
+    out.push(await play(at('preparativos-de-la-pascua') + b.DIA, at('guardia-en-la-tumba') + b.DIA / 5));
+    return out;
+  });
+  await p.context().close();
+  assert.deepEqual(stops, [[], [15]]);
+});

@@ -1923,7 +1923,7 @@ function pintarVelocidad() {
 }
 const botonesVelocidad = () => `<button type="button" class="vel-boton" data-vel="-1" aria-label="Más despacio" title="Más despacio">−</button><span class="be-speed" data-vel-texto aria-live="polite">${esc(BE.textoVelocidad())}</span><button type="button" class="vel-boton" data-vel="1" aria-label="Más deprisa" title="Más deprisa">+</button>`;
 
-let tAnterior = null, reanudar = 0, paradoEnFin = null;
+let tAnterior = null, reanudar = 0, paradoEnFin = null, tParada = 0;   // tParada: dónde se pulsó reproducir o se paró por última vez
 /** Mientras se reproduce, las filas se congelan como al arrastrar (hold): ninguna marca cambia de fila y ningún carril
     encoge; lo que aparece toma una fila nueva sin mover lo demás. También en la parada de un suceso, que sigue sola. Al
     parar de verdad (a mano, al final, en el fin de un periodo) se vuelven a repartir. Antes, cada salto de la vista las
@@ -1954,15 +1954,15 @@ function momentosFoco() {
   const foco = E.resaltado?.claves;
   if (!foco && span() > 60) return [];
   if (playbackEvents?.data === BE.D && playbackEvents.focus === foco) return playbackEvents.events;
-  const out = [];
+  const out = [], dia = (e) => (e.fecha?.precision === 'día' ? BE.ventanaFecha(e.fecha) : null);
   if (foco) {
     for (const k of foco) {
       const i = k.indexOf(':'), tipo = k.slice(0, i), id = k.slice(i + 1);
-      if (tipo === 'evento') { const e = BE.D.eventos.find((x) => x.id === id); const m = e && BE.momentoEvento(e); if (m != null) out.push({ t: m, sel: k, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }
+      if (tipo === 'evento') { const e = BE.D.eventos.find((x) => x.id === id); const m = e && BE.momentoEvento(e); if (m != null) out.push({ t: m, dia: dia(e), sel: k, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }
       else if (tipo === 'parada') { const s = BE.P.find((x) => x.key === id); if (s) out.push({ t: s.a, sel: k, texto: `${s.lugar.nombre} · ${s.p.referencia}` }); }
     }
   } else if (span() <= 60) {
-    for (const e of BE.D.eventos || []) { const m = BE.momentoEvento(e); if (m != null) out.push({ t: m, sel: `evento:${e.id}`, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }
+    for (const e of BE.D.eventos || []) { const m = BE.momentoEvento(e); if (m != null) out.push({ t: m, dia: dia(e), sel: `evento:${e.id}`, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }
   }
   playbackEvents = { data: BE.D, focus: foco, events: out };
   return out;
@@ -1970,6 +1970,7 @@ function momentosFoco() {
 function vigilarReproduccion() {
   congelarAlReproducir();
   if (!E.play) { tAnterior = null; desdeParada = 0; return; }
+  if (tAnterior == null) tParada = E.t;
   if (L.bucle && (E.t >= L.bucle[1] || E.t < L.bucle[0] - 1e-6)) {
     tAnterior = null; setT(L.bucle[0]); BE.asegurarVisible(L.bucle[0], false); return;
   }
@@ -1991,7 +1992,10 @@ function vigilarReproduccion() {
   if (tAnterior != null && L.pausa && E.t > tAnterior) {
     const hits = momentosFoco().filter((m) => m.t > tAnterior && m.t <= E.t).sort((a, b) => a.t - b.t);
     const gruesa = escalaGruesa();
-    const r = FIL.playStop(desdeParada, (E.t - tAnterior) / BE.velocidad(), hits, gruesa);
+    // Los sucesos de un día van en su orden, a unas horas uno de otro: parar en cada uno del 14 de nisán era ir a tirones.
+    // Los del día en que ya se paró, o en que se pulsó reproducir, pasan como a escala gruesa: avisan y siguen marcados.
+    const deOtroDia = hits.filter((m) => !(m.dia && tParada >= m.dia[0] && tParada < m.dia[1]));
+    const r = FIL.playStop(desdeParada, (E.t - tAnterior) / BE.velocidad(), deOtroDia.length ? deOtroDia : hits, gruesa || !deOtroDia.length);
     desdeParada = r.since;
     if (r.passed.length) {
       // De paso: el aviso de abajo va diciendo cada suceso y su marca se queda señalada, sin parar.
