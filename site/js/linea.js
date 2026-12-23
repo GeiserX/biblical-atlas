@@ -2055,6 +2055,7 @@ function cerrarMenu() {
   $('.carriles-boton')?.setAttribute('aria-expanded', 'false');
   if (dentro) menuOrigen?.focus();
 }
+BE.closeLineMenu = cerrarMenu;
 /** Entre la barra de arriba y el botón; si ahí no cabe (la línea a su mayor alto), debajo del botón. Su borde de arriba no
     se mueve mientras el botón siga en su sitio: una fila que cambia de palabras o se va no corre las demás bajo el dedo. */
 const sitioMenu = {};

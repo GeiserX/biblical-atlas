@@ -539,6 +539,14 @@ describe('navigation', { concurrency: 4 }, () => {
   test('Escape closes only the thing on top, one at a time, and the card at the end', () => on(DESKTOP, 'sel=lugar:ofir', async (page) => {
     const sel = () => page.evaluate(() => window.BE.selTexto(window.BE.E.sel));
     const things = [['.carriles-boton', '#linea-menu'], ['#linea-menu-boton', '#linea-menu'], ['#estudio-boton', '#estudio-menu'], ['#fecha', '#date-picker']];
+    for (const [tab, thing] of [['capas', '#capas-menu'], ['nombres', '#nombres-encuadre']]) for (const focus of ['inside', 'nowhere']) {
+      await openLegendTab(page, tab);
+      await page.locator(thing).waitFor();
+      if (focus === 'nowhere') await page.evaluate(() => document.activeElement.blur());
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator(thing).isVisible(), false, `${tab}, focus ${focus}: still open`);
+      assert.equal(await sel(), 'lugar:ofir', `${tab}, focus ${focus}: the card closed too`);
+    }
     for (const [button, thing] of things) for (const focus of ['inside', 'nowhere']) {
       if (thing === '#date-picker' && focus === 'nowhere') continue;   // a modal dialog keeps the focus
       await page.locator(button).first().click();
@@ -547,14 +555,6 @@ describe('navigation', { concurrency: 4 }, () => {
       await page.keyboard.press('Escape');
       assert.equal(await page.locator(thing).isVisible(), false, `${button}, focus ${focus}: still open`);
       assert.equal(await sel(), 'lugar:ofir', `${button}, focus ${focus}: the card closed too`);
-    }
-    for (const [tab, thing] of [['capas', '#capas-menu'], ['nombres', '#nombres-encuadre']]) for (const focus of ['inside', 'nowhere']) {
-      await openLegendTab(page, tab);
-      await page.locator(thing).waitFor();
-      if (focus === 'nowhere') await page.evaluate(() => document.activeElement.blur());
-      await page.keyboard.press('Escape');
-      assert.equal(await page.locator(thing).isVisible(), false, `${tab}, focus ${focus}: still open`);
-      assert.equal(await sel(), 'lugar:ofir', `${tab}, focus ${focus}: the card closed too`);
     }
     await type(page, 'Pablo');
     await page.keyboard.press('Escape');
