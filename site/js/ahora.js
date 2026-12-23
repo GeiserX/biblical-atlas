@@ -124,8 +124,12 @@ function distancia(t, f, { falta = false, fino = BE.span() < 4 } = {}) {
 }
 const conDistancia = (e, t, opciones) => [e.fecha?.texto || '', distancia(t, e.fecha, opciones)].filter(Boolean).map(esc).join(', ');
 /** Clave de la ficha sin selección: si no cambia, la ficha no se vuelve a pintar. */
+/** Quien pide «Qué más pasaba entonces» quiere el panorama de esa fecha, aunque Pablo tenga ese día una parada. Dura
+    hasta que el cursor se mueve. */
+const pidePanorama = () => E.panorama != null && Math.abs(E.panorama - E.t) < 1e-9;
 function claveAhora() {
-  const w = BE.dondeEsta(E.t);
+  if (!pidePanorama()) E.panorama = null;
+  const w = pidePanorama() ? null : BE.dondeEsta(E.t);
   if (w) return `ahora|${w.en.key}|${w.parada ? '' : w.sig?.key}|${BE.D.cartas.filter((c) => BE.cartaVisible(c, E.t)).map((c) => c.id)}`;
   const r = resumen(E.t);
   return `res|${claveResumen(r)}|${claveFecha(r)}`;
@@ -188,7 +192,7 @@ function fichaResumen(t) {
       </div></section>` : ''}${cartasCercaHtml()}`;
 }
 function fichaAhora() {
-  const w = BE.dondeEsta(E.t);
+  const w = pidePanorama() ? null : BE.dondeEsta(E.t);
   if (w) return BE.fichaParada(w.en, w);
   return fichaResumen(E.t);
 }

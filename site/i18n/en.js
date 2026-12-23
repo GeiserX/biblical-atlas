@@ -53,6 +53,13 @@ window.BE_I18N.en = {
   '{n} sugerencias': '{n} suggestions',
   'Prueba con una persona («Pedro»), un lugar («Filipos»), un suceso («el Diluvio»), un periodo («los jueces»), un capítulo («Hch 16»), un año («607 a.e.c.») o dos nombres («Loida y Pablo»).': 'Try a person (“Pedro”), a place (“Filipos”), an event (“el Diluvio”), a period (“los jueces”), a chapter (“Hch 16”), a year (“607 a.e.c.”) or two names (“Loida y Pablo”).',
   'Ver los recorridos guiados': 'See the guided stories',
+  // The groups of the results and what each row is
+  'Preguntas': 'Questions', 'Fechas': 'Dates', 'Meses hebreos': 'Hebrew months', 'Pasajes': 'Passages', 'Libros': 'Books',
+  'Cartas': 'Letters', 'Viajes': 'Journeys', 'Periodos': 'Periods', 'Hallazgos': 'Finds', 'Recorridos': 'Tours',
+  'También lo nombran': 'Also named in', 'persona': 'person', 'lugar': 'place', 'carta': 'letter', 'viaje': 'journey',
+  'suceso': 'event', 'periodo': 'period', 'capítulo': 'chapter', 'libro': 'book', 'hallazgo': 'find',
+  'recorrido': 'tour', 'parada': 'stop', 'fecha': 'date', 'mes hebreo': 'Hebrew month', 'pregunta': 'question',
+  'parada de un viaje': 'stop of a journey', 'nombre del lugar': 'name of the place', 'hecho': 'fact',
   // Place card (js/tipos/lugar.js)
   'Ciudad': 'City', 'Región': 'Region', 'Isla': 'Island', 'Provincia': 'Province', 'Puerto': 'Port', 'Cabo': 'Cape',
   'Monte': 'Mountain', 'Río': 'River', 'Mar': 'Sea', 'Lago': 'Lake', 'Desierto': 'Desert', 'Valle': 'Valley',
@@ -79,6 +86,7 @@ window.BE_I18N.en = {
   'Ver en el grafo': 'See in the graph',
   'Relacionar con…': 'Relate to…',
   'Compartir o imprimir': 'Share or print',
+  'Compartir': 'Share',
   'Enlace copiado: abre {nombre}.': 'Link copied: it opens {nombre}.',
   'Copia el enlace:': 'Copy the link:',
   'Relaciones': 'Relations',
@@ -228,7 +236,9 @@ window.BE_I18N.en = {
   // Search (js/buscar.js)
   'Buscar': 'Search',
   'Nombre, lugar, suceso o año': 'Name, place, event or year',
+  '¿Querías decir {nombre}?': 'Did you mean {nombre}?',
   '{libro} tiene 1 capítulo.': '{libro} has 1 chapter.',
+  '{libro} tiene 1 capítulo de {n} versículos.': '{libro} has 1 chapter of {n} verses.',
   '{libro} tiene {n} capítulos.': '{libro} has {n} chapters.',
   'No hay año 0: después de 1 a.e.c. viene 1 e.c.': 'There is no year 0: 1 C.E. comes after 1 B.C.E.',
   'La línea de tiempo va de {desde} a {hasta}.': 'The time line goes from {desde} to {hasta}.',
@@ -236,7 +246,7 @@ window.BE_I18N.en = {
   'desde {fecha}': 'from {fecha}',
   'en inglés, «{nombre}»': 'in English, “{nombre}”',
   'vivió en {lugar}': 'lived in {lugar}',
-  'a unos {n} km de Jerusalén, al {rumbo}': 'about {n} km {rumbo} of Jerusalem',
+  'al {rumbo} de Jerusalén': '{rumbo} of Jerusalem',
   'norte': 'north',
   'nordeste': 'northeast',
   'este': 'east',
@@ -288,4 +298,6 @@ window.BE_I18N.en = {
   'El mapa ya está en {fecha}': 'The map is already at {fecha}',
   'El número de capítulo de un título es el del libro del que trata el vídeo.': 'The chapter number in a title is that of the book the video is about.',
   'Cada enlace abre la página del vídeo en jw.org; el reproductor está más abajo en ella.': 'Each link opens the page of the video on jw.org; the player is further down on it.',
+  'sitio aproximado': 'approximate place',
+  '{lugar} no tiene un punto en el mapa': '{lugar} has no point on the map',
 };

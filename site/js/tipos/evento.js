@@ -31,12 +31,13 @@ function mesDe(f) {
   let nuestro = String(mes.equivale || '');
   const M = f.detalle.dia && y != null && BE.anioHebreo?.(y).meses[mes.orden - 1];
   if (M) { const t = M.a + (f.detalle.dia - 0.5) * BE.DIA; nuestro = BE.t('hacia {mes}', { mes: MESES_NUESTROS[Math.floor((t - Math.floor(t)) * 12)] }); }
-  return { uno, nombre: epoca === uno ? uno : `${uno} (${epoca})`, nuestro };
+  return { uno, epoca, nombre: epoca === uno ? uno : `${uno} (${epoca})`, nuestro };
 }
-/** El texto de la fecha con el segundo nombre del mes detrás del primero: «día 16 de tisri (etanim)». */
+/** El texto de la fecha con el segundo nombre del mes detrás del primero: «día 16 de tisri (etanim)». Si ya dice los dos,
+    en el orden que sea («abib (nisán)»), queda como está. */
 function textoConMes(f) {
   const tx = f.texto || fechaCorta(f), m = mesDe(f);
-  return m && m.nombre !== m.uno && !tx.toLowerCase().includes(m.nombre) ? tx.replace(new RegExp(`\\b${m.uno}\\b`, 'i'), m.nombre) : tx;
+  return m && m.nombre !== m.uno && !tx.toLowerCase().includes(m.epoca) ? tx.replace(new RegExp(`\\b${m.uno}\\b`, 'i'), m.nombre) : tx;
 }
 /** «14 de nisán, abril», «mes de tisri (etanim), septiembre-octubre», «otoño», a partir de fecha.detalle. Lo que el texto
     de la fecha ya dice no se repite. */
@@ -51,8 +52,11 @@ function detalleTexto(f) {
   }
   return d.estacion || '';
 }
-const fuentesCortas = (ids) => (ids || []).map((id) => BE.D.fuentes[id]).filter(Boolean)
-  .map((f) => `<a href="${esc(f.url)}" ${EXTERNO}><span class="be-tier be-tier--${f.nivel === 1 ? 1 : 2}" data-n="${f.nivel}"></span>${esc(f.titulo)}</a>${f.obra ? ` <span class="be-muted fuente-obra">${esc(f.obra)}</span>` : ''}`).join('');
+const temaDe = (f, enlaces) => { const e = (enlaces || []).find((x) => x.url === f.url); return e && e.titulo !== f.titulo ? `: ${esc(e.titulo)}` : ''; };
+/** Las fuentes de una nota, una detrás de otra. Si la ficha enlaza la misma página y dice de qué trata, va en el enlace:
+    «Primera parte» y «Segunda parte» no decían qué se encuentra en cada una. */
+const fuentesCortas = (ids, enlaces) => (ids || []).map((id) => BE.D.fuentes[id]).filter(Boolean)
+  .map((f) => `<a href="${esc(f.url)}" ${EXTERNO}><span class="be-tier be-tier--${f.nivel === 1 ? 1 : 2}" data-n="${f.nivel}"></span>${esc(f.titulo)}${temaDe(f, enlaces)}</a>${f.obra ? ` <span class="be-muted fuente-obra">${esc(f.obra)}</span>` : ''}`).join('');
 /** Tarjetas de fecha de un suceso o un periodo. La TNM manda y mueve el cursor. La secular, si difiere más de un año, va
     en su tarjeta discontinua, como nota; si difiere un año o menos, en una línea. Nunca mueve el cursor sin avisar. */
 function fechasHtml(o, momento) {
@@ -83,7 +87,7 @@ function fechasHtml(o, momento) {
       <span class="fecha-grande${(a.fecha.texto || '').length > 16 ? ' fecha-grande--larga' : ''}">${esc(a.fecha.texto || fechaCorta(a.fecha))}</span>
       <span class="fecha-sub">${esc(cuanto)}</span>
       ${a.nota ? `<span class="fecha-nota">${esc(a.nota)}</span>` : ''}</button>`);
-    if (a.fuentes?.length) notas.push(`<p class="fecha-linea fecha-fuentes">Fuente de la nota secular: ${fuentesCortas(a.fuentes)}</p>`);
+    if (a.fuentes?.length) notas.push(`<p class="fecha-linea fecha-fuentes">Fuente de la nota secular: ${fuentesCortas(a.fuentes, o.enlaces)}</p>`);
   }
   return `<div class="fechas${tarjetas.length > 1 ? ' fechas--dos' : ''}">${tarjetas.join('')}</div>${notas.join('')}
     ${alts.length ? '<p class="fecha-regla">Usamos la fecha de la cronología de la Traducción del Nuevo Mundo. La otra se enseña como nota y no mueve el cursor.</p>' : ''}`;
@@ -118,8 +122,8 @@ function fichaEvento(id) {
       <div class="be-card__eyebrow">${BE.t('Suceso')}${BE.eventoEstimado(e) ? BE.t(' · fecha estimada') : ''}</div>
       <h2 class="be-card__title">${esc(e.titulo)}</h2>
       ${e.fecha || lugares.length ? `<div class="fila-chips">${e.fecha ? `<span class="be-chrono be-chrono--${e.fecha.tipo === 'derivada' ? 'approx' : 'tnm'}">${esc(fechaCorta(e.fecha))}</span>` : ''}${lugares.map((x) => `<button type="button" class="be-chip" data-sel="lugar:${esc(x)}">${esc(BE.L[x].nombre)}</button>`).join('')}</div>` : ''}
-      ${e.resumen ? `<p class="be-card__body">${esc(e.resumen)}</p>` : ''}
       ${(e.pasajes || []).length ? `<div class="fila-chips">${BE.pasajesHtml(e.pasajes.join('; '))}</div>` : ''}
+      ${e.resumen ? `<p class="be-card__body">${esc(e.resumen)}</p>` : ''}
       ${personas.length ? `<div class="fila-chips">${personas.map((x) => `<button type="button" class="be-chip" data-sel="persona:${esc(x)}"><span class="be-chip__dot" style="background:${BE.colorPersona(x)}"></span>${esc(nombre(x))}</button>`).join('')}</div>` : ''}
       ${cartas.length ? `<div class="be-list">${cartas.map((c) => BE.botonSel(`carta:${c.id}`, BE.t('Abrir la carta: {libro}', { libro: c.libro }), esc(c.fecha?.texto || ''))).join('')}</div>` : ''}
     </div>${BE.pieHtml(BE.estadoHtml(e.estado))}</section>
@@ -169,6 +173,8 @@ document.addEventListener('click', (ev) => {
     BE.historia.marcar();
     BE.limpiarSeleccion();
     BE.setT(+mas.dataset.queMas); BE.asegurarVisible(+mas.dataset.queMas, true);
+    BE.E.panorama = BE.E.t;
+    BE.pintarPanel(true);
     return;
   }
   const sec = ev.target.closest('[data-ir-secular]');

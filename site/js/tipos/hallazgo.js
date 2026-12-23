@@ -24,8 +24,8 @@ function fichaHallazgo(id) {
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="be-node be-node--hallazgo be-node--sm" aria-hidden="true">H</span> Hallazgo arqueológico</div>${incierta ? '<span class="insignia-incierta">identificación incierta</span>' : ''}
       <h2 class="be-card__title">${esc(h.nombre)}</h2>
-      ${h.resumen ? `<p class="be-card__body">${esc(h.resumen)}</p>` : ''}
       <p class="be-card__sub">${BE.t('Un hallazgo acompaña al relato: ni lo prueba ni lo corrige.')}</p>
+      ${h.resumen ? `<p class="be-card__body">${esc(h.resumen)}</p>` : ''}
       <dl class="be-kv hallazgo-kv">
         <dt>Dónde se encontró</dt><dd>${l ? `<button type="button" class="enlace-titulo" data-sel="lugar:${esc(l.id)}">${esc(l.nombre)}</button>` : 'sin lugar'}</dd>
         ${h.donde_hoy ? `<dt>Dónde está hoy</dt><dd>${esc(h.donde_hoy)}</dd>` : ''}

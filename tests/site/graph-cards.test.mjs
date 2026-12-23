@@ -336,6 +336,17 @@ test('a card leads to what belongs to it: the letter, the powers beside it and w
   await page.waitForFunction(() => !BE.E.sel && /740 a\.e\.c\./.test(document.querySelector('#panel-cuerpo')?.textContent || ''));
   await page.evaluate(() => history.back());
   await page.waitForFunction(() => BE.E.sel?.id === 'caida-de-samaria');
+  // Paul has a stop on the day of Romans: the overview was asked for, not his stop. Moving the date gives the stop back.
+  await page.evaluate(() => BE.seleccionar({ tipo: 'evento', id: 'pablo-escribe-romanos' }));
+  await page.locator('#panel-cuerpo [data-que-mas]').click();
+  await page.waitForFunction(() => !BE.E.sel);
+  const card = () => page.evaluate(() => { const box = document.createElement('div'); box.innerHTML = BE.fichaAhora(); return { overview: document.querySelector('#panel-cuerpo .be-card__title')?.textContent === box.querySelector('.be-card__title')?.textContent, stop: !!document.querySelector('#panel-cuerpo [data-parada], #panel-cuerpo .parada-nav'), title: document.querySelector('#panel-cuerpo .be-card__title')?.textContent.trim(), at: BE.dondeEsta(BE.E.t)?.en.key }; });
+  await page.waitForTimeout(300);
+  const asked = await card();
+  assert.ok(asked.at, 'Paul has a stop on that day');
+  assert.doesNotMatch(asked.title, /Corinto/, JSON.stringify(asked));
+  await page.evaluate(() => BE.setT(BE.E.t + 0.01));
+  await page.waitForFunction(() => /Corinto/.test(document.querySelector('#panel-cuerpo .be-card__title')?.textContent || ''));
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });

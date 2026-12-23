@@ -144,7 +144,7 @@ a { color: var(--link); }
   .be-app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "map" "time"; }   /* una ficha ancha no ensancha la página */
   /* Alto máximo de la hoja. Sin %: un % deja que la ficha estire la fila del mapa. Sin alto elegido a mano, la hoja deja
      al menos 200 px de mapa para sus botones y espacio suficiente para el resumen de la ficha. */
-  .be-app { --hoja-max: max(96px, min(var(--hoja-h, min(36vh, calc(100dvh - var(--topbar-h) - var(--timeline-h) - 200px))), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 16px))); }
+  .be-app { --hoja-max: max(96px, min(var(--hoja-h, min(48vh, calc(100dvh - var(--topbar-h) - var(--timeline-h) - 200px))), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 16px))); }
   .be-topbar { gap: 8px; padding-block: 0; padding-inline: 10px; }
   .logo-text, .be-date__hint, #compartir, .acerca-texto { display: none !important; }
   .acerca-enlace { width: 30px; padding: 0; justify-content: center; }

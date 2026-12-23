@@ -62,7 +62,7 @@ const hechosVisibles = (id) => visibles(hechosDe(id));
 const pasajeDe = (h) => (h.pasajes || []).find(Boolean) || '';
 const TIPO_HECHO = { evento: 'suceso', periodo: 'periodo', parada: 'parada de un viaje', carta: 'carta', hallazgo: 'hallazgo', persona: 'persona', nombre: 'nombre del lugar' };
 /** Qué es, en palabras. Un viaje que sale de aquí y vuelve tiene dos paradas iguales: las distingue su número. */
-const tipoTexto = (h) => (h.tipo === 'parada' && h.orden != null ? BE.t('viaje, parada {n}', { n: h.orden }) : TIPO_HECHO[h.tipo] || 'hecho');
+const tipoTexto = (h) => (h.tipo === 'parada' && h.orden != null ? BE.t('viaje, parada {n}', { n: h.orden }) : BE.t(TIPO_HECHO[h.tipo] || 'hecho'));
 const fechaTexto = (h) => (h.fecha?.texto || fechaCorta(h.fecha) || 'sin fecha');
 /** «3 años antes», «12 años después»; a partir de un siglo, en siglos redondos («unos 41 siglos después»). */
 function distancia(n, antes) {
@@ -359,6 +359,13 @@ function enlacesConVersiculos(l) {
   });
 }
 
+/** Cuándo estuvo Pablo en una parada. Un texto sin año («tres meses de invierno») lo lleva detrás: dos estancias en
+    una ciudad se distinguen por él. */
+function cuandoParada(s) {
+  const f = s.p.fecha, corta = fechaCorta(f);
+  if (s.narrativa) return `${corta}, fecha aproximada`;
+  return !f?.texto ? corta : /\d{2}/.test(f.texto) || !corta ? f.texto : `${f.texto}, ${corta}`;
+}
 function fichaLugar(id, headerOnly = false) {
   const l = BE.L[id];
   const tipo = BE.t(TIPOS[l.tipo] || l.tipo);
@@ -398,7 +405,7 @@ function placeDetails(id) {
     <div id="lugar-ahora" data-clave="${esc(claveAhora(id, E.t))}">${ahoraHtml(id, E.t)}</div>
     ${tira}
     ${paradas.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Pablo estuvo aquí')} <b class="cuenta">${paradas.length}</b></h3>
-      <div class="be-list">${paradas.map((s) => BE.botonSel(`parada:${s.key}`, s.viaje.nombre, `${esc(s.p.referencia)} · ${esc(s.narrativa ? `${fechaCorta(s.p.fecha)}, fecha aproximada` : s.p.fecha?.texto || fechaCorta(s.p.fecha))}`)).join('')}</div></div></section>` : ''}
+      <div class="be-list">${paradas.map((s) => BE.botonSel(`parada:${s.key}`, s.viaje.nombre, `${esc(s.p.referencia)} · ${esc(cuandoParada(s))}`)).join('')}</div></div></section>` : ''}
     ${otras.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Otros viajes que pasan por aquí <b class="cuenta">${otras.length}</b></h3>
       <div class="be-list">${otras.map((h) => BE.botonSel(h.sel, h.titulo, esc([tipoTexto(h), pasajeDe(h), fechaTexto(h)].filter(Boolean).join(' · ')))).join('')}</div></div></section>` : ''}
     ${cartasDe.length || cartasA.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Cartas</h3>
