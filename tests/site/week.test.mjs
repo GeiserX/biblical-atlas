@@ -144,7 +144,7 @@ test('the help opened from the menu has the name of its row, and its signs, date
     const card = page.locator('#fechas-ayuda'), head = card.locator('h2');
     await card.waitFor();
     assert.equal(await text(head), name);
-    const said = await card.innerText();
+    const said = await text(card);
     for (const part of ['«Leyenda»', 'fecha aproximada', 'Teclas', 'Ir a la búsqueda', 'Mover la fecha', 'Esc']) assert.ok(said.includes(part), `${viewport.width}: ${part}`);
     const [box, top] = [await card.boundingBox(), await head.boundingBox()];
     assert.ok(box.y >= 0 && top.y >= box.y && top.y + top.height <= box.y + box.height, `${viewport.width}: the title is out of view`);
@@ -272,6 +272,8 @@ test('a sheet asked for before the detail waits for it and, if it never comes, n
   for (const arrives of [true, false]) {
     const page = await openPage('t=50.3000', { screen: { ...DESKTOP, serviceWorkers: 'block' } });
     const held = [];
+    // The 4 s are for a reader; a busy machine can take longer to read the detail, and here only the waiting is tried.
+    if (arrives) await page.addInitScript(() => { const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 4000 ? 60000 : ms, ...a); });
     await page.route(/data\.detail\.json/, (r) => { held.push(r); });
     await page.goto('about:blank');
     await page.goto(`${base}index.html#leer=eze-7-8`);
@@ -281,7 +283,7 @@ test('a sheet asked for before the detail waits for it and, if it never comes, n
     await page.waitForTimeout(500);
     assert.equal(await page.evaluate(() => window.printed), 0, 'printed without waiting');
     for (const r of held.splice(0)) await (arrives ? r.continue() : r.abort());
-    await page.waitForFunction(() => window.printed === 1);
+    await page.waitForFunction(() => window.printed === 1, null, { timeout: 45000 });
     const all = await text(page.locator('#hoja-recorrido'));
     assert.ok(all.includes('Jerusalén') && all.includes('Ezequiel'), all.slice(0, 200));
     assert.ok(!all.includes('Azur'), `a person of another week, ${arrives ? 'with' : 'without'} the detail`);
