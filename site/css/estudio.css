@@ -879,6 +879,7 @@ details.grafo-leyenda[open] { padding-bottom: 8px; }
   .gnodo .gnodo-ref { display: block; }   /* el verbo en una línea y la referencia en la siguiente */
   .gnodo .be-gnode__meta:has(.gnodo-ref) { white-space: normal; text-align: center; line-height: 1.25; }   /* un verbo largo («de camino desde aquí») parte en dos líneas en vez de cortarse */
   .gnodo .gnodo-sep { display: none; }
+  .gnodo .gnodo-largo .gnodo-ref, .gnodo .gnodo-largo .gnodo-sep { display: inline; }   /* tres líneas quitaban un vecino del círculo */
   .gnodo-centro .be-gnode__label { white-space: normal; max-width: 150px; }   /* un nombre largo parte en dos líneas */
 }
 /* Sucesos y paradas en el grafo: el título entero, en varias líneas, del ancho que da el lienzo (--ancho-suceso, que

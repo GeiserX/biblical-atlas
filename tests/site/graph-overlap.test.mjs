@@ -160,6 +160,18 @@ function measure() {
   return { mode: 'graph', nodes: canvas.querySelectorAll('.gnodo').length, parts: parts.length, overlaps, outside, covered, crossings, metas, cut };
 }
 
+test('430: «de camino desde aquí» and its passage take two lines, whole, and Antioquía de Siria keeps its place', async () => {
+  const page = await openGraph(SCREENS.find((s) => s.width === 430), 'grafo=pablo&gvista=grafo');
+  const r = await page.evaluate(() => {
+    const metas = [...document.querySelectorAll('#vista-grafo .gnodo .be-gnode__meta')], m = metas.find((x) => x.textContent.startsWith('de camino desde aquí'));
+    const range = document.createRange(); if (m) range.selectNodeContents(m);
+    return { text: m?.textContent, lines: m && new Set([...range.getClientRects()].map((q) => Math.round(q.top))).size, whole: !!m && m.scrollWidth <= m.clientWidth + 1,
+      antioch: !!document.querySelector('#vista-grafo .gnodo[data-gnodo-sel="lugar:antioquia-de-siria"]')?.checkVisibility() };
+  });
+  assert.deepEqual(r, { text: 'de camino desde aquí · Hch 16:11', lines: 2, whole: true, antioch: true });
+  await page.context().close();
+});
+
 test('the graph never overlaps nodes or labels', async (t) => {
   // The node with the most relations, measured in the data the site loads.
   const probe = await openGraph(SCREENS[0], 'grafo=jesus&gvista=grafo');

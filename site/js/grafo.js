@@ -712,7 +712,8 @@ function metaHtml(n) {
   if (fuerteAhora(n)) {
     // Verbo y referencia por separado: en un lienzo estrecho la referencia baja a su propia línea en vez de cortarse.
     const ref = refCorta(n.principal);
-    return `<span class="be-gnode__meta">${esc(n.principal.verbo)}${ref ? `<span class="gnodo-ref"><span class="gnodo-sep"> · </span>${esc(ref)}</span>` : ''}</span>`;
+    // Si el verbo solo ya no cabe en una («de camino desde aquí»), los dos siguen seguidos en dos líneas.
+    return `<span class="be-gnode__meta${n.principal.verbo.length > 17 ? ' gnodo-largo' : ''}">${esc(n.principal.verbo)}${ref ? `<span class="gnodo-ref"><span class="gnodo-sep"> · </span>${esc(ref)}</span>` : ''}</span>`;
   }
   const otra = n.estado === 'pasado' ? 'ya pasó' : n.estado === 'futuro' ? 'aún no' : '';
   // Con un suceso en el centro, o si la línea sale de un suceso o de una parada, dice en una palabra qué es
