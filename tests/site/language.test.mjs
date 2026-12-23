@@ -281,6 +281,30 @@ test('without the English texts the site says so in plain words, with a button t
   await ctx.close();
 });
 
+test('without the English texts the start page says so too, within reach, and the page says it is in Spanish (F-076)', async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const ctx = await browser.newContext({ locale: 'en-US', viewport });
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(15000);
+    await p.route((url) => !url.href.startsWith(origin), (route) => route.abort());
+    await p.route('**/data.en.json*', (route) => route.fulfill({ status: 500, body: '' }));
+    await p.goto(`${origin}/index.html?lang=en`);
+    const box = p.locator('#idioma-fallo');
+    await box.waitFor();
+    assert.equal(await p.evaluate(() => document.documentElement.lang), 'es');
+    const state = () => box.evaluate((b) => { const k = b.querySelector('[data-idioma-cerrar]').getBoundingClientRect(); return { inert: !!b.closest('[inert]'), hit: b.contains(document.elementFromPoint(k.x + k.width / 2, k.y + k.height / 2)) }; });
+    assert.deepEqual(await state(), { inert: false, hit: true }, `${viewport.width}: the notice is covered on the start page`);
+    await p.evaluate(() => BE.seleccionar({ tipo: 'lugar', id: 'filipos' }));
+    await p.evaluate(() => BE.portada?.cerrar?.());
+    await p.waitForFunction(() => !document.documentElement.classList.contains('be-con-portada'));
+    await p.waitForTimeout(300);
+    assert.deepEqual(await state(), { inert: false, hit: true }, `${viewport.width}: the notice is covered on the map`);
+    await box.locator('[data-idioma-cerrar]').click();
+    assert.equal(await box.count(), 0);
+    await ctx.close();
+  }
+});
+
 test('in English the results name their groups and kinds, and the box says what it finds (I-19)', async () => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const p = await context.newPage();
