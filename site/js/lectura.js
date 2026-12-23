@@ -272,7 +272,7 @@ function pintar(reset = false) {
     </header>
     <div class="lectura-cuerpo">
     ${week?.note || ''}
-    ${ps.length && ps.every((x) => x.narrativa) ? `<p class="be-muted lectura-nota">${esc(BE.t('reading.orderOnly', 'El orden es seguro; las fechas son aproximadas.'))}</p>` : ''}
+    ${ps.length && ps.every((x) => x.narrativa) ? `<p class="be-muted lectura-nota">${esc(BE.t('reading.orderOnly', 'El orden es cierto; las fechas son aproximadas.'))}</p>` : ''}
     ${ps.length ? `<div class="lectura-acciones"><button type="button" class="be-btn be-btn--sm" data-lectura-play>${esc(playLabel())}</button>
       <button type="button" class="be-btn be-btn--sm be-btn--ghost" data-lectura-paso="-1" aria-label="${esc(BE.t('reading.previous', 'Pasaje anterior'))}">‹</button>
       <button type="button" class="be-btn be-btn--sm be-btn--ghost" data-lectura-paso="1" aria-label="${esc(BE.t('reading.next', 'Pasaje siguiente'))}">›</button></div>
