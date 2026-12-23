@@ -169,6 +169,25 @@ test('a figure of the text wins over the walks and the untimed steps before it',
   assert.deepEqual([...M.bloquesSinSitio()], []);
 });
 
+test('a later figure of the text shortens the untimed steps before it, and leaves the stated ones whole', () => {
+  const f = range(-1070, -1050);
+  const { M, w } = madeUp({ date: f, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('walk', 'd', 2, f), tiedAct('stated', 'd', 3, f, { days: 2 }), tiedAct('told', 'a', 4, f, { since: 'head', days: 5 })] });
+  const days = ['walk', 'stated', 'told'].map((id) => (w(id)[0] - w('head')[0]) * 365.2425);
+  assert.ok(days.every((d, i) => Math.abs(d - [2, 4, 5][i]) < 1e-6), `${days} days after the head, not 2, 4 and 5`);
+  assert.deepEqual([...M.bloquesSinSitio()], []);
+});
+
+test('a figure that the text gives for the walk belongs to the road, and any other to the time between the events', () => {
+  const f = range(-1070, -1050), stops = [stop(1, 'a', '2Sa 11:1', f), stop(2, 'd', '2Sa 11:14', f)];
+  const gap = (elapsed) => {
+    const { w, s } = madeUp({ date: f, events: [act('here', ['a'], 1, f, '2Sa 11:1'), tiedAct('there', 'd', 14, f, elapsed)], stops });
+    return { road: (s.get(2).a - s.get(1).b) * 365.2425, from: (w('there')[0] - w('here')[0]) * 365.2425 };
+  };
+  const walk = gap({ days: 40, travel: true }), stay = gap({ days: 40 });
+  assert.ok(Math.abs(walk.from - 40) < 1e-6 && walk.road > 39, `forty days of walk: ${walk.road} on the road`);
+  assert.ok(Math.abs(stay.from - 40) < 1e-6 && stay.road < 13, `forty days between two events: ${stay.road} on the road`);
+});
+
 /** The stops of the journeys with a point on the map, by traveller. */
 const travelled = () => [...new Set(D.viajes.map(BE.duenoViaje))].map((o) => [o, (o === 'pablo' ? BE.P : BE.estancias(o)).filter((s) => s.viaje && BE.puntoLugar(s.lugar))]);
 
@@ -184,17 +203,6 @@ test('every stop is found with its own date, rounded to the four decimals of the
   }
   assert.ok(looked > 900, `${looked} stops`);
   assert.deepEqual(lost, []);
-});
-
-test('a figure that the text gives for the walk belongs to the road, and any other to the time between the events', () => {
-  const f = range(-1070, -1050), stops = [stop(1, 'a', '2Sa 11:1', f), stop(2, 'd', '2Sa 11:14', f)];
-  const gap = (elapsed) => {
-    const { w, s } = madeUp({ date: f, events: [act('here', ['a'], 1, f, '2Sa 11:1'), tiedAct('there', 'd', 14, f, elapsed)], stops });
-    return { road: (s.get(2).a - s.get(1).b) * 365.2425, from: (w('there')[0] - w('here')[0]) * 365.2425 };
-  };
-  const walk = gap({ days: 40, travel: true }), stay = gap({ days: 40 });
-  assert.ok(Math.abs(walk.from - 40) < 1e-6 && walk.road > 39, `forty days of walk: ${walk.road} on the road`);
-  assert.ok(Math.abs(stay.from - 40) < 1e-6 && stay.road < 13, `forty days between two events: ${stay.road} on the road`);
 });
 
 test('between two stops of a journey the traveller is on the way, also when a longer event or a home covers it', () => {
@@ -218,14 +226,6 @@ test('between two stops of a journey the traveller is on the way, also when a lo
   assert.deepEqual(hidden, []);
 });
 
-test('a later figure of the text shortens the untimed steps before it, and leaves the stated ones whole', () => {
-  const f = range(-1070, -1050);
-  const { M, w } = madeUp({ date: f, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('walk', 'd', 2, f), tiedAct('stated', 'd', 3, f, { days: 2 }), tiedAct('told', 'a', 4, f, { since: 'head', days: 5 })] });
-  const days = ['walk', 'stated', 'told'].map((id) => (w(id)[0] - w('head')[0]) * 365.2425);
-  assert.ok(days.every((d, i) => Math.abs(d - [2, 4, 5][i]) < 1e-6), `${days} days after the head, not 2, 4 and 5`);
-  assert.deepEqual([...M.bloquesSinSitio()], []);
-});
-
 test('the card of a tied event says whose figure it is', () => {
   const M = load(structuredClone(D)), none = () => '';
   Object.assign(M, { t: (key, es) => es ?? key, migas: none, cerrarHtml: none, chipsCitas: none, colorPersona: none, estadoHtml: none, porQueHtml: none, notaHtml: none, fuentesCortas: none });
@@ -236,6 +236,11 @@ test('the card of a tied event says whose figure it is', () => {
   assert.match(line('rut-en-la-era-de-boaz'), /cálculo nuestro\. Rut 2:23/, 'the two months of the harvests are ours');
   assert.match(line('noemi-y-rut-llegan-a-belen'), /la separación en la línea es una estimación/, 'no figure');
   assert.doesNotMatch(line('noemi-y-rut-llegan-a-belen'), /un día después/);
+});
+
+test('Nabal dies ten days after Abigaíl goes out to meet David', () => {
+  const days = (win('muerte-de-nabal')[0] - win('abigail-sale-al-encuentro-de-david')[0]) * 365.2425;
+  assert.ok(Math.abs(days - 10) < 0.01, `${days} days (1Sa 25:37, 38)`);
 });
 
 test('Rut goes to the threshing floor when the two harvests are over', () => {
@@ -266,6 +271,13 @@ test('a place known only by its candidates counts with the point where it is dra
   const at = (places, from) => { const there = act('there', ['b', from], 2, f, '2Sa 11:2'); const { s, w } = madeUp({ date: f, places, events: [act('before', ['c'], 1, f, '2Sa 10:1'), there], stops: [stop(1, from, '2Sa 11:2', f), stop(2, 'b', '2Sa 11:2', f)] }); return w('there')[0] - s.get(1).a; };
   const plain = { near: { id: 'near', nombre: 'near', lat: 32.1, lon: 35 } };
   assert.ok(Math.abs(at({ near }, 'near') - at(plain, 'near')) < 1e-9, 'eleven kilometres are the same day in both');
+});
+
+test('the walk to a place known only by its candidates is as long as to a point', () => {
+  const f = range(-1070, -1050), far = { id: 'far', nombre: 'far', candidatos: [{ estado: 'favorecido_nivel_1', geometria: { tipo: 'punto', lat: 34, lon: 35 } }] };
+  const days = (places) => { const { w } = madeUp({ date: f, places, stops: [stop(1, 'a', '2Sa 10:1', f)], events: [act('head', ['a'], 1, f, '2Sa 11:1'), tiedAct('there', 'far', 2, f)] }); return (w('there')[0] - w('head')[0]) * 365.2425; };
+  const plain = days({ far: { id: 'far', nombre: 'far', lat: 34, lon: 35 } });
+  assert.ok(plain > 5 && Math.abs(days({ far }) - plain) < 1e-6, `${days({ far })} and ${plain} days`);
 });
 
 test('who is on the way is drawn between the two places', () => {
