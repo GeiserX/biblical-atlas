@@ -176,7 +176,7 @@ function seriesOf(e) {
   return SERIES.get(e?.orden_relato?.serie) || null;
 }
 /** En el móvil la vista ocupa el mapa: la hoja de la ficha se pliega para dejarla a la vista. */
-function plegarHoja() { if (estrecha() && !BE.E.hojaPlegada) document.getElementById('hoja-asa')?.click(); }
+function plegarHoja() { if (estrecha() && !BE.E.hojaPlegada) BE.plegarFicha(true); }
 const inicial = (sel) => { const n = nombreDe(sel) || '?'; return sel.startsWith('carta:') ? (BE.abrCarta?.(BE.D.cartas.find((c) => `carta:${c.id}` === sel)) || n[0]) : n[0]; };
 
 // ---------------------------------------------------------------------------
