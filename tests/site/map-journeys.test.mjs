@@ -203,6 +203,9 @@ test('a selected person adds no route: the map draws the journey in course, as w
 test('a journey that repeated every year carries «↻ cada año» on its route and a legend row', async () => {
   for (const screen of [DESKTOP, PHONE]) {
     const page = await openMap(screen);
+    // Frame Israel in the free map area so the yearly routes sit in view (not under the phone sheet) when checking the legend.
+    await page.evaluate(() => { window.BE.mapa.encuadrar(['jerusalen', 'silo', 'nazaret'], { duracion: 0 }); });
+    await page.waitForTimeout(200);
     // Each at the middle of the window its stops take on the timeline (4B): Samuel's circuit runs from c. 1173 to
     // c. 1080 a.e.c., but the map draws it only while its stops last.
     for (const viaje of ['elcana-sube-a-silo', 'recorrido-de-samuel', 'pascua-de-jesus-a-los-12']) {
