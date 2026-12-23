@@ -467,6 +467,8 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .app.mapa-bajo .mientras, .app.situacion-tapada .situacion { display: none !important; }
 /* El mapa de situación (arriba a la izquierda) no queda debajo de la tarjeta del recorrido o de «Ahora mismo». */
 .mapa > :is(#vista-recorrido, #vista-ahora):not([hidden]) ~ .situacion { display: none !important; }
+/* En escritorio «Ahora mismo» deja libre la cabecera de la leyenda (abajo a la izquierda) para poder abrirla. */
+@media (min-width: 761px) { .vista-ahora { max-height: calc(100% - 82px); } }
 .be-card__eyebrow .insignia-incierta { margin-left: 0; margin-top: 4px; }
 .nota-tira { margin: 2px 0 0; font-size: var(--fs-xs); }
 .acompana { font-size: var(--fs-xs); margin-left: 6px; }
