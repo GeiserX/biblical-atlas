@@ -248,7 +248,7 @@ for (const screen of [DESKTOP, PHONE]) {
           const cuerpo = document.querySelector('#linea-cuerpo');
           const head = document.querySelector('.linea-cabeza').offsetHeight;
           // The rows of the months stay under the ruler, over the others.
-          const months = [...document.querySelectorAll('#linea-filas .carril')].filter((c) => c.style.position === 'sticky').reduce((h, c) => h + c.offsetHeight, 0);
+          const months = [...document.querySelectorAll('#linea-filas .carril')].filter((c) => getComputedStyle(c).position === 'sticky').reduce((h, c) => h + c.offsetHeight, 0);
           if (top < cuerpo.scrollTop + months || top + 44 > cuerpo.scrollTop + cuerpo.clientHeight - head) cuerpo.scrollTop = Math.max(0, top - 30 - months);
           return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => {
             const b = document.querySelector(`#linea-filas .m[data-id="${CSS.escape(id)}"]`);
