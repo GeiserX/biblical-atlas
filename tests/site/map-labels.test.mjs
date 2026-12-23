@@ -300,6 +300,29 @@ test('430: the tour card is one line with its arrows, opens on a tap and closes 
   await desk.context().close();
 });
 
+test('360 by 740 and 375 by 667: «Salir y explorar» in the open tour card is whole over the sheet and takes the tap, with large text too', async () => {
+  const page = await open({ ...PHONE, viewport: { width: 360, height: 740 } });
+  for (const [width, height, large] of [[360, 740, false], [360, 740, true], [375, 667, false], [375, 667, true]]) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate((on) => document.documentElement.classList.toggle('be-letra-grande', on), large);
+    for (const id of await page.evaluate(() => window.BE.D.recorridos.map((r) => r.id))) {
+      await choose(page, `recorrido:${id}`);
+      await still(page);
+      if (await page.locator('[data-recorrido-abrir]').getAttribute('aria-expanded') !== 'true') await page.locator('[data-recorrido-abrir]').tap();
+      const r = await page.evaluate(() => {
+        const b = document.querySelector('#recorrido-flota [data-recorrido-salir]'), q = b.getBoundingClientRect(), x = (q.left + q.right) / 2;
+        const hit = (y) => b.contains(document.elementFromPoint(x, y));
+        return { top: hit(q.top + 1), middle: hit((q.top + q.bottom) / 2), bottom: hit(q.bottom - 1), title: document.querySelector('#recorrido-flota b').checkVisibility() };
+      });
+      assert.deepEqual(r, { top: true, middle: true, bottom: true, title: true }, `${id}, ${width} by ${height}, large ${large}`);
+    }
+  }
+  await page.locator('#recorrido-flota [data-recorrido-salir]').tap();
+  await page.waitForFunction(() => window.BE.E.sel?.tipo !== 'recorrido');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
 test('430: «Las cartas de Pablo» opens with its eleven stops clear of the card, the controls and the sheet', async () => {
   const page = await open(PHONE);
   await choose(page, 'recorrido:cartas-y-ciudades');
