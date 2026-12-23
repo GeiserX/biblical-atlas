@@ -70,17 +70,21 @@ async function open(query, hash, { locale = 'en-US', launched = false, width = 1
   await p.waitForFunction(() => window.__be?.D && document.querySelector('#panel-cuerpo .be-card__title'), null, { timeout: 30000 });
   return p;
 }
-const card = (p) => p.evaluate(() => ({
-  title: document.querySelector('#panel-cuerpo .be-card__title')?.textContent.trim(),
-  body: document.querySelector('#panel-cuerpo .be-card__body')?.textContent.trim(),
-  eyebrow: document.querySelector('#panel-cuerpo .be-card__eyebrow')?.textContent.trim(),
-  text: document.getElementById('panel-cuerpo').textContent,
-  lang: document.documentElement.lang,
-  search: location.search,
-  hash: location.hash,
-  button: document.getElementById('idioma-boton') && getComputedStyle(document.getElementById('idioma-boton')).display !== 'none'
-    ? document.getElementById('idioma-boton').textContent.trim() : null,
-}));
+// The card paints its header in one frame and the rest in the next, with aria-busy in between: wait for the whole card.
+const card = async (p) => {
+  await p.waitForFunction(() => !document.getElementById('panel-cuerpo')?.hasAttribute('aria-busy'));
+  return p.evaluate(() => ({
+    title: document.querySelector('#panel-cuerpo .be-card__title')?.textContent.trim(),
+    body: document.querySelector('#panel-cuerpo .be-card__body')?.textContent.trim(),
+    eyebrow: document.querySelector('#panel-cuerpo .be-card__eyebrow')?.textContent.trim(),
+    text: document.getElementById('panel-cuerpo').textContent,
+    lang: document.documentElement.lang,
+    search: location.search,
+    hash: location.hash,
+    button: document.getElementById('idioma-boton') && getComputedStyle(document.getElementById('idioma-boton')).display !== 'none'
+      ? document.getElementById('idioma-boton').textContent.trim() : null,
+  }));
+};
 
 before(async () => {
   tmp = fixtureData(ROOT);
