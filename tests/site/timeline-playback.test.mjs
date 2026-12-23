@@ -403,9 +403,12 @@ test('a frame that ends one day and starts the next tells both events; a slow sc
     const frame = () => new Promise(requestAnimationFrame);
     b.setT(feet - 1e-5); b.E.vista = [feet - 0.004, feet + 0.005]; b.sucio.linea = true; b.programar();
     await frame(); await frame();
+    // Only the marks of the rows in view are on the page: go down until this one is.
+    const rows = document.querySelector('#linea-cuerpo'), its = () => document.querySelector('.m[data-sel="evento:lava-los-pies-a-los-apostoles"]');
+    for (let top = 0; !its() && top < rows.scrollHeight; top += 100) { rows.scrollTop = top; await frame(); await frame(); }
     for (const t of [feet - 1e-5, at('guardia-en-la-tumba') + 1e-5]) { b.E.play = true; b.setT(t); await frame(); }
     await frame();
-    return document.querySelector('.m[data-sel="evento:lava-los-pies-a-los-apostoles"]')?.className ?? null;
+    return its()?.className ?? null;
   });
   await q.context().close();
   assert.ok(mark, 'the mark is not on the page: this proves nothing');
@@ -427,7 +430,8 @@ test('the events of one day are one pause, wherever in the day it starts; the ne
       b.setT(from); b.E.play = false; await frame(); await frame();
       b.E.play = true;   // no loop of its own: the test moves the date, a tenth of a day at a time
       const seen = [];
-      for (let t = from; t < to; t += b.DIA / 10) { b.E.play = true; b.setT(t); await frame(); if (!b.E.play) seen.push(Math.floor((t - b.ventanaFecha(b.D.eventos.find((e) => e.id === 'muerte-de-jesus').fecha)[0]) / b.DIA) + 14); }
+      // After a pause the line starts again by itself, which ends the rest: with the rest still on, a new date stops it.
+      for (let t = from; t < to; t += b.DIA / 10) { b.E.play = true; b.E.rest = false; b.setT(t); await frame(); if (!b.E.play) seen.push(Math.floor((t - b.ventanaFecha(b.D.eventos.find((e) => e.id === 'muerte-de-jesus').fecha)[0]) / b.DIA) + 14); }
       return seen;
     };
     out.push(await play(at('muerte-de-jesus') - 1e-4, at('entierro-de-jesus') + b.DIA / 5));   // the burial comes hours later, the same day
