@@ -384,6 +384,17 @@ test('a relation entered by hand moves the map and the date like one asked in th
   await page.locator('[data-conexion-camino="1"]').click();
   const { t, tr } = await page.evaluate(() => ({ t: BE.E.t, tr: BE.conexion.caminos(...BE.conexion.extremos)[1].pasos[0].e.tr }));
   if (tr && Number.isFinite(tr[0])) assert.ok(t >= tr[0] && t < Math.max(tr[1], tr[0] + 1), `${t} is not in ${tr}`);
+  // Lidia changed by hand for somebody the data tie to nobody: no path, and no place of the old question stays lit.
+  assert.ok((await now()).lit?.length, 'nothing is lit: what follows proves nothing');
+  await page.locator('#conexion-b').fill('Adlái');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => BE.conexion.extremos[1] === 'persona:adlai');
+  assert.equal(await page.evaluate(() => BE.conexion.caminos(...BE.conexion.extremos).length), 0, 'there is a path: this test proves nothing');
+  assert.equal((await now()).lit, null, 'the place of the old question stays lit');
+  // And closing puts out the places of a step.
+  await page.locator('#conexion-b').fill('Lidia');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => window.lit?.length);
   await page.locator('[data-conexion-cerrar]').click();
   assert.equal((await now()).lit, null, 'the places of the step stay lit after closing');
   assert.deepEqual(page.pageErrors, []);

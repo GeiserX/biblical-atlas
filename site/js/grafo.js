@@ -1513,7 +1513,7 @@ function rellenarConexion(sel) {
 function cerrarConexion(silencioso) {
   if (!conAbierta()) return;
   C.a = C.b = null; C.forzada = false; C.sinFoco = null; clearTimeout(C.recorrer);
-  if (C.luz) { C.luz = false; BE.mapa.resaltar(null); }   // los lugares del paso no quedan encendidos sin la pregunta
+  apagarPaso();   // los lugares del paso no quedan encendidos sin la pregunta
   pintarConexion();
   desplegarHoja();
   estudio.relleno();
@@ -1533,12 +1533,14 @@ function ensenarPaso(p) {
   C.luz = true;
   if (ls.length) BE.mapa.encuadrar(ls);
 }
+function apagarPaso() { if (C.luz) { C.luz = false; BE.mapa.resaltar(null); } }
 /** Con la respuesta delante, el mapa y la fecha son los de su primer paso. Si ese paso no tiene fecha, caminoHtml dice
     que se quedan como estaban. Los caminos leen el detalle: si aún no ha llegado, se va al llegar. */
 function irAlPrimerPaso() {
   if (!BE.chunks.ready(irAlPrimerPaso)) return;
   const paso = conAbierta() && C.caminos[C.camino]?.pasos[0];
   if (paso) ensenarPaso(paso);
+  else apagarPaso();   // sin camino entre los dos, el mapa no sigue con el lugar de la pregunta de antes
 }
 /** Quien cambia los nombres, el camino o las opciones con la mano ve lo mismo que quien lo pregunta en la búsqueda: el
     mapa y la fecha del primer paso. Una dirección con su propia fecha la conserva (abrirConexion). */
