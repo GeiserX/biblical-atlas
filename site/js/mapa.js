@@ -2831,7 +2831,10 @@ function tapas() {
   const cajas = loQueTapa().filter((el) => !el.classList.contains('maplibregl-ctrl-scale') && !el.classList.contains('maplibregl-ctrl-attrib')).map((el) => el.getBoundingClientRect());
   if (mostrar) sit.hidden = true;
   for (const r of cajas) {
-    if (r.width < 2 || r.height < 2 || r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= c.bottom) continue;
+    if (r.width < 2 || r.height < 2 || r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= bottom) continue;
+  // What lies on the sheet of a phone is covered with it (altoHoja). A tall card lifts its row over the middle of the map,
+  // and counted as cards at the top, that row left a strip of 36 px for the places of a person.
+  const bottom = estrecha() ? c.bottom - altoHoja() : c.bottom;
     out.push({ x0: r.left - c.left, x1: r.right - c.left, y0: r.top - c.top, y1: r.bottom - c.top,
       izq: r.left + r.right < c.left + c.right, arriba: r.top + r.bottom < c.top + c.bottom });
   }
@@ -2994,7 +2997,8 @@ function encuadrarLugares(ids, { duracion = 700 } = {}) {
   // Ofir en un móvil con la hoja abierta, se acerca hasta que cabe en vertical: se corta por los lados en vez de enseñar
   // el mar Caspio.
   const cam = map.cameraForBounds(caja, { padding, maxZoom: tope });
-  if (cam && conForma && cam.zoom < ZOOM_FORMA) {
+  // Only a zone on its own is cut: with other places (Samaria among those of Pedro) all of them have to be seen.
+  if (cam && conForma && foco.length === 1 && cam.zoom < ZOOM_FORMA) {
     const centro = [(caja[0][0] + caja[1][0]) / 2, latDeY((mercY(caja[0][1]) + mercY(caja[1][1])) / 2)];
     map.easeTo({ center: centro, zoom: ZOOM_FORMA, offset: [(padding.left - padding.right) / 2, (padding.top - padding.bottom) / 2], duration: duracion });
     return;

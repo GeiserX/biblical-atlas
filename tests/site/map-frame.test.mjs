@@ -318,6 +318,17 @@ test('the map opens wide enough to see the region: «Abrir el mapa», and a pers
   await page.context().close();
 });
 
+// The tall card lifts its row over the middle of the map. That row counted as cards at the top, and Samaria, a zone among
+// the places of Pedro, brought the map as close as for a zone alone: «Jerusalén» was cut in half by the card.
+test('390: the card of Pedro leaves all his places on the map, with Jerusalén above the card', async () => {
+  const page = await open({ ...PHONE, name: '390', viewport: { width: 390, height: 844 } }, 'sel=persona:pedro');
+  await still(page);
+  const r = await page.evaluate(() => { const m = window.__be.map, c = m.getContainer().getBoundingClientRect(), l = window.BE.L.jerusalen, p = m.project([l.lon, l.lat]); return { y: Math.round(c.top + p.y), left: Math.round(p.x), width: Math.round(c.width), card: Math.round(document.getElementById('panel').getBoundingClientRect().top), zoom: m.getZoom() }; });
+  assert.ok(r.y > 60 && r.y < r.card - 14 && r.left > 0 && r.left < r.width, JSON.stringify(r));
+  assert.ok(r.zoom > 4.8, `the places are in one knot: zoom ${r.zoom}`);
+  await page.context().close();
+});
+
 // MapLibre throws while it is created when the browser has no WebGL. That error stopped the start of the whole page: the
 // timeline was drawn, but the landing, the studio's views and the history never started, over an empty map with no word.
 test('without WebGL the page says that the map could not be loaded, and the timeline, the search and the cards work', async () => {
