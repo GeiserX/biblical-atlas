@@ -1007,7 +1007,7 @@ function listaHtml(visibles, todos) {
           ${n.aristas.slice(0, 3).map((a) => `<span class="lista-arista ${claseArista(a, a.estadoT)}"><span class="lista-que"><span class="lista-verbo">${esc(a.word || a.verbo)}</span>${a.word && a.word !== a.verbo ? `&nbsp;· <span class="lista-suceso">${esc(a.verbo)}</span>` : ''}&nbsp;· <span class="lista-fecha">${esc(a.tr ? BE.textoFechaArista(a) : 'sin fecha')}</span>${a.deducido ? '&nbsp;· <span class="etiqueta-deducido">deducido</span>' : ''}</span> ${BE.chipsCitas(a.ref || '')}${sinPasaje(a)}</span>`).join('')}</li>`;
     };
     const mas = lejos.length ? `<details class="lista-mas" data-grafo-lista-mas="${s.grupo}"${G.openFolds.has(s.grupo) ? ' open' : ''}><summary>${lejos.length} ${lejos.length === 1 ? 'suceso' : 'sucesos'} más, de otras fechas</summary>${foldGroupsHtml(lejos, fila, 'lista-mas__filas')}</details>` : '';
-    return `<section class="grafo-lista__sec"><h2 class="be-card__eyebrow"><span class="sector-punto sector-punto--${s.grupo.toLowerCase()}"></span>${s.rotulo} <b class="cuenta">${todos.length}</b></h3>
+    return `<section class="grafo-lista__sec"><h2 class="be-card__eyebrow"><span class="sector-punto sector-punto--${s.grupo.toLowerCase()}"></span>${s.rotulo} <b class="cuenta">${todos.length}</b></h2>
       <ul>${ns.map(fila).join('')}</ul>${mas}</section>`;
   }).join('')}</div></div>`;
 }
