@@ -175,8 +175,9 @@ function capituloDeMas(q) {
   const m = norm(q).trim().match(/^(.+?)\.?\s+(\d{1,3})(?:\s*[-–]\s*(\d{1,3}))?(\s*[:.,]\s*\d.*)?$/), lib = m && BE.libro(m[1]);
   if (!lib) return null;
   // En un libro de un solo capítulo un número suelto es un versículo: «Flm 23» y «Jud 3-5» son pasajes, y «Flm 26» no.
-  if (lib.capitulos === 1 && !(m[4] || '').includes(':')) return BE.tramosDe(q).length ? null : { lib, cap: 1, verso: true };
-  const cap = +m[2] && Math.max(+m[2], +(m[3] || 0));   // «Eze 47-49»: el último del tramo
+  // «Jud 1:26» dice su capítulo, y tampoco tiene ese versículo.
+  if (lib.capitulos === 1 && (!(m[4] || '').includes(':') || (+m[2] === 1 && !m[3]))) return BE.tramosDe(q).length ? null : { lib, cap: 1, verso: true };
+  const cap = +m[2] && +(m[3] ?? 1) && Math.max(+m[2], +(m[3] || 0));   // «Eze 47-49»: el último del tramo; ninguno es el 0
   return cap > lib.capitulos || cap === 0 ? { lib, cap } : null;
 }
 const ANIO_CERO = new RegExp(`^(?:(?:el|en|ano)\\s+)*0+\\s*(?:${ANTES_DE_CRISTO}|${DESPUES_DE_CRISTO})?$`);

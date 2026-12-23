@@ -529,10 +529,17 @@ test('the search never ends in a bare no: the words that fit, both wrong names, 
   assert.equal(await why('Filemón 2:1'), 'Filemón tiene 1 capítulo.');
   assert.equal(await why('Filemón 26'), 'Filemón tiene 1 capítulo de 25 versículos.');
   assert.deepEqual((await rows('Filemón 26')).map((r) => r.sel), ['libro:filemon']);
+  // With its chapter written, the verse is still one it does not have.
+  for (const q of ['Flm 1:26', 'Flm 1.26']) assert.equal(await why(q), 'Filemón tiene 1 capítulo de 25 versículos.', q);
+  assert.equal(await why('Jud 1:26'), await why('Jud 26'));
+  assert.match(await why('Jud 1:26'), /^Judas tiene 1 capítulo de 25 versículos\.$/);
+  assert.deepEqual((await rows('Jud 1:26')).map((r) => r.sel), ['libro:judas']);
+  for (const q of ['Flm 1:25', 'Jud 1:3-5']) assert.equal(await why(q), '', q);
   assert.equal(await why('hechos 28'), '');
   // A range that ends past the book says the same; the verses of a book of one chapter are no chapters.
   assert.deepEqual((await rows('Eze 47-49')).map((r) => r.sel), ['libro:ezequiel']);
   assert.equal(await why('Eze 47-49'), 'Ezequiel tiene 48 capítulos.');
+  assert.equal(await why('Eze 47-0'), 'Ezequiel tiene 48 capítulos.');
   for (const q of ['Eze 47-48', 'Jud 3-5', 'Hch 16:12-40']) assert.equal(await why(q), '', q);
   for (const q of ['año 0', '0', '0 a.e.c.']) {
     assert.deepEqual(await rows(q), [], q);
