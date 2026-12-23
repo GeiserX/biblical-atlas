@@ -440,8 +440,9 @@ test('the questions on Judá and Babilonia open on their answer, in view without
           const i = n.data.indexOf(w), range = document.createRange();
           if (i < 0) return false;
           range.setStart(n, i); range.setEnd(n, i + w.length);
-          const r = range.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.bottom - 2);
-          return !!top && (top === n.parentElement || top.contains(n));
+          // The middle, not the foot: there the touch zone of the name below begins.
+          const r = range.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return r.bottom <= document.querySelector('#panel-cuerpo').getBoundingClientRect().bottom && !!top && (top === n.parentElement || top.contains(n));
         }));
       }, words);
       assert.deepEqual(hidden, [], `${p} at ${viewport.width}`);
