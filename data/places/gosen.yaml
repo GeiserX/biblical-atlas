@@ -29,7 +29,7 @@ candidates:
   note: 'Centro: punto representativo de Gosén en OpenBible. Radio nuestro.'
   coord_source: openbible:a60f092
   coord_url: https://www.openbible.info/geo/ancient/a60f092/goshen-1
-- name: Wadi Tumilat
+- name: Wadi Tumilat (uadi Tumilat)
   geometry:
     type: zone
     lat: 30.5527
