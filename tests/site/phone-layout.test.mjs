@@ -544,12 +544,17 @@ test('an undated card: the flag of the timeline gives only the date, and what a 
   const before = await flag();
   assert.equal(before.text, '50 e.c.');
   assert.match(before.spoken, / · Pablo (en|hacia) /, 'the date has nobody on the way: this test proves nothing');
-  const select = async (sel) => { await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel); await page.waitForTimeout(300); return flag(); };
-  const undated = await select('pasaje:pr-5');
+  // The ruler is painted in the next frame, which on a busy machine can take more than a second.
+  const select = async (sel, who) => {
+    await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel);
+    await page.waitForFunction((w) => / · Pablo /.test(document.querySelector('#pista').getAttribute('aria-valuetext')) === w, who, { timeout: 10000 }).catch(() => {});
+    return flag();
+  };
+  const undated = await select('pasaje:pr-5', false);
   assert.equal(undated.undated, true);
   assert.equal(undated.text, '50 e.c.', 'the flag names something that has nothing to do with the card');
   assert.doesNotMatch(undated.spoken, /Pablo|·/, 'the ruler names a place that has nothing to do with the card');
-  const again = await select('persona:pablo');
+  const again = await select('persona:pablo', true);
   assert.match(again.text, /^(c\. )?\d+ e\.c\.$/, 'the flag says more than the date');
   assert.match(again.spoken, / · Pablo (en|hacia) /, 'the ruler did not name the place again');
 });
