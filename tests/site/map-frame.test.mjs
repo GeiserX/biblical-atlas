@@ -422,3 +422,30 @@ test('F-057: keyboard Enter (detail === 0) on the overview map does not jump to 
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('F-019: on phone, zoom buttons centre on the free map so the selected place stays visible and named at zoom 14', async () => {
+  const page = await open(PHONE, 't=50.3000&v=40&sel=lugar:filipos&mapa=antiguo');
+  await still(page);
+  // Zoom in to max zoom via the real + button: Filipos stays inside the free area above the sheet, with its label visible.
+  for (let i = 0; i < 7; i++) {
+    await page.locator('.maplibregl-ctrl-zoom-in').click();
+    await page.waitForTimeout(350);
+  }
+  await still(page);
+  const zoomed = await page.evaluate(() => {
+    const m = window.__be.map, sheet = document.querySelector('#panel').getBoundingClientRect().top;
+    const mark = document.querySelector('.marca-lugar[data-sel="lugar:filipos"]');
+    const lbl = mark?.querySelector('.etiqueta');
+    const r = lbl?.getBoundingClientRect();
+    return {
+      zoom: +m.getZoom().toFixed(2),
+      visible: !!lbl && getComputedStyle(lbl).visibility === 'visible',
+      aboveSheet: !!r && r.top >= 0 && r.bottom <= sheet,
+    };
+  });
+  assert.ok(zoomed.zoom >= 13.5, `expected close zoom, got ${zoomed.zoom}`);
+  assert.equal(zoomed.visible, true, 'selected place label stays visible at zoom 14');
+  assert.equal(zoomed.aboveSheet, true, 'selected place stays above the phone sheet at zoom 14');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});

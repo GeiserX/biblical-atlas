@@ -310,8 +310,30 @@ function crearMapa() {
     const f = map[m].bind(map);
     map[m] = (...a) => { if (!a[n]?.originalEvent) a[n] = { ...a[n], vuelo: true }; return f(...a); };
   }
+  // Al acercar o alejar con los botones + y − (o con el teclado), el centro del zoom está dentro de zonaLibre(), no en
+  // el centro del lienzo entero (que en el móvil queda bajo la hoja). Al acercar con un lugar elegido visible, gira sobre él.
+  for (const m of ['zoomIn', 'zoomOut']) {
+    const f = map[m].bind(map);
+    map[m] = (opts, ev) => {
+      const z = zonaLibre();
+      let around = opts?.around;
+      if (!around && m === 'zoomIn' && E.sel?.tipo === 'lugar') {
+        const pt = BE.puntoLugar(BE.L[E.sel.id])?.c;
+        if (pt) {
+          const q = map.project(pt);
+          if (q.x >= z.x0 && q.x <= z.x1 && q.y >= z.y0 && q.y <= z.y1) around = pt;
+        }
+      }
+      if (!around) {
+        const cy = estrecha() && m === 'zoomOut' ? z.y0 + (z.y1 - z.y0) * 0.3 : (z.y0 + z.y1) / 2;
+        around = map.unproject([(z.x0 + z.x1) / 2, cy]);
+      }
+      return f({ ...opts, around }, ev);
+    };
+  }
   map.on('movestart', (e) => { enVuelo = !!e.vuelo; });
   map.once('idle', () => { precarga = true; cargarFondos(); });
+  map.on('idle', () => { if (E.mapa === 'actual' && mapaListo) { sucio.etiquetas = true; programar(); } });
   map.on('moveend', () => {
     enVuelo = false; cargarFondos();
     sucio.etiquetas = true; programar(); if (E.mapa === 'cortina') pintarCortina(); pintarNombresEncuadre(); if (pintarLeyenda.args) pintarLeyenda(...pintarLeyenda.args);
@@ -1763,6 +1785,23 @@ function pintarEtiquetas() {
   // bajo las tarjetas y los controles. Esconderlo no deja el sitio a otro, así que el reparto no cambia al moverse.
   const caja = (el) => el.getBoundingClientRect();
   const tapas = loQueTapa().map(caja).filter((r) => r.width > 0);
+  // En «Actual», los países de hoy (p. ej. Macedonia del Norte) no comparten sitio con nuestra región antigua (MACEDONIA).
+  const paisesActual = E.mapa === 'actual'
+    ? (() => {
+      const ls = capasBase.map((c) => c.id).filter((id) => /^label_country/.test(id) && map.getLayer(id));
+      if (!ls.length) return [];
+      const seen = new Set(), out = [];
+      for (const f of map.queryRenderedFeatures({ layers: ls })) {
+        if (f.geometry?.type !== 'Point') continue;
+        const k = f.properties?.['name:es'] || f.properties?.name || '';
+        if (seen.has(k)) continue;
+        seen.add(k);
+        const p = map.project(f.geometry.coordinates);
+        out.push({ left: marco.left + p.x - 68, right: marco.left + p.x + 68, top: marco.top + p.y - 24, bottom: marco.top + p.y + 24 });
+      }
+      return out;
+    })()
+    : [];
   const choca = (r, c) => !(r.right < c.left || r.left > c.right || r.bottom < c.top || r.top > c.bottom);
   const dentro = (r) => r.left >= marco.left && r.right <= marco.right && r.top >= marco.top && r.bottom <= marco.bottom;
   const libre = (r) => dentro(r) && !tapas.some((c) => choca(r, c));
@@ -1785,6 +1824,7 @@ function pintarEtiquetas() {
       return false;
     }
     if (!rects[i]) return false;
+    if (x.el.classList.contains('marca-region') && !x.esSel && paisesActual.some((c) => choca(rects[i], c))) return false;
     if (x.deLugar && x.el.classList.contains('rotulo-izq')) rects[i] = espejo(rects[i], centro(x));
     if (libre(rects[i])) return true;
     if (x.deLugar) probar.push(i);
