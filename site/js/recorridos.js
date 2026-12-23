@@ -483,7 +483,7 @@ function accionMenu(a) {
   else if (a === 'notas') BE.notes?.openList();
   else if (a === 'presentar') presentar(!raiz.classList.contains('be-presentando'));
   // Después de este clic, que cerraría la ayuda al llegar al documento.
-  else if (a === 'ayuda') setTimeout(() => (BE.sobreLasFechas ? BE.sobreLasFechas() : document.getElementById('fechas-boton')?.click()));
+  else if (a === 'ayuda') setTimeout(() => BE.openHelp());
 }
 function iniciar() {
   if (pref('letra-grande')) raiz.classList.add('be-letra-grande');

@@ -1844,7 +1844,16 @@ function ponerSecular(on) {
 // ---------------------------------------------------------------------------
 let ayudaFechas = null, origenAyuda = null;
 const muestra = (cuerpo) => `<svg class="fa-muestra" viewBox="0 0 34 14" width="34" height="14" aria-hidden="true">${cuerpo}</svg>`;
-function abrirAyudaFechas(origen) {
+/** «Ayuda: signos, fechas y teclas», del menú «Estudio»: la misma tarjeta, con las teclas y con ese título. */
+const HELP_KEYS = () => [
+  ['/', BE.t('help.keySearch', 'Ir a la búsqueda')],
+  [BE.t('help.space', 'Espacio'), BE.t('help.keyPlay', 'Reproducir o pausar')],
+  ['← →', BE.t('help.keyMove', 'Mover la fecha')],
+  [BE.t('help.shiftArrows', 'Mayús + ← →'), BE.t('help.keyJump', 'Ir al suceso anterior o al siguiente')],
+  ['T', BE.t('help.keyTimeline', 'Ampliar o reducir la línea de tiempo')],
+  ['Esc', BE.t('help.keyClose', 'Cerrar o soltar lo elegido')],
+];
+function abrirAyudaFechas(origen, help = false) {
   if (!ayudaFechas) {
     ayudaFechas = document.createElement('div');
     ayudaFechas.id = 'fechas-ayuda';
@@ -1863,7 +1872,8 @@ function abrirAyudaFechas(origen) {
       if (e.key !== 'Tab') e.stopPropagation();   // las flechas y el espacio no mueven el cursor detrás
     });
   }
-  ayudaFechas.innerHTML = `<div class="fa-cabecera"><h2 class="be-card__eyebrow" id="fechas-ayuda-titulo">Sobre las fechas</h2><button type="button" class="menu-x" data-fa="cerrar" aria-label="Cerrar">×</button></div>
+  ayudaFechas.innerHTML = `<div class="fa-cabecera"><h2 class="be-card__eyebrow" id="fechas-ayuda-titulo">${help ? esc(BE.t('menu.help', 'Ayuda: signos, fechas y teclas')) : 'Sobre las fechas'}</h2><button type="button" class="menu-x" data-fa="cerrar" aria-label="Cerrar">×</button></div>
+    ${help ? `<p class="fa-texto">${esc(BE.t('help.mapSigns', 'Los signos del mapa están en su «Leyenda». Estos son los de la línea de tiempo.'))}</p>` : ''}
     <p class="fa-texto">Las fechas siguen la cronología de la Traducción del Nuevo Mundo.</p>
     <ul class="fa-lista">
       <li><span class="fa-c">c.</span><span>Junto a la fecha de arriba: fecha aproximada. La fuente da el año más o menos, la sacamos del orden del relato, o es un mes o un día de un calendario que solo podemos aproximar.</span></li>
@@ -1875,6 +1885,7 @@ function abrirAyudaFechas(origen) {
       <li>${muestra('<defs><linearGradient id="fa-sig"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff"/></linearGradient><mask id="fa-ms"><rect width="34" height="14" fill="url(#fa-sig)"/></mask></defs><rect x="0" y="2" width="33" height="10" rx="3" fill="var(--emp-persia)" mask="url(#fa-ms)"/><path d="M7 3 3 7l4 4" fill="none" stroke="var(--ink-2)" stroke-width="2"/>')}<span>Con una flecha en el borde de la línea: sigue fuera de lo que se ve, no empieza ni acaba ahí. Arrastra la línea o aléjala para ver el resto.</span></li>
       <li>${muestra('<rect x="1.5" y="2.5" width="31" height="9" rx="3" fill="var(--secular-soft)" stroke="var(--secular)" stroke-width="1.2" stroke-dasharray="4 3"/>')}<span>Borde de trazos gris azulado: fecha de la historia secular cuando difiere. Va solo como nota y no mueve el cursor.</span></li>
     </ul>
+    ${help ? `<h3 class="be-card__eyebrow">${esc(BE.t('help.keys', 'Teclas'))}</h3><dl class="fa-teclas">${HELP_KEYS().map(([k, what]) => `<div><dt>${esc(k)}</dt><dd>${esc(what)}</dd></div>`).join('')}</dl>` : ''}
     <label class="menu-fila fa-casilla"><input type="checkbox" data-fa="secular"${L.secular ? ' checked' : ''}> Enseñar las fechas seculares como nota</label>
     <a class="fa-mas" href="acerca.html#datos">Cómo tratamos las fuentes y las fechas</a>`;
   ayudaFechas.hidden = false;
@@ -1884,10 +1895,13 @@ function abrirAyudaFechas(origen) {
   ayudaFechas.style.left = `${clamp(r.right - w, 8, window.innerWidth - w - 8)}px`;
   ayudaFechas.style.bottom = `${window.innerHeight - r.top + 8}px`;
   ayudaFechas.style.maxHeight = `${Math.max(160, r.top - 16)}px`;
-  origenAyuda = origen;
+  origenAyuda = help ? $('#estudio-boton') : origen;   // la ayuda se pidió en el menú, que ya está cerrado
   $('#fechas-boton')?.setAttribute('aria-expanded', 'true');
-  ayudaFechas.querySelector('input').focus();
+  ayudaFechas.scrollTop = 0;
+  // La ayuda se lee desde el principio: con el foco en la casilla, que va al final, el título queda fuera.
+  ayudaFechas.querySelector(help ? '[data-fa="cerrar"]' : 'input').focus();
 }
+BE.openHelp = () => abrirAyudaFechas($('#linea-menu-boton'), true);
 function cerrarAyudaFechas() {
   if (!ayudaFechas || ayudaFechas.hidden) return;
   const dentro = ayudaFechas.contains(document.activeElement);

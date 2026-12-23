@@ -46,6 +46,10 @@
 .fa-muestra { margin-top: 2px; }
 .fa-c { font: 700 var(--fs-sm) var(--font-sans); color: var(--ink); text-align: center; }
 .fa-casilla { padding: 4px 0; }
+.fa-teclas { margin: 0; display: flex; flex-direction: column; gap: 6px; line-height: 1.35; }
+.fa-teclas div { display: grid; grid-template-columns: 96px 1fr; gap: 10px; }
+.fa-teclas dt { color: var(--ink); font-weight: 700; }
+.fa-teclas dd { margin: 0; }
 .fa-mas { color: var(--link); font-weight: 600; }
 .linea-botones { display: inline-flex; gap: 2px; flex: none; }
 .linea-boton { width: 32px; height: 32px; cursor: pointer; }

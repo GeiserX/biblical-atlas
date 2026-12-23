@@ -135,6 +135,29 @@ test('the Estudio menu is short: this week alone, the tools in one order, and no
   assert.match(await later.locator('#estudio-menu a').first().getAttribute('href'), /^https:\/\/wol\.jw\.org\//);
 });
 
+test('the help opened from the menu has the name of its row, and its signs, dates and keys', { timeout: 120000 }, async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const page = await openPage('t=50.3000', { screen: { viewport } });
+    await page.locator('#estudio-boton').click();
+    const row = page.locator('[data-menu="ayuda"]'), name = await text(row);
+    await row.click();
+    const card = page.locator('#fechas-ayuda'), head = card.locator('h2');
+    await card.waitFor();
+    assert.equal(await text(head), name);
+    const said = await card.innerText();
+    for (const part of ['«Leyenda»', 'fecha aproximada', 'Teclas', 'Ir a la búsqueda', 'Mover la fecha', 'Esc']) assert.ok(said.includes(part), `${viewport.width}: ${part}`);
+    const [box, top] = [await card.boundingBox(), await head.boundingBox()];
+    assert.ok(box.y >= 0 && top.y >= box.y && top.y + top.height <= box.y + box.height, `${viewport.width}: the title is out of view`);
+    await page.keyboard.press('Escape');
+    await card.waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'estudio-boton');
+    // The button of the timeline keeps its own card, about the dates alone.
+    await page.evaluate(() => document.getElementById('fechas-boton').click());
+    assert.equal(await text(head), 'Sobre las fechas');
+    assert.equal(await card.locator('.fa-teclas').count(), 0);
+  }
+});
+
 test('the reading says its week and steps to the next one, over the week of the Memorial, without losing the keyboard', { timeout: 120000 }, async () => {
   const page = await openPage('leer=eze-29-30', { now: '2027-03-10T10:00:00+01:00' });
   const bar = page.locator('.lectura-cab'), next = page.locator('[data-week-open][data-dir="1"]');
