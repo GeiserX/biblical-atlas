@@ -215,6 +215,16 @@ test('sheet can be dragged from its whole top row and blocks accidental pull-to-
   assert.ok(afterH > before.panelH + 60, `dragging .sobre-hoja up should grow sheet height from ${before.panelH}px, got ${afterH}px`);
 });
 
+test('the handle of the sheet takes no touch outside the sheet', async () => {
+  const page = await openApp({ width: 390, height: 844 }, 'sel=persona:pablo&t=50.3000', { touch: true });
+  const above = await page.evaluate(() => {
+    const top = document.querySelector('#panel').getBoundingClientRect().top;
+    return [4, 10, 16].map((d) => !!document.elementFromPoint(innerWidth / 2, top - d)?.closest('#panel'));
+  });
+  assert.deepEqual(above, [false, false, false], 'a tap on the map over the sheet moves the sheet');
+  await page.context().close();
+});
+
 test('a press on the top row of the sheet released outside it does not start a drag at the next move', async () => {
   const page = await openApp({ width: 430, height: 800 }, 'sel=persona:pablo&t=50.3000');
   const height = () => page.evaluate(() => document.getElementById('panel').getBoundingClientRect().height);

@@ -112,9 +112,8 @@
 
   /* ---------- Hoja del móvil ---------- */
   .panel-cuerpo { padding-block-start: 10px; }   /* la zona de toque de «Cerrar ficha» no queda cortada por arriba */
-  .hoja-asa { height: 24px; padding: 0 !important; position: relative; }
+  .hoja-asa { height: 24px; padding: 0 !important; }
   .hoja-asa .be-sheet__grip { margin-inline: auto; }
-  .hoja-asa::before { content: ""; position: absolute; inset-inline: 0; inset-block-end: 100%; height: 20px; }
 
   /* Presentación en pantallas táctiles: sin pista de teclado; el botón «Salir» sigue visible y pulsable. */
   .be-presentando .presentar-teclado { display: none !important; }
