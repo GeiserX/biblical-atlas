@@ -820,14 +820,16 @@ function colorear(it) {
 }
 /** Difumina los extremos de una barra o de la línea de un momento: l y r px que se desvanecen (fecha aproximada o
     dudosa). cl y cr: a cuántos px de su extremo está el borde de la franja que la corta, o null; de ese lado se aclara
-    hasta el borde, sin desaparecer, donde va la flecha de «sigue». `anio`: [x0, px, x1, px] de una barra de la que solo
-    sabemos el año, que se difumina a lo largo de él aunque parte quede fuera de la vista. */
+    hasta el borde, sin desaparecer, donde va la flecha de «sigue». `anio`: [x0, px, x1, px, ancho] de una barra de la que
+    solo sabemos el año, que se difumina a lo largo de él aunque parte quede fuera de la vista; si queda fuera entero, el
+    extremo es uno cortado como los demás. */
 const TENUE = 'rgba(0,0,0,.35)';
 function mascara(el, l, r, cl = null, cr = null, anio = null) {
   const E0 = FIL.EDGE;
-  const izq = cl != null ? `${TENUE} 0, ${TENUE} ${cl}px, #000 ${cl + E0}px` : l ? `transparent 0, #000 ${l}px` : '';
-  const der = cr != null ? `#000 calc(100% - ${cr + E0}px), ${TENUE} calc(100% - ${cr}px), ${TENUE} 100%` : r ? `#000 calc(100% - ${r}px), transparent 100%` : '';
-  const v = anio ? `linear-gradient(90deg, ${anio[1] ? `transparent ${anio[0]}px, #000 ${anio[0] + anio[1]}px` : '#000 0'}, ${anio[3] ? `#000 ${anio[2] - anio[3]}px, transparent ${anio[2]}px` : '#000 100%'})` : izq || der ? `linear-gradient(90deg, ${izq || '#000 0'}, ${der || '#000 100%'})` : '';
+  const [x0, a0, x1, a1, w] = anio || [0, 0, 0, 0, 0];
+  const izq = a0 && (cl == null || x0 + a0 > cl) ? `transparent ${x0}px, #000 ${x0 + a0}px` : cl != null ? `${TENUE} 0, ${TENUE} ${cl}px, #000 ${cl + E0}px` : l ? `transparent 0, #000 ${l}px` : '';
+  const der = a1 && (cr == null || x1 - a1 < w - cr) ? `#000 ${x1 - a1}px, transparent ${x1}px` : cr != null ? `#000 calc(100% - ${cr + E0}px), ${TENUE} calc(100% - ${cr}px), ${TENUE} 100%` : r ? `#000 calc(100% - ${r}px), transparent 100%` : '';
+  const v = izq || der ? `linear-gradient(90deg, ${izq || '#000 0'}, ${der || '#000 100%'})` : '';
   if (el._mascara === v) return;
   el._mascara = v;
   el.style.maskImage = v; el.style.webkitMaskImage = v;
@@ -882,7 +884,7 @@ function pintarMarca(it, top, selT, V) {
       }
     }
     it.barEl.style.left = `${bx - h0}px`; it.barEl.style.width = `${bw}px`;
-    mascara(it.barEl, fl, fr, cut0 ? -bx : null, cut1 ? bx + bw - anchoLinea : null, it._soft?.map((v, i) => (i % 2 ? v : v - bx)));
+    mascara(it.barEl, fl, fr, cut0 ? -bx : null, cut1 ? bx + bw - anchoLinea : null, it._soft && [it._soft[0] - bx, it._soft[1], it._soft[2] - bx, it._soft[3], bw]);
   }
   if (it.winEl) {
     if (it._win) {

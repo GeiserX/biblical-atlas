@@ -227,7 +227,7 @@ function place(it, view, w, t0, G) {
     if (it._in) lx = clamp(Math.max(x0, cut0 ? EDGE : 4) + it._pad, x0 + it._pad, Math.min(x1, cut1 ? w - EDGE : Infinity) - it._pad - lw);
     const [y0, y1] = yearOnly(it, view.span), year = Math.min(ppy, (x1 - x0) / 2);
     it._soft = y0 || y1 ? [x0, y0 ? year : 0, x1, y1 ? year : 0] : null;
-    it._bar = it._soft ? [g0, g1 - g0, 0, 0] : [g0, g1 - g0, fl, fr];
+    it._bar = [g0, g1 - g0, y0 ? 0 : fl, y1 ? 0 : fr];   // el otro extremo se difumina como siempre
     it._x0 = x0; it._ppy = ppy;
     it._cut = [cut0, cut1];
     it._win = null; it._dot = null;
