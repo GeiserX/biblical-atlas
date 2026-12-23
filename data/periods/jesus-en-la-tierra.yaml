@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por periodo. Esquema en docs/investigacion/README.md.
 id: jesus-en-la-tierra
 name: Jesús en la tierra
+other_names:
+- época de Jesús
 type: era
 date:
   from: -1

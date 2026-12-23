@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por periodo. Esquema en docs/investigacion/README.md.
 id: exodo-y-desierto
 name: Éxodo y desierto
+other_names:
+- cuarenta años en el desierto
+- los 40 años en el desierto
 type: era
 date:
   from: -1512

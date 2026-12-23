@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: resurreccion-de-lazaro
 title: Jesús resucita a Lázaro
+other_names:
+- resurrección de Lázaro
 date:
   from: 33
   to: 33

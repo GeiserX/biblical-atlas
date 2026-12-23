@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: boda-en-cana
 title: 'Primer milagro: el agua en vino en Caná'
+other_names:
+- las bodas de Caná
+- Jesús convierte el agua en vino
 date:
   from: 29
   to: 29

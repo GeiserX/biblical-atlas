@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por periodo. Esquema en docs/investigacion/README.md.
 id: josue-y-los-jueces
 name: Josué y los jueces
+other_names:
+- época de los jueces
+- tiempo de los jueces
 type: era
 date:
   from: -1472

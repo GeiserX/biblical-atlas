@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: muerte-de-jesus
 title: Muerte de Jesús
+other_names:
+- Jesús murió en el Gólgota
 date:
   from: 33
   to: 33
@@ -55,6 +57,6 @@ links:
 - title: 'Perspicacia: «Jesucristo»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Jesucristo/
   type: perspicacia
-search: Muerte de Jesús
+search: 'Muerte de Jesús | cruz crucifixión calvario'
 checked_on: '2026-10-14'
 status: verified

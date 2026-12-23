@@ -1,6 +1,10 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: alimenta-a-5000
 title: Jesús alimenta a 5.000 hombres
+other_names:
+- multiplicación de los panes
+- los panes y los peces
+- Jesús da de comer a cinco mil
 date:
   from: 32
   to: 32

@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: decima-plaga-mueren-los-primogenitos
 title: 'Décima plaga: mueren los primogénitos de Egipto'
+other_names:
+- muerte de los primogénitos
 date:
   from: -1512
   to: -1512

@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: dios-manda-construir-el-arca
 title: Dios manda a Noé construir el arca
+other_names:
+- el arca de Noé
+- Noé construye el arca
 date:
   from: -2419
   to: -2409

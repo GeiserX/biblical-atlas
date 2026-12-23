@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por recorrido. Esquema en docs/investigacion/README.md.
 id: pedro
 title: Pedro, de las redes de Galilea a Babilonia
+other_names:
+- la vida de Pedro
 stops:
 - sel: event:primeros-discipulos
   t: 29.912

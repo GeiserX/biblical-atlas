@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: camina-sobre-el-mar
 title: Camina sobre el mar y cura en Genesaret
+other_names:
+- Jesús camina sobre el agua
 date:
   from: 32
   to: 32
