@@ -117,6 +117,9 @@ function dim(clave) {
   return r.claves.has(clave) ? ' resaltado' : ' atenuado';
 }
 
+/** Una marca unida se resalta si algo suyo tiene que ver con lo elegido. */
+const dimUnida = (it) => (!E.resaltado ? '' : it.members.some((m) => E.resaltado.claves.has(m.sel)) ? ' resaltado' : ' atenuado');
+
 // ---------------------------------------------------------------------------
 // Marcas: lo que dibuja cada carril, sacado de los datos una vez por carga. Cada una es un momento (un punto con la
 // línea de las fechas entre las que pudo ser) o un tramo (una barra). linea-filas.js las reparte en filas.
@@ -167,6 +170,7 @@ function marcaEstancia(s, color, group, tipo) {
   let cert = FIL.certainty(f || {});
   if (s.narrativa && cert !== 'uncertain') cert = 'computed';
   const o = { id: `${s.sel}#${s.key}`, sel: s.sel, name: s.lugar.nombre, titulo: s.titulo && s.titulo !== s.lugar.nombre ? s.titulo : '',
+    place: s.lugar.id || s.lugar.nombre, within: group === 1 ? s.viaje?.id : '',
     cert, tipo, fecha: f ? textoFechaDe(f) : '', fechaTipo: f?.tipo === 'derivada' ? 'derivada' : s.narrativa ? 'narrativa' : f?.tipo, color, group };
   return s.b > s.a ? tramoMarca(o, [s.a, s.b]) : momentoMarca(o, [s.a, s.b]);
 }
@@ -344,7 +348,7 @@ function elegirCarriles() {
 }
 /** Las marcas de un carril, hechas una vez: { id, items, packKey, medida }. */
 function marcasDe(c) {
-  if (!c.lane) c.lane = { id: c.id, items: c.marcas ? c.marcas() : [], packKey: null, medida: null };
+  if (!c.lane) c.lane = { id: c.id, items: c.marcas ? c.marcas() : [], packKey: null, medida: null, join: c.tipo === 'persona' };
   return c.lane;
 }
 function rotuloHtml(c) {
@@ -557,13 +561,13 @@ function pintarFilas(V, med) {
       updateLayer(x.pista.firstElementChild, partes.join(''));
     } else {
       const lane = marcasDe(c);
-      if (lane.medida !== claveLetra) { FIL.measure(lane.items, medida, G); lane.medida = claveLetra; lane.packKey = null; }
+      if (lane.medida !== claveLetra) { FIL.measure(lane.items, medida, G); lane.medida = claveLetra; lane.packKey = null; lane.meas = medida; lane.joins = null; }
       c.decor = decorDe(c);
       c.out = FIL.layoutLane(lane, view, geom, hold);
       c.alto = c.out.nRows ? Math.max(c.out.nRows * G.row + c.decor + 3, altoRotulo(), altosNombre.get(c.id) || 0) : 0;
       if (c.alto && faltan && !altosNombre.has(c.id)) otraVez = true;   // recién aparecido: se mide en el pintado siguiente
       if (!c.alto) vacios.push(c.nombre);
-      for (const it of c.out.visible) it._clase = dim(it.sel);
+      for (const it of c.out.visible) it._clase = it.members ? dimUnida(it) : dim(it.sel);
     }
     x.el.hidden = !c.alto;
     x.el.classList.toggle('par', !!c.alto && shownN++ % 2 === 1);   // el fondo alterno cuenta solo los carriles que se ven
@@ -661,12 +665,15 @@ function crearMarca(it) {
   b.tabIndex = -1;
   // Lo calculado lo dice el nombre accesible con palabras: «situada por el orden del relato» si sale de él.
   const cert = it.cert === 'computed' && /narrativa/.test(it.fechaTipo || '') ? 'situada por el orden del relato' : CERT_ARIA[it.cert];
-  it._aria = `${it.titulo ? `${it.titulo}, ` : ''}${it.name}. ${it.tipo}, ${it.shape === 'moment' ? 'momento' : 'tramo'}, ${cert}${it.fecha ? `. ${it.fecha}` : ''}${it.repite ? '. Se repetía cada año' : ''}`;
+  it._aria = it.members ? `${it.name.replace(/ · \d+$/, '')}, ${it.members.length} estancias, ${CERT_ARIA[it.cert]}. De ${fmtAnio(Math.floor(it.start))} a ${fmtAnio(Math.floor(it.end - 1e-6))}` : `${it.titulo ? `${it.titulo}, ` : ''}${it.name}. ${it.tipo}, ${it.shape === 'moment' ? 'momento' : 'tramo'}, ${cert}${it.fecha ? `. ${it.fecha}` : ''}${it.repite ? '. Se repetía cada año' : ''}`;
   b.setAttribute('aria-label', it._aria);
   b.setAttribute('aria-pressed', 'false');
   if (it.shape === 'span') {
     it.barEl = document.createElement('span');
-    it.barEl.className = 'm-barra';
+    if (it.segs) {   // una marca unida: un tramo por estancia, con el hueco entre una y otra
+      Object.assign(it.barEl.style, { top: '0', height: '100%' });
+      it.segEls = it.segs.map((s) => { const e = document.createElement('span'); e.className = 'm-barra'; e.style.position = 'absolute'; it.barEl.appendChild(e); return e; });
+    } else it.barEl.className = 'm-barra';
     b.appendChild(it.barEl);
   } else {
     it.winEl = document.createElement('span');
@@ -696,8 +703,8 @@ function colorear(it) {
   it._tema = tema;
   const c = colorDe(it), hueca = FIL.hollow(it);
   const forma = it.barEl || it.dotEl;
-  forma.style.borderColor = hueca ? c : '';
-  forma.style.background = hueca ? 'var(--surface)' : c;
+  if (it.segs) it.segs.forEach((s, i) => { const e = it.segEls[i]; e.style.border = s.hollow ? `1.5px solid ${c}` : '0'; e.style.background = s.hollow ? 'var(--surface)' : c; });
+  else { forma.style.borderColor = hueca ? c : ''; forma.style.background = hueca ? 'var(--surface)' : c; }
   // Atenuada, la marca se pinta con su color lavado hacia el fondo (linea.css): lo toma de --c.
   it.el.style.setProperty('--c', c);
   if (it.winEl) it.winEl.style.color = c;
@@ -705,7 +712,8 @@ function colorear(it) {
   const tn = it.secular ? { texto: '', forma: '' } : tonos(c);
   it.labEl.classList.toggle('sobre-claro', !!tn.texto);
   // Una forma llena que casi no se distingue del fondo de la línea lleva borde (be-64b.1).
-  forma.classList.toggle('con-borde', !hueca && !!tn.forma);
+  if (it.segs) it.segs.forEach((s, i) => it.segEls[i].classList.toggle('con-borde', !s.hollow && !!tn.forma));
+  else forma.classList.toggle('con-borde', !hueca && !!tn.forma);
 }
 /** Difumina los extremos de una barra o de la línea de un momento: l y r px que se desvanecen (fecha aproximada o
     dudosa). cl y cr: a cuántos px de su extremo está el borde de la franja que la corta, o null; de ese lado se aclara
@@ -758,7 +766,14 @@ function pintarMarca(it, top, selT, V) {
   el.style.top = `${top}px`; el.style.height = `${G.row}px`;
   const [cut0, cut1] = it._cut || [false, false];
   if (it.barEl) {
-    const [bx, bw, fl, fr] = it._bar;
+    let [bx, bw, fl, fr] = it._bar;
+    if (it.segs) {   // entera, también lo que sale de la vista: sus tramos van por su sitio dentro de ella
+      bx = it._x0; bw = Math.max((it.end - it.start) * it._ppy, 3);
+      if (it._segPpy !== it._ppy) {
+        it._segPpy = it._ppy;
+        it.segs.forEach((s, i) => { const w = Math.max((s.end - s.start) * it._ppy, 3); it.segEls[i].style.left = `${Math.min((s.start - it.start) * it._ppy, bw - w)}px`; it.segEls[i].style.width = `${w}px`; });
+      }
+    }
     it.barEl.style.left = `${bx - h0}px`; it.barEl.style.width = `${bw}px`;
     mascara(it.barEl, fl, fr, cut0 ? -bx : null, cut1 ? bx + bw - anchoLinea : null);
   }
@@ -778,9 +793,9 @@ function pintarMarca(it, top, selT, V) {
   it.labEl.style.width = varias ? `${it.labelW}px` : '';
   it.labEl.classList.toggle('en-barra', it._labOnFill);
   it.labEl.classList.toggle('fuera', !it._labOnFill);
-  const elegida = it.sel === selT;
+  const elegida = !!selT && FIL.hasSel(it, selT);
   el.setAttribute('aria-pressed', String(elegida));
-  const clase = `m${it.secular ? ' m--secular' : ''}${FIL.hollow(it) ? ' m--hueca' : ''}${it._clase || ''}${V && it.sel === `viaje:${V.id}` ? ' activo' : ''}${pasados.has(it.sel) ? ' de-paso' : ''}`;
+  const clase = `m${it.secular ? ' m--secular' : ''}${FIL.hollow(it) ? ' m--hueca' : ''}${it._clase || ''}${V && it.sel === `viaje:${V.id}` ? ' activo' : ''}${FIL.members(it).some((m) => pasados.has(m.sel)) ? ' de-paso' : ''}`;
   if (el.className !== clase) el.className = clase;
 }
 /** Solo van en la página las marcas de las filas cercanas a lo que se ve (una altura del panel por arriba y otra por
@@ -817,10 +832,10 @@ function ventanaMarcas(repintar, V = BE.viajeActual(BE.dondeEsta(E.t)), selT = B
 }
 /** Señala en la página los sucesos que la reproducción pasó sin parar (vigilarReproduccion), sin repintar la franja. */
 function marcarPasados() {
-  for (const x of carrilEls.values()) for (const it of x.shown || []) it.el?.classList.toggle('de-paso', pasados.has(it.sel));
+  for (const x of carrilEls.values()) for (const it of x.shown || []) it.el?.classList.toggle('de-paso', FIL.members(it).some((m) => pasados.has(m.sel)));
 }
 const marcasVisibles = () => carrilesVista.flatMap((c) => (c.alto && c.out ? c.out.visible.map((it) => ({ it, c })) : []));
-const marcasDeSel = (selT) => marcasVisibles().filter(({ it }) => it.sel === selT).map(({ it }) => it);
+const marcasDeSel = (selT) => marcasVisibles().filter(({ it }) => FIL.hasSel(it, selT)).map(({ it }) => it);
 const carrilDe = (it) => carrilesVista.find((c) => c.out && c.out.visible.includes(it));
 const topDe = (it, c = carrilDe(it)) => c.top + c.decor + it._drow * G.row;
 /** Baja o sube los carriles lo justo para que se vea la fila de la marca. */
@@ -899,7 +914,7 @@ function filasTeclado() {
 function tabuladores() {
   const todas = marcasVisibles().filter(({ it }) => it.el?.isConnected).map(({ it }) => it);
   const selT = BE.selTexto(E.sel);
-  const objetivo = todas.find((it) => it.id === focoId) || todas.find((it) => it.sel === selT) || filasTeclado().flat().find((it) => it.el?.isConnected);
+  const objetivo = todas.find((it) => it.id === focoId) || todas.find((it) => FIL.hasSel(it, selT)) || filasTeclado().flat().find((it) => it.el?.isConnected);
   for (const it of todas) it.el.tabIndex = it === objetivo ? 0 : -1;
 }
 function enfocar(it) {
@@ -938,6 +953,8 @@ const vivo = (texto) => { const v = $('#linea-vivo'); if (v) v.textContent = tex
     Pulsar otra vez la misma marca suelta lo elegido, como un segundo clic en el mapa, y el cursor no se mueve. Otra
     marca de lo elegido (otra estancia de la persona) lleva el cursor a ella y no suelta nada. */
 function elegirMarca(it, tSeñalado) {
+  // En una marca unida se elige la estancia señalada; con el teclado, la más cercana al cursor.
+  it = FIL.memberAt(it, tSeñalado ?? E.t, (4 / anchoLinea) * span());
   if (FIL.nextSel(it.sel, it.id, BE.selTexto(E.sel), marcaPulsada()) == null) { BE.limpiarSeleccion(); vivo('Nada elegido.'); return; }
   lastClicked = { id: it.id, sel: it.sel };
   const t = it.sinCursor ? null : FIL.clickTarget(it, tSeñalado, E.t, { v0: E.vista[0], span: span() }, BE.DIA);
@@ -966,13 +983,14 @@ function pintarIrSel(med) {
   b.hidden = true;
   if (!it) return;
   const lo = it.shape === 'moment' ? it.w0 : it.start, hi = it.shape === 'moment' ? it.w1 : it.end;
+  const dibujada = c.out?.visible.find((x) => FIL.members(x).includes(it));
   const m = med || medidasPanel();
   const cab = m.cab;
   let lado = null;
   if (hi <= E.vista[0]) lado = 'izq';
   else if (lo >= E.vista[1]) lado = 'der';
-  else if (c.out?.visible.includes(it)) {
-    const y = topDe(it, c);
+  else if (dibujada) {
+    const y = topDe(dibujada, c);
     if (y + G.row <= m.top) lado = 'arriba';
     else if (y >= m.top + m.vh - cabAlto) lado = 'abajo';
   }
@@ -989,7 +1007,7 @@ function pintarIrSel(med) {
   else if (lado === 'arriba') { b.style.left = '4px'; b.style.top = `${cab + cabAlto + 4}px`; }
   else { b.style.left = '4px'; b.style.bottom = `${m.hLinea - cab - m.vh + 6}px`; }
   if (lado === 'arriba' || lado === 'abajo') b.classList.add('en-rotulos');
-  b._it = it;
+  b._it = lado === 'arriba' || lado === 'abajo' ? dibujada : it;
 }
 /** Atenuar solo tiene sentido mientras se ve lo elegido (FIL.dimOthers). Si su marca sale entera de la vista, de lado o
     por arriba o por abajo del panel alto, las demás recuperan su color y la selección se queda; al volver, se atenúan
@@ -1006,7 +1024,7 @@ function paintDimming(m) {
     for (const it of c.out.visible) {
       if (it._clase === ' atenuado') othersInView = true;
       else if (it._clase === ' resaltado' && it._hit[1] > 0 && it._hit[0] < anchoLinea) s.relatedInView = true;
-      if (it.sel === selT && !s.ownInView) s.ownInView = FIL.inView(it._hit, topDe(it, c), v);
+      if (!s.ownInView && FIL.hasSel(it, selT)) s.ownInView = FIL.inView(it._hit, topDe(it, c), v);
     }
   }
   $('#linea-filas').classList.toggle('sin-foco', othersInView && !FIL.dimOthers(s));
@@ -1079,12 +1097,12 @@ BE.lineaMarcas = () => {
   for (const c of carrilesVista) {
     if (!c.lane) continue;
     const vis = new Set(c.alto && c.out ? c.out.visible : []);
-    for (const it of c.lane.items) {
+    for (const it of c.lane.drawn || c.lane.items) {
       const v = vis.has(it);
       out.push({ id: it.id, sel: it.sel, lane: c.id, name: it.name, label: FIL.labelText(it), cert: it.cert, shape: it.shape, hollow: FIL.hollow(it), group: it.group || 0, rowWorld: it.row ?? null, repite: !!it.repite,
         t0: it.shape === 'moment' ? it.w0 : it.start, t1: it.shape === 'moment' ? it.w1 : it.end, anchor: it.anchor ?? null,
         visible: v, row: v ? it._drow : null, x: v ? it._hit[0] : null, w: v ? it._hit[1] - it._hit[0] : null, top: v ? topDe(it, c) : null,
-        labelX: v ? it._lx : null, labelW: v ? FIL.lwOf(it) : null, secular: !!it.secular, sigue: v && it._cut ? [...it._cut] : null });
+        labelX: v ? it._lx : null, labelW: v ? FIL.lwOf(it) : null, secular: !!it.secular, estancias: it.members?.length || 1, sigue: v && it._cut ? [...it._cut] : null });
     }
   }
   return out;

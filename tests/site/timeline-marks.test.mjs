@@ -1274,3 +1274,50 @@ test('a journey that repeated every year says «↻ cada año» after its name',
     await p.context().close();
   }
 });
+
+// ---------------------------------------------------------------------------
+// What a person reads: two lives and the kings, namesakes, saved dates and the ruler
+// ---------------------------------------------------------------------------
+/** Sets the scale around the cursor. */
+async function scaleAt(p, span) {
+  await p.evaluate((s) => { const { E } = window.BE; E.vista = [E.t - 0.4 * s, E.t + 0.6 * s]; window.BE.sucio.linea = window.BE.sucio.cursor = true; window.BE.programar(); }, span);
+  await frames(p);
+}
+
+test('1440: two lives and the kings fit on the screen, with no empty row and no name over another', async () => {
+  const p = await open(DESKTOP, 't=-606.5&v=40&carriles=reyes-jerusalen,jeremias-profeta,daniel');
+  await p.focus('#sep-linea');
+  for (let i = 0; i < 40; i++) await p.keyboard.press('ArrowUp');
+  await frames(p, 6);
+  const look = () => p.evaluate(() => {
+    const body = document.querySelector('#linea-cuerpo').getBoundingClientRect(), head = document.querySelector('.linea-cabeza').getBoundingClientRect();
+    const all = window.BE.lineaMarcas();
+    return ['reyes-jerusalen', 'jeremias-profeta', 'daniel'].map((id) => {
+      const r = document.querySelector(`#linea-filas .carril[data-carril="${id}"]`).getBoundingClientRect(), lane = window.BE.lineaCarriles().find((c) => c.id === id);
+      const seen = all.filter((m) => m.lane === id && m.visible);
+      return { id, shown: Math.round(Math.min(r.bottom, body.bottom) - Math.max(r.top, head.bottom)), height: Math.round(r.height), rows: lane.filas, used: new Set(seen.map((m) => m.row)).size };
+    });
+  });
+  const lanes = await look();
+  note(`1440 two lives and the kings at décadas: ${lanes.map((l) => `${l.id} ${l.rows} rows, ${l.shown} of ${l.height} px in view`).join('; ')}`);
+  for (const l of lanes) assert.ok(l.shown >= Math.min(l.height, 60), `${l.id}: ${l.shown} px of ${l.height} in view`);
+  for (const span of [400, 40, 8]) {
+    await scaleAt(p, span);
+    for (const l of await look()) assert.equal(l.rows, l.used, `${l.id} at ${span}: ${l.rows} rows, ${l.used} with a mark`);
+    assert.deepEqual((await walkLanes(p)).problems, [], `at ${span}`);
+  }
+  // A press on a joined mark opens the stay under the pointer, and the cursor goes into it.
+  await scaleAt(p, 40);
+  const at = await p.evaluate(() => {
+    const m = window.BE.lineaMarcas().find((x) => x.lane === 'jeremias-profeta' && x.visible && x.estancias > 3);
+    const b = document.querySelector(`#linea-filas .carril[data-carril="jeremias-profeta"] .m[data-id="${CSS.escape(m.id)}"]`), r = b.querySelector('.m-barra').getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, t0: m.t0, t1: m.t1, name: b.getAttribute('aria-label') };
+  });
+  assert.match(at.name, /\d+ estancias/);
+  await p.mouse.click(at.x, at.y);
+  await frames(p);
+  const s = await state(p);
+  assert.match(s.sel, /^(evento|persona):/);
+  assert.ok(s.t >= at.t0 && s.t <= at.t1, `the cursor went to ${s.t}`);
+  await p.context().close();
+});

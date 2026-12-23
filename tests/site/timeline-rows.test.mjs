@@ -407,3 +407,73 @@ test('T16 events spread inside one shared date window stack in story order, not 
   F.pack({ id: 's', items: same }, 800 / 40, T0, G, 'k');
   assert.deepEqual([...same].sort((a, b) => a.row - b.row).map((x) => x.id), NAMES.map((_, i) => `p${i}`), 'same slice: seq (passages) still rules');
 });
+
+// ---------------------------------------------------------------------------
+// A life takes few rows (F-024)
+// ---------------------------------------------------------------------------
+/** The stays of a prophet in the last years of Jerusalén, like those of Jeremías: many in one place, a few elsewhere. */
+function lifeLane() {
+  const items = [];
+  const stay = (place, start, end, cert = 'computed', group = 0) => items.push({ id: `s${items.length}`, sel: `evento:s${items.length}`, name: place, place, cert, shape: 'span', start, end, group });
+  for (let i = 0; i < 20; i++) stay('Jerusalén', -626 + i, -625.9 + i);
+  for (let i = 0; i < 12; i++) stay('Jerusalén', -606 + i * 0.02, -605.99 + i * 0.02, i % 3 ? 'computed' : 'exact');
+  for (let i = 0; i < 5; i++) stay('Monte Moria', -620.5 + i * 3, -620.4 + i * 3);
+  for (let i = 0; i < 3; i++) stay('Kimham', -605.12 + i * 0.01, -605.11 + i * 0.01);
+  stay('Jerusalén', -613.7, -613.1, 'uncertain');
+  stay('Egipto', -605, -600);
+  F.measure(items, MEAS, G);
+  return { id: 'vida', items, join: true, meas: MEAS };
+}
+const boxes = (out) => {
+  const bad = [];
+  for (const a of out.visible) for (const b of out.visible) if (a !== b && a._drow === b._drow && a._hit[0] < b._hit[0] && a._hit[1] > b._hit[0] + 0.5) bad.push(`«${a.name}» covers «${b.name}»`);
+  return bad;
+};
+
+test('T17 a life takes a few rows at four scales: stays in one place whose names do not fit share one mark that counts them', () => {
+  for (const [span, limit] of [[4125, 6], [400, 6], [40, 6], [8, 6]]) {
+    const lane = lifeLane();
+    const view = { v0: -606 - 0.5 * span, span }, out = F.layoutLane(lane, view, geom(1290));
+    assert.ok(out.nRows <= limit, `span ${span}: ${out.nRows} rows for ${out.visible.length} marks, ${limit} at most`);
+    assert.deepEqual(boxes(out), [], `span ${span}`);
+    // No stay is lost, and none is counted twice.
+    const all = Array.from(lane.drawn, (it) => Array.from(F.members(it), (m) => m.id)).flat().sort();
+    assert.deepEqual(all, lane.items.map((it) => it.id).sort(), `span ${span}: the stays`);
+    for (const it of lane.drawn) if (it.members) assert.equal(it.name, `${it.members[0].name} · ${it.members.length}`);
+  }
+});
+
+test('T18 no row of a lane is empty', () => {
+  for (const lane of [lifeLane(), syntheticLane(7), syntheticLane(19)]) for (const span of SCALES) for (const c of [-606, 33, 50.5]) {
+    const out = F.layoutLane(lane, { v0: c - 0.4 * span, span }, geom(800));
+    assert.equal(out.nRows, new Set(out.visible.map((it) => it._drow)).size, `span ${span} at ${c}`);
+  }
+});
+
+test('T19 a joined mark draws each stay and claims nothing in between; doubtful stays keep their own mark and word', () => {
+  const lane = lifeLane();
+  F.layoutLane(lane, { v0: -800, span: 400 }, geom(1290));
+  const joined = lane.drawn.filter((it) => it.members);
+  assert.ok(joined.length >= 3);
+  for (const it of joined) {
+    // Any moment covered by a drawn segment is covered by a stay, but for gaps no wider than nothing: they touch.
+    for (const s of it.segs) assert.ok(it.members.some((m) => m.start === s.start) && it.members.some((m) => m.end === s.end));
+    for (const m of it.members) assert.ok(it.segs.some((s) => s.start <= m.start && s.end >= m.end), 'a stay is not drawn');
+    assert.equal(new Set(it.members.map((m) => m.cert === 'uncertain')).size, 1, 'a doubtful stay joined with a sure one');
+  }
+  const gap = joined.find((it) => it.name.startsWith('Monte Moria'));
+  assert.equal(gap.segs.length, 5, 'five visits apart are five segments');
+  assert.ok(F.labelText(lane.drawn.find((it) => it.cert === 'uncertain')).endsWith('¿?'));
+});
+
+test('T20 pointing at a joined mark gives the stay under the pointer, the shortest if several share the moment', () => {
+  const lane = lifeLane();
+  lane.items.push({ ...lane.items[0], id: 'larga', sel: 'persona:x', start: -627, end: -600 });
+  F.measure(lane.items, MEAS, G);
+  F.layoutLane(lane, { v0: -800, span: 400 }, geom(1290));
+  const it = lane.drawn.find((x) => x.members?.some((m) => m.id === 'larga'));
+  assert.equal(F.memberAt(it, -625.95).id, 's0');
+  assert.equal(F.memberAt(it, -625.5).id, 'larga');
+  assert.equal(F.memberAt(it, 40).id, 'larga', 'past its end, the nearest');
+  assert.ok(F.hasSel(it, 'evento:s0') && !F.hasSel(it, 'evento:none'));
+});
