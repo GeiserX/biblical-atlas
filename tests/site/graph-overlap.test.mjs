@@ -172,6 +172,19 @@ test('430: «de camino desde aquí» and its passage take two lines, whole, and 
   await page.context().close();
 });
 
+test('430: the name of a neighbour takes a second line before it is cut, and no word is split', async () => {
+  const page = await openGraph(SCREENS.find((s) => s.width === 430), 'grafo=pablo&gvista=grafo');
+  const names = await page.evaluate(() => [...document.querySelectorAll('#vista-grafo .gnodo[data-gnodo] .be-gnode__label')].map((el) => {
+    const text = el.firstChild, tops = (from, to) => { const r = document.createRange(); r.setStart(text, from); r.setEnd(text, to); return new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size; };
+    return { name: el.textContent, lines: tops(0, text.length), whole: el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1,
+      split: [...el.textContent.matchAll(/\S+/g)].filter((m) => tops(m.index, m.index + m[0].length) > 1).map((m) => m[0]) };
+  }));
+  assert.equal(names.find((x) => x.name === 'Antioquía de Siria')?.lines, 2, JSON.stringify(names));
+  assert.deepEqual(names.filter((x) => !x.whole || x.split.length), []);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
 test('the graph never overlaps nodes or labels', async (t) => {
   // The node with the most relations, measured in the data the site loads.
   const probe = await openGraph(SCREENS[0], 'grafo=jesus&gvista=grafo');

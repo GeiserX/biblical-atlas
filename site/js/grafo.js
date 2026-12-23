@@ -775,9 +775,22 @@ function colocarLienzo(v) {
   const W = lz.clientWidth, H = lz.clientHeight, cx = W / 2, cy = H / 2;
   const HOLGURA = 6, BORDE = 4, ROCE = 3;   // ROCE: lo que una arista puede rozar el borde de una caja sin cruzarla
   const puestas = [], lineas = [];
+  // Un nombre en dos líneas deja su caja tan ancha como el máximo: se ciñe a sus letras, y el sitio que suelta es de otro.
+  const cenidos = [...lz.querySelectorAll('.gnodo[data-gnodo]:not(.gnodo--suceso) .be-gnode__label')].map((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    const cs = [...r.getClientRects()], ancho = Math.max(0, ...cs.map((c) => c.width));
+    return new Set(cs.map((c) => Math.round(c.top))).size === 2 ? [el, Math.ceil(ancho) + 1 + parseFloat(getComputedStyle(el).paddingLeft) * 2] : null;
+  }).filter(Boolean);
+  for (const [el, w] of cenidos) el.style.width = `${w}px`;
   // Las medidas, una vez y antes de mover nada: leerlas entre movimientos obligaría a recalcular la página cada vez.
   // dy: del centro de la caja al centro de su círculo, donde acaba la arista.
-  const medida = (el) => { const c = el.querySelector('.be-node'); return { w: el.offsetWidth, h: el.offsetHeight, dy: c ? c.offsetTop + c.offsetHeight / 2 - el.offsetHeight / 2 : 0 }; };
+  // Un rótulo de sector, sin círculo, con sus decimales: redondeado, una arista entraba en él por una décima de píxel.
+  const medida = (el) => {
+    const c = el.querySelector('.be-node');
+    if (!c) { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, dy: 0 }; }
+    return { w: el.offsetWidth, h: el.offsetHeight, dy: c.offsetTop + c.offsetHeight / 2 - el.offsetHeight / 2 };
+  };
   const tam = new Map([...lz.querySelectorAll('.be-gnode, .sector-rotulo')].map((el) => [el, medida(el)]));
   const caja = (x, y, el) => { const m = tam.get(el); return { l: x - m.w / 2, t: y - m.h / 2, r: x + m.w / 2, b: y + m.h / 2 }; };
   const choca = (c, p) => c.l < p.r + HOLGURA && c.r > p.l - HOLGURA && c.t < p.b + HOLGURA && c.b > p.t - HOLGURA;
