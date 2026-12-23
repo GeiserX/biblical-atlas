@@ -311,6 +311,15 @@ class FechaDatos(unittest.TestCase):
         self.assertEqual(build.fecha_datos(self.repo / "data"), hoy)       # cambios sin commit
 
 
+class TerminoDeRevision(unittest.TestCase):
+    """Las palabras sueltas de search son para la búsqueda del sitio: el registro no las enseña ni las busca en wol."""
+
+    def test_sin_las_palabras_sueltas(self):
+        self.assertEqual(build.termino("eventos", {"id": "x", "title": "T", "search": "Muerte de Jesús | cruz"}), "Muerte de Jesús")
+        self.assertEqual(build.termino("eventos", {"id": "x", "title": "Los astrólogos", "search": "| magos"}), "Los astrólogos")
+        self.assertEqual(build.termino("eventos", {"id": "x", "title": "T", "search": "Lidia Filipos"}), "Lidia Filipos")
+
+
 class SqliteRepite(unittest.TestCase):
     def test_la_tabla_viajes_guarda_repeats(self):
         # Con los datos de verdad: los tres viajes de cada año llevan 'yearly' en la base, y ningún otro lleva nada.

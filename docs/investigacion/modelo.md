@@ -41,7 +41,7 @@ Cada clave vale lo mismo en cualquier fichero de `data/` donde aparezca. La list
 | `enlaces`, `url` | `links`, `url` | Enlaces de la ficha, cada uno con `title`, `url` y `type`. |
 | `nota` | `note` | Aclaración breve. |
 | `tipo` | `type` | La clase, de una lista cerrada que depende de dónde está (sección 3). |
-| `buscar` | `search` | Texto de la búsqueda en wol.jw.org para la revisión anual. |
+| `buscar` | `search` | Texto de la búsqueda en wol.jw.org para la revisión anual. Detrás de una barra (`Muerte de Jesús \| cruz`) van palabras sueltas que la gente escribe: solo las lee la búsqueda del sitio, no se enseñan en ninguna parte. Ahí va lo que muchos dicen y jw.org no enseña, nunca en `other_names`. |
 | `alternativas` | `alternatives` | Otras fechas, de la cronología secular, con su fuente. |
 | `no_afirmamos` | `not_claimed` | Frases con lo que no decimos. |
 

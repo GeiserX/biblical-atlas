@@ -1396,9 +1396,11 @@ def buscar_url(termino):
 
 
 def termino(tipo, o):
-    """Qué buscar en wol.jw.org para releer un hecho de los YAML: su search o, si no lo lleva, su nombre."""
-    if o.get("search"):
-        return o["search"]
+    """Qué buscar en wol.jw.org para releer un hecho de los YAML: su search o, si no lo lleva, su nombre.
+
+    Lo que va detrás de «|» en search son palabras sueltas para la búsqueda del sitio («magos») y no se enseña."""
+    if t := (o.get("search") or "").split("|")[0].strip():
+        return t
     return o.get("name") or o.get("book") or o.get("title") or o["id"]
 
 
