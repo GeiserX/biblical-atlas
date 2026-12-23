@@ -144,8 +144,11 @@ function at(p, persona, t, sel = `persona:${persona}`) {
 }
 const cerca = (a, b) => !!a && !!b && Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
 
-test('David is in Mahanaim in 1050 a.e.c., drawn at its favoured candidate as an estimated position', async () => {
-  const r = await at(page, 'david', -1050);
+/** When David musters his army in Mahanaim (2Sa 18:1-5). The year comes from the account and not from a fixed date. */
+const muster = (p) => p.evaluate(() => window.BE.momentoEvento(window.BE.D.eventos.find((e) => e.id === 'david-organiza-su-ejercito-en-mahanaim')));
+
+test('David is in Mahanaim when he musters his army, drawn at its favoured candidate as an estimated position', async () => {
+  const r = await at(page, 'david', await muster(page));
   assert.equal(r.lugar, 'mahanaim', JSON.stringify(r));
   assert.equal(r.parada, true);
   assert.equal(r.punto, false, 'Mahanaim has no point in the data');
@@ -236,7 +239,7 @@ test('a place with no candidate keeps the stay, never stretches a neighbour over
   assert.deepEqual(cain, { candidatos: 0, punto: false, estancia: true, lugar: 'enoc', pos: null });
   // Mahanaim with its candidates removed: David is still in Mahanaim, Abner too, and the map draws neither of them.
   const p = await open('/sin-candidatos');
-  const david = await at(p, 'david', -1050), abner = await at(p, 'abner', await coronation(p));
+  const david = await at(p, 'david', await muster(p)), abner = await at(p, 'abner', await coronation(p));
   assert.equal(david.lugar, 'mahanaim', JSON.stringify(david));
   assert.equal(david.pos, null, 'nowhere to draw');
   assert.equal(david.marca, null, 'the map draws no marker for David');
@@ -265,12 +268,13 @@ test('selecting a place without a point frames its zone', async () => {
   assert.ok(r.ancho < 3, `the map is framed on the zone, not left on the Mediterranean: ${JSON.stringify(r)}`);
 });
 
-/** Puts the cursor in the middle of one of Paul's stops and reads his marker and the legend. */
+/** Puts the cursor in one of Paul's stops, in the middle of what the data date and not of the part his events add to it, which
+    is always estimated, and reads his marker and the legend. */
 function pabloEn(p, key) {
   return p.evaluate(async (key) => {
     const { BE, setT, seleccionar } = window.__be;
     const s = BE.P.find((x) => x.key === key);
-    const t = (s.a + s.b) / 2;
+    const t = (s.a0 + s.b0) / 2;
     seleccionar(null, { mover: false, encuadrar: false });
     setT(t);
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));

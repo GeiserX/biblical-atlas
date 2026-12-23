@@ -486,3 +486,38 @@ test('David is sent to the valley of Elá for months, not for the years since he
   const trip = Math.max(...[...s.values()].map((x) => x.b)) - Math.min(...[...s.values()].map((x) => x.a));
   assert.ok(trip < 1, `the errand lasts ${trip.toFixed(1)} years`);
 });
+test('who dies on a journey dies where the event of his death happens, and the stops of his burial come after', () => {
+  const where = { acab: ['muerte-de-acab', 'ramot-galaad'], 'ocozias-de-juda': ['muerte-de-ocozias-de-juda', 'meguido'], amasias: ['conspiradores-matan-a-amasias-en-lakis', 'lakis'], josias: ['muerte-de-josias', 'meguido'] };
+  for (const [who, [id, place]] of Object.entries(where)) {
+    const [a] = win(id);
+    for (const t of [a, (a + mid(id)) / 2, mid(id)]) assert.equal(BE.donde(who, t)?.en.lugar.id, place, `${who} at ${t}`);
+  }
+});
+test('the Ark leaves Siló after the defeat, and is in the camp before it is captured', () => {
+  const s = stops('grupo:el-arca-en-filistea', 'el-arca-en-filistea'), lost = win('los-filisteos-derrotan-a-israel-junto-a-ebenezer'), taken = win('los-filisteos-capturan-el-arca');
+  assert.ok(s.get(1).b > lost[1], `1Sa 4:3: they send for it once they are beaten (${s.get(1).b} and ${lost[1]})`);
+  assert.ok(s.get(1).b < s.get(2).a && s.get(2).a < taken[0], `1Sa 4:5, 11: it reaches the camp before the battle in which it is taken (${s.get(2).a} and ${taken[0]})`);
+});
+test('Priscila and Áquila reach Corinto together', () => {
+  const first = (who) => Math.min(...BE.estancias(who).filter((s) => s.lugar.id === 'corinto').map((s) => s.a));
+  assert.ok(Math.abs(first('priscila') - first('aquila')) < 1e-9, `${first('priscila')} and ${first('aquila')}`);
+});
+test('who is at an event is there in the time of that event and no other', () => {
+  const differ = Object.keys(D.personas).filter((id) => id !== 'pablo').flatMap((id) => BE.estancias(id).filter((s) => s.origen === 'evento').map((s) => ({ id, s, w: win(s.key.slice(7)) })))
+    .filter(({ s, w }) => Math.abs(s.a - w[0]) > 1e-9 || (s.b > w[1] + 1e-9)).map(({ id, s }) => `${id} ${s.key}`);
+  assert.deepEqual(differ, []);
+});
+test('Esteban is killed and Saulo persecutes the congregation in days, not in hours', () => {
+  for (const id of ['muerte-de-esteban', 'saulo-persigue-a-la-congregacion']) assert.ok((win(id)[1] - win(id)[0]) / BE.DIA > 5, `${id}: ${((win(id)[1] - win(id)[0]) / BE.DIA).toFixed(1)} days`);
+});
+test('the Jews may leave Roma from before the spring of 50, and are gone before Pablo meets Áquila in Corinto', () => {
+  const w = win('claudio-expulsa-a-los-judios-de-roma');
+  assert.ok(w[0] < 50.2 && w[1] < win('pablo-llega-a-corinto')[0], `it is ${w}`);
+});
+test('an event with «tras» does not start before its target, also when the target gives way to a walk', () => {
+  const early = D.eventos.filter((e) => e.orden_relato?.tras && D.eventos.some((t) => t.id === e.orden_relato.tras)).filter((e) => { const v = win(e.id), w = win(e.orden_relato.tras); return v && w && v[0] < w[0] - 1e-9; }).map((e) => e.id);
+  assert.deepEqual(early, []);
+});
+test('the exodus runs from the night of the 14th into the 15th', () => {
+  assert.deepEqual([...win('exodo')].map((t) => BE.diaHebreo(t).dia), [14, 15]);
+});

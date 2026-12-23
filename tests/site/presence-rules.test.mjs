@@ -213,7 +213,9 @@ test('(d) no leg on land is faster than somebody can walk, unless the text says 
   // And from one place to the next one where anybody is known to be, at an event or at a stop, in one journey or between two.
   const by = attended();
   for (const who of new Set([...by.keys(), ...D.viajes.map((j) => BE.duenoViaje(j))])) {
-    const turns = [...new Set([...stopsOf(who).flatMap((s) => [s.a, s.b]), ...(by.get(who) || []).flatMap(({ w }) => w)])].sort((x, y) => x - y);
+    // The edges of the stays as the site has them, too: somebody was once at an event before its own first moment.
+    const stays = (who === 'pablo' ? BE.P : BE.estancias(who)).filter((s) => s.viaje || s.origen === 'evento');
+    const turns = [...new Set([...stays.flatMap((s) => [s.a, s.b]), ...(by.get(who) || []).flatMap(({ w }) => w)])].sort((x, y) => x - y);
     let p = null;
     for (const t of turns.flatMap((x, i) => (i + 1 < turns.length ? [x, (x + turns[i + 1]) / 2] : [x]))) {
       const at = BE.donde(who, t);

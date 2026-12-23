@@ -479,8 +479,13 @@ test('a «tras» that points at an event left with its whole year moves only its
   assert.ok(target[1] - target[0] > 0.9, `the target keeps its whole year in this data (${target.map((x) => x.toFixed(4))})`);
   assert.ok(before['manda-esperar-en-jerusalen'][1] < target[1], 'without «tras» the meeting ends before its target: the «tras» has work to do');
   assert.ok(meeting[0] >= target[0] - 1e-9 && meeting[1] >= target[1] - 1e-9, `the event with «tras» comes after its target (${meeting.map((x) => x.toFixed(4))})`);
+  // The commission in Galilea (Mt 28:16-20) is the event before the meeting for the same men: it ends when they leave for
+  // Jerusalén. With the meeting left in its whole year they need not leave so soon, so it lasts longer; it still starts
+  // when it did, and nothing else changes.
   const moved = Object.keys(after).filter((id) => id !== 'manda-esperar-en-jerusalen' && JSON.stringify(after[id]) !== JSON.stringify(before[id]));
-  assert.deepEqual(moved, [], 'the rest of the series stays where it was');
+  assert.deepEqual(moved, ['mandato-de-hacer-discipulos'], 'the rest of the series stays where it was');
+  assert.equal(after[moved[0]][0], before[moved[0]][0], 'and the commission starts when it did');
+  assert.ok(after[moved[0]][1] > before[moved[0]][1], 'it only has more time before they leave');
 });
 
 test('outside Acts, events and letters fall where the code before this change put them, except the listed changes', async (t) => {
@@ -585,6 +590,15 @@ test('the events of one day share the day in the order of the account and stay e
   assert.ok([0, 1, 2].every((i) => !S.BE.eventoEstimado(S.ev(`e${i}`))), 'their date is still exact');
 });
 
+test('an event of two days in a row takes its share of the first one and goes on into the second', () => {
+  const f = (detalle) => range(-1512, -1512, { tipo: 'anclada', detalle: { mes: 'nisan', ...detalle } });
+  const S = calc({ events: [act('eve', ['a'], 1, f({ dia: 14 }), 'Ex 12:21'), act('both', ['b'], 2, f({ dia: 14, hasta_dia: 15 }), 'Ex 12:31'), act('next', ['c'], 3, f({ dia: 15 }), 'Ex 13:1', { presentes: [] })] });
+  const [first, second] = [14, 15].map((dia) => S.BE.ventanaFecha(f({ dia })));
+  assert.ok(S.win('eve')[1] <= S.win('both')[0] + 1e-9 && S.win('both')[0] < first[1], `it starts on the first day, after what comes before: ${S.win('eve')} ${S.win('both')}`);
+  assert.ok(Math.abs(S.win('both')[1] - second[1]) < 1e-9, `it ends with the second day: ${S.win('both')}`);
+  assert.deepEqual([S.at('ana', S.mid('eve')), S.at('ana', S.mid('both'))], ['a', 'b']);
+});
+
 test('the events of one month come after the day of that month told before them', () => {
   const f = (dia) => range(-1511, -1511, { tipo: 'anclada', detalle: { mes: 'nisan', ...(dia ? { dia } : {}) } });
   const S = calc({ events: [act('day', ['a'], 1, f(8), 'Le 9:1'), act('m1', ['b'], 2, f(), 'Le 11:1'), act('m2', ['c'], 3, f(), 'Le 16:1'), act('later', ['a'], 4, f(20), 'Le 17:1')] });
@@ -610,12 +624,19 @@ test('a stay dated by years starts when the person gets there', () => {
 
 test('at the moment of every event the people it places are at its place', async () => {
   const wrong = await page.evaluate(() => window.BE.D.eventos.flatMap((e) => {
-    const w = BE.ventanaEvento(e), place = (e.lugares || [])[0];
-    if (!w || !place) return [];
+    const w = BE.ventanaEvento(e), places = (e.lugares || []).map((id) => BE.L[id]);
+    if (!w || !places.length) return [];
+    // Two places less than 2 km apart are one (the temple and Jerusalén). An event that tells a route names its places (the
+    // flight of David, 2Sa 15:16-30): halfway through it he is at one of them, or on the road between two.
+    const km = (a, b) => { const x = BE.puntoLugar(a)?.c, y = BE.puntoLugar(b)?.c; return x && y ? Math.hypot(x[1] - y[1], (x[0] - y[0]) * Math.cos(y[1] * Math.PI / 180)) * 111.2 : Infinity; };
+    const named = (l, of = places) => of.some((p) => p === l || km(p, l) < 2);
     // Paul has his own model: an event happens at one of his stops, and its place may be a part of the stop's.
     return [...new Set(e.presentes || e.personas || [])].filter((p) => p !== 'pablo' && BE.D.personas[p]).filter((p) => {
       const d = BE.donde(p, (w[0] + w[1]) / 2);
-      return !d?.parada || d.en.lugar.id !== place;
+      if (!d) return true;
+      // Who dies in the event dies at its first place: the others are of the burial (Acab in Samaria, 1Re 22:37).
+      if (e.roles?.[p]?.role === 'died') return !d.parada || !named(d.en.lugar, places.slice(0, 1));
+      return !(d.parada ? named(d.en.lugar) : named(d.en.lugar) && named(d.sig.lugar));
     }).map((p) => `${e.id}: ${p}`);
   }));
   assert.deepEqual(wrong.sort(), []);
@@ -741,18 +762,19 @@ test('the floating «Ahora mismo» counts again when the date moves inside one m
 });
 
 test('an event whose window is its own date but for the cut at the end is not «estimated»; one placed inside its year is', async () => {
-  // Six events of Genesis with an exact year share that year with their neighbours in the account, as 101 of the 108
+  // Seven events of Genesis with an exact year share that year with their neighbours in the account, as 101 of the 108
   // events with an exact year in a series already did on main: the part of the year is ours, so it says «estimated»,
   // and it never leaves the year the data gives. God taking Enoc joined them when Judas put Enoc's prophecy before it.
-  const shared = ['dios-toma-a-enoc', 'nacimiento-de-set', 'nacimiento-de-noe', 'dios-fija-120-anos', 'noe-sale-del-arca', 'pacto-con-noe'];
+  // Isaac joined them when Esaú's move to Seír, which comes after his death (Gé 36:6; 35:29), was put right after it.
+  const shared = ['muere-isaac', 'dios-toma-a-enoc', 'nacimiento-de-set', 'nacimiento-de-noe', 'dios-fija-120-anos', 'noe-sale-del-arca', 'pacto-con-noe'];
   const r = await page.evaluate((ids) => ids.map((id) => {
     const BE = window.BE, e = BE.D.eventos.find((x) => x.id === id);
     if (!e) return `${id} missing`;
     const w = BE.ventanaEvento(e), own = BE.ventanaFecha(e.fecha);
     const inside = w[0] >= own[0] - 1e-9 && w[1] <= own[1] + 1e-9;
     return `${id} ${BE.eventoEstimado(e)}${inside ? '' : ` outside its date ${w.map((x) => x.toFixed(4))}`}`;
-  }), ['muere-isaac', ...shared]);
-  assert.deepEqual(r, ['muere-isaac false', ...shared.map((id) => `${id} true`)]);
+  }), ['muerte-de-jehoas-de-juda', ...shared]);
+  assert.deepEqual(r, ['muerte-de-jehoas-de-juda false', ...shared.map((id) => `${id} true`)]);
 });
 
 test('an old link to an event of a block takes the cursor to the event; the card and the header say what is estimated', async () => {
