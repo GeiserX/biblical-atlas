@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: 2-reyes
   order: 23031
+  elapsed:
+    months: 3
+    reason: '2Re 23:30-33: Jehoacaz reina tres meses tras la muerte de su padre.'
 places:
 - ribla
 - egipto
@@ -44,5 +47,9 @@ links:
 - title: 'Perspicacia: «Nekó, Nekoh»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Nek%C3%B3-Nekoh/
   type: perspicacia
-checked_on: '2026-10-13'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-reyes-23

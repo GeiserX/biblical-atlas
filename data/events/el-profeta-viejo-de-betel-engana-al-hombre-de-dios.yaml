@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: 1-reyes
   order: 13011
+  elapsed:
+    days: 0
+    reason: '1Re 13:11: sus hijos le cuentan lo que ha pasado ese día en Betel, y él sale tras el hombre de Dios.'
 places:
 - betel
 people: []
@@ -34,5 +37,9 @@ links:
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Betel/
   type: perspicacia
 search: profeta viejo de Betel hombre de Dios
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-reyes-13

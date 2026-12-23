@@ -12,6 +12,10 @@ date:
 narrative_order:
   series: 2-reyes
   order: 7016
+  elapsed:
+    days: 1
+    since: eliseo-anuncia-el-fin-del-hambre-en-samaria
+    reason: '2Re 7:1, 16-18: es al día siguiente del anuncio de Eliseo.'
 places:
 - samaria
 people:
@@ -37,5 +41,9 @@ links:
 - title: 'Perspicacia: «Eliseo»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Eliseo/
   type: perspicacia
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso «eliseo-anuncia-el-fin-del-hambre-en-samaria»: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-reyes-7

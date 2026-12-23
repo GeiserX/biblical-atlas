@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: 2-samuel
   order: 24018
+  elapsed:
+    reason: '2Sa 24:16-18: es el día en que el ángel llega a Jerusalén; el texto no dice cuántos días lleva la epidemia.'
 places:
 - monte-moria
 - jerusalen
@@ -49,5 +51,8 @@ history:
 - date: '2026-10-12'
   change: La razón cita 1 Crónicas y explica, con Perspicacia «Arauna», por qué los dos relatos dan otro precio.
   source: 1-cronicas-21
-checked_on: '2026-10-12'
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-samuel-24
+checked_on: '2026-12-23'
 status: verified

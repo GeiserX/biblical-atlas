@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: 1-reyes
   order: 16015
+  elapsed:
+    reason: '1Re 16:16: el ejército lo elige el día en que le llega la noticia; el texto no dice cuánto tarda en llegar.'
 places:
 - guibeton
 people:
@@ -33,5 +35,9 @@ links:
 - title: 'Perspicacia: «Omrí»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Omr%C3%AD/
   type: perspicacia
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-reyes-16
