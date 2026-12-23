@@ -427,11 +427,13 @@ function pesador() {
     return hechos.get(k);
   };
 }
-/** «recorridos», «recorrido guiado», «guiados»: todos los recorridos, delante de lo demás. */
+/** «recorridos», «recorrido guiado», «guiados»: todos los recorridos, delante de lo demás. «repaso» y «preguntas»: los que
+    llevan preguntas de repaso. */
 function recorridosGuiados(q) {
   const nq = norm(q).trim().replace(/\s+/g, ' ');
-  if (nq.length < 5 || !['recorridos guiados', 'recorrido guiado', 'guiados', 'guiado'].some((x) => x.startsWith(nq))) return [];
-  return (BE.D.recorridos || []).filter((r) => r.paradas?.length).map((r) => ({ grupo: 'Recorridos', primero: true, sel: { tipo: 'recorrido', id: r.id },
+  const empieza = (xs) => nq.length >= 5 && xs.some((x) => x.startsWith(nq)), repaso = empieza(['repaso', 'preguntas de repaso']);
+  if (!repaso && !empieza(['recorridos guiados', 'recorrido guiado', 'guiados', 'guiado'])) return [];
+  return (BE.D.recorridos || []).filter((r) => r.paradas?.length && (!repaso || r.paradas.some((p) => p.pregunta))).map((r) => ({ grupo: 'Recorridos', primero: true, sel: { tipo: 'recorrido', id: r.id },
     titulo: r.titulo, meta: BE.t('{n} paradas', { n: r.paradas.length }), puntos: 940 }));
 }
 /** Las palabras de lo escrito, y cada una que el atlas no conoce, cambiada por la más parecida: «salida de ejipto» →

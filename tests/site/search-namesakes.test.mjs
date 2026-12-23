@@ -615,3 +615,9 @@ test('two places of one name are told apart before the texts arrive (F-137)', as
   assert.ok(lines.slice(1).every((x) => /km de Jerusalén, al (sur|sudoeste|norte|noroeste)$/.test(x)) && lines[1] !== lines[2], lines.join(' | '));
   await context.close();
 });
+
+test('«repaso» and «preguntas» find the tours that have questions (I-20)', async () => {
+  const page = await openPage(DESKTOP, 't=50.5');
+  const r = await page.evaluate(() => ['repaso', 'preguntas'].map((q) => { const rs = BE.buscar(q).filter((x) => x.grupo === 'Recorridos'); return { q, first: BE.buscar(q)[0]?.grupo, n: rs.length, own: rs.every((x) => BE.D.recorridos.find((y) => y.id === x.sel.id).paradas.some((p) => p.pregunta)) }; }));
+  assert.ok(r.every((x) => x.first === 'Recorridos' && x.n > 0 && x.own), JSON.stringify(r));
+});
