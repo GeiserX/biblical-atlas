@@ -285,9 +285,12 @@ function audit({ allow }) {
     // earlier siblings that cover the centre, painted below it (the bar under the name of a mark).
     const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     const covers = (n) => { const b = n.getBoundingClientRect(); return b.width > 0 && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom; };
+    let scrolled = false;
     for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
-      // An ancestor the element hangs out of (the name under a dot of the small graph) is not under it.
-      if (n === el ? own : covers(n)) { const done = take(n, own && n === el); if (done) return done; }
+      // An ancestor the element hangs out of (the name under a dot of the small graph) is not under it. A box that scrolls
+      // or clips is: the row below its fold comes into it, and then it stands on that box and on what holds it.
+      scrolled ||= n !== el && getComputedStyle(n).overflowY !== 'visible';
+      if (n === el ? own : scrolled || covers(n)) { const done = take(n, own && n === el); if (done) return done; }
       for (let s = n.previousElementSibling; s; s = s.previousElementSibling) {
         if (!covers(s) || !s.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
         const done = take(s, false);
