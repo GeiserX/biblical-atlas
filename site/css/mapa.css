@@ -335,13 +335,13 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .control-capas .con-filtros { background: var(--gold-soft); }
 .control-capas [aria-expanded="true"] { background: var(--paper-2); }
 .panel-mapa { position: absolute; top: 14px; right: 62px; z-index: 5; max-height: calc(100% - 60px); overflow: auto; padding: 12px 14px; font-size: var(--fs-sm); color: var(--ink-2); }
-.capas-menu { width: 250px; display: grid; gap: 10px; }
+.capas-menu { width: auto; max-width: 100%; display: grid; gap: 10px; }
 .capas-menu fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 4px; }
 .capas-menu legend { margin-bottom: 4px; padding: 0; }
 .capa-opcion { display: flex; align-items: center; gap: 7px; cursor: pointer; }
 .capa-opcion input { accent-color: var(--ink); margin: 0; }
 .muestra-pendiente { width: 12px; height: 12px; border-radius: 50%; border: 2px dashed var(--ink-3); }
-.nombres-encuadre { width: 330px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.nombres-encuadre { width: auto; max-width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .nombres-cab { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .nombres-seg { width: fit-content; max-width: 100%; flex-wrap: wrap; }
 .nombres-seg .be-seg__opt { height: 26px; padding: 0 9px; font-size: var(--fs-xs); cursor: pointer; }

@@ -398,9 +398,9 @@ test('390: the list of names is whole, inside the map, and lives in the legend t
   await page.tap('#leyenda [data-leyenda-tab="nombres"]');
   await still(page);
   const r = await page.evaluate(() => {
-    const el = document.querySelector('#nombres-encuadre'), c = el.getBoundingClientRect(), m = document.querySelector('#mapa').getBoundingClientRect();
+    const el = document.querySelector('#nombres-encuadre'), filasBox = document.querySelector('#leyenda .leyenda-filas'), c = el.getBoundingClientRect(), m = document.querySelector('#mapa').getBoundingClientRect();
     const fuera = [...el.querySelectorAll('.nombres-cab *, th, .fila-nombre, .fila-nombre span, .nota-nombres')].filter((n) => n.checkVisibility() && !n.closest('.sr-only')).filter((n) => { const r = n.getBoundingClientRect(); return r.width && (r.left < c.left - 1 || r.right > c.right + 1); }).map((n) => n.className || n.tagName);
-    return { fuera, ancho: el.scrollWidth - el.clientWidth, dentro: c.left >= m.left && c.right <= m.right, filas: el.querySelectorAll('.fila-nombre').length };
+    return { fuera, ancho: Math.max(el.scrollWidth - el.clientWidth, filasBox.scrollWidth - filasBox.clientWidth), dentro: c.left >= m.left && c.right <= m.right, filas: el.querySelectorAll('.fila-nombre').length };
   });
   assert.ok(r.filas > 3, JSON.stringify(r));
   assert.deepEqual([r.fuera, r.ancho, r.dentro], [[], 0, true]);
