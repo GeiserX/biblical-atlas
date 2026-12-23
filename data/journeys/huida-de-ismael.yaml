@@ -22,7 +22,11 @@ sources:
 - it-gabaon
 - jeremias-40
 - jeremias-41
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-23'
+  change: 'Parada 2: lleva solo el año, como el suceso del rescate: Jer 41:1 da el mes del asesinato, no el de la persecución.'
+  source: jeremias-41
+checked_on: '2026-12-23'
 status: verified
 stops:
 - order: 1
@@ -64,10 +68,6 @@ stops:
   - jeremias-41
   - it-gabaon
   - si-3
-  history:
-  - date: '2026-12-23'
-    change: 'Lleva solo el año, como el suceso del rescate: Jer 41:1 da el mes del asesinato, no el de la persecución.'
-    source: jeremias-41
   checked_on: '2026-12-23'
   status: verified
 - order: 3
