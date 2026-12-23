@@ -64,7 +64,7 @@ const position = (f, k = f.at) => (k < 0 ? words[f.kind].count({ n: f.total }) :
 function go(k, auto = false) {
   const f = current();
   if (!f || k < 0 || k >= f.items.length || (k === f.at && !f.away)) return;
-  if (!auto) stop();
+  if (!auto) { stop(); BE.escribirHash(); }   // the step the playback has just made is saved before leaving it: Back returns to it
   if (auto) BE.historia.seguir(() => f.go(k, true)); else f.go(k, false);
   BE.programar();
 }
