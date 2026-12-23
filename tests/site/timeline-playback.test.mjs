@@ -386,7 +386,7 @@ test('a frame that ends one day and starts the next tells both events; a slow sc
     const start = async (t) => { b.setT(t); b.E.play = false; await frame(); await frame(); said.length = 0; await tick(t); };
     // One frame from before the burial (14 nisan, the day it starts in) to after the guard at the tomb (15 nisan).
     await start(at('entierro-de-jesus') - 1e-4);
-    const both = { stopped: await tick(at('guardia-en-la-tumba') + 1e-5), said: said.join(' | ') };
+    const both = { stopped: await tick(at('guardia-en-la-tumba') + 1e-5), times: said.length, said: said.join(' | ') };
     // At the slowest scale the afternoon of 14 nisan takes more than the 3 s after which a coarse scale stops again.
     const zoom = at('arresto-en-getsemani'); b.E.vista = [zoom - 0.01, zoom + 0.01]; b.sucio.linea = true; b.programar();
     await frame(); await frame();
@@ -414,6 +414,7 @@ test('a frame that ends one day and starts the next tells both events; a slow sc
   assert.ok(mark, 'the mark is not on the page: this proves nothing');
   assert.match(mark, /\bde-paso\b/, 'the event of the day before is not marked');
   assert.ok(seen.both.stopped, 'the first event of the next day did not stop it');
+  assert.equal(seen.both.times, 1, `one frame, one message: ${seen.both.said}`);
   for (const title of seen.titles) assert.ok(seen.both.said.includes(title), `«${title}» passed unsaid: ${seen.both.said}`);
   assert.ok(seen.seconds > 3, `the day lasts ${seen.seconds} s: this proves nothing`);
   assert.deepEqual(seen.stops, []);
