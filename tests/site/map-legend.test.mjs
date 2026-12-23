@@ -304,8 +304,10 @@ test('I-08b/F-169b: ticking a layer keeps focus, and Escape closes the legend an
   const afterTick = await page.evaluate(() => ({
     focused: document.activeElement?.name === 'capa' && document.activeElement?.value === 'viajes',
     checked: document.activeElement?.checked,
+    dotCab: getComputedStyle(document.querySelector('#leyenda .leyenda-cabecera .be-card__eyebrow'), '::after').content !== 'none',
+    dotBtn: document.querySelector('#leyenda-boton')?.classList.contains('con-filtros'),
   }));
-  assert.deepEqual(afterTick, { focused: true, checked: false }, 'ticking a layer keeps keyboard focus on that checkbox');
+  assert.deepEqual(afterTick, { focused: true, checked: false, dotCab: true, dotBtn: true }, 'ticking a layer keeps keyboard focus and shows active-filter dot on legend button');
   await page.keyboard.press('Escape');
   const afterEsc = await page.evaluate(() => ({
     legendExpanded: document.querySelector('#leyenda .leyenda-cabecera')?.getAttribute('aria-expanded'),

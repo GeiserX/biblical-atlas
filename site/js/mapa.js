@@ -2659,7 +2659,10 @@ function pintarMenuCapas() {
     <fieldset><legend class="be-card__eyebrow">Nombres en el mapa</legend>${NOMBRES.map((o) => radio('nombres', o, F.nombres)).join('')}</fieldset>
     <fieldset><legend class="be-card__eyebrow">Cartas</legend>${FILTRO_CARTAS.map((o) => radio('cartas', o, F.cartas)).join('')}</fieldset>`;
   if (foco) (menu.querySelector(`input[name="${CSS.escape(foco.name)}"][value="${CSS.escape(foco.value)}"]`) || menu.querySelector(`input[name="${CSS.escape(foco.name)}"]`))?.focus();
-  document.querySelector('#leyenda [data-leyenda-tab="capas"]')?.classList.toggle('con-filtros', CAPAS.some(([k]) => !F.capas[k]) || F.nivel1 || F.cartas !== 'cerca');
+  const conFiltros = CAPAS.some(([k]) => !F.capas[k]) || F.nivel1 || F.cartas !== 'cerca';
+  document.querySelector('#leyenda [data-leyenda-tab="capas"]')?.classList.toggle('con-filtros', conFiltros);
+  document.querySelector('#leyenda .leyenda-cabecera')?.classList.toggle('con-filtros', conFiltros);
+  document.querySelector('#leyenda-boton')?.classList.toggle('con-filtros', conFiltros);
 }
 function pintarNombresEncuadre() {
   const el = $('#nombres-encuadre');
