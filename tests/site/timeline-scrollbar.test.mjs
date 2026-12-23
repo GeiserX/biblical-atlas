@@ -1,12 +1,14 @@
 // The scroll bar of the timeline lanes stays when a change of scale makes the lanes fit, in a real headless browser.
 //
-// With Jesús selected, at many moments of his life the lanes at «Meses» are shorter than at «Años» (fewer rows). With the
+// At many moments the lanes at «Meses» are shorter than at «Años» (fewer rows of events). With the
 // line tall enough to hold the «Meses» lanes but not the «Años» ones, the bar used to vanish on «Años» -> «Meses» and come
 // back on the way back, and the ruler and the lanes gained and lost its width (15 px), so every mark jumped sideways. The
 // test sets the line to that height, measured on the page itself, and checks that neither the bar nor the width moves.
 //
-// The moment comes from the data: of his stays and events, the first one where the two heights differ by two rows (or
-// the one where they differ most) and the height between them is one the line can take. A fixed date stopped working when a journey added rows that belong there.
+// The moment comes from the data: of the stays and events of Jesús, the first one where the two heights differ by more than
+// a row (or the one where they differ most) and the height between them is one the line can take. A fixed moment stopped
+// working when a journey added rows that belong there. Nobody is selected: a person brings a lane, and that of Jesús
+// leaves no moment that fits.
 //
 // Run from the repository root, one browser at a time:
 //   node --test --test-concurrency=1 tests/site/timeline-scrollbar.test.mjs
@@ -24,7 +26,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = process.env.BE_ROOT ? path.resolve(process.env.BE_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SCREEN = { viewport: { width: 1728, height: 1117 } };
-const PERSON = 'jesus', HASH = `sel=persona:${PERSON}`;
+const PERSON = 'jesus';
 const YEARS = 8, MONTHS = 1.5;
 
 async function loadChromium() {
@@ -55,14 +57,14 @@ function serve(siteDir, dataDir) {
 let browser, server, base, tmp;
 const frames = (p, n = 4) => p.evaluate((k) => new Promise((r) => { const go = (i) => (i ? requestAnimationFrame(() => go(i - 1)) : r()); go(k); }), n);
 
-/** Opens the page with Jesús selected, at the moment `t` if there is one; `lineHeight` is a line height dragged earlier in the session, as the separator saves it. */
+/** Opens the page with nobody selected, at the moment `t` if there is one; `lineHeight` is a line height dragged earlier in the session, as the separator saves it. */
 async function open(lineHeight, t) {
   const context = await browser.newContext({ deviceScaleFactor: 1, ...SCREEN });
   const p = await context.newPage();
   if (lineHeight) await p.addInitScript((v) => sessionStorage.setItem('biblical-atlas:marco:linea', String(v)), lineHeight);
   // macOS draws overlay scroll bars that take no width, and a styled one takes it: so the test measures there too.
   if (process.platform === 'darwin') await p.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: '#linea-cuerpo::-webkit-scrollbar { width: 15px; }' }))));
-  await p.goto(`${base}#${HASH}${t == null ? '' : `&t=${t}`}`);
+  await p.goto(`${base}#t=${t ?? 0}`);
   await p.waitForFunction(() => window.BE?.lineaMarcas && document.querySelector('#linea-filas .m'), null, { timeout: 25000 });
   await frames(p);
   return p;
@@ -88,7 +90,7 @@ async function chooseMoment(p, room) {
     await p.evaluate((v) => BE.setT(v), t);
     const years = (await scale(p, YEARS, 2)).content, months = (await scale(p, MONTHS, 2)).content;
     if (years > months + 4 && (years + months) / 2 <= room && years - months > (best ? best.years - best.months : 0)) best = { t, years, months };
-    if (best && best.years - best.months >= 40) break;   // two rows: enough, and the rest of his life takes minutes to measure
+    if (best && best.years - best.months >= 30) break;   // more than a row: enough, and the rest of his life takes minutes to measure
   }
   assert.ok(best, `at none of the ${moments.length} moments are the lanes shorter at «Meses» than at «Años» with a height between them that the line can take (${room} px)`);
   return best;
