@@ -275,8 +275,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .lectura-foco { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .lectura-extra:focus { outline: none; }
 .lectura-controles { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
-/* Keep the controls together above the passage, including when it is longer than the panel. */
-.lectura-cuerpo { scroll-padding-block-start: 68px; }
+.lectura-cuerpo { scroll-padding-block-start: 8px; }
 .indice-pasajes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .pasaje-item { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); }
 .pasaje-item--abierto { background: var(--surface); border-color: var(--gold); box-shadow: var(--shadow-1); }
@@ -805,7 +804,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   /* La cabeza de la parada, ligera: el nombre y la fecha se leen sin mover la hoja. */
   .recorrido-cuenta { display: none; }
   .panel-cuerpo:has(> .recorrido-tools) { padding-block-start: 4px; row-gap: 6px; }
-  .recorrido .be-card__pad { padding-block-start: 2px; }
+  .recorrido .be-card__pad { padding-block-start: 12px; }
   .recorrido .be-card__title { margin-block-end: 3px; font-size: var(--fs-2xl); }
   .recorrido-tools .note-pencil { flex-shrink: 0; }
 }

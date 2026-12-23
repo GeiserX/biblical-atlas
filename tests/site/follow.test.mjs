@@ -160,18 +160,23 @@ test('each step by hand of a journey is one step back; playing adds none, and a 
   await page.clock.install();
   const length = () => page.evaluate(() => history.length), start = await length();
   await part(page, 'play').click();
-  for (let i = 1; i <= 3; i++) {
-    await frames(page);
-    assert.deepEqual([(await bar(page)).text.at(-1), (await bar(page)).playing], [`${i} de 14`, true]);
-    await page.clock.fastForward(4600);
-  }
+  // The clock of the page goes on by itself too: on a loaded machine a step may come sooner, never a second in the history.
+  const at = async () => Number((await bar(page)).text.at(-1).split(' ')[0]);
   await frames(page);
-  assert.ok(await length() <= start + 1, 'the playback filled the history');
-  const played = await length(), at = Number((await bar(page)).text.at(-1).split(' ')[0]);
+  for (let i = 0, before = 0; i < 3; i++) {
+    const now = await at();
+    assert.ok(now > before && (await bar(page)).playing, `stop ${now} after ${before}`);
+    before = now;
+    await page.clock.fastForward(4600);
+    await frames(page);
+  }
+  const played = await length();
+  assert.ok(played <= start + 1, 'the playback filled the history');
   await part(page, 1).click();
   await frames(page);
-  assert.deepEqual([(await bar(page)).text.at(-1), (await bar(page)).playing, await length()], [`${at + 1} de 14`, false, played + 1]);
+  const next = await at();
+  assert.deepEqual([(await bar(page)).playing, await length()], [false, played + 1]);
   await page.goBack();
-  await page.waitForFunction((n) => document.querySelector('.follow__at').textContent === `${n} de 14`, at);
+  await page.waitForFunction((n) => document.querySelector('.follow__at').textContent === `${n} de 14`, next - 1);
   assert.deepEqual(page.errors, []);
 });

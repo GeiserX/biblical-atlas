@@ -116,9 +116,13 @@ function paint() {
   // The time line stops: from here on, playing means going from step to step.
   if (f && (E.play || E.rest)) BE.reproducir(false);
   const focused = document.activeElement, had = bar.contains(focused);
-  bar.hidden = !f;
-  $('#app').classList.toggle('following', !!f);
-  BE.sucio.linea = BE.sucio.etiquetas = true;
+  // The bar comes or goes: the time line and the map have another size.
+  if (bar.hidden !== !f) {
+    bar.hidden = !f;
+    $('#app').classList.toggle('following', !!f);
+    BE.sucio.linea = BE.sucio.etiquetas = true;
+    BE.programar();
+  }
   if (!f) { if (had) $('#reproducir').focus(); return; }
   const w = words[f.kind], n = f.items.length, at = (k) => ({ n: f.items[k].n ?? f.items[k].label, name: f.items[k].name });
   for (const [d, word, end] of [[-1, w.before, w.first], [1, w.after, w.last]]) {
