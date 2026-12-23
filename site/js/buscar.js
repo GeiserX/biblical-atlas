@@ -1041,8 +1041,50 @@ const historia = (() => {
     for (const x of g.querySelectorAll('[id]')) x.removeAttribute('id');
     return g.outerHTML;
   }
+  // La fila de la ficha en la que está quien la usa: se apunta en cada pulsación, antes de que la ficha cambie, y se
+  // guarda en la entrada que se deja. Atrás vuelve a ella (llegar()).
+  let fila = null, filaPendiente = null, ultimaVista = null;
+  const filasIguales = (sel) => [...document.querySelectorAll('#panel-cuerpo [data-sel]')].filter((x) => x.dataset.sel === sel);
+  function apuntarFila(e) {
+    const cuerpo = $('#panel-cuerpo');
+    if (!cuerpo) return;
+    const b = e.target?.closest?.('#panel-cuerpo [data-sel]');
+    fila = { top: cuerpo.scrollTop, ...(b ? { sel: b.dataset.sel, n: filasIguales(b.dataset.sel).indexOf(b), y: b.getBoundingClientRect().top - cuerpo.getBoundingClientRect().top } : {}) };
+  }
+  for (const x of ['pointerdown', 'keydown', 'click']) window.addEventListener(x, (e) => { filaPendiente = null; apuntarFila(e); }, true);
+  /** La entrada que se deja guarda su fila. */
+  function dejarFila() {
+    if (!fila) return;
+    actual = H.withRow(actual, fila);
+    fila = null;
+    try { history.replaceState(actual, '', location.href); } catch { /* escritura rechazada: Atrás vuelve arriba */ }
+  }
+  /** La ficha ya está pintada entera: se pone en la fila apuntada. Se repite un fotograma después, porque otros pintores
+      le añaden cosas encima (los botones, la lista de un pasaje). */
+  function volverALaFila() {
+    const cuerpo = $('#panel-cuerpo'), f = filaPendiente;
+    if (!f || !E.sel || !cuerpo || cuerpo.hasAttribute('aria-busy')) return;
+    const b = f.sel ? filasIguales(f.sel)[f.n] : null;
+    for (let d = b?.closest('details:not([open])'); d; d = d.parentElement.closest('details:not([open])')) d.open = true;
+    if (b?.getClientRects().length) cuerpo.scrollTop += b.getBoundingClientRect().top - cuerpo.getBoundingClientRect().top - f.y;
+    else cuerpo.scrollTop = f.top;
+    f.veces = (f.veces || 0) + 1;
+    if (f.veces > 1) filaPendiente = null; else BE.programar();
+  }
+  /** «‹ Volver al recorrido, parada 7», sobre la ficha que se abrió desde un recorrido o una lectura: la flecha de Atrás
+      solo lo decía en su rótulo. */
+  function pintarVuelta() {
+    const cuerpo = $('#panel-cuerpo'), hay = cuerpo?.querySelector('.volver-paso'), f = actual?.from;
+    const toca = !!f && !!E.sel && E.sel.tipo !== 'recorrido' && !BE.lectura?.abierta && alrededor().back.can;
+    if (!toca) { hay?.remove(); return; }
+    if (hay) return;
+    const texto = f.kind === 'reading' ? BE.t('Volver a la lectura de {capitulo}', { capitulo: f.chapter })
+      : f.stop ? BE.t('Volver al recorrido, parada {n}', { n: f.stop }) : BE.t('Volver al recorrido');
+    cuerpo.querySelector('.be-card')?.insertAdjacentHTML('beforebegin', `<button type="button" class="be-btn be-btn--sm be-btn--ghost volver-paso"><span aria-hidden="true">‹</span> ${esc(texto)}</button>`);
+  }
   function empujar() {
-    const r = H.push(actual, leerVisitas());
+    dejarFila();
+    const r = H.push(actual, leerVisitas(), undefined, H.fromView(ultimaVista));
     actual = r.state;
     guardarVisitas(r.visits);
     history.pushState(actual, '', location.href);
@@ -1057,7 +1099,7 @@ const historia = (() => {
     revisar(false);   // una vista que cambió sin pintarse todavía («Ahora mismo») tiene su entrada antes de escribirse
     const marco = marcoPendiente;
     if (marco) { marcoPendiente = null; actual = H.withFrame(actual, marco); }
-    const v = vista();
+    const v = ultimaVista = vista();
     // Un nombre igual al de la entrada de detrás (un año buscado con la lectura abierta) lleva la fecha.
     const nombre = H.distinctName(H.viewName(v), H.around(actual, leerVisitas()).back.name, v.date);
     // La portada se decide por la vista, no por la dirección: aún es la de la vista de antes.
@@ -1088,8 +1130,13 @@ const historia = (() => {
   }
   /** Al llegar a una entrada (Atrás, Adelante, una recarga, la vuelta desde otra página), la línea recupera la marca
       que se pulsó en ella, y el carril de la persona donde se pulsó: el primer clic en esa marca la suelta, como antes
-      de irse. */
-  function llegar() { BE.ponerMarcaPulsada?.(actual?.mark ?? null, actual?.lane ?? null); }
+      de irse. Y la ficha vuelve a la fila en la que se dejó. */
+  function llegar() {
+    BE.ponerMarcaPulsada?.(actual?.mark ?? null, actual?.lane ?? null);
+    ultimaVista = vista();
+    filaPendiente = actual?.row ? { ...actual.row } : null;
+    if (filaPendiente) BE.programar();
+  }
   /** Salir de la página por un enlace: el navegador tira las entradas de delante, y aquí también. */
   function dejar() { guardarVisitas(H.cutForward(actual, leerVisitas())); }
 
@@ -1122,6 +1169,8 @@ const historia = (() => {
   BE.pintores.push(() => {
     if (revisar(true)) { BE.escribirHash(); BE.guardarHash(); }
     if (marcoPendiente) encuadre(marcoPendiente);   // la vista volvió a ser la de su entrada: el encuadre es suyo
+    pintarVuelta();
+    volverALaFila();
   });
   const despertar = () => { if (quieto && pintado) quieto = false; };
   window.addEventListener('pointerdown', despertar, true);
@@ -1162,12 +1211,12 @@ const historia = (() => {
   // así diez pulsaciones de golpe nunca pasan de la primera vista ni de la última. Si un viaje no llega, se olvida.
   let destino = null, destinoTimer = 0;
   document.addEventListener('click', (e) => {
-    const b = e.target.closest?.('[data-historia]');
+    const b = e.target.closest?.('[data-historia], .volver-paso');
     if (!b || b.disabled) return;
-    const atras = b.dataset.historia === 'atras';
+    const atras = b.dataset.historia !== 'adelante';
     // La vista de ahora se queda con su entrada y su dirección antes de irse: si cambió hace un instante, Atrás saltaba
     // una vista y Adelante volvía a una copia de esta.
-    if (destino === null && BE.D) BE.escribirHash();
+    if (destino === null && BE.D) { BE.escribirHash(); dejarFila(); }
     const desde = destino ?? actual.step;
     const a = H.around({ ...actual, step: desde }, leerVisitas());
     if (atras ? !a.back.can : !a.forward.can) return;
