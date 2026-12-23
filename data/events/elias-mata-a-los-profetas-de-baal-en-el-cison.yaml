@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: 1-reyes
   order: 18040
+  elapsed:
+    days: 0
+    reason: '1Re 18:39, 40: Elías los hace prender al caer el fuego.'
 places:
 - cison
 people:
@@ -34,5 +37,9 @@ links:
 - title: 1 Reyes 18 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/1-reyes/18/
   type: bible
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-reyes-18

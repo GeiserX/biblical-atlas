@@ -14,7 +14,8 @@ narrative_order:
   order: 16005
   elapsed:
     days: 0
-    reason: '2Sa 16:5: siguen el camino y llegan a Bahurim.'
+    estimated: true
+    reason: '2Sa 16:5: siguen el camino y llegan a Bahurim. El texto no da el plazo; el mismo día es nuestro.'
 places:
 - bahurim
 people:

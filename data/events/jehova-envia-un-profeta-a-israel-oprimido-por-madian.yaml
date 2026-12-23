@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: jueces
   order: 6007
+  elapsed:
+    years: 7
+    reason: 'Jue 6:1, 6-8: Madián domina a Israel siete años; Israel pide ayuda y Jehová manda al profeta.'
 places:
 - israel
 people: []
@@ -32,5 +35,9 @@ links:
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/jueces/6/
   type: bible
 search: profeta Jueces 6 dioses de los amorreos
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: jueces-6

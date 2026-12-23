@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: jueces
   order: 9042
+  elapsed:
+    days: 1
+    reason: 'Jue 9:42: al día siguiente, la gente sale al campo y Abimélec ataca.'
 places:
 - siquem
 people:
@@ -32,5 +35,9 @@ links:
 - title: Jueces 9 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/jueces/9/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: jueces-9

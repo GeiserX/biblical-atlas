@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: 1-reyes
   order: 19001
+  elapsed:
+    reason: '1Re 19:1, 2: Acab se lo cuenta a Jezabel, que amenaza para el día siguiente.'
 places:
 - jezreel
 people:
@@ -21,6 +23,7 @@ people:
 present:
 - jezabel
 - acab
+- elias-profeta
 passages:
 - 1Re 19:1, 2
 summary: Acab cuenta a Jezabel que Elías ha hecho morir a espada a los profetas de Baal. Ella le manda un mensajero y jura
@@ -36,5 +39,12 @@ links:
 - title: 1 Reyes 19 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/1-reyes/19/
   type: bible
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-reyes-19
+- date: '2026-12-23'
+  change: 'Elías está en Jezreel: llegó corriendo delante de Acab (18:46) y de allí huye al recibir el mensaje (19:2, 3). Sin él, el sitio lo ponía antes en Beer-Seba.'
+  source: 1-reyes-19
