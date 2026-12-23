@@ -492,14 +492,15 @@ test('a link to a stop of another traveller shows the videos of its place, and a
   await started(page);
   await page.locator('#panel-cuerpo a[href*="jw.org"][href*="video"], #panel-cuerpo .videos a').first().waitFor({ state: 'attached' });
   // The first download fails; the card opened some seconds later asks again.
+  // Refused by the server from before the page opens: at this date the card is a stop of Paul, which asks for the list at once.
+  broken.add('videos.json');
+  const before = sent.length, asked = () => sent.slice(before).filter((x) => x.rel === 'videos.json').length;
   const again = await open('t=50.3000');
-  let refused = 0;
-  await again.route('**/videos.json', (r) => { refused++; r.abort(); });
   await started(again);
   await again.evaluate(() => { window.location.hash = 'sel=parada:abrahan-de-ur-a-haran/1'; });
   await again.waitForTimeout(6500);
-  assert.equal(refused, 1, 'the first download did not fail once: this test proves nothing');
-  await again.unroute('**/videos.json');
+  assert.equal(asked(), 1, 'the first download did not fail once: this test proves nothing');
+  broken.clear();
   await again.evaluate(() => { window.location.hash = 'sel=lugar:ur'; });
   await again.waitForFunction(() => Object.keys(window.BE.VIDEOS || {}).length > 0);
 });
