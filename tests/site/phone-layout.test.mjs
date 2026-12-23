@@ -645,3 +645,23 @@ test('narrow touch screens keep the timeline menu and layers reachable', async (
     await page.context().close();
   }
 });
+
+test('at 400% zoom reading, graph and connection can scroll and close', async () => {
+  for (const hash of ['grafo=pablo&t=50.3', 'conexion=persona:loida~persona:pablo&t=49.5', 'leer=hch-16']) {
+    const page = await openApp({ width: 320, height: 256 }, hash);
+    const view = page.locator('.vista:visible').filter({ has: page.locator('.vista-cerrar') });
+    const close = view.locator('.vista-cerrar');
+    const box = await view.boundingBox(), button = await close.boundingBox();
+    assert.ok(box.height >= 180 && box.y >= 0 && box.y + box.height <= 257, hash + JSON.stringify(box));
+    assert.ok(button.y >= 0 && button.y + button.height <= 256 && button.x + button.width <= 320, hash);
+    if (hash.startsWith('leer')) {
+      assert.ok(await page.locator('.lectura-cuerpo').evaluate((e) => e.clientHeight >= 100 && e.scrollHeight > e.clientHeight));
+      assert.ok(await page.locator('.pasaje-boton').evaluateAll((buttons) => buttons.every((b) =>
+        b.querySelector('.pasaje-tit').getBoundingClientRect().right <= b.querySelector('.be-chrono').getBoundingClientRect().left ||
+        b.querySelector('.pasaje-tit').getBoundingClientRect().bottom <= b.querySelector('.be-chrono').getBoundingClientRect().top)));
+    }
+    await close.click();
+    assert.equal(await view.count(), 0);
+    await page.context().close();
+  }
+});

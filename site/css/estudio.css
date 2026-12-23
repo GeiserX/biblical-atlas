@@ -931,3 +931,26 @@ details.grafo-leyenda[open] { padding-bottom: 8px; }
   grid-template-columns: minmax(0, 1fr) 0;
 }
 .be-lectura-foco .vista-lectura { bottom: 0; }
+
+/* The title needs the whole row once the book selector and the three controls fill the first one. */
+@media (max-width: 359px) {
+  .lectura-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+  .lectura-cab > div:first-child { display: contents; }
+  .lectura-cab .be-card__eyebrow { display: none; }
+  .lectura-titulo { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* At high zoom the map row alone is shorter than a header. Give the open study view its own scroll area. */
+@media (max-width: 760px) and (max-height: 350px) {
+  .vista-grafo, .vista-conexion, .vista-lectura {
+    position: fixed; inset: 0; z-index: 8; max-block-size: none; padding-block-end: 0; border-radius: 0; overflow: auto;
+  }
+  .vista-grafo > *, .vista-conexion > *, .lectura-cab { flex-shrink: 0; }
+  .vista-grafo .grafo-lista { flex: none; overflow: visible; }
+  .lectura-cuerpo { min-block-size: 120px; }
+  .lectura-cab .be-card__eyebrow { display: none; }
+  .lectura-cab .lectura-titulo { font-size: var(--fs-lg); }
+  .vista-lectura .pasaje-boton { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .vista-lectura .be-chrono { grid-column: 2; max-inline-size: 100%; justify-self: start; white-space: normal; block-size: auto; min-block-size: 24px; }
+  .pasaje-tit, .pasaje-ref { overflow-wrap: anywhere; }
+}
