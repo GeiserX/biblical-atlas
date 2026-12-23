@@ -375,6 +375,36 @@ test('people type everyday words: a phrase finds what it tells, with typos and w
   assert.deepEqual(page.pageErrors, []);
 });
 
+test('the search says aloud how many rows there are, or that there are none, once for each text (F-059)', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  const live = () => page.evaluate(() => { const e = document.querySelector('#busqueda-estado'); return e && { text: e.textContent, polite: e.getAttribute('aria-live') }; });
+  await page.locator('#q').fill('zzzqqq');
+  await page.locator('#resultados .sin-resultados').waitFor();
+  assert.deepEqual(await live(), { text: 'No encontramos «zzzqqq».', polite: 'polite' });
+  const none = await page.locator('#resultados .sin-resultados').textContent();
+  assert.ok(none.includes('No encontramos «zzzqqq».'), none);
+  assert.match(none, /un periodo \(«los jueces»\)/);
+  assert.match(none, /recorridos guiados/);
+  await page.locator('#resultados [data-sugerencia="recorridos guiados"]').click();
+  await page.locator('#resultados .be-result').first().waitFor();
+  await page.locator('#q').fill('Timoteo');
+  await page.waitForFunction(() => document.querySelector('#resultados .be-result__title')?.textContent.includes('Timoteo'));
+  const rows = await page.locator('#resultados .be-result').count();
+  assert.equal((await live()).text, rows === 1 ? '1 sugerencia' : `${rows} sugerencias`);
+  // The arrows repaint the list; the number is not written again, so it is not read again.
+  const writes = await page.evaluate(async () => {
+    let n = 0;
+    const o = new MutationObserver((m) => { n += m.length; });
+    o.observe(document.querySelector('#busqueda-estado'), { childList: true, characterData: true, subtree: true });
+    const q = document.querySelector('#q');
+    q.focus();
+    for (let i = 0; i < 3; i++) q.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return { n, active: q.getAttribute('aria-activedescendant') };
+  });
+  assert.deepEqual(writes, { n: 0, active: 'res-3' });
+});
+
 test('the row that opens a connection has no date; an event of the same names keeps its own (F-033)', async () => {
   for (const list of LISTS) {
     const page = await openPage(DESKTOP, list.hash);

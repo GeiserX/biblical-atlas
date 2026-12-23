@@ -596,6 +596,14 @@ function filaResultado(r, list = []) {
   return { forma, tipo, deTipo, titulo: r.titulo, etiqueta: r.etiqueta || '', distinguisher, meta, fecha };
 }
 let resultados = [], activo = 0, previa = false;
+// Lo que oye quien no ve la lista, con las palabras de la portada: cuántas sugerencias hay o que no hay ninguna.
+const estadoBusqueda = document.createElement('p');
+estadoBusqueda.id = 'busqueda-estado';
+estadoBusqueda.className = 'sr-only';
+estadoBusqueda.setAttribute('aria-live', 'polite');
+$('#caja-busqueda').after(estadoBusqueda);
+/** Solo se escribe si cambia: bajar por la lista con las flechas la repinta, y no hay que repetirlo. */
+function decirResultados(texto) { if (texto !== estadoBusqueda.textContent) estadoBusqueda.textContent = texto; }
 function pintarResultados() {
   const caja = $('#resultados'), q = $('#q');
   if (!q.value.trim()) { cerrarResultados(); return; }
@@ -623,6 +631,8 @@ function pintarResultados() {
         ${f.fecha ? `<span class="res-fecha">${esc(f.fecha)}</span>` : ''}</div>`;
     }).join('');
   }
+  const n = resultados.length;
+  decirResultados(!n ? BE.t('No encontramos «{texto}».', { texto: q.value.trim() }) : n === 1 ? BE.t('1 sugerencia') : BE.t('{n} sugerencias', { n }));
   caja.hidden = false;
   q.setAttribute('aria-expanded', 'true');
   q.setAttribute('aria-activedescendant', resultados.length ? `res-${activo}` : '');
@@ -648,6 +658,7 @@ function vistaPrevia() {
 function cerrarResultados() {
   const caja = $('#resultados');
   caja.hidden = true;
+  decirResultados('');
   $('#q').setAttribute('aria-expanded', 'false');
   $('#caja-busqueda').classList.remove('be-search--focus');
   if (previa) { previa = false; BE.mapa.resaltar(null); }

@@ -48,6 +48,8 @@ window.BE_I18N.en = {
   'Siguiente: {lugar}': 'Next: {lugar}',
   // Search (js/buscar.js)
   'No encontramos «{texto}».': 'We did not find “{texto}”.',
+  '1 sugerencia': '1 suggestion',
+  '{n} sugerencias': '{n} suggestions',
   'Prueba con una persona («Pedro»), un lugar («Filipos»), un suceso («el Diluvio»), un periodo («los jueces»), un capítulo («Hch 16»), un año («607 a.e.c.») o dos nombres («Loida y Pablo»).': 'Try a person (“Pedro”), a place (“Filipos”), an event (“el Diluvio”), a period (“los jueces”), a chapter (“Hch 16”), a year (“607 a.e.c.”) or two names (“Loida y Pablo”).',
   'Ver los recorridos guiados': 'See the guided stories',
   // Place card (js/tipos/lugar.js)
