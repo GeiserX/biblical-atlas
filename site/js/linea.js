@@ -2341,7 +2341,8 @@ function decirDePaso(ms, segundos) {
   setTimeout(() => a.removeAttribute('aria-live'), 150);
 }
 function vigilarReproduccion() {
-  if (enParada && Math.abs(E.t - tDescanso) > 1e-9) acabarDescanso();   // quien mueve la fecha ya no espera a que siga
+  // Quien mueve la fecha ya no espera a que siga; quien pulsa el botón o la barra ya ha puesto E.rest en false (base.js).
+  if (enParada && (!E.rest || Math.abs(E.t - tDescanso) > 1e-9)) acabarDescanso();
   congelarAlReproducir();
   if (!E.play) { tAnterior = null; desdeParada = 0; porDecir = []; callado = Infinity; return; }
   if (tAnterior == null) tParada = E.t;
@@ -2394,7 +2395,7 @@ function vigilarReproduccion() {
       tDescanso = E.t;
       enParada = true;
       pintarReproducir();
-      reanudar = setTimeout(() => { enParada = false; pintarReproducir(); if (!E.play && Math.abs(E.t - tDescanso) < 1e-9) reproducir(true); else congelarAlReproducir(); }, gruesa ? FIL.STOP_MS.coarse : FIL.STOP_MS.fine);
+      reanudar = setTimeout(() => { if (E.rest && Math.abs(E.t - tDescanso) < 1e-9) { enParada = false; reproducir(true); pintarReproducir(); } else acabarDescanso(); }, gruesa ? FIL.STOP_MS.coarse : FIL.STOP_MS.fine);
       tAnterior = null;
       return;
     }
@@ -2577,16 +2578,10 @@ function pintarReproducir() {
   b.classList.toggle('en-marcha', !!que || E.play);
   b.setAttribute('aria-label', que === 'recorrido' ? 'Pausar el recorrido guiado' : que || E.play ? 'Pausar (barra espaciadora)' : 'Reproducir (barra espaciadora)');
 }
-/** Para el recorrido guiado o el descanso, si hay uno; devuelve si paró algo. */
-function pararLoQueSigueSolo() {
-  if (BE.recorridos?.playing) { BE.recorridos.stop(); return true; }
-  if (!enParada) return false;
-  acabarDescanso();
-  return true;
-}
 function acabarDescanso() {
   clearTimeout(reanudar);
   enParada = false;
+  if (E.rest) reproducir(false);
   pintarReproducir(); congelarAlReproducir();
 }
 /** La medida en curso: el arrastre ({ a, el }) o, con el teclado, el primer extremo, puesto con Intro. */
@@ -2890,12 +2885,7 @@ function iniciarLinea() {
   }
 
   document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => ponerEscala(+b.dataset.zoom)));
-  $('#reproducir').addEventListener('click', () => { if (!pararLoQueSigueSolo()) reproducir(!E.play); });
-  // La barra espaciadora hace lo mismo que el botón: base.js solo sabe de la reproducción.
-  window.addEventListener('keydown', (e) => {
-    if (e.key !== ' ' || BE.portada?.abierta || e.target.closest?.('input, textarea, select, button, a, [role="button"], dialog, [role="dialog"], .maplibregl-map')) return;
-    if (pararLoQueSigueSolo()) { e.preventDefault(); e.stopImmediatePropagation(); }
-  }, true);
+  $('#reproducir').addEventListener('click', () => BE.alternarReproduccion());
   $('#anterior').addEventListener('click', () => saltar(-1));
   $('#siguiente').addEventListener('click', () => saltar(1));
   new ResizeObserver(() => { sucio.linea = true; programar(); }).observe(pista);
