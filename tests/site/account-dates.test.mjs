@@ -188,6 +188,12 @@ test('a figure that the text gives for the walk belongs to the road, and any oth
   assert.ok(Math.abs(stay.from - 40) < 1e-6 && stay.road < 13, `forty days between two events: ${stay.road} on the road`);
 });
 
+test('who dies where a journey ends is still found there with the date of that stop', () => {
+  const f = range(-1070, -1050), dies = tiedAct('muerte-de-ana', 'd', 14, f, { days: 5 }, { titulo: 'Muere Ana' });
+  const { s } = madeUp({ date: f, events: [act('here', ['a'], 1, f, '2Sa 11:1'), dies], stops: [stop(1, 'a', '2Sa 11:1', f), stop(2, 'd', '2Sa 11:14', f)] });
+  assert.ok(s.get(2).b - s.get(2).a > 1e-4, `${s.get(2).b - s.get(2).a} years at the place of the death`);
+});
+
 /** The stops of the journeys with a point on the map, by traveller. */
 const travelled = () => [...new Set(D.viajes.map(BE.duenoViaje))].map((o) => [o, (o === 'pablo' ? BE.P : BE.estancias(o)).filter((s) => s.viaje && BE.puntoLugar(s.lugar))]);
 
