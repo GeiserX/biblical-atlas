@@ -205,7 +205,9 @@ ol.paradas li:first-child .be-row { border-top: 0; }
   .tira-suceso[hidden] { display: none; }
   .tira-suceso__tipo { color: var(--ink-3); font-weight: 700; font-size: var(--fs-2xs); letter-spacing: .04em; text-transform: uppercase; }
   .leyenda-boton { flex: none; margin-left: auto; height: 32px; }
-  .leyenda.abierta { display: block !important; position: absolute; top: 54px; left: 10px; bottom: auto !important; max-width: calc(100% - 20px); z-index: 4; gap: 3px; }
+  .leyenda.abierta { display: block !important; position: absolute; top: 54px; left: 10px; bottom: auto !important; max-width: calc(100% - 20px); z-index: 4; padding: 8px 10px; gap: 3px; }
+  .leyenda.abierta .leyenda-cuerpo { gap: 3px; }
+  .leyenda.abierta .be-legend__row { line-height: 1.25; }
   .leyenda.abierta { max-height: calc(100% - 72px - var(--hoja-max, 0px)); }   /* no se mete bajo la hoja */
   .be-ends { grid-template-columns: 1fr; }
   .be-ends__arrow { transform: rotate(90deg); padding: 4px 0; }
@@ -217,16 +219,19 @@ ol.paradas li:first-child .be-row { border-top: 0; }
   .marca-lugar.es-actual .etiqueta { font-size: calc(17px * var(--map-label-scale, 1)); }
 }
 
-/* La leyenda sigue el color del viaje activo también en el tramo sin trazado conocido. */
-#leyenda .be-legend__line--approx { border-color: var(--accent); }
+/* La leyenda sigue el color del viaje activo; en modo reunión aclara los tonos oscuros (como el azul petróleo). */
+.be-reunion #leyenda { --leyenda-accent: color-mix(in srgb, var(--accent), #fff 42%); }
+#leyenda .be-legend__line, #leyenda .be-legend__line--approx, #leyenda .be-legend__line--todo { border-top-color: var(--leyenda-accent, var(--accent)); }
 /* El tramo hacia una parada deducida (pendiente) va de puntos, en gris para no confundirse con lo que falta del viaje. */
 .be-legend__line--deducida { border-top: 2px dotted var(--ink-3); }
 /* Signos activos del viaje y del mapa (F-047): cada uno con su propia muestra. */
-.leyenda-flecha { width: 12px; height: 12px; margin: 0 7px; flex: none; background: var(--accent); clip-path: polygon(10% 10%, 95% 50%, 10% 90%, 30% 50%); }
-.leyenda-visitado { width: 10px; height: 10px; margin: 0 8px; flex: none; border-radius: 50%; background: var(--accent); border: 2px solid var(--halo); box-shadow: 0 0 0 1.5px var(--accent); }
-.leyenda-parada { width: 10px; height: 10px; margin: 0 8px; flex: none; border-radius: 50%; background: var(--surface); border: 2px dashed var(--accent); }
-.leyenda-persona { width: 14px; height: 14px; margin: 0 6px; flex: none; border-radius: 50%; background: var(--accent); border: 2.5px solid var(--halo); box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
+.leyenda-flecha { width: 12px; height: 12px; margin: 0 7px; flex: none; background: var(--leyenda-accent, var(--accent)); clip-path: polygon(10% 10%, 95% 50%, 10% 90%, 30% 50%); }
+.leyenda-visitado { width: 10px; height: 10px; margin: 0 8px; flex: none; border-radius: 50%; background: var(--leyenda-accent, var(--accent)); border: 2px solid var(--halo); box-shadow: 0 0 0 1.5px var(--leyenda-accent, var(--accent)); }
+.leyenda-parada { width: 10px; height: 10px; margin: 0 8px; flex: none; border-radius: 50%; background: var(--surface); border: 2px dashed var(--leyenda-accent, var(--accent)); }
+.leyenda-lugar { width: 10px; height: 10px; margin: 0 8px; flex: none; border-radius: 50%; background: var(--surface); border: 2px solid var(--ink-2); }
+.leyenda-persona { width: 14px; height: 14px; margin: 0 6px; flex: none; border-radius: 50%; background: var(--leyenda-accent, var(--accent)); border: 2.5px solid var(--halo); box-shadow: 0 0 0 1.5px var(--leyenda-accent, var(--accent)), 0 0 0 4px color-mix(in srgb, var(--leyenda-accent, var(--accent)) 28%, transparent); }
 .leyenda-grupo { min-width: 20px; height: 20px; margin: 0 3px; padding: 0 5px; flex: none; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: var(--ink-2); color: var(--on-ink); font: 700 10.5px/1 var(--font-sans); }
+.be-reunion .leyenda-estimada { border-color: var(--leyenda-accent, var(--accent)); }
 
 /* ---------- app-mapa v1: extensiones, capas, inciertos, hallazgos ---------- */
 .app.sin-relieve .mapa { background: var(--paper); }

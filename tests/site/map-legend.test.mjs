@@ -242,6 +242,7 @@ test('F-047: legend explains active journey signs (ring, visited dot, cluster di
       hasArrow: !!ley.querySelector('.leyenda-flecha'),
       hasRing: !!ley.querySelector('.leyenda-parada'),
       hasVisited: !!ley.querySelector('.leyenda-visitado'),
+      hasPlace: !!ley.querySelector('.leyenda-lugar'),
       hasPerson: !!ley.querySelector('.leyenda-persona'),
       hasCluster: !!ley.querySelector('.leyenda-grupo'),
       samples,
@@ -250,9 +251,18 @@ test('F-047: legend explains active journey signs (ring, visited dot, cluster di
   assert.equal(active.hasArrow, true, 'legend explains route arrow');
   assert.equal(active.hasRing, true, 'legend explains upcoming stop ring');
   assert.equal(active.hasVisited, true, 'legend explains visited stop dot');
+  assert.equal(active.hasPlace, true, 'legend explains plain white place dot');
   assert.equal(active.hasPerson, true, 'legend explains large person dot');
   assert.equal(active.hasCluster, true, 'legend explains numbered cluster disc');
   assert.equal(new Set(active.samples).size, active.samples.length, `duplicate samples in legend: ${active.samples.join(' | ')}`);
+  // Panning away to empty ocean removes route arrows and estimated position from the legend.
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [-10, -25], zoom: 5 }));
+  await page.waitForTimeout(400);
+  const away = await page.evaluate(() => {
+    const ley = document.querySelector('#leyenda');
+    return ['.leyenda-flecha', '.leyenda-estimada', '.leyenda-persona', '.leyenda-parada', '.leyenda-visitado', '.leyenda-lugar', '.leyenda-grupo'].filter((s) => ley.querySelector(s));
+  });
+  assert.deepEqual(away, [], `signs stayed in legend over empty sea: ${away.join(', ')}`);
   // Without a journey (3000 a.e.c.), none of these journey/cluster/person rows appear.
   const quiet = await open(context, 't=-3000.0000');
   const absent = await quiet.evaluate(() => {
