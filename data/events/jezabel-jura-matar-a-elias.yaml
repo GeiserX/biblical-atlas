@@ -23,6 +23,7 @@ people:
 present:
 - jezabel
 - acab
+- elias-profeta
 passages:
 - 1Re 19:1, 2
 summary: Acab cuenta a Jezabel que Elías ha hecho morir a espada a los profetas de Baal. Ella le manda un mensajero y jura
@@ -43,4 +44,7 @@ status: verified
 history:
 - date: '2026-12-23'
   change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-reyes-19
+- date: '2026-12-23'
+  change: 'Elías está en Jezreel: llegó corriendo delante de Acab (18:46) y de allí huye al recibir el mensaje (19:2, 3). Sin él, el sitio lo ponía antes en Beer-Seba.'
   source: 1-reyes-19

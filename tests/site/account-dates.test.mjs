@@ -192,8 +192,9 @@ test('a king is at his seat only in the years that the source counts as his reig
   const reign = (id) => D.personas[id].offices.map((o) => o.date?.texto).filter(Boolean)[0];
   const kept = Object.keys(D.personas).filter((id) => id !== 'pablo' && BE.estancias(id).some((s) => s.key.startsWith('cargo:'))).sort();
   assert.deepEqual(kept.filter((id) => /desde|hacia|oficial|proba/.test(reign(id) || '')), []);
-  // Abías and Acaz reign in Jerusalén (2Ch 13:2; 2Ki 16:2), and the war of one and the trip of the other take days.
-  assert.deepEqual(kept, ['abias-de-juda', 'acaz', 'amasias', 'amon-de-juda', 'ananias-sumo-sacerdote', 'caifas', 'jehoacaz-de-israel', 'jehoas-de-israel', 'jehoas-de-juda', 'jehoiaquim',
+  // Abías and Acaz reign in Jerusalén (2Ch 13:2; 2Ki 16:2), and the war of one and the trip of the other take days. Elá
+  // reigns in Tirzá (1Ki 16:8) until Zimrí kills him, a week before his own end.
+  assert.deepEqual(kept, ['abias-de-juda', 'acaz', 'amasias', 'amon-de-juda', 'ananias-sumo-sacerdote', 'caifas', 'ela-de-israel', 'jehoacaz-de-israel', 'jehoas-de-israel', 'jehoas-de-juda', 'jehoiaquim',
     'jehoram-de-juda', 'jehosafat', 'jehu-de-israel', 'jeroboan-ii', 'josias', 'jotan', 'manases-de-juda', 'nabucodonosor-ii', 'ocozias-de-israel', 'pecah', 'pecahias',
     'rehoboam', 'salomon', 'saul', 'sedequias', 'uzias']);
 });
@@ -214,6 +215,12 @@ test('Sísara is in Haróset until he goes to the Cisón, and nobody puts him in
   const [from, to] = win('jabin-oprime-a-israel');
   assert.ok(to - from > 19.9 && s.get(1).b > to - 0.1, 'at the end of the twenty years of the oppression (Jg 4:3), not before');
   assert.ok(!BE.estancias('sisara-de-haroset').some((x) => x.lugar.id === 'hazor'), 'Jabín reigned in Hazor; Sísara lived in Haróset (Jg 4:2)');
+});
+
+test('Elías is in Jezreel until he flees, and then in Beer-Seba', () => {
+  const s = stops('elias-profeta', 'elias-huye-al-horeb');
+  assert.ok(s.get(1).b < win('un-angel-alimenta-a-elias-en-el-desierto')[0], 'he leaves Jezreel before he is in the desert (1Ki 19:2, 3)');
+  assert.ok((s.get(2).a - s.get(1).b) / BE.DIA > 3, 'with the days of the road between them');
 });
 
 test('Pablo gets from Antípatris to Cesarea the next day', () => {
