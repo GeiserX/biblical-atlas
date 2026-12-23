@@ -228,9 +228,9 @@
 .m--secular .m-barra { background: var(--secular-soft) !important; border: 1.2px dashed var(--secular); }
 .m-nombre { top: 0; height: 100%; display: flex; align-items: center; white-space: nowrap; font: 500 var(--fs-sm) var(--font-sans); letter-spacing: 0; color: var(--ink); }
 .m-nombre i { font-style: italic; font-weight: 400; }
-.m-nombre.en-barra { color: #fff; }
 /* Under the start page nobody sees the time line, and one «aprox.» there brought the 80 KB of the slanted letters. */
 .be-con-portada .m-nombre i { font-style: normal; }
+.m-nombre.en-barra { color: #fff; }
 .m-nombre.en-barra.sobre-claro { color: #18221c; }
 /* Sobre la barra clara de una fecha secular, su nombre va en el color secular, como el contorno. */
 .m--secular .m-nombre.en-barra { color: var(--secular); }
@@ -306,6 +306,11 @@
 @media (max-width: 760px) { .ahora .be-card__eyebrow { display: none; } }   /* las migas ya dicen «Ahora mismo» */
 .vista-ahora { position: absolute; left: 14px; top: 14px; z-index: 3; width: 320px; max-width: calc(100% - 28px); max-height: calc(100% - 28px); overflow: auto; }
 .vista-ahora[hidden] { display: none; }
+/* The table that «Ahora mismo» leads to when the card already has it: its title, for a moment (ahora.js). */
+.now-noted { border-radius: var(--r-sm); background: var(--gold-soft); box-shadow: 0 0 0 6px var(--gold-soft), 0 0 0 8px var(--gold); animation: now-noted 1.8s ease-out both; }
+@keyframes now-noted { 0% { box-shadow: 0 0 0 12px transparent, 0 0 0 16px var(--gold); } 25%, 70% { box-shadow: 0 0 0 6px var(--gold-soft), 0 0 0 8px var(--gold); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent, 0 0 0 8px transparent; } }
+@media (prefers-reduced-motion: reduce) { .now-noted { animation: none; } }
+.be-reunion .now-noted { animation: none; }
 .ahora-flotante { padding: 12px 14px; }
 .ahora-cabecera { display: flex; align-items: center; justify-content: space-between; }
 .ahora-cabecera .be-card__eyebrow { display: inline-flex; align-items: center; gap: 6px; }

@@ -286,12 +286,21 @@ let ahoraAbierta = false, claveVista = '';
 const ICONO_RELOJ = '<svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 /** ¿Enseña ya la ficha esta misma tabla? Sin nada elegido, y con Pablo sin sitio en esta fecha (fichaAhora). */
 const tablaEnLaFicha = () => !E.sel && !BE.fichaPlegada() && !BE.dondeEsta(E.t);
-/** El reloj: si la tabla ya está en la ficha no la repite sobre el mapa, lleva a ella. */
+/** El reloj: si la tabla ya está en la ficha no la repite sobre el mapa, lleva a ella y señala su título un momento: con la
+    ficha ya arriba, pulsar no cambiaba nada en la pantalla y el botón parecía roto. */
+let noted = 0;
 function pulsarReloj() {
   if (ahoraAbierta || !tablaEnLaFicha()) { ponerAhora(!ahoraAbierta); if (ahoraAbierta) tomarFoco($('#vista-ahora')); return; }
   const cuerpo = $('#panel-cuerpo');
   cuerpo.scrollTop = 0;
   cuerpo.focus({ preventScroll: true });
+  const title = cuerpo.querySelector('.ahora-kv')?.closest('.be-card')?.querySelector('.be-card__title');
+  if (!title) return;
+  clearTimeout(noted);
+  title.classList.remove('now-noted');
+  void title.offsetWidth;   // pressed twice, it is marked again
+  title.classList.add('now-noted');
+  noted = setTimeout(() => title.classList.remove('now-noted'), 1800);
 }
 /** Las dos vistas que se abren aquí toman el foco al pulsar lo que las abre y lo devuelven al cerrarse. */
 let volverA = null;

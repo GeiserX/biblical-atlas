@@ -521,6 +521,27 @@ describe('navigation', { concurrency: 4 }, () => {
       }, { map: false });
     }
   });
+  test('the clock marks the table that the card already shows, and without movement for who asks for less', async () => {
+    for (const reducedMotion of ['no-preference', 'reduce']) {
+      await on({ ...DESKTOP, reducedMotion }, 't=-605.5', async (page) => {
+        const noted = () => page.evaluate(() => { const t = [...document.querySelectorAll('.now-noted')]; return t.map((x) => { const s = getComputedStyle(x), r = x.getBoundingClientRect(); return { card: !!x.closest('.be-card').querySelector('.ahora-kv'), shown: s.boxShadow !== 'none', moves: s.animationName !== 'none', inView: r.top >= 0 && r.bottom <= innerHeight }; }); });
+        await page.locator('#ahora-boton').click();
+        assert.deepEqual(await noted(), [{ card: true, shown: true, moves: reducedMotion !== 'reduce', inView: true }]);
+        await page.waitForFunction(() => !document.querySelector('.now-noted'), null, { timeout: 4000 });
+      }, { map: false });
+    }
+  });
+  test('on a tablet the box of «Ahora mismo» lies clear of the map types and of the legend', async () => {
+    for (const viewport of [{ width: 820, height: 1180 }, { width: 1024, height: 768 }]) {
+      await on({ viewport, isMobile: true, hasTouch: true }, 'sel=evento:destruccion-de-jerusalen-607', async (page) => {
+        await page.waitForFunction(() => window.BE.mapa?.gl?.loaded(), null, { timeout: 30000 });
+        await page.locator('#ahora-boton').click();
+        await frames(page);
+        const over = await page.evaluate(() => { const box = document.getElementById('vista-ahora').getBoundingClientRect(); return ['.modos', '#leyenda', '#leyenda-boton'].filter((q) => [...document.querySelectorAll(q)].some((e) => { const r = e.getBoundingClientRect(); return e.checkVisibility() && r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top; })); });
+        assert.deepEqual(over, [], `${viewport.width}: over the box`);
+      });
+    }
+  });
   test('the clock shows one table: beside a card on the map, and not again when the card already has it', () => on(DESKTOP, 't=-605.5', async (page) => {
     const tables = () => page.evaluate(() => [...document.querySelectorAll('.ahora-kv')].filter((x) => x.checkVisibility()).map((x) => x.closest('#panel, #vista-ahora').id));
     await page.locator('#ahora-boton').click();
