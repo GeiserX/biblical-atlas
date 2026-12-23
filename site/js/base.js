@@ -583,13 +583,14 @@ function avisar(texto, ms = 3500) {
 const ENCIMA = [
   ['#resultados', () => BE.cerrarResultados()], ['#estudio-menu', '#estudio-boton'], ['#fechas-ayuda', '#fechas-boton'], ['#linea-menu', '#linea-menu-boton'],
   ['#capas-menu', '#capas-boton'], ['#nombres-encuadre', '#nombres-boton'], ['#leyenda.abierta', '#leyenda-boton'],
+  ['#grafo-tarjeta', () => BE.grafo.cerrarTarjeta()],
   ['#vista-lectura', () => BE.lectura.cerrar(), true], ['#vista-conexion', () => BE.conexion.cerrar(), true], ['#vista-grafo', () => BE.grafo.cerrar(), true],
   ['#vista-sincronia', () => BE.sincronia.alternar(false)], ['#vista-ahora', () => BE.cerrarAhora()],
 ];
 /** Escape cierra solo lo primero de ENCIMA que esté abierto; sin nada encima, la ficha (abajo). Los diálogos y la presentación
     tienen el suyo, y también las vistas marcadas con `true` cuando el foco está dentro. */
 function cerrarLoDeEncima(e) {
-  if (e.key !== 'Escape' || BE.portada?.abierta || document.querySelector('dialog[open], .be-presentando, #grafo-tarjeta:not([hidden])')) return;
+  if (e.key !== 'Escape' || BE.portada?.abierta || document.querySelector('dialog[open], .be-presentando')) return;
   for (const [que, cierra, propio] of ENCIMA) {
     const el = $(que), boton = typeof cierra === 'string' ? $(cierra) : null;
     if (!el?.checkVisibility() || (que === '#leyenda.abierta' && !boton.checkVisibility())) continue;

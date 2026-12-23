@@ -554,6 +554,32 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.keyboard.press('Escape');
     assert.equal(await sel(), '');
   }));
+  test('Escape in a field of «Conexión», or with the card of a node open and the focus elsewhere, leaves the card alone', () => on(DESKTOP, 'sel=lugar:ofir', async (page) => {
+    const sel = () => page.evaluate(() => window.BE.selTexto(window.BE.E.sel));
+    await page.evaluate(() => window.BE.conexion.abrir('persona:pablo', null));
+    await page.locator('#conexion-b').focus();
+    await page.keyboard.press('Escape');
+    assert.deepEqual([await page.locator('#vista-conexion').isVisible(), await sel()], [false, 'lugar:ofir']);
+    await page.evaluate(() => window.BE.grafo.abrir('pablo'));
+    const chosen = await sel(), card = page.locator('#grafo-tarjeta');
+    const node = page.locator('#vista-grafo .gnodo:not(.gnodo-centro)[data-gnodo]').first();
+    const escaped = async (where) => {
+      await card.waitFor();
+      await page.keyboard.press('Escape');
+      assert.deepEqual([await card.isVisible(), await page.locator('#vista-grafo').isVisible(), await sel()], [false, true, chosen], where);
+    };
+    for (const focus of ['#panel-cuerpo', '#fecha']) {   // the mouse opens the card and leaves the focus where it was
+      await page.locator(focus).focus();
+      await node.hover();
+      await escaped(`focus on ${focus}`);
+      await page.mouse.move(2, 2);
+    }
+    await node.focus();
+    await page.keyboard.press('Enter');
+    await card.locator('button').first().focus();
+    await escaped('focus in the card');
+    assert.equal(await page.evaluate(() => document.getElementById('vista-grafo').contains(document.activeElement)), true, 'the focus did not go back to the node');
+  }, { map: false }));
   test('a card painted again by a setting keeps its place; another card starts at the top', () => on(DESKTOP, 'sel=viaje:primer-viaje', async (page) => {
     const top = () => page.evaluate(() => document.getElementById('panel-cuerpo').scrollTop);
     await page.evaluate(() => { document.getElementById('panel-cuerpo').scrollTop = 600; });
