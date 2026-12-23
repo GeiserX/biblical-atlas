@@ -793,6 +793,7 @@ test('«principios de» narrows only the year where a date ends, and «finales d
   assert.deepEqual(win(56, 56, 'principios de 56 e.c.'), [56, 56.33]);
   assert.deepEqual(win(-1, -1, 'c. principios de 2 a.e.c.'), [-1, -0.67]);
   assert.deepEqual(win(-537, -536, 'finales de 538 o principios de 537 a.e.c.'), [-536.33, -535.67]);
+  assert.deepEqual(win(-537, -536, 'entre finales de 538 y comienzos de 537 a.e.c.'), [-536.33, -535.67]);
   assert.deepEqual(win(33, 36, 'de principios de 33 e.c. a 36 e.c.'), [33, 37]);
   assert.deepEqual(win(-1069, -1039, 'entre 1070 y 1040 a.e.c. (tiempo narrativo: hacia el final del reinado de David)'), [-1069, -1038]);
 });

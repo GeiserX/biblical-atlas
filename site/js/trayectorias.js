@@ -20,7 +20,7 @@ const ESTACIONES = {
 };
 const RE_ESTACION = /finales del verano|principios del otono|primavera|verano|otono|invierno|pascua|pentecostes/g;
 // Parte del año que nombra el texto de la fecha: «principios de 56 e.c.», «finales de 32 e.c.» o el paso del verano al otoño.
-const RE_PARTE = /\b(principios|final(?:es)?) de (\d+)( a\. ?e\. ?c)?/g, RE_FIN_VERANO = /final(es)? del verano (o|y) (a )?principios del otono/;
+const RE_PARTE = /\b(principios|comienzos|final(?:es)?) de (\d+)( a\. ?e\. ?c)?/g, RE_FIN_VERANO = /final(es)? del verano (o|y) (a )?principios del otono/;
 const PARTE = 1 / 3;
 // Tramo del año de cada estación de fecha.detalle.estacion (invierno pasa al año siguiente).
 const TRAMO_ESTACION = { primavera: [0.22, 0.47], verano: [0.47, 0.72], 'otoño': [0.72, 0.97], otono: [0.72, 0.97], invierno: [0.97, 1.22] };
@@ -126,15 +126,16 @@ function ventanaFecha(f) {
   return parteDelTexto(f, tr) || tr;
 }
 /** La fecha recortada a la parte del año que dice su texto, o null si no dice ninguna. «Principios de» el año en que acaba
-    la fecha la acaba en abril, y «finales de» el año en que empieza la empieza en septiembre. */
+    la fecha (o «comienzos de») la acaba en abril, y «finales de» el año en que empieza la empieza en septiembre. */
 function parteDelTexto(f, tr) {
   const texto = norm(f.texto || '');
   let [a, b] = tr;
   if (b - a === 1 && RE_FIN_VERANO.test(texto)) return [a + 0.6, a + 0.8];
   for (const [, parte, n, aec] of texto.matchAll(RE_PARTE)) {
     const y = aec || tr[1] <= 0 ? 1 - n : +n;
-    if (parte === 'principios' && y + 1 === tr[1]) b = y + PARTE;
-    if (parte !== 'principios' && y === tr[0]) a = y + 1 - PARTE;
+    const abre = !parte.startsWith('final');
+    if (abre && y + 1 === tr[1]) b = y + PARTE;
+    if (!abre && y === tr[0]) a = y + 1 - PARTE;
   }
   return b > a && (a > tr[0] || b < tr[1]) ? [a, b] : null;
 }
