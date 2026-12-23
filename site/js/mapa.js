@@ -2613,7 +2613,7 @@ function crearPanelesMapa() {
     if (ahora && !ahora.hidden) {
       const ley = $('#leyenda');
       if (estrecha() && ley?.classList.contains('abierta')) $('#leyenda-boton')?.click();
-      else if (!estrecha() && leyendaDesplegada()) { guardarLeyenda('plegada'); aplicarLeyenda(); }
+      else if (!estrecha() && ley && !ley.classList.contains('leyenda--plegada')) { guardarLeyenda('plegada'); aplicarLeyenda(); }
     }
     pintarMientras(E.t);
     pintarAvisoActual();
