@@ -63,7 +63,7 @@ RE_CUENTA_NUESTRA = re.compile(
     re.I,
 )
 RE_URL_TEXTO = re.compile(r"https?://\S+")
-RE_SUCESO_ANCLA = re.compile(r"\b(?:Suceso ancla:|(?:Fecha|Año)(?::\s*la)?\s+del\s+suceso)\s*([a-z0-9-]+)")
+RE_SUCESO_ANCLA = re.compile(r"\bSuceso ancla:\s*([a-z0-9-]+)")
 # Nombres de campo del esquema: quien lee la ficha no los conoce. Una palabra con guion bajo nunca es español; «roles» sí lo es,
 # y solo es el campo en «en roles.», «campo roles», «sin roles:» o «roles va vacío».
 RE_NOMBRE_DE_CAMPO = re.compile(
@@ -673,6 +673,10 @@ def validar_texto_visible(x, camino, err, ids_conocidos):
         for k, v in x.items():
             if k in ("en", "id", "sel", "place", "person", "sources", "coord_source", "coord_url", "url"):
                 continue
+            if k == "links" and isinstance(v, list):
+                for i, enlace in enumerate(v):
+                    if isinstance(enlace, dict) and isinstance(enlace.get("title"), str):
+                        titulo_de_enlace(enlace["title"], f"{camino}.links[{i}].title", err, ids_conocidos)
             if k in CAMPOS_TEXTO and isinstance(v, str):
                 referencias_conocidas(v, f"{camino}.{k}", err, ids_conocidos)
             elif k == "not_claimed" and isinstance(v, list):
@@ -692,13 +696,23 @@ def referencias_conocidas(texto, camino, err, ids_conocidos):
     for tok in () if camino.startswith("data/coverage/") else dict.fromkeys(RE_NOMBRE_DE_CAMPO.findall(limpio)):
         err(f"{camino}: enseña el nombre del campo «{tok}»; dilo en español corriente")
     malos = [m.group(1) for m in RE_SUCESO_ANCLA.finditer(limpio) if m.group(1).rstrip("-") not in ids_conocidos]
+    malos += [m.group(2) for m in build._RE_FECHA_SUCESO.finditer(limpio) if m.group(2).rstrip("-") not in ids_conocidos]
     malos += [m.group(1) for m in build._RE_BARE_ID.finditer(limpio) if build.unknown_id(m.group(1), ids_conocidos)]
     for tok in dict.fromkeys(malos):
         err(f"{camino}: id desconocido «{tok}»")
     for rx in (RE_CODIGO_AB, RE_CODIGO_ESTUDIO):
         for m in rx.finditer(limpio):
-            if m.group(1).lower() not in build.PUBLICATION_CODES and m.group(1) not in build.PUBLICATION_CODES:
+            codigo = re.sub(r"\s+", " ", m.group(1))
+            if codigo.lower() not in build.PUBLICATION_CODES and codigo not in build.PUBLICATION_CODES:
                 err(f"{camino}: código de publicación desconocido «{m.group(1)}»")
+
+
+def titulo_de_enlace(texto, camino, err, ids_conocidos):
+    """El sitio enseña el título de un enlace tal cual: build.py no lo expande, así que no puede llevar códigos ni ids."""
+    codigos = [m.group(1) for rx in (RE_CODIGO_AB, RE_CODIGO_ESTUDIO, build._RE_SIGLA_LIBRO) for m in rx.finditer(texto)]
+    codigos += [m.group(1) for m in build._RE_BARE_ID.finditer(texto) if m.group(1) in ids_conocidos]
+    for c in dict.fromkeys(codigos):
+        err(f"{camino}: el título del enlace lleva el código «{c}»; escribe el nombre entero")
 
 
 def validar_sin_comunidad(x, camino, err):
@@ -707,17 +721,16 @@ def validar_sin_comunidad(x, camino, err):
         for k, v in x.items():
             if k in ("url", "coord_url", "id", "sel"):
                 continue
-            if isinstance(v, str):
-                if k == "title" and x.get("type") == "video":
-                    continue
-                m = RE_COMUNIDAD.search(v)
-                if m:
-                    err(f"{camino}.{k}: nombra a la comunidad («{m.group(0)}»); solo jw.org puede nombrarse como fuente")
-            else:
-                validar_sin_comunidad(v, f"{camino}.{k}", err)
+            if k == "title" and x.get("type") == "video":
+                continue
+            validar_sin_comunidad(v, f"{camino}.{k}", err)
     elif isinstance(x, list):
         for i, v in enumerate(x):
             validar_sin_comunidad(v, f"{camino}[{i}]", err)
+    elif isinstance(x, str):
+        m = RE_COMUNIDAD.search(x)
+        if m:
+            err(f"{camino}: nombra a la comunidad («{m.group(0)}»); solo jw.org puede nombrarse como fuente")
 
 
 def textos_largos(x, camino, err):
