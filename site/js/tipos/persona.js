@@ -493,6 +493,20 @@ function lazoHtml(id, lugar) {
     tanto» arranquen situándola. Si no implica nada con fecha, a su primera estancia (Sara, Taré), al principio de su
     actividad conocida o, si no tiene, al principio de lo que abarca el libro que la cuenta. */
 function momentoPersona(id, related) {
+  // Como un lugar: si la fecha que ya hay es de su vida y se sabe dónde estaba, se queda; también la de quien no tiene
+  // ninguna estancia (Loida). Al venir de la portada nadie ha elegido esa fecha (portada.js pone BE.E.fromStart), y va a
+  // su propio tiempo.
+  const suya = tramo(BE.PERS[id].fecha), viva = !!suya && E.t >= suya[0] && E.t < suya[1];
+  if (!E.fromStart && (!suya || viva)) {
+    if (BE.donde?.(id, E.t)) return null;
+    const suyas = id === 'pablo' ? [] : BE.estancias?.(id) || [];
+    if (viva && !suyas.length) return null;
+    // Un hueco de semanas entre dos estancias (Jeremías a mitad de 607) no lo manda a otra época: al momento más cercano
+    // del mismo año en el que se sabe dónde estaba.
+    const cerca = viva ? suyas.map((s) => (E.t < s.a ? Math.min(s.a + 0.001, (s.a + s.b) / 2) : Math.max(s.b - 0.001, (s.a + s.b) / 2)))
+      .filter((t) => Math.floor(t) === Math.floor(E.t)).sort((a, b) => Math.abs(a - E.t) - Math.abs(b - E.t))[0] : null;
+    if (cerca != null) return cerca;
+  }
   const r = related || BE.implicados({ tipo: 'persona', id });
   const ts = [];
   for (const k of r.claves) { const i = k.indexOf(':'); const x = BE.tipo(k.slice(0, i))?.momentoImplicado?.(k.slice(i + 1)); if (x != null) ts.push(x); }

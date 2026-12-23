@@ -585,3 +585,21 @@ test('a card says first who or what it is, then up to four passages, then the re
   assert.match(await page.evaluate(() => window.BE.PERS['nabucodonosor-ii'].resumen), /trono de Babilonia en 625; ese año no se cuenta/);
   assert.deepEqual(page.pageErrors, []);
 });
+
+test('a person keeps the date you have when their life covers it, and coming from the start page goes to their own time (I-04)', async () => {
+  const page = await openCard('lugar:babilonia', DESKTOP, -606.5);
+  const at = (id, t, fromStart) => page.evaluate(([id, t, fromStart]) => {
+    BE.setT(t); BE.E.fromStart = fromStart;
+    const to = BE.tipo('persona').momento(id);
+    BE.E.fromStart = undefined;
+    return to;
+  }, [id, t, fromStart]);
+  for (const [id, t] of [['ezequiel', -606.5], ['jeremias-profeta', -606.7], ['loida', 50.5]]) {
+    assert.equal(await at(id, t), null, `${id} leaves ${t}, a date of their own life`);
+    assert.equal(typeof await at(id, t, true), 'number', `${id}: from the start page nobody chose ${t}`);
+  }
+  // In the middle of 607 the data place Jeremías nowhere for some weeks: the nearest moment of that year, not 647.
+  assert.equal(Math.floor(await at('jeremias-profeta', -606.5)), -607);
+  assert.ok(await at('ezequiel', 50.5) < -500, 'a date outside the life of Ezequiel stays');
+  assert.deepEqual(page.pageErrors, []);
+});
