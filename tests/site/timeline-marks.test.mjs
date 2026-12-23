@@ -2073,7 +2073,7 @@ test('no rule is left for the speed, «Sobre las fechas» or the chronology in t
 });
 
 test('moving the date ends a rest: the button says «Reproducir» and the first Space plays', async () => {
-  const p = await open(DESKTOP, 't=-842.95&v=8&sel=viaje:viaje-de-jonas');
+  const p = await open(DESKTOP, 't=-842.95&v=8&sel=persona:jonas-profeta');
   const [stop] = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => s.a));
   const look = () => p.evaluate(() => { const b = document.querySelector('#reproducir'); return { play: window.BE.E.play, green: b.classList.contains('en-marcha'), label: b.getAttribute('aria-label') }; });
   await p.evaluate((t) => window.BE.setT(t), stop - 0.03);

@@ -2594,9 +2594,10 @@ function salirDeRegla(medida = null) {
 }
 /** Mientras se mide, abrir un recorrido, la lectura, el menú «Estudio» u otra vista acaba la regla: el Esc siguiente es
     de lo que se acaba de abrir, no de una regla que ya no se mira. Cada vista se abre quitándose `hidden`. */
-const alAbrirVista = new MutationObserver((cambios) => { if (cambios.some((c) => !c.target.hidden)) salirDeRegla(); });
+const alAbrirVista = new MutationObserver((cambios) => { if (cambios.some((c) => (c.target.id === 'app' ? c.target.dataset.card === 'recorrido' : !c.target.hidden))) salirDeRegla(); });
 function vigilarVistas() {
   for (const v of document.querySelectorAll('.vista, #estudio-menu')) alAbrirVista.observe(v, { attributes: true, attributeFilter: ['hidden'] });
+  alAbrirVista.observe($('#app'), { attributes: true, attributeFilter: ['data-card'] });   // un recorrido es una ficha
 }
 function iniciarLinea() {
   montarBarra();
