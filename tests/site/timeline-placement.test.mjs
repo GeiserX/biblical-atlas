@@ -70,6 +70,8 @@ const BOOT = 60000;
 // 5: a book put a neighbour of the same series inside the event's year, so the event takes a part of that year.
 // 6: the events of one day, month or year share it in the order of the account, a jump back or ahead no longer puts
 // the whole group back on its dates, and an act known only within decades takes one year.
+// 7: the events told at one stop share its stay in the order of the account, and the split of the kingdom falls in the
+// months its journey gives it.
 // Only events and letters that existed at REFERENCE_REV are listed: the record compares no other.
 const EXPECTED_CHANGES = {
   'evento:creacion-de-eva': 1, 'evento:pecado-de-adan-y-eva': 1, 'evento:juicio-en-eden': 1, 'evento:expulsion-del-eden': 1,
@@ -124,6 +126,9 @@ const EXPECTED_CHANGES = {
     primera-limpieza-del-templo primera-pascua regreso-de-537 ruben-se-acuesta-con-bilha se-monta-el-tabernaculo
     senal-de-su-presencia tamar-enviuda-de-er-y-onan ultima-pascua ultimo-discurso-y-oracion
     virgenes-talentos-ovejas-y-cabras`.trim().split(/\s+/).map((id) => [`evento:${id}`, 6])),
+  ...Object.fromEntries(`
+    consagracion-de-los-primogenitos division-del-reino fiesta-de-los-tabernaculos-32 jehova-instituye-la-pascua
+    noche-en-betania-10-de-nisan primera-carta-de-pablo`.trim().split(/\s+/).map((id) => [`evento:${id}`, 7])),
 };
 // Deaths named by the id of their event, not by the rule of the code: the person dies in that event.
 const DEATHS = {
@@ -265,6 +270,7 @@ test('every event of Acts lived at a stop of a journey is placed while the trave
         // A stop the data gives as one instant that falls exactly on t is where he is at that instant, not the road:
         // on 14 Nisan 33 Jesus is at Golgotha at the instant of that stop, inside the day of his sentence.
         const instante = w?.parada && w.en.viaje && w.en.b - w.en.a < 1e-9;
+        if (!w && BE.haMuerto(who, t)) continue;   // the event is his death, in the middle of its window
         if (!w || !w.parada || (!(e.lugares || []).includes(w.en.lugar.id) && !instante)) {
           wrong.push(`${e.id} at ${t.toFixed(3)}: ${w ? `${w.parada ? 'en' : 'hacia'} ${(w.parada ? w.en : w.sig).lugar.id}` : 'nowhere'}`);
           break;
@@ -643,7 +649,7 @@ test('«Ahora mismo» never counts finer than the less exact of the two dates', 
   const { Antes } = await rows(`t=${january.t}&v=1&ahora=1`);
   assert.ok(Antes.endsWith(`${january.text}, el año anterior`), Antes);
   // Inside the years of the conquest, known only as a span.
-  const conquest = await rows('t=-1470.7&v=1&ahora=1');
+  const conquest = await rows('t=-1469.9&v=1&ahora=1');
   for (const k of ['Antes', 'Qué viene']) assert.match(conquest[k], /entre 1473 y 1467 a\.e\.c\..*, por esos mismos años$/, k);
   const said = await page.evaluate(() => {
     const e = (id) => BE.D.eventos.find((x) => x.id === id).fecha, d = (t, f, falta, fino) => BE.distancia(t, f, { falta, fino });

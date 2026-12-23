@@ -140,6 +140,11 @@ class Chunks(unittest.TestCase):
         for r, w in zip(pablo["relaciones"], whole):
             self.assertLessEqual(set(r), build.RELATION_CORE_KEYS)
             self.assertEqual(bool(r), bool(w.get("lugar") or w.get("fecha")))   # una que no sitúa a nadie deja solo su sitio
+        # Los cargos con lugar y fecha van en el núcleo, sin sus fuentes: sin ellos un gobernante se movía al llegar el resto.
+        dated = [(i, k, o) for i, p in self.salida["personas"].items() for k, o in enumerate(p.get("offices") or []) if o.get("place") and o.get("date")]
+        self.assertGreater(len(dated), 20)
+        for i, k, o in dated:
+            self.assertEqual(self.core["personas"][i]["offices"][k], {c: v for c, v in o.items() if c in build.OFFICE_CORE_KEYS})
         del_mapa = build.fuentes_del_mapa(self.salida)
         self.assertTrue(all(set(f) <= build.SOURCE_CORE_KEYS for i, f in self.core["fuentes"].items() if i not in del_mapa))
         self.assertNotIn("resumen", self.core["eventos"][0])        # «Mientras tanto» lo añade cuando llega el detalle

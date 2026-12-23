@@ -57,7 +57,7 @@ function resumen(t) {
   const despues = evs.filter((x) => x.v[0] > t).sort((a, b) => a.v[0] - b.v[0])[0] || null;
   const presentes = new Set(context.lugares.flatMap(g => g.xs).concat(camino).map((x) => x.persona));
   // Personas activas en esta fecha a las que los datos no ponen en ningún lugar: se dicen, no se sitúan.
-  const sinLugar = Object.values(BE.PERS).filter((p) => p.fecha && !presentes.has(p.id) && cubre(p.fecha, t)).slice(0, 6);
+  const sinLugar = Object.values(BE.PERS).filter((p) => p.fecha && !presentes.has(p.id) && cubre(p.fecha, t) && !BE.haMuerto(p.id, t)).slice(0, 6);
   return { ...context, camino, ahora, antes, despues, sinLugar };
 }
 /** ¿Tiene sentido decir que no sabemos dónde estaba Pablo? Solo entre su primera parada y unos años después de la
