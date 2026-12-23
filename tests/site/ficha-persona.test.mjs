@@ -594,11 +594,12 @@ test('a person keeps the date you have when their life covers it, and coming fro
     BE.E.fromStart = undefined;
     return to;
   }, [id, t, fromStart]);
-  for (const [id, t] of [['ezequiel', -606.5], ['jeremias-profeta', -606.7], ['loida', 50.5]]) {
+  // -605.5 is the middle of 607 a.e.c., with Ezequiel at Tel-Abib; -606.5 is 608.
+  for (const [id, t] of [['ezequiel', -605.5], ['jeremias-profeta', -606.7], ['loida', 50.5]]) {
     assert.equal(await at(id, t), null, `${id} leaves ${t}, a date of their own life`);
     assert.equal(typeof await at(id, t, true), 'number', `${id}: from the start page nobody chose ${t}`);
   }
-  // In the middle of 607 the data place Jeremías nowhere for some weeks: the nearest moment of that year, not 647.
+  // In the middle of 608 the data place Jeremías nowhere for some weeks: the nearest moment of that year, not 647.
   assert.equal(Math.floor(await at('jeremias-profeta', -606.5)), -607);
   assert.ok(await at('ezequiel', 50.5) < -500, 'a date outside the life of Ezequiel stays');
   assert.deepEqual(page.pageErrors, []);
