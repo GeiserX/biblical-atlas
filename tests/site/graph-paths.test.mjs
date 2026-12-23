@@ -409,3 +409,23 @@ test('the first box takes the focus when the texts come late, unless the reader 
     await context.close();
   }
 });
+
+test('on a phone the first connection and its passage are in the first screen, over the folded sheet (F-138)', async () => {
+  for (const large of [false, true]) {
+    const page = await openSite({ width: 390, height: 844, touch: true }, '');
+    if (large) await page.evaluate(() => document.documentElement.classList.add('be-letra-grande'));
+    await page.locator('#portada-q').fill('timoteo y lidia');
+    await page.locator('#portada-op-0').click();
+    await page.waitForFunction(() => document.querySelector('#vista-conexion .paso-tarjeta .be-ref'));
+    await page.waitForTimeout(300);
+    const m = await page.evaluate(() => {
+      const card = document.querySelector('#vista-conexion .paso-tarjeta'), top = document.querySelector('#panel').getBoundingClientRect().top;
+      const bottom = (q) => Math.round(card.querySelector(q).getBoundingClientRect().bottom);
+      const at = card.querySelector('.be-ref').getBoundingClientRect();
+      return { top: Math.round(top), title: bottom('.paso-titulo'), ref: bottom('.be-ref'), hit: card.contains(document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2)), others: document.querySelectorAll('#vista-conexion [data-conexion-opcion]').length };
+    });
+    assert.ok(m.title < m.top && m.ref < m.top && m.hit, JSON.stringify(m));
+    assert.equal(m.others, 2, 'the two options are still there');
+    await page.context().close();
+  }
+});

@@ -1406,16 +1406,16 @@ function pintarConexion() {
   else if (!listos) cuerpo = '<p class="be-muted conexion-pista">Escribe dos nombres: una persona y otra persona o un lugar. Prueba con «Loida» y «Pablo», o «Pedro» y «Babilonia».</p>';
   else if (!cam) cuerpo = sinCaminoHtml();
   else cuerpo = caminoHtml(cam, vistos);
+  const opciones = `<div class="grafo-filtros">
+      <label class="interruptor"><input type="checkbox" data-conexion-opcion="deducciones" ${C.deducciones ? 'checked' : ''}> Incluir deducciones</label>
+      <label class="interruptor"><input type="checkbox" data-conexion-opcion="lugares" ${C.lugares ? 'checked' : ''}> Incluir lugares compartidos</label>
+      ${listos ? `<span class="be-muted">${cuentaCaminos(hallado)}</span>` : ''}
+    </div>`;
   v.innerHTML = `<header class="vista-cab conexion-cab">
       <div class="pregunta-fija"><span>¿Cómo se relaciona</span>${casilla('a', C.a)}<button type="button" class="be-btn be-btn--icon be-btn--sm be-btn--ghost" data-conexion-cambiar aria-label="Intercambiar los extremos" title="Intercambiar">⇄</button><span>con</span>${casilla('b', C.b)}<span>?</span></div>
       <button type="button" class="be-btn be-btn--sm be-btn--ghost vista-cerrar" data-conexion-cerrar aria-label="Cerrar la conexión">Cerrar <span aria-hidden="true">×</span></button>
     </header>
-    <div class="grafo-filtros">
-      <label class="interruptor"><input type="checkbox" data-conexion-opcion="deducciones" ${C.deducciones ? 'checked' : ''}> Incluir deducciones</label>
-      <label class="interruptor"><input type="checkbox" data-conexion-opcion="lugares" ${C.lugares ? 'checked' : ''}> Incluir lugares compartidos</label>
-      ${listos ? `<span class="be-muted">${cuentaCaminos(hallado)}</span>` : ''}
-    </div>
-    <div class="conexion-cuerpo">${cuerpo}</div>`;
+    ${estrecha() ? `<div class="conexion-cuerpo">${cuerpo}</div>${opciones}` : `${opciones}<div class="conexion-cuerpo">${cuerpo}</div>`}`;
   if (foco) (v.querySelector(foco) || v.querySelector('#conexion-b')).focus({ preventScroll: true });
   decirCaminos(listos ? cuentaCaminos(hallado) : '');
   if (C.sinFoco) setTimeout(enfocarVacia, 0);
@@ -1467,12 +1467,14 @@ function caminoHtml(cam, vistos) {
       ${p.e.razon ? `<p class="be-card__body">${esc(p.e.razon)}</p>` : ''}
       ${p.otras > 0 ? `<p class="be-muted">Hay ${p.otras} ${p.otras === 1 ? 'otra conexión' : 'otras conexiones'} entre los dos: están en el grafo.</p>` : ''}
     </div><div class="be-card__foot">${BE.fuentesHtml ? BE.fuentesHtml(p.e.fuentes) : ''}</div></article>`).join('');
+  const pasos = `<div class="pasos">${tarjetas}</div>`, tel = estrecha();   // en el teléfono, primero la respuesta: con las pestañas y la cadena delante quedaba bajo la hoja
   return `${soloDeducido ? '<div class="be-note be-note--warn">Este camino depende de una deducción: ninguna fuente lo dice de forma directa.</div>' : ''}
+    ${tel ? pasos : ''}
     <div class="be-tabs pestanas-camino" role="tablist">${pestanas}</div>
     <div class="cadena" style="flex-wrap:wrap;row-gap:12px" aria-label="Camino">${cadena}${largo ? '<button type="button" class="be-chip cadena-desplegar" data-conexion-desplegar>… ver todos los pasos …</button>' : ''}</div>
     ${Number.isFinite(cam.pasos[0].e.tr?.[0]) ? '' : `<p class="be-muted">${esc(BE.t('El primer paso no tiene fecha: la fecha del mapa sigue como estaba.'))}</p>`}
     <div class="fila-chips acciones-camino"><button type="button" class="be-btn be-btn--sm" data-conexion-recorrer>Recorrer el camino en la línea de tiempo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-grafo>Abrir en el grafo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar>Copiar enlace</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar-texto>${esc(BE.t('Copiar en una frase'))}</button></div>
-    <div class="pasos">${tarjetas}</div>`;
+    ${tel ? '' : pasos}`;
 }
 function abrirConexion(a, b, { desdeHash = false } = {}) {
   if (!abierto() && !conAbierta()) apuntarAbridor();
