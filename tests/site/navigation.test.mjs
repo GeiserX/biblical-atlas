@@ -609,7 +609,7 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.equal(await sel(), '');
   }));
   // base.js keeps one list of what can be open over the card (OPEN). Each row: how it opens, the button that closes it (none:
-  // the one that opened it), and where the focus goes. `back`: the browser's Back closes it too, because the address has no word of it.
+  // the one that opened it), and where the focus goes. `first` and `under`: the view it opens over, which stays. `stays: false`: it closes by itself when the focus leaves. `back`: the browser's Back closes it too, because the address has no word of it.
   const press = (selector) => async (page) => { await page.locator(selector).first().focus(); await page.keyboard.press('Enter'); };
   const call = (fn) => (page) => page.evaluate(fn);
   const WALK = [
@@ -618,7 +618,8 @@ describe('navigation', { concurrency: 4 }, () => {
     { q: '#fechas-ayuda', open: call(() => window.BE.openHelp()), button: '[data-fa="cerrar"]', focus: '#estudio-boton', back: true },
     { q: '#linea-menu', open: press('#linea-menu-boton'), focus: '#linea-menu-boton', back: true },
     { q: '#resultados', open: (page) => type(page, 'Pablo'), button: null, focus: '#q', back: true },
-    { q: '#lectura-elegir', first: () => window.BE.lectura.abrir('hch-16'), open: press('[data-lectura-elegir]'), focus: '[data-lectura-elegir]', back: true },
+    { q: '#grafo-tarjeta', first: () => window.BE.grafo.abrir('pablo'), under: '#vista-grafo', open: press('#vista-grafo .gnodo:not(.gnodo-centro)[data-gnodo]'), button: null, focus: '#vista-grafo .gnodo', stays: false, back: true },
+    { q: '#lectura-elegir', first: () => window.BE.lectura.abrir('hch-16'), under: '#vista-lectura', open: press('[data-lectura-elegir]'), focus: '[data-lectura-elegir]', back: true },
     { q: '#vista-ahora', open: press('#ahora-boton'), button: '#vista-ahora [data-ahora="cerrar"]', focus: '#ahora-boton' },
     { q: '#vista-lectura', open: call(() => window.BE.lectura.abrir('hch-16')), button: '[data-lectura-cerrar]' },
     { q: '#vista-conexion', open: call(() => window.BE.conexion.abrir('persona:pablo', 'persona:timoteo')), button: '[data-conexion-cerrar]' },
@@ -632,9 +633,9 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.locator('body').press('Shift');   // the history of a visit starts with something the reader did
     await page.evaluate(() => { window.addEventListener('popstate', () => { window.__went = true; }); window.BE.seleccionar({ tipo: 'lugar', id: 'ofir' }); });
     await page.waitForFunction(() => /ofir/.test(location.hash));   // a step of the history of its own
-    const ways = [...(x.button === null ? [] : ['button']), 'Escape', 'Escape from elsewhere', ...(x.back ? ['Back'] : [])];
+    const ways = [...(x.button === null ? [] : ['button']), 'Escape', ...(x.stays === false ? [] : ['Escape from elsewhere']), ...(x.back ? ['Back'] : [])];
     for (const way of ways) {
-      if (x.first) { await page.evaluate(x.first); await page.locator('#vista-lectura').waitFor(); }
+      if (x.first) { await page.evaluate(x.first); await page.locator(x.under).waitFor(); }
       const card = await sel();
       await x.open(page);
       await thing.waitFor();
@@ -646,7 +647,7 @@ describe('navigation', { concurrency: 4 }, () => {
       assert.equal(await shown(), false, `${way}: still open`);
       if (way === 'Back') { assert.equal(await focusIn(), true, 'Back: the focus fell to the page'); continue; }
       if (x.q !== '#vista-lectura') assert.equal(await sel(), chosen, `${way}: the card closed too`);
-      if (x.first) assert.equal(await page.locator('#vista-lectura').isVisible(), true, `${way}: the reading closed too`);
+      if (x.first) assert.equal(await page.locator(x.under).isVisible(), true, `${way}: ${x.under} closed too`);
       if (way !== 'Escape from elsewhere') assert.equal(await focusIn(x.focus), true, `${way}: the focus is lost`);
     }
   }));
