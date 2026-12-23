@@ -1856,6 +1856,31 @@ test('Escape in a menu closes it from a checkbox and from the list of people, gi
   await p.context().close();
 });
 
+test('a measure left half done, with Escape from elsewhere or with «Quitar la medida», leaves no date behind for the next one', async () => {
+  const p = await open(DESKTOP, 't=-606.5&v=40&sel=evento:destruccion-de-jerusalen-607');
+  const at = (t) => p.evaluate((x) => window.BE.setT(x), t);
+  const look = () => p.evaluate(() => { const L = window.BE.lineaEstado; return { mode: L.modoRegla, cursor: document.querySelector('#pista').classList.contains('modo-regla'), span: L.regla, sel: window.BE.selTexto(window.BE.E.sel) }; });
+  const measure = async () => { await p.click('#linea-menu-boton'); await p.click('#linea-menu [data-linea="regla"]'); };
+  const ways = {
+    'Escape from the play button': async () => { await p.focus('#reproducir'); await p.keyboard.press('Escape'); },
+    'Quitar la medida': measure,
+  };
+  for (const [name, leave] of Object.entries(ways)) {
+    await at(-606.5);
+    await measure();
+    await p.keyboard.press('Enter');
+    await leave();
+    assert.deepEqual(await look(), { mode: false, cursor: false, span: null, sel: 'evento:destruccion-de-jerusalen-607' }, name);
+    await at(-586.5);
+    await measure();
+    await p.keyboard.press('Enter');
+    const s = await look();
+    assert.ok(s.mode && s.span[0] === s.span[1], `${name}: the first Enter of the next measure closed one from the old date: ${JSON.stringify(s)}`);
+    await p.keyboard.press('Escape');
+  }
+  await p.context().close();
+});
+
 test('with a journey chosen, playback rests at its stops, also when it is not one of Paul: Jonah at Jope and at Nineveh', async () => {
   const p = await open(DESKTOP, 't=-842.95&v=8&sel=viaje:viaje-de-jonas');
   const stops = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => [s.lugar.nombre, s.a]));

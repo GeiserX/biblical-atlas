@@ -2138,7 +2138,7 @@ function clicMenu(e) {
   cerrarMenu();
   if (que === 'grande') alternarGrande();
   else if (que === 'sincronia') BE.sincronia.alternar();
-  else if (que === 'regla') { if (L.regla) { L.regla = null; sucio.linea = true; programar(); BE.guardarHash(); } else { L.modoRegla = true; $('#pista').classList.add('modo-regla'); $('#pista').focus({ preventScroll: true }); BE.avisar('Arrastra sobre la línea entre las dos fechas. Con el teclado: ve a cada fecha con las flechas y pulsa Intro. Esc, salir.', 9000); } }
+  else if (que === 'regla') { if (L.regla) salirDeRegla(); else { L.modoRegla = true; $('#pista').classList.add('modo-regla'); $('#pista').focus({ preventScroll: true }); BE.avisar('Arrastra sobre la línea entre las dos fechas. Con el teclado: ve a cada fecha con las flechas y pulsa Intro. Esc, salir.', 9000); } }
   else if (que === 'bucle') ponerBucle();
   else if (que === 'marcar') nuevoMarcador();
 }
@@ -2487,14 +2487,14 @@ function montarBarra() {
   document.addEventListener('keydown', (e) => {
     if (BE.portada?.abierta || e.target.matches?.('input, textarea, select') || e.metaKey || e.ctrlKey) return;
     if (e.key === 't' || e.key === 'T') { e.preventDefault(); alternarGrande(); }
-    if (e.key === 'Escape' && L.modoRegla) { L.modoRegla = false; $('#pista').classList.remove('modo-regla'); }
   });
-  // Esc cierra el menú abierto, también desde una casilla o un desplegable suyo, y no suelta además lo elegido (base.js).
-  // Otro diálogo o un campo de fuera tienen su propio Esc.
+  // Esc cierra lo que esté abierto, el menú (también desde una casilla o un desplegable suyo) o la regla, y no suelta además
+  // lo elegido (base.js). Otro diálogo o un campo de fuera tienen su propio Esc.
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || BE.portada?.abierta || !menuAbierto()) return;
-    if (!menuEl.contains(e.target) && e.target.closest?.('input, textarea, select, dialog, [role="dialog"]')) return;
+    if (e.key !== 'Escape' || BE.portada?.abierta || (!menuAbierto() && !L.modoRegla)) return;
+    if (!menuEl?.contains(e.target) && e.target.closest?.('input, textarea, select, dialog, [role="dialog"]')) return;
     e.preventDefault(); e.stopPropagation();
+    if (!menuAbierto()) { salirDeRegla(); vivo('Regla cerrada.'); return; }
     cerrarMenu();
     if (document.activeElement === document.body) menuOrigen?.focus();
   }, true);
@@ -2569,6 +2569,14 @@ function pararLoQueSigueSolo() {
   pintarReproducir(); congelarAlReproducir();
   return true;
 }
+/** La medida en curso: el arrastre ({ a, el }) o, con el teclado, el primer extremo, puesto con Intro. */
+let regla = null, reglaTecla = null;
+/** Sale de la regla y no deja nada de ella: sin esto, la medida siguiente empezaba en la fecha de la anterior. */
+function salirDeRegla(medida = null) {
+  regla = reglaTecla = null;
+  L.regla = medida; L.modoRegla = false; $('#pista').classList.remove('modo-regla');
+  sucio.linea = true; programar(); BE.guardarHash();
+}
 function iniciarLinea() {
   montarBarra();
   const pista = $('#pista'), cuerpo = $('#linea-cuerpo'), filas = $('#linea-filas');
@@ -2612,7 +2620,7 @@ function iniciarLinea() {
   });
 
   // La regla: pulsar o arrastrar mueve el cursor; la vista no se mueve. Con Alt (o el modo regla), mide.
-  let enRegla = null, regla = null, reglaTecla = null;   // reglaTecla: el primer extremo, puesto con Intro
+  let enRegla = null;
   const empezarRegla = (e, el) => {
     const t = ajustar(tDe(e.clientX - pista.getBoundingClientRect().left));
     regla = { a: t, el }; reglaTecla = null;
@@ -2621,11 +2629,7 @@ function iniciarLinea() {
     sucio.linea = true; programar();
   };
   const moverRegla = (e) => { L.regla = [regla.a, ajustar(tDe(e.clientX - pista.getBoundingClientRect().left))]; sucio.linea = true; programar(); };
-  const acabarRegla = () => {
-    if (Math.abs(L.regla[1] - L.regla[0]) < 1e-6) L.regla = null;
-    regla = reglaTecla = null; L.modoRegla = false; pista.classList.remove('modo-regla');
-    sucio.linea = true; programar(); BE.guardarHash();
-  };
+  const acabarRegla = () => salirDeRegla(Math.abs(L.regla[1] - L.regla[0]) < 1e-6 ? null : L.regla);
   pista.addEventListener('pointerdown', (e) => {
     if (e.button > 0 || e.target.closest('[data-marcador], [data-linea]')) return;
     if (e.altKey || L.modoRegla) { empezarRegla(e, pista); return; }
@@ -2656,11 +2660,11 @@ function iniciarLinea() {
   pista.addEventListener('pointerup', soltarRegla);
   pista.addEventListener('pointercancel', soltarRegla);
   pista.addEventListener('click', (e) => {
-    if (e.target.closest('[data-linea="quitar-regla"]')) { L.regla = null; sucio.linea = true; programar(); BE.guardarHash(); return; }
+    if (e.target.closest('[data-linea="quitar-regla"]')) { salirDeRegla(); return; }
     const m = e.target.closest('[data-marcador]');
     if (m) irAMarcador(+m.dataset.marcador);
   });
-  // La regla con el teclado: las flechas mueven el cursor (base.js), Intro pone cada extremo y Esc sale sin medir.
+  // La regla con el teclado: las flechas mueven el cursor (base.js), Intro pone cada extremo y Esc sale sin medir (arriba).
   pista.addEventListener('keydown', (e) => {
     if (!L.modoRegla || e.target !== pista) return;
     if (e.key === 'Enter') {
@@ -2674,11 +2678,6 @@ function iniciarLinea() {
         const texto = textoRegla([Math.min(reglaTecla, t), Math.max(reglaTecla, t)]);
         acabarRegla(); vivo(texto);
       }
-    } else if (e.key === 'Escape') {
-      e.preventDefault(); e.stopPropagation();   // Esc sale de la regla y no suelta lo elegido
-      if (reglaTecla != null) L.regla = null;
-      reglaTecla = null; L.modoRegla = false; pista.classList.remove('modo-regla');
-      sucio.linea = true; programar(); vivo('Regla cerrada.');
     } else if (reglaTecla != null && /^(Arrow|Home$|End$|Page)/.test(e.key)) {
       setTimeout(() => { if (reglaTecla != null) { L.regla = [reglaTecla, ajustar(E.t)]; sucio.linea = true; programar(); } });
     }
