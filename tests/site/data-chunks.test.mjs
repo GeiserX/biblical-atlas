@@ -288,6 +288,25 @@ test('a detail that fails is said in the card, with no page error, and the map k
   assert.deepEqual(page.pageErrors, []);
 });
 
+test('no date says «tiempo narrativo», before and after the detail, and the rest of its bracket stays', async () => {
+  let release;
+  const held = new Promise((ok) => { release = ok; });
+  const page = await openPage({ hash: 't=-606.5', detail: held });
+  const dates = () => page.evaluate(() => {
+    const found = [];
+    const look = (x) => { for (const [k, v] of Object.entries(x || {})) { if (k === 'texto' && typeof v === 'string') found.push(v); else if (v && typeof v === 'object') look(v); } };
+    look(window.BE.D);
+    return { bad: found.filter((x) => /tiempo narrativo|\(\s*\)|\s$/i.test(x)), goliath: window.BE.D.eventos.find((e) => e.id === 'david-mata-a-goliat').fecha.texto };
+  });
+  const raw = D.eventos.find((e) => e.id === 'david-mata-a-goliat').fecha.texto;
+  assert.match(raw, /\(tiempo narrativo: /, 'the event no longer proves anything');
+  const early = await dates();
+  assert.deepEqual(early, { bad: [], goliath: raw.replace('tiempo narrativo: ', '') });
+  release();
+  await page.waitForFunction(() => window.BE.chunks.loaded.length);
+  assert.deepEqual(await dates(), early);
+});
+
 test('after a failed detail, nobody asks again for RETRY_MS (5 s); the next card after that does, and paints', async () => {
   let asked = 0;
   const page = await openPage({ hash: 't=50.3000', routes: (p) =>

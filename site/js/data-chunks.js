@@ -47,6 +47,17 @@ let failure = null, failedAt = 0;   // el error de la última descarga fallida y
 const RETRY_MS = 5000;      // tras un fallo, un repintado no vuelve a pedirlo antes: nada de bucles sin red
 const CARD_MS = 8000;       // una ficha suelta son pocos KB: si no llega en este tiempo, no va a llegar
 
+/** Las palabras «tiempo narrativo» son nuestras, de los YAML, y nadie más las usa: salen de cada fecha aquí, una sola vez,
+    y «(tiempo narrativo: en vida de Josué)» llega a todas las pantallas como «(en vida de Josué)». Todas las fechas van
+    en el núcleo; el detalle no trae ninguna (scripts/build.py, y una prueba lo comprueba). */
+function plainDates(node) {
+  if (typeof node.texto === 'string' && node.texto.includes('(tiempo narrativo')) {
+    node.texto = node.texto.replace(/ ?\(tiempo narrativo\)/g, '').replace(/\(tiempo narrativo[:;] /g, '(');
+  }
+  for (const k in node) if (node[k] && typeof node[k] === 'object') plainDates(node[k]);
+  return node;
+}
+
 /** El núcleo, o los datos enteros si no hay núcleo. base.js lo pone en BE.D al arrancar. */
 function loadCore() {
   if (!core) {
@@ -57,11 +68,11 @@ function loadCore() {
         if (!window.BIBLICAL_ATLAS_DATA) await loadScript(js);
         if (!window.BIBLICAL_ATLAS_DATA) throw new Error(`No encuentro ${js} junto a ${location.pathname.split('/').pop() || 'index.html'}.`);
         whole = true;
-        return window.BIBLICAL_ATLAS_DATA;
+        return plainDates(window.BIBLICAL_ATLAS_DATA);
       }
-      try { return await fetchJson(chunkPath('core')); } catch (err) { if (err.status !== 404) throw err; }
+      try { return plainDates(await fetchJson(chunkPath('core'))); } catch (err) { if (err.status !== 404) throw err; }
       whole = true;
-      return fetchJson(path);
+      return plainDates(await fetchJson(path));
     })();
   }
   return core;
