@@ -54,7 +54,9 @@ relations:
   inferred: false
   sources:
   - zacarias-6
-  reason: 'Zac 6:10: Heldái, Tobiya y Jedayá traen juntos de Babilonia lo que dieron los desterrados.'
+  - gwt-zacarias
+  reason: 'Zac 6:10: Heldái, Tobiya y Jedayá traen juntos de Babilonia lo que dieron los desterrados. «Tu palabra es la verdad»
+    (2026) los hace recién llegados el 24 de sebat de 519.'
   checked_on: '2026-12-22'
   status: verified
 history:

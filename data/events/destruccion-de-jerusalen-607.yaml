@@ -138,9 +138,17 @@ history:
   change: La razón cita a Perspicacia «Nebuzaradán», que explica los días 7 y 10 de ab.
   source: 2-reyes-25
 - date: '2026-12-22'
-  change: 'Entran cinco profecías que «Tu palabra es la verdad» (2026) ve cumplidas en 607: la caída de la casa de David (Amós),
-    la ruina y el destierro (Miqueas), los caldeos (Habacuc) y el día de Jehová (Sofonías).'
+  change: 'Entra la profecía de Amós sobre la caída de la casa de David: «Tu palabra es la verdad» (2026) la ve cumplida en 607.'
+  source: gwt-amos
+- date: '2026-12-22'
+  change: 'Entran las de Miqueas sobre la ruina y el destierro, cumplidas en 607 según «Tu palabra es la verdad» (2026).'
   source: gwt-miqueas
+- date: '2026-12-22'
+  change: 'Entra la de Habacuc sobre los caldeos, cumplida en 607 según «Tu palabra es la verdad» (2026).'
+  source: gwt-habacuc
+- date: '2026-12-22'
+  change: 'Entra la de Sofonías sobre el día de Jehová, cumplida en 607 según «Tu palabra es la verdad» (2026).'
+  source: gwt-sofonias
 narrative_order:
   series: 2-reyes
   order: 25008
