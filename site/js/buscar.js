@@ -967,8 +967,8 @@ function iniciarBusqueda() {
     else if (e.key === 'ArrowUp') { e.preventDefault(); activo = Math.max(activo - 1, 0); pintarResultados(); }
     // Sin resultados, las flechas van por lo que propone «¿Querías decir…?» e Intro lo abre.
     else if (e.key === 'Enter') { e.preventDefault(); if (resultados.length) elegir(activo); else elegirPropuesta(propuestas[activo]); }
-    // Esc cierra solo la lista; sin lista, sale de la caja. La ficha abierta se queda.
-    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if ($('#resultados').hidden) q.blur(); else cerrarResultados(); }
+    // Esc cierra la lista (base.js, OPEN); sin lista, sale de la caja. La ficha abierta se queda.
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); q.blur(); }
   });
   // La lista se cierra un momento después de salir de la caja, para que la pulsación en un resultado llegue antes. Si
   // para entonces se ha vuelto a la caja (otra búsqueda escrita enseguida), la lista nueva se queda.
@@ -976,7 +976,6 @@ function iniciarBusqueda() {
   const lista = $('#resultados'), dentro = () => { const el = document.activeElement; return el === q || el === vaciar || lista.contains(el); };
   const alSalir = () => setTimeout(() => { if (!dentro()) cerrarResultados(); }, 150);
   for (const el of [q, vaciar, lista]) el.addEventListener('focusout', alSalir);
-  lista.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); q.focus(); cerrarResultados(); } });
   // Se elige con el clic, no al bajar el dedo: la lista se cierra al elegir, y el clic que sigue al toque caía en el mapa
   // o en el botón de debajo. El mousedown no se lleva el foco de la caja, que cerraría la lista antes del clic.
   $('#resultados').addEventListener('mousedown', (e) => e.preventDefault());

@@ -270,18 +270,7 @@
     positionShareMenu(menu, button);
     menu.querySelector('[role="menuitem"]')?.focus();
   }
-  openShareMenu.close = closeShareMenu;
-
-  // Capture-phase Escape: closes the share menu as the top thing, without clearing the card underneath.
-  document.addEventListener('keydown', (e) => {
-    const menu = document.getElementById(SHARE_MENU_ID);
-    if (e.key === 'Escape' && menu && !menu.hidden) {
-      e.preventDefault();
-      e.stopPropagation();
-      e.stopImmediatePropagation();
-      closeShareMenu(true);
-    }
-  }, true);
+  openShareMenu.close = closeShareMenu;   // Escape and Back: the list OPEN of base.js
 
   document.addEventListener('click', (e) => {
     const menu = document.getElementById(SHARE_MENU_ID);

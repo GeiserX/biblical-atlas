@@ -1690,12 +1690,6 @@ function iniciar() {
     const r = e.target.closest('[data-relacionar]');
     if (r) { e.preventDefault(); abrirConexion(r.dataset.relacionar, null); }
   });
-  // Esc cierra la vista abierta cuando el foco está dentro. La tarjeta de un nodo la cierra antes base.js (ENCIMA).
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    if (abierto() && vg.contains(document.activeElement)) { e.stopImmediatePropagation(); cerrarGrafo(); focoTrasCerrar(); }
-    else if (conAbierta() && vc.contains(document.activeElement)) { e.stopImmediatePropagation(); cerrarConexion(); focoTrasCerrar(); }
-  }, true);
   new ResizeObserver(() => { if (abierto() && G.modo === 'grafo') pintarGrafo(true); }).observe(document.getElementById('mapa'));
   // Las cajas se miden con la letra que haya: cuando llega la definitiva, se vuelven a medir.
   BE.conLetra(() => { if (abierto() && G.modoVisto === 'grafo') pintarGrafo(true); });
@@ -1731,6 +1725,7 @@ BE.parametros.push(
   { nombre: 'camino', escribir: () => (conAbierta() && C.camino ? String(C.camino) : null), leer(v) { C.camino = +v || 0; if (conAbierta()) pintarConexion(); } },
 );
 
-BE.grafo = { abrir: abrirGrafo, get resumen() { return abierto() && BE.chunks.loaded.length ? decirCentro() : ''; }, cerrar: cerrarGrafo, cerrarTarjeta, centrar: centrarEn, nodos: nodosDe, aristas: aristasSel, get ruta() { return [...G.ruta]; } };
-BE.conexion = { abrir: abrirConexion, cerrar: cerrarConexion, caminos: (a, b) => caminos(a, b).caminos, rellenar: rellenarConexion, get extremos() { return [C.a, C.b]; } };
+// leave: cerrar con Escape (base.js, OPEN); con el foco dentro, vuelve a quien abrió la vista.
+BE.grafo = { abrir: abrirGrafo, leave(inside) { cerrarGrafo(); if (inside) focoTrasCerrar(); }, get resumen() { return abierto() && BE.chunks.loaded.length ? decirCentro() : ''; }, cerrar: cerrarGrafo, cerrarTarjeta, centrar: centrarEn, nodos: nodosDe, aristas: aristasSel, get ruta() { return [...G.ruta]; } };
+BE.conexion = { abrir: abrirConexion, leave(inside) { cerrarConexion(); if (inside) focoTrasCerrar(); }, cerrar: cerrarConexion, caminos: (a, b) => caminos(a, b).caminos, rellenar: rellenarConexion, get extremos() { return [C.a, C.b]; } };
 })();

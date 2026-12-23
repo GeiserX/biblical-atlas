@@ -402,8 +402,8 @@ function reframe() {
     frameStop(rc, R.paso);
   }));
 }
-/** The menu or the dialog that is open («Estudio», «Compartir o imprimir», «Ayuda», a note): the keys are for it. */
-const openOnTop = () => [...document.querySelectorAll('dialog[open], [role="menu"]:not([hidden]), [role="dialog"]:not([hidden])')].find((x) => x.checkVisibility());
+/** The menu or the dialog that is open («Estudio», «Compartir o imprimir», «Ayuda», a note): the keys are for it (base.js, OPEN). */
+const openOnTop = () => document.querySelector('dialog[open]') || BE.openPopup();
 let escapeLeft = -Infinity;   // when Escape was left to that menu
 document.addEventListener('fullscreenchange', () => {
   if (!raiz.classList.contains('be-presentando')) return;
@@ -517,7 +517,6 @@ function iniciar() {
   document.getElementById('estudio-boton').addEventListener('click', () => menu(document.getElementById('estudio-menu').hidden));
   document.getElementById('estudio-menu').addEventListener('click', (e) => { const b = e.target.closest('[data-menu]'); if (b) accionMenu(b.dataset.menu); });
   cont.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !document.getElementById('estudio-menu').hidden) { e.stopPropagation(); menu(false); document.getElementById('estudio-boton').focus(); }
     if (document.getElementById('estudio-menu').hidden) return;
     if (e.key === 'Tab') { menu(false); document.getElementById('estudio-boton').focus(); return; }   // y el tabulador sigue desde «Estudio»
     const bs = menuRows(), i = bs.indexOf(document.activeElement);
@@ -553,10 +552,7 @@ function iniciar() {
     e.preventDefault(); e.stopPropagation();
     parar(); irA(R.paso + (e.key === 'ArrowRight' ? 1 : -1));
   };
-  vista.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && R.abierta) { e.stopPropagation(); plegar(false); vista.querySelector('[data-recorrido-abrir]')?.focus(); }
-    flechaParada(e);
-  });
+  vista.addEventListener('keydown', flechaParada);
   document.getElementById('panel-cuerpo').addEventListener('keydown', (e) => { if (e.target.closest?.('.recorrido, .pregunta, .recorrido-nav, [data-recorrido-play]')) flechaParada(e); });
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-presentar]')) presentar(!raiz.classList.contains('be-presentando'));
@@ -609,5 +605,7 @@ BE.parametros.push({ nombre: 'paso', historia: true, escribir: pasoEscrito,
 
 BE.printSheet = printSheet;
 BE.shareButton = shareButton;
-BE.recorridos = { focusNext, get playing() { return !!R.play; }, stop: parar, reviewNote, ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas, withOurMonth };
+BE.recorridos = { focusNext, get expanded() { return !!R.abierta; },
+  fold(inside) { plegar(false); if (inside) document.querySelector('#vista-recorrido [data-recorrido-abrir]')?.focus(); },
+  get playing() { return !!R.play; }, stop: parar, reviewNote, ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas, withOurMonth };
 })();

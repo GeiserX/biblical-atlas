@@ -2079,7 +2079,6 @@ function abrirMenu(seccion = 'todo') {
     menuEl.setAttribute('aria-label', 'Opciones de la línea de tiempo');
     document.body.appendChild(menuEl);
     menuEl.addEventListener('click', clicMenu);
-    menuEl.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); cerrarMenu(); } });   // solo el menú: lo elegido se queda
   }
   menuEl.dataset.seccion = seccion;
   // Los marcadores de este menú, con los que se borran en él: su fila se queda con «Deshacer» hasta que se cierra.
@@ -2187,7 +2186,6 @@ function abrirAyudaFechas(origen = $('#fecha'), help = false) {
     document.body.appendChild(ayudaFechas);
     ayudaFechas.addEventListener('click', (e) => { if (e.target.closest('[data-fa="cerrar"]')) cerrarAyudaFechas(); });
     ayudaFechas.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarAyudaFechas(); return; }
       if (e.key === 'Tab') {   // el foco se queda dentro mientras está abierta
         const fs = [...ayudaFechas.querySelectorAll('a, button, input')], i = fs.indexOf(document.activeElement);
         e.preventDefault(); fs[(i + (e.shiftKey ? -1 : 1) + fs.length) % fs.length].focus();
@@ -2512,15 +2510,13 @@ function montarBarra() {
     if (BE.portada?.abierta || e.target.matches?.('input, textarea, select') || e.metaKey || e.ctrlKey) return;
     if (e.key === 't' || e.key === 'T') { e.preventDefault(); alternarGrande(); }
   });
-  // Esc cierra lo que esté abierto, el menú (también desde una casilla o un desplegable suyo) o la regla, y no suelta además
-  // lo elegido (base.js). Otro diálogo o un campo de fuera tienen su propio Esc.
+  // Esc cierra la regla y no suelta además lo elegido (base.js, que cierra también el menú). Un diálogo o un campo tienen
+  // su propio Esc.
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || BE.portada?.abierta || (!menuAbierto() && !L.modoRegla)) return;
-    if (!menuEl?.contains(e.target) && e.target.closest?.('input, textarea, select, dialog, [role="dialog"]')) return;
+    if (e.key !== 'Escape' || BE.portada?.abierta || menuAbierto() || !L.modoRegla) return;
+    if (e.target.closest?.('input, textarea, select, dialog, [role="dialog"]')) return;
     e.preventDefault(); e.stopPropagation();
-    if (!menuAbierto()) { salirDeRegla(); vivo('Regla cerrada.'); return; }
-    cerrarMenu();
-    if (document.activeElement === document.body) menuOrigen?.focus();
+    salirDeRegla(); vivo('Regla cerrada.');
   }, true);
 }
 function ponerMeses(modo) {

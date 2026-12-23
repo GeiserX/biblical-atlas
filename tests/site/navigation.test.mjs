@@ -568,6 +568,90 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.keyboard.press('Escape');
     assert.equal(await sel(), '');
   }));
+  // base.js keeps one list of what can be open over the card (OPEN). Each row: how it opens, the button that closes it (none:
+  // the one that opened it), and where the focus goes. `back`: the browser's Back closes it too, because the address has no word of it.
+  const press = (selector) => async (page) => { await page.locator(selector).first().focus(); await page.keyboard.press('Enter'); };
+  const call = (fn) => (page) => page.evaluate(fn);
+  const WALK = [
+    { q: '#be-share-menu', open: press('#panel [data-compartir-ficha]'), focus: '#panel [data-compartir-ficha]', back: true },
+    { q: '#estudio-menu', open: press('#estudio-boton'), focus: '#estudio-boton', back: true },
+    { q: '#fechas-ayuda', open: call(() => window.BE.openHelp()), button: '[data-fa="cerrar"]', focus: '#estudio-boton', back: true },
+    { q: '#linea-menu', open: press('#linea-menu-boton'), focus: '#linea-menu-boton', back: true },
+    { q: '#resultados', open: (page) => type(page, 'Pablo'), button: null, focus: '#q', back: true },
+    { q: '#lectura-elegir', first: () => window.BE.lectura.abrir('hch-16'), open: press('[data-lectura-elegir]'), focus: '[data-lectura-elegir]', back: true },
+    { q: '#vista-ahora', open: press('#ahora-boton'), button: '#vista-ahora [data-ahora="cerrar"]', focus: '#ahora-boton' },
+    { q: '#vista-lectura', open: call(() => window.BE.lectura.abrir('hch-16')), button: '[data-lectura-cerrar]' },
+    { q: '#vista-conexion', open: call(() => window.BE.conexion.abrir('persona:pablo', 'persona:timoteo')), button: '[data-conexion-cerrar]' },
+    { q: '#vista-grafo', open: call(() => window.BE.grafo.abrir('pablo')), button: '[data-grafo-cerrar]' },
+    { q: '#vista-sincronia', open: call(() => window.BE.sincronia.alternar(true)), button: '#vista-sincronia [data-sinc="cerrar"]' },
+    { q: '#leyenda.abierta', phone: true, open: press('#leyenda-boton'), focus: '#leyenda-boton', back: true },
+  ];
+  for (const x of WALK) test(`${x.q} closes with its button, with Escape and${x.back ? ' with Back' : ' not the card'}, and gives the focus back`, () => on(x.phone ? PHONE : DESKTOP, 'sel=lugar:listra&t=48.5', async (page) => {
+    const thing = page.locator(x.q), shown = () => thing.isVisible(), sel = () => page.evaluate(() => window.BE.E.sel && window.BE.selTexto(window.BE.E.sel));
+    const focusIn = (selector) => page.evaluate((s) => { const a = document.activeElement; return s ? a.matches(s) : a !== document.body; }, selector);
+    await page.locator('body').press('Shift');   // the history of a visit starts with something the reader did
+    await page.evaluate(() => { window.addEventListener('popstate', () => { window.__went = true; }); window.BE.seleccionar({ tipo: 'lugar', id: 'ofir' }); });
+    await page.waitForFunction(() => /ofir/.test(location.hash));   // a step of the history of its own
+    const ways = [...(x.button === null ? [] : ['button']), 'Escape', 'Escape from elsewhere', ...(x.back ? ['Back'] : [])];
+    for (const way of ways) {
+      if (x.first) { await page.evaluate(x.first); await page.locator('#vista-lectura').waitFor(); }
+      const card = await sel();
+      await x.open(page);
+      await thing.waitFor();
+      const chosen = x.q.startsWith('#vista-') ? await sel() : card;
+      if (way === 'button') await page.locator(x.button || x.focus).first().click();
+      else if (way === 'Back') { await page.evaluate(() => window.BE.escribirHash()); await page.goBack(); await page.waitForFunction(() => window.__went); }
+      else { if (way !== 'Escape') await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press('Escape'); }
+      await frames(page); await frames(page);
+      assert.equal(await shown(), false, `${way}: still open`);
+      if (way === 'Back') { assert.equal(await focusIn(), true, 'Back: the focus fell to the page'); continue; }
+      if (x.q !== '#vista-lectura') assert.equal(await sel(), chosen, `${way}: the card closed too`);
+      if (x.first) assert.equal(await page.locator('#vista-lectura').isVisible(), true, `${way}: the reading closed too`);
+      if (way !== 'Escape from elsewhere') assert.equal(await focusIn(x.focus), true, `${way}: the focus is lost`);
+    }
+  }));
+  test('Escape takes «Compartir» first and leaves the view behind it, and + and − do not reach the map', () => on(DESKTOP, 'sel=lugar:listra&t=48.5', async (page) => {
+    await page.waitForFunction(() => window.BE.mapa.gl?.loaded(), null, { timeout: 30000 });
+    await page.evaluate(() => { window.__zooms = 0; for (const k of ['zoomIn', 'zoomOut']) window.BE.mapa.gl[k] = () => { window.__zooms += 1; }; });
+    const seen = (...qs) => Promise.all(qs.map((q) => page.locator(q).isVisible()));
+    await press('#ahora-boton')(page);
+    await press('#panel [data-compartir-ficha]')(page);
+    assert.deepEqual(await seen('#be-share-menu', '#vista-ahora'), [true, true]);
+    await page.keyboard.press('+'); await page.keyboard.press('-');
+    assert.equal(await page.evaluate(() => window.__zooms), 0, 'the map moved behind «Compartir»');
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await seen('#be-share-menu', '#vista-ahora'), [false, true]);
+  }));
+  test('Escape with «Capas» or «Nombres» open closes the legend, and the view behind it with the next one', () => on(DESKTOP, 'sel=lugar:listra&t=48.5', async (page) => {
+    const seen = (...qs) => Promise.all(qs.map((q) => page.locator(q).isVisible()));
+    for (const [name, open] of [['lectura', () => window.BE.lectura.abrir('hch-16')], ['sincronia', () => window.BE.sincronia.alternar(true)]]) {
+      for (const [tab, thing] of [['capas', '#capas-menu'], ['nombres', '#nombres-encuadre']]) {
+        await page.evaluate(open);
+        await page.locator(`#vista-${name}`).waitFor();
+        await page.evaluate(() => { const b = document.querySelector('#leyenda .leyenda-cabecera'); if (b.getAttribute('aria-expanded') !== 'true') b.click(); });
+        if (!await page.locator('#leyenda').isVisible()) break;   // this view covers the legend
+        await page.evaluate((t) => { const b = document.querySelector(`#leyenda [data-leyenda-tab="${t}"]`); b.focus(); b.click(); }, tab);
+        await page.keyboard.press('Escape');
+        assert.deepEqual(await seen(thing, `#vista-${name}`), [false, true], `«${tab}» over ${name}`);
+      }
+      await page.evaluate(() => document.activeElement.blur());
+      await page.keyboard.press('Escape');
+      assert.deepEqual(await seen(`#vista-${name}`), [false], `${name}: a second Escape`);
+    }
+  }));
+  test('on a phone, Escape folds the stop of a tour before it leaves the tour, wherever the focus is', () => on(PHONE, 'sel=recorrido:pedro&paso=3', async (page) => {
+    const open = page.locator('#vista-recorrido [data-recorrido-abrir]'), state = () => page.evaluate(() => [document.querySelector('[data-recorrido-abrir]')?.getAttribute('aria-expanded') ?? null, window.BE.E.sel && window.BE.selTexto(window.BE.E.sel)]);
+    for (const focus of ['inside', 'elsewhere']) {
+      await open.focus(); await page.keyboard.press('Enter');
+      assert.deepEqual(await state(), ['true', 'recorrido:pedro']);
+      if (focus === 'elsewhere') await page.evaluate(() => document.activeElement.blur());
+      await page.keyboard.press('Escape');
+      assert.deepEqual(await state(), ['false', 'recorrido:pedro'], `focus ${focus}`);
+      if (focus === 'inside') assert.equal(await page.evaluate(() => document.activeElement.matches('[data-recorrido-abrir]')), true);
+    }
+    await page.keyboard.press('Escape');
+    assert.equal((await state())[1], null);
+  }));
   test('Escape in a field of «Conexión», or with the card of a node open and the focus elsewhere, leaves the card alone', () => on(DESKTOP, 'sel=lugar:ofir', async (page) => {
     const sel = () => page.evaluate(() => window.BE.selTexto(window.BE.E.sel));
     await page.evaluate(() => window.BE.conexion.abrir('persona:pablo', null));

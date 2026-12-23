@@ -431,6 +431,7 @@ async function copiarEnlace(copiado) {
   catch { avisar(BE.t('Copia la dirección de la barra del navegador: guarda la fecha, la selección y el mapa.')); }
 }
 function aplicarHash(inicial) {
+  if (!inicial) closePopups();
   BE.week?.thisWeeksAddress();   // #leer=semana, abierta con el atlas ya puesto: los capítulos de esta semana
   const h = leerHash();
   const tAntes = E.t;
@@ -590,35 +591,57 @@ function avisar(texto, ms = 3500) {
 // ---------------------------------------------------------------------------
 // Teclado y eventos generales
 // ---------------------------------------------------------------------------
-/** Lo que se abre encima de la ficha, de lo más alto a lo más bajo: qué es y qué lo cierra, su botón o una función. */
-const ENCIMA = [
-  ['#resultados', () => BE.cerrarResultados()], ['#estudio-menu', '#estudio-boton'], ['#fechas-ayuda', () => BE.closeHelp()], ['#linea-menu', () => BE.closeLineMenu()],
-  ['#leyenda.abierta', '#leyenda-boton'],   // en el ordenador la leyenda, con «Capas» y «Nombres», se cierra ella sola (mapa.js)
-  ['#grafo-tarjeta', () => BE.grafo.cerrarTarjeta()],
-  ['#vista-lectura', () => BE.lectura.cerrar(), true], ['#vista-conexion', () => BE.conexion.cerrar(), true], ['#vista-grafo', () => BE.grafo.cerrar(), true],
-  ['#vista-sincronia', () => BE.sincronia.alternar(false)], ['#vista-ahora', () => BE.cerrarAhora()],
+/** Lo que se abre encima de la ficha, de lo más alto a lo más bajo. De aquí leen Escape, Atrás, las teclas del mapa y la
+    presentación; añadir algo aquí basta para los cuatro. `q`: qué es; `open`: si está abierto, cuando no basta con que se vea;
+    `close(inside)`: lo cierra y, con el foco dentro, lo devuelve a quien lo abrió; `popup`: un menú o una tarjeta de paso, que
+    va antes que cualquier vista y que Atrás también cierra; `beside`: deja ver el mapa a su lado, y solo se queda con las
+    teclas mientras el foco está dentro. Los `<dialog>` tienen el Escape del navegador. */
+const OPEN = [
+  { q: '#be-share-menu', popup: true, close: (inside) => BE.shareMenu.close(inside) },
+  { q: '#resultados', popup: true, close(inside) { if (inside) $('#q').focus(); BE.cerrarResultados(); } },
+  { q: '#estudio-menu', popup: true, close(inside) { const b = $('#estudio-boton'); b.click(); if (inside) b.focus(); } },
+  { q: '#fechas-ayuda', popup: true, close: () => BE.closeHelp() },
+  { q: '#linea-menu', popup: true, close: () => BE.closeLineMenu() },
+  { q: '#grafo-tarjeta', popup: true, close: () => BE.grafo.cerrarTarjeta() },
+  { q: '#lectura-elegir', popup: true, open: () => BE.lectura.choosing, close: (inside) => BE.lectura.closeChooser(inside) },
+  { q: '#leyenda', get popup() { return estrechaMarco(); }, beside: true, open: () => BE.legend?.open, close: (inside) => BE.legend.close(inside) },
+  { q: '#vista-recorrido', beside: true, open: () => BE.recorridos.expanded, close: (inside) => BE.recorridos.fold(inside) },
+  { q: '#vista-lectura', beside: true, close: () => BE.lectura.cerrar() },
+  { q: '#vista-conexion', close: (inside) => BE.conexion.leave(inside) },
+  { q: '#vista-grafo', close: (inside) => BE.grafo.leave(inside) },
+  { q: '#vista-sincronia', close: () => BE.sincronia.alternar(false) },
+  { q: '#vista-ahora', beside: true, close: () => BE.cerrarAhora() },
 ];
-/** Lo de ENCIMA que deja ver el mapa a su lado: solo se queda con las teclas mientras el foco está dentro. */
-const JUNTO_AL_MAPA = ['#leyenda.abierta', '#vista-lectura', '#vista-ahora'];
+const openNow = () => OPEN.filter((x) => $(x.q)?.checkVisibility() && (!x.open || x.open()));
+const hasFocus = (x) => $(x.q).contains(document.activeElement);
+/** El menú o la tarjeta de paso que está abierta, o null. */
+const openPopup = () => { const x = openNow().find((y) => y.popup); return x ? $(x.q) : null; };
 /** ¿Son para el mapa las teclas pulsadas en `t`? No desde un diálogo, un menú o una vista abiertos. */
-const teclasDelMapa = (t) => !document.querySelector('dialog[open]')
-  && !ENCIMA.some(([que]) => { const el = $(que); return el?.checkVisibility() && (el.contains(t) || !JUNTO_AL_MAPA.includes(que)); });
-/** Escape cierra solo lo primero de ENCIMA que esté abierto; sin nada encima, la ficha (abajo). Los diálogos y la presentación
-    tienen el suyo, y también las vistas marcadas con `true` cuando el foco está dentro. */
-function cerrarLoDeEncima(e) {
-  if (e.key !== 'Escape' || BE.portada?.abierta || document.querySelector('dialog[open], .be-presentando')) return;
-  for (const [que, cierra, propio] of ENCIMA) {
-    const el = $(que), boton = typeof cierra === 'string' ? $(cierra) : null;
-    if (!el?.checkVisibility() || (que === '#leyenda.abierta' && !boton.checkVisibility())) continue;
-    const dentro = el.contains(document.activeElement);
-    if (propio && dentro) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    if (boton) { boton.click(); if (dentro) boton.focus(); } else cierra();
-    return;
-  }
+const teclasDelMapa = (t) => !document.querySelector('dialog[open]') && !openNow().some((x) => !x.beside || $(x.q).contains(t));
+/** Escape cierra una sola cosa: el menú de encima o, sin menús, la vista que tiene el foco o la de encima. Sin nada abierto, la
+    ficha (abajo). En la presentación solo los menús: salir de ella es de recorridos.js. */
+function closeTop(e) {
+  if (e.key !== 'Escape' || BE.portada?.abierta || document.querySelector('dialog[open]')) return;
+  const open = openNow(), showing = document.documentElement.classList.contains('be-presentando');
+  const top = open.find((x) => x.popup) || (showing ? null : open.find(hasFocus) || open[0]);
+  if (!top) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  top.close(hasFocus(top));
+}
+/** Atrás, Adelante u otra dirección: los menús eran de la vista que se va. El foco vuelve a su botón o, si el botón se va
+    con la ficha o con la vista, a la ficha nueva. */
+function closePopups() {
+  const popups = openNow().filter((x) => x.popup), focused = document.activeElement !== document.body;
+  for (const x of popups) x.close(hasFocus(x));
+  if (!popups.length || !focused) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (document.activeElement !== document.body) return;
+    const card = $('#panel-cuerpo');
+    (card.checkVisibility() ? card : $('#estudio-boton'))?.focus({ preventScroll: true });
+  }));
 }
 function iniciarEventos() {
-  window.addEventListener('keydown', cerrarLoDeEncima, true);
+  window.addEventListener('keydown', closeTop, true);
   window.addEventListener('pagehide', () => {
     try { history.replaceState({ ...history.state, cardTop: { de: fichaDe, top: $('#panel-cuerpo').scrollTop } }, ''); } catch { /* sin historial */ }
   });
@@ -1011,7 +1034,7 @@ Object.assign(BE, {
   // estado, registro y selección
   E, tipo, tipos: TIPOS, existe, parseSel, selTexto, implicados, momentoDe, nombreSel, seleccionar, limpiarSeleccion, plegarFicha, fichaPlegada,
   // cursor, reproducción, dirección y pintado
-  sucio, programar, setT, span, asegurarVisible, reproducir, alternarReproduccion, saltar, guardarHash, escribirHash, copiarEnlace, direccionPublica, textoHash, aplicarHash, parametros,
+  openPopup, sucio, programar, setT, span, asegurarVisible, reproducir, alternarReproduccion, saltar, guardarHash, escribirHash, copiarEnlace, direccionPublica, textoHash, aplicarHash, parametros,
   pintarPanel, otraVezVideos, pintores, inicios, avisar, ponerPreferencia,
 });
 // Con defer, DOMContentLoaded llega cuando ya se han ejecutado todos los scripts de site/js/: todos los tipos están registrados.

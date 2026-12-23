@@ -483,12 +483,6 @@ function iniciar() {
     const b = e.target.closest('[data-leer]');
     if (b && !b.closest('#vista-lectura')) { e.preventDefault(); abrir(b.dataset.leer); }
   });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !v.hidden && v.contains(document.activeElement)) {
-      e.stopImmediatePropagation();
-      if (L.choosing) { choose(false); v.querySelector('[data-lectura-elegir]').focus(); } else cerrar();
-    }
-  }, true);
   // El mapa llega después que la lectura abierta desde la portada o desde un enlace: se ponen las marcas cuando esté.
   BE.mapa.conMapa((map) => {
     if (abierta()) marcasMapa(L.ps || []);
@@ -511,7 +505,7 @@ BE.parametros.push(
     leer(v) { if (abierta()) { const n = (+v || 0) - 1; if (n !== L.pas && L.ps.length) { parar(); showPassage(Math.max(-1, Math.min(n, L.ps.length - 1))); } } } },
 );
 
-BE.lectura = { focusTitle, passageDate, abrir, ask, abrirTramo, tramoDeId, nombreTramo, cerrar, mover, pasajes, leerSel,
+BE.lectura = { get choosing() { return L.choosing; }, closeChooser(inside) { choose(false); if (inside) $('#vista-lectura [data-lectura-elegir]').focus(); }, focusTitle, passageDate, abrir, ask, abrirTramo, tramoDeId, nombreTramo, cerrar, mover, pasajes, leerSel,
   /** Personas que aparecen en los pasajes del capítulo abierto y, si es una carta, su escritor. */
   personas: () => {
     const s = new Set((L.ps || []).flatMap((x) => x.personas || []));

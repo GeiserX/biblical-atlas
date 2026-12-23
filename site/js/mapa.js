@@ -2436,17 +2436,16 @@ function montarLeyenda() {
     ponerTabLeyenda(sig.dataset.leyendaTab);
     sig.focus();
   });
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    const act = document.activeElement;
-    if (act && !ley.contains(act) && /^(INPUT|TEXTAREA|SELECT)$/.test(act.tagName)) return;
-    const abierta = estrecha() ? ley.classList.contains('abierta') : leyendaDesplegada();
-    if (!abierta) return;
-    if (!ley.contains(act) && tabLeyenda === 'signos' && !estrecha()) return;
-    e.preventDefault(); e.stopPropagation();
-    alternar(false);
-    if (estrecha()) $('#leyenda-boton')?.focus();
-  }, true);
+  // Para Escape y Atrás (base.js, OPEN). En el ordenador la leyenda acompaña al mapa: solo cuenta como abierta con el foco dentro
+  // o con «Capas» o «Nombres» a la vista, y un campo de fuera se queda con su Escape.
+  BE.legend = {
+    get open() {
+      if (estrecha()) return ley.classList.contains('abierta');
+      const act = document.activeElement;
+      return leyendaDesplegada() && (ley.contains(act) || (tabLeyenda !== 'signos' && !act?.matches('input, textarea, select')));
+    },
+    close(inside) { alternar(false); if (inside && estrecha()) $('#leyenda-boton')?.focus(); },
+  };
   matchMedia('(max-width: 760px)').addEventListener('change', aplicarLeyenda);
   return ley;
 }
