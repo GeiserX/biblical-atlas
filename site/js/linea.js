@@ -276,7 +276,12 @@ function reinos() {
     const orden = [...cuenta.entries()].filter(([l]) => BE.L[l]).sort((a, b) => b[1] - a[1] || medio(a[0]) - medio(b[0]) || a[0].localeCompare(b[0]));
     const k = orden[0]?.[0] || '';
     const nombres = orden.slice(0, 2).filter(([, n], i) => i === 0 || n >= 3).map(([l]) => BE.L[l].nombre);
-    return { k, nombre: nombres.length ? `Reyes · ${nombres.join(' y ')}` : 'Reyes', ps };
+    // Y de quién son: Judá o Israel, si casi todos reinaron ahí («Reinado de Asá en Judá»); en Jerusalén reinaron también
+    // David y Agripa I. Sin ningún lugar (Tibní), su nombre.
+    const de = (r) => ps.filter((p) => p.nombre.endsWith(` en ${r}`)).length * 2 > ps.length;
+    const reino = ['Judá', 'Israel'].find(de), solo = ps.length === 1 && ps[0].nombre.match(/^Reinado de (.+?) (?:en|sobre) /)?.[1];
+    const que = nombres.length ? ` · ${nombres.join(' y ')}` : solo ? ` · ${solo}` : '';
+    return { k, nombre: `Reyes${que}${reino ? ` (${reino})` : ''}`, ps };
   });
 }
 const cachePersona = new Map();
@@ -373,7 +378,7 @@ function marcasDe(c) {
 function rotuloHtml(c) {
   const fijo = L.fijados.includes(c.id);
   const n2 = c.n2 ? BE.marcaNivel(2) : '';
-  const pin = `<button type="button" class="carril-pin${fijo ? ' on' : ''}" data-fijar="${esc(c.id)}" aria-pressed="${fijo}" aria-label="${fijo ? 'Soltar' : 'Fijar'} el carril ${esc(c.nombre)}" title="${fijo ? 'Soltar este carril' : 'Fijar este carril arriba'}">${ICONOS.alfiler}</button>`;
+  const pin = `<button type="button" class="carril-pin${fijo ? ' on' : ''}" data-fijar="${esc(c.id)}" aria-pressed="${fijo}" aria-label="${fijo ? 'Soltar' : 'Fijar'} la fila ${esc(c.nombre)}" title="${fijo ? 'Soltar este carril' : 'Fijar esta fila arriba'}">${ICONOS.alfiler}</button>`;
   const nombres = c.nombres || [c.nombre];
   const cual = c.persona ? cualEs(BE.PERS[c.persona], () => { claveEtiquetas = ''; sucio.linea = true; programar(); }) : '';
   return nombres.map((nm, i) => {
@@ -395,8 +400,9 @@ function pintarCarriles() {
   if (clave === claveEtiquetas) return;
   claveEtiquetas = clave;
   const filas = $('#linea-filas');
-  // «Carriles» abre el menú de los carriles: se dibuja como un botón, con su flecha, para que se vea que se pulsa.
-  if (!$('#carriles .carriles-boton')) $('#carriles').insertAdjacentHTML('afterbegin', `<button type="button" class="carriles-boton" data-linea="carriles" aria-haspopup="dialog" aria-expanded="false" aria-label="Carriles: elegir cuáles se ven y fijarlos" title="Elegir qué carriles se ven y fijarlos arriba"><span>Carriles</span>${ICONOS.desplegar}</button>`);
+  // «Filas» abre el menú de los carriles, que quien usa el sitio ve como filas: se dibuja como un botón, con su flecha,
+  // para que se vea que se pulsa.
+  if (!$('#carriles .carriles-boton')) $('#carriles').insertAdjacentHTML('afterbegin', `<button type="button" class="carriles-boton" data-linea="carriles" aria-haspopup="dialog" aria-expanded="false" aria-label="Filas: fijar arriba" title="Fijar filas arriba, también las de una persona"><span>Filas</span>${ICONOS.desplegar}</button>`);
   const vivos = new Set();
   for (const c of carrilesVista) {
     let x = carrilEls.get(c.id);
@@ -884,7 +890,7 @@ function verCarril(c) {
   if (c.top < cuerpo.scrollTop) cuerpo.scrollTop = Math.max(0, c.top);
   else if (c.top + h > cuerpo.scrollTop + alto) cuerpo.scrollTop = Math.min(c.top, filaEntera(c.top + h - alto, Math.ceil));
 }
-const esCarrilReyesBiblicos = (c) => c.id.startsWith('reyes-') && /(jerusalen|juda|samaria|tirza|israel)/i.test(`${c.id} ${c.nombre}`);
+const esCarrilReyesBiblicos = (c) => c.id.startsWith('reyes-') && /(jerusalen|juda|samaria|tirza|israel)/i.test(c.id);
 function esProfetaOReyBiblico(sel) {
   if (!sel) return false;
   if (sel.tipo === 'periodo') return carrilesVista.some((c) => esCarrilReyesBiblicos(c) && c.ps?.some((p) => p.id === sel.id));
@@ -1683,7 +1689,7 @@ function fechaVisible(t = E.t, { corto = false, fina = false } = {}) {
   const dias = nivel === 2, y = Math.floor(t), nuestros = modoMeses() === 'nuestros';
   out.c = f && !f.aprox && !nuestros ? '' : 'c. ';
   const h = BE.diaHebreo(t), n = mesNuestro(t);
-  const mesH = h.nombre.toLowerCase();   // sin abreviar: «abi.» o «kis.» no los reconoce nadie, y el más largo tiene seis letras
+  const mesH = nombresDelMes(h, corto).toLowerCase();   // sin abreviar: «abi.» o «kis.» no los reconoce nadie, y el más largo tiene seis letras
   const mesN = corto ? MESES[n.m] : MESES_LARGOS[n.m];
   const de = corto ? ' ' : ' de ';
   const nuestro = dias ? `${n.dia}${de}${mesN}` : mesN;
@@ -1691,6 +1697,13 @@ function fechaVisible(t = E.t, { corto = false, fina = false } = {}) {
   const eq = typeof h.mes.equivale === 'string' ? h.mes.equivale : nuestro;
   return { ...out, primera: `${dias ? `${h.dia}${de}` : ''}${mesH}${de}${fmtAnio(y)}`, segunda: eq, anacronico: h.anacronico };
 }
+/** «Tisri (etanim)»: el nombre de siempre, que es el que usan los sucesos, y entre paréntesis el que la Biblia le da en esa
+    época, si es otro. En corto, solo el de siempre. */
+function nombresDelMes(h, corto = false) {
+  const siempre = h.mes.nombre || h.nombre;
+  return corto || !h.nombre || norm(h.nombre) === norm(siempre) ? siempre : `${siempre} (${h.nombre.toLowerCase()})`;
+}
+BE.nombresDelMes = nombresDelMes;
 function pintarCursor() {
   const g = $('#linea-cursor');
   if (!g) return;
@@ -1700,7 +1713,7 @@ function pintarCursor() {
   const fc = fechaVisible(E.t, { corto: estrecha() });
   const fs = fsAxis();
   // Solo la fecha: quién está dónde lo dicen la ficha y «Ahora mismo», y aquí tapaba los años de al lado.
-  const bandera = `${fc.c}${fc.primera}`;
+  const entera = `${fc.c}${fc.primera}`, bandera = entera.replace(/ \([^)]*\)/, '');
   const anchoB = Math.min(anchoLinea - 4, anchoTexto(bandera, fs) + 14);
   const bx = clamp(x - anchoB / 2, 0, Math.max(0, anchoLinea - anchoB));
   const altoB = Math.max(20, Math.min(cabAlto - 2, Math.ceil(fs * 1.55)));
@@ -1709,7 +1722,7 @@ function pintarCursor() {
   let banda = '';
   if (w?.estimada && w.banda) {
     const b0 = xDe(w.banda[0]), b1 = xDe(w.banda[1]);
-    banda = `<rect x="${b0}" y="0" width="${Math.max(0, b1 - b0)}" height="${Math.max(1, altoFilas)}" fill="url(#p-rayas)" class="banda-incierta"><title>Tiempo narrativo: sabemos el orden, no la fecha exacta</title></rect>`;
+    banda = `<rect x="${b0}" y="0" width="${Math.max(0, b1 - b0)}" height="${Math.max(1, altoFilas)}" fill="url(#p-rayas)" class="banda-incierta"><title>Orden cierto, fecha aproximada</title></rect>`;
   }
   // En el fondo, la línea del cursor de arriba abajo de los carriles (detrás de las marcas); en la regla, su bandera.
   const gf = $('#fondo-cursor');
@@ -1718,7 +1731,7 @@ function pintarCursor() {
     <rect x="${bx}" y="${by}" width="${anchoB}" height="${altoB}" rx="5" class="cursor-bandera"/><text x="${bx + anchoB / 2}" y="${ty}" text-anchor="middle" class="cursor-texto${tonos('var(--gold)').texto}">${esc(bandera)}</text>`;
   const pista = $('#pista');
   pista.setAttribute('aria-valuenow', E.t.toFixed(2));
-  pista.setAttribute('aria-valuetext', bandera);
+  pista.setAttribute('aria-valuetext', entera);
   const pw = BE.dondeEsta(E.t);
   const valor = `${fc.c}${fc.anacronico ? `<i>${esc(fc.primera)}</i>` : esc(fc.primera)}`;
   if ($('#fecha-valor').innerHTML !== valor) $('#fecha-valor').innerHTML = valor;
@@ -1868,8 +1881,8 @@ function abrirMenu(seccion = 'todo') {
   const boton = (id, texto, extra = '') => `<button type="button" class="menu-fila menu-boton" data-linea="${id}"${extra}>${texto}</button>`;
   const lanes = catalogo().filter((c) => c.tipo !== 'pablo' || BE.P.length);
   const personas = personasConCarril().filter((p) => !L.fijados.includes(p.id) && p.id !== 'pablo');
-  menuEl.setAttribute('aria-label', seccion === 'todo' ? 'Opciones de la línea de tiempo' : 'Carriles de la línea de tiempo');
-  // Dos menús cortos y distintos: «Carriles» es lo que se ve (filas y personas); «…», lo que se hace con el tiempo. Antes el
+  menuEl.setAttribute('aria-label', seccion === 'todo' ? 'Opciones de la línea de tiempo' : 'Filas de la línea de tiempo');
+  // Dos menús cortos y distintos: «Filas» es lo que se ve (filas y personas); «…», lo que se hace con el tiempo. Antes el
   // de «…» llevaba dentro el otro entero.
   menuEl.innerHTML = seccion === 'todo' ? `<div class="be-card__eyebrow">Línea de tiempo</div>
     ${boton('regla', L.regla ? 'Quitar la medida' : 'Medir entre dos fechas')}
@@ -1884,7 +1897,7 @@ function abrirMenu(seccion = 'todo') {
     ${BE.calendario().meses.length ? `<div class="be-card__eyebrow">Meses</div>
     <div class="menu-meses"><div class="be-seg meses-seg" role="radiogroup" aria-label="Meses">${MODOS_MESES.map(([k, t]) => `<button type="button" class="be-seg__opt${modoMeses() === k ? ' be-seg__opt--on' : ''}" role="radio" aria-checked="${modoMeses() === k}" data-meses="${k}">${t}</button>`).join('')}</div>${enlaceCalendario('meses-que', '¿Qué meses son estos?', 'Qué meses son estos: el calendario de la Biblia, explicado')}</div>` : ''}
     ${ms.length ? `<div class="be-card__eyebrow">Marcadores</div>${ms.map((m, i) => `<div class="menu-marcador"><button type="button" class="enlace-titulo" data-ir-marcador="${i}">${esc(m.nombre)}</button><button type="button" class="menu-x" data-borrar-marcador="${i}" aria-label="Borrar el marcador ${esc(m.nombre)}">×</button></div>`).join('')}` : ''}`
-    : `<div class="be-card__eyebrow">Carriles</div>
+    : `<div class="be-card__eyebrow">Filas</div>
     <p class="menu-ayuda">Los fijados van arriba y no se van al cambiar de escala. Los demás salen cuando tienen algo a la vista.</p>
     ${lanes.map((c) => { const on = L.fijados.includes(c.id); return `<button type="button" class="menu-fila menu-carril${on ? ' on' : ''}" data-fijar="${esc(c.id)}" aria-pressed="${on}">${ICONOS.alfiler}<span>${esc(c.nombre)}</span>${carrilesVista.includes(c) && c.alto ? '<small>a la vista</small>' : ''}</button>`; }).join('')}
     ${L.fijados.filter((id) => BE.PERS[id] && id !== 'pablo').map((id) => `<button type="button" class="menu-fila menu-carril on" data-fijar="${esc(id)}" aria-pressed="true">${ICONOS.alfiler}<span>${esc(BE.PERS[id].nombre)}${cualEs(BE.PERS[id]) ? ` · ${esc(cualEs(BE.PERS[id]))}` : ''}</span></button>`).join('')}
@@ -2544,8 +2557,8 @@ function iniciarLinea() {
   // carril. El velo que colgaba de ella (linea.css, ::before) se queda dentro del botón y no se ve.
   Object.assign(masAbajo.style, { position: 'relative', left: 'auto', bottom: 'auto', flex: 'none', marginLeft: 'auto', overflow: 'hidden' });
   masAbajo.innerHTML = '<span aria-hidden="true">↓</span>';
-  masAbajo.title = tr('Ver más carriles abajo');
-  masAbajo.setAttribute('aria-label', tr('Ver más carriles abajo'));
+  masAbajo.title = tr('Ver más filas abajo');
+  masAbajo.setAttribute('aria-label', tr('Ver más filas abajo'));
   $('#carriles').appendChild(masAbajo);
   masAbajo.addEventListener('click', () => {
     const paso = Math.max(48, Math.round((cuerpo.clientHeight - cabAlto) * 0.7));

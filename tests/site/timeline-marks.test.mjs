@@ -936,7 +936,7 @@ test('1440: with an event selected the other marks keep their shape and their co
   await p.context().close();
 });
 
-test('«Carriles» is a button that looks like one and says what it does; a click, a tap and Enter open the lane chooser', async () => {
+test('«Filas» is a button that looks like one and says what it does; a click, a tap and Enter open the lane chooser', async () => {
   // The owner: nobody knew that «CARRILES» could be pressed. It is a button with a border and an arrow, an accessible
   // name that says what it does and aria-expanded, and it fits the lane column in both themes and with «Letra grande».
   for (const screen of [DESKTOP, PHONE]) {
@@ -948,15 +948,15 @@ test('«Carriles» is a button that looks like one and says what it does; a clic
       return { tag: b.tagName, name: b.getAttribute('aria-label'), title: b.title, expanded: b.getAttribute('aria-expanded'), popup: b.getAttribute('aria-haspopup'),
         border: `${s.borderTopStyle} ${parseFloat(s.borderTopWidth)}`, cursor: s.cursor, icon: !!b.querySelector('svg'),
         fits: r.left >= col.left - 0.5 && r.right <= col.right + 0.5 && r.top >= col.top - 0.5 && r.bottom <= col.bottom + 0.5, cut: b.scrollWidth > b.clientWidth + 1,
-        open: !!menu && !menu.hidden && /Carriles/.test(menu.textContent) && !!menu.querySelector('[data-fijar]') };
+        open: !!menu && !menu.hidden && /Filas/.test(menu.textContent) && !!menu.querySelector('[data-fijar]') };
     });
     for (const cls of ['', 'be-reunion', 'be-letra-grande', 'be-reunion be-letra-grande']) {
       await p.evaluate((c) => { const h = document.documentElement; h.classList.remove('be-reunion', 'be-letra-grande'); if (c) h.classList.add(...c.split(' ')); }, cls);
       await frames(p);
       const l = await look();
-      note(`${screen.name} «Carriles» ${cls || 'claro'}: ${l.tag}, «${l.name}», border ${l.border}, ${l.fits ? 'inside' : 'outside'} its column${l.cut ? ', cut' : ''}`);
+      note(`${screen.name} «Filas» ${cls || 'claro'}: ${l.tag}, «${l.name}», border ${l.border}, ${l.fits ? 'inside' : 'outside'} its column${l.cut ? ', cut' : ''}`);
       assert.equal(l.tag, 'BUTTON');
-      assert.match(l.name, /^Carriles: elegir cuáles se ven/);
+      assert.match(l.name, /^Filas: fijar arriba/);
       assert.ok(l.title, 'no tooltip');
       assert.equal(l.popup, 'dialog');
       assert.equal(l.expanded, 'false');
@@ -1542,5 +1542,23 @@ test('a rest at an event is not the end: the button says «Pausar», one press o
     assert.deepEqual([b.t, b.play, b.on, b.name], [a.t, false, false, 'Reproducir (barra espaciadora)'], `${stop}: it went on after the rest`);
     if (stop === 'button') { await p.click('#reproducir'); await toRest(); }
   }
+  await p.context().close();
+});
+
+test('the rows are called «Filas», the kings say whose they are, and the date at the top gives both names of a month', async () => {
+  const p = await open(DESKTOP, 'v=1.5&sel=evento:caida-de-babilonia');
+  assert.match(await p.locator('#fecha-valor').textContent(), /^16 de tisri \(etanim\) de 539 a\.e\.c\.$|^tisri \(etanim\) de 539 a\.e\.c\.$/);
+  assert.doesNotMatch(await p.locator('#linea-cursor .cursor-texto').textContent(), /\(/, 'the label of the cursor is not the short date');
+  await p.click('.carriles-boton');
+  const rows = await p.evaluate(() => [...document.querySelectorAll('#linea-menu .menu-carril span')].map((x) => x.textContent));
+  assert.ok(rows.includes('Reyes · Jerusalén (Judá)'), rows.join(' | '));
+  assert.ok(rows.some((x) => /^Reyes · Samaria.*\(Israel\)$/.test(x)), rows.join(' | '));
+  assert.ok(rows.includes('Reyes · Tibní (Israel)') && !rows.includes('Reyes'), rows.join(' | '));
+  const words = () => p.evaluate(() => [...document.querySelectorAll('#linea, #linea *, #linea-menu, #linea-menu *')].filter((x) => !x.closest('[hidden]')).flatMap((x) => [x.title, x.getAttribute('aria-label'), ...[...x.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data)]).filter((x) => /\bcarril|sincron/i.test(x || '')));
+  const bad = await words();
+  await p.click('#linea-menu-boton');
+  bad.push(...await words());
+  // The title of «Alto de la línea» is written in index.html.
+  assert.deepEqual(bad.filter((x) => !/^Arrastra hacia arriba/.test(x)), []);
   await p.context().close();
 });

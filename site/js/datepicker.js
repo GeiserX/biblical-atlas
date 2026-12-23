@@ -88,7 +88,7 @@ function choiceText(s) {
   const { t, precision } = landingOf(s);
   if (precision === 'year') return BE.fmtAnio(s.year);
   const h = BE.diaHebreo(t);
-  return `${precision === 'day' ? `${h.dia} de ` : ''}${h.nombre.toLowerCase()} de ${BE.fmtAnio(Math.floor(t))}`;
+  return `${precision === 'day' ? `${h.dia} de ` : ''}${BE.nombresDelMes(h).toLowerCase()} de ${BE.fmtAnio(Math.floor(t))}`;
 }
 /** The panel opens on the date of the cursor, as precise as the date at the top: the year at the scale of years, the
     month at the scale of months, the day at the scale of days, and never finer than what is known (linea.js,
@@ -139,10 +139,10 @@ function partThisDate() {
     lines.push(`<li><span class="date-picker__term">c.</span><span>Quiere decir «hacia»: la fecha es aproximada. ${why.join(' ')}</span></li>`);
   }
   if (h) {
-    const name = h.nombre.toLowerCase();
+    const names = BE.nombresDelMes(h), name = names.toLowerCase();
     const which = h.mes.orden <= 12 ? `el ${ORDINAL[h.mes.orden - 1]} mes del año hebreo` : 'el mes que se añadía algunos años después de adar';
     const eq = typeof h.mes.equivale === 'string' && h.mes.equivale ? ` Cae más o menos en ${esc(h.mes.equivale)} de nuestro calendario.` : '';
-    const what = day ? `Día ${h.dia} de ${esc(name)}, ${which}.` : `${esc(h.nombre)} es ${which}.`;
+    const what = day ? `Día ${h.dia} de ${esc(name)}, ${which}.` : `${esc(names)} es ${which}.`;
     const sunset = day ? ' El día hebreo empezaba al ponerse el sol.' : ' Cada mes empezaba con la luna nueva.';
     const hebrew = `<li><span class="date-picker__term">${esc(name)}</span><span>${what}${eq}${sunset}${h.anacronico ? ` ${ANACHRONIC}` : ''}</span></li>`;
     const n = ourDate(t), month = LONG_MONTHS[n.m];
