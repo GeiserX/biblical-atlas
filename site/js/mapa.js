@@ -206,7 +206,7 @@ function pintarAvisoActual() {
   const ver = !!map && E.mapa !== 'antiguo' && (estiloReserva || teselasFalladas);
   let el = $('#aviso-actual');
   if (!ver) { if (el) el.hidden = true; pintarAvisoRelieve(); return; }
-  const texto = navigator.onLine === false || !(estiloEstadoHttp > 0)
+  const texto = navigator.onLine === false
     ? BE.t('map.modernOffline', 'Sin conexión: falta este mapa.')
     : BE.t('map.modernFailed', 'No se pudo cargar el mapa actual.');
   if (!el) {

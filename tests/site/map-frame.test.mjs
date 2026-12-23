@@ -392,7 +392,9 @@ test('F-052: an online event after a failed present-day style asks for the style
   await page.waitForSelector('#aviso-actual:not([hidden])', { timeout: 10000 });
   const beforeOnline = styleRequests;
   assert.ok(beforeOnline >= 1, `expected style request(s) before online, got ${beforeOnline}`);
-  assert.match(await page.locator('#aviso-actual').textContent(), /Sin conexión.*Volver a intentarlo/);
+  const onlineFailMsg = await page.locator('#aviso-actual').textContent();
+  assert.match(onlineFailMsg, /No se pudo cargar el mapa actual\..*Volver a intentarlo/);
+  assert.doesNotMatch(onlineFailMsg, /Sin conexión/i, 'navigator.onLine true must never show Sin conexión');
   // Now connection returns: online event asks for the style once and hides the notice.
   allowStyle = true;
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
