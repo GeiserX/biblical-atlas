@@ -389,9 +389,11 @@ function pintarDatos() {
   $('#portada-linea-completa').setAttribute('href', `#${dirLineaCompleta(BE.T_MIN, BE.T_MAX)}`);
   $('#portada-recorridos').innerHTML = (D.recorridos || []).filter((r) => r.paradas?.length).map((r) => {
     const fecha = BE.fechaSel({ tipo: 'recorrido', id: r.id });
+    const review = BE.recorridos.reviewNote(r);
     return `<li><a class="portada-recorrido" href="#${dirRecorrido(r)}" data-p="rec-${esc(r.id)}">
       <span class="portada-recorrido__caps"><svg class="forma" aria-hidden="true"><use href="#f-ruta"/></svg>Recorrido · ${r.paradas.length} paradas</span>
       <span class="portada-recorrido__tit">${esc(r.titulo)}</span>${fecha ? `<span class="portada-fecha">${esc(fecha)}</span>` : ''}
+      ${review ? `<span class="be-muted">${esc(review)}</span>` : ''}
       <span class="portada-recorrido__linea">${esc(r.resumen || primeras(r.paradas[0].texto))}</span>
       <span class="portada-recorrido__ir" aria-hidden="true">Empezar</span></a></li>`;
   }).join('');

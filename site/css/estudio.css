@@ -331,6 +331,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .estudio-menu { top: 40px; right: 0; left: auto; width: 290px; display: flex; flex-direction: column; }
 .estudio-menu[hidden] { display: none; }
 .estudio-menu button { border: 0; background: none; text-align: left; padding: 9px 10px; border-radius: var(--r-sm); font: 500 var(--fs-sm)/1.2 var(--font-sans); cursor: pointer; color: var(--ink); }
+.estudio-menu button small { display: block; margin-block-start: 3px; color: var(--ink-3); }
 .estudio-menu button:hover, .estudio-menu button:focus-visible { background: var(--surface-2); }
 .estudio-menu [aria-checked="true"]::after { content: " ✓"; color: var(--tier1); font-weight: 700; }
 .menu-titulo { padding: 8px 10px 2px; }

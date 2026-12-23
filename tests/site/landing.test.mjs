@@ -477,3 +477,16 @@ test('without the data the landing stays, says so and offers to try again', asyn
   await page.locator('[data-p="ej-pedro"]').click();
   assert.equal((await state(page)).up, true);
 });
+
+test('review questions are counted on each tour and announced at the first stop', async () => {
+  const page = await openPage();
+  const tours = await page.evaluate(() => BE.D.recorridos.map((r) => [r.id, r.paradas.filter((p) => p.pregunta).length]));
+  assert.equal(await page.evaluate(() => BE.recorridos.reviewNote({ paradas: [{}] })), '');
+  for (const [id, count] of tours) {
+    const label = await page.locator(`[data-p="rec-${id}"]`).innerText();
+    if (count) assert.match(label.toLowerCase(), new RegExp(`${count} preguntas? de repaso`));
+    else assert.doesNotMatch(label, /repaso/i);
+  }
+  await page.locator('[data-p="rec-la-ultima-semana"]').click();
+  assert.match(await page.locator('.recorrido-entrada').innerText(), /4 preguntas de repaso/i);
+});

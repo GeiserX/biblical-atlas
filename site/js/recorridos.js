@@ -103,7 +103,7 @@ function fichaRecorrido(id) {
     <section class="be-card recorrido"><div class="be-card__pad">
       <div class="be-card__eyebrow">Recorrido guiado · parada ${i + 1} de ${n}${libros.length ? ` · ${esc(libros.slice(0, 3).join(', '))}` : ''}</div>
       <div class="progreso" role="list" aria-label="Paradas del recorrido">${rc.paradas.map((x, k) => `<button type="button" role="listitem" class="progreso-tramo${k < i ? ' progreso-tramo--visto' : ''}${k === i ? ' progreso-tramo--actual' : ''}" data-recorrido-ir="${k}" aria-label="Parada ${k + 1}: ${esc(nombreDe(x))}"${k === i ? ' aria-current="step"' : ''}><span class="progreso-barra"></span><span class="progreso-anio">${esc(fmtAnio(Math.floor(x.t)))}</span></button>`).join('')}</div>
-      ${i === 0 ? `<div class="be-note recorrido-entrada"><span aria-hidden="true">◎</span><span>Vas a ver ${n} paradas${libros.length ? ` con ${esc(libros.join(', '))}` : ''}. Cada una mueve el cursor, el mapa y la ficha. El relato se lee en jw.org.</span></div>` : ''}
+      ${i === 0 ? `<div class="be-note recorrido-entrada"><span aria-hidden="true">◎</span><span>Vas a ver ${n} paradas${libros.length ? ` con ${esc(libros.join(', '))}` : ''}. Cada una mueve el cursor, el mapa y la ficha. ${esc(reviewNote(rc))} El relato se lee en jw.org.</span></div>` : ''}
       <div class="parada-cab"><span class="be-num parada-num">${i + 1}</span><span class="be-chrono be-chrono--tnm">${esc(fechaParada(p))}</span></div>
       <h2 class="be-card__title">${s ? `<button type="button" class="enlace-titulo" data-foco="titulo" data-sel="${esc(p.sel)}" title="Abrir su ficha">${esc(titulo)}</button>` : esc(titulo)}</h2>
       <p class="recorrido-texto">${esc(p.texto)}</p>
@@ -334,10 +334,16 @@ window.addEventListener('keydown', (e) => {
 }, true);
 
 // Menú «Estudio» en la barra superior: entra en las vistas de estudio y cambia la forma de ver el sitio.
+function reviewNote(tour) {
+  const n = tour.paradas.filter((stop) => stop.pregunta).length;
+  if (!n) return '';
+  return n === 1 ? BE.t('tour.reviewOne', 'Incluye 1 pregunta de repaso.')
+    : BE.t('tour.reviewMany', 'Incluye {n} preguntas de repaso.', { n });
+}
 function menuRecorridos() {
   const rs = (BE.D?.recorridos || []).filter((r) => r.paradas?.length);
   return rs.length ? `<div class="be-caps menu-titulo">${esc(BE.t('Recorridos guiados'))}</div>
-    ${rs.map((r) => `<button type="button" role="menuitem" data-menu="recorrido:${esc(r.id)}">${esc(r.titulo)}</button>`).join('')}
+    ${rs.map((r) => `<button type="button" role="menuitem" data-menu="recorrido:${esc(r.id)}">${esc(r.titulo)} <small>${esc(reviewNote(r))}</small></button>`).join('')}
     ` : '';
 }
 function pintarMenu() {
@@ -480,6 +486,6 @@ BE.parametros.push({ nombre: 'paso', historia: true, escribir: pasoEscrito,
     if (abierto && n != null && n !== R.paso) irA(n, { historia: false, fecha: !R.conFecha });
   } });
 
-BE.recorridos = { ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas };
+BE.recorridos = { reviewNote, ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas };
 BE.reducido = reducido;
 })();
