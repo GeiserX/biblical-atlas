@@ -13,14 +13,25 @@
 .panel-cuerpo:has(> .card-tools) > .be-crumbs:has(+ .card-tools) { grid-column: 1; grid-row: 1; min-height: 28px; margin-bottom: 10px; }
 .panel-cuerpo > .card-tools { grid-column: 2; grid-row: 1; align-self: start; display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
 .card-tools .cerrar-ficha { margin-top: 0; align-self: auto; }
-.note-pencil { position: relative; cursor: pointer; min-width: 28px; padding: 0 6px; }
+.note-pencil { position: relative; cursor: pointer; min-width: 28px; padding-block: 0; padding-inline: 8px; gap: 4px; white-space: nowrap; }
 /* Two pencils side by side: the number of the chapter tells them apart. */
 .lectura-lapices { display: inline-flex; flex-wrap: wrap; gap: 4px; }
-.note-pencil__mark { margin-inline-start: 4px; font-weight: 600; }
-.note-pencil--has { border-color: var(--line-2); background: var(--surface); color: var(--ink); }
-.note-pencil--has::before { content: ""; position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 1.5px var(--surface); }
+.note-pencil__mark { margin-inline-start: 2px; font-weight: 600; }
+.note-pencil--has { border-color: var(--line-2); background: var(--surface); color: var(--ink); padding-inline-end: 14px; }
+.note-pencil--has::before { content: ""; position: absolute; top: 3px; inset-inline-end: 4px; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 1.5px var(--surface); }
 /* In the reading the pencil sits in the row of the switches without making it taller. */
 .lectura-controles .note-pencil { margin-block: -4px; }
+
+/* Card note strip: first words of the note + «Mis notas», and place note on a stop card. */
+.note-card-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-block-end: 10px; padding-block: 6px; padding-inline: 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-sm); color: var(--ink-2); }
+.note-card-rows { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.note-card-preview { border: 0; background: none; padding: 2px 0; text-align: start; cursor: pointer; color: inherit; font: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; display: inline-flex; align-items: center; gap: 4px; }
+.note-card-preview:hover, .note-card-preview:focus-visible { color: var(--ink); }
+.note-card-tag { flex: none; font-weight: 600; color: var(--ink); }
+.note-card-excerpt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-card-all { flex: none; margin-inline-start: auto; }
+.note-undo, .notes-item-undo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-block: 10px; padding-inline: 12px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--surface-2); font-size: var(--fs-sm); color: var(--ink); }
+.notes-item--deleted { padding: 0; border: 0; background: none; }
 
 /* ---------- Dialogs ---------- */
 .note-dialog { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--line-2);
@@ -84,5 +95,6 @@
 @media (any-pointer: coarse) {
   .note-dialog .be-btn { min-height: 44px; }
   .notes-choice { min-height: 44px; }
+  .note-card-preview, .note-card-all { min-height: 44px; }
   .card-tools { gap: 10px; }
 }

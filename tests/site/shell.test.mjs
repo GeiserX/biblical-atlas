@@ -364,23 +364,45 @@ test('sw.js keeps Mediterranean, Israel and Jerusalem ancient maps and offline b
   const acerca = fs.readFileSync(path.join(SITE, 'acerca.html'), 'utf8');
   assert.match(acerca, /sin conexión/i, 'acerca.html must state the atlas works offline');
 
-  const ctx = await newContext();
+  const ctx = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await newPage(ctx);
-  await page.goto(`${base}index.html#t=50.3000`);
+  await page.goto(`${base}index.html#sel=parada:tercer-viaje/14`);
   await started(page);
   assert.equal(await page.locator('#estado-sin-conexion').count(), 0, 'offline line should not show while online');
 
+  // State 2: offline — compact line with ×, never covering timeline rows or Estudio menu.
   await ctx.setOffline(true);
   await page.evaluate(() => window.dispatchEvent(new Event('offline')));
   const banner = page.locator('#estado-sin-conexion');
   await banner.waitFor({ state: 'visible' });
   const text = await banner.textContent();
-  assert.match(text, /mapa actual/i);
-  assert.match(text, /jw\.org/i);
+  assert.match(text, /Sin conexión: lo guardado funciona/);
+  const overlapsTimeline = await page.evaluate(() => {
+    const b = document.getElementById('estado-sin-conexion').getBoundingClientRect();
+    const t = document.getElementById('linea').getBoundingClientRect();
+    return b.top < t.bottom - 1 && b.bottom > t.top + 1;
+  });
+  assert.equal(overlapsTimeline, false, 'offline line covers the timeline on phone');
 
+  // State 3: jw.org link while offline gives a visible notice on top and does not navigate.
+  const jwLink = page.locator('#panel-cuerpo a[href*="jw.org"]').first();
+  await jwLink.waitFor({ state: 'visible' });
+  const pagesBefore = ctx.pages().length;
+  await jwLink.click();
+  await page.locator('#be-shell-notice').waitFor({ state: 'visible' });
+  assert.match(await page.locator('#be-shell-notice').textContent(), /sin conexión/i);
+  assert.equal(ctx.pages().length, pagesBefore, 'offline jw.org link opened a tab');
+
+  // Dismissing with × closes the line.
+  await banner.locator('[data-offline-close]').click();
+  assert.equal(await banner.count(), 0, '× did not close the offline line');
+
+  // State 4: back online — shows «Ha vuelto la conexión» and disappears after a few seconds.
   await ctx.setOffline(false);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
-  assert.equal(await banner.count(), 0, 'offline line should disappear when back online');
+  await banner.waitFor({ state: 'visible' });
+  assert.match(await banner.textContent(), /Ha vuelto la conexión/);
+  await banner.waitFor({ state: 'detached', timeout: 8000 });
 });
 
 // ---------------------------------------------------------------------------
@@ -401,6 +423,9 @@ test('the local copy (file://) shares the public address with the same view, and
   const sent = await page.evaluate(async () => {
     window.BE.setT(55.25);
     document.querySelector('#estudio-menu [data-menu="compartir"]').click();
+    const linkBtn = document.querySelector('#be-share-menu [data-share-action="link"]');
+    if (!linkBtn) throw new Error('missing #be-share-menu [data-share-action="link"]');
+    linkBtn.click();
     await window.BE.copiarEnlace('x');
     return window.__sent;
   });
@@ -437,9 +462,9 @@ test('PWA manifest, icons (192, 512, maskable), and theme-color exist on every p
 });
 
 // ---------------------------------------------------------------------------
-// 6. Sharing: Estudio menu item (navigator.share + clipboard fallback) + OG/canonical
+// 6. Sharing: shared menu BE.shareMenu + Estudio menu «Compartir» + OG/canonical
 // ---------------------------------------------------------------------------
-test('Estudio menu has Compartir esta vista on phone with navigator.share and clipboard fallback', async () => {
+test('Estudio menu has Compartir opening the shared menu with Copiar enlace, navigator.share and clipboard fallback', async () => {
   const ctx = await newContext(PHONE);
   await ctx.addInitScript(() => {
     window.__shared = null;
@@ -451,8 +476,15 @@ test('Estudio menu has Compartir esta vista on phone with navigator.share and cl
   await page.locator('#estudio-boton').click();
   const shareBtn = page.locator('#estudio-menu [data-menu="compartir"]');
   await shareBtn.waitFor({ state: 'visible' });
-  assert.equal((await shareBtn.textContent()).trim(), 'Compartir esta vista');
+  assert.equal((await shareBtn.textContent()).trim(), 'Compartir');
   await shareBtn.click();
+  const linkItem = page.locator('#be-share-menu [data-share-action="link"]');
+  const nativeItem = page.locator('#be-share-menu [data-share-action="share"]');
+  await linkItem.waitFor({ state: 'visible' });
+  await nativeItem.waitFor({ state: 'visible' });
+  assert.equal((await linkItem.textContent()).trim(), 'Copiar enlace');
+  assert.equal((await nativeItem.textContent()).trim(), 'Compartir…');
+  await nativeItem.click();
   await page.waitForFunction(() => window.__shared !== null);
   const shared = await page.evaluate(() => window.__shared);
   assert.ok(shared.url.includes('sel=lugar:filipos'));
@@ -462,15 +494,17 @@ test('Estudio menu has Compartir esta vista on phone with navigator.share and cl
   // A date chosen just before sharing is in the link, and share() is called inside the click.
   await page.locator('#estudio-boton').click();
   await shareBtn.waitFor({ state: 'visible' });
+  await shareBtn.click();
+  await nativeItem.waitFor({ state: 'visible' });
   const now = await page.evaluate(() => {
     window.__shared = null;
     BE.setT(55.25);
-    document.querySelector('#estudio-menu [data-menu="compartir"]').click();
+    document.querySelector('#be-share-menu [data-share-action="share"]').click();
     return window.__shared?.url ?? null;
   });
   assert.match(now ?? '', /[#&]t=55\.2500(&|$)/, 'shared before the address had the new date');
 
-  // Fallback to clipboard when navigator.share is absent.
+  // Without navigator.share, «Compartir…» is hidden and «Copiar enlace» copies to clipboard.
   const ctx2 = await newContext(PHONE);
   await ctx2.addInitScript(() => {
     delete navigator.share;
@@ -486,8 +520,151 @@ test('Estudio menu has Compartir esta vista on phone with navigator.share and cl
   await started(page2);
   await page2.locator('#estudio-boton').click();
   await page2.locator('#estudio-menu [data-menu="compartir"]').click();
+  assert.equal(await page2.locator('#be-share-menu [data-share-action="share"]').count(), 0, 'Compartir… shown without navigator.share');
+  await page2.locator('#be-share-menu [data-share-action="link"]').click();
   await page2.waitForFunction(() => window.__copied !== null);
   assert.ok((await page2.evaluate(() => window.__copied)).includes('sel=lugar:filipos'));
+});
+
+test('BE.shareMenu renders only the options given, supports keyboard/touch/screen reader, and Escape closes it as the top thing', async () => {
+  const ctx = await newContext(DESKTOP);
+  const page = await newPage(ctx);
+  await page.goto(`${base}index.html#sel=lugar:filipos&t=50.5`);
+  await started(page);
+
+  // Renders only the lines passed (2 of 4).
+  await page.evaluate(() => {
+    const btn = document.createElement('button');
+    btn.id = 'test-share-anchor';
+    btn.type = 'button';
+    btn.textContent = 'Compartir o imprimir';
+    document.querySelector('.be-topbar').appendChild(btn);
+    window.__ran = [];
+    btn.addEventListener('click', () => {
+      window.BE.shareMenu(btn, {
+        link: () => window.__ran.push('link'),
+        quote: () => window.__ran.push('quote'),
+      });
+    });
+  });
+  await page.locator('#test-share-anchor').click();
+  const menu = page.locator('#be-share-menu');
+  await menu.waitFor({ state: 'visible' });
+  assert.equal(await menu.getAttribute('role'), 'menu');
+  assert.equal(await page.locator('#test-share-anchor').getAttribute('aria-expanded'), 'true');
+  assert.deepEqual(
+    await menu.locator('[role="menuitem"]').allTextContents(),
+    ['Copiar enlace', 'Copiar cita'],
+  );
+
+  // Keyboard navigation: ArrowDown, ArrowUp, End, Home, Enter.
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.shareAction), 'link');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.shareAction), 'quote');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.shareAction), 'link');
+  await page.keyboard.press('End');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.shareAction), 'quote');
+
+  // Escape closes ONLY the menu (top thing), keeps the open card underneath, and returns focus to anchor.
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('#test-share-anchor').getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'test-share-anchor');
+  assert.equal(await page.evaluate(() => window.BE.selTexto(window.BE.E.sel)), 'lugar:filipos', 'Escape cleared the card underneath');
+
+  // All 4 lines and activating an item.
+  await page.evaluate(() => {
+    const btn = document.getElementById('test-share-anchor');
+    window.BE.shareMenu(btn, {
+      link: () => window.__ran.push('link'),
+      quote: () => window.__ran.push('quote'),
+      print: () => window.__ran.push('print'),
+      present: () => window.__ran.push('present'),
+    });
+  });
+  await menu.waitFor({ state: 'visible' });
+  assert.deepEqual(
+    await menu.locator('[role="menuitem"]').allTextContents(),
+    ['Copiar enlace', 'Copiar cita', 'Imprimir una hoja', 'Presentar'],
+  );
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await menu.waitFor({ state: 'hidden' });
+  assert.deepEqual(await page.evaluate(() => window.__ran), ['print']);
+
+  // Phone touch target >= 44 px.
+  const ctxP = await newContext(PHONE);
+  const pageP = await newPage(ctxP);
+  await pageP.goto(`${base}index.html#sel=lugar:filipos&t=50.5`);
+  await started(pageP);
+  await pageP.locator('#estudio-boton').tap();
+  await pageP.locator('#estudio-menu [data-menu="compartir"]').tap();
+  const itemBox = await pageP.locator('#be-share-menu [role="menuitem"]').first().boundingBox();
+  assert.ok(itemBox && itemBox.height >= 44, `touch menuitem too short: ${itemBox?.height}`);
+});
+
+test('review shell 6, 7, 9: no stacked Estudio/share menus, offline jw.org notice visible above reading panel, Copiar enlace copies while Compartir… uses native share', async () => {
+  const ctx = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await ctx.addInitScript(() => {
+    window.__shared = [];
+    window.__copied = [];
+    navigator.share = async (data) => { window.__shared.push(data); };
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (txt) => { window.__copied.push(txt); } },
+    });
+  });
+  const page = await newPage(ctx);
+  await page.goto(`${base}index.html#leer=hch-20`);
+  await started(page);
+  await page.locator('#vista-lectura').waitFor({ state: 'visible' });
+
+  // Point 6: Estudio -> Compartir -> Estudio must not stack menus, and must restore aria-controls.
+  await page.locator('#estudio-boton').click();
+  await page.locator('#estudio-menu [data-menu="compartir"]').click();
+  await page.locator('#be-share-menu').waitFor({ state: 'visible' });
+  await page.locator('#estudio-boton').click();
+  assert.equal(await page.locator('#be-share-menu').isVisible(), false, 'point 6 stacked share menu on top of Estudio');
+  assert.equal(await page.locator('#estudio-menu').isVisible(), true, 'point 6 did not open Estudio');
+  assert.equal(await page.locator('#estudio-boton').getAttribute('aria-controls'), 'estudio-menu');
+  assert.equal(await page.locator('#estudio-boton').getAttribute('aria-expanded'), 'true');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#estudio-menu').isVisible(), false, 'point 6 Escape left Estudio open');
+  assert.equal(await page.locator('#estudio-boton').getAttribute('aria-expanded'), 'false');
+
+  // Point 9: With navigator.share present, menu has both «Copiar enlace» (copies!) and «Compartir…» (calls navigator.share).
+  await page.locator('#estudio-boton').click();
+  await page.locator('#estudio-menu [data-menu="compartir"]').click();
+  assert.deepEqual(
+    await page.locator('#be-share-menu [role="menuitem"]').allTextContents(),
+    ['Copiar enlace', 'Compartir…'],
+  );
+  await page.locator('#be-share-menu [data-share-action="link"]').click();
+  await page.waitForFunction(() => window.__copied.length === 1);
+  assert.equal(await page.evaluate(() => window.__shared.length), 0, 'point 9 Copiar enlace invoked navigator.share');
+  await page.locator('#estudio-boton').click();
+  await page.locator('#estudio-menu [data-menu="compartir"]').click();
+  await page.locator('#be-share-menu [data-share-action="share"]').click();
+  await page.waitForFunction(() => window.__shared.length === 1);
+
+  // Point 7: On phone with reading panel open (Hechos 20), offline jw.org warning is actually on top (elementFromPoint).
+  await ctx.setOffline(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+  const jwBtn = page.locator('#vista-lectura a[href*="jw.org"]').first();
+  await jwBtn.waitFor({ state: 'visible' });
+  await jwBtn.click();
+  const notice = page.locator('#be-shell-notice');
+  await notice.waitFor({ state: 'visible' });
+  const onTop = await page.evaluate(() => {
+    const el = document.getElementById('be-shell-notice');
+    if (!el) return false;
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!hit && (hit === el || el.contains(hit));
+  });
+  assert.equal(onTop, true, 'point 7 offline jw.org notice is covered by the reading panel');
 });
 
 test('all pages have og:image (our own social.png), og:url, description, and canonical', () => {

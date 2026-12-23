@@ -4,9 +4,32 @@
 /* Hasta 1100 px deja libre la columna de nombres de la línea de tiempo: abajo está la flecha de más carriles. Las
    páginas sin línea no tienen --carril-w. */
 @media (max-width: 1100px) { :root:not(.be-con-portada) .nueva-version { left: calc(var(--carril-w, 6px) + 6px); } }
-/* «Sin conexión» (js/shell.js) ocupa el mismo sitio: deja paso al de versión nueva, que lleva los botones, y vuelve al cerrarlo. */
+/* «Sin conexión» (js/shell.js) ocupa su propia línea fija al pie sin tapar filas de la línea de tiempo ni menús;
+   deja paso al aviso de versión nueva, que lleva los botones, y vuelve al cerrarlo. */
+body:has(> .app):has(> #estado-sin-conexion) { display: flex; flex-direction: column; }
+body:has(> .app):has(> #estado-sin-conexion) > .app { flex: 1 1 0; min-height: 0; height: auto; }
+.estado-sin-conexion { flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 8px; padding-block: 4px; padding-inline: 12px; padding-block-end: calc(4px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font: var(--fs-sm)/1.3 var(--font-sans); z-index: 6; }
+.estado-sin-conexion--online { border-top-color: var(--tier1); }
+.estado-sin-conexion [data-offline-close] { width: 28px; min-width: 28px; height: 28px; padding: 0; font-size: 16px; line-height: 1; cursor: pointer; }
+@media (any-pointer: coarse) {
+  .estado-sin-conexion [data-offline-close] { min-width: 44px; min-height: 44px; margin-block: -6px; }
+}
+body:not(:has(> .app)) .estado-sin-conexion { position: sticky; bottom: 0; }
 body:has(#nueva-version) #estado-sin-conexion { display: none; }
 .nueva-version span { flex: 1 1 auto; }
 .nueva-version .be-btn--icon { width: 28px; }
 /* En la portada del teléfono la búsqueda va fija abajo (css/estudio.css): el aviso, encima de ella. */
 @media (max-width: 760px) { .be-con-portada .nueva-version { bottom: calc(var(--teclado, 0px) + 84px + env(safe-area-inset-bottom, 0px)); } }
+
+/* Aviso emergente del shell (enlaces a jw.org sin conexión, copiar/compartir): siempre por encima del modo lectura. */
+.be-shell-notice { position: fixed; bottom: calc(48px + env(safe-area-inset-bottom, 0px)); inset-inline: 12px; width: fit-content; max-width: calc(100vw - 24px); margin-inline: auto; padding-block: 8px; padding-inline: 14px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: var(--fs-sm)/1.3 var(--font-sans); box-shadow: var(--shadow-3); z-index: 1010; }
+.be-shell-notice[hidden] { display: none; }
+
+/* Menú compartido «Compartir o imprimir» (BE.shareMenu, js/shell.js). */
+.be-share-menu { position: fixed; inset-inline-end: auto; width: max-content; min-width: 190px; max-width: calc(100vw - 16px); display: flex; flex-direction: column; z-index: 1005; }
+.be-share-menu[hidden] { display: none; }
+.be-share-menu [role="menuitem"] { border: 0; background: none; text-align: start; padding-block: 9px; padding-inline: 12px; border-radius: var(--r-sm); font: 500 var(--fs-sm)/1.25 var(--font-sans); cursor: pointer; color: var(--ink); }
+.be-share-menu [role="menuitem"]:hover, .be-share-menu [role="menuitem"]:focus-visible { background: var(--surface-2); }
+@media (any-pointer: coarse) {
+  .be-share-menu [role="menuitem"] { min-height: 44px; }
+}

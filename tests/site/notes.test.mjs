@@ -233,7 +233,7 @@ test('430 wide with touch: a tap by the pencil writes a note that survives a rel
     await tall('#note-editor');
     await page.locator('#note-editor [data-note-delete]').tap();
     await tall('#note-editor');
-    await page.locator('#note-editor [data-note-keep]').tap();
+    await page.locator('#note-editor [data-note-undo]').tap();
     await page.locator('#note-editor button[type="submit"]').tap();
     await page.locator('#note-editor').waitFor({ state: 'hidden' });
     await reload(page);
@@ -312,7 +312,7 @@ test('the note saves itself while typing and when the page goes away, and says s
       await savedSoon(page, 'persona:pablo', typed);
     }
     assert.equal((await stored(page))?.['persona:pablo']?.text, `Uno ${t} dos tres`, 'the 400 ms save did not write');
-    const said = await page.evaluate(() => window.__said.filter((x) => x === 'Guardada en este navegador.').length);
+    const said = await page.evaluate(() => window.__said.filter((x) => x === 'Guardada ✓').length);
     assert.equal(said, 1, 'the status line announced the save more than once');
     await reload(page);   // no «Listo»: the 400 ms save already wrote it
     assert.equal((await stored(page))['persona:pablo'].text, `Uno ${t} dos tres`);
@@ -323,7 +323,7 @@ test('the note saves itself while typing and when the page goes away, and says s
   } finally { await context.close(); }
 });
 
-test('deleting takes two different buttons: a double click or an emptied box never deletes', { timeout: 180000 }, async () => {
+test('an emptied box never deletes, and deleting offers Deshacer until closed', { timeout: 180000 }, async () => {
   const context = await newContext(DESKTOP);
   try {
     const page = await openSite(context, 'sel=persona:bernabe');
@@ -335,9 +335,6 @@ test('deleting takes two different buttons: a double click or an emptied box nev
     await savedSoon(page, 'persona:bernabe', text);
     await del.waitFor({ state: 'visible', timeout: 3000 });
     assert.equal(await del.isVisible(), true, '«Borrar la nota» does not show once the note exists');
-    await del.dblclick();
-    await page.locator('#note-editor[open] #note-text').waitFor();
-    assert.equal((await stored(page))?.['persona:bernabe']?.text, text, 'a double click deleted the note');
     // Emptying the box keeps the note.
     await page.locator('#note-text').fill('');
     await page.locator('#note-text').dispatchEvent('input');
@@ -346,15 +343,12 @@ test('deleting takes two different buttons: a double click or an emptied box nev
     assert.match(await page.locator('#note-status').textContent(), /se conserva/);
     await page.locator('#note-text').fill(text);
     await page.locator('#note-text').dispatchEvent('input');
-    // One press asks; «Sí, borrar la nota» deletes.
-    await page.clock.install();
+    // One press deletes and leaves «Deshacer» until closed.
     await del.click();
-    assert.equal((await stored(page))?.['persona:bernabe']?.text, text, 'one press deleted the note');
-    // Delete confirmation ignores the first 500 ms after the press.
-    await page.clock.fastForward(501);
-    await page.locator('#note-editor [data-note-delete-yes]').click();
+    await page.locator('#note-editor [data-note-undo]').waitFor({ state: 'visible' });
+    await page.locator('#note-editor button[type="submit"]').click();
     await page.locator('#note-editor').waitFor({ state: 'hidden' });
-    assert.equal((await stored(page))?.['persona:bernabe'], undefined, '«Sí, borrar la nota» did not delete');
+    assert.equal((await stored(page))?.['persona:bernabe'], undefined, 'closing after delete did not delete');
     assert.doesNotMatch(await page.locator('#panel-cuerpo .note-pencil').first().textContent(), /Tu nota/);
   } finally { await context.close(); }
 });
@@ -806,4 +800,297 @@ test('a long «Mis notas» scrolls inside: the title and «Cerrar» stay in view
       assert.deepEqual(page.pageErrors, []);
     } finally { await context.close(); }
   }
+});
+
+test('I-14: editor says less, deletion offers Deshacer without a clock, and undo survives reload, two tabs and window close', { timeout: 240000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    await page.locator('#panel-cuerpo .note-pencil').first().click();
+    const privacy = (await page.locator('#note-editor .note-privacy').textContent()).trim();
+    assert.equal(privacy, 'Solo se guarda en este navegador.');
+    assert.doesNotMatch(privacy, /Safari/i);
+
+    const text = `Nota sobre Bernabé ${token()}`;
+    await page.locator('#note-text').pressSequentially(text, { delay: 5 });
+    await savedSoon(page, 'persona:bernabe', text);
+    assert.equal((await page.locator('#note-status').textContent()).trim(), 'Guardada ✓');
+
+    // Delete in editor: no question, shows Deshacer; clicking Deshacer restores and survives reload.
+    await page.locator('#note-editor [data-note-delete]').click();
+    await page.locator('#note-editor [data-note-undo]').waitFor({ state: 'visible' });
+    assert.doesNotMatch(await page.locator('#note-editor').textContent(), /No se puede deshacer/);
+    await page.locator('#note-editor [data-note-undo]').click();
+    assert.equal(await page.locator('#note-text').inputValue(), text);
+    await page.locator('#note-editor button[type="submit"]').click();
+    await reload(page);
+    assert.equal((await stored(page))?.['persona:bernabe']?.text, text, 'undone note did not survive reload');
+
+    // Delete from «Mis notas»: leaves Deshacer in place, restores on click, survives reload.
+    await openMyNotes(page);
+    await page.locator('#notes-list [data-notes-delete="persona:bernabe"]').click();
+    await page.locator('#notes-list [data-notes-undo="persona:bernabe"]').waitFor({ state: 'visible' });
+    await page.locator('#notes-list [data-notes-undo="persona:bernabe"]').click();
+    await page.locator('#notes-list [data-notes-delete="persona:bernabe"]').waitFor({ state: 'visible' });
+    await page.locator('#notes-list [data-notes-close]').click();
+    await reload(page);
+    assert.equal((await stored(page))?.['persona:bernabe']?.text, text, 'list undo did not survive reload');
+
+    // Two tabs: Tab A deletes, Tab B writes a new note, Tab A clicks Deshacer -> both texts kept.
+    await page.locator('#panel-cuerpo .note-pencil').first().click();
+    await page.locator('#note-editor [data-note-delete]').click();
+    await page.locator('#note-editor [data-note-undo]').waitFor({ state: 'visible' });
+    const tabB = await openSite(context, 'sel=persona:bernabe');
+    const fromB = `Escrita en pestaña B ${token()}`;
+    await writeNote(tabB, '#panel-cuerpo .note-pencil', fromB);
+    await page.bringToFront();
+    await page.locator('#note-editor [data-note-undo]').click();
+    const merged = (await stored(page))?.['persona:bernabe']?.text || '';
+    assert.ok(merged.includes(text) && merged.includes(fromB), `two-tab undo lost a version: ${merged}`);
+    // Close window immediately after undo -> reopening in a fresh page still has it.
+    await page.close();
+    await tabB.close();
+    const fresh = await openSite(context, 'sel=persona:bernabe');
+    assert.equal((await stored(fresh))?.['persona:bernabe']?.text, merged, 'note lost after closing window');
+
+    // Closing editor without clicking Deshacer finalizes deletion.
+    await fresh.locator('#panel-cuerpo .note-pencil').first().click();
+    await fresh.locator('#note-editor [data-note-delete]').click();
+    await fresh.locator('#note-editor [data-note-undo]').waitFor({ state: 'visible' });
+    await fresh.locator('#note-editor button[type="submit"]').click();
+    await reload(fresh);
+    assert.equal((await stored(fresh))?.['persona:bernabe'], undefined, 'note came back after closing without undo');
+    assert.deepEqual(fresh.pageErrors, []);
+  } finally { await context.close(); }
+});
+
+test('F-157b and F-158: card shows note words and Mis notas, stop shows place note, import names notes and rejects 6M chars', { timeout: 240000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    const text = `Primeras palabras de prueba ${token()} sobre Bernabé`;
+    await writeNote(page, '#panel-cuerpo .note-pencil', text);
+    const strip = page.locator('#panel-cuerpo .note-card-strip');
+    await strip.waitFor({ state: 'visible' });
+    assert.match(await strip.textContent(), /Primeras palabras de prueba/);
+    await strip.locator('[data-notes-open-list]').click();
+    await page.locator('#notes-list').waitFor({ state: 'visible' });
+    await page.locator('#notes-list [data-notes-close]').click();
+
+    // Note on Mileto shows a sign on the stop card tercero/14.
+    await setStore(page, store({
+      'persona:bernabe': note(text, '2026-02-01T00:00:00.000Z', 'Bernabé'),
+      'lugar:mileto': note('Discurso a los ancianos', '2026-02-02T00:00:00.000Z', 'Mileto'),
+    }));
+    await page.goto(url('sel=parada:tercer-viaje/14'), { waitUntil: 'commit' });
+    await ready(page);
+    const stopStrip = page.locator('#panel-cuerpo .note-card-strip');
+    await stopStrip.waitFor({ state: 'visible' });
+    assert.match(await stopStrip.textContent(), /Mileto/);
+    assert.match(await stopStrip.textContent(), /Discurso a los ancianos/);
+
+    // Import same file twice: names in message; deleting clears the import message.
+    await openMyNotes(page);
+    const dup = store({
+      'persona:bernabe': note(text, '2026-02-01T00:00:00.000Z', 'Bernabé'),
+      'lugar:mileto': note('Discurso a los ancianos', '2026-02-02T00:00:00.000Z', 'Mileto'),
+    });
+    await importFile(page, 'mismas.json', dup);
+    const msg = await page.locator('#notes-list .notes-message').textContent();
+    assert.match(msg, /Bernabé/);
+    assert.match(msg, /Mileto/);
+    await page.locator('#notes-list [data-notes-delete="lugar:mileto"]').click();
+    assert.equal((await page.locator('#notes-list .notes-message').textContent()).trim(), '', 'import message stayed after deletion');
+
+    // 6 million letters file is rejected with a size message and storage stays unchanged.
+    await page.locator('#notes-list [data-notes-undo="lugar:mileto"]').click();
+    const before = await storage(page);
+    const huge = JSON.stringify({ format: 'biblical-atlas-notes', version: 1, notes: { 'persona:pablo': note('a'.repeat(6_000_000)) } });
+    await importFile(page, 'enorme.json', huge);
+    assert.match(await page.locator('#notes-list .notes-message').textContent(), /demasiado grande/i);
+    assert.equal(await storage(page), before, 'huge import changed storage');
+    assert.deepEqual(page.pageErrors, []);
+  } finally { await context.close(); }
+});
+
+test('F-084e and F-188b: pencil shows visible Nota label on phone and reading, and blocked storage shows one message only', { timeout: 180000 }, async () => {
+  const context = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await openSite(context, 'sel=lugar:filipos&t=50.5');
+    const label = page.locator('#panel-cuerpo .note-pencil .note-pencil__label').first();
+    await label.waitFor({ state: 'visible' });
+    assert.equal((await label.textContent()).trim(), 'Nota');
+    const box = await label.boundingBox();
+    assert.ok(box && box.width > 10 && box.height > 8, `Nota label not visibly rendered: ${JSON.stringify(box)}`);
+
+    // Blocked storage: «Mis notas» shows only the blocked message, never «Pulsa el lápiz».
+    await page.evaluate(() => {
+      Storage.prototype.getItem = function () { throw new DOMException('blocked', 'SecurityError'); };
+    });
+    await page.evaluate(() => window.BE.notes.openList());
+    await page.locator('#notes-list').waitFor({ state: 'visible' });
+    const msg = (await page.locator('#notes-list .notes-message').textContent()).trim();
+    assert.match(msg, /no deja guardar/i);
+    assert.equal(await page.locator('#notes-list .notes-empty').count(), 0, 'blocked storage still showed «Pulsa el lápiz»');
+    assert.doesNotMatch(await page.locator('#notes-list .notes-body').textContent(), /Pulsa el lápiz/i);
+  } finally { await context.close(); }
+});
+
+test('review HIGH 1-5: undo beside replacement, fresh import check, failed flush stops delete, 5.7MB accented backup, legacy store deletion', { timeout: 300000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    // Point 1: Delete in Mis notas, then write same key in another tab -> Deshacer stays beside replacement and merges on restore.
+    const page = await openSite(context, 'sel=persona:bernabe');
+    const orig = `Original ${token()}`;
+    await writeNote(page, '#panel-cuerpo .note-pencil', orig);
+    await openMyNotes(page);
+    await page.locator('#notes-list [data-notes-delete="persona:bernabe"]').click();
+    await page.locator('#notes-list [data-notes-undo="persona:bernabe"]').waitFor({ state: 'visible' });
+    const tabB = await openSite(context, 'sel=persona:bernabe');
+    const fromB = `Reemplazo B ${token()}`;
+    await writeNote(tabB, '#panel-cuerpo .note-pencil', fromB);
+    await page.bringToFront();
+    await page.locator('#notes-list [data-notes-undo="persona:bernabe"]').waitFor({ state: 'visible' });
+    await page.locator('#notes-list [data-notes-undo="persona:bernabe"]').click();
+    const merged1 = (await stored(page))?.['persona:bernabe']?.text || '';
+    assert.ok(merged1.includes(orig) && merged1.includes(fromB), `point 1 lost text: ${merged1}`);
+    await tabB.close();
+
+    // Point 2: Pending import conflict + another tab saves one of the "new" imported keys -> Apply must not overwrite; turns into conflict.
+    const conflictFile = store({
+      'persona:bernabe': note('Del fichero conflicto', '2020-01-01T00:00:00.000Z', 'Bernabé'),
+      'persona:timoteo': note('Timoteo del backup', '2020-01-01T00:00:00.000Z', 'Timoteo'),
+    });
+    await importFile(page, 'conflicto.json', conflictFile);
+    await page.locator('#notes-list .note-clash').waitFor({ state: 'visible' });
+    const freshTim = `Timoteo fresco otra pestaña ${token()}`;
+    await page.evaluate(([k, t]) => {
+      const s = JSON.parse(localStorage.getItem(k));
+      s.notes['persona:timoteo'] = { text: t, label: 'Timoteo', created: new Date().toISOString(), updated: new Date().toISOString() };
+      localStorage.setItem(k, JSON.stringify(s));
+    }, [KEY, freshTim]);
+    await page.locator('#notes-list [data-notes-apply]').click();
+    assert.equal((await stored(page))?.['persona:timoteo']?.text, freshTim, 'point 2 silently overwrote fresh text');
+    assert.equal(await page.locator('#notes-list .note-clash').count(), 2, 'point 2 did not turn changed key into a conflict');
+    await page.locator('#notes-list [data-notes-cancel]').click();
+    await page.locator('#notes-list [data-notes-close]').click();
+
+    // Point 3: Longer edit fails for lack of space -> clicking Delete stops deletion and keeps the draft.
+    await page.locator('#panel-cuerpo .note-pencil').first().click();
+    await page.evaluate((k) => {
+      window.__origSetItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, v) {
+        if (key === k && v.includes('BORRADOR_LARGO')) throw new DOMException('full', 'QuotaExceededError');
+        return window.__origSetItem.call(this, key, v);
+      };
+    }, KEY);
+    const draft = `${merged1} BORRADOR_LARGO`;
+    await page.locator('#note-text').fill(draft);
+    await page.locator('#note-text').dispatchEvent('input');
+    await page.locator('#note-editor [data-note-delete]').click();
+    assert.equal(await page.locator('#note-editor [data-note-undo]').isVisible(), false, 'point 3 deleted despite failed flush');
+    assert.equal(await page.locator('#note-text').inputValue(), draft, 'point 3 lost the draft');
+    await page.evaluate(() => { Storage.prototype.setItem = window.__origSetItem; });
+    await page.locator('#note-editor button[type="submit"]').click();
+    await page.locator('#note-editor').waitFor({ state: 'hidden' });
+
+    // Point 4: >5 MB UTF-8 accented backup (that fits in storage) is accepted; real quota overflow rolls back completely.
+    await openMyNotes(page);
+    const accented = {};
+    const chunk = 'áéíóúñ '.repeat(1200);   // 8400 chars, ~14.4 KB UTF-8 each -> 400 notes ~5.76 MB UTF-8, ~3.36M UTF-16 chars (fits!)
+    for (let i = 0; i < 400; i++) accented[`persona:acc${i}`] = note(chunk, '2026-01-01T00:00:00.000Z', `Acc ${i}`);
+    const bigBackup = store(accented);
+    assert.ok(Buffer.byteLength(bigBackup, 'utf8') > 5 * 1024 * 1024, 'test backup must exceed 5 MB UTF-8');
+    await importFile(page, 'respaldo-acentos.json', bigBackup);
+    assert.match(await page.locator('#notes-list .notes-message').textContent(), /400 notas nuevas/, 'point 4 rejected its own >5 MB accented backup');
+    await page.locator('#notes-list [data-notes-close]').click();
+
+    // Point 5: Legacy store biblical-earth:notes — old-only, new-only, both, and deleted (never resurrected when another note changes).
+    await page.evaluate(() => {
+      localStorage.clear();
+      const mk = (notes, fmt) => JSON.stringify({ format: fmt, version: 1, notes });
+      localStorage.setItem('biblical-earth:notes', mk({
+        'persona:pablo': { text: 'Solo vieja', label: 'Pablo', created: '2026-01-01T00:00:00.000Z', updated: '2026-01-01T00:00:00.000Z' },
+        'persona:bernabe': { text: 'En ambas (vieja)', label: 'Bernabé', created: '2026-01-01T00:00:00.000Z', updated: '2026-01-01T00:00:00.000Z' },
+        'lugar:corinto': { text: 'Para borrar', label: 'Corinto', created: '2026-01-01T00:00:00.000Z', updated: '2026-01-01T00:00:00.000Z' },
+      }, 'biblical-earth-notes'));
+      localStorage.setItem('biblical-atlas:notes', mk({
+        'persona:bernabe': { text: 'En ambas (nueva)', label: 'Bernabé', created: '2026-02-01T00:00:00.000Z', updated: '2026-02-01T00:00:00.000Z' },
+        'persona:timoteo': { text: 'Solo nueva', label: 'Timoteo', created: '2026-02-01T00:00:00.000Z', updated: '2026-02-01T00:00:00.000Z' },
+      }, 'biblical-atlas-notes'));
+    });
+    await reload(page);
+    const afterMig = await stored(page);
+    assert.equal(afterMig?.['persona:pablo']?.text, 'Solo vieja', 'point 5 lost old-only note');
+    assert.equal(afterMig?.['persona:timoteo']?.text, 'Solo nueva', 'point 5 lost new-only note');
+    assert.equal(afterMig?.['persona:bernabe']?.text, 'En ambas (nueva)', 'point 5 overwrote newer note in both');
+    assert.equal(afterMig?.['lugar:corinto']?.text, 'Para borrar');
+    // Delete lugar:corinto via UI, then change another note in biblical-earth:notes and reload.
+    await openMyNotes(page);
+    await page.locator('#notes-list [data-notes-delete="lugar:corinto"]').click();
+    await page.locator('#notes-list [data-notes-close]').click();
+    const legacyAfterDel = await page.evaluate(() => JSON.parse(localStorage.getItem('biblical-earth:notes') || 'null')?.notes || {});
+    assert.equal(legacyAfterDel['lugar:corinto'], undefined, 'point 5 kept deleted note in biblical-earth:notes');
+    await page.evaluate(() => {
+      const old = JSON.parse(localStorage.getItem('biblical-earth:notes'));
+      old.notes['lugar:filipos'] = { text: 'Nueva en vieja', label: 'Filipos', created: '2026-03-01T00:00:00.000Z', updated: '2026-03-01T00:00:00.000Z' };
+      localStorage.setItem('biblical-earth:notes', JSON.stringify(old));
+    });
+    await reload(page);
+    const afterReload = await stored(page);
+    assert.equal(afterReload?.['lugar:corinto'], undefined, 'point 5 resurrected deleted note on reload');
+    assert.equal(afterReload?.['lugar:filipos']?.text, 'Nueva en vieja', 'point 5 lost new note added in old store');
+    assert.deepEqual(page.pageErrors, []);
+  } finally { await context.close(); }
+});
+
+test('review notes 8, 10, 11: preview keeps focus on cursor move without parsing storage, delete has no duplicate toast and clears textarea, preview is 44px without duplicate label', { timeout: 180000 }, async () => {
+  const context = await newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    const text = `Nota de prueba ${token()}`;
+    await writeNote(page, '#panel-cuerpo .note-pencil', text);
+
+    // Point 11: on phone with Letra grande, preview >= 44 px and does not repeat «Tu nota».
+    await page.evaluate(() => document.documentElement.classList.add('be-letra-grande'));
+    const preview = page.locator('#panel-cuerpo .note-card-preview').first();
+    await preview.waitFor({ state: 'visible' });
+    const box = await preview.boundingBox();
+    assert.ok(box && box.height >= 44, `point 11 preview height is ${box?.height} px (< 44)`);
+    assert.doesNotMatch(await preview.textContent(), /^\s*Tu nota:/, 'point 11 repeated «Tu nota» beside preview');
+
+    // Point 8: moving cursor keeps focus on .note-card-preview and does not JSON.parse storage on frames.
+    await preview.focus();
+    const res8 = await page.evaluate(async () => {
+      let parses = 0;
+      const origParse = JSON.parse;
+      JSON.parse = function (...args) {
+        if (typeof args[0] === 'string' && args[0].includes('biblical-atlas-notes')) parses++;
+        return origParse.apply(this, args);
+      };
+      try {
+        window.BE.setT(window.BE.E.t + 1);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))));
+        return { focused: document.activeElement?.classList?.contains('note-card-preview'), parses };
+      } finally {
+        JSON.parse = origParse;
+      }
+    });
+    assert.equal(res8.focused, true, 'point 8 lost focus on .note-card-preview when cursor moved');
+    assert.equal(res8.parses, 0, `point 8 parsed notes storage ${res8.parses} times on animation frames`);
+
+    // Point 10: deleting in editor does not show duplicate «Nota borrada» toast behind modal, and closing empties hidden textarea.
+    await preview.click();
+    await page.locator('#note-editor [data-note-delete]').click();
+    await page.locator('#note-editor [data-note-undo]').waitFor({ state: 'visible' });
+    const toastHidden = await page.evaluate(() => {
+      const a = document.getElementById('aviso');
+      return !a || a.hidden || !/Nota borrada/.test(a.textContent || '');
+    });
+    assert.equal(toastHidden, true, 'point 10 showed duplicate «Nota borrada» toast behind modal');
+    await page.locator('#note-editor button[type="submit"]').click();
+    await page.locator('#note-editor').waitFor({ state: 'hidden' });
+    assert.equal(await page.evaluate(() => document.getElementById('note-text').value), '', 'point 10 left deleted text in hidden textarea');
+    assert.deepEqual(page.pageErrors, []);
+  } finally { await context.close(); }
 });

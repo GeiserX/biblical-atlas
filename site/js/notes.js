@@ -14,6 +14,7 @@ const BE = window.BE;
 const { esc } = BE;
 
 const STORAGE_KEY = 'biblical-atlas:notes';
+const LEGACY_STORAGE_KEY = 'biblical-earth:notes';
 const EXPORTED_KEY = 'biblical-atlas:notes:exported';   // when the last export started to download
 const CHANGED_KEY = 'biblical-atlas:notes:changed';     // when a note was last written or imported
 const UNREADABLE_PREFIX = 'biblical-atlas:notes:unreadable';
@@ -91,6 +92,10 @@ function target(key) {
 let blocked = '';       // a message when the stored notes must not be written
 let blockedRaw = null;  // the stored text that must not be written over: offered as a download in «Mis notas»
 let kept = {};          // entries of the store this version cannot read: written back untouched on every save
+let lastWriteError = '';
+let cachedRaw;          // last raw localStorage string parsed, so animation-frame painters never re-parse unchanged data
+let cachedState = null;
+const MAX_IMPORT_BYTES = 50 * 1024 * 1024;   // sanity cap against absurd files; real storage capacity decides on write()
 
 /** Reads the notes of a parsed store or export file. Entries it cannot read are counted and returned apart, untouched. */
 function readEntries(entries) {
@@ -118,10 +123,25 @@ function validate(obj) {
   return r;
 }
 function read() {
-  blocked = ''; blockedRaw = null; kept = {};
   let raw = null;
-  try { raw = localStorage.getItem(STORAGE_KEY); } catch { blocked = 'Este navegador no deja guardar notas aquí.'; return {}; }
-  if (raw == null) return {};
+  try { raw = localStorage.getItem(STORAGE_KEY); } catch {
+    cachedRaw = undefined; cachedState = null;
+    blocked = t('notes.storageBlocked', 'Este navegador no deja guardar notas aquí. Para usarlas, activa el almacenamiento local o sal del modo privado.');
+    blockedRaw = null; kept = {};
+    return {};
+  }
+  if (cachedState && raw === cachedRaw) {
+    blocked = cachedState.blocked;
+    blockedRaw = cachedState.blockedRaw;
+    kept = cachedState.kept;
+    return { ...cachedState.notes };
+  }
+  blocked = ''; blockedRaw = null; kept = {};
+  if (raw == null) {
+    cachedRaw = null;
+    cachedState = { notes: {}, blocked: '', blockedRaw: null, kept: {} };
+    return {};
+  }
   let obj;
   try { obj = JSON.parse(raw); } catch { obj = null; }
   const v = validate(obj);
@@ -129,6 +149,8 @@ function read() {
     // Shown as they are, read only: this version never writes over what a newer one saved.
     blocked = 'Tus notas se guardaron con una versión más nueva del sitio: recarga la página. Aquí se ven, pero no se cambian, para no perderlas.';
     blockedRaw = raw;
+    cachedRaw = raw;
+    cachedState = { notes: { ...v.notes }, blocked, blockedRaw, kept: {} };
     return v.notes;
   }
   if (v.error) {
@@ -137,23 +159,43 @@ function read() {
     try { localStorage.setItem(`${UNREADABLE_PREFIX}:${new Date().toISOString()}`, raw); } catch {
       blocked = 'No se pudieron leer tus notas guardadas y este navegador no tiene sitio para apartar una copia. No se cambian, para no perderlas: descárgalas desde «Mis notas».';
       blockedRaw = raw;
+      cachedRaw = raw;
+      cachedState = { notes: {}, blocked, blockedRaw, kept: {} };
       return {};
     }
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* the copy is already safe */ }
+    cachedRaw = null;
+    cachedState = { notes: {}, blocked: '', blockedRaw: null, kept: {} };
     return {};
   }
   kept = v.rest;
+  cachedRaw = raw;
+  cachedState = { notes: { ...v.notes }, blocked: '', blockedRaw: null, kept };
   return v.notes;
 }
 /** Writes the notes read by the read() just before, with the entries it could not read put back as they were. */
 function write(notes) {
+  lastWriteError = '';
   if (blocked) return false;
   const out = { ...kept, ...notes };
   try {
-    if (Object.keys(out).length) localStorage.setItem(STORAGE_KEY, JSON.stringify({ format: FORMAT, version: VERSION, notes: out }));
-    else localStorage.removeItem(STORAGE_KEY);
+    if (Object.keys(out).length) {
+      const payload = JSON.stringify({ format: FORMAT, version: VERSION, notes: out });
+      localStorage.setItem(STORAGE_KEY, payload);
+      cachedRaw = payload;
+      cachedState = { notes: { ...notes }, blocked: '', blockedRaw: null, kept };
+    } else {
+      localStorage.removeItem(STORAGE_KEY);
+      cachedRaw = null;
+      cachedState = { notes: {}, blocked: '', blockedRaw: null, kept };
+    }
     return true;
-  } catch { return false; }
+  } catch (err) {
+    cachedRaw = undefined;
+    cachedState = null;
+    lastWriteError = err?.name === 'QuotaExceededError' ? 'quota' : 'other';
+    return false;
+  }
 }
 const all = () => read();
 const get = (key) => (key ? read()[key] || null : null);
@@ -167,6 +209,24 @@ function put(key, text, label) {
   changed();
   return notes[key];
 }
+/** Restores a deleted note, merging with any newer version written in another tab so nothing is ever lost. */
+function restoreNote(key, snap) {
+  if (!key || !snap) return null;
+  const notes = read();
+  if (blocked) return null;
+  const cur = notes[key];
+  let text = snap.text;
+  let merged = false;
+  if (cur && cur.text !== snap.text) {
+    text = `${snap.text}\n\n[Versión de otra pestaña, ${fmtWhen(cur.updated)}]\n${cur.text}`;
+    merged = true;
+  }
+  const now = new Date().toISOString();
+  notes[key] = { text, label: snap.label || cur?.label || '', created: snap.created || cur?.created || now, updated: now };
+  if (!write(notes)) return null;
+  changed();
+  return { saved: notes[key], merged };
+}
 /** After notes were written or imported: the backup is behind, and the browser is asked once to keep the storage. */
 function changed() {
   try { localStorage.setItem(CHANGED_KEY, new Date().toISOString()); } catch { /* no room: the notes are safe */ }
@@ -174,12 +234,27 @@ function changed() {
   persistAsked = true;
   try { navigator.storage?.persist?.().catch?.(() => {}); } catch { /* not supported */ }
 }
-/** Deletes the note of key. Only «Sí, borrar la nota» calls it. */
+/** Also drops a deleted key from the pre-rename store so deleted text is not kept or resurrected on reload. */
+function removeFromLegacy(key) {
+  try {
+    const raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (raw == null) return;
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== 'object' || !obj.notes || typeof obj.notes !== 'object' || Array.isArray(obj.notes)) return;
+    if (!Object.prototype.hasOwnProperty.call(obj.notes, key)) return;
+    delete obj.notes[key];
+    if (Object.keys(obj.notes).length) localStorage.setItem(LEGACY_STORAGE_KEY, JSON.stringify(obj));
+    else localStorage.removeItem(LEGACY_STORAGE_KEY);
+  } catch { /* legacy cleanup must never block deletion */ }
+}
+/** Deletes the note of key. */
 function remove(key) {
   const notes = read();
   if (blocked) return false;
   delete notes[key];
-  return write(notes);
+  if (!write(notes)) return false;
+  removeFromLegacy(key);
+  return true;
 }
 /** The copies of unreadable stores kept aside: [{ key, when }], oldest first. */
 function unreadableCopies() {
@@ -204,7 +279,8 @@ function pencilHtml(key, label, mark = '') {
   if (!key) return '';
   const has = !!get(key);
   const what = has ? `Ver o cambiar tu nota sobre ${label}` : `Escribir una nota sobre ${label}`;
-  return `<button type="button" class="be-btn be-btn--sm be-btn--ghost note-pencil${has ? ' note-pencil--has' : ''}" data-note-key="${esc(key)}" data-note-label="${esc(label)}"${mark ? ` data-note-mark="${esc(mark)}"` : ''} aria-haspopup="dialog" aria-label="${esc(what)}" title="${esc(what)}. Solo se guarda en este navegador.">${PENCIL}${mark ? `<span class="note-pencil__mark">${esc(mark)}</span>` : ''}<span class="sr-only">${has ? 'Tu nota' : 'Nota'}</span></button>`;
+  const word = has ? t('notes.yourNote', 'Tu nota') : t('notes.note', 'Nota');
+  return `<button type="button" class="be-btn be-btn--sm be-btn--ghost note-pencil${has ? ' note-pencil--has' : ''}" data-note-key="${esc(key)}" data-note-label="${esc(label)}"${mark ? ` data-note-mark="${esc(mark)}"` : ''} aria-haspopup="dialog" aria-label="${esc(what)}" title="${esc(what)}. Solo se guarda en este navegador.">${PENCIL}<span class="note-pencil__label">${esc(word)}</span>${mark ? `<span class="note-pencil__mark">${esc(mark)}</span>` : ''}</button>`;
 }
 /** The pencil of what a card shows (the cards call it through BE.cerrarHtml, in ficha.js). */
 function pencilForSel(sel) {
@@ -214,6 +290,59 @@ function pencilForSel(sel) {
 }
 /** The pencil of a chapter (the reading calls it for each chapter it shows; with several, each says its number). */
 const pencilForChapter = (lib, chapter, several = false) => pencilHtml(chapterKey(lib.num, chapter), `${lib.nombre} ${chapter}`, several ? String(chapter) : '');
+/** Short single-line excerpt for the card strip. */
+function excerpt(text, max = 90) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim();
+  return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
+}
+/** Shows the first words of the note (and a link to «Mis notas») on the open card, plus a sign on a stop card when its place has a note.
+    Reuses the existing strip when its content has not changed, so cursor moves never drop focus from the preview. */
+function paintCardNote() {
+  const cuerpo = document.getElementById('panel-cuerpo');
+  if (!cuerpo) return;
+  const existing = cuerpo.querySelector(':scope > .note-card-strip');
+  const sel = BE.E?.sel;
+  if (!sel || cuerpo.hasAttribute('aria-busy')) { existing?.remove(); return; }
+  const rows = [];
+  const key = keyForSel(sel);
+  const own = key ? get(key) : null;
+  if (own) {
+    rows.push({
+      key,
+      label: target(key).title || BE.nombreSel(sel),
+      tag: '',
+      text: own.text,
+    });
+  }
+  if (sel.tipo === 'parada') {
+    const stop = BE.buscaParada?.(sel.id);
+    const placeId = stop && !stop.lugar?.area ? stop.lugar?.id : null;
+    const placeNote = placeId ? get(`lugar:${placeId}`) : null;
+    if (placeNote) {
+      rows.push({
+        key: `lugar:${placeId}`,
+        label: stop.lugar.nombre,
+        tag: t('notes.placeNote', 'Nota en {place}', { place: stop.lugar.nombre }),
+        text: placeNote.text,
+      });
+    }
+  }
+  if (!rows.length) { existing?.remove(); return; }
+  const sig = rows.map((r) => `${r.key}\0${r.tag}\0${r.text}`).join('\n');
+  if (existing && existing.dataset.noteSig === sig) return;
+  existing?.remove();
+  const strip = document.createElement('div');
+  strip.className = 'note-card-strip';
+  strip.dataset.noteSig = sig;
+  strip.innerHTML = `<div class="note-card-rows">${rows.map((r) => {
+    const ex = excerpt(r.text);
+    const aria = r.tag ? `${r.tag}: ${ex}` : `${t('notes.yourNote', 'Tu nota')}: ${ex}`;
+    return `<button type="button" class="note-card-preview" data-note-key="${esc(r.key)}" data-note-label="${esc(r.label)}" aria-label="${esc(aria)}">${r.tag ? `<span class="note-card-tag">${esc(r.tag)}:</span> ` : ''}<span class="note-card-excerpt">${esc(ex)}</span></button>`;
+  }).join('')}</div><button type="button" class="be-btn be-btn--sm be-btn--ghost note-card-all" data-notes-open-list>${esc(t('notes.myNotes', 'Mis notas'))}</button>`;
+  const tools = cuerpo.querySelector(':scope > .card-tools');
+  if (tools) tools.insertAdjacentElement('afterend', strip);
+  else cuerpo.prepend(strip);
+}
 /** After a save the pencils already on screen change without repainting the card (that would lose its scroll). */
 function refreshPencils(key) {
   for (const b of document.querySelectorAll('.note-pencil[data-note-key]')) {
@@ -226,6 +355,7 @@ function refreshPencils(key) {
     b.title = nb.title;
     b.innerHTML = nb.innerHTML;
   }
+  paintCardNote();
 }
 
 // ---------------------------------------------------------------------------
@@ -261,8 +391,8 @@ function focusPencilSoon(key, force) {
 // Editor: one <dialog> for every note
 // ---------------------------------------------------------------------------
 // base: the «updated» of the note when the editor loaded it, to see a save made meanwhile in another tab. dirty: typed
-// since the last save.
-const ED = { key: null, label: '', timer: 0, base: null, dirty: false, failed: false, warned: false, confirmAt: 0, fromList: false };
+// since the last save. deleted: snapshot of a note deleted in this open dialog, kept for «Deshacer» until close.
+const ED = { key: null, label: '', timer: 0, base: null, dirty: false, failed: false, warned: false, fromList: false, deleted: null };
 function dialog(id, cls, html) {
   let d = document.getElementById(id);
   if (d) return d;
@@ -279,15 +409,14 @@ function dialog(id, cls, html) {
 function editor() {
   const d = dialog('note-editor', 'note-dialog note-editor', `<form method="dialog" class="note-form">
       <h2 class="note-title" id="note-editor-title"></h2>
-      <p class="note-privacy">Solo se guarda en este navegador. No va en el enlace compartido ni sale de aquí. ${esc(t('notes.storageNotice', 'Algunos navegadores, como Safari, borran los datos locales tras una semana sin entrar: exporta tus notas de vez en cuando.'))}</p>
+      <p class="note-privacy">${esc(t('notes.editorPrivacy', 'Solo se guarda en este navegador.'))}</p>
       <label class="sr-only" for="note-text">Texto de la nota</label>
       <textarea id="note-text" class="note-text" rows="7" maxlength="${MAX_TEXT}" autocomplete="off"></textarea>
+      <div class="note-undo" data-note-undo-box hidden><span>${esc(t('notes.deleted', 'Nota borrada.'))}</span><button type="button" class="be-btn be-btn--sm" data-note-undo>${esc(t('notes.undo', 'Deshacer'))}</button></div>
       <p class="note-status" id="note-status" role="status"></p>
       <div class="note-actions">
-        <button type="button" class="be-btn be-btn--ghost note-delete" data-note-delete>Borrar la nota</button>
-        <button type="button" class="be-btn note-keep" data-note-keep hidden>No, conservarla</button>
+        <button type="button" class="be-btn be-btn--ghost note-delete" data-note-delete>${esc(t('notes.delete', 'Borrar la nota'))}</button>
         <span class="be-spacer"></span>
-        <button type="button" class="be-btn be-btn--ghost note-delete" data-note-delete-yes hidden>Sí, borrar la nota</button>
         <button type="button" class="be-btn" data-note-copy hidden>Copiar el texto</button>
         <button type="submit" class="be-btn be-btn--primary" value="done">Listo</button>
       </div>
@@ -299,27 +428,40 @@ function editor() {
     text.addEventListener('input', () => {
       ED.dirty = true;
       clearTimeout(ED.timer); ED.timer = setTimeout(flush, 400);
-      resetDelete(false);
       if (text.value.length >= MAX_TEXT) status(LIMIT_MSG);
     });
-    // Deleting takes two different buttons: the first press puts «No, conservarla» in its place, and «Sí, borrar la nota»
-    // on the other side, so a double click or a double tap never deletes. It ignores a press in its first 500 ms too.
+    // Deleting removes the note and leaves «Deshacer» in its place until the window closes (no question, no clock).
     d.querySelector('[data-note-delete]').addEventListener('click', () => {
-      ED.confirmAt = performance.now();
-      d.querySelector('[data-note-delete]').hidden = true;
-      d.querySelector('[data-note-keep]').hidden = false;
-      d.querySelector('[data-note-delete-yes]').hidden = false;
-      d.querySelector('[data-note-keep]').focus();
-      status('¿Borrar la nota? No se puede deshacer.');
-    });
-    d.querySelector('[data-note-keep]').addEventListener('click', () => resetDelete(true));
-    d.querySelector('[data-note-delete-yes]').addEventListener('click', () => {
-      if (performance.now() - ED.confirmAt < 500) return;
+      if (ED.dirty) flush();
+      if (ED.failed || blocked || ED.dirty) return;   // if the draft could not be saved, stop deletion and keep the draft
+      const snap = get(ED.key) || (text.value.trim() ? { text: text.value, label: ED.label, created: new Date().toISOString(), updated: new Date().toISOString() } : null);
       clearTimeout(ED.timer); ED.dirty = false;
       if (!remove(ED.key)) { status(blocked || 'No se pudo borrar: este navegador no deja guardar aquí.'); return; }
+      ED.deleted = snap;
+      if (ED.fromList) IMP.message = '';
+      text.value = '';
+      text.hidden = true;
+      d.querySelector('[data-note-delete]').hidden = true;
+      d.querySelector('[data-note-undo-box]').hidden = false;
+      status('');
       refreshPencils(ED.key);
-      BE.avisar?.('Nota borrada.');
-      d.close();
+      d.querySelector('[data-note-undo]').focus();
+    });
+    d.querySelector('[data-note-undo]').addEventListener('click', () => {
+      if (!ED.deleted || !ED.key) return;
+      const res = restoreNote(ED.key, ED.deleted);
+      if (!res) { status(blocked || 'No se pudo recuperar: este navegador no deja guardar aquí.'); return; }
+      ED.deleted = null;
+      ED.base = res.saved.updated;
+      ED.dirty = false;
+      if (ED.fromList) IMP.message = '';
+      text.value = res.saved.text;
+      text.hidden = false;
+      d.querySelector('[data-note-undo-box]').hidden = true;
+      chrome();
+      refreshPencils(ED.key);
+      status(res.merged ? 'Esta nota cambió en otra pestaña: se han juntado las dos versiones. Revisa el texto.' : t('notes.restored', 'Nota recuperada.'));
+      text.focus();
     });
     d.querySelector('[data-note-copy]').addEventListener('click', copyText);
     // «Listo» and Escape save at once: the close event comes later, and a reload could arrive before it. When the save
@@ -338,7 +480,9 @@ function editor() {
     d.addEventListener('close', () => {
       flush();
       const key = ED.key;
+      if (ED.deleted) d.querySelector('#note-text').value = '';
       ED.key = null;
+      ED.deleted = null;
       const listD = document.getElementById('notes-list');
       if (ED.fromList && listD?.open) {
         // Opened from «Mis notas»: the list is repainted and the focus goes back to the same note in it.
@@ -358,22 +502,13 @@ function status(msg, force) {
   const s = document.getElementById('note-status');
   if (s && (force || s.textContent !== msg)) s.textContent = msg;
 }
-function resetDelete(focus) {
-  const d = document.getElementById('note-editor');
-  if (!d || d.querySelector('[data-note-keep]').hidden) return;
-  d.querySelector('[data-note-keep]').hidden = true;
-  d.querySelector('[data-note-delete-yes]').hidden = true;
-  chrome();
-  status('');
-  if (focus) d.querySelector('[data-note-delete]').focus();
-}
 /** The title and «Borrar la nota» follow whether the note exists: the button shows once the first save creates it. */
 function chrome() {
   const d = document.getElementById('note-editor');
   if (!d || !ED.key) return;
   const n = get(ED.key);
   d.querySelector('#note-editor-title').textContent = `${n ? 'Tu nota' : 'Nota'} sobre ${ED.label}`;
-  if (d.querySelector('[data-note-keep]').hidden) d.querySelector('[data-note-delete]').hidden = !n || !!blocked;
+  d.querySelector('[data-note-delete]').hidden = !n || !!blocked || !!ED.deleted;
 }
 async function copyText() {
   const text = document.getElementById('note-text');
@@ -384,7 +519,7 @@ async function copyText() {
 }
 function flush() {
   clearTimeout(ED.timer); ED.timer = 0;
-  if (!ED.key || !ED.dirty) return;
+  if (!ED.key || !ED.dirty || ED.deleted) return;
   const box = document.getElementById('note-text');
   let text = box.value;
   const cur = get(ED.key);   // also tells whether the store may be written (blocked)
@@ -407,12 +542,14 @@ function flush() {
   const d = document.getElementById('note-editor');
   if (saved) {
     ED.base = saved.updated; ED.dirty = false; ED.failed = false; ED.warned = false;
+    if (ED.fromList) IMP.message = '';
     d.querySelector('[data-note-copy]').hidden = true;
-    status(msg || (text.length >= MAX_TEXT ? `Guardada. ${LIMIT_MSG}` : 'Guardada en este navegador.'));
+    const ok = t('notes.saved', 'Guardada ✓');
+    status(msg || (text.length >= MAX_TEXT ? `${ok} ${LIMIT_MSG}` : ok));
   } else {
     ED.failed = !blocked;
     d.querySelector('[data-note-copy]').hidden = !ED.failed;
-    status(blocked || 'No se pudo guardar: este navegador no deja guardar aquí. Copia el texto para no perderlo.');
+    status(blocked || (lastWriteError === 'quota' ? 'No cabe en este navegador: copia el texto para no perderlo.' : 'No se pudo guardar: este navegador no deja guardar aquí. Copia el texto para no perderlo.'));
   }
   refreshPencils(ED.key);
   chrome();
@@ -422,14 +559,14 @@ function openEditor(key, label) {
   if (d.open) flush();
   ED.key = key; ED.label = label || target(key).title || '';
   ED.fromList = !!document.getElementById('notes-list')?.open;
-  ED.dirty = false; ED.failed = false; ED.warned = false;
+  ED.dirty = false; ED.failed = false; ED.warned = false; ED.deleted = null;
   const n = get(key);
   ED.base = n?.updated ?? null;
   const text = d.querySelector('#note-text');
   text.value = n?.text || '';
+  text.hidden = false;
   text.readOnly = !!blocked;
-  d.querySelector('[data-note-keep]').hidden = true;
-  d.querySelector('[data-note-delete-yes]').hidden = true;
+  d.querySelector('[data-note-undo-box]').hidden = true;
   d.querySelector('[data-note-copy]').hidden = true;
   chrome();
   status(blocked, true);
@@ -442,6 +579,7 @@ function openEditor(key, label) {
 // «Mis notas»: the list, export and import
 // ---------------------------------------------------------------------------
 const IMP = { pending: null, message: '', returnTo: null, opening: false };
+const LIST_UNDO = new Map();
 function list() {
   const d = dialog('notes-list', 'note-dialog notes-list', `<header class="notes-head">
       <h2 class="note-title" id="notes-list-title">Mis notas</h2>
@@ -462,15 +600,15 @@ function list() {
     const file = d.querySelector('[data-notes-file]');
     const importButton = () => d.querySelector('[data-notes-import]');
     d.addEventListener('click', (e) => {
-      const t = e.target;
-      if (t.closest('[data-notes-close]')) { d.close(); focusBack(); return; }
-      if (t.closest('[data-notes-export]')) { exportNotes(); return; }
-      if (t.closest('[data-notes-import]')) { file.value = ''; file.click(); return; }
-      if (t.closest('[data-notes-apply]')) { applyImport(); importButton().focus(); return; }
-      if (t.closest('[data-notes-cancel]')) { IMP.pending = null; IMP.message = 'Importación cancelada: no ha cambiado nada.'; paintList(); importButton().focus(); return; }
-      const raw = t.closest('[data-notes-raw]');
+      const el = e.target;
+      if (el.closest('[data-notes-close]')) { d.close(); focusBack(); return; }
+      if (el.closest('[data-notes-export]')) { exportNotes(); return; }
+      if (el.closest('[data-notes-import]')) { file.value = ''; file.click(); return; }
+      if (el.closest('[data-notes-apply]')) { applyImport(); importButton().focus(); return; }
+      if (el.closest('[data-notes-cancel]')) { IMP.pending = null; IMP.message = 'Importación cancelada: no ha cambiado nada.'; paintList(); importButton().focus(); return; }
+      const raw = el.closest('[data-notes-raw]');
       if (raw) { downloadRaw(raw.dataset.notesRaw); return; }
-      const open = t.closest('[data-notes-open]');
+      const open = el.closest('[data-notes-open]');
       if (open) {
         const key = open.dataset.notesOpen, tg = target(key);
         IMP.opening = true;
@@ -484,18 +622,52 @@ function list() {
         focusPencilSoon(key, true);   // the card or the chapter it opened shows the pencil of this same note
         return;
       }
-      const edit = t.closest('[data-notes-edit]');
+      const del = el.closest('[data-notes-delete]');
+      if (del) {
+        const key = del.dataset.notesDelete;
+        const snap = get(key);
+        if (!snap) return;
+        if (!remove(key)) { IMP.message = blocked || 'No se pudo borrar: este navegador no deja guardar aquí.'; paintList(); return; }
+        const tg = target(key);
+        LIST_UNDO.set(key, { note: snap, title: tg.title || snap.label || key });
+        IMP.message = '';
+        paintList();
+        refreshPencils(key);
+        d.querySelector(`[data-notes-undo="${CSS.escape(key)}"]`)?.focus();
+        return;
+      }
+      const undo = el.closest('[data-notes-undo]');
+      if (undo) {
+        const key = undo.dataset.notesUndo;
+        const entry = LIST_UNDO.get(key);
+        if (!entry) return;
+        const res = restoreNote(key, entry.note);
+        if (!res) { IMP.message = blocked || 'No se pudo recuperar la nota.'; paintList(); return; }
+        LIST_UNDO.delete(key);
+        IMP.message = res.merged ? 'Esta nota cambió en otra pestaña: se han juntado las dos versiones.' : '';
+        paintList();
+        refreshPencils(key);
+        (d.querySelector(`[data-notes-edit="${CSS.escape(key)}"]`) || d.querySelector('[data-notes-close]'))?.focus();
+        return;
+      }
+      const edit = el.closest('[data-notes-edit]');
       if (edit) openEditor(edit.dataset.notesEdit, edit.dataset.notesLabel);
     });
     file.addEventListener('change', async () => {
       const f = file.files?.[0];
       if (!f) return;
+      if (f.size > MAX_IMPORT_BYTES) {
+        IMP.pending = null;
+        IMP.message = t('notes.fileTooLarge', 'El fichero es demasiado grande para guardarlo en este navegador. No ha cambiado nada.');
+        paintList();
+        return;
+      }
       let text = '';
       try { text = await f.text(); } catch { text = ''; }
       planImport(text);
     });
     d.addEventListener('close', () => {
-      IMP.pending = null; IMP.message = '';
+      IMP.pending = null; IMP.message = ''; LIST_UNDO.clear();
       if (IMP.opening) { IMP.opening = false; return; }
       focusBack();
     });
@@ -510,16 +682,20 @@ function focusBack() {
 }
 const fmtWhen = (iso) => { try { return new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(iso)); } catch { return ''; } };
 function itemHtml(key, n) {
-  const t = target(key);
-  const title = t.title || n.label || key;
+  const tg = target(key);
+  const title = tg.title || n.label || key;
   return `<li class="notes-item">
-    <div class="notes-item-head"><span class="note-kind">${esc(t.kind)}</span><b class="notes-item-title">${esc(title)}</b><span class="be-muted notes-when">${esc(fmtWhen(n.updated))}</span></div>
+    <div class="notes-item-head"><span class="note-kind">${esc(tg.kind)}</span><b class="notes-item-title">${esc(title)}</b><span class="be-muted notes-when">${esc(fmtWhen(n.updated))}</span></div>
     <p class="notes-item-text">${esc(n.text)}</p>
-    ${t.open ? '' : '<p class="be-muted notes-gone">Ya no está en los datos del sitio; la nota se conserva.</p>'}
+    ${tg.open ? '' : '<p class="be-muted notes-gone">Ya no está en los datos del sitio; la nota se conserva.</p>'}
     <div class="notes-item-actions">
-      ${t.open ? `<button type="button" class="be-btn be-btn--sm" data-notes-open="${esc(key)}" aria-label="${esc(`Abrir ${t.kind.toLowerCase()}: ${title}`)}">Abrir ${esc(t.kind.toLowerCase())}</button>` : ''}
+      ${tg.open ? `<button type="button" class="be-btn be-btn--sm" data-notes-open="${esc(key)}" aria-label="${esc(`Abrir ${tg.kind.toLowerCase()}: ${title}`)}">Abrir ${esc(tg.kind.toLowerCase())}</button>` : ''}
       <button type="button" class="be-btn be-btn--sm be-btn--ghost" data-notes-edit="${esc(key)}" data-notes-label="${esc(title)}" aria-label="${esc(`Editar la nota sobre ${title}`)}">Editar</button>
+      ${blocked ? '' : `<button type="button" class="be-btn be-btn--sm be-btn--ghost note-delete" data-notes-delete="${esc(key)}" aria-label="${esc(`Borrar la nota sobre ${title}`)}">${esc(t('notes.deleteShort', 'Borrar'))}</button>`}
     </div></li>`;
+}
+function undoItemHtml(key, entry) {
+  return `<li class="notes-item notes-item--deleted"><div class="notes-item-undo"><span>${esc(t('notes.deletedNamed', 'Nota sobre {title} borrada.', { title: entry.title }))}</span><button type="button" class="be-btn be-btn--sm" data-notes-undo="${esc(key)}">${esc(t('notes.undo', 'Deshacer'))}</button></div></li>`;
 }
 function clashesHtml(p) {
   const n = p.clashes.length;
@@ -571,17 +747,24 @@ function exportReminderHtml(notes) {
 function paintList() {
   const d = list();
   const notes = all();
-  const keys = Object.keys(notes).sort((a, b) => String(notes[b].updated).localeCompare(String(notes[a].updated)));
+  const rows = [];
+  for (const [k, n] of Object.entries(notes)) rows.push({ updated: String(n.updated), html: itemHtml(k, n) });
+  // Keep every pending undo row visible, even if another tab or an import wrote a replacement for the same key.
+  for (const [k, entry] of LIST_UNDO.entries()) {
+    rows.push({ updated: String(notes[k]?.updated || entry.note.updated), html: undoItemHtml(k, entry) });
+  }
+  rows.sort((a, b) => b.updated.localeCompare(a.updated));
+  const keys = Object.keys(notes);
   d.querySelector('[data-notes-export]').disabled = !keys.length && !blockedRaw;
   d.querySelector('[data-notes-import]').disabled = !!blocked;
   d.querySelector('.notes-reminder').innerHTML = IMP.pending ? '' : exportReminderHtml(notes);
   d.querySelector('.notes-message').textContent = IMP.message || blocked;
   d.querySelector('.notes-body').innerHTML = IMP.pending ? clashesHtml(IMP.pending)
-    : unreadableHtml() + (keys.length ? `<ul class="notes-items" aria-label="${keys.length} ${keys.length === 1 ? 'nota' : 'notas'}">${keys.map((k) => itemHtml(k, notes[k])).join('')}</ul>`
-      : blockedRaw ? '' : '<p class="be-muted notes-empty">Todavía no tienes notas. Pulsa el lápiz de cualquier ficha o capítulo para escribir una.</p>');
+    : unreadableHtml() + (rows.length ? `<ul class="notes-items" aria-label="${keys.length} ${keys.length === 1 ? 'nota' : 'notas'}">${rows.map((r) => r.html).join('')}</ul>`
+      : (blocked || blockedRaw) ? '' : '<p class="be-muted notes-empty">Todavía no tienes notas. Pulsa el lápiz de cualquier ficha o capítulo para escribir una.</p>');
 }
 function openList() {
-  IMP.pending = null; IMP.message = '';
+  IMP.pending = null; IMP.message = ''; LIST_UNDO.clear();
   const d = list();
   if (!d.open) IMP.returnTo = document.activeElement;
   paintList();
@@ -630,8 +813,19 @@ function downloadRaw(key) {
     ? t('notes.copyStarted', 'Ha empezado la descarga de la copia en el fichero {name}. Comprueba que se ha guardado.', { name }) : notStarted();
   paintList();
 }
+function formatNames(keys, byKey) {
+  const names = keys.map((k) => target(k).title || byKey[k]?.label || k);
+  if (names.length <= 3) return names.join(', ');
+  return `${names.slice(0, 3).join(', ')} y ${names.length - 3} más`;
+}
 /** Reads an export file. A file that is not notes changes nothing and says why; clashes wait for the person to choose. */
 function planImport(text) {
+  if (text.length > MAX_IMPORT_BYTES) {
+    IMP.pending = null;
+    IMP.message = t('notes.fileTooLarge', 'El fichero es demasiado grande para guardarlo en este navegador. No ha cambiado nada.');
+    paintList();
+    return;
+  }
   let obj = null;
   try { obj = JSON.parse(text); } catch { obj = null; }
   const v = obj == null ? { error: 'No se pudo leer el fichero: no es un fichero de notas.' } : validate(obj);
@@ -643,16 +837,19 @@ function planImport(text) {
     incoming[key] = incoming[key] ? { ...incoming[key], text: `${incoming[key].text}\n\n${n.text}` } : n;
   }
   const local = all();
-  const p = { added: [], same: 0, clashes: [], skipped: v.skipped };
+  const p = { added: [], same: 0, sameKeys: [], clashes: [], skipped: v.skipped, incoming };
   for (const [key, n] of Object.entries(incoming)) {
     const l = local[key];
     if (!l) p.added.push([key, n]);
-    else if (l.text === n.text) p.same++;
+    else if (l.text === n.text) { p.same++; p.sameKeys.push(key); }
     else p.clashes.push({ key, local: l, incoming: n });
   }
   if (!p.added.length && !p.clashes.length) {
     IMP.pending = null;
-    IMP.message = Object.keys(incoming).length ? 'Todas las notas del fichero ya estaban aquí: no ha cambiado nada.' : 'El fichero no tiene notas: no ha cambiado nada.';
+    const keys = Object.keys(incoming);
+    IMP.message = keys.length
+      ? `Todas las notas del fichero ya estaban aquí (${formatNames(keys, incoming)}): no ha cambiado nada.`
+      : 'El fichero no tiene notas: no ha cambiado nada.';
     paintList();
     return;
   }
@@ -664,12 +861,42 @@ function applyImport() {
   const p = IMP.pending;
   if (!p) return;
   const notes = all();
+  // Re-check every affected key against the live store: if another tab wrote a "new" key or changed a clashing key
+  // while the dialog waited, never overwrite it silently — turn it into a fresh conflict to review.
+  let changedMeanwhile = false;
+  const nextAdded = [];
+  const nextClashes = [];
+  for (const [key, n] of p.added) {
+    const cur = notes[key];
+    if (!cur) nextAdded.push([key, n]);
+    else if (cur.text === n.text) { p.same++; (p.sameKeys || (p.sameKeys = [])).push(key); }
+    else { changedMeanwhile = true; nextClashes.push({ key, local: cur, incoming: n }); }
+  }
+  for (const c of p.clashes) {
+    const cur = notes[c.key];
+    if (!cur) { changedMeanwhile = true; nextAdded.push([c.key, c.incoming]); }
+    else if (cur.text !== c.local.text || cur.updated !== c.local.updated) {
+      changedMeanwhile = true;
+      if (cur.text !== c.incoming.text) nextClashes.push({ key: c.key, local: cur, incoming: c.incoming });
+    } else {
+      nextClashes.push(c);
+    }
+  }
+  if (changedMeanwhile) {
+    IMP.pending = { ...p, added: nextAdded, clashes: nextClashes };
+    IMP.message = t('notes.importChangedMeanwhile', 'Alguna nota cambió en otra pestaña mientras elegías: revisa los conflictos antes de aplicar.');
+    paintList();
+    list().querySelector('.notes-clashes input:checked')?.focus();
+    return;
+  }
   const d = list();
   const counts = { file: 0, local: 0, both: 0 };
-  for (const [key, n] of p.added) notes[key] = n;
+  const touched = [];
+  for (const [key, n] of p.added) { notes[key] = n; touched.push(key); }
   p.clashes.forEach((c, i) => {
     const choice = d.querySelector(`input[name="notes-clash-${i}"]:checked`)?.value || (Date.parse(c.local.updated) >= Date.parse(c.incoming.updated) ? 'local' : 'file');
     counts[choice]++;
+    touched.push(c.key);
     if (choice === 'file') notes[c.key] = c.incoming;
     else if (choice === 'both') {
       // Both texts whole: stored text is never cut, however long the two together are.
@@ -677,7 +904,13 @@ function applyImport() {
     }
   });
   IMP.pending = null;
-  if (!write(notes)) { IMP.message = blocked || 'No se pudo guardar: este navegador no deja guardar aquí. No ha cambiado nada.'; paintList(); return; }
+  if (!write(notes)) {
+    IMP.message = blocked || (lastWriteError === 'quota'
+      ? t('notes.fileTooLarge', 'El fichero es demasiado grande para guardarlo en este navegador. No ha cambiado nada.')
+      : 'No se pudo guardar: este navegador no deja guardar aquí. No ha cambiado nada.');
+    paintList();
+    return;
+  }
   if (p.added.length || counts.file || counts.both) changed();
   const parts = [];
   if (p.added.length) parts.push(`${p.added.length} ${p.added.length === 1 ? 'nota nueva' : 'notas nuevas'}`);
@@ -686,7 +919,9 @@ function applyImport() {
   if (counts.local) parts.push(`${counts.local} con la de este navegador`);
   if (counts.both) parts.push(`${counts.both} con las dos juntas`);
   if (p.skipped) parts.push(`${p.skipped} sin texto o sin ficha que se han dejado fuera`);
-  IMP.message = `Importación hecha: ${parts.join(', ')}.`;
+  const allKeys = [...touched, ...(p.sameKeys || [])];
+  const suffix = allKeys.length ? ` (${formatNames(allKeys, p.incoming || notes)})` : '';
+  IMP.message = `Importación hecha: ${parts.join(', ')}${suffix}.`;
   paintList();
   refreshPencils(null);
 }
@@ -698,7 +933,12 @@ function start() {
   read();   // puts an unreadable store aside before anything is written
   window.addEventListener('pagehide', flush);   // what was typed in the last 400 ms, if the page goes away
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('.note-pencil[data-note-key]');
+    if (e.target.closest('[data-notes-open-list]')) {
+      e.preventDefault();
+      openList();
+      return;
+    }
+    const b = e.target.closest('.note-pencil[data-note-key], .note-card-preview[data-note-key]');
     if (!b) return;
     e.preventDefault();
     openEditor(b.dataset.noteKey, b.dataset.noteLabel);
@@ -708,12 +948,14 @@ function start() {
     if (e.key !== STORAGE_KEY && e.key !== null) return;
     refreshPencils(null);
     const d = document.getElementById('note-editor');
-    if (d?.open && ED.key && !ED.dirty) {
+    if (d?.open && ED.key && !ED.dirty && !ED.deleted) {
       const n = get(ED.key);
       d.querySelector('#note-text').value = n?.text || '';
       ED.base = n?.updated ?? null;
       chrome();
     }
+    const listD = document.getElementById('notes-list');
+    if (listD?.open && !IMP.pending) paintList();
   });
   // Back and forward change the card underneath: the editor saves and closes instead of staying over another card.
   const closeEditor = () => {
@@ -727,6 +969,7 @@ function start() {
   window.addEventListener('hashchange', closeEditor);
 }
 BE.inicios.push(start);
+BE.pintores?.push(paintCardNote);
 
 BE.notes = { chapterKey, spanKey, keyForSel, parseKey, pencilForSel, pencilForChapter, pencilHtml, openEditor, openList, get, all };
 })();
