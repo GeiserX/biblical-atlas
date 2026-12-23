@@ -14,8 +14,7 @@ narrative_order:
   series: 2-samuel
   order: 11014
   elapsed:
-    days: 3
-    reason: '2Sa 11:12-14: Urías se queda otros dos días, y a la mañana siguiente lleva la carta.'
+    reason: '2Sa 11:12-17: Urías pasa tres días en Jerusalén y vuelve a Rabá con la carta; el texto no dice cuántos hay hasta el asalto en que muere.'
 places:
 - raba
 - jerusalen
@@ -49,5 +48,5 @@ checked_on: '2026-12-23'
 status: verified
 history:
 - date: '2026-12-23'
-  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
   source: 2-samuel-11

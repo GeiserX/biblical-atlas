@@ -13,8 +13,7 @@ narrative_order:
   series: 2-reyes
   order: 3021
   elapsed:
-    days: 8
-    reason: '2Re 3:9, 20-22: tras siete días de rodeo llega el agua, y Moab ataca a la mañana siguiente.'
+    reason: '2Re 3:20-27: el agua y el ataque son de la misma mañana; después vienen la conquista y el sitio, sin plazo.'
 places:
 - quir-de-moab
 - moab
@@ -48,5 +47,5 @@ checked_on: '2026-12-23'
 status: verified
 history:
 - date: '2026-12-23'
-  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
   source: 2-reyes-3
