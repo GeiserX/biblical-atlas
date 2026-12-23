@@ -2,13 +2,13 @@
 id: nahum-profetiza-contra-ninive
 title: Nahúm anuncia la caída de Nínive
 date:
-  from: -699
+  from: -683
   to: -631
   precision: range
   approx: true
   type: narrative
   chronology: tnm
-  text: 'entre 700 y 632 a.e.c. (tiempo narrativo: en el siglo VII a.e.c., antes de la caída de Nínive)'
+  text: 'entre c. 684 y 632 a.e.c. (tiempo narrativo: después de la caída de No-Amón y antes de la de Nínive)'
 narrative_order:
   series: nahum
   order: 1001
@@ -23,8 +23,8 @@ passages:
 - Na 1:1-3:19
 summary: 'Nahúm anuncia que Jehová, paciente pero justo, arrasará Nínive, la capital de Asiria, y acabará con sus dioses.
   Para Judá es buena noticia: el yugo asirio se romperá y podrá celebrar sus fiestas en paz.'
-reason: 'Perspicacia «Nahúm, Libro de»: escrito tras el saqueo de No-Amón, en el siglo VII, y antes de 632, como dan la tabla
-  de libros y «Toda Escritura»; «Nínive»: años después del asesinato de Senaquerib. El texto no dice dónde habló.'
+reason: '«Tu palabra es la verdad»: Nahúm recuerda la caída de No-Amón, c. 684, y anuncia la de Nínive, de 632. Coinciden
+  Perspicacia «Nahúm, Libro de» y la tabla de libros. El texto no dice dónde habló.'
 sources:
 - nahum-1
 - it-nahum
@@ -40,6 +40,7 @@ sources:
 - it-no-amon
 - it-medos
 - it-ninive
+- gwt-nahum
 links:
 - title: Nahúm 1 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Nah%C3%BAm/1/
@@ -53,5 +54,10 @@ links:
 - title: Nahúm 3 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Nah%C3%BAm/3/
   type: bible
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-22'
+  change: Empezaba en 700, el comienzo del siglo. «Tu palabra es la verdad» (2026) pone el libro después de la toma de No-Amón,
+    que fecha hacia 684 (Na 3:8-10), y antes de la caída de Nínive.
+  source: gwt-nahum
+checked_on: '2026-12-22'
 status: verified

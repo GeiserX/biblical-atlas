@@ -4,7 +4,7 @@ name: Jesúa
 names:
 - name: Jesúa
 perspicacia: 1200002446#3
-summary: Israelita de la familia de Pahat-Moab. Parte de sus descendientes salió del destierro guiada por Zorobabel (537 a.e.c.).
+summary: De la familia de Pahat-Moab. En 537 a.e.c., un grupo de descendientes suyos volvió de Babilonia con Zorobabel.
 reason: Perspicacia «Jesúa», núm. 3; Esd 2:6.
 sources:
 - it-jesua
@@ -23,7 +23,7 @@ relations:
   - esdras-2
   - it-jesua
   - nehemias-7
-  reason: 'Esd 2:6: los hijos de Jesúa y de Joab se cuentan entre los hijos de Pahat-Moab.'
+  reason: 'Esd 2:6: la casa de Pahat-Moab incluye a las familias de Jesúa y Joab.'
   checked_on: '2026-10-14'
   status: verified
 checked_on: '2026-10-14'

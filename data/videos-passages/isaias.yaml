@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: isaias
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_230_VIDEO"
     title: "Información sobre Isaías"
@@ -34,7 +34,7 @@ chapters:
       matched_by: [subtitles]
       citations: 1
     - docid: "pub-jwbcov21_16_VIDEO"
-      title: "Edifique la fe de otros con el libro Disfrute de la vida"
+      title: "Edifique la fe de otros con el libro “Disfrute de la vida”"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbcov21_16_VIDEO"
       published: "2021-09-13"
       matched_by: [subtitles]
@@ -133,6 +133,12 @@ chapters:
       matched_by: [subtitles]
       citations: 1
   6:
+    - docid: "pub-jwb-144_4_VIDEO"
+      title: "Joel Dellinger: Una actitud como la de ellos (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_4_VIDEO"
+      published: "2026-12-21"
+      matched_by: [subtitles]
+      citations: 2
     - docid: "pub-jwb_201910_2_VIDEO"
       title: "Joel Dellinger: Perfeccionemos nuestra santidad con el temor de Dios"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201910_2_VIDEO"
@@ -162,6 +168,12 @@ chapters:
       title: "Mark Noumair: ¿Reconocemos la señal? (Is. 8:10)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-117_3_VIDEO"
       published: "2024-10-21"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb_201810_2_VIDEO"
+      title: "Geoffrey Jackson: “Padre, glorifica tu nombre”"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201810_2_VIDEO"
+      published: "2018-10-15"
       matched_by: [subtitles]
       citations: 1
   8:
@@ -579,6 +591,18 @@ chapters:
       title: "2020 | Informe 1 del Cuerpo Gobernante"
       url: "https://www.jw.org/finder?wtlocale=S&docid=702020178"
       published: "2020-03-20"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb-144_1_VIDEO"
+      title: "JW Broadcasting: Diciembre de 2026 (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_1_VIDEO"
+      published: "2026-12-07"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb-144_2_VIDEO"
+      title: "Graduación de la clase 160 de la Escuela de Galaad: De primera mano"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_2_VIDEO"
+      published: "2026-12-08"
       matched_by: [subtitles]
       citations: 1
     - docid: "pub-jwb_201709_13_VIDEO"

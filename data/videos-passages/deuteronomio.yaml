@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: deuteronomio
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_50_VIDEO"
     title: "Información sobre Deuteronomio"
@@ -375,6 +375,12 @@ chapters:
       matched_by: [subtitles]
       citations: 1
   31:
+    - docid: "pub-jwbvod26_51_VIDEO"
+      title: "Jacob Rumph: Jehová seguirá apoyándote (Heb. 13:5)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_51_VIDEO"
+      published: "2026-11-28"
+      matched_by: [subtitles]
+      citations: 2
     - docid: "pub-jwb-097_1_VIDEO"
       title: "JW Broadcasting: Febrero de 2022 (reunión anual del 2021, parte 2)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-097_1_VIDEO"

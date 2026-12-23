@@ -33,6 +33,7 @@ sources:
 - g90-meroe
 - w89-salvacion-venganza
 - it-cus
+- gwt-nahum
 links:
 - title: Nahúm 3 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Nah%C3%BAm/3/
@@ -48,5 +49,5 @@ history:
 - date: '2026-09-30'
   change: La razón cita ahora el año que da Perspicacia «Cus» para la toma de Tebas.
   source: it-cus
-checked_on: '2026-09-30'
+checked_on: '2026-12-22'
 status: verified

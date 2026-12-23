@@ -17,8 +17,8 @@ date:
 not_claimed:
 - 'Que Pablo llegara a España: Perspicacia dice que no se sabe (Ro 15:24).'
 - 'El año y el lugar exactos de su muerte: Perspicacia solo lo cree probable bajo Nerón, poco después de c. 65.'
-- 'Que Pablo se casara alguna vez: en sus viajes no estaba casado (1Co 7:8), y la nota de estudio de 1Co 7:7 solo ve posible
-  que fuera viudo.'
+- 'Que Pablo se casara alguna vez: en sus viajes no estaba casado (1Co 7:8). Que fuera viudo queda como posibilidad en la nota
+    de 1Co 7:7.'
 - 'Que las marcas de esclavo de Jesús que llevaba en el cuerpo (Gál 6:17) fueran cicatrices: Perspicacia «Marca» lo ve posible,
   pero quizás aludía a su vida de ministro.'
 summary: Apóstol de Jesucristo, de la tribu de Benjamín, nacido en Tarso de Cilicia y ciudadano romano. Hizo tres
@@ -140,8 +140,8 @@ history:
     su anfitrión.'
   source: galatas-1
 - date: '2026-10-12'
-  change: 'La reason de pablo/lived_in/corinto nombra ahora 1Te 1:1 y Perspicacia «Tesalonicenses», que ya estaban en sus
-    sources: la carta sale de Corinto.'
+  change: 'La razón de su residencia en Corinto nombra ahora 1Te 1:1 y Perspicacia «Tesalonicenses», que ya estaban en sus
+    fuentes: la carta sale de Corinto.'
   source: 1-tesalonicenses-1
 checked_on: '2026-10-15'
 status: verified
@@ -237,7 +237,7 @@ relations:
   - colosenses-1
   - colosenses-4
   - filemon-1
-  reason: Dos años en una casa alquilada, vigilado por un soldado (Hch 28:16, 30).
+  reason: Pagó el alquiler de una casa durante dos años, con un soldado de guardia (Hch 28:16, 30).
   checked_on: '2026-10-14'
   status: verified
 - type: disciple_of

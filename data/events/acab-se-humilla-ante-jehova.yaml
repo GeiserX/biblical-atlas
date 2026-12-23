@@ -33,13 +33,21 @@ sources:
 - it-ben-hadad
 - tnm-a6-a
 - it-elias
+- w21-verdadero-arrepentimiento
 links:
 - title: 1 Reyes 21 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/1-reyes/21/
   type: bible
-checked_on: '2026-12-23'
-status: verified
+not_claimed:
+- 'Que Acab se arrepintiera de verdad: La Atalaya de 2021 concluye, por lo que hizo después, que aquella humillación no fue
+  arrepentimiento.'
 history:
+- date: '2026-12-22'
+  change: 'Se avisa de que humillarse no fue arrepentirse: así lo aclara La Atalaya de octubre de 2021, que recuerda que siguió
+    con Baal y encarceló a Micaya.'
+  source: w21-verdadero-arrepentimiento
 - date: '2026-12-23'
   change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
   source: 1-reyes-21
+checked_on: '2026-12-23'
+status: verified

@@ -52,8 +52,8 @@ links:
 search: Pablo escribe segunda carta Corintios Macedonia
 history:
 - date: '2026-09-29'
-  change: 'Pasa de la serie 2-corintios a hechos con el número 2005, tras Hch 20:1: build.py ordena por serie y lo ponía antes
-    de que Pablo dejara Éfeso. Perspicacia pone Éfeso, Troas y luego Macedonia.'
+  change: 'Pasa de la serie 2-corintios a la serie hechos, tras Hch 20:1: cada serie se ordena aparte y lo ponía antes de
+    que Pablo dejara Éfeso. Perspicacia pone Éfeso, Troas y luego Macedonia.'
   source: it-corintios
 checked_on: '2026-09-29'
 status: verified

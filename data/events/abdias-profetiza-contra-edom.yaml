@@ -33,6 +33,7 @@ sources:
 - si-abdias
 - it-abdias
 - it-edom
+- gwt-abdias
 links:
 - title: Abdías 1 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Abd%C3%ADas/1/
@@ -43,5 +44,5 @@ links:
 - title: 'Perspicacia: «Edom, edomitas»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Edom/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-22'
 status: verified

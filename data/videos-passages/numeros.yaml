@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: numeros
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_40_VIDEO"
     title: "Información sobre Números"
@@ -207,3 +207,10 @@ chapters:
       published: "2021-11-22"
       matched_by: [subtitles]
       citations: 2
+  31:
+    - docid: "pub-jwb-144_6_VIDEO"
+      title: "Jeremy Clarke: La ley real (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_6_VIDEO"
+      published: "2026-12-21"
+      matched_by: [subtitles]
+      citations: 1

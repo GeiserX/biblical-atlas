@@ -4,15 +4,17 @@ name: Nahúm
 names:
 - name: Nahúm
 date:
-  from: -631
+  from: -683
   to: -631
-  precision: year
+  precision: range
   approx: true
-  type: anchored
+  type: narrative
   chronology: tnm
-  text: antes de 632 a.e.c.
-summary: Profeta elcosita, es decir, de Elqós, que anunció la caída de Nínive. Parece que escribió en Judá, antes de 632 a.e.c.
-reason: Perspicacia «Nahúm», núm. 1; Na 1:1. La Tabla de los libros cierra el libro antes de 632.
+  text: 'entre c. 684 y 632 a.e.c. (tiempo narrativo: después de la caída de No-Amón y antes de la de Nínive)'
+summary: Profeta elcosita, es decir, de Elcós, que anunció la caída de Nínive. Escribió en Judá después de la toma de No-Amón,
+  c. 684, y antes de 632 a.e.c. Vivió en tiempos de Sofonías y Jeremías.
+reason: Perspicacia «Nahúm», núm. 1; Na 1:1 y 3:8-10. «Tu palabra es la verdad» da los dos límites de la fecha y sus contemporáneos;
+  la Tabla de los libros, Judá.
 sources:
 - it-nahum
 - nahum-1
@@ -21,6 +23,8 @@ sources:
 - it-nahum-libro
 - si-nahum
 - w07-nahum-habacuc-y-sofonias
+- gwt-nahum
+- nahum-3
 links:
 - title: 'Perspicacia: «Nahúm»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Nah%C3%BAm/
@@ -37,7 +41,11 @@ history:
 - date: '2026-09-29'
   change: El gentilicio pasa a la grafía de la TNM, «elcosita» (Na 1:1); «elqosita» es la de Perspicacia.
   source: nahum-1
-checked_on: '2026-09-29'
+- date: '2026-12-22'
+  change: Solo decía «antes de 632». «Tu palabra es la verdad» (2026) da también el otro límite, la toma de No-Amón hacia
+    684, y nombra a sus contemporáneos.
+  source: gwt-nahum
+checked_on: '2026-12-22'
 status: verified
 distinct_from:
 - nahum-hijo-de-esli
@@ -49,7 +57,7 @@ relations:
   - nahum-1
   - it-elqosita
   - it-nahum
-  reason: Na 1:1 lo llama el elcosita; Perspicacia entiende que vivía en Elqós.
+  reason: Na 1:1 lo llama el elcosita; Perspicacia entiende que vivía en Elqós (Elcós).
   checked_on: '2026-09-29'
   status: verified
 - type: lived_in
@@ -57,10 +65,12 @@ relations:
   inferred: true
   sources:
   - nahum-1
+  - gwt-nahum
+  - tnm-tabla
   - w07-nahum-habacuc-y-sofonias
   - it-nahum
   - si-nahum
-  reason: La Atalaya de 2007 lo llama profeta de Judá. Perspicacia y «Toda Escritura» solo lo dan como probable, por el mensaje
-    a Judá de Na 1:15.
-  checked_on: '2026-09-29'
-  status: pending
+  reason: «Tu palabra es la verdad» y la Tabla de los libros dicen que escribió en Judá, y La Atalaya de 2007 lo llama profeta
+    de Judá. Que viviera allí se deduce de eso; Na 1:1 no lo dice.
+  checked_on: '2026-12-22'
+  status: verified

@@ -26,8 +26,8 @@ links:
   type: bible
 history:
 - date: '2026-09-29'
-  change: El same_as con ezequias pasa a la ficha del rey, cuyo id va primero, con certainty possible; aquí era deducido y
-    pendiente.
+  change: El enlace con el rey Ezequías, quizá la misma persona, pasa a la ficha del rey, como «posible»; aquí era deducido
+    y pendiente.
   source: it-ezequias
 checked_on: '2026-10-13'
 status: verified

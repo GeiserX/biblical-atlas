@@ -5,27 +5,33 @@ type: king
 person: josias
 date:
   from: -658
-  to: -627
+  to: -628
   precision: range
   approx: false
   type: anchored
   chronology: tnm
-  text: 659-628 a.e.c.
+  text: 659-629 a.e.c.
 places:
 - jerusalen
 summary: Treinta y un años en Jerusalén.
-reason: Fechas de la tabla A6-B; el reinado se cierra cuando empieza el del sucesor. Duración según 2 Reyes 22.
+reason: A6-B lo empieza en 659 y a su sucesor en 628; «Tu palabra es la verdad», en Sofonías, y Perspicacia «Josías» lo acaban
+  en 629. Duración según 2 Reyes 22.
 sources:
 - tnm-a6-b
 - 2-reyes-22
 - it-josias
 - 2-cronicas-34
 - 2-cronicas-35
+- gwt-sofonias
 history:
 - date: '2026-09-28'
   change: Perspicacia «Josías» cerraba su reinado en 629 a.e.c.; A6-B, más reciente, empieza el de Jehoacaz en 628, como el
     estudio 3.
   source: tnm-a6-b
+- date: '2026-12-22'
+  change: 'Vuelve de 628 a 629: «Tu palabra es la verdad» (2026), en Sofonías, cierra su reinado en 629, como Perspicacia.
+    A6-B da 628 solo como comienzo de Jehoacaz, no como final de Josías.'
+  source: gwt-sofonias
 search: Josías rey
-checked_on: '2026-10-13'
+checked_on: '2026-12-22'
 status: verified

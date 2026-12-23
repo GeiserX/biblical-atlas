@@ -1,7 +1,7 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: salmos
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_190_VIDEO"
     title: "Información sobre Salmos"
@@ -132,6 +132,12 @@ chapters:
       matched_by: [subtitles]
       citations: 1
   5:
+    - docid: "pub-jwbvod26_52_VIDEO"
+      title: "Alex Reinmueller: Jehová nos cubre con su aprobación como con un escudo (Sal. 5:12)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_52_VIDEO"
+      published: "2026-11-28"
+      matched_by: [title, subtitles]
+      citations: 2
     - docid: "pub-jwb_201804_12_VIDEO"
       title: "Nicholas Ahladis: Nada puede frenar el avance de la Palabra de Dios"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201804_12_VIDEO"
@@ -646,6 +652,18 @@ chapters:
       published: "2021-07-19"
       matched_by: [subtitles]
       citations: 1
+    - docid: "pub-jwb-143_1_VIDEO"
+      title: "JW Broadcasting: Noviembre de 2026"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-143_1_VIDEO"
+      published: "2026-11-02"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb-143_2_VIDEO"
+      title: "William Turner: Elige qué recordar"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-143_2_VIDEO"
+      published: "2026-11-03"
+      matched_by: [subtitles]
+      citations: 1
     - docid: "pub-jwbcov21_18_VIDEO"
       title: "Luchan con éxito por la fe. Los que solo cuentan con uno de sus padres"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbcov21_18_VIDEO"
@@ -656,18 +674,6 @@ chapters:
       title: "Busquemos las cosas que fortalecen nuestra lealtad"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbcov_201605_9_VIDEO"
       published: "2017-03-06"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-jwbcov_201805_26_VIDEO"
-      title: "Los sucesos futuros requerirán que seamos valientes"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbcov_201805_26_VIDEO"
-      published: "2019-04-29"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-jwbvod26_15_VIDEO"
-      title: "Robert Ciranko: ¿Crees en los milagros? (Hech. 24:15)"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_15_VIDEO"
-      published: "2026-03-27"
       matched_by: [subtitles]
       citations: 1
   30:
@@ -1070,6 +1076,12 @@ chapters:
       published: "2023-10-13"
       matched_by: [subtitles]
       citations: 1
+    - docid: "pub-jwb-144_6_VIDEO"
+      title: "Jeremy Clarke: La ley real (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_6_VIDEO"
+      published: "2026-12-21"
+      matched_by: [subtitles]
+      citations: 1
     - docid: "pub-jwb_201712_1_VIDEO"
       title: "JW Broadcasting: Diciembre de 2017 (graduación de la clase 143 de la Escuela de Galaad)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201712_1_VIDEO"
@@ -1080,12 +1092,6 @@ chapters:
       title: "Detrás de las cámaras: La historia de Jonás, una lección de valentía y compasión"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201909_8_VIDEO"
       published: "2019-09-16"
-      matched_by: [subtitles]
-      citations: 1
-    - docid: "pub-jwbgg_201603_3_VIDEO"
-      title: "Graduación de la clase 140 de la Escuela de Galaad: Parte 3. Discurso de conclusión y entrega de asignaciones"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbgg_201603_3_VIDEO"
-      published: "2016-09-07"
       matched_by: [subtitles]
       citations: 1
   41:
@@ -1339,6 +1345,12 @@ chapters:
       title: "Geoffrey Jackson: ¿Qué harás si te llega un cambio de asignación? (Heb. 11:15)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod25_6_VIDEO"
       published: "2025-01-08"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwbvod26_39_VIDEO"
+      title: "Mark Sanderson: Su liberación se acerca (Luc. 21:28)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_39_VIDEO"
+      published: "2026-10-30"
       matched_by: [subtitles]
       citations: 1
   54:
@@ -2218,6 +2230,12 @@ chapters:
       published: "2026-01-06"
       matched_by: [subtitles]
       citations: 1
+    - docid: "pub-jwb-145_7_VIDEO"
+      title: "“Las obras de tus manos” nos llenan de alegría"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-145_7_VIDEO"
+      published: "2026-12-01"
+      matched_by: [subtitles]
+      citations: 1
   93:
     - docid: "pub-co-r21_109_VIDEO"
       title: "Patrick LaFranca: Observar la creación fortalece la fe. Los océanos"
@@ -2646,6 +2664,12 @@ chapters:
       published: "2024-12-03"
       matched_by: [subtitles]
       citations: 1
+    - docid: "pub-jwb_201810_2_VIDEO"
+      title: "Geoffrey Jackson: “Padre, glorifica tu nombre”"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201810_2_VIDEO"
+      published: "2018-10-15"
+      matched_by: [subtitles]
+      citations: 1
     - docid: "pub-jwb_201912_5_VIDEO"
       title: "Graduación de la clase 147 de la Escuela de Galaad: Discurso de conclusión y entrega de asignaciones"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb_201912_5_VIDEO"
@@ -2857,6 +2881,12 @@ chapters:
       published: "2026-06-26"
       matched_by: [title, subtitles]
       citations: 1
+    - docid: "pub-jwbvod26_49_VIDEO"
+      title: "Stephen Lett: Joven, no te dejes engañar por el Diablo (Sal. 119:9)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwbvod26_49_VIDEO"
+      published: "2026-12-18"
+      matched_by: [title, subtitles]
+      citations: 1
     - docid: "pub-jwb-088_12_VIDEO"
       title: "Hermanus van Selm: Grabemos en nuestro corazón los pensamientos de Jehová (Sal. 119:97)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-088_12_VIDEO"
@@ -2911,12 +2941,13 @@ chapters:
       published: "2023-07-03"
       matched_by: [subtitles]
       citations: 2
-    - docid: "pub-jwb-105_2_VIDEO"
-      title: "William Malenfant: Amemos la verdad"
-      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-105_2_VIDEO"
-      published: "2023-07-17"
+  121:
+    - docid: "pub-jwb-144_5_VIDEO"
+      title: "Tracy Figlinski: Jehová es mi poste, mi señal (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_5_VIDEO"
+      published: "2026-12-21"
       matched_by: [subtitles]
-      citations: 2
+      citations: 1
   122:
     - docid: "702022024"
       title: "2022 | Informe 8 del Cuerpo Gobernante"
@@ -2928,6 +2959,13 @@ chapters:
       title: "Gajus Glockentin: Meditar en el rescate protege nuestra valiosa unidad (Juan 10:16)"
       url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-092_12_VIDEO"
       published: "2023-03-17"
+      matched_by: [subtitles]
+      citations: 1
+  126:
+    - docid: "pub-jwb-144_1_VIDEO"
+      title: "JW Broadcasting: Diciembre de 2026 (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_1_VIDEO"
+      published: "2026-12-07"
       matched_by: [subtitles]
       citations: 1
   127:

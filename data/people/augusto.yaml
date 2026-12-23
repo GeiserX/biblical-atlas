@@ -15,10 +15,10 @@ date:
   text: 31 a.e.c.-14 e.c.
 disambiguation: Primer emperador de Roma. Otros emperadores llevaron después el título de Augusto, como Nerón; esta ficha
   es solo Octavio.
-summary: Octavio, primer emperador romano. En 27 a.e.c. el Senado le dio el título de Augusto. Su decreto de inscripción
-  hizo que Jesús naciera en Belén, como había predicho Miqueas.
-reason: 'Perspicacia «Augusto»: gobernante único desde septiembre de 31 a.e.c., título del 16 de enero de 27 a.e.c., decreto
-  de Lucas 2:1 en 2 a.e.c. y muerte en agosto de 14.'
+summary: Octavio, primer emperador de Roma; en 27 a.e.c. recibió del Senado el título de Augusto. El censo que ordenó
+  llevó a José y María a Belén, y así Jesús nació donde había anunciado Miqueas.
+reason: 'Perspicacia «Augusto»: manda sin rival desde septiembre de 31 a.e.c.; título, el 16 de enero de 27 a.e.c.; censo
+  de Lucas 2:1, en 2 a.e.c.; muerte, en agosto de 14 e.c.'
 sources:
 - it-augusto
 - it-cesar
@@ -35,7 +35,7 @@ search: César Augusto
 perspicacia: '1200000468'
 history:
 - date: '2026-09-29'
-  change: La desambiguación deja de citar Hch 25:21, donde Augusto es Nerón y no Octavio; no_confundir_con ya enlaza a Nerón.
+  change: La desambiguación deja de citar Hch 25:21, donde Augusto es Nerón y no Octavio; la ficha ya lo distingue de Nerón.
   source: hch-25
 checked_on: '2026-09-29'
 status: verified

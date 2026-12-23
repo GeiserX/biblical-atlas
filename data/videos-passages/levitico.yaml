@@ -1,13 +1,26 @@
-# Generado por scripts/videos/passages.py. No editar a mano.
+# Lista generada. No editar a mano.
 # Videos públicos de jw.org sobre este libro y sus capítulos; ver docs/investigacion/videos-jw.md.
 book: levitico
-generated_on: "2026-09-28"
+generated_on: "2026-12-22"
 series:
   - docid: "pub-nwtsv_30_VIDEO"
     title: "Información sobre Levítico"
     url: "https://www.jw.org/finder?wtlocale=S&lank=pub-nwtsv_30_VIDEO"
     published: "2020-10-26"
 chapters:
+  1:
+    - docid: "pub-jwb-144_1_VIDEO"
+      title: "JW Broadcasting: Diciembre de 2026 (graduación de la clase 160 de la Escuela de Galaad)"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_1_VIDEO"
+      published: "2026-12-07"
+      matched_by: [subtitles]
+      citations: 1
+    - docid: "pub-jwb-144_2_VIDEO"
+      title: "Graduación de la clase 160 de la Escuela de Galaad: De primera mano"
+      url: "https://www.jw.org/finder?wtlocale=S&lank=pub-jwb-144_2_VIDEO"
+      published: "2026-12-08"
+      matched_by: [subtitles]
+      citations: 1
   2:
     - docid: "pub-jwb-133_1_VIDEO"
       title: "JW Broadcasting: Diciembre de 2025 (graduación de la clase 158 de la Escuela de Galaad)"

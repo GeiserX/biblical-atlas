@@ -1,9 +1,11 @@
 # biblical-atlas: un fichero por lugar. Esquema en docs/investigacion/README.md.
 id: elqos
-name: Elqós
+name: Elcós
 names:
+- name: Elcós
+  note: Grafía de «Tu palabra es la verdad» (2026), la misma del gentilicio «elcosita» de la TNM (Na 1:1).
 - name: Elqós
-  note: Grafía de Perspicacia «Elqosita». La TNM solo trae el gentilicio, «elcosita» (Na 1:1), que dice que Nahúm era de allí.
+  note: Grafía de Perspicacia «Elqosita», más antigua.
 type: city
 lat: null
 lon: null
@@ -11,7 +13,7 @@ precision: uncertain
 coord_source: null
 coord_url: null
 candidates:
-- name: Beit Jibrin (Bet Guvrin), a unos 6 km al noreste de Lakís
+- name: Beit Jibrin (Bet Guvrin), al noreste de Lakís, a unos 6 km
   geometry:
     type: point
     lat: 31.592963
@@ -43,10 +45,10 @@ candidates:
   coord_url: https://www.openbible.info/geo/ancient/a221d82/elkosh
 summary: Ciudad o aldea de la que era el profeta Nahúm, llamado elcosita. Su ubicación no se conoce; si era de Judá, Perspicacia
   la pondría en Beit Jibrin.
-reason: Perspicacia «Elqosita» y «Nahúm», núm. 1; «Toda Escritura», libro 34, párr. 3; Na 1:1, 15. El mapa solo muestra los
-  candidatos.
+reason: Perspicacia «Elqosita» y «Nahúm», núm. 1; «Toda Escritura», libro 34, párr. 3; Na 1:1, 15. «Tu palabra es la verdad»
+  la pone posiblemente en Judá. El mapa solo muestra los candidatos.
 not_claimed:
-- 'Que Elqós estuviera en Beit Jibrin: Perspicacia lo ve probable solo si Nahúm escribía en Judá, y dice que su sitio exacto
+- 'Que Elcós estuviera en Beit Jibrin: Perspicacia lo ve probable solo si Nahúm escribía en Judá, y dice que su sitio exacto
   sigue sin saberse.'
 sources:
 - it-elqosita
@@ -54,6 +56,7 @@ sources:
 - si-nahum
 - openbible-geo
 - nahum-1
+- gwt-nahum
 links:
 - title: 'Perspicacia: «Elqosita»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Elqosita/
@@ -61,5 +64,10 @@ links:
 - title: Nahúm 1 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Nah%C3%BAm/1/
   type: bible
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-22'
+  change: El nombre pasa de Elqós a Elcós, la grafía de «Tu palabra es la verdad» (2026), que sigue al «elcosita» de la TNM.
+    La de Perspicacia queda como otro nombre.
+  source: gwt-nahum
+checked_on: '2026-12-22'
 status: verified
