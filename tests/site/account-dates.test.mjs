@@ -197,21 +197,23 @@ test('who dies where a journey ends is still found there with the date of that s
 /** The stops of the journeys with a point on the map, by traveller. */
 const travelled = () => [...new Set(D.viajes.map(BE.duenoViaje))].map((o) => [o, (o === 'pablo' ? BE.P : BE.estancias(o)).filter((s) => s.viaje && BE.puntoLugar(s.lugar))]);
 
+/** The places of the events that somebody is present at in t, straight from the data. */
+const eventPlaces = (who, t) => D.eventos.filter((e) => (e.presentes || e.personas || []).includes(who) && e.lugares?.length).filter((e) => { const w = BE.ventanaEvento(e); return w && w[0] <= t && t <= w[1]; }).flatMap((e) => e.lugares);
+
 test('every stop is found with its own date, rounded to the four decimals of the address', () => {
   let looked = 0; const lost = [];
   for (const [o, xs] of travelled()) for (const s of xs) {
     looked++;
     const t = +((s.a + s.b) / 2).toFixed(4), w = BE.donde(o, t);
     if (!(t >= s.a && t <= s.b)) { lost.push(`${s.key}: ${t} is outside ${s.a}..${s.b}`); continue; }
-    if (w?.parada && (w.en.lugar.id === s.lugar.id || s.paralelaDe)) continue;
-    // Something told at that same date in another place wins; the road or nowhere never does.
-    if (!w?.parada || !(w.en.a <= t && t <= w.en.b)) lost.push(`${s.key} ${t}: ${w ? 'on the way' : 'nowhere'}`);
+    // Anywhere else only for an event of the data that he is at just then; the road or nowhere never does.
+    if (!w?.parada || !(w.en.lugar.id === s.lugar.id || s.paralelaDe || eventPlaces(o, t).includes(w.en.lugar.id))) lost.push(`${s.key} ${t}: ${!w ? 'nowhere' : w.parada ? `at ${w.en.lugar.id}` : 'on the way'}`);
   }
   assert.ok(looked > 900, `${looked} stops`);
   assert.deepEqual(lost, []);
 });
 
-test('between two stops of a journey the traveller is on the way, also when a longer event or a home covers it', () => {
+test('between two stops of a journey the traveller is on the way, unless he is at an event just then', () => {
   let looked = 0; const hidden = [];
   for (const [o, xs] of travelled()) {
     const last = new Map();
@@ -222,9 +224,8 @@ test('between two stops of a journey the traveller is on the way, also when a lo
         const t = p.b + (s.a - p.b) * f, w = BE.donde(o, t);
         looked++;
         if (w && !w.parada) continue;
-        // Another journey, an event that fits on the road, one that starts meanwhile where he is going and the very moment of an event are told more precisely.
-        if (w && (w.en.viaje || (w.en.a >= p.b && (w.en.b <= s.a || w.en.lugar.id === s.lugar.id)) || Math.abs(w.en.momento - t) < 5.1e-5)) continue;
-        hidden.push(`${s.key} ${t.toFixed(4)}: ${w ? `at ${w.en.lugar.id}` : 'nowhere'}`);
+        if (w && (eventPlaces(o, t).includes(w.en.lugar.id) || xs.some((x) => x.viaje !== s.viaje && x.lugar.id === w.en.lugar.id && x.a <= t && t <= x.b))) continue;
+        hidden.push(`${s.key} ${t.toFixed(4)}: ${w ? `at ${w.en.lugar.id} (${w.en.key})` : 'nowhere'}`);
       }
     }
   }
@@ -409,8 +410,8 @@ test('a king is at his seat only in the years that the source counts as his reig
   const kept = Object.keys(D.personas).filter((id) => id !== 'pablo' && BE.estancias(id).some((s) => s.key.startsWith('cargo:'))).sort();
   assert.deepEqual(kept.filter((id) => /desde|hacia|oficial|proba/.test(reign(id) || '')), []);
   // Abías and Acaz reign in Jerusalén (2Ch 13:2; 2Ki 16:2), and the war of one and the trip of the other take days. Elá
-  // reigns in Tirzá (1Ki 16:8) until Zimrí kills him, a week before his own end.
-  assert.deepEqual(kept, ['abias-de-juda', 'acaz', 'amasias', 'amon-de-juda', 'ananias-sumo-sacerdote', 'caifas', 'ela-de-israel', 'jehoacaz-de-israel', 'jehoas-de-israel', 'jehoas-de-juda', 'jehoiaquim',
+  // reigns in Tirzá (1Ki 16:8) until Zimrí kills him, a week before his own end. Asá reigns in Jerusalén (1Ki 15:9, 10).
+  assert.deepEqual(kept, ['abias-de-juda', 'acaz', 'amasias', 'amon-de-juda', 'ananias-sumo-sacerdote', 'asa', 'caifas', 'ela-de-israel', 'jehoacaz-de-israel', 'jehoas-de-israel', 'jehoas-de-juda', 'jehoiaquim',
     'jehoram-de-juda', 'jehosafat', 'jehu-de-israel', 'jeroboan-ii', 'josias', 'jotan', 'manases-de-juda', 'nabucodonosor-ii', 'ocozias-de-israel', 'pecah', 'pecahias',
     'rehoboam', 'salomon', 'saul', 'sedequias', 'uzias']);
 });

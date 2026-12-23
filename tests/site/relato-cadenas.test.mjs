@@ -134,7 +134,7 @@ test('a block sits in the middle of its stretch, and nothing outside a block mov
   const antes = wS[0][0] - wL[0][0], despues = wL.at(-1)[1] - wS.at(-1)[1];
   assert.ok(antes > 20 && Math.abs(antes - despues) < 2e-3, `the same room before and after Judges 19 to 21 (${antes.toFixed(3)} and ${despues.toFixed(3)} years)`);
   // Every event that moves lies between the start of a tie (its since, or the event before) and the tied event.
-  const dentro = new Set();
+  const dentro = new Set(), apretadas = new Set();
   for (const s of new Set(S.D.eventos.map((e) => e.orden_relato?.serie).filter(Boolean))) {
     const ys = serie(S.D, s);
     ys.forEach((e, j) => {
@@ -142,11 +142,18 @@ test('a block sits in the middle of its stretch, and nothing outside a block mov
       if (!el) return;
       const i = el.since ? ys.findIndex((y) => y.id === el.since) : j - 1;
       for (let k = i; k <= j; k++) dentro.add(ys[k].id);
+      // A block that does not fit in the even share of its events takes room from the others of its series.
+      const [de, a] = [ys[i], ys[j]].map((y) => L.BE.ventanaEvento(L.ev(y.id))), plazo = (el.years || 0) + (el.months || 0) * MES + (el.days || 0) * DIA;
+      if (de && a && a[1] - de[0] < plazo + DIA + 1e-3) apretadas.add(s);
     });
   }
   // A series with a «tras» that points at an event of a block goes with it: the Gadites cross the Jordan after En-Guedí.
   const siguen = new Set(S.D.eventos.filter((e) => dentro.has(e.orden_relato?.tras) && !dentro.has(e.id)).map((e) => e.orden_relato.serie));
-  const fuera = S.D.eventos.filter((e) => !dentro.has(e.id) && !siguen.has(e.orden_relato?.serie) && JSON.stringify(S.BE.ventanaEvento(e)) !== JSON.stringify(L.BE.ventanaEvento(L.ev(e.id))));
+  for (const s of apretadas) siguen.add(s);
+  assert.ok(apretadas.size < 6, `${[...apretadas]}`);
+  // One of its ends may give way for the walk to a block or from it: then one of the two windows is part of the other.
+  const parte = ([a, b], [c, d]) => (a >= c - 1e-9 && b <= d + 1e-9) || (c >= a - 1e-9 && d <= b + 1e-9);
+  const fuera = S.D.eventos.filter((e) => { const v = S.BE.ventanaEvento(e), w = L.BE.ventanaEvento(L.ev(e.id)); return !dentro.has(e.id) && !siguen.has(e.orden_relato?.serie) && v !== w && !(v && w && parte(v, w)); });
   assert.deepEqual(fuera.map((e) => e.id), [], 'no event outside a block moves');
 });
 
