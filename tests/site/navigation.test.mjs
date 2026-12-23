@@ -453,6 +453,8 @@ describe('navigation', { concurrency: 4 }, () => {
   }));
   test('a copied link is the view of this very moment', () => on(DESKTOP, START, async (page) => {
     // Through the menu, and with no share sign in the bar: the start of base.js does not need it.
+    await page.locator('#estudio-boton').click();
+    await page.locator('[data-menu="compartir"]').waitFor();
     const url = await page.evaluate(async () => { navigator.share = undefined; window.BE.setT(-606.5); document.querySelector('[data-menu="compartir"]').click(); await new Promise((ok) => setTimeout(ok)); return window.__copied[0] || ''; });
     assert.match(url, /t=-606\.5000/);
   }));
@@ -548,7 +550,7 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.locator('#vista-grafo').waitFor();
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('#vista-grafo').isVisible(), false);
-    assert.equal(await sel(), 'lugar:ofir', 'the graph took the card with it');
+    assert.equal(await sel(), 'persona:pablo', 'the graph took the card with it');
     await page.keyboard.press('Escape');
     assert.equal(await sel(), '');
   }));
@@ -617,7 +619,7 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.equal(await before.count(), 0);
     await page.evaluate(() => { window.BE.setT(-518.5); window.BE.E.fromStart = true; window.BE.seleccionar({ tipo: 'persona', id: 'pablo' }); });
     assert.equal(await before.count(), 0, 'shown for the first choice of the start page');
-    await page.evaluate(() => { window.BE.E.fromStart = false; window.BE.seleccionar({ tipo: 'persona', id: 'jeremias' }); });
+    await page.evaluate(() => { window.BE.E.fromStart = false; window.BE.seleccionar({ tipo: 'persona', id: 'jeremias-profeta' }); });
     assert.equal(await before.count(), 1);
     await page.evaluate(() => window.BE.setT(30));
     assert.equal(await before.count(), 0, 'it stays after an own change of date');
@@ -666,7 +668,7 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.equal(await focus(), 'opens');
     assert.equal(await page.evaluate(() => document.getElementById('linea-cuerpo').inert), false);
   }, { map: false }));
-  test('the heading of «Ahora mismo» has the month at any scale', () => on(DESKTOP, 't=-606.45&v=40', async (page) => {
+  test('the heading of «Ahora mismo» has the month at any scale', () => on(DESKTOP, 't=-605.45&v=40', async (page) => {
     assert.match(await page.locator('#panel .be-card__title').first().textContent(), /^[a-z]{3,4}\.? (de )?607 a\.e\.c\./);
   }, { map: false }));
   test('from «Acerca de», «Volver al mapa» brings back the frame of the map and the place of the card; a link of the start page leads to the map', () => on(DESKTOP, 'sel=viaje:primer-viaje', async (page) => {

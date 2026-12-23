@@ -466,7 +466,9 @@ function aplicarHash(inicial) {
 // ---------------------------------------------------------------------------
 let clavePanel = '', fichaDe = '', pendingCard = null;
 // Dónde se leía la ficha al salir de la página (al calendario, a «Acerca de», una recarga): va en la entrada del historial, y al volver se pone.
-let alVolver = null;
+// Se lee al cargar: buscar.js numera después la entrada y la escribe entera.
+let alVolver = window.history?.state?.cardTop ?? null;
+let alturaFicha = null;   // la que toca poner cuando los pintores acaben con la ficha
 const repintarPanel = () => { sucio.panel = true; programar(); };
 function pintarPanel(forzar, preview = false) {
   // Una ficha lee los textos del detalle (js/data-chunks.js): mientras llega, un aviso; al llegar, la ficha. «Ahora
@@ -496,9 +498,10 @@ function pintarPanel(forzar, preview = false) {
   if (conFoco && !cuerpo.contains(document.activeElement)) ((mismo && cuerpo.querySelector(mismo)) || cuerpo).focus({ preventScroll: true });
   // La misma ficha pintada otra vez (una capa, los nombres) se queda donde se leía; otra ficha, u otra parada de un recorrido, empieza arriba.
   const de = E.sel ? `${selTexto(E.sel)}|${E.sel.tipo === 'recorrido' ? BE.recorridos?.pasoDe(E.sel.id) : ''}` : '';
-  if (forzar) cuerpo.scrollTop = de && de === fichaDe ? altura : 0;
+  if (de && de === fichaDe) alturaFicha = altura;
+  else if (forzar) cuerpo.scrollTop = alturaFicha = 0;
   fichaDe = de;
-  if (alVolver && listo) { if (alVolver.de === de) cuerpo.scrollTop = alVolver.top; alVolver = null; }
+  if (alVolver && listo) { if (alVolver.de === de) alturaFicha = alVolver.top; alVolver = null; }
   programar();   // los pintores ponen «Citar» y los demás botones en la ficha nueva, la pinte quien la pinte
 }
 
@@ -549,6 +552,7 @@ function pintar() {
     }
   }
   for (const f of pintores) f(cambios);
+  if (alturaFicha != null && !pendingCard) { $('#panel-cuerpo').scrollTop = alturaFicha; alturaFicha = null; }
 }
 let etiquetasTimer = 0;
 function pintarEtiquetasDiferido() {
@@ -886,7 +890,6 @@ async function arrancar() {
   BE.mapa.iniciar();
   for (const f of inicios) f();
   if (matchMedia('(max-width: 760px)').matches) E.vista = [E.t - 5, E.t + 7];
-  alVolver = history.state?.cardTop ?? null;
   aplicarHash(true);
   BE.historia?.llegar();   // una recarga o la vuelta desde otra página: la marca pulsada de esta entrada
   if (!BE.portada?.abierta) BE.mapa.montar();   // con la portada puesta, el mapa espera a que se quite (portada.js)
