@@ -506,7 +506,8 @@ function iniciar() {
     const to = { ArrowDown: (i + 1) % bs.length, ArrowUp: (i - 1 + bs.length) % bs.length, Home: 0, End: bs.length - 1 }[e.key];
     if (to != null) { e.preventDefault(); e.stopPropagation(); bs[to].focus(); }
   });
-  document.addEventListener('click', (e) => { if (!e.target.closest('.estudio-ajustes')) { const m = document.getElementById('estudio-menu'); if (m && !m.hidden) menu(false); } });
+  // Una casilla pinta el menú de nuevo: la fila pulsada ya no está en la página, y no es un clic fuera.
+  document.addEventListener('click', (e) => { if (e.target.isConnected && !e.target.closest('.estudio-ajustes')) { const m = document.getElementById('estudio-menu'); if (m && !m.hidden) menu(false); } });
 
   // Botones de la ficha del recorrido.
   document.getElementById('panel-cuerpo').addEventListener('click', (e) => {
