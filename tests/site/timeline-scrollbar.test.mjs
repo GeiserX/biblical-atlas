@@ -5,8 +5,8 @@
 // back on the way back, and the ruler and the lanes gained and lost its width (15 px), so every mark jumped sideways. The
 // test sets the line to that height, measured on the page itself, and checks that neither the bar nor the width moves.
 //
-// The moment comes from the data: of his stays and events, the one where the two heights differ most and the height
-// between them is one the line can take. A fixed date stopped working when a journey added rows that belong there.
+// The moment comes from the data: of his stays and events, the first one where the two heights differ by two rows (or
+// the one where they differ most) and the height between them is one the line can take. A fixed date stopped working when a journey added rows that belong there.
 //
 // Run from the repository root, one browser at a time:
 //   node --test --test-concurrency=1 tests/site/timeline-scrollbar.test.mjs
@@ -88,6 +88,7 @@ async function chooseMoment(p, room) {
     await p.evaluate((v) => BE.setT(v), t);
     const years = (await scale(p, YEARS, 2)).content, months = (await scale(p, MONTHS, 2)).content;
     if (years > months + 4 && (years + months) / 2 <= room && years - months > (best ? best.years - best.months : 0)) best = { t, years, months };
+    if (best && best.years - best.months >= 40) break;   // two rows: enough, and the rest of his life takes minutes to measure
   }
   assert.ok(best, `at none of the ${moments.length} moments are the lanes shorter at «Meses» than at «Años» with a height between them that the line can take (${room} px)`);
   return best;
