@@ -411,7 +411,7 @@ test('the local copy (file://) shares the public address with the same view, and
   await started(english);
   assert.match(await english.evaluate(() => window.BE.direccionPublica()), /^https:\/\/biblical-atlas\.geiser\.cloud\/\?lang=en#(?=.*sel=lugar:filipos)/, 'the link lost its language');
   await page.goto(pathToFileURL(path.join(SITE, 'acerca.html')).href);
-  await page.waitForFunction(() => /^Datos del \d{4}-\d{2}-\d{2}$/.test(document.getElementById('acerca-version').textContent));
+  await page.waitForFunction(() => /^Datos del \d{1,2} [a-z]{3,4}\. \d{4}$/.test(document.getElementById('acerca-version').textContent));
   assert.deepEqual(page.errors, []);
   await ctx.close();
 });
@@ -588,7 +588,7 @@ test('referrer policy, strict meta CSP (no unsafe-inline scripts), no inline scr
     assert.deepEqual(page.errors, [], `${rel} had console errors: ${page.errors.join('\n')}`);
     if (rel === 'acerca.html') {
       const ver = (await page.locator('#acerca-version').textContent()).trim();
-      assert.match(ver, /\d{4}-\d{2}-\d{2}/, `acerca.html version/date missing: ${ver}`);
+      assert.match(ver, /^Datos del \d{1,2} [a-z]{3,4}\. \d{4}$/, `acerca.html version/date missing: ${ver}`);
     }
     await page.close();
   }
