@@ -575,7 +575,7 @@ function iniciarEventos() {
     if (destino && !destino.checkVisibility() && E.hojaPlegada) $('#hoja-asa').click();
     destino?.focus();
   }));
-  $('#compartir').addEventListener('click', () => copiarEnlace(BE.t('Enlace copiado: abre esta misma vista.')));
+  $('#compartir')?.addEventListener('click', () => copiarEnlace(BE.t('Enlace copiado: abre esta misma vista.')));
   $('#inicio').addEventListener('click', (e) => { e.preventDefault(); limpiarSeleccion(); setT(T_INICIAL); E.vista = [...VISTA_INICIAL]; sucio.linea = true; BE.mapa.volverAlInicio(); });
   $('#leyenda-boton').addEventListener('click', () => {
     const abierta = $('#leyenda').classList.toggle('abierta');

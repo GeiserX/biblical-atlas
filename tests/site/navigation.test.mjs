@@ -452,9 +452,14 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.waitForFunction(() => { const a = document.getElementById('aviso'); return !a.hidden && /Copia la dirección de la barra/.test(a.textContent); }, null, { timeout: 3000 });
   }));
   test('a copied link is the view of this very moment', () => on(DESKTOP, START, async (page) => {
-    const url = await page.evaluate(async () => { window.BE.setT(-606.5); document.getElementById('compartir').click(); await null; return window.__copied[0] || ''; });
+    // Through the menu, and with no share sign in the bar: the start of base.js does not need it.
+    const url = await page.evaluate(async () => { navigator.share = undefined; window.BE.setT(-606.5); document.querySelector('[data-menu="compartir"]').click(); await new Promise((ok) => setTimeout(ok)); return window.__copied[0] || ''; });
     assert.match(url, /t=-606\.5000/);
   }));
+  test('base.js starts without the share sign of the bar', async () => {
+    const source = fs.readFileSync(path.join(SITE_DIR, 'js/base.js'), 'utf8');
+    assert.ok(!/\$\('#compartir'\)\./.test(source), 'it would stop at the missing sign');
+  });
 
   test('Enter on a search of the landing page puts the focus on the answer', async () => {
     for (const [q, focus] of [['Pedro', 'panel-cuerpo'], ['607 a.e.c.', 'panel-cuerpo'], ['Hechos 16', 'lectura-titulo']]) {
