@@ -12,10 +12,33 @@
   // Offline one-line notice (in-flow foot bar with ×, online return, jw.org guard)
   // -------------------------------------------------------------------------
   const OFFLINE_ID = 'estado-sin-conexion';
+  const NOTICE_ID = 'be-shell-notice';
   const ONLINE_HIDE_MS = 4000;
   let wasOffline = navigator.onLine === false;
   let offlineDismissed = false;
   let onlineTimer = 0;
+  let noticeTimer = 0;
+
+  /** High-layer status notice rendered on document.body so phone reading panels never cover it. */
+  function shellNotice(message, ms = 4000) {
+    clearTimeout(noticeTimer);
+    noticeTimer = 0;
+    let box = document.getElementById(NOTICE_ID);
+    if (!box) {
+      box = document.createElement('div');
+      box.id = NOTICE_ID;
+      box.className = 'be-shell-notice';
+      box.setAttribute('role', 'status');
+      document.body.appendChild(box);
+    }
+    box.textContent = message;
+    box.hidden = false;
+    noticeTimer = setTimeout(() => {
+      noticeTimer = 0;
+      const cur = document.getElementById(NOTICE_ID);
+      if (cur) cur.hidden = true;
+    }, ms);
+  }
 
   function renderOfflineBar(message, online) {
     let box = document.getElementById(OFFLINE_ID);
@@ -81,9 +104,7 @@
     const a = e.target.closest?.('a[href]');
     if (!a || !/^https:\/\/(?:www\.|wol\.)?jw\.org\b/i.test(a.href)) return;
     e.preventDefault();
-    const msg = t('shell.jwOffline', 'Sin conexión: los enlaces a jw.org necesitan internet.');
-    if (window.BE?.avisar) window.BE.avisar(msg);
-    else renderOfflineBar(msg, false);
+    shellNotice(t('shell.jwOffline', 'Sin conexión: los enlaces a jw.org necesitan internet.'));
   });
 
   // -------------------------------------------------------------------------
@@ -92,31 +113,38 @@
   const SHARE_MENU_ID = 'be-share-menu';
   const SHARE_ITEMS = [
     ['link', 'share.copyLink', 'Copiar enlace'],
+    ['share', 'share.native', 'Compartir…'],
     ['quote', 'share.copyQuote', 'Copiar cita'],
     ['print', 'share.printSheet', 'Imprimir una hoja'],
     ['present', 'share.present', 'Presentar'],
   ];
   let shareAnchor = null;
+  let sharePrevControls = null;
   let shareActions = new Map();
 
-  async function shareView() {
+  async function copyLink() {
     const BE = window.BE;
-    BE?.escribirHash?.();   // now, not in 250 ms: the link must carry this view, and share() needs the click still fresh
+    BE?.escribirHash?.();   // now, not in 250 ms: the link must carry this view
     const url = BE?.direccionPublica?.() ?? location.href;
-    const title = document.title || 'biblical-atlas';
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title, url });
-        return;
-      } catch (err) {
-        if (err?.name === 'AbortError') return;
-      }
-    }
     try {
       await navigator.clipboard.writeText(url);
-      BE?.avisar?.(t('shell.linkCopied', 'Enlace copiado: abre esta misma vista.'));
+      shellNotice(t('shell.linkCopied', 'Enlace copiado: abre esta misma vista.'));
     } catch {
-      BE?.avisar?.(t('shell.copyAddressFallback', 'Copia la dirección de la barra del navegador: guarda la fecha, la selección y el mapa.'));
+      shellNotice(t('shell.copyAddressFallback', 'Copia la dirección de la barra del navegador: guarda la fecha, la selección y el mapa.'));
+    }
+  }
+
+  async function nativeShare() {
+    const BE = window.BE;
+    BE?.escribirHash?.();   // share() needs the click still fresh
+    const url = BE?.direccionPublica?.() ?? location.href;
+    const title = document.title || 'biblical-atlas';
+    if (typeof navigator.share !== 'function') return;
+    try {
+      await navigator.share({ title, url });
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      shellNotice(t('shell.shareFailed', 'No se pudo compartir: prueba con «Copiar enlace».'));
     }
   }
 
@@ -168,8 +196,12 @@
     menu.hidden = true;
     shareActions.clear();
     shareAnchor = null;
+    const prevControls = sharePrevControls;
+    sharePrevControls = null;
     if (anchor) {
       anchor.setAttribute('aria-expanded', 'false');
+      if (prevControls !== null) anchor.setAttribute('aria-controls', prevControls);
+      else anchor.removeAttribute('aria-controls');
       if (restoreFocus && anchor.isConnected) anchor.focus();
     }
   }
@@ -205,9 +237,11 @@
     for (const [key, i18nKey, fallback] of SHARE_ITEMS) {
       const spec = options[key];
       if (!spec) continue;
+      if (key === 'share' && typeof navigator.share !== 'function') continue;
       let fn = null;
       let label = t(i18nKey, fallback);
-      if (spec === true && key === 'link') fn = shareView;
+      if (spec === true && key === 'link') fn = copyLink;
+      else if (spec === true && key === 'share') fn = nativeShare;
       else if (typeof spec === 'function') fn = spec;
       else if (typeof spec === 'object' && typeof spec.action === 'function') {
         fn = spec.action;
@@ -227,6 +261,7 @@
     menu.innerHTML = '';
     menu.appendChild(frag);
     menu.setAttribute('aria-label', t('share.menuLabel', 'Compartir o imprimir'));
+    sharePrevControls = button.getAttribute('aria-controls');
     button.setAttribute('aria-haspopup', 'menu');
     button.setAttribute('aria-controls', SHARE_MENU_ID);
     button.setAttribute('aria-expanded', 'true');
@@ -283,11 +318,19 @@
     ensureShareMenuItem(menuEl);
     const obs = new MutationObserver(() => ensureShareMenuItem(menuEl));
     obs.observe(menuEl, { childList: true });
+    const btnEl = document.getElementById('estudio-boton');
+    btnEl?.addEventListener('click', () => {
+      const m = document.getElementById(SHARE_MENU_ID);
+      if (m && !m.hidden && shareAnchor === btnEl) closeShareMenu(false);
+    }, true);
     menuEl.addEventListener('click', (e) => {
       if (!e.target.closest?.('[data-menu="compartir"]')) return;
       e.stopPropagation();
       const anchor = document.getElementById('estudio-boton') || e.target;
-      openShareMenu(anchor, { link: shareView });
+      openShareMenu(anchor, {
+        link: copyLink,
+        share: typeof navigator.share === 'function' ? nativeShare : null,
+      });
     });
   }
 
