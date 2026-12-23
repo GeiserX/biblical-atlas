@@ -167,8 +167,8 @@ function sucesosDeParadas(persona, P) {
   // Para el orden cuenta todo suceso que la nombra; para estar en la parada, solo aquel en que está (`presentes`).
   // Un grupo no sale en `personas`: sus sucesos son los que cuentan algún versículo de la referencia del viaje.
   const vsGrupo = esGrupo(persona) ? versiculos((BE.D.viajes || []).find((v) => v.id === persona.slice(6))?.referencia) : null;
-  const evs = (BE.D.eventos || []).filter((e) => (vsGrupo ? seCruzan(versiculos((e.pasajes || []).join('; ')), vsGrupo) : (e.personas || []).includes(persona)))
-    .map((e) => ({ e, presente: !!vsGrupo || !e.presentes || e.presentes.includes(persona), vs: versiculos((e.pasajes || []).join('; ')), primero: versiculos((e.pasajes || [])[0])[0], v: null }));
+  const evs = (vsGrupo ? sucesosQueCuentan(vsGrupo) : BE.eventsForPerson(persona))
+    .map((e) => ({ e, presente: !!vsGrupo || !e.presentes || e.presentes.includes(persona), vs: versiculosDe(e), primero: versiculos((e.pasajes || [])[0])[0], v: null }));
   if (!evs.length) return m;
   const ventana = (x) => (x.v ??= (enParadas(x.e) ? ventanaEnSuParada(x.e) : ventanaEvento(x.e)) || false);
   for (const s of P) {
@@ -274,7 +274,7 @@ function prepararParadas(persona = 'pablo') {
   const todas = paradasDeViajes(persona);
   // Las áreas desconocidas no entran en el reparto: van pegadas a su parada vecina con lugar (colocarAreas). Tampoco
   // los destinos en paralelo que no son el primero de su salida: toman el momento de ese primero.
-  const out = todas.filter((s) => !s.lugar.area && !s.paralelaDe);
+  const out = enReparto(todas);
   const suceso = SUCESOS_EN_PARADAS.has(persona) ? new Map() : sucesosDeParadas(persona, out);
   const anclas = out.map((s, i) => (s.narrativa && !suceso.has(s) ? -1 : i)).filter((i) => i >= 0);
   // La muerte de la persona (su fecha, sin colocar: colocarla depende de estas paradas) cierra el tiempo de sus paradas.
@@ -359,20 +359,30 @@ const PARADA_MINIMA = 1.1e-4;   // unos 58 minutos
 /** Los sucesos que fijan las paradas de una persona: [{ e, f, l }]. Fijan los que la ponen en su primer lugar, si una
     parada (f) va a ese sitio, en años que se tocan y con algún versículo en común. Si el suceso cuenta también las paradas
     que siguen (todos sus versículos, en otros de sus lugares) y da tiempo a andarlas, acaba en la última de ellas (l): el
-    censo de Joab. No mira el momento de ninguna parada, así que sirve antes de colocarlas. */
-function fijosDe(persona, P) {
+    censo de Joab. No mira el momento de ninguna parada, así que sirve antes de colocarlas. f y l cuentan entre las paradas
+    que entran en el reparto (enReparto), que son las mismas para quien pregunte: se busca una vez por persona. */
+let fijosCache = null;
+function fijosDe(persona) {
+  if (!viajeros().has(persona)) return [];
+  if (fijosCache?.D !== BE.D) fijosCache = { D: BE.D, de: new Map() };
+  if (!fijosCache.de.has(persona)) fijosCache.de.set(persona, buscarFijos(persona, enReparto(paradasDeViajes(persona))));
+  return fijosCache.de.get(persona);
+}
+/** Las paradas que toman su momento por sí mismas: ni las áreas desconocidas ni los destinos en paralelo. */
+const enReparto = (P) => P.filter((s) => !s.lugar.area && !s.paralelaDe);
+function buscarFijos(persona, P) {
   const vsGrupo = esGrupo(persona) ? versiculos((BE.D.viajes || []).find((v) => v.id === persona.slice(6))?.referencia) : null;
   const vs = P.map((s) => versiculos(s.p.referencia)), out = [];
-  for (const e of vsGrupo ? BE.D.eventos || [] : BE.eventsForPerson(persona)) {
+  for (const e of vsGrupo ? sucesosQueCuentan(vsGrupo) : BE.eventsForPerson(persona)) {
     if (e.roles?.[persona]?.role === 'born') continue;   // nadie sale de viaje al nacer
-    const lugares = (e.lugares || []).map((id) => BE.L[id]), ve = versiculos((e.pasajes || []).join('; ')), te = tramo(e.fecha);
-    if (!lugares[0] || !te || (vsGrupo ? !seCruzan(ve, vsGrupo) : e.presentes && !e.presentes.includes(persona) && (e.presentes.length || lugares.length > 1))) continue;
+    const lugares = (e.lugares || []).map((id) => BE.L[id]), ve = versiculosDe(e), te = tramo(e.fecha);
+    if (!lugares[0] || !te || (!vsGrupo && e.presentes && !e.presentes.includes(persona) && (e.presentes.length || lugares.length > 1))) continue;
     // Una parada con fecha anclada no va a un suceso que solo coloca el relato fuera de ella (Epafras predica antes de 59).
     const v = ventanaEntera(e), cae = ([a, b], ts) => a < ts[1] && ts[0] < b;
     const toca = (s) => { const ts = tramo(s.p.fecha); return !ts || (cae(te, ts) && (s.p.fecha.tipo !== 'anclada' || e.fecha.tipo === 'anclada' || cae(v, ts))); };
     // La que cuenta entera, si la hay; si no, la que más versículos suyos cuenta: a Jerusalén vuelve varias veces.
-    const comunes = (s, i) => (contiene(ve, vs[i]) ? Infinity : cuantos(ve, vs[i]));
-    const mejor = (es) => P.reduce((g, s, i) => (es(s.lugar) && toca(s) && comunes(s, i) > (g < 0 ? 0 : comunes(P[g], g)) ? i : g), -1);
+    const comunes = vs.map((x) => (!seCruzan(ve, x) ? 0 : contiene(ve, x) ? Infinity : cuantos(ve, x)));
+    const mejor = (es) => P.reduce((g, s, i) => (comunes[i] > (comunes[g] || 0) && es(s.lugar) && toca(s) ? i : g), -1);
     const exacta = mejor((x) => x.id === lugares[0].id), f = exacta >= 0 ? exacta : mejor((x) => mismoLugar(x, lugares[0]));
     if (f < 0) continue;
     let l = f, camino = 0;
@@ -394,7 +404,7 @@ function ajustarPasos(P, persona) {
   if (!n) return;
   const muerte = muerteDe(persona), fin = finDeVida(muerte, persona) ?? Infinity;
   const llega = P.map(() => Infinity), sale = P.map(() => -Infinity);
-  const fijos = fijosDe(persona, P);
+  const fijos = fijosDe(persona);
   for (const { e, f, l } of fijos) {
     const v = ventanaEvento(e);
     llega[f] = Math.min(llega[f], v[0]); sale[l] = Math.max(sale[l], Math.min(v[1], fin));
@@ -578,6 +588,19 @@ function versiculos(texto) {
   }
   return out;
 }
+/** Los versículos de un suceso, una vez: los grupos preguntan por todos los sucesos. */
+const citasDeSuceso = new WeakMap();
+const versiculosDe = (e) => citasDeSuceso.get(e) || citasDeSuceso.set(e, versiculos((e.pasajes || []).join('; '))).get(e);
+/** Los sucesos que cuentan algún versículo de una lista, en el orden de los datos. */
+let porLibro = null;
+function sucesosQueCuentan(vs) {
+  if (porLibro?.D !== BE.D) {
+    porLibro = { D: BE.D, m: new Map() };
+    (BE.D.eventos || []).forEach((e, i) => { for (const l of new Set(versiculosDe(e).map(([x]) => x))) (porLibro.m.get(l) || porLibro.m.set(l, []).get(l)).push([i, e]); });
+  }
+  const m = new Map([...new Set(vs.map(([l]) => l))].flatMap((l) => porLibro.m.get(l) || []));
+  return [...m].filter(([, e]) => seCruzan(versiculosDe(e), vs)).sort(([i], [j]) => i - j).map(([, e]) => e);
+}
 /** ¿Comparten algún versículo dos listas de versiculos()? */
 const seCruzan = (xs, ys) => xs.some(([l, a, b]) => ys.some(([m, c, d]) => l === m && a <= d && c <= b));
 /** Cuántos versículos tienen en común, sin salir de un capítulo. */
@@ -616,7 +639,7 @@ function colocarEnParadas(P, persona, quien) {
   const m = new Map();
   if (!P.length) return m;
   const cosas = [];
-  (BE.D.eventos || []).forEach((e, i) => { if (quien.get(e) === persona) cosas.push({ x: e, i, lugares: e.lugares, tr: ventanaFecha(e.fecha), o: e.orden_relato, vs: versiculos((e.pasajes || []).join('; ')) }); });
+  (BE.D.eventos || []).forEach((e, i) => { if (quien.get(e) === persona) cosas.push({ x: e, i, lugares: e.lugares, tr: ventanaFecha(e.fecha), o: e.orden_relato, vs: versiculosDe(e) }); });
   (BE.D.cartas || []).forEach((c, i) => { if (escritorDe(c) === persona) cosas.push({ x: c, i: 1e9 + i, lugares: c.escrita_en, tr: tramo(c.fecha) }); });
   const vsParada = P.map((s) => versiculos(s.referencia));
   // En el orden del relato; con el mismo número, el destino de un «tras» va antes.
@@ -1168,8 +1191,8 @@ function recortes() {
   const m = new Map();
   for (const quien of viajeros()) {
     if (SUCESOS_EN_PARADAS.has(quien)) continue;
-    const P = paradasDeViajes(quien).filter((s) => !s.lugar.area && !s.paralelaDe);
-    const xs = fijosDe(quien, P).filter(({ e }) => !esGrupo(quien) || !enParadas(e)).map((x) => ({ ...x, v: ventanaEntera(x.e) }));
+    const P = enReparto(paradasDeViajes(quien));
+    const xs = fijosDe(quien).filter(({ e }) => !esGrupo(quien) || !enParadas(e)).map((x) => ({ ...x, v: ventanaEntera(x.e) }));
     const fecha = P.map((s) => s.p.fecha && ventanaParada(s.p.fecha));
     // Un viaje que empieza donde acabó el anterior sigue el mismo camino.
     const sigue = (i) => i > 0 && i < P.length && (P[i - 1].viaje === P[i].viaje || mismoLugar(P[i - 1].lugar, P[i].lugar));
@@ -1349,11 +1372,10 @@ function estancias(persona) {
   if (persona === 'pablo') return BE.P;
   if (cacheEst.has(persona) && cacheEst.get(persona).D === BE.D) return cacheEst.get(persona).lista;
   const lista = [];
-  if (BE.D.viajes.some((v) => esDe(v, persona))) {
-    for (const s of itinerario(persona).P) lista.push({ ...s, origen: 'viaje' });
-  }
+  const { P } = itinerario(persona), suyas = enReparto(P);
+  for (const s of P) lista.push({ ...s, origen: 'viaje' });
   // Las paradas que cuenta cada suceso (fijosDe): mientras dura, va de una a otra.
-  const cuenta = new Map(fijosDe(persona, itinerario(persona).P).map(({ e, f, l }) => [e, new Set(itinerario(persona).P.slice(f, l + 1).map((s) => s.key))]));
+  const cuenta = new Map(fijosDe(persona).map(({ e, f, l }) => [e, new Set(suyas.slice(f, l + 1).map((s) => s.key))]));
   for (const e of BE.eventsForPerson(persona)) {
     if (e.presentes && !e.presentes.includes(persona)) continue;
     const lugar = BE.L[(e.lugares || [])[0]];

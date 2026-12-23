@@ -177,3 +177,15 @@ test('(d) no leg on land is faster than somebody can walk, unless the text says 
   }
   check('d', found, { ...SAME_DAYS, ...BY_SEA });
 });
+
+// Counted, and not timed: the clock of a loaded machine says nothing.
+test('the first answer to «who is where» does not search the same data again for each person', () => {
+  const data = structuredClone(D), read = { passages: 0, owners: 0 };
+  const spy = (o, key, count) => { const v = o[key]; Object.defineProperty(o, key, { get() { read[count]++; return v; }, enumerable: true, configurable: true }); };
+  for (const e of data.eventos) spy(e, 'pasajes', 'passages');
+  for (const j of data.viajes) spy(j, 'persona', 'owners');
+  load(data).presentes(33);
+  const people = Object.keys(data.personas).length, per = (n, of) => Math.round(n / of);
+  assert.ok(read.passages < 6 * data.eventos.length, `the passages of each event are read ${per(read.passages, data.eventos.length)} times`);
+  assert.ok(read.owners < people * data.viajes.length / 4, `the owner of each journey is asked ${per(read.owners, data.viajes.length)} times, for ${people} people`);
+});
