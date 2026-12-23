@@ -318,15 +318,16 @@ function crearMapa() {
       pintarAvisoActual();
       return;
     }
-    if (conEstiloActual && estiloActualCargado && sinRed && (url.includes('openfreemap') || navigator.onLine === false)) {
-      estiloEstadoHttp = 0;
+    const status = Number(e?.error?.status || 0);
+    if (conEstiloActual && estiloActualCargado && (url.includes('openfreemap') || navigator.onLine === false) && (sinRed || status >= 500 || status === 429)) {
+      estiloEstadoHttp = status;
       teselasFalladas = true;
       pintarAvisoActual();
     }
     if (e?.error?.message) console.warn('Mapa:', e.error.message, url);
   });
   map.on('sourcedata', (e) => {
-    if (teselasFalladas && navigator.onLine !== false && e.isSourceLoaded && e.sourceId && !e.sourceId.startsWith('be-')) {
+    if (teselasFalladas && navigator.onLine !== false && e.tile?.state === 'loaded' && e.sourceId && !e.sourceId.startsWith('be-')) {
       teselasFalladas = false;
       pintarAvisoActual();
     }

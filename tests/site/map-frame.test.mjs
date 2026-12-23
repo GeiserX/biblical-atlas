@@ -399,10 +399,20 @@ test('F-052: an online event after a failed present-day style asks for the style
   await page.waitForFunction(() => window.__be?.map?.getLayer?.('bg-ok'), null, { timeout: 10000 });
   assert.equal(styleRequests, beforeOnline + 1, 'online event asks for the style once');
   assert.equal(await page.locator('#aviso-actual').isVisible(), false, 'notice hides once style loads');
-  // A single 503 tile while online must not show the offline notice.
+  // A 503 tile while online shows «No se pudo cargar el mapa actual.» with retry (not «Sin conexión»),
+  // stays visible when sourcedata fires without a loaded tile, and clears only once a tile really loads.
   await page.evaluate(() => window.__be.map.fire('error', { error: { status: 503, url: 'https://tiles.openfreemap.org/planet/tile.pbf', message: 'Service Unavailable' } }));
   await page.waitForTimeout(100);
-  assert.equal(await page.locator('#aviso-actual').isVisible(), false, 'a 503 tile while online does not trigger offline notice');
+  const msg503 = await page.locator('#aviso-actual').textContent();
+  assert.equal(await page.locator('#aviso-actual').isVisible(), true, 'a 503 tile shows the retry notice');
+  assert.match(msg503, /No se pudo cargar el mapa actual\..*Volver a intentarlo/);
+  assert.doesNotMatch(msg503, /Sin conexión/i);
+  await page.evaluate(() => window.__be.map.fire('sourcedata', { sourceId: 'openmaptiles', isSourceLoaded: true, tile: { state: 'errored' } }));
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('#aviso-actual').isVisible(), true, 'failed tile sourcedata does not clear notice');
+  await page.evaluate(() => window.__be.map.fire('sourcedata', { sourceId: 'openmaptiles', isSourceLoaded: true, tile: { state: 'loaded' } }));
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator('#aviso-actual').isVisible(), false, 'loaded tile clears notice');
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
