@@ -280,3 +280,19 @@ test('without the English texts the site says so in plain words, with a button t
   await p.waitForFunction(() => document.querySelector('#panel-cuerpo .be-card__title')?.textContent.trim() === 'Philippi', null, { timeout: 30000 });
   await ctx.close();
 });
+
+test('in English the results name their groups and kinds, and the box says what it finds (I-19)', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await context.newPage();
+  p.setDefaultTimeout(15000);
+  await p.goto(`${origin}/index.html?lang=en#t=50.3`, { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.BE?.D && window.__be);
+  assert.deepEqual(await p.evaluate(() => { const q = document.querySelector('#q'); return [q.placeholder, q.getAttribute('aria-description')]; }), ['Name, place, event or year', 'Name, place, event or year']);
+  await p.locator('#q').fill('Filipos');
+  await p.locator('#resultados .be-result').first().waitFor();
+  const groups = await p.locator('#resultados .be-results__group').allTextContents();
+  assert.ok(groups.includes('Places'), groups.join());
+  assert.ok(!groups.some((g) => /^(Personas|Lugares|Libros|Cartas|Viajes|Sucesos|Periodos|Hallazgos|Recorridos)$/.test(g)), groups.join());
+  assert.match(await p.locator('#resultados .be-result .be-row__meta').first().textContent(), /^place\b/);
+  await context.close();
+});

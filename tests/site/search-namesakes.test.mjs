@@ -628,7 +628,7 @@ test('two places of one name are told apart before the texts arrive (F-137)', as
   const lines = await page.evaluate(() => { const rs = BE.buscar('Belén').filter((r) => r.sel?.tipo === 'lugar' && r.titulo === 'Belén'); return [BE.chunks.loaded.length, ...rs.map((r) => BE.filaResultado(r, rs).distinguisher)]; });
   assert.equal(lines[0], 0, 'the texts arrived: this proves nothing');
   assert.equal(lines.length, 3);
-  assert.ok(lines.slice(1).every((x) => /km de Jerusalén, al (sur|sudoeste|norte|noroeste)$/.test(x)) && lines[1] !== lines[2], lines.join(' | '));
+  assert.ok(lines.slice(1).every((x) => /al (sur|sudoeste|norte|noroeste) de Jerusalén$/.test(x)) && lines[1] !== lines[2], lines.join(' | '));
   await context.close();
 });
 

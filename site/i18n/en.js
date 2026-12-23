@@ -55,6 +55,13 @@ window.BE_I18N.en = {
   '{n} sugerencias': '{n} suggestions',
   'Prueba con una persona («Pedro»), un lugar («Filipos»), un suceso («el Diluvio»), un periodo («los jueces»), un capítulo («Hch 16»), un año («607 a.e.c.») o dos nombres («Loida y Pablo»).': 'Try a person (“Pedro”), a place (“Filipos”), an event (“el Diluvio”), a period (“los jueces”), a chapter (“Hch 16”), a year (“607 a.e.c.”) or two names (“Loida y Pablo”).',
   'Ver los recorridos guiados': 'See the guided stories',
+  // The groups of the results and what each row is
+  'Preguntas': 'Questions', 'Fechas': 'Dates', 'Meses hebreos': 'Hebrew months', 'Pasajes': 'Passages', 'Libros': 'Books',
+  'Cartas': 'Letters', 'Viajes': 'Journeys', 'Periodos': 'Periods', 'Hallazgos': 'Finds', 'Recorridos': 'Tours',
+  'También lo nombran': 'Also named in', 'persona': 'person', 'lugar': 'place', 'carta': 'letter', 'viaje': 'journey',
+  'suceso': 'event', 'periodo': 'period', 'capítulo': 'chapter', 'libro': 'book', 'hallazgo': 'find',
+  'recorrido': 'tour', 'parada': 'stop', 'fecha': 'date', 'mes hebreo': 'Hebrew month', 'pregunta': 'question',
+  'parada de un viaje': 'stop of a journey', 'nombre del lugar': 'name of the place', 'hecho': 'fact',
   // Place card (js/tipos/lugar.js)
   'Ciudad': 'City', 'Región': 'Region', 'Isla': 'Island', 'Provincia': 'Province', 'Puerto': 'Port', 'Cabo': 'Cape',
   'Monte': 'Mountain', 'Río': 'River', 'Mar': 'Sea', 'Lago': 'Lake', 'Desierto': 'Desert', 'Valle': 'Valley',
@@ -212,7 +219,7 @@ window.BE_I18N.en = {
   'desde {fecha}': 'from {fecha}',
   'en inglés, «{nombre}»': 'in English, “{nombre}”',
   'vivió en {lugar}': 'lived in {lugar}',
-  'a unos {n} km de Jerusalén, al {rumbo}': 'about {n} km {rumbo} of Jerusalem',
+  'al {rumbo} de Jerusalén': '{rumbo} of Jerusalem',
   'norte': 'north',
   'nordeste': 'northeast',
   'este': 'east',

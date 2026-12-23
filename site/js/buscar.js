@@ -26,10 +26,6 @@ BE.ajustarAyuda = (input, ...cortos) => {
   if (window.ResizeObserver) new ResizeObserver(poner).observe(input);
   BE.conLetra(poner);
 };
-// La misma ayuda en todos los tamaños: con una distinta en cada uno, en el teléfono no se sabía que también hay sucesos.
-// Donde no cabe (la caja del teléfono hasta que se toca, y entonces crece), «Buscar».
-document.getElementById('q')?.setAttribute('placeholder', BE.t('Nombre, lugar, suceso o año'));
-BE.ajustarAyuda(document.getElementById('q'), BE.t('Buscar'));
 const TIPO_TEXTO = { persona: 'persona', lugar: 'lugar', carta: 'carta', viaje: 'viaje', evento: 'suceso', periodo: 'periodo', pasaje: 'capítulo', libro: 'libro', hallazgo: 'hallazgo', recorrido: 'recorrido', parada: 'parada' };
 
 // Only index candidate strings. Queries stay out of the cache, and translated
@@ -716,7 +712,8 @@ function distinguishingClause(text, names, persona) {
     tiempos de Abrahán»), y si no hay, el de `resumen` («Ciudad de Benjamín»). Los dos textos llegan con el detalle;
     antes no hay línea. Que ningún grupo de homónimos de data/ repita la línea lo comprueba
     tests/site/search-namesakes.test.mjs con scripts/homonyms.py. */
-/** Antes de que llegue el detalle: dónde vivió la persona, o a qué distancia de Jerusalén y hacia dónde está el lugar. */
+/** Antes de que llegue el detalle: dónde vivió la persona, o hacia qué lado de Jerusalén está el lugar. La distancia la
+    dice luego su ficha, con la cifra de la fuente: la calculada aquí daba otra. */
 function sinDetalle(sel, o) {
   if (!o || BE.chunks?.loaded.length) return '';
   if (sel.tipo === 'persona') {
@@ -727,7 +724,7 @@ function sinDetalle(sel, o) {
   if (sel.tipo !== 'lugar' || !j || o === j || o.lat == null || o.precision !== 'punto') return '';
   const dy = (o.lat - j.lat) * 111.2, dx = (o.lon - j.lon) * 111.2 * Math.cos(j.lat * Math.PI / 180);
   const rumbo = ['norte', 'nordeste', 'este', 'sudeste', 'sur', 'sudoeste', 'oeste', 'noroeste'][Math.round(((Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360) / 45) % 8];
-  return BE.t('a unos {n} km de Jerusalén, al {rumbo}', { n: Math.max(1, Math.round(Math.hypot(dx, dy))), rumbo: BE.t(rumbo) });
+  return BE.t('al {rumbo} de Jerusalén', { rumbo: BE.t(rumbo) });
 }
 function distinguishingLine(sel) {
   const o = objetoSel(sel), names = [o?.nombre || o?.titulo, ...(o?.nombres || []).map((n) => n.nombre)];
@@ -763,7 +760,7 @@ function filaResultado(r, list = []) {
   if (r.accion && !r.sel) forma = r.grupo === 'Preguntas' ? 'conexion' : 'anio';
   else if (r.accion && r.grupo === 'Preguntas' && /^¿Cómo se relaciona/.test(r.titulo)) forma = 'conexion';
   else forma = FORMA_TIPO[r.sel?.tipo] || 'texto';
-  const tipo = deTipo ? (TIPO_TEXTO[r.sel.tipo] || '') : (TIPO_GRUPO[r.grupo] || '');
+  const tipo = deTipo ? BE.t(TIPO_TEXTO[r.sel.tipo] || '') : BE.t(TIPO_GRUPO[r.grupo] || '');
   let fecha = r.fechaTexto || '', meta = r.meta || '';
   if (fecha) {
     const o = objetoSel(r.sel), f = o?.fecha || o?.fecha_objeto;
@@ -812,7 +809,7 @@ function pintarResultados() {
     propuestas = [];
     let grupo = '';
     caja.innerHTML = (tramo ? `<div class="sin-resultados" role="presentation">${esc(tramo)}</div>` : '') + resultados.map((r, i) => {
-      const cab = r.grupo !== grupo ? `<div class="be-results__group be-caps" role="presentation">${esc(r.grupo)}</div>` : '';
+      const cab = r.grupo !== grupo ? `<div class="be-results__group be-caps" role="presentation">${esc(BE.t(r.grupo))}</div>` : '';
       grupo = r.grupo;
       const tipoNodo = r.sel ? (BE.tipo(r.sel.tipo)?.nodo || 'evento') : 'evento';
       const inicial = r.accion && !r.sel ? (r.grupo === 'Fechas' || r.grupo === 'Meses hebreos' ? '◷' : '?') : r.titulo[0];
@@ -923,6 +920,13 @@ function rebuscar() {
 }
 function iniciarBusqueda() {
   const q = $('#q');
+  // La misma ayuda en todos los tamaños: con una distinta en cada uno, en el teléfono no se sabía que también hay
+  // sucesos. Donde no cabe (la caja del teléfono hasta que se toca, y entonces crece), «Buscar», y la frase entera se
+  // oye igual. Aquí ya han llegado los textos del idioma.
+  const ayuda = BE.t('Nombre, lugar, suceso o año');
+  q.placeholder = ayuda;
+  q.setAttribute('aria-description', ayuda);
+  BE.ajustarAyuda(q, BE.t('Buscar'));
   // La ×, que vacía la caja. Es un botón de verdad: el que pone el navegador en una caja de búsqueda no tiene nombre ni
   // sitio para el dedo.
   const vaciar = document.createElement('button');
