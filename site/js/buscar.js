@@ -9,6 +9,7 @@ const BE = window.BE;
 const { E, norm, esc, $, seleccionar, limpiarSeleccion, fechaCorta, fmtAnio, fmtCursor } = BE;
 
 // Orden de los grupos en la lista. Un grupo que no está aquí va al final.
+const GRUPO_OTROS = 'También lo nombran';
 const ORDEN_GRUPOS = ['Preguntas', 'Fechas', 'Meses hebreos', 'Pasajes', 'Personas', 'Lugares', 'Libros', 'Cartas', 'Viajes', 'Sucesos', 'Periodos', 'Hallazgos', 'Recorridos'];
 const ordenGrupo = (g) => { const i = ORDEN_GRUPOS.indexOf(g); return i < 0 ? ORDEN_GRUPOS.length : i; };
 // El texto de ayuda de una caja de búsqueda: el más largo que quepa entero de los que se le dan, y si ninguno cabe,
@@ -25,7 +26,10 @@ BE.ajustarAyuda = (input, ...cortos) => {
   if (window.ResizeObserver) new ResizeObserver(poner).observe(input);
   BE.conLetra(poner);
 };
-BE.ajustarAyuda(document.getElementById('q'), 'Persona, lugar o año', 'Buscar');
+// La misma ayuda en todos los tamaños: con una distinta en cada uno, en el teléfono no se sabía que también hay sucesos.
+// Donde no cabe (la caja del teléfono hasta que se toca, y entonces crece), «Buscar».
+document.getElementById('q')?.setAttribute('placeholder', BE.t('Nombre, lugar, suceso o año'));
+BE.ajustarAyuda(document.getElementById('q'), BE.t('Buscar'));
 const TIPO_TEXTO = { persona: 'persona', lugar: 'lugar', carta: 'carta', viaje: 'viaje', evento: 'suceso', periodo: 'periodo', pasaje: 'capítulo', libro: 'libro', hallazgo: 'hallazgo', recorrido: 'recorrido', parada: 'parada' };
 
 // Only index candidate strings. Queries stay out of the cache, and translated
@@ -52,6 +56,7 @@ const VACIAS = new Set(('a al ante como con cual cuales cuando cuanto cuantos de
 /** Una palabra sin su terminación: «cruzan», «cruza» y «cruzó» son «cruz»; «leones» y «león», «leon». */
 function raiz(w) {
   if (w.length < 4 || /\d/.test(w)) return w;
+  if (/^(?:murio|murieron|morir)$/.test(w)) return 'muer';   // «¿dónde murió Moisés?» es «Muere Moisés en el monte Nebo»
   const r = w.replace(/(?:ieron|aron|iendo|ando|io|es|s)$|(?<=[a-z]{3}[ae])n$/, '');
   return r.length > 3 ? r.replace(/[aeo]$/, '') : r.length === 3 ? r : w;
 }
@@ -158,20 +163,33 @@ function resultadosTipos(q, fabrica = puntuador) {
 // ---------------------------------------------------------------------------
 // Años (B-03) y preguntas de forma fija (B-04)
 // ---------------------------------------------------------------------------
-/** «607 a.e.c.», «c. 51 e.c.», «51», «4026 aec» → año astronómico (537 a.e.c. = −536), o null. */
+// Las maneras de decir la era, en español y como la dicen un libro o una página en inglés (BC, BCE, AD, CE).
+const ANTES_DE_CRISTO = 'a\\.?\\s*(?:e\\.?\\s*c|(?:de\\s+)?c)\\.?|antes\\s+de\\s+(?:cristo|nuestra\\s+era|la\\s+era\\s+comun)|b\\.?\\s*c\\.?(?:\\s*e\\.?)?';
+const DESPUES_DE_CRISTO = 'e\\.?\\s*c\\.?|d\\.?\\s*(?:de\\s+)?c\\.?|(?:despues\\s+de\\s+cristo|de\\s+nuestra\\s+era)|a\\.?\\s*d\\.?|c\\.?\\s*e\\.?';
+const ANIO = new RegExp(`^(?:c\\.?\\s*|hacia\\s+|el\\s+|en\\s+|ano\\s+|a\\.?d\\.?\\s+)*(\\d{1,9})\\s*(?:(${ANTES_DE_CRISTO})|(${DESPUES_DE_CRISTO}))?$`);
+/** «607 a.e.c.», «c. 51 e.c.», «51», «4026 aec», «1.513 a. de C.», «33 AD» → año astronómico (537 a.e.c. = −536), o null. */
 function leerAnio(s) {
-  const m = norm(s).trim().replace(/[¿?]/g, '').match(/^(?:c\.?\s*|hacia\s+|el\s+|en\s+|ano\s+)*(\d{1,4})\s*(a\.?\s*e\.?\s*c\.?|a\.?\s*c\.?|e\.?\s*c\.?|d\.?\s*c\.?)?$/);
-  if (!m) return null;
-  const n = +m[1];
-  const antes = m[2] && /^a/.test(m[2].replace(/[\s.]/g, ''));
-  if (antes) return n >= 1 ? 1 - n : null;
-  return n >= 1 ? n : null;   // no hubo año 0
+  const m = norm(s).trim().replace(/[¿?]/g, '').replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2').match(ANIO);
+  const n = m ? +m[1] : 0;
+  return n < 1 ? null : m[2] ? 1 - n : n;   // no hubo año 0
 }
 const enRango = (y) => y >= BE.T_MIN && y <= BE.T_MAX;
-/** Lo que se dice de un año escrito que la línea no cubre («4027», «Babilonia en 150 e.c.»), o ''. */
+/** El libro y el capítulo de «hechos 29» cuando el libro no llega a ese capítulo: { lib, cap }, o null. */
+function capituloDeMas(q) {
+  const m = norm(q).trim().match(/^(.+?)\.?\s+(\d{1,3})(?:\s*[:.,]\s*\d.*)?$/), lib = m && BE.libro(m[1]);
+  return lib && (+m[2] > lib.capitulos || +m[2] === 0) ? { lib, cap: +m[2] } : null;
+}
+const ANIO_CERO = new RegExp(`^(?:(?:el|en|ano)\\s+)*0+\\s*(?:${ANTES_DE_CRISTO}|${DESPUES_DE_CRISTO})?$`);
+const esAnioCero = (q) => ANIO_CERO.test(norm(q).trim());
+/** Por qué no sale lo escrito, si se sabe: un capítulo que el libro no tiene, el año 0 o un año que la línea no cubre
+    («4027», «Babilonia en 150 e.c.»); si no, ''. */
 function avisoTramo(q) {
-  const m = norm(q).trim().match(/(?:^|\s)(\d{1,4}\s*[a-z.\s]*)$/), y = m && anioPregunta(m[1]);
-  return y == null || enRango(y) ? '' : BE.t('La línea de tiempo va de {desde} a {hasta}.', { desde: fmtAnio(BE.T_MIN), hasta: fmtAnio(BE.T_MAX) });
+  const x = capituloDeMas(q);
+  if (x) return x.lib.capitulos === 1 ? BE.t('{libro} tiene 1 capítulo.', { libro: x.lib.nombre }) : BE.t('{libro} tiene {n} capítulos.', { libro: x.lib.nombre, n: x.lib.capitulos });
+  if (esAnioCero(q)) return BE.t('No hay año 0: después de 1 a.e.c. viene 1 e.c.');
+  const nq = norm(q).trim().replace(/(\d)\.(\d{3})(?!\d)/g, '$1$2');
+  const m = nq.match(/(?:^|\s)(\d{1,9}\s*[a-z.\s]*)$/), y = m && anioPregunta(m[1]);
+  return y == null || enRango(y) ? '' : BE.t('La línea de tiempo va de {desde} a {hasta}.', { desde: fmtAnio(BE.T_MIN), hasta: fmtAnio(BE.T_MAX) }).replace(/\.\.$/, '.');
 }
 /** El año de una pregunta. Sin «a.e.c.» ni «e.c.», un número que no cabe después de Cristo y sí antes es de antes:
     «607» es 607 a.e.c., solo y en «Jerusalén en 607» o «Jerusalén 607». La portada lo usa también antes de los datos. */
@@ -390,7 +408,9 @@ function objetoSel(sel) {
 function fechaSel(sel) {
   const o = objetoSel(sel);
   const f = sel.tipo === 'libro' ? BE.fechaLibro?.(o) : o?.fecha || o?.fecha_objeto;
-  if (f && (f.desde != null || f.hasta != null)) return fechaCorta(f);
+  // Con un solo extremo, sus palabras: «hasta 632 a.e.c.», no «632 a.e.c.», que diría que duró un año.
+  if (f && (f.desde != null) !== (f.hasta != null)) return f.texto || BE.t(f.hasta != null ? 'hasta {fecha}' : 'desde {fecha}', { fecha: fechaCorta(f) });
+  if (f && f.desde != null) return fechaCorta(f);
   if (sel.tipo === 'recorrido' && o?.paradas?.length) { const ts = o.paradas.map((p) => Math.floor(p.t)); return fechaCorta({ desde: Math.min(...ts), hasta: Math.max(...ts) }); }
   return '';
 }
@@ -414,39 +434,104 @@ function recorridosGuiados(q) {
   return (BE.D.recorridos || []).filter((r) => r.paradas?.length).map((r) => ({ grupo: 'Recorridos', primero: true, sel: { tipo: 'recorrido', id: r.id },
     titulo: r.titulo, meta: BE.t('{n} paradas', { n: r.paradas.length }), puntos: 940 }));
 }
-/** Lo escrito con cada palabra que el atlas no conoce cambiada por la más parecida: «salida de ejipto» → «salida egipto». */
+/** Las palabras de lo escrito, y cada una que el atlas no conoce, cambiada por la más parecida: «salida de ejipto» →
+    «salida», «egipto». */
 function corregida(qs) {
   indexar();
   const todas = [...palabras.values()];
   return qs.map((q) => {
     if (q.w.length < 4 || /\d/.test(q.w) || todas.some((p) => p.w.startsWith(q.w) || p.r === q.r)) return q.w;
-    let d = q.w.length < 6 ? 2 : 3, mejor = q.w;
-    const letras = letrasDe(q.w);
+    let d = q.w.length < 6 ? 2 : 3, mejor = q.w, hallada = null;
+    const letras = letrasDe(q.w), sobra = (p) => Math.abs(p.w.length - q.w.length);
     for (const p of todas) {
-      if (p.w.length < 3 || Math.abs(p.w.length - q.w.length) >= d || lejos(letras, p.letras, d - 1)) continue;
+      if (p.w.length < 3 || sobra(p) > d || lejos(letras, p.letras, d)) continue;
       const x = distancia(q.w, p.w);
-      if (x < d) { d = x; mejor = p.w; }
+      // Entre dos a la misma distancia, la de tantas letras como lo escrito («lidai» es Lidia, no Lida) y, si no, la que
+      // lleva más nombres («timteo» es Timoteo, no Timeo).
+      if (x < d || (x === d && hallada && (sobra(p) - sobra(hallada) || hallada.en.length - p.en.length) < 0)) { d = x; mejor = p.w; hallada = p; }
     }
     return mejor;
-  }).join(' ');
+  });
 }
 /** Cuando nada se llama como lo escrito, una segunda vuelta más ancha: con las erratas corregidas, también por lo que se
     dice de cada persona y, si aún no hay nada, con todas las palabras menos una (de tres o más). */
 function resultadosParecidos(q) {
   const qs = palabrasDe(norm(q).trim());
   if (!qs.length) return [];
-  const mejor = corregida(qs);
+  const mejor = corregida(qs).join(' ');
   // Una sola palabra: si tiene una errata puede ser un nombre, y lo pregunta «¿Querías decir…?» en vez de decidirlo.
   if (qs.length === 1 && (mejor === qs[0].w || sugerencias(q).length)) return [];
   const rs = resultadosTipos(mejor, (nq) => puntuador(nq, { amplia: true })), enteros = rs.filter((r) => r.puntos >= 1);
   return enteros.length ? enteros : rs;
 }
+/** Cuando ni así sale nada: la pregunta con las erratas corregidas («timteo y lidai») y las filas de cada palabra que sí
+    es un nombre o empieza uno. Solo con varias palabras: una sola la pregunta «¿Querías decir…?». */
+function resultadosPorPalabra(q) {
+  const qs = palabrasDe(norm(q).trim());
+  if (qs.length < 2) return [];
+  const mejores = corregida(qs), escrita = norm(q).trim().split(/\s+/).map((w) => { const i = qs.findIndex((x) => x.w === limpia(w)); return i < 0 ? w : mejores[i]; }).join(' ');
+  const out = new Map();
+  for (const w of new Set(mejores.filter((x) => x.length > 2 && !/^\d+$/.test(x)))) {
+    for (const r of resultadosTipos(w)) {
+      if (r.puntos < 60) continue;
+      const k = `${BE.selTexto(r.sel)}|${r.parte || r.tramo || ''}`, antes = out.get(k);
+      out.set(k, { ...r, puntos: (antes?.puntos || 0) + r.puntos / 1000 });
+    }
+  }
+  return [...(escrita === norm(q).trim() ? [] : preguntas(escrita)), ...out.values()];
+}
+// ---------------------------------------------------------------------------
+// Nombres en inglés: quien leyó «Paul» o «Acts 16» encuentra la ficha en español, con una palabra que lo dice
+// ---------------------------------------------------------------------------
+/** Los 66 libros en inglés, en su orden; se admite el principio, desde tres letras («Gen 3», «Matt 5»). */
+const LIBROS_EN = ('genesis,exodus,leviticus,numbers,deuteronomy,joshua,judges,ruth,1 samuel,2 samuel,1 kings,2 kings,1 chronicles,2 chronicles,ezra,nehemiah,esther,job,'
+  + 'psalms,proverbs,ecclesiastes,song of solomon,isaiah,jeremiah,lamentations,ezekiel,daniel,hosea,joel,amos,obadiah,jonah,micah,nahum,habakkuk,zephaniah,haggai,zechariah,'
+  + 'malachi,matthew,mark,luke,john,acts,romans,1 corinthians,2 corinthians,galatians,ephesians,philippians,colossians,1 thessalonians,2 thessalonians,1 timothy,2 timothy,'
+  + 'titus,philemon,hebrews,james,1 peter,2 peter,1 john,2 john,3 john,jude,revelation').split(',');
+/** Las personas y los lugares más buscados que se escriben de otra manera en inglés, con su nombre en español. */
+const NOMBRES_EN = new Map(('paul=pablo,peter=pedro,john=juan,james=santiago,matthew=mateo,mark=marcos,luke=lucas,andrew=andres,philip=felipe,bartholomew=bartolome,thomas=tomas,'
+  + 'stephen=esteban,barnabas=bernabe,timothy=timoteo,titus=tito,priscilla=priscila,lydia=lidia,lois=loida,mary=maria,joseph=jose,joshua=josue,moses=moises,'
+  + 'abraham=abrahan,sarah=sara,rebekah=rebeca,rebecca=rebeca,rachel=raquel,leah=lea,noah=noe,adam=adan,eve=eva,enoch=enoc,samson=sanson,gideon=gedeon,'
+  + 'deborah=debora,ruth=rut,naomi=noemi,hannah=ana,jonathan=jonatan,solomon=salomon,nathan=natan,absalom=absalon,elijah=elias,elisha=eliseo,'
+  + 'jezebel=jezabel,ahab=acab,isaiah=isaias,jeremiah=jeremias,ezekiel=ezequiel,hosea=oseas,jonah=jonas,micah=miqueas,habakkuk=habacuc,zephaniah=sofonias,'
+  + 'haggai=ageo,zechariah=zacarias,malachi=malaquias,ezra=esdras,nehemiah=nehemias,esther=ester,mordecai=mardoqueo,hezekiah=ezequias,josiah=josias,'
+  + 'zedekiah=sedequias,nebuchadnezzar=nabucodonosor,belshazzar=belsasar,cyrus=ciro,darius=dario,herod=herodes,nicodemus=nicodemo,lazarus=lazaro,'
+  + 'martha=marta,zacchaeus=zaqueo,cornelius=cornelio,philemon=filemon,jerusalem=jerusalen,bethlehem=belen,nazareth=nazaret,galilee=galilea,jericho=jerico,'
+  + 'bethany=betania,egypt=egipto,babylon=babilonia,assyria=asiria,nineveh=ninive,damascus=damasco,ephesus=efeso,philippi=filipos,corinth=corinto,'
+  + 'athens=atenas,rome=roma,thessalonica=tesalonica,colossae=colosas,crete=creta,cyprus=chipre,shiloh=silo,sodom=sodoma,tyre=tiro,joppa=jope,'
+  + 'caesarea=cesarea,bathsheba=bat-seba,pilate=poncio pilato,pontius pilate=poncio pilato,mary magdalene=maria magdalena,sea of galilee=mar de galilea,'
+  + 'dead sea=mar salado,red sea=mar rojo,antioch=antioquia,mount sinai=monte sinai,mount of olives=monte de los olivos,'
+  + 'garden of eden=eden').split(',').map((x) => x.split('=')));
+/** Lo escrito en inglés, en español: { q, dicho, libro }, o null si no lo es. */
+function enEspanol(q) {
+  const nq = norm(q).trim().replace(/\s+/g, ' ');
+  if (NOMBRES_EN.has(nq)) return { q: NOMBRES_EN.get(nq), dicho: nq };
+  const m = nq.match(/^((?:[1-3] )?[a-z][a-z ]{2,}?)\.?( \d.*)?$/);
+  if (!m || BE.libro(m[1])) return null;
+  const i = LIBROS_EN.indexOf(m[1]), k = i >= 0 ? i : LIBROS_EN.findIndex((x) => m[2] && x.startsWith(m[1]));
+  const lib = k >= 0 && (BE.LIBROS || []).find((l) => l.num === k + 1);
+  return lib ? { q: `${lib.nombre}${m[2] || ''}`, dicho: m[1], libro: true } : null;
+}
+/** Las filas de lo escrito en inglés, delante de las demás. */
+function resultadosEnIngles(q) {
+  const x = enEspanol(q);
+  if (!x) return [];
+  const dicho = x.dicho.replace(/(^|\s)[a-z]/g, (c) => c.toUpperCase());
+  const rs = resultadosTipos(x.q), suyas = x.libro ? rs.filter((r) => ['libro', 'pasaje'].includes(r.sel.tipo)) : rs.filter((r) => esExacta(r, x.q));
+  return (suyas.length ? suyas : rs.filter((r) => r.puntos >= 80)).map((r) => ({ ...r, primero: true, exacta: true, etiqueta: BE.t('en inglés, «{nombre}»', { nombre: dicho }) }));
+}
 function buscar(q) {
-  const guiados = recorridosGuiados(q), ya = new Set(guiados.map((r) => BE.selTexto(r.sel)));
+  // Un capítulo que el libro no tiene: el libro, y avisoTramo dice cuántos tiene.
+  if (esAnioCero(q)) return [];
+  const deMas = capituloDeMas(q);
+  if (deMas) return conFecha(resultadosTipos(deMas.lib.nombre).filter((r) => r.sel.tipo === 'libro' && r.sel.id === deMas.lib.slug));
+  const guiados = [...recorridosGuiados(q), ...resultadosEnIngles(q)], ya = new Set(guiados.map((r) => BE.selTexto(r.sel)));
   let hallados = resultadosTipos(q);
   const fijas = [...guiados, ...preguntas(q)];
   if (!fijas.length && !hallados.length) hallados = resultadosParecidos(q);
-  const out = [...fijas, ...hallados.filter((r) => !ya.has(BE.selTexto(r.sel)))];
+  if (!fijas.length && !hallados.length) hallados = resultadosPorPalabra(q);
+  const out = [...fijas, ...hallados.filter((r) => !r.sel || !ya.has(BE.selTexto(r.sel)))];
+  apartarOtrosNombres(out, norm(q).trim());
   // Un grupo que solo tiene palabras sueltas de lo escrito va detrás de los que lo tienen entero, y antes cuanto más tenga.
   const mejorDe = {};
   for (const r of out) mejorDe[r.grupo] = Math.max(mejorDe[r.grupo] || 0, r.puntos);
@@ -454,30 +539,61 @@ function buscar(q) {
   // Lo que se llama exactamente como lo escrito va primero: «Jerusalén» es la ciudad, no «Ananías de Jerusalén»,
   // aunque las personas vayan antes que los lugares; con el grafo abierto, Intro lo pone en el centro (be-u66.1).
   // Entre los que se llaman así, primero el que más hechos tiene: «Juan» es el apóstol, no el gobernante de Hch 4:6.
-  const nq = norm(q).trim(), exacta = (r) => (esExacta(r, nq) ? 0 : 1), peso = pesador();
-  // Dos sucesos que la gente llama igual («la caída de Jerusalén», en 607 y en 70) van en el orden en que pasaron.
-  const antes = (r) => (r.puntos === 100 && r.sel?.tipo === 'evento' ? BE.momentoDe(r.sel) ?? 1e9 : 0);
+  const nq = norm(q).trim(), exacta = (r) => (r.exacta || esExacta(r, nq) ? 0 : 1), peso = pesador();
   out.sort((a, b) => exacta(a) - exacta(b) || orden(a) - orden(b) || b.puntos - a.puntos
-    || (exacta(a) ? 0 : peso(b) - peso(a)) || antes(a) - antes(b) || a.titulo.localeCompare(b.titulo, 'es'));
+    || (exacta(a) ? 0 : peso(b) - peso(a)) || porFecha(a, b) || a.titulo.localeCompare(b.titulo, 'es'));
+  // Cada grupo sale una vez, donde está su primera fila: con «jonas» los que se llaman así iban delante, y «Personas»
+  // volvía a salir más abajo con quien solo lo lleva en otro nombre.
+  const puesto = new Map();
+  for (const r of out) if (!puesto.has(r.grupo)) puesto.set(r.grupo, puesto.size);
+  out.sort((a, b) => puesto.get(a.grupo) - puesto.get(b.grupo));
   const cuenta = {};   // máximo 6 por grupo
-  const visible = out.filter((r) => (cuenta[r.grupo] = (cuenta[r.grupo] || 0) + 1) <= 6);
-  for (const r of visible) if (r.sel && r.fechaTexto == null) r.fechaTexto = fechaSel(r.sel);
-  return visible;
+  return conFecha(out.filter((r) => (cuenta[r.grupo] = (cuenta[r.grupo] || 0) + 1) <= 6));
+}
+/** Quien no lleva lo escrito en su nombre de siempre, sino dentro de otro («Barjonás», «Belén de Judá»), sale en un grupo
+    al final y con ese otro nombre: con «jonas», el viaje de Jonás va antes que Pedro. Solo si algo sí lo lleva en el
+    título: «Cefas» es Pedro, y quien se llama así del todo tampoco se aparta. */
+function apartarOtrosNombres(rs, nq) {
+  const enTitulo = (r) => norm(r.titulo).includes(nq);
+  if (nq.length < 3 || !rs.some((r) => r.sel && enTitulo(r))) return;
+  for (const r of rs) {
+    if (!['persona', 'lugar'].includes(r.sel?.tipo) || r.parte || r.primero || r.accion || r.puntos < 29 || r.puntos >= 100 || enTitulo(r)) continue;
+    const o = objetoSel(r.sel);
+    const otro = [...(o.nombres || []), ...(BE.candidatosDe?.(o) || o.candidatos || [])].map((n) => n.nombre).find((n) => n && norm(n).includes(nq));
+    r.grupo = GRUPO_OTROS;
+    if (otro) r.meta = [`«${otro}»`, r.meta].filter(Boolean).join(' · ');
+  }
+}
+/** Los periodos que casan igual van por su orden en el tiempo: la primera potencia mundial, antes que la segunda. Dos
+    sucesos que la gente llama igual («la caída de Jerusalén», en 607 y en 70), en el orden en que pasaron. */
+function porFecha(a, b) {
+  if (a.sel?.tipo !== b.sel?.tipo) return 0;
+  if (a.sel?.tipo === 'evento') return a.puntos === 100 ? (BE.momentoDe(a.sel) ?? 1e9) - (BE.momentoDe(b.sel) ?? 1e9) : 0;
+  if (a.sel?.tipo !== 'periodo') return 0;
+  const fin = (r) => { const f = objetoSel(r.sel)?.fecha; return f?.hasta ?? f?.desde ?? 1e9; };
+  return fin(a) - fin(b);
+}
+function conFecha(rs) {
+  for (const r of rs) if (r.sel && r.fechaTexto == null) r.fechaTexto = fechaSel(r.sel);
+  return rs;
 }
 
 // Sugerencias cuando no sale nada: los nombres más parecidos, a una o dos letras de distancia.
 function distancia(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 9;
-  let fila = Array.from({ length: b.length + 1 }, (_, j) => j);
+  let dos = null, fila = Array.from({ length: b.length + 1 }, (_, j) => j);   // dos: la fila de dos letras antes
   for (let i = 1; i <= a.length; i++) {
-    let diagonal = fila[0], menor = fila[0] = i;
+    const nueva = [i];
+    let menor = i;
     for (let j = 1; j <= b.length; j++) {
-      const arriba = fila[j];
-      fila[j] = Math.min(arriba + 1, fila[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
-      diagonal = arriba;
-      if (fila[j] < menor) menor = fila[j];
+      let d = Math.min(fila[j] + 1, nueva[j - 1] + 1, fila[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      // Dos letras cambiadas de sitio son una errata: «jeremais» es Jeremías.
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d = Math.min(d, dos[j - 2] + 1);
+      nueva[j] = d;
+      if (d < menor) menor = d;
     }
     if (menor > 2) return 9;   // ya no puede bajar: nadie pregunta por más de dos letras
+    dos = fila; fila = nueva;
   }
   return fila[b.length];
 }
@@ -487,27 +603,34 @@ function proponibles() {
   const language = BE.idioma?.current, detail = BE.chunks.loaded.length;
   if (nombresPropuestos?.source === BE.D && nombresPropuestos.language === language && nombresPropuestos.detail === detail) return nombresPropuestos.lista;
   const nombres = new Map();
-  const poner = (n, tipo) => { const k = n && norm(n); if (k && !nombres.has(k)) nombres.set(k, { k, n, tipo, letras: letrasDe(k) }); };
-  Object.values(BE.PERS).forEach((p) => poner(p.nombre, 'persona'));
-  Object.values(BE.L).forEach((l) => poner(l.nombre, 'lugar'));
-  (BE.LIBROS || []).forEach((l) => poner(l.nombre, 'libro'));
-  (BE.D.cartas || []).forEach((c) => poner(c.libro, 'carta'));
+  const poner = (n, tipo, id) => {
+    const k = n && norm(n);
+    if (!k) return;
+    if (!nombres.has(k)) nombres.set(k, { k, n, tipo, sels: [], letras: letrasDe(k) });
+    nombres.get(k).sels.push({ tipo, id });
+  };
+  Object.values(BE.PERS).forEach((p) => poner(p.nombre, 'persona', p.id));
+  Object.values(BE.L).forEach((l) => poner(l.nombre, 'lugar', l.id));
+  (BE.LIBROS || []).forEach((l) => poner(l.nombre, 'libro', l.slug));
+  (BE.D.cartas || []).forEach((c) => poner(c.libro, 'carta', c.id));
   nombresPropuestos = { source: BE.D, language, detail, lista: [...nombres.values()] };
   return nombresPropuestos.lista;
 }
 let ultimas = null;   // las de la última pregunta: la búsqueda y la lista vacía piden las mismas
+/** Los nombres más parecidos a lo escrito, tres como mucho: { n, tipo, d, sel }. A igual distancia, antes el que más
+    hechos tiene. `sel` es su ficha si solo una se llama así: la pregunta la abre; con varias, `sel` es null y se buscan. */
 function sugerencias(q) {
   const nq = norm(q).trim();
   if (nq.length < 3) return [];
   const lista = proponibles();
   if (ultimas?.nq === nq && ultimas.lista === lista) return ultimas.sug;
   const max = nq.length <= 5 ? 1 : 2, letras = letrasDe(nq), sug = [];
-  for (const { k, n, tipo, letras: suyas } of lista) {
+  for (const { k, n, tipo, sels, letras: suyas } of lista) {
     if (Math.abs(k.length - nq.length) > max || lejos(letras, suyas, max)) continue;
     const d = distancia(nq, k);
-    if (d <= max) sug.push({ n, tipo, d });
+    if (d <= max) sug.push({ n, tipo, d, sel: sels.length === 1 ? sels[0] : null, veces: sels.reduce((v, s) => v + BE.implicados(s).claves.size, 0) });
   }
-  ultimas = { nq, lista, sug: sug.sort((a, b) => a.d - b.d).slice(0, 3) };
+  ultimas = { nq, lista, sug: sug.sort((a, b) => a.d - b.d || b.veces - a.veces).slice(0, 3) };
   return ultimas.sug;
 }
 
@@ -628,17 +751,27 @@ estadoBusqueda.setAttribute('aria-live', 'polite');
 $('#caja-busqueda').after(estadoBusqueda);
 /** Solo se escribe si cambia: bajar por la lista con las flechas la repinta, y no hay que repetirlo. */
 function decirResultados(texto) { if (texto !== estadoBusqueda.textContent) estadoBusqueda.textContent = texto; }
+let propuestas = [];   // los nombres de «¿Querías decir…?» que hay a la vista
+/** «¿Querías decir Jeremías?» abre a Jeremías si solo hay uno; con varios de ese nombre, enseña sus filas. */
+function elegirPropuesta(x) {
+  if (!x) return;
+  const q = $('#q');
+  if (!x.sel) { q.value = x.n; q.focus(); buscarYPintar(q.value); return; }
+  resultados = [{ sel: x.sel, titulo: x.n }];
+  elegir(0);
+}
 function pintarResultados() {
   const caja = $('#resultados'), q = $('#q');
   if (!q.value.trim()) { cerrarResultados(); return; }
+  const tramo = avisoTramo(q.value);
   if (!resultados.length) {
-    const sug = sugerencias(q.value), tramo = avisoTramo(q.value);
-    caja.innerHTML = `<div class="sin-resultados">${esc(BE.t('No encontramos «{texto}».', { texto: q.value.trim() }))}${tramo ? ` ${esc(tramo)}` : ''}${sug.length ? ` ¿Querías decir ${sug.map((s) => `<button type="button" class="enlace-texto" data-sugerencia="${esc(s.n)}">${esc(s.n)}</button>`).join(', ')}?` : ''}
+    const sug = propuestas = sugerencias(q.value);
+    caja.innerHTML = `<div class="sin-resultados">${esc(BE.t('No encontramos «{texto}».', { texto: q.value.trim() }))}${tramo ? ` ${esc(tramo)}` : ''}${sug.length ? ` ¿Querías decir ${sug.map((s, i) => `<button type="button" class="enlace-texto" data-propuesta="${i}">${esc(s.n)}</button>`).join(', ')}?` : ''}
       <span class="sin-resultados__pista">${esc(BE.t('Prueba con una persona («Pedro»), un lugar («Filipos»), un suceso («el Diluvio»), un periodo («los jueces»), un capítulo («Hch 16»), un año («607 a.e.c.») o dos nombres («Loida y Pablo»).'))}
       <button type="button" class="enlace-texto" data-sugerencia="recorridos guiados">${esc(BE.t('Ver los recorridos guiados'))}</button></span></div>`;
   } else {
     let grupo = '';
-    caja.innerHTML = resultados.map((r, i) => {
+    caja.innerHTML = (tramo ? `<div class="sin-resultados" role="presentation">${esc(tramo)}</div>` : '') + resultados.map((r, i) => {
       const cab = r.grupo !== grupo ? `<div class="be-results__group be-caps" role="presentation">${esc(r.grupo)}</div>` : '';
       grupo = r.grupo;
       const tipoNodo = r.sel ? (BE.tipo(r.sel.tipo)?.nodo || 'evento') : 'evento';
@@ -656,7 +789,7 @@ function pintarResultados() {
     }).join('');
   }
   const n = resultados.length;
-  decirResultados(!n ? BE.t('No encontramos «{texto}».', { texto: q.value.trim() }) : n === 1 ? BE.t('1 sugerencia') : BE.t('{n} sugerencias', { n }));
+  decirResultados([!n ? BE.t('No encontramos «{texto}».', { texto: q.value.trim() }) : '', tramo, !n ? '' : n === 1 ? BE.t('1 sugerencia') : BE.t('{n} sugerencias', { n })].filter(Boolean).join(' '));
   caja.hidden = false;
   q.setAttribute('aria-expanded', 'true');
   q.setAttribute('aria-activedescendant', resultados.length ? `res-${activo}` : '');
@@ -687,12 +820,20 @@ function cerrarResultados() {
   $('#caja-busqueda').classList.remove('be-search--focus');
   if (previa) { previa = false; BE.mapa.resaltar(null); }
 }
+let ponerEnCaja = (texto) => { $('#q').value = texto; };
+let dichoDe = null;   // la ficha abierta cuando se escribió en la caja lo elegido
+// Lo escrito vale mientras siga abierto lo que se eligió con ello: al pasar a otra ficha la caja se vacía.
+BE.pintores.push(() => {
+  const q = $('#q');
+  if (dichoDe !== null && q.value && document.activeElement !== q && BE.selTexto(E.sel) !== dichoDe) { ponerEnCaja(''); dichoDe = null; }
+});
 function elegir(i) {
   const r = resultados[i];
   if (!r) return;
-  $('#q').value = r.titulo;
+  ponerEnCaja(r.titulo);
   cerrarResultados();
   elegirResultado(r);
+  dichoDe = BE.selTexto(E.sel);
   if (!enfocarElegido(r)) $('#q').blur();
 }
 /** Tras elegir en cualquiera de las dos cajas, el foco pasa a la ficha que se abre, si se ve; si no, devuelve false y lo
@@ -741,13 +882,33 @@ function rebuscar() {
 }
 function iniciarBusqueda() {
   const q = $('#q');
-  q.addEventListener('input', () => buscarYPintar(q.value));
+  // La ×, que vacía la caja. Es un botón de verdad: el que pone el navegador en una caja de búsqueda no tiene nombre ni
+  // sitio para el dedo.
+  const vaciar = document.createElement('button');
+  vaciar.type = 'button'; vaciar.id = 'q-vaciar'; vaciar.className = 'be-btn be-btn--icon be-btn--sm be-btn--ghost';
+  vaciar.setAttribute('aria-label', BE.t('Vaciar la búsqueda')); vaciar.title = BE.t('Vaciar la búsqueda');
+  vaciar.innerHTML = '<span aria-hidden="true">×</span>';
+  q.after(vaciar);
+  const conTexto = () => { vaciar.style.display = q.value ? '' : 'none'; };   // .be-btn pone su display y gana a hidden
+  ponerEnCaja = (texto) => { q.value = texto; conTexto(); };
+  conTexto();
+  vaciar.addEventListener('mousedown', (e) => e.preventDefault());
+  vaciar.addEventListener('click', (e) => { e.preventDefault(); ponerEnCaja(''); cerrarResultados(); q.focus(); });
+  q.addEventListener('input', () => { conTexto(); buscarYPintar(q.value); });
+  // Al entrar en la caja lo que hay queda elegido: escribir encima lo cambia, sin borrarlo antes. Con el ratón o el dedo
+  // el navegador pone el cursor al soltar, así que se elige entonces.
+  let recien = false;
+  q.addEventListener('focus', () => { recien = true; q.select(); });
+  q.addEventListener('click', () => { if (recien && q.selectionStart === q.selectionEnd) q.select(); recien = false; });
+  q.addEventListener('keydown', () => { recien = false; });
   q.addEventListener('focus', () => { if (q.value.trim()) { BE.chunks.ready(rebuscar); resultados = buscar(q.value); pintarResultados(); } });
   q.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); activo = Math.min(activo + 1, resultados.length - 1); pintarResultados(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); activo = Math.max(activo - 1, 0); pintarResultados(); }
-    else if (e.key === 'Enter') { e.preventDefault(); elegir(activo); }
-    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); limpiarSeleccion(); q.blur(); }
+    // Sin resultados, Intro abre lo primero que propone «¿Querías decir…?».
+    else if (e.key === 'Enter') { e.preventDefault(); if (resultados.length) elegir(activo); else if (!$('#resultados').hidden) elegirPropuesta(propuestas[0]); }
+    // Esc cierra solo la lista; sin lista, sale de la caja. La ficha abierta se queda.
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if ($('#resultados').hidden) q.blur(); else cerrarResultados(); }
   });
   // La lista se cierra un momento después de salir de la caja, para que la pulsación en un resultado llegue antes. Si
   // para entonces se ha vuelto a la caja (otra búsqueda escrita enseguida), la lista nueva se queda.
@@ -756,6 +917,8 @@ function iniciarBusqueda() {
   // o en el botón de debajo. El mousedown no se lleva el foco de la caja, que cerraría la lista antes del clic.
   $('#resultados').addEventListener('mousedown', (e) => e.preventDefault());
   $('#resultados').addEventListener('click', (e) => {
+    const p = e.target.closest('[data-propuesta]');
+    if (p) { elegirPropuesta(propuestas[+p.dataset.propuesta]); return; }
     const s = e.target.closest('[data-sugerencia]');
     if (s) { q.value = s.dataset.sugerencia; q.focus(); buscarYPintar(q.value); return; }
     const o = e.target.closest('[data-i]');
@@ -766,7 +929,7 @@ function iniciarBusqueda() {
 /** Escribe en la caja y abre la lista, como si lo hubiera tecleado el usuario (portada, ejemplos). */
 function buscarTexto(texto) {
   const q = $('#q');
-  q.value = texto;
+  ponerEnCaja(texto);
   q.focus();
   buscarYPintar(texto);
 }
@@ -1086,7 +1249,7 @@ function anunciar() {
   clearTimeout(anuncioTimer);
   anuncioTimer = setTimeout(() => {
     if (E.play) return;
-    const partes = [fmtCursor(E.t) + '.'];
+    const partes = [`${fmtCursor(E.t)}.`.replace(/\.\.$/, '.')];
     if (E.sel) partes.push(`${BE.nombreSel(E.sel)}.`);
     const w = BE.PERS.pablo && BE.lugarActual?.('pablo', E.t);
     if (w) partes.push(`Pablo ${w.parada ? 'en' : 'de camino desde'} ${BE.L[w.id].nombre}.`);
