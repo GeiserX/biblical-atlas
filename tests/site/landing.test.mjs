@@ -443,7 +443,17 @@ test('the question on Judá opens the map close to Jerusalén, whose name can be
     assert.ok(s.zoom > 7.2 && s.zoom < 8.5 && s.free && s.name, `${viewport.width}: ${JSON.stringify(s)}`);
     assert.match(s.hash, /cerca=jerusalen/);
     // The legend has rows, or it is not there: so close, it had only its title and two arrows.
-    if (viewport.width > 760) assert.equal(await page.evaluate(() => document.querySelector('#leyenda').checkVisibility({ visibilityProperty: true }) === !!document.querySelector('#leyenda .leyenda-cuerpo').children.length), true);
+    // On a phone its button opens it: with nothing to explain it is off.
+    const legend = await page.evaluate(() => {
+      const box = document.querySelector('#leyenda'), button = document.querySelector('#leyenda-boton');
+      const rows = box.querySelectorAll('.leyenda-cuerpo > *').length, tabs = !!box.querySelector('[role="tablist"]');
+      const off = button.disabled;
+      button.click();
+      const open = box.checkVisibility({ visibilityProperty: true });
+      if (box.classList.contains('abierta')) button.click();
+      return { something: !!rows || tabs, off, open };
+    });
+    assert.deepEqual(legend, { something: legend.something, off: !legend.something, open: legend.something }, `${viewport.width}: the legend`);
     await page.evaluate(() => window.__be.seleccionar(BE.parseSel('persona:pablo')));
     await page.waitForFunction(() => !location.hash.includes('cerca='));
     await page.context().close();

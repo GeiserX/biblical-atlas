@@ -1947,6 +1947,10 @@ function ponerLeyenda(cabecera, filas) {
   ley.querySelector('.leyenda-cabecera .be-card__eyebrow').innerHTML = cabecera;
   ley.querySelector('.leyenda-cuerpo').innerHTML = filas.join('');
   filasLeyenda = filas.length;
+  // Nothing to explain: no box, and no button that opens an empty one. With tabs in it (layers, names) the box stays.
+  const nothing = !filas.length && !ley.querySelector('[role="tablist"]'), open = $('#leyenda-boton');
+  ley.hidden = open.disabled = nothing;
+  open.setAttribute('aria-expanded', String(!nothing && ley.classList.contains('abierta')));
   aplicarLeyenda();
 }
 /** Claves de lo que se está mirando: la selección o, en un recorrido guiado, su parada. Deshacen empates. */
