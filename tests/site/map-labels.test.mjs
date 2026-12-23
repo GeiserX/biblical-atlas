@@ -482,26 +482,34 @@ test('I-09: selected event place wins over traveller label, and unrelated travel
   assert.ok(epafras, 'Epafras marker must exist during primer-viaje');
   assert.ok(epafras.op < 0.5, `unrelated traveller opacity ${epafras.op} must be pale (< 0.5)`);
   assert.equal(epafras.nameless, true, 'unrelated traveller loses its name during primer-viaje');
-  // In Pedro's guided story, Pedro stays full opacity (1) and keeps his name.
+  // In Pedro's guided story, Pedro stays full opacity (1) and keeps his visible name box clear of numbers.
   await choose(page, 'recorrido:pedro');
   await still(page);
   const pedro = await page.evaluate(() => {
-    const el = document.querySelector('.viajero[data-sel="persona:pedro"]');
-    return el ? { op: parseFloat(getComputedStyle(el).opacity), pale: el.classList.contains('atenuado') } : null;
+    const el = document.querySelector('.viajero[data-sel="persona:pedro"]'), rot = el?.querySelector('.viajero-rotulo');
+    const r = rot?.getBoundingClientRect();
+    return el ? { op: parseFloat(getComputedStyle(el).opacity), pale: el.classList.contains('atenuado'), named: !el.classList.contains('sin-etiqueta') && getComputedStyle(rot).visibility === 'visible', w: Math.round(r?.width || 0) } : null;
   });
   assert.ok(pedro, 'Pedro marker must exist in recorrido:pedro');
   assert.equal(pedro.op, 1, 'Pedro stays full opacity in his own story');
   assert.equal(pedro.pale, false, 'Pedro is not atenuado in his own story');
-  // In Mateo 4 reading mode, Jesús stays full opacity (1).
+  assert.equal(pedro.named, true, 'Pedro keeps his visible name in his own story');
+  assert.ok(pedro.w > 20, `Pedro name box too small: ${pedro.w}`);
+  // In Mateo 4 reading mode (opened without t), Jesús stays full opacity (1) with visible name box clear of credits.
   await page.evaluate(() => { window.BE.lectura.abrir('mateo-4'); });
   await still(page);
   const jesus = await page.evaluate(() => {
-    const el = document.querySelector('.viajero[data-sel="persona:jesus"]');
-    return el ? { op: parseFloat(getComputedStyle(el).opacity), pale: el.classList.contains('atenuado') } : null;
+    const el = document.querySelector('.viajero[data-sel="persona:jesus"]'), rot = el?.querySelector('.viajero-rotulo');
+    const r = rot?.getBoundingClientRect(), cred = document.querySelector('.maplibregl-ctrl-attrib')?.getBoundingClientRect();
+    const clearCred = !cred || !r || r.bottom <= cred.top || r.right <= cred.left || r.left >= cred.right;
+    return el ? { op: parseFloat(getComputedStyle(el).opacity), pale: el.classList.contains('atenuado'), named: !el.classList.contains('sin-etiqueta') && getComputedStyle(rot).visibility === 'visible', w: Math.round(r?.width || 0), clearCred } : null;
   });
   assert.ok(jesus, 'Jesús marker must exist in Mateo 4');
   assert.equal(jesus.op, 1, 'Jesús stays full opacity in Mateo 4');
   assert.equal(jesus.pale, false, 'Jesús is not atenuado in Mateo 4');
+  assert.equal(jesus.named, true, 'Jesús keeps his visible name in Mateo 4');
+  assert.ok(jesus.w > 20, `Jesús name box too small: ${jesus.w}`);
+  assert.equal(jesus.clearCred, true, 'Jesús name box clears map credits at first opening of Mateo 4');
   // Closing Mateo 4 clears dimming on all travellers and finds.
   await page.locator('#vista-lectura .vista-cerrar').click();
   await still(page);

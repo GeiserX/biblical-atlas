@@ -1971,15 +1971,17 @@ function pintarEtiquetas() {
   // El nombre de la persona elegida no cede ante nadie, tampoco ante el de Pablo cuando va con él.
   // Con un viaje, recorrido o capítulo abierto, los viajeros ajenos (atenuado) pierden su rótulo para dejar sitio a las paradas (I-09).
   const delFocoViaj = personasDelFoco();
+  const hayNums = !!map.getContainer().querySelector('.marca-num');
   for (const m of marcasViajero.values()) {
     if (!m.puesta) continue;
-    if (m.el.classList.contains('atenuado')) { m.el.classList.add('sin-etiqueta'); continue; }
+    if (m.el.classList.contains('atenuado')) { m.el.classList.add('sin-etiqueta'); m.el.classList.remove('viajero--abajo'); continue; }
     const pid = m.el.dataset.sel?.slice(8);
     const suya = m.el.classList.contains('viajero--elegido');
     const esDuenoViaje = E.sel?.tipo === 'viaje' && BE.duenoViaje(BE.D.viajes?.find((x) => x.id === E.sel.id) || {}) === pid;
-    const enFoco = suya || esDuenoViaje || delFocoViaj.has(pid) || (!marcaPablo?.puesta && !E.sel);
-    m.el.classList.remove('viajero--izq');
-    extra(m.el, '.viajero-rotulo', suya ? 101 : esDuenoViaje ? 97 : delFocoViaj.has(pid) ? 93 : 88, m.marker.getLngLat().toArray(), -Infinity, enFoco);
+    const esProtaRec = E.sel?.tipo === 'recorrido' && E.sel.id === pid;
+    const enFoco = suya || esDuenoViaje || esProtaRec || delFocoViaj.has(pid) || (!marcaPablo?.puesta && !E.sel);
+    m.el.classList.toggle('viajero--abajo', hayNums && enFoco && !suya);
+    extra(m.el, '.viajero-rotulo', suya ? 101 : (esDuenoViaje || esProtaRec) ? 97 : delFocoViaj.has(pid) ? 93 : 88, m.marker.getLngLat().toArray(), -Infinity, enFoco);
   }
   // Un «?» es siempre de lo que se ha abierto (sitiosAbiertos).
   for (const m of marcasCand.values()) {
@@ -2811,8 +2813,9 @@ function rellenoEncuadre(caja = [[0, 0], [0, 0]]) {
   // tanto» una columna de 53 px, y una zona de 20 km se veía con 4 grados de ancho.
   // En el móvil la hoja inferior (la ficha o la de lectura, 46vh) se deja libre entera mientras quede un mapa usable
   // encima; solo si dejaría menos de 80 px, se acepta que tape un poco y el relleno se queda en el 60 % del mapa.
-  const hoja = altoHoja() + 20, arriba = 44;
-  const borde = estrecha() ? { top: arriba, bottom: H - arriba - hoja >= 80 ? hoja : Math.min(hoja, H * 0.6), left: 48, right: 50 } : { top: arriba, bottom: 24, left: 48, right: 60 };
+  const lecturaAbierta = !!(document.getElementById('vista-lectura') && !document.getElementById('vista-lectura').hidden);
+  const hoja = altoHoja() + (lecturaAbierta ? 46 : 20), arriba = 44;
+  const borde = estrecha() ? { top: arriba, bottom: H - arriba - hoja >= 80 ? hoja : Math.min(hoja, H * 0.6), left: 48, right: 50 } : { top: arriba, bottom: lecturaAbierta ? 54 : 24, left: 48, right: 60 };
   const ts = tapas(), LADO = 24, ENCIMA = 40, DEBAJO = 16;
   // La forma de la caja en píxeles al zoom 0; un punto cuenta como una caja diminuta, y gana el hueco más ancho y alto.
   const [[o, s], [e, n]] = caja;
