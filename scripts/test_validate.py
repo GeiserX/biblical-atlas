@@ -330,6 +330,44 @@ class NombreDeHoy(unittest.TestCase):
                           f"{jope['_fichero']}: names[0].modern marca 'Jope', que es el nombre principal del lugar"])
 
 
+class OtrosNombres(unittest.TestCase):
+    """`other_names`: las maneras en que la gente llama a un suceso, un lugar o un periodo; las usa la búsqueda."""
+    def errores(self, valor, tipo="events", **campos):
+        out = []
+        validate.validar_otros_nombres({"title": "Israel sale de Egipto", "other_names": valor, **campos}, tipo, "ficha", out.append)
+        return out
+
+    def test_una_lista_de_textos_vale(self):
+        for tipo in ("events", "periods", "tours", "places", "people"):
+            with self.subTest(tipo=tipo):
+                self.assertEqual(self.errores(["salida de Egipto", "éxodo"], tipo), [])
+
+    def test_una_lista_vacia_o_un_texto_suelto_no_valen(self):
+        for valor in ([], "éxodo", None, {"name": "éxodo"}):
+            with self.subTest(valor=valor):
+                self.assertEqual(self.errores(valor), ["ficha: other_names debe ser una lista con al menos un nombre"])
+
+    def test_cada_nombre_es_un_texto(self):
+        for valor in ("", "  ", 7, None):
+            with self.subTest(valor=valor):
+                self.assertEqual(self.errores(["éxodo", valor]), ["ficha: other_names[1] debe ser un texto que no esté vacío"])
+
+    def test_ni_repetido_ni_el_nombre_principal(self):
+        self.assertEqual(self.errores(["éxodo", "Éxodo"]), ["ficha: other_names[1] repite 'Éxodo'"])
+        self.assertEqual(self.errores(["israel sale de Egipto"]),
+                         ["ficha: other_names[0] repite 'israel sale de Egipto', que es el nombre principal"])
+
+    def test_solo_en_los_tipos_que_mira_la_busqueda(self):
+        self.assertEqual(self.errores(["éxodo"], "letters"), ["ficha: other_names no vale en letters"])
+
+    def test_validar_mira_cada_ficha(self):
+        datos = validate.load(HERE.parent / "data")
+        o = datos["events"][0]
+        o["other_names"] = []
+        errores, _ = validate.validar(datos)
+        self.assertIn(f"{o['_fichero']}: other_names debe ser una lista con al menos un nombre", errores)
+
+
 LUGARES_PARTES = {"jerusalen": "Jerusalén", "estanque-de-siloam": "Estanque de Siloam", "betel": "Betel"}
 
 
