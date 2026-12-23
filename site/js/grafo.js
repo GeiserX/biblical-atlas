@@ -995,7 +995,7 @@ function listaHtml(visibles, todos) {
           ${n.aristas.slice(0, 3).map((a) => `<span class="lista-arista ${claseArista(a, a.estadoT)}"><span class="lista-que"><span class="lista-verbo">${esc(a.word || a.verbo)}</span>${a.word && a.word !== a.verbo ? `&nbsp;· <span class="lista-suceso">${esc(a.verbo)}</span>` : ''}&nbsp;· <span class="lista-fecha">${esc(a.tr ? BE.textoFechaArista(a) : 'sin fecha')}</span>${a.deducido ? '&nbsp;· <span class="etiqueta-deducido">deducido</span>' : ''}</span> ${BE.chipsCitas(a.ref || '')}${sinPasaje(a)}</span>`).join('')}</li>`;
     };
     const mas = lejos.length ? `<details class="lista-mas" data-grafo-lista-mas="${s.grupo}"${G.openFolds.has(s.grupo) ? ' open' : ''}><summary>${lejos.length} ${lejos.length === 1 ? 'suceso' : 'sucesos'} más, de otras fechas</summary>${foldGroupsHtml(lejos, fila, 'lista-mas__filas')}</details>` : '';
-    return `<section class="grafo-lista__sec"><h3 class="be-card__eyebrow"><span class="sector-punto sector-punto--${s.grupo.toLowerCase()}"></span>${s.rotulo} <b class="cuenta">${todos.length}</b></h3>
+    return `<section class="grafo-lista__sec"><h2 class="be-card__eyebrow"><span class="sector-punto sector-punto--${s.grupo.toLowerCase()}"></span>${s.rotulo} <b class="cuenta">${todos.length}</b></h3>
       <ul>${ns.map(fila).join('')}</ul>${mas}</section>`;
   }).join('')}</div></div>`;
 }
@@ -1089,6 +1089,7 @@ function ocultarTarjeta(forzar = true) {
 function abrirGrafo(x, { ruta = null, desdeHash = false } = {}) {
   const sel = aSel(x);
   if (!BE.parseSel(sel)) return;
+  if (!abierto() && !conAbierta()) apuntarAbridor();
   estudio.abrirSolo('grafo');
   G.ruta = ruta ? ruta.map(aSel).filter((y) => BE.parseSel(y)) : [sel];
   if (!G.ruta.length) G.ruta = [sel];
@@ -1116,6 +1117,11 @@ function centrarEn(x, { seleccionar = true } = {}) {
   pintarGrafo(true);
   if (seleccionar) BE.seleccionar(s, { mover: false, encuadrar: true });
 }
+/** «Jerusalén, 14 conexiones»: lo que oye quien no ve el lienzo cuando cambia el centro. */
+function decirCentro() {
+  const n = nodosDe(centro(), E.t).length;
+  return BE.t(n === 1 ? '{nombre}, 1 conexión' : '{nombre}, {n} conexiones', { nombre: nombreDe(centro()), n });
+}
 /** Con el grafo abierto, lo seleccionado en cualquier sitio pasa al centro (be-u66.1). */
 function seguirSeleccion() {
   if (!abierto()) return;
@@ -1124,9 +1130,20 @@ function seguirSeleccion() {
   G.visto = k;
   if (k !== centro()) centrarEn(k, { seleccionar: false });
 }
-/** Al cerrar la vista con el teclado, el foco pasa a la ficha si se ve; si no (en el teléfono, con la hoja plegada), a
-    «Estudio», que abre las vistas. Sin esto caía al principio de la página. */
+/** Quien abrió la vista: el control que tenía el foco, y cómo encontrarlo si la ficha se pintó otra vez entretanto. */
+let abridor = null;
+function apuntarAbridor() {
+  const el = document.activeElement;
+  if (!el || el === document.body || el.closest('#vista-grafo, #vista-conexion')) return;
+  const d = [...el.attributes].filter((a) => a.name.startsWith('data-'));
+  abridor = { el, selector: el.id ? `#${CSS.escape(el.id)}` : d.length ? el.localName + d.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : '' };
+}
+/** Al cerrar la vista, el foco vuelve a lo que la abrió; si ya no está o no se ve, a la ficha, y si tampoco (en el
+    teléfono, con la hoja plegada), a «Estudio», que abre las vistas. Sin esto caía al principio de la página. */
 function focoTrasCerrar() {
+  const a = abridor && (abridor.el.isConnected ? abridor.el : abridor.selector && document.querySelector(abridor.selector));
+  abridor = null;
+  if (a?.checkVisibility?.() && !a.disabled) { a.focus({ preventScroll: true }); return; }
   const ficha = document.getElementById('panel-cuerpo');
   (ficha.checkVisibility() ? ficha : document.getElementById('estudio-boton'))?.focus({ preventScroll: true });
 }
@@ -1429,7 +1446,7 @@ function caminoHtml(cam, vistos) {
   }).join('');
   const tarjetas = cam.pasos.map((p, i) => `<article class="be-card paso-tarjeta" id="paso-${i}"><div class="be-card__pad">
       <div class="be-card__eyebrow">Paso ${i + 1} · ${p.e.deducido ? '<span class="etiqueta-deducido">deducido</span>' : p.e.lugar ? '<span class="etiqueta-incierto">lugar compartido</span>' : `<span class="etiqueta-texto">${esc(quienLoDice(p))}</span>`}</div>
-      <h3 class="paso-titulo">${esc(textoPaso(p))}</h3>
+      <h2 class="paso-titulo">${esc(textoPaso(p))}</h2>
       <div class="fila-chips"><span class="be-chrono ${p.e.tr ? 'be-chrono--tnm' : 'be-chrono--approx'}">${esc(p.e.textoFecha)}</span>${BE.chipsCitas(p.e.ref || '')}</div>
       ${p.e.razon ? `<p class="be-card__body">${esc(p.e.razon)}</p>` : ''}
       ${p.otras > 0 ? `<p class="be-muted">Hay ${p.otras} ${p.otras === 1 ? 'otra conexión' : 'otras conexiones'} entre los dos: están en el grafo.</p>` : ''}
@@ -1442,6 +1459,7 @@ function caminoHtml(cam, vistos) {
     <div class="pasos">${tarjetas}</div>`;
 }
 function abrirConexion(a, b, { desdeHash = false } = {}) {
+  if (!abierto() && !conAbierta()) apuntarAbridor();
   estudio.abrirSolo('conexion');
   C.a = a && BE.parseSel(a) ? a : null;
   C.b = b && BE.parseSel(b) ? b : null;
@@ -1525,7 +1543,7 @@ function iniciar() {
     if (miga) { centrarEn(G.ruta[+miga.dataset.grafoMiga]); return; }
     const modo = t.closest('[data-grafo-modo]');
     if (modo) { G.modo = modo.dataset.grafoModo; G.modoPedido = true; pintarGrafo(true); BE.guardarHash(); return; }
-    if (t.closest('[data-grafo-cerrar]')) { cerrarGrafo(); return; }
+    if (t.closest('[data-grafo-cerrar]')) { cerrarGrafo(); focoTrasCerrar(); return; }
     const sector = t.closest('[data-grafo-sector]');
     if (sector) { const g = sector.dataset.grafoSector; if (G.ocultos.has(g)) G.ocultos.delete(g); else G.ocultos.add(g); pintarGrafo(true); return; }
     const vig = t.closest('[data-grafo-vigente]');
@@ -1671,6 +1689,6 @@ BE.parametros.push(
   { nombre: 'camino', escribir: () => (conAbierta() && C.camino ? String(C.camino) : null), leer(v) { C.camino = +v || 0; if (conAbierta()) pintarConexion(); } },
 );
 
-BE.grafo = { abrir: abrirGrafo, cerrar: cerrarGrafo, centrar: centrarEn, nodos: nodosDe, aristas: aristasSel, get ruta() { return [...G.ruta]; } };
+BE.grafo = { abrir: abrirGrafo, get resumen() { return abierto() && BE.chunks.loaded.length ? decirCentro() : ''; }, cerrar: cerrarGrafo, centrar: centrarEn, nodos: nodosDe, aristas: aristasSel, get ruta() { return [...G.ruta]; } };
 BE.conexion = { abrir: abrirConexion, cerrar: cerrarConexion, caminos: (a, b) => caminos(a, b).caminos, rellenar: rellenarConexion, get extremos() { return [C.a, C.b]; } };
 })();

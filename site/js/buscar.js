@@ -1307,12 +1307,22 @@ document.addEventListener('click', async (e) => {
 });
 
 let anuncioTimer = 0, ultimoAnuncio = '';
+/** «Parada 3 de 8: Decreto de Ciro»: la del recorrido abierto. */
+function paradaEnCurso() {
+  const ps = objetoSel(E.sel)?.paradas || [], n = +new URLSearchParams(BE.textoHash()).get('paso');
+  const que = ps[n - 1] && BE.parseSel(ps[n - 1].sel);
+  return que ? BE.t('Parada {n} de {total}: {nombre}', { n, total: ps.length, nombre: BE.nombreSel(que) }) : '';
+}
 function anunciar() {
   clearTimeout(anuncioTimer);
   anuncioTimer = setTimeout(() => {
-    if (E.play) return;
+    // La portada tapa el mapa: lo que cambie debajo no se dice.
+    if (E.play || document.documentElement.classList.contains('be-con-portada')) return;
     const partes = [`${fmtCursor(E.t)}.`.replace(/\.\.$/, '.')];
-    if (E.sel) partes.push(`${BE.nombreSel(E.sel)}.`);
+    const grafo = BE.grafo?.resumen, parada = E.sel?.tipo === 'recorrido' ? paradaEnCurso() : '';
+    if (grafo) partes.unshift(`${grafo}.`);
+    else if (E.sel) partes.push(`${BE.nombreSel(E.sel)}.`);
+    if (parada) partes.unshift(`${parada}.`);
     const w = BE.PERS.pablo && BE.lugarActual?.('pablo', E.t);
     if (w) partes.push(`Pablo ${w.parada ? 'en' : 'de camino desde'} ${BE.L[w.id].nombre}.`);
     const txt = partes.join(' ');
