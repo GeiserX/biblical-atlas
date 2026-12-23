@@ -331,12 +331,9 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .leyenda-hallazgo { width: 11px; height: 11px; margin: 0 6px; background: var(--node-hallazgo); border-radius: 2px; }
 
 /* Control de capas y paneles sobre el mapa */
-.control-capas button { display: grid; place-items: center; }
-.control-capas .be-i { width: 18px; height: 18px; color: var(--ink-2); }
 .leyenda-cabecera.con-filtros .be-card__eyebrow::after,
 .leyenda-tabs .con-filtros::after,
 .leyenda-boton.con-filtros::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--gold); vertical-align: middle; }
-.control-capas [aria-expanded="true"] { background: var(--paper-2); }
 .panel-mapa { position: absolute; top: 14px; right: 62px; z-index: 5; max-height: calc(100% - 60px); overflow: auto; padding: 12px 14px; font-size: var(--fs-sm); color: var(--ink-2); }
 .capas-menu { width: auto; max-width: 100%; display: grid; gap: 10px; }
 .capas-menu fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 4px; }

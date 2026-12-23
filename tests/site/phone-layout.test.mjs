@@ -635,11 +635,17 @@ test('narrow touch screens keep the timeline menu and layers reachable', async (
     const menu = page.locator('#linea-menu-boton'), r = await menu.boundingBox();
     assert.ok(r.x + r.width <= width, `menu ends at ${r.x + r.width} of ${width}`);
     if (width > 344) assert.ok(r.width >= 36, `regular menu width at ${width}`);
-    assert.equal(await page.locator('#reunion-boton').isVisible(), false, `the moon lies over the layers at ${width}`);
-    const layers = await page.locator('.control-capas').boundingBox();
-    assert.ok(layers.x >= 0 && layers.x + layers.width <= width, `layers at ${width}`);
+    assert.equal(await page.locator('#reunion-boton').isVisible(), false, `the moon is in the bar at ${width}`);
     await menu.tap();
     assert.equal(await menu.getAttribute('aria-expanded'), 'true');
+    await menu.tap();
+    // The layers are a tab of the legend, whose button lies on the sheet, under the reading.
+    await page.locator('#vista-lectura [data-lectura-cerrar]').first().tap();
+    await page.locator('#leyenda-boton').tap();
+    const layers = page.locator('#leyenda [data-leyenda-tab="capas"]'), box = await layers.boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= width, `layers at ${width}`);
+    await layers.tap();
+    assert.equal(await layers.getAttribute('aria-selected'), 'true', `layers at ${width}`);
     await page.context().close();
   }
 });
