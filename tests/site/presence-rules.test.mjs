@@ -148,9 +148,17 @@ function attended() {
   for (const x of events()) for (const who of presentAt(x.e)) (by.get(who) || by.set(who, []).get(who)).push(x);
   return by;
 }
-test('(c) nobody is at two events in two places at once', () => {
+// A long event that sums up months or years, and the trip really happened inside them.
+const INSIDE = {
+  'acaz-va-a-damasco/2 acaz-cierra-el-templo-y-sirve-a-otros-dioses': '2Re 16:10-16; 2Cr 28:22-25: the event sums up thirteen years of his reign, and he goes to Damasco in one of them',
+  'tiquico-lleva-las-cartas-a-asia/2 pablo-escribe-colosenses': 'Col 4:7-9: he leaves with the letter, and the event lasts all the doubt on its date, c. 60-61',
+};
+test('(c) nobody is in two places at once, at two events or at an event and at a stop', () => {
   const found = new Map();
   for (const [who, xs] of attended()) {
+    for (const s of stopsOf(who)) for (const { e, w } of xs) {
+      if (s.a < w[1] - 1e-9 && s.b > w[0] + 1e-9 && !placesOf(e).some((p) => same(p, s.lugar))) found.set(`${s.key} ${e.id}`, `${who} in ${s.lugar.id} ${span([s.a, s.b])}, the event is ${span(w)} in ${e.lugares[0]}`);
+    }
     xs.sort((x, y) => x.w[0] - y.w[0]);
     xs.forEach((x, i) => {
       for (let k = i + 1; k < xs.length && xs[k].w[0] < x.w[1] - 1e-9; k++) {
@@ -158,7 +166,7 @@ test('(c) nobody is at two events in two places at once', () => {
       }
     });
   }
-  check('c', found, {});
+  check('c', found, INSIDE);
 });
 
 // Legs on land that the text itself puts in a day, or in the days it says.
