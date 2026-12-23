@@ -2222,6 +2222,7 @@ def validar(datos):
                 validar_recorrido(limpio_, donde, err)
     check_relations(datos, err, warn)
     check_weekly_reading(datos, err)
+    validar_tras(datos, err)
     validar_transcurrido(datos, err)
     check_presence(datos, err)
     validar_consta_desde(datos, err)
@@ -2307,6 +2308,19 @@ def check_presence(datos, err):
             err(f"{o.get('_fichero')}: dura {when[1] - when[0] + 1} años y sitúa a todas sus personas en {o['places'][0]} todo ese tiempo; di en present quién estuvo allí ([] si nadie)")
 
 
+def validar_tras(datos, err):
+    """narrative_order.after no puede nombrar al propio suceso ni dar la vuelta (a tras b y b tras a): ninguno iría detrás."""
+    tras = {o.get("id"): (o["narrative_order"]["after"], o.get("_fichero")) for o in datos.get("events") or []
+            if isinstance(o.get("narrative_order"), dict) and isinstance(o["narrative_order"].get("after"), str)}
+    for sid, (sig, donde) in tras.items():
+        camino = [sid]
+        while sig in tras and sig not in camino:
+            camino.append(sig)
+            sig = tras[sig][0]
+        if sig == sid:   # los que solo llegan al círculo desde fuera no tienen la culpa
+            err(f"{donde}: narrative_order.after da la vuelta: {' -> '.join([*camino, sid])}")
+
+
 def validar_transcurrido(datos, err):
     """narrative_order.elapsed: lo que el relato dice que pasa desde el suceso anterior de la serie, o desde `since`.
     Lleva `reason` y como mucho una cifra (days, months o years, un número finito no negativo; months y days pueden ir
@@ -2390,8 +2404,8 @@ def validar_transcurrido(datos, err):
             off = cadena["off"][ref] + plazo
             cadena.update(ult=o.get("id"), tramo=tr, pend=[])
             cadena["off"][o.get("id")] = off
-            if off > tr[1] - tr[0] + 1e-9:
-                err(f"{donde}: las cifras de la serie {nombre} suman {off:.2f} años hasta aquí y las fechas de sus "
+            if off + UN_DIA > tr[1] - tr[0] + 1e-9:   # el último dura un día (trayectorias.js, cadenas)
+                err(f"{donde}: las cifras de la serie {nombre} suman {off:.2f} años hasta aquí, más el día del último, y las fechas de sus "
                     f"sucesos solo dejan {tr[1] - tr[0]:.2f}; revisa la cifra o las fechas")
             previo = o
 

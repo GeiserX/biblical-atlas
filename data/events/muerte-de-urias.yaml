@@ -13,6 +13,10 @@ date:
 narrative_order:
   series: 2-samuel
   order: 11014
+  elapsed:
+    days: 5
+    estimated: true
+    reason: '2Sa 11:12-17: Urías se queda en Jerusalén varias noches y sale una mañana con la carta. Contamos tres días allí y dos de camino a Rabá; el texto no dice cuándo es el asalto.'
 places:
 - raba
 - jerusalen
@@ -42,5 +46,9 @@ links:
 - title: 2 Samuel 11 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/2-samuel/11/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior, con unos cinco días calculados por las noches en Jerusalén y el camino: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-samuel-11

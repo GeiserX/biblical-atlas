@@ -15,6 +15,9 @@ date:
 narrative_order:
   series: 2-samuel
   order: 2018
+  elapsed:
+    days: 0
+    reason: '2Sa 2:17-19: la persecución empieza el mismo día del combate.'
 places:
 - gabaon
 present: []
@@ -44,5 +47,9 @@ links:
 - title: 'Perspicacia: «Asahel»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Asahel/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-samuel-2

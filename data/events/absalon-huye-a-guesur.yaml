@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: 2-samuel
   order: 13037
+  elapsed:
+    reason: '2Sa 13:34, 37: Absalón huye al morir Amnón; el texto no dice cuánto tarda en llegar a Guesur.'
 places:
 - guesur
 people:
@@ -41,5 +43,9 @@ links:
 - title: 'Perspicacia: «Guesur»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Guesur/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior, sin cifra, porque el relato no la da: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-samuel-13

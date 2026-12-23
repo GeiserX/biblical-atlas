@@ -12,6 +12,8 @@ date:
 narrative_order:
   series: 2-samuel
   order: 19015
+  elapsed:
+    reason: '2Sa 19:14, 15: Judá lo llama y David vuelve hasta el Jordán. El texto no da los días.'
 places:
 - rio-jordan
 - guilgal
@@ -42,5 +44,9 @@ links:
 - title: 2 Samuel 19 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/2-samuel/19/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-samuel-19

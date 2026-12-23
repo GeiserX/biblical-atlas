@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: 1-samuel
   order: 19011
+  elapsed:
+    days: 0
+    reason: '1Sa 19:10-12: David huye de Saúl y sale por la ventana en la misma noche.'
 places: []
 people:
 - mical
@@ -37,5 +40,9 @@ links:
 - title: 'Perspicacia: «Mical»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Mical/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-samuel-19

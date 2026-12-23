@@ -47,6 +47,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import { fixtureData } from './fixture-data.mjs';
+import { ROUTES } from './route-events.mjs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
@@ -75,6 +76,7 @@ const BOOT = 60000;
 // 8: the account says how much time passes since the event before (narrative_order.elapsed), or one more event shares
 // its years.
 // 9: the event leaves its people the time to walk to it or from it, or its share of the year gives room to that walk.
+// 10: its own date names the days the account gives, and before it only named the month.
 // Only events and letters that existed at REFERENCE_REV are listed: the record compares no other.
 const EXPECTED_CHANGES = {
   'evento:creacion-de-eva': 1, 'evento:pecado-de-adan-y-eva': 1, 'evento:juicio-en-eden': 1, 'evento:expulsion-del-eden': 1,
@@ -116,6 +118,8 @@ const EXPECTED_CHANGES = {
   // «entre finales de 538 y principios de 537 a.e.c.»: only the start of its last year counts (3): [-537, -535.001] before,
   // [-537, -535.85] now.
   'evento:decreto-de-ciro': 3,
+  // Éx 16:1, 13: the quails come on the 15th of iyar and the manna the next morning.
+  'evento:codornices-y-mana-en-el-desierto-de-sin': 10,
   ...Object.fromEntries(`
     agricultores-asesinos-y-banquete-de-boda alimenta-a-5000 altar-reconstruido-537 ante-pilato-y-herodes
     aparicion-a-las-mujeres aparicion-a-los-discipulos-sin-tomas aparicion-a-maria-magdalena aparicion-a-pedro
@@ -144,7 +148,7 @@ const EXPECTED_CHANGES = {
     hamor-pide-a-dina-para-siquem jehova-se-aparece-a-isaac-en-beer-seba kedorlaomer-arrasa-la-region
     melquisedec-bendice-a-abran muere-raquel-al-dar-a-luz-a-benjamin
     pacto-de-isaac-con-abimelec
-    simeon-y-levi-matan-a-los-hombres-de-siquem elias-en-el-carmelo muerte-de-josias`.trim().split(/\s+/).map((id) => [`evento:${id}`, 8])),
+    simeon-y-levi-matan-a-los-hombres-de-siquem elias-en-el-carmelo muerte-de-josias pacto-con-david`.trim().split(/\s+/).map((id) => [`evento:${id}`, 8])),
   ...Object.fromEntries(`
     aaron-sale-al-encuentro-de-moises abran-acampa-entre-betel-y-hai abran-llega-a-siquem abran-y-lot-se-separan
     abran-y-sarai-en-egipto agua-de-la-roca-en-horeb angeles-en-casa-de-lot anuncio-del-reino-en-galilea
@@ -625,15 +629,6 @@ test('a stay dated by years starts when the person gets there', () => {
   assert.equal(S.at('ana', S.mid('settles')), 'b');
 });
 
-// The events that are a route: halfway through them their people are on the road between two of the places they name.
-const ROUTES = {
-  'abran-rescata-a-lot': 'Gé 14:14-16: from Dan to Hobá, north of Damasco, and back',
-  'saul-derrota-a-los-amalequitas': '1Sa 15:7: from Havilá as far as Sur',
-  'david-vence-otra-vez-a-los-filisteos-en-el-valle-de-refaim': '2Sa 5:25; 1Cr 14:16: he pursues them to Guézer',
-  'david-manda-censar-a-israel-y-a-juda': '2Sa 24:4-8: Joab goes round the whole country',
-  'abias-toma-betel-jesana-y-efren': '2Cr 13:19: he pursues Jeroboán and takes one city after another',
-  'hijo-del-funcionario-y-sinagoga-de-nazaret': 'Jn 4:46; Lu 4:16, 31: from Caná to Nazaret and Capernaúm',
-};
 test('at the moment of every event the people it places are at its place', async () => {
   const wrong = await page.evaluate((routes) => window.BE.D.eventos.flatMap((e) => {
     const w = BE.ventanaEvento(e), places = (e.lugares || []).map((id) => BE.L[id]);
@@ -758,6 +753,8 @@ test('an approximate date never counts in days, and its distance says «unos», 
 test('the floating «Ahora mismo» counts again when the date moves inside one month', async () => {
   const p = await open('', 't=33.2600&v=1&ahora=1');
   await p.waitForSelector('#vista-ahora .ahora-kv', { timeout: BOOT });
+  // The card counts in years until the timeline reaches the scale of the address: only then does it say the days.
+  await p.waitForFunction(() => ['#vista-ahora', '#panel'].every((root) => [...document.querySelectorAll(`${root} .ahora-kv dd`)].some((d) => /hace \d+ días$/.test(d.textContent.trim()))), null, { timeout: BOOT });
   const read = () => p.evaluate(() => {
     const row = (root) => Object.fromEntries([...document.querySelectorAll(`${root} .ahora-kv dt`)].map((dt) => [dt.textContent.trim(), dt.nextElementSibling.textContent.replace(/\s+/g, ' ').trim()]));
     return { floating: row('#vista-ahora').Antes, side: row('#panel').Antes };

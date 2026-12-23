@@ -50,8 +50,14 @@ history:
 - date: '2026-09-29'
   source: 1-samuel-10
   change: La razón ya no mezcla la unción con la elección en Mizpá.
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-samuel-9
 narrative_order:
   series: 1-samuel
   order: 9026
-checked_on: '2026-09-29'
+  elapsed:
+    days: 1
+    reason: '1Sa 9:25, 26: Samuel lo unge al día siguiente de recibirlo a su mesa.'
+checked_on: '2026-12-23'
 status: verified

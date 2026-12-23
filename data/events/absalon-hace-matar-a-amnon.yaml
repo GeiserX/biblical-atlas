@@ -12,6 +12,9 @@ date:
 narrative_order:
   series: 2-samuel
   order: 13023
+  elapsed:
+    years: 2
+    reason: '2Sa 13:23: el banquete de Baal-Hazor es dos años completos después.'
 type: death
 places:
 - baal-hazor
@@ -46,5 +49,9 @@ links:
 - title: 'Perspicacia: «Absalón»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Absal%C3%B3n/
   type: perspicacia
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-samuel-13

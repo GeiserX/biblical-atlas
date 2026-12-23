@@ -12,7 +12,10 @@ date:
 narrative_order:
   series: 1-samuel
   order: 15034
+  elapsed:
+    reason: '1Sa 15:34: después, cada uno se va a su ciudad. El texto no da el plazo.'
 places:
+- guilgal
 - ramataim-zofim
 - guibea-de-benjamin
 people:
@@ -20,6 +23,7 @@ people:
 - saul
 present:
 - samuel
+- saul
 passages:
 - 1Sa 15:34, 35
 summary: Samuel se marcha a Ramá y Saúl sube a su casa en Guibeá. Samuel no vuelve a verlo en toda su vida, aunque sigue apenado
@@ -40,5 +44,9 @@ links:
 - title: 1 Samuel 15 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/1-samuel/15/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años. Guilgal va primero, con los dos presentes: allí se separan (15:12, 34).'
+  source: 1-samuel-15

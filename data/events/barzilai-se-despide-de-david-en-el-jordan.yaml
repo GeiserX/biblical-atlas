@@ -12,6 +12,10 @@ date:
 narrative_order:
   series: 2-samuel
   order: 19031
+  elapsed:
+    days: 0
+    since: david-perdona-a-simei-junto-al-jordan
+    reason: '2Sa 19:31: Barzilái lo acompaña en ese mismo paso del Jordán.'
 places:
 - rio-jordan
 - roguelim
@@ -40,5 +44,9 @@ links:
 - title: 2 Samuel 19 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/2-samuel/19/
   type: bible
-checked_on: '2026-09-29'
+checked_on: '2026-12-23'
 status: verified
+history:
+- date: '2026-12-23'
+  change: 'Lleva el plazo que da el relato desde el suceso anterior: el sitio repartía los dos por todo el tramo de años.'
+  source: 2-samuel-19
