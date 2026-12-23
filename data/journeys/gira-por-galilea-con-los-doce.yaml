@@ -104,7 +104,7 @@ stops:
   status: verified
 - order: 3
   place: galilea
-  reference: Lu 7:18–8:3; Mt 11:2–12:50
+  reference: Lu 7:18–8:3; Mt 11:2-30; 12:22-50
   date:
     from: 31
     to: 31
@@ -122,5 +122,9 @@ stops:
   - mateo-11
   - mateo-12
   - tnm-a7-c
-  checked_on: '2026-09-30'
+  history:
+  - date: '2026-12-23'
+    change: 'La cita salta Mt 12:1-21: los dos sábados que cuenta son de antes de elegir a los doce (Lu 6:1-13).'
+    source: lucas-6
+  checked_on: '2026-12-23'
   status: verified

@@ -50,14 +50,25 @@ stops:
 - order: 2
   place: gabaon
   reference: Jer 41:12-14
-  date: *id001
+  date:
+    from: -606
+    to: -606
+    precision: year
+    approx: true
+    type: anchored
+    chronology: tnm
+    text: 607 a.e.c.
   note: Las grandes aguas de Gabaón; la nota al pie da también «el gran estanque».
-  reason: 'Jer 41:12-14: Johanán lo encuentra junto a las aguas de Gabaón y los cautivos se van con él. Mismo mes que el asesinato.'
+  reason: 'Jer 41:12-14: Johanán lo encuentra junto a las aguas de Gabaón y los cautivos se van con él. El texto no dice el mes.'
   sources:
   - jeremias-41
   - it-gabaon
   - si-3
-  checked_on: '2026-09-30'
+  history:
+  - date: '2026-12-23'
+    change: 'Lleva solo el año, como el suceso del rescate: Jer 41:1 da el mes del asesinato, no el de la persecución.'
+    source: jeremias-41
+  checked_on: '2026-12-23'
   status: verified
 - order: 3
   place: ammon

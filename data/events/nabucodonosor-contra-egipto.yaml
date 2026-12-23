@@ -9,6 +9,9 @@ date:
   type: anchored
   chronology: tnm
   text: 588 a.e.c.
+narrative_order:
+  series: daniel
+  order: 4035
 places:
 - egipto
 people:
@@ -27,5 +30,8 @@ history:
   change: 'Sale Eze 29:17-20 de los pasajes: es la promesa de 591, no el relato de esta campaña, y Perspicacia no sabe si
     la de 588 fue la conquista anunciada. Este tramo la da solo como mención, igual que Jer 46.'
   source: it-nabucodonosor
-checked_on: '2026-10-13'
+- date: '2026-12-23'
+  change: 'Va después de los siete años de locura: entre esta campaña y su muerte, en 582, ya no caben. Es una cuenta nuestra.'
+  source: it-nabucodonosor
+checked_on: '2026-12-23'
 status: verified

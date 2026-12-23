@@ -67,9 +67,11 @@ history:
   change: Sale «Ezequiel», que solo sostenía su presencia en el destierro; entran «Sadrac», «Aspenaz» y el cap. 3 de «Prestemos
     atención a las profecías de Daniel».
   source: daniel-1
+- date: '2026-12-23'
+  change: 'Va después de que Nabucodonosor deje rey a Sedequías en Jerusalén: el sitio lo ponía ya en Babilonia.'
+  source: 2-reyes-24
 narrative_order:
-  series: daniel
-  order: 1003
-  after: nabucodonosor-se-lleva-a-joaquin-a-babilonia
-checked_on: '2026-10-28'
+  series: 2-reyes
+  order: 24018
+checked_on: '2026-12-23'
 status: verified

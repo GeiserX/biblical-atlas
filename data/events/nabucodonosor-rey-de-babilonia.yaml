@@ -12,6 +12,9 @@ date:
   detail:
     month: elul
     day: 1
+narrative_order:
+  series: nabucodonosor
+  order: 2
 places:
 - babilonia
 people:
@@ -33,5 +36,9 @@ links:
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Jerem%C3%ADas/25/
   type: bible
 search: Nabucodonosor sube al trono 625
-checked_on: '2026-09-28'
+history:
+- date: '2026-12-23'
+  change: 'Va después de la batalla de Carquemis, que ganó cuando aún era príncipe.'
+  source: it-nabucodonosor
+checked_on: '2026-12-23'
 status: verified

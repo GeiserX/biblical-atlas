@@ -10,9 +10,8 @@ date:
   chronology: tnm
   text: c. 1078 a.e.c.
 narrative_order:
-  series: 1-cronicas
-  order: 12019
-  after: los-principes-filisteos-rechazan-a-david
+  series: 1-samuel
+  order: 30006
 places:
 - ziclag
 people:
@@ -46,5 +45,9 @@ sources:
 - it-david
 - it-jonatan
 - si-3
-checked_on: '2026-10-12'
+history:
+- date: '2026-12-23'
+  change: 'Entra en el orden de 1 Samuel, antes de perseguir a los amalequitas: 1Cr 12:21 dice que ayudaron a David contra aquella banda.'
+  source: 1-cronicas-12
+checked_on: '2026-12-23'
 status: verified

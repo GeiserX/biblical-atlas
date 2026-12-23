@@ -4,13 +4,14 @@ title: Jehová da codornices y maná en el desierto de Sin
 date:
   from: -1512
   to: -1512
-  precision: month
+  precision: day
   approx: false
   type: anchored
   chronology: tnm
-  text: segundo mes de 1513 a.e.c.
+  text: 15 del segundo mes (iyar) de 1513 a.e.c.
   detail:
     month: iyar
+    day: 15
 narrative_order:
   series: exodo
   order: 16001
@@ -42,5 +43,9 @@ links:
 - title: Éxodo 16 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/%C3%89xodo/16/
   type: bible
-checked_on: '2026-10-14'
+history:
+- date: '2026-12-23'
+  change: 'La fecha lleva el día 15, que da Éx 16:1: sin él duraba todo el mes y dejaba unas horas al camino hasta Refidim.'
+  source: exodo-16
+checked_on: '2026-12-23'
 status: verified

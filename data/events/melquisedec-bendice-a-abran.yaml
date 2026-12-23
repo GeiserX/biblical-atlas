@@ -13,7 +13,9 @@ narrative_order:
   series: genesis
   order: 14017
   elapsed:
-    reason: 'Gé 14:17: salen a recibir a Abrán cuando vuelve de la victoria. El texto no da los días.'
+    days: 12
+    estimated: true
+    reason: 'Gé 14:15-17: persigue a los reyes hasta Hobá y vuelve. Contamos ese camino a pie; el texto no da los días.'
 places:
 - valle-de-save
 - jerusalen
@@ -47,4 +49,7 @@ status: verified
 history:
 - date: '2026-12-23'
   change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: genesis-14
+- date: '2026-12-23'
+  change: 'El plazo cuenta la persecución hasta Hobá y la vuelta; antes solo el camino directo desde Dan.'
   source: genesis-14

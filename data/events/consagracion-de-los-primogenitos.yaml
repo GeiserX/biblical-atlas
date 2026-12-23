@@ -4,13 +4,14 @@ title: Moisés manda recordar la salida y apartar a los primogénitos
 date:
   from: -1512
   to: -1512
-  precision: month
+  precision: day
   approx: false
   type: anchored
   chronology: tnm
-  text: abib (nisán) de 1513 a.e.c.
+  text: 15 de abib (nisán) de 1513 a.e.c.
   detail:
     month: nisan
+    day: 15
 narrative_order:
   series: exodo
   order: 13001
@@ -35,5 +36,9 @@ links:
 - title: Éxodo 13 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/%C3%89xodo/13/
   type: bible
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-23'
+  change: 'La fecha lleva el día 15, el de la salida (Éx 13:3, 4): sin él duraba dos semanas y dejaba unas horas a las etapas hasta el mar Rojo.'
+  source: exodo-13
+checked_on: '2026-12-23'
 status: verified

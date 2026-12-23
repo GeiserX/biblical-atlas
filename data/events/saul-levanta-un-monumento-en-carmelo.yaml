@@ -13,7 +13,9 @@ narrative_order:
   series: 1-samuel
   order: 15009
   elapsed:
-    reason: '1Sa 15:12: de vuelta de la campaña pasa por Carmelo. El texto no da los días.'
+    days: 26
+    estimated: true
+    reason: '1Sa 15:7, 12: persigue a los amalequitas desde Havilá hasta Sur y vuelve por Carmelo. Contamos ese camino a pie; el texto no da los días.'
 places:
 - carmelo-de-juda
 people:
@@ -41,4 +43,7 @@ status: verified
 history:
 - date: '2026-12-23'
   change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años.'
+  source: 1-samuel-15
+- date: '2026-12-23'
+  change: 'El plazo cuenta el camino de la campaña, de Havilá a Sur y de vuelta a Carmelo; antes solo el camino directo.'
   source: 1-samuel-15

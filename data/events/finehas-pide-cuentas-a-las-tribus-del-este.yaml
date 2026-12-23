@@ -13,7 +13,9 @@ narrative_order:
   series: josue
   order: 22013
   elapsed:
-    reason: 'Jos 22:12, 13: al saber del altar mandan a Finehás. El texto no da el plazo.'
+    days: 4
+    estimated: true
+    reason: 'Jos 22:12, 13: la noticia llega a Siló y Finehás va de allí a Galaad. Contamos unos cuatro días a pie; el texto no da el plazo.'
 places:
 - galaad
 - silo
@@ -40,4 +42,7 @@ status: verified
 history:
 - date: '2026-12-23'
   change: 'Va atado al suceso anterior del relato, que no da el plazo: el sitio repartía los dos por todo el tramo de años. Añade Silo a los lugares: Israel estaba reunido allí cuando lo mandó (22:12).'
+  source: josue-22
+- date: '2026-12-23'
+  change: 'El plazo cuenta el aviso a Siló y el viaje de Finehás a Galaad; antes era de un día.'
   source: josue-22
