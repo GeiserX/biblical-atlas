@@ -241,6 +241,26 @@ test('a card waits for the detail, says so, and paints when it arrives; the sear
   assert.deepEqual([...page.pageErrors, ...page.consoleErrors], []);
 });
 
+test('the card of an event says what the text does not say, which comes with the detail', async () => {
+  const said = D.eventos.filter((e) => e.no_afirmamos?.length);
+  assert.ok(said.length > 0, 'no event says what the text does not: this test proves nothing');
+  const core = JSON.parse(fs.readFileSync(path.join(SITE_DIR, 'data.core.json'), 'utf8'));
+  assert.deepEqual(core.eventos.filter((e) => e.no_afirmamos).map((e) => e.id), [], 'a text that only the card reads makes the core heavier');
+  const page = await openPage({ hash: `sel=evento:${said[0].id}` });
+  for (const e of said) {
+    await page.evaluate((id) => BE.seleccionar({ tipo: 'evento', id }), e.id);
+    await page.locator('#panel-cuerpo .be-card__title', { hasText: e.titulo }).waitFor();
+    const block = page.locator('#panel-cuerpo .ficha-sec', { has: page.getByRole('heading', { name: 'Lo que el texto no dice' }) });
+    assert.deepEqual(await block.locator('li').allTextContents(), e.no_afirmamos, `${e.id}: the card hides what we do not know`);
+  }
+  // An event with nothing to say there has no empty block.
+  const plain = D.eventos.find((e) => !e.no_afirmamos?.length);
+  await page.evaluate((id) => BE.seleccionar({ tipo: 'evento', id }), plain.id);
+  await page.locator('#panel-cuerpo .be-card__title', { hasText: plain.titulo }).waitFor();
+  assert.equal(await page.locator('#panel-cuerpo .no-sabemos').count(), 0);
+  assert.deepEqual([...page.pageErrors, ...page.consoleErrors], []);
+});
+
 test('a person chosen before the detail arrives gets the places that only the detail ties to them', async () => {
   let release;
   const held = new Promise((ok) => { release = ok; });

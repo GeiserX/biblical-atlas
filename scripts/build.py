@@ -987,7 +987,7 @@ DETAIL_KEYS = {
                  "no_confundir_con", "desambiguacion", "resumen", "fuentes"},
     "lugares": {"razon", "historial", "enlaces", "consultado", "checked_on", "coord_nota", "coord_url", "coord_fuente",
                 "no_afirmamos", "resumen"},
-    "eventos": {"razon", "historial", "enlaces", "consultado", "resumen"},
+    "eventos": {"razon", "historial", "enlaces", "consultado", "no_afirmamos", "resumen"},
     "viajes": {"razon", "historial", "consultado", "checked_on", "resumen"},
 }
 # Lo que leen el mapa y la línea de una relación: dónde y cuándo sitúa a alguien y si es deducida.

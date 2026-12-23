@@ -220,7 +220,8 @@ test('a card painted from its own file is the one the whole detail paints', { ti
   const spread = (ids, n) => ids.filter((_, i) => i % Math.ceil(ids.length / n) === 0);
   const sels = ['persona:pablo', 'persona:david', 'persona:jesus', 'persona:ezequiel', 'lugar:jerusalen', 'lugar:corinto', 'lugar:sodoma',
     ...spread(Object.keys(D.personas), 5).map((x) => `persona:${x}`), ...spread(Object.keys(D.lugares), 4).map((x) => `lugar:${x}`),
-    ...spread(D.eventos.map((e) => e.id), 6).map((x) => `evento:${x}`)];
+    ...spread(D.eventos.map((e) => e.id), 6).map((x) => `evento:${x}`),
+    `evento:${D.eventos.find((e) => e.no_afirmamos?.length).id}`];   // «Lo que el texto no dice» comes in the file of the card too
   const [alone, whole] = [await open(), await open()];
   // alone: the detail never comes. whole: no small files, as before them.
   await alone.route('**/data.detail.json', (r) => r.abort());

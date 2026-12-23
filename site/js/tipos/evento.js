@@ -128,6 +128,7 @@ function fichaEvento(id) {
       ${cartas.length ? `<div class="be-list">${cartas.map((c) => BE.botonSel(`carta:${c.id}`, BE.t('Abrir la carta: {libro}', { libro: c.libro }), esc(c.fecha?.texto || ''))).join('')}</div>` : ''}
     </div>${BE.pieHtml(BE.estadoHtml(e.estado))}</section>
     <section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Cuándo')}</h3>${fechasHtml(e, t)}${plazoHtml(e)}${t != null ? `<p><button type="button" class="be-btn be-btn--sm" data-que-mas="${t}">${BE.t('Qué más pasaba entonces')}</button></p>` : ''}</div></section>
+    ${BE.noSabemosHtml(e.no_afirmamos)}
     ${BE.porQueHtml(e, BE.notaHtml(e.nota))}`;
 }
 
