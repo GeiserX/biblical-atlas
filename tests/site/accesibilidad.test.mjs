@@ -98,8 +98,8 @@ after(async () => { await browser?.close(); server?.close(); });
 /** Waits for the app to settle: data in, map loaded and still, no card «Cargando…», two painted frames. */
 async function settle(page) {
   await page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 60000 });
-  await page.waitForFunction(() => { const m = window.__be.map; return !m || (m.loaded() && !m.isMoving()); }, null, { timeout: 60000 }).catch(() => {});
-  await page.waitForFunction(() => !document.querySelector('#panel-cuerpo [aria-busy="true"]'), null, { timeout: 20000 }).catch(() => {});
+  await page.waitForFunction(() => { const m = window.__be.map; return m ? m.loaded() && !m.isMoving() : window.BE.portada.abierta; }, null, { timeout: 60000 }).catch(() => {});   // the map comes after the data, except under the landing page
+  await page.waitForFunction(() => window.BE.portada.abierta || !document.querySelector('#panel-cuerpo[aria-busy], #panel-cuerpo :is([aria-busy="true"], [data-place-videos], [data-person-videos], [data-chapter-videos])'), null, { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(500);
   await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
 }

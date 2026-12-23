@@ -83,7 +83,7 @@ Una fecha lo mueve todo: arrastra el cursor o pulsa reproducir y el mapa enseña
 ## Cómo se hace
 
 - Los datos son un YAML por entidad en `data/`. `scripts/build.py` los compila en el `data.json` que lee la aplicación, en una base SQLite y en el [registro de investigación](investigacion/registro/index.md). Nada se edita a mano dos veces.
-- La aplicación es un sitio estático: MapLibre GL para el mapa, mapas propios hechos con datos abiertos, sin servidor, sin cuentas y sin paso de compilación. Abre incluso desde `file://`.
+- La aplicación es un sitio estático: MapLibre GL para el mapa, mapas propios hechos con datos abiertos, sin servidor y sin cuentas. Su código abre sin compilar, incluso desde `file://`.
 - Cada hecho lleva su fuente, su razón, el día en que se leyó y su estado. Una vez al año se vuelve a mirar. Los detalles están en [Cómo funciona](how-it-works.md).
 
 ## Qué no hace

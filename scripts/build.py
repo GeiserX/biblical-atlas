@@ -16,6 +16,7 @@ Todo lo que escribe es derivado: se edita el YAML y se vuelve a generar.
 """
 import argparse
 import datetime
+import gzip
 import hashlib
 import json
 import re
@@ -176,8 +177,9 @@ def cargar(data_dir):
     """Lee data/ tal como está, con el núcleo en inglés. Devuelve (datos, ficheros) donde ficheros[(tipo, id)] es la
     ruta relativa y tipo es el nombre de la carpeta (people, places...).
 
-    datos lleva sources, books, calendar, coverage y una lista por carpeta de TYPES, más vocabulary (el de
-    data/vocabulary.yaml). Solo recorre data/sources/*.yaml, data/books.yaml, data/calendar.yaml, data/<tipo>/*.yaml
+    datos lleva sources, books, calendar, weekly_reading, coverage y una lista por carpeta de TYPES, más vocabulary (el de
+    data/vocabulary.yaml). Solo recorre data/sources/*.yaml, data/books.yaml, data/calendar.yaml,
+    data/weekly-reading.yaml, data/<tipo>/*.yaml
     y data/coverage/*.yaml: data/_proposals/ y cualquier otra carpeta quedan fuera. Los errores de carga (fuentes
     repetidas con datos distintos) van a datos["_errores"] y los informa integridad().
     """
@@ -191,7 +193,8 @@ def cargar(data_dir):
     fuentes, origen = _fundir_fuentes(data_dir, errores)
     libros = ((_leer(data_dir / "books.yaml") or {}).get("books") or []) if (data_dir / "books.yaml").exists() else []
     calendario = (_leer(data_dir / "calendar.yaml") or {}) if (data_dir / "calendar.yaml").exists() else {}
-    datos = {"sources": fuentes, "books": libros, "calendar": calendario, "_errores": errores,
+    semanal = (_leer(data_dir / "weekly-reading.yaml") or {}) if (data_dir / "weekly-reading.yaml").exists() else {}
+    datos = {"sources": fuentes, "books": libros, "calendar": calendario, "weekly_reading": semanal, "_errores": errores,
              "_origen_fuentes": origen, "vocabulary": load_vocabulary(data_dir)}
     ficheros = {}
     for tipo in TYPES:
@@ -493,6 +496,9 @@ def integridad(datos):
     for e in datos["calendar"].get("explanation") or []:
         for camino, fid in fuentes_de(e):
             fuente(f"data/calendar.yaml (explanation {e.get('id')})", camino, fid)
+    for x in (datos.get("weekly_reading") or {}).get("schedules") or []:
+        for camino, fid in fuentes_de(x):
+            fuente("data/weekly-reading.yaml", camino, fid)
 
     for tipo in TYPES:
         for o in datos[tipo]:
@@ -876,6 +882,8 @@ def componer(datos, hoy, leg=None):
         "fuentes": {k: L["fuentes"][k] for k in sorted(L["fuentes"])},
         "libros": L["libros"],
         "calendario": L["calendario"],
+        # Qué capítulos tocan cada semana (site/js/week.js), tal como está en el YAML.
+        "weekly_reading": (datos.get("weekly_reading") or {}).get("schedules") or [],
         "lugares": {o["id"]: limpio(o) for o in sorted(L["lugares"], key=lambda o: o["id"])},
         "personas": {o["id"]: limpio(o) for o in sorted(L["personas"], key=lambda o: o["id"])},
         # Un viaje empieza donde acaba el anterior de su persona: con el mismo año de salida manda el orden
@@ -972,22 +980,31 @@ def escribir_json(salida, rutas, ruta_js):
 # en docs/development.md, «Los trozos de los datos»: una clave de DETAIL_KEYS va al detalle, a cualquier profundidad
 # dentro de cada ficha de su colección; las demás se quedan en el núcleo. Las relaciones y las fuentes van al revés:
 # solo las claves de RELATION_CORE_KEYS y SOURCE_CORE_KEYS se quedan en el núcleo (y SOURCE_MAP_KEYS en las fuentes que
-# nombra el mapa). Las demás colecciones van enteras en el núcleo.
+# nombra el mapa). Una relación sin lugar ni fecha no sitúa a nadie: deja en el núcleo un {} que guarda su sitio en la
+# lista. Las demás colecciones van enteras en el núcleo.
 DETAIL_KEYS = {
     "personas": {"razon", "historial", "enlaces", "consultado", "checked_on", "perspicacia", "no_afirmamos",
-                 "no_confundir_con", "desambiguacion", "resumen", "offices"},
+                 "no_confundir_con", "desambiguacion", "resumen", "offices", "fuentes"},
     "lugares": {"razon", "historial", "enlaces", "consultado", "checked_on", "coord_nota", "coord_url", "coord_fuente",
                 "no_afirmamos", "resumen"},
-    "eventos": {"razon", "historial", "enlaces", "consultado"},
+    "eventos": {"razon", "historial", "enlaces", "consultado", "resumen"},
     "viajes": {"razon", "historial", "consultado", "checked_on", "resumen"},
 }
-# Lo que leen el mapa y la línea de una relación: dónde y cuándo sitúa a alguien, si es deducida y sus fuentes.
-RELATION_CORE_KEYS = {"tipo", "persona", "lugar", "fecha", "fuentes", "deducido", "estado"}
-# De una fuente, el filtro «Solo fuentes principales» lee su nivel y las cifras de la portada, si es un capítulo.
-SOURCE_CORE_KEYS = {"nivel", "implicita"}
+# Lo que leen el mapa y la línea de una relación: dónde y cuándo sitúa a alguien y si es deducida.
+RELATION_CORE_KEYS = {"tipo", "persona", "lugar", "fecha", "deducido", "estado"}
+# De cada nombre de un lugar, el mapa rotula el de la fecha y el de hoy: la nota de cada uno solo la dice la ficha.
+PLACE_NAME_CORE_KEYS = {"nombre", "desde", "hasta", "actual"}
+# De una fuente, el filtro «Solo fuentes principales» lee su nivel.
+SOURCE_CORE_KEYS = {"nivel"}
 # De la fuente que propone la zona de un lugar desconocido (`according_to`), la leyenda y las etiquetas del mapa leen
 # también su título y su obra: «según Perspicacia «Estrella»».
 SOURCE_MAP_KEYS = {"titulo", "obra"}
+# Lo que el núcleo lleva y data.json no: las dos cifras de las fuentes de la portada, ya contadas, y la huella de estos
+# datos, que dice si el detalle, que también la lleva, o una ficha suelta (scripts/publish.py) son de la misma versión.
+# Dentro de cada persona, además, `first_book` (primer_libro).
+CORE_EXTRAS = {"cifras", "version"}
+# Lo que se espera antes de poder tocar nada: en un teléfono con 1,6 Mb/s, cada 100 KB de más son medio segundo.
+CORE_MAX_GZ = 520_000
 CHUNK_FILES = {"core": "data.core.json", "detail": "data.detail.json"}
 
 
@@ -1024,8 +1041,29 @@ def fuentes_del_mapa(salida):
             for g in (p.get("unknown_area") or {}).get("guesses") or [] if g.get("according_to")}
 
 
+def _keep_keys_in_list(items, core_of):
+    """(núcleo, detalle) de una lista de objetos, cada uno repartido por `core_of(objeto)`, las claves que se quedan."""
+    pairs = [_keep_keys(x, core_of(x)) for x in items]
+    details = [d for _, d in pairs]
+    return [c for c, _ in pairs], (details if any(details) else None)
+
+
+# Las listas que se reparten al revés: (colección, clave) → qué claves de cada elemento se quedan en el núcleo.
+CORE_LISTS = {
+    ("personas", "relaciones"): lambda r: RELATION_CORE_KEYS if r.get("lugar") or r.get("fecha") else set(),
+    ("lugares", "nombres"): lambda n: PLACE_NAME_CORE_KEYS,
+}
+
+
+def primer_libro(p, libros):
+    """El libro del primer capítulo que cuenta a la persona, de los que dicen qué tiempo abarcan. Una persona sin nada
+    fechado se pone en ese tiempo (momentoPersona, site/js/tipos/persona.js), y sus fuentes llegan con el detalle."""
+    fechado = {li["slug"] for li in libros if any((li.get("abarca") or {}).get(k) is not None for k in ("desde", "hasta"))}
+    return next((s for f in p.get("fuentes") or [] for s, _, cap in [f.rpartition("-")] if cap.isdigit() and s in fechado), None)
+
+
 def split_chunks(salida):
-    """(núcleo, detalle) de data.json. Unir el detalle al núcleo con merge_chunks da data.json otra vez."""
+    """(núcleo, detalle) de data.json. Unir el detalle al núcleo con merge_chunks da data.json otra vez, más CORE_EXTRAS."""
     core, detail = {}, {}
     del_mapa = fuentes_del_mapa(salida)
     for name, value in salida.items():
@@ -1043,16 +1081,13 @@ def split_chunks(salida):
         items = list(value.items()) if by_id else list(enumerate(value))
         cores, details = {}, {}
         for key, obj in items:
-            obj = dict(obj)
-            rel_detail = None
-            if obj.get("relaciones"):
-                pairs = [_keep_keys(r, RELATION_CORE_KEYS) for r in obj["relaciones"]]
-                obj["relaciones"] = [c for c, _ in pairs]
-                if any(d for _, d in pairs):
-                    rel_detail = [d for _, d in pairs]
             c, d = _strip_keys(obj, DETAIL_KEYS[name])
-            if rel_detail:
-                d = {**(d or {}), "relaciones": rel_detail}
+            for (col, clave), core_of in CORE_LISTS.items():
+                if col == name and obj.get(clave):
+                    c[clave], resto = _keep_keys_in_list(obj[clave], core_of)
+                    d = {k: v for k, v in (d or {}).items() if k != clave}
+                    if resto:
+                        d[clave] = resto
             cores[key] = c
             if d:
                 details[key] = d
@@ -1061,6 +1096,13 @@ def split_chunks(salida):
         else:
             core[name] = [cores[i] for i in range(len(value))]
             detail[name] = [details.get(i) for i in range(len(value))]
+    enlazadas, capitulos = cifras_fuentes(salida)
+    core["cifras"] = {"enlazadas": enlazadas, "capitulos": capitulos}
+    for pid, p in salida.get("personas", {}).items():
+        book = primer_libro(p, salida.get("libros") or [])
+        if book:
+            core["personas"][pid]["first_book"] = book
+    core["version"] = detail["version"] = hashlib.sha256(json.dumps(salida, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
     return core, detail
 
 
@@ -1079,16 +1121,20 @@ def merge_chunks(core, detail):
 
 
 def check_chunks(salida, core, detail):
-    """Errores de los trozos: el núcleo más el detalle tienen que dar data.json, clave a clave, y las cifras de las
-    fuentes de la portada (que cuenta sobre el núcleo) tienen que ser las de data.json."""
+    """Errores de los trozos: el núcleo, sin CORE_EXTRAS, más el detalle tienen que dar data.json, clave a clave."""
     errores = []
     union = merge_chunks(json.loads(json.dumps(core)), json.loads(json.dumps(detail)))
+    for k in CORE_EXTRAS - salida.keys():
+        union.pop(k, None)
+    for p in union.get("personas", {}).values():
+        p.pop("first_book", None)
     if union != salida:
         perdidas = sorted(_diff_paths(salida, union))
         errores.append(f"núcleo + detalle no dan data.json: {len(perdidas)} diferencias, la primera en {perdidas[0]}")
-    if cifras_fuentes(core) != cifras_fuentes(salida):
-        errores.append(f"las cifras de las fuentes del núcleo {cifras_fuentes(core)} no son las de data.json "
-                       f"{cifras_fuentes(salida)}: alguna fuente solo la cita una clave que va al detalle")
+    gz = len(gzip.compress(json.dumps(core, ensure_ascii=False, separators=(",", ":")).encode(), 9))
+    if gz > CORE_MAX_GZ:
+        errores.append(f"el núcleo pesa {gz} bytes comprimido y el tope es {CORE_MAX_GZ}: lo que solo lee una ficha va a "
+                       "DETAIL_KEYS; si hace falta de verdad para abrir el mapa, sube el tope en el mismo cambio")
     return errores
 
 
@@ -1156,7 +1202,8 @@ def escribir_resumen(salida, ruta):
 
 # Lo que el service worker (site/sw.js) puede guardar: cada fichero publicado de site/ salvo la documentación, los
 # datos de prueba, los textos para quien lee el repositorio y el propio worker. docs/development.md, «Sin conexión».
-SW_SKIP = ("docs/", "_local/")
+CARDS = "cards"                              # las fichas sueltas de scripts/publish.py: están también en el detalle
+SW_SKIP = ("docs/", "_local/", f"{CARDS}/")
 SW_SELF = ("sw.js", "sw-manifest.js")
 
 
@@ -1188,12 +1235,16 @@ def write_sw_manifest(sitio):
                 or any(p.startswith(".") for p in rel.split("/"))):
             continue
         files[rel] = hashlib.sha256(f.read_bytes()).hexdigest()
+    # Lo que nombra la cabecera de index.html: va en la instalación del worker (SHELL en sw.js), suelto o unido.
+    page = sitio / "index.html"
+    head = page.read_text(encoding="utf-8").split("</head>")[0] if page.exists() else ""
+    app = [a or b for a, b in re.findall(r'<link rel="stylesheet" href="([^"]+)">|<script(?: defer)? src="([^"]+)"[^>]*>', head)]
     worker = sitio / "sw.js"
     digest = json.dumps(files, sort_keys=True).encode() + (worker.read_bytes() if worker.exists() else b"")
     version = hashlib.sha256(digest).hexdigest()[:16]
     (sitio / "sw-manifest.js").write_text(
         "// Lo escribe scripts/build.py: la versión del sitio y la huella de cada fichero que site/sw.js puede servir.\n"
-        f"self.SW_MANIFEST = {json.dumps({'version': version, 'files': files}, indent=1)};\n", encoding="utf-8")
+        f"self.SW_MANIFEST = {json.dumps({'version': version, 'files': files, 'app': app}, indent=1)};\n", encoding="utf-8")
     return version
 
 
@@ -1595,6 +1646,10 @@ def registros(salida, legado, datos):
                    e.get("consultado"), e.get("razon"), e.get("estado"))
              for e in salida["calendario"].get("explicacion") or []]
     _seccion(out, "El calendario", filas)
+    filas = [_fila(f"**Lectura de cada semana**, del {x['weeks'][0]['monday']} al {x['weeks'][-1]['monday']}",
+                   "data/weekly-reading.yaml", x["sources"], F, x["checked_on"], x["reason"], ESTADOS_LEGADO[x["status"]])
+             for x in salida["weekly_reading"]]
+    _seccion(out, "La lectura de la semana", filas)
     docs["libros"] = out
 
     out = _cabeza("Cobertura")

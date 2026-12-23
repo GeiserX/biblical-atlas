@@ -16,7 +16,7 @@ python3 scripts/test_build.py                # sus pruebas: lo que compila de un
 
 Lee [`data/`](../data/) (las fuentes de `data/sources/*.yaml`, `data/books.yaml`, `data/calendar.yaml` y una carpeta por tipo; `data/_proposals/` no) y escribe:
 
-- `dist/data.json`: todos los datos en un fichero, con el formato `biblical-atlas/v0`. Además de las entidades lleva `libros` (la lista de `data/books.yaml`) y `calendario`.
+- `dist/data.json`: todos los datos en un fichero, con el formato `biblical-atlas/v0`. Además de las entidades lleva `libros` (la lista de `data/books.yaml`), `calendario` y `weekly_reading` (los bloques de `data/weekly-reading.yaml`).
 - `site/data.json`: el mismo contenido. La web no lo descarga entero: lee `site/data.core.json` al abrir y `site/data.detail.json` cuando lo necesita, los dos trozos que `build.py` saca de él y comprueba que, unidos, dan `data.json` ([Desarrollo](../docs/development.md#los-trozos-de-los-datos)).
 - `site/stats.json`: cuántas fichas hay de cada tipo y la fecha de compilación. `fuentes` cuenta solo las escritas que algún dato cita, y `capitulos`, los capítulos de la Biblia que la compilación añade; la portada del sitio cuenta lo mismo. Lo leen las insignias del README, así que los números de la portada del repositorio nunca se quedan atrás.
 - `site/data.js`: el mismo objeto envuelto en `window.BIBLICAL_ATLAS_DATA = …;`, para abrir la web desde `file://`.
@@ -29,6 +29,15 @@ Con `--out DIR` escribe `data.json`, `data.js`, los dos trozos, `stats.json`, `b
 Antes de escribir comprueba que cada lugar, persona, selección y fuente citada existe. Los capítulos de la Biblia (`mateo-26`) que ninguna fuente escribe los crea a partir de `data/books.yaml`. Si falta algo, no escribe nada y sale con error.
 
 Todo lo que genera es derivado. Para cambiar un dato, edita el YAML y vuelve a compilar.
+
+## Preparar lo que se publica: `publish.py`
+
+```bash
+python3 scripts/publish.py --esbuild RUTA/esbuild --out CARPETA   # después de build.py; CARPETA no puede existir
+python3 scripts/test_publish.py                                   # sus pruebas, sin esbuild
+```
+
+Copia `site/` a otra carpeta con el CSS y el JS de `index.html` unidos y minimizados, y con los textos de cada ficha en `cards/<tipo>-<id>.json`. Vuelve a escribir `sw-manifest.js` para esa copia. No cambia nada en `site/`. Lo corre `sitio.yml`, y `pages.yml` publica esa misma copia; en local solo hace falta para medir la carga o correr `first-load.test.mjs` ([Desarrollo](../docs/development.md#lo-que-se-publica)).
 
 ## Validar
 

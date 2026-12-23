@@ -27,6 +27,15 @@ people:
 - abednego
 - jehoiaquim
 - ezequiel
+present:
+- nabucodonosor-ii
+- joaquin
+- nehusta
+- daniel
+- sadrac
+- mesac
+- abednego
+- ezequiel
 passages:
 - 2Re 24:10-16
 - 2Cr 36:9, 10
@@ -65,5 +74,9 @@ links:
 - title: 'Perspicacia: «Joaquín»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Joaqu%C3%ADn/
   type: perspicacia
-checked_on: '2026-10-14'
+history:
+- date: '2026-12-23'
+  change: 'Jehoiaquim se nombra, pero no está: había muerto y reinaba su hijo cuando la ciudad se rindió.'
+  source: 2-reyes-24
+checked_on: '2026-12-23'
 status: verified

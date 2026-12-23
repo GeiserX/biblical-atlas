@@ -157,9 +157,9 @@ const esDe = (v, persona) => duenoViaje(v) === persona;
     y son sus paradas las que los siguen (sucesosDeParadas). Así un viaje nuevo no saca de su sitio ningún suceso. */
 const SUCESOS_EN_PARADAS = new Set(['pablo']);
 /** Para quien no es Pablo, lo que el relato dice de cada parada: Map(parada → { w, exacta }).
-    Una parada que cuenta un suceso suyo (en uno de los lugares del suceso, con algún versículo en común y en años que
+    Una parada que cuenta un suceso suyo (en el primer lugar del suceso, con algún versículo en común y en años que
     se tocan) va en la ventana donde quedó el suceso (si son varios, de la primera a la última), y es exacta: la persona
-    está allí mientras pasa. Una parada que no cuenta ninguno, pero cuya fecha es de años, va entre los sucesos suyos que
+    está allí mientras pasa. Si solo la nombra, va en un momento, al empezar o al acabar el suceso (`en`). Una parada que no cuenta ninguno, pero cuya fecha es de años, va entre los sucesos suyos que
     el mismo libro cuenta antes y después de ella (por su primer pasaje): Saúl busca las burras antes de que lo unjan en
     Zuf y vuelve después. */
 function sucesosDeParadas(persona, P) {
@@ -174,19 +174,35 @@ function sucesosDeParadas(persona, P) {
   for (const s of P) {
     const ts = tramo(s.p.fecha);
     const vs = versiculos(s.p.referencia);
-    let w = null, narr = false;
+    let w = null, narr = false, nombra = null;
+    // Un suceso pone a la persona en su primer lugar (estancias): los demás de la lista solo se nombran. Jonás huye en
+    // Jope y su suceso nombra Nínive, pero no llega allí hasta que predica.
     for (const x of evs) {
       const te = tramo(x.e.fecha);
       if (!x.presente || !(x.e.lugares || []).includes(s.lugar.id) || !te || (ts && !(te[0] < ts[1] && ts[0] < te[1])) || !seCruzan(x.vs, vs)) continue;
       const v = ventana(x);
+      if (x.e.lugares[0] !== s.lugar.id) { if (v) nombra ??= { v, lugar: x.e.lugares[0] }; continue; }
       if (v) w = w ? [Math.min(w[0], v[0]), Math.max(w[1], v[1])] : [v[0], v[1]];
       if (v && x.e.fecha?.tipo === 'narrativa') narr = true;
     }
     // Una fecha anclada gana a un tramo narrativo: la parada no sale de la suya aunque la alargue un suceso que solo el
     // orden del relato sitúa (Epafras enseña en Colosas entre 33 y 61; la parada es su salida hacia Roma, c. 59-61).
     const propia = w && narr && s.p.fecha?.tipo === 'anclada' && ventanaParada(s.p.fecha);
+    // Si un suceso anterior la nombra como destino (Pablo manda a Timoteo a Macedonia) y el relato no cuenta nada suyo entre
+    // medias, llega después de él y no cuando pasa allí lo siguiente. Jonás no: entre medias está en el mar.
+    const salida = nombra?.v[1];
+    if (w && !propia && salida < w[0] && P.slice(0, P.indexOf(s)).some((q) => q.viaje === s.viaje && q.lugar.id === nombra.lugar)
+      && !evs.some((x) => { const v = ventana(x); return v && v[1] > salida + 1e-6 && v[0] < w[0] - 1e-6; })) w = [salida, w[1]];
     if (propia) w = Math.max(w[0], propia[0]) < Math.min(w[1], propia[1]) ? [Math.max(w[0], propia[0]), Math.min(w[1], propia[1])] : propia;
     if (w) { m.set(s, { w, exacta: true }); continue; }
+    // Ninguno pasa aquí, pero uno la nombra: la parada es de donde sale hacia el lugar de ese suceso o adonde va después
+    // (el Arca sale de Siló hacia Ebenézer). Un momento, al empezar el suceso o al acabar, según el orden del viaje.
+    if (nombra && !(s.p.fecha?.tipo === 'anclada' && s.p.fecha.detalle)) {
+      const { v } = nombra, i = P.indexOf(s), j = P.findIndex((q) => q.viaje === s.viaje && q.lugar.id === nombra.lugar);
+      const en = j >= 0 && j < i ? v[1] - Math.min(1e-3, (v[1] - v[0]) / 10) : v[0];
+      m.set(s, { w: v, exacta: true, en });
+      continue;
+    }
     const r = vs[0], f = s.p.fecha || {};
     if (!r || !ts || s.narrativa || f.detalle) continue;
     // Después de que acaben los de antes y antes de que empiecen los de después; si no hay sitio, basta con que no
@@ -244,11 +260,11 @@ function prepararParadas(persona = 'pablo') {
   const A = anclas.map((j, k) => {
     const r = suceso.get(out[j]);
     const w = r ? r.w : ventanaParada(out[j].p.fecha);
-    let [a, b] = r?.exacta ? w : momentos(out[j].p.fecha);
+    let [a, b] = r?.en != null ? [r.en, r.en] : r?.exacta ? w : momentos(out[j].p.fecha);
     // Entre los sucesos que la rodean, su momento de siempre (la mitad del año) si cae dentro; si no, el más cercano.
     if (r && !r.exacta) { const d = Math.min(b - a, w[1] - w[0]); a = clampT(a, w[0], w[1] - d); b = a + d; }
     const hi = finVida != null && finVida > w[0] && finVida < w[1] ? finVida : w[1];
-    return { a, b, lo: w[0], hi, clave: `${w[0]}|${w[1]}`, g: 0.04 * (j - (k ? anclas[k - 1] : -1)) };
+    return { a, b, fin: r?.exacta && r.en == null ? Math.min(b, hi) : null, lo: w[0], hi, clave: `${w[0]}|${w[1]}`, g: 0.04 * (j - (k ? anclas[k - 1] : -1)) };
   });
   A.forEach((x, k) => {
     if (k && x.a < A[k - 1].b + x.g) { x.a = A[k - 1].b + x.g; x.b = Math.max(x.b, x.a); }
@@ -270,6 +286,9 @@ function prepararParadas(persona = 'pablo') {
       if (x.a > tope) { x.a = Math.max(x.lo, tope); x.b = x.a + x.d; }
       tope = x.a - x.g;
     }
+    // El empujón se comió el final de las que tienen sucesos: vuelven a durar hasta que acaba el último (el Arca sigue en
+    // Ebenézer cuando la capturan). Lo que pase de la siguiente se corta aquí debajo.
+    for (const x of A) if (x.fin != null && x.a < x.fin) x.b = Math.max(x.b, x.fin);
     // Las que se adelantan no pasan por encima de la anterior, y la anterior acaba antes de que llegue la siguiente.
     A.forEach((x, k) => {
       if (!k) return;
@@ -594,12 +613,16 @@ const ventanaPablo = (f, lugares) => ventanaEnLista(BE.P, f, lugares);
     cuenta después pero pasa mientras tanto. Si los límites lo dejan en un ancla (ANCLA_MAX o menos), va ahí, fuera de
     la tanda. Devuelve Map(evento → [a, b]) solo con los que cambian. */
 const ANCLA_MAX = 40 * DIA;
+// Lo que el orden del relato reparte dentro de un mismo día o mes (repartirAnclas). Va aparte de repartoRelato: cada
+// suceso sigue en su fecha, que es exacta, y no pasa a ser una estimación.
+const delMismoDia = new Map();
 let relatoCache = null;
 const sinSitio = new Set();   // cabezas de las cadenas que no cupieron en su trozo (relato-cadenas.test.mjs pide que no haya)
 const enParadas = (e) => itinerarios().quien.has(e);
 function repartoRelato() {
   if (relatoCache && relatoCache.D === BE.D) return relatoCache.m;
   sinSitio.clear();
+  delMismoDia.clear();
   const porId = new Map((BE.D.eventos || []).map((e) => [e.id, e]));
   const series = new Map();
   (BE.D.eventos || []).forEach((e, i) => {
@@ -631,22 +654,41 @@ function repartoRelato() {
     // cuando empieza la siguiente.
     // Si el ancla anterior acaba después de que empiece la siguiente (un mes y un día de ese mes), la tanda empieza con
     // el ancla anterior.
-    let fin = -Infinity, ini = -Infinity, tanda = [];
+    let fin = -Infinity, ini = -Infinity, tanda = [], vuelta = [];
+    // Una vuelta atrás del relato (ver más abajo) se reparte aparte, sin las anclas de alrededor.
+    // Si es un solo acto y le quedan decenios de duda, un año en medio, como a los sueltos.
+    const cerrarVuelta = () => {
+      if (vuelta.length) colocar(vuelta, -Infinity, Infinity, m, cadenas(vuelta));
+      for (const { e } of vuelta) { const w = m.get(e); if (w && w[1] - w[0] > SUELTO) m.set(e, unAno(w)); }
+      vuelta = [];
+    };
     const cerrar = (inicio) => {
+      cerrarVuelta();
       if (tanda.length) colocar(tanda, fin < inicio ? fin : ini, inicio, m, cadenas(tanda));
       tanda = [];
     };
     const anclar = (v) => { cerrar(v[0]); fin = Math.max(fin, v[1]); ini = v[0]; };
-    for (const x of xs) {
+    for (const [k, x] of xs.entries()) {
       // orden_relato.tras de otra serie (Matías se elige después de la ascensión, que va en la armonía A7 y no en
       // Hechos): si ese suceso quedó colocado, o su fecha ya es un ancla, hace de ancla justo antes de él: lo anterior del
       // relato acaba antes, y él empieza después. Si se quedó con una fecha larga (un año entero), solo él empieza
       // cuando acaba: esa fecha no aprieta al resto de la serie. De la misma serie ya va antes en el orden.
+      let atras = false;
       const t = x.e.orden_relato.tras ? porId.get(x.e.orden_relato.tras) : null;
-      if (t && t !== x.e && (t.orden_relato?.serie !== s || enParadas(t))) {
+      if (t && t !== x.e) {
+        const otra = t.orden_relato?.serie !== s || enParadas(t);
         const { v, puesto } = colocado(t);
-        if (v && (puesto || v[1] - v[0] <= ANCLA_MAX)) anclar(v);
-        else if (v) x.lo = Math.max(x.lo, v[1]);
+        // Si lo anterior del relato ya va después de ese suceso, el relato vuelve atrás (Rezón se hace rey en Damasco tras
+        // una guerra de David, y se cuenta en la vejez de Salomón): solo sujeta a este.
+        atras = v && tanda.some((y) => y.v[0] >= v[1]);
+        if (v && otra && !atras && (puesto || v[1] - v[0] <= ANCLA_MAX)) anclar(v);
+        else if (v && (otra || atras)) {
+          if (v[1] < x.v[1] - 2e-4) x.lo = Math.max(x.lo, v[1]);
+          // Los dos acaban a la vez. Si aquel está colocado, basta con que este no empiece antes; si es todo un año, este
+          // se queda con su fecha entera (Adoram, el año en que se divide el reino) y no aprieta a los demás.
+          else if (puesto && v[0] < x.v[1] - 2e-4) x.lo = Math.max(x.lo, v[0]);
+          else continue;
+        }
       }
       // Límites de los sucesos de las paradas: lo que el relato cuenta después de uno de ellos no empieza antes que él
       // (el entierro de Esteban y Felipe en Samaria, después de su muerte); si comparten persona, empieza cuando acaba,
@@ -670,14 +712,81 @@ function repartoRelato() {
           continue;
         }
       }
+      // También es una vuelta atrás lo que acaba antes de que empiece algo ya contado (la cojera de Mefibóset, contada en
+      // la muerte de Is-Bóset). Va en su fecha, con lo que se cuenta seguido, y no aprieta a los demás de la tanda.
+      if (!x.ancla && (atras || tanda.some((y) => y.v[0] >= x.v[1]))) {
+        if (atras || vuelta.some((y) => y.v[0] >= x.v[1])) cerrarVuelta();
+        vuelta.push(x);
+        continue;
+      }
+      // Y se adelanta lo que empieza cuando lo siguiente ya acabó, si lo siguiente sí sigue a lo anterior (Esaú se va a
+      // Seír al morir Isaac, contado antes de la venta de José): va en su fecha.
+      const sig = xs[k + 1];
+      if (!x.ancla && sig && tanda.length && sig.v[1] <= x.v[0] && sig.v[0] >= tanda.at(-1).v[0]) continue;
+      if (!x.ancla) cerrarVuelta();
       if (!x.ancla) { tanda.push(x); continue; }
       anclar(x.v);
     }
     cerrar(Infinity);
+    repartirAnclas(xs.filter((x) => x.ancla));
     estado.set(s, 'hecha');
   }
   for (const s of series.keys()) if (!estado.has(s)) colocarSerie(s);
+  // El destino de un «tras» puede quedar colocado después que él (un ciclo de series) o dentro del mismo día o mes: el que
+  // se quedó con su fecha entera empieza entonces cuando acaba su destino.
+  const queda = (e, f) => m.get(e) || delMismoDia.get(e) || f;
+  for (const { xs } of series.values()) for (const x of xs) {
+    const t = x.e.orden_relato.tras && porId.get(x.e.orden_relato.tras);
+    if (!t || t === x.e || enParadas(t) || queda(x.e, x.v) !== x.v) continue;
+    const w = queda(t, null);
+    if (w && x.v[0] < w[0] - 1e-9 && x.v[1] - w[1] > 2e-4) (x.ancla ? delMismoDia : m).set(x.e, [w[1], x.v[1]]);
+  }
   relatoCache = { D: BE.D, m };
+  return m;
+}
+/** Los sucesos seguidos de una serie con la misma fecha de un día o de un mes se reparten esa fecha por igual, en el orden
+    del relato: la cena, Getsemaní y el Gólgota son el mismo 14 de nisán, pero nadie está en los tres sitios a la vez. Si
+    el relato cuenta antes o después un día de ese mes, el mes empieza o acaba en él (las leyes de Levítico 11, después
+    del 8 de nisán de Levítico 9). */
+function repartirAnclas(xs) {
+  for (let i = 0, j; i < xs.length; i = j) {
+    let [a, b] = xs[i].v;
+    for (j = i + 1; j < xs.length && xs[j].v[0] === a && xs[j].v[1] === b;) j++;
+    const dentro = (x) => x.v[0] >= a && x.v[1] <= b && x.v[1] - x.v[0] < b - a - 1e-9;
+    const lo = Math.max(a, ...xs.slice(0, i).filter(dentro).map((x) => x.v[1])), hi = Math.min(b, ...xs.slice(j).filter(dentro).map((x) => x.v[0]));
+    if (lo < hi) [a, b] = [lo, hi];
+    const paso = (b - a) / (j - i);
+    if (j - i > 1) for (let k = i; k < j; k++) delMismoDia.set(xs[k].e, [a + (k - i) * paso, a + (k - i + 1) * paso]);
+  }
+}
+/** Sucesos sueltos: un acto de alguien (tiene `personas`) sin orden_relato y del que solo se sabe que cae en un tramo de
+    más de SUELTO años («entre 647 y 607, durante la obra de Jeremías»). Ese tramo es la duda sobre su fecha, no lo que
+    dura: se le da un año, en medio. Los que comparten tramo y persona se lo reparten en el orden de sus pasajes, para que nadie
+    esté en dos sitios a la vez; si ninguno sitúa a nadie, todos van en medio. Es una estimación (son de fecha narrativa) y la línea sigue dibujando el
+    tramo entero como su margen. Map(evento → [a, b]). */
+const SUELTO = 20;
+const unAno = ([a, b]) => [(a + b) / 2 - 0.5, (a + b) / 2 + 0.5];
+let sueltosCache = null;
+function sueltos() {
+  if (sueltosCache?.D === BE.D) return sueltosCache.m;
+  const m = new Map(), grupos = [];
+  for (const e of BE.D.eventos || []) {
+    if (e.orden_relato || e.fecha?.tipo !== 'narrativa' || !(e.personas || []).length || enParadas(e)) continue;
+    const v = ventanaFecha(e.fecha);
+    if (!v || !(v[1] - v[0] > SUELTO)) continue;
+    const suyos = grupos.filter((g) => g.v[0] === v[0] && g.v[1] === v[1] && e.personas.some((p) => g.quien.has(p)));
+    for (const x of suyos) grupos.splice(grupos.indexOf(x), 1);
+    grupos.push({ v, quien: new Set([...e.personas, ...suyos.flatMap((x) => [...x.quien])]), es: [...suyos.flatMap((x) => x.es), e] });
+  }
+  const primero = (e) => versiculos((e.pasajes || [])[0])[0] || ['', 0];
+  const situa = (e) => !!e.lugares?.length && (e.presentes || e.personas).length > 0;
+  for (const { v: [a, b], es } of grupos) {
+    if (!es.some(situa)) { es.forEach((e) => m.set(e, unAno([a, b]))); continue; }
+    es.sort((x, y) => { const p = primero(x), q = primero(y); return p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : p[1] - q[1]; });
+    const paso = (b - a) / es.length;
+    es.forEach((e, k) => m.set(e, unAno([a + k * paso, a + (k + 1) * paso])));
+  }
+  sueltosCache = { D: BE.D, m };
   return m;
 }
 // Un mes del relato es un mes lunar; un año, uno de los nuestros.
@@ -807,7 +916,7 @@ const ventanaEvento = (e) => {
   if (!ventanas.has(e)) {
     let v;
     if (enParadas(e)) v = itinerario(viajeroDe(e)).m.get(e) || ventanaFecha(e.fecha);
-    else v = repartoRelato().get(e) || ventanaFecha(e.fecha);
+    else v = repartoRelato().get(e) || delMismoDia.get(e) || sueltos().get(e) || ventanaFecha(e.fecha);
     ventanas.set(e, v);
   }
   return ventanas.get(e);
@@ -829,6 +938,38 @@ const eventoEstimado = (e) => !!(e.fecha?.aprox || e.fecha?.tipo === 'narrativa'
 // Cualquier persona
 // ---------------------------------------------------------------------------
 const RELACIONES_LUGAR = new Set(['vivio_en', 'nacio_en', 'murio_en']);
+// Keep source order for first birth/death and equal dates. A mention need not imply presence.
+let personEvents;
+function eventsForPerson(id) {
+  if (!personEvents || personEvents.data !== BE.D) {
+    const byPerson = new Map();
+    for (const event of BE.D.eventos || []) {
+      for (const person of new Set(event.personas)) {
+        if (!byPerson.has(person)) byPerson.set(person, []);
+        byPerson.get(person).push(event);
+      }
+    }
+    personEvents = { data: BE.D, byPerson };
+  }
+  return personEvents.byPerson.get(id) || [];
+}
+
+/** Una relación con fecha de años («vivió en Mizpá», 607) no dice en qué momento de su primer año llega ni en cuál del
+    último se va. Si ese año otra estancia la pone antes en otro sitio, empieza con lo primero que la sitúa en su lugar;
+    si después la pone en otro sitio, acaba ahí: Jeremías no está en Mizpá mientras cae la muralla. */
+function ajustarRelaciones(lista) {
+  const cortas = lista.filter((s) => !s.larga);
+  for (const s of lista) {
+    if (!s.larga) continue;
+    const [a, b] = [s.a, s.b];
+    const aqui = cortas.filter((x) => x.lugar.id === s.lugar.id && x.b > a && x.a < b), fuera = cortas.filter((x) => x.lugar.id !== s.lugar.id && x.b > a && x.a < b);
+    const llega = Math.min(...aqui.map((x) => x.a)), sale = Math.max(...aqui.map((x) => x.b));
+    if (llega < a + 1 && fuera.some((x) => x.a < llega)) s.a = Math.max(a, llega);
+    // Se va cuando empieza lo siguiente que la pone en otro sitio.
+    if (sale > b - 1) s.b = Math.min(b, ...fuera.filter((x) => x.a >= sale).map((x) => x.a));
+  }
+}
+
 const cacheEst = new Map();
 /** Estancias de una persona, ordenadas: { key, sel, lugar, a, b, narrativa, titulo, referencia, origen }.
     Pablo: sus paradas. Los demás: sus viajes, los sucesos que la nombran con un lugar situado y sus relaciones
@@ -842,8 +983,8 @@ function estancias(persona) {
   if (BE.D.viajes.some((v) => esDe(v, persona))) {
     for (const s of itinerario(persona).P) lista.push({ ...s, origen: 'viaje' });
   }
-  for (const e of BE.D.eventos || []) {
-    if (!(e.personas || []).includes(persona) || (e.presentes && !e.presentes.includes(persona))) continue;
+  for (const e of BE.eventsForPerson(persona)) {
+    if (e.presentes && !e.presentes.includes(persona)) continue;
     const lugar = BE.L[(e.lugares || [])[0]];
     const v = ventanaEvento(e);
     if (!lugar || !v) continue;
@@ -859,6 +1000,7 @@ function estancias(persona) {
       narrativa: !!(r.fecha.aprox || r.fecha.tipo === 'narrativa' || r.deducido), titulo: `${({ vivio_en: 'En', nacio_en: 'Nace en', murio_en: 'Muere en' })[r.tipo]} ${lugar.nombre}`,
       referencia: r.fecha.texto || '', origen: r.tipo, fecha: r.fecha, larga: true });
   });
+  ajustarRelaciones(lista);
   // Nadie se sitúa después de su muerte: sus relaciones y sus viajes acaban ahí, aunque su fecha sea de todo el año.
   // Solo un suceso que la nombra la sitúa después (su entierro; Jesús resucitado).
   const muerte = muerteDe(persona);
@@ -877,9 +1019,12 @@ const HUECO_CAMINO = 0.25, HUECO_MISMO = 0.5;
 function dondeGeneral(persona, t) {
   const L = estancias(persona);
   if (!L.length) return null;
-  // La estancia más corta que cubre t: un suceso gana a «vivió en».
+  // La estancia más corta que cubre t: un suceso gana a «vivió en». Pero en el momento justo de un suceso (su mitad,
+  // adonde llevan su ficha y las flechas, con los cuatro decimales de la dirección) manda ese suceso: quien estuvo en él
+  // está allí, aunque otro libro cuente otra cosa del mismo año.
+  const largo = (s) => (s.origen === 'evento' && Math.abs((s.a + s.b) / 2 - t) < 5.1e-5 ? -1 / (1 + s.b - s.a) : s.b - s.a);
   let mejor = null;
-  for (const s of L) if (s.a <= t && t <= s.b && (!mejor || s.b - s.a < mejor.b - mejor.a)) mejor = s;
+  for (const s of L) if (s.a <= t && t <= s.b && (!mejor || largo(s) < largo(mejor))) mejor = s;
   if (mejor) {
     const sig = L.find((s) => s.a > mejor.b) || null;
     return { persona, en: mejor, sig, parada: true, estimada: mejor.narrativa, ...sitio(mejor.lugar), banda: mejor.narrativa ? [mejor.a, mejor.b] : null };
@@ -933,7 +1078,7 @@ function presentes(t) {
 /** Suceso cuyo título empieza por `re` («Nace…», «Muerte de…») y que tiene a la persona en primer lugar, con fecha que
     no sea cálculo. En un nacimiento o una muerte la primera de `personas` es quien nace o muere; las demás estaban allí
     (María y José en el nacimiento de Jesús), así que no cuentan. */
-const sucesoDe = (persona, re, idRe = null) => (BE.D.eventos || []).find((e) => (e.personas || [])[0] === persona && (re.test(e.titulo || '') || (idRe && idRe.test(e.id || ''))) && e.fecha && e.fecha.tipo !== 'derivada');
+const sucesoDe = (persona, re, idRe = null) => BE.eventsForPerson(persona).find((e) => (e.personas || [])[0] === persona && (re.test(e.titulo || '') || (idRe && idRe.test(e.id || ''))) && e.fecha && e.fecha.tipo !== 'derivada');
 /** Suceso de la muerte de la persona: su título empieza por «Muere…»/«Muerte…» o, si el título cuenta otra cosa
     («Esteban muere apedreado», «Herodes Agripa I manda matar a Santiago»), su id empieza por «muerte-de-» o «muere-».
     Hasta que los sucesos lleven su tipo, es lo que dicen los datos de quién muere. */
@@ -1000,6 +1145,6 @@ function inicioPeriodo(p) {
 
 Object.assign(BE, {
   prepararParadas: () => itinerario('pablo').P, dondeEsta, puntoLugar, viajeActual, ventanaPablo, ventanaCarta, ventanaEvento, momentoCarta, momentoEvento,
-  bloquesSinSitio: () => (repartoRelato(), [...sinSitio]), relatoEn, donde, sucesoEn, ventana, estancias, presentes, personasConEstancias, edad, tramoPotencia, tramoPeriodo, inicioPeriodo, ventanaFecha, inicioMes, diaHebreo, anioHebreo, nombreMes, eventoEstimado, calendario, DIA, MES_LUNAR,
+  bloquesSinSitio: () => (repartoRelato(), [...sinSitio]), relatoEn, donde, sucesoEn, ventana, eventsForPerson, estancias, presentes, personasConEstancias, edad, tramoPotencia, tramoPeriodo, inicioPeriodo, ventanaFecha, inicioMes, diaHebreo, anioHebreo, nombreMes, eventoEstimado, calendario, DIA, MES_LUNAR,
 });
 })();

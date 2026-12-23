@@ -216,7 +216,8 @@ test('walking the cursor by quarters of a day, the nearest event on each side is
     const isEvent = (sel) => sel.startsWith('evento:') || sel.startsWith('parada:');
     for (const [sel, t0, t1] of [['persona:pablo', 49, 51], ['lugar:jerusalen', 32.5, 34.5]]) {
       let prev = null, steps = 0, maxIn = 0, maxOut = 0;
-      for (let t = t0; t < t1; t += 0.25 / 365.25) {
+      // By the hour in the days of the last Passover: on 14 Nisan a dozen events follow one another in a single day.
+      for (let t = t0; t < t1; t += (sel === 'lugar:jerusalen' && t > 33.23 && t < 33.26 ? 1 / 24 : 0.25) / 365.25) {
         steps++;
         const evs = BE.grafo.nodos(sel, t).filter((n) => isEvent(n.sel));
         // What the graph offers on the canvas: its nearest events; a site without them offers what the switch leaves.
@@ -230,7 +231,7 @@ test('walking the cursor by quarters of a day, the nearest event on each side is
           const inn = [...shown].filter((x) => !prev.has(x)).length, gone = [...prev].filter((x) => !shown.has(x)).length;
           maxIn = Math.max(maxIn, inn); maxOut = Math.max(maxOut, gone);
           // One node at a time; two when the data puts two events in the same stretch of time (they happen together).
-          if ((inn > 2 || gone > 2) && out.length < 12) out.push(`${sel} at ${t.toFixed(3)}: ${inn} events entered and ${gone} left in a quarter of a day`);
+          if ((inn > 2 || gone > 2) && out.length < 12) out.push(`${sel} at ${t.toFixed(3)}: ${inn} events entered and ${gone} left in one step`);
         }
         prev = shown;
       }

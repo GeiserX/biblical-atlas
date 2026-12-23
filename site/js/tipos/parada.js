@@ -10,6 +10,7 @@ function anadirParada(r, s) { r.claves.add(`parada:${s.key}`); r.lugares.add(s.l
 /** Una parada de Pablo o, si no, de los viajes de otra persona. */
 const buscaParada = (id) => BE.P.find((x) => x.key === id)
   || BE.D.viajes.filter((v) => BE.duenoViaje(v) !== 'pablo').flatMap((v) => BE.paradasDe(v)).find((x) => x.key === id);
+BE.buscaParada = buscaParada;   // base.js: los vídeos del lugar de la parada
 /** El momento de una parada: el medio de su estancia. El de un área desconocida cae dentro de la fecha del viaje: el
     origen, en la llegada a su vecina (aún abierto), y el destino, justo después de salir de ella. Su estancia puede
     quedar fuera de la fecha, pegada a la vecina, y el cursor no debe salir de la fecha del viaje. */

@@ -58,7 +58,7 @@ function serve(siteDir, dataFile) {
 
 let browser, server, base, tmp;
 before(async () => {
-  const site = path.join(ROOT, 'site');
+  const site = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
   let data = process.env.BE_DATA_FILE ? path.resolve(process.env.BE_DATA_FILE) : path.join(site, 'data.json');
   if (!fs.existsSync(data)) {
     tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-map-frame-'));
@@ -250,6 +250,25 @@ const inView = (page, ids) => page.evaluate((list) => {
 
 // Sergio found the map too close when it opens: «Abrir el mapa» showed the Aegean and little else, and a person filled
 // the map edge to edge. Opening now shows the region from Greece to Judea; a person comes with the land around them.
+test('1440: a link to the graph, to a connection or to a reading frames beside it, though the map comes after it', async () => {
+  for (const [hash, view, places] of [['grafo=lugar:jerusalen', '#vista-grafo', ['jerusalen']], ['leer=hch-16', '#vista-lectura', ['filipos']],
+    ['conexion=persona:pablo~persona:timoteo', '#vista-conexion', []]]) {
+    const page = await open(DESKTOP, hash);
+    await still(page);
+    const r = await page.evaluate(([view, places]) => {
+      const { BE, map } = window.__be, box = map.getContainer().getBoundingClientRect(), edge = document.querySelector(view).getBoundingClientRect().right;
+      return { covered: Math.round(edge - box.left), padding: map.getPadding().left, wide: box.width,
+        hidden: places.filter((id) => { const x = map.project([BE.L[id].lon, BE.L[id].lat]).x; return x <= edge - box.left || x >= box.width; }) };
+    }, [view, places]);
+    console.log(`1440, ${hash}: ${JSON.stringify(r)}`);
+    assert.ok(r.covered > 100 && r.covered < r.wide - 240, `${hash}: the view covers ${r.covered} px, this proves nothing`);
+    assert.equal(r.padding, r.covered, hash);
+    assert.deepEqual(r.hidden, [], `${hash}: places under the view`);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
 test('the map opens wide enough to see the region: «Abrir el mapa», and a person with the land around them', async () => {
   for (const [screen, places, zmax] of [[DESKTOP, ['atenas', 'efeso', 'antioquia-de-siria', 'jerusalen'], 4.7], [PHONE, ['atenas', 'efeso', 'troas'], 4.4]]) {
     const page = await fromLanding(screen, '#t=50.3000');
@@ -281,6 +300,7 @@ test('without WebGL the page says that the map could not be loaded, and the time
     assert.equal(await page.evaluate(() => window.__be.map), null, at('MapLibre found WebGL: this test proves nothing'));
 
     const note = page.locator('#mapa .sin-mapa');
+    await note.first().waitFor();   // the library of the map comes after the page
     assert.equal(await note.count(), 1, at('one message'));
     assert.match(await note.textContent(), /^No se pudo cargar .*La línea de tiempo y las fichas funcionan/);
     assert.ok(await note.evaluate((el) => {

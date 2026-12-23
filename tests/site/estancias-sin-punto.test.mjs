@@ -166,8 +166,11 @@ test('a stay with an exact date at a place without a point still looks estimated
   assert.ok(Math.abs(r.marca.dx) <= 3 && Math.abs(r.marca.dy) <= 3, `the marker sits on the candidate: ${JSON.stringify(r.marca)}`);
 });
 
-test('Abner is in Mahanaim in 1075.5 a.e.c. (2Sa 2:8-12), not in Gabaon', async () => {
-  const r = await at(page, 'abner', -1075.5);
+/** When Abner makes Is-Bóset king in Mahanaim: after David is anointed in Hebrón that same year (2Sa 2:1-7). */
+const coronation = (p) => p.evaluate(() => window.BE.momentoEvento(window.BE.D.eventos.find((e) => e.id === 'abner-hace-rey-a-is-boset-en-mahanaim')));
+
+test('Abner is in Mahanaim when he makes Is-Bóset king (2Sa 2:8-12), not in Gabaon', async () => {
+  const r = await at(page, 'abner', await coronation(page));
   assert.equal(r.lugar, 'mahanaim', JSON.stringify(r));
   assert.ok(cerca(r.pos, r.esperado), JSON.stringify(r));
 });
@@ -233,7 +236,7 @@ test('a place with no candidate keeps the stay, never stretches a neighbour over
   assert.deepEqual(cain, { candidatos: 0, punto: false, estancia: true, lugar: 'enoc', pos: null });
   // Mahanaim with its candidates removed: David is still in Mahanaim, Abner too, and the map draws neither of them.
   const p = await open('/sin-candidatos');
-  const david = await at(p, 'david', -1050), abner = await at(p, 'abner', -1075.5);
+  const david = await at(p, 'david', -1050), abner = await at(p, 'abner', await coronation(p));
   assert.equal(david.lugar, 'mahanaim', JSON.stringify(david));
   assert.equal(david.pos, null, 'nowhere to draw');
   assert.equal(david.marca, null, 'the map draws no marker for David');

@@ -561,7 +561,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .portada-wrap { padding: 0 16px; }
   .portada-banda__relieve { inset: 0 0 auto 0; width: 100%; height: 200px; background-position: 50% 42% !important; }
   .portada-banda::before { background: linear-gradient(to bottom, color-mix(in srgb, var(--surface) 86%, transparent) 0, color-mix(in srgb, var(--surface) 70%, transparent) 40px, color-mix(in srgb, var(--surface) 12%, transparent) 84px, color-mix(in srgb, var(--surface) 12%, transparent) 140px, var(--surface) 200px, var(--surface) calc(100% - 40px), var(--paper) 100%); }
-  .portada-credito { top: 158px; bottom: auto; right: 10px; }
+  .portada-credito { top: 190px; bottom: auto; right: 10px; transform: translateY(-100%); }   /* acaba 8 px antes del lema (56 + 142 px), ocupe una línea o dos */
   .portada-banda__in { padding: 0 16px 18px; }
   .portada-top { height: 56px; }
   .portada-abrir { display: none; }

@@ -348,6 +348,7 @@ function pintarMenu() {
   Object.assign(m.style, { maxHeight: 'calc(100dvh - var(--topbar-h) - 12px)', overflowY: 'auto' });
   m.innerHTML = `<div class="be-caps menu-titulo">Estudiar</div>
     <button type="button" role="menuitem" data-menu="portada">Portada</button>
+    ${BE.week?.menuItems() ?? ''}
     <button type="button" role="menuitem" data-menu="lectura">Modo lectura</button>
     <button type="button" role="menuitem" data-menu="grafo">Grafo de personas</button>
     <button type="button" role="menuitem" data-menu="conexion">¿Cómo se relacionan dos?</button>
@@ -375,6 +376,7 @@ function accionMenu(a) {
     BE.lectura.abrir(id);
   } else if (a === 'grafo') BE.grafo.abrir(sel ? BE.selTexto(sel) : 'pablo');
   else if (a === 'conexion') BE.conexion.abrir(sel && ['persona', 'lugar', 'carta'].includes(sel.tipo) ? BE.selTexto(sel) : null, null);
+  else if (a.startsWith('week:')) BE.week.open(a.slice(5));
   else if (a.startsWith('recorrido:')) { R.enfocar = true; BE.seleccionar(BE.parseSel(a)); }
   else if (a === 'notas') BE.notes?.openList();
   else if (a === 'letra-grande') ponerClase(a, !raiz.classList.contains(`be-${a}`));
@@ -442,8 +444,7 @@ function iniciar() {
   const cuerpo = document.getElementById('panel-cuerpo');
   cuerpo.addEventListener('touchstart', (e) => { x0 = R.id ? e.touches[0].clientX : null; }, { passive: true });
   cuerpo.addEventListener('touchend', (e) => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 70) irA(R.paso + (dx < 0 ? 1 : -1)); x0 = null; });
-  const map = BE.mapa.gl;
-  if (map) map.once('load', () => { if (R.id) marcas(); });
+  BE.mapa.conMapa(() => { if (R.id) marcas(); });   // un enlace a un recorrido llega antes que el mapa
 }
 /** «Salir y explorar»: deja la fecha y el mapa como están y quita la selección. Al volver se retoma la parada. */
 function salir() {

@@ -27,7 +27,7 @@ function potenciasEn(ps, t) {
 const nombreCorto = (p) => p.nombre.split(',')[0];
 /** «Egipto o Asiria (cambio sin fechar)» cuando hay más de una. */
 const textoPotencias = (r) => (r.potencias.length > 1 ? `${r.potencias.map(nombreCorto).join(' o ')} (cambio sin fechar)` : r.potencia?.nombre || '');
-function resumen(t) {
+function cursorContext(t) {
   const ps = BE.D.periodos || [];
   const ultimo = (xs) => xs.sort((a, b) => tramo(b.fecha)[0] - tramo(a.fecha)[0])[0] || null;
   const era = ultimo(ps.filter((p) => p.tipo === 'era' && cubre(p.fecha, t)));
@@ -36,32 +36,36 @@ function resumen(t) {
   const gobierno = ps.filter((p) => GOBIERNO.includes(p.tipo) && cubre(p.fecha, t))
     .sort((a, b) => GOBIERNO.indexOf(a.tipo) - GOBIERNO.indexOf(b.tipo) || tramo(a.fecha)[0] - tramo(b.fecha)[0]);
   const porLugar = new Map();
-  const camino = [];
-  for (const id of BE.personasConEstancias()) {
-    const w = BE.donde(id, t);
-    if (w && !w.parada) camino.push({ persona: id, w });
-  }
   for (const x of BE.presentes(t)) {
     const id = x.w.en.lugar.id;
     if (!porLugar.has(id)) porLugar.set(id, []);
     porLugar.get(id).push(x);
   }
   const lugares = [...porLugar.entries()].map(([id, xs]) => ({ lugar: BE.L[id], xs })).sort((a, b) => b.xs.length - a.xs.length || a.lugar.nombre.localeCompare(b.lugar.nombre, 'es'));
+  return { t, era, potencia, potencias, gobierno, lugares };
+}
+function resumen(t) {
+  const context = cursorContext(t);
+  const camino = [];
+  for (const id of BE.personasConEstancias()) {
+    const w = BE.donde(id, t);
+    if (w && !w.parada) camino.push({ persona: id, w });
+  }
   const evs = (BE.D.eventos || []).map((e) => ({ e, v: BE.ventanaEvento(e) })).filter((x) => x.v);
   const ahora = evs.filter((x) => t >= x.v[0] && t < x.v[1]).map((x) => x.e);
   const antes = evs.filter((x) => x.v[1] <= t).sort((a, b) => b.v[1] - a.v[1])[0] || null;
   const despues = evs.filter((x) => x.v[0] > t).sort((a, b) => a.v[0] - b.v[0])[0] || null;
-  const presentes = new Set([...porLugar.values()].flat().concat(camino).map((x) => x.persona));
+  const presentes = new Set(context.lugares.flatMap(g => g.xs).concat(camino).map((x) => x.persona));
   // Personas activas en esta fecha a las que los datos no ponen en ningún lugar: se dicen, no se sitúan.
   const sinLugar = Object.values(BE.PERS).filter((p) => p.fecha && !presentes.has(p.id) && cubre(p.fecha, t)).slice(0, 6);
-  return { t, era, potencia, potencias, gobierno, lugares, camino, ahora, antes, despues, sinLugar };
+  return { ...context, camino, ahora, antes, despues, sinLugar };
 }
 /** ¿Tiene sentido decir que no sabemos dónde estaba Pablo? Solo entre su primera parada y unos años después de la
     última (murió hacia 65). Antes de su conversión, en la vida de Jesús o en otra época, no se nombra. */
 const conPablo = (t) => BE.P.length > 0 && t >= BE.P[0].a && t < BE.P.at(-1).b + 5;
 /** Frase de contexto del cursor (T-23): «Roma · Claudio · Pablo en Corinto · Galión». */
 function fraseAhora(t) {
-  const r = resumen(t);
+  const r = cursorContext(t);
   const partes = [];
   if (r.potencia) partes.push(textoPotencias(r));
   else if (r.era) partes.push(r.era.nombre);
@@ -79,11 +83,56 @@ function fraseAhora(t) {
 // ---------------------------------------------------------------------------
 // Ficha sin selección
 // ---------------------------------------------------------------------------
+/** Los textos de una distancia, por su clave: lo que ya pasó, lo que falta (`After`) y, si la fecha es aproximada, `about`. */
+const DISTANCIAS = {
+  'now.sameDay': 'ese mismo día', 'now.dayBefore': 'el día anterior', 'now.dayAfter': 'al día siguiente',
+  'now.daysBefore': 'hace {n} días', 'now.daysAfter': 'dentro de {n} días',
+  'now.sameMonth': 'ese mismo mes', 'now.monthBefore': 'el mes anterior', 'now.monthAfter': 'al mes siguiente',
+  'now.monthsBefore': 'hace {n} meses', 'now.monthsAfter': 'dentro de {n} meses',
+  'now.aboutSameMonth': 'hacia ese mismo mes', 'now.aboutMonthBefore': 'hace alrededor de un mes', 'now.aboutMonthAfter': 'alrededor de un mes después',
+  'now.aboutMonthsBefore': 'hace unos {n} meses', 'now.aboutMonthsAfter': 'dentro de unos {n} meses',
+  'now.sameYear': 'ese mismo año', 'now.yearBefore': 'el año anterior', 'now.yearAfter': 'al año siguiente',
+  'now.yearsBefore': 'hace {n} años', 'now.yearsAfter': 'dentro de {n} años',
+  'now.aboutSameYear': 'hacia ese mismo año', 'now.aboutYearBefore': 'hace alrededor de un año', 'now.aboutYearAfter': 'alrededor de un año después',
+  'now.aboutYearsBefore': 'hace unos {n} años', 'now.aboutYearsAfter': 'dentro de unos {n} años',
+  'now.sameYears': 'por esos mismos años', 'now.rangeBefore': 'hace entre {a} y {b} años', 'now.rangeAfter': 'entre {a} y {b} años después',
+};
+/** Cuánto hace de una fecha, o cuánto falta (`falta`), nunca más fino que la menos exacta de las dos: con solo el año de
+    un suceso se cuentan años, con el mes, meses. El cursor vale un año si la ficha enseña el año, o su día (`fino`).
+    Una fecha aproximada nunca se cuenta en días, y su distancia dice «unos». */
+function distancia(t, f, { falta = false, fino = BE.span() < 4 } = {}) {
+  const di = (clave, vars) => BE.t(clave, DISTANCIAS[clave], vars);
+  const lado = falta ? 'After' : 'Before';
+  const y = Math.floor(t), a = f?.desde ?? f?.hasta, b = f?.hasta ?? a;
+  if (a == null) return '';
+  const cuantos = (n, unidad, aprox) => {
+    const u = aprox ? `about${unidad}` : unidad.toLowerCase();
+    if (n <= 0) return di(`now.${aprox ? 'aboutSame' : 'same'}${unidad}`);
+    return n === 1 ? di(`now.${u}${lado}`) : di(`now.${u}s${lado}`, { n });
+  };
+  const v = fino && f.detalle?.mes && a === b && ['día', 'mes'].includes(f.precision) && BE.ventanaFecha(f);
+  if (v) {
+    const cuenta = (u) => Math.max(0, Math.ceil((falta ? v[0] - t : t - v[1]) / u - 1e-6));
+    const dias = cuenta(BE.DIA), meses = cuenta(BE.MES_LUNAR);
+    if (f.precision === 'día' && f.detalle.dia && !f.aprox && dias < 60) return cuantos(dias, 'Day', false);
+    if (meses < 24) return cuantos(meses, 'Month', f.aprox);
+  }
+  const [cerca, lejos] = falta ? [a - y, b - y] : [y - b, y - a];
+  if (b - a > 20) return '';   // «829-740 a.e.c.» ya lo dice todo: «hace entre 1 y 90 años» no añade nada
+  if (a !== b) return cerca <= 0 ? di('now.sameYears') : di(`now.range${lado}`, { a: cerca, b: lejos });
+  return cuantos(cerca, 'Year', f.aprox);
+}
+const conDistancia = (e, t, opciones) => [e.fecha?.texto || '', distancia(t, e.fecha, opciones)].filter(Boolean).map(esc).join(', ');
 /** Clave de la ficha sin selección: si no cambia, la ficha no se vuelve a pintar. */
 function claveAhora() {
   const w = BE.dondeEsta(E.t);
   if (w) return `ahora|${w.en.key}|${w.parada ? '' : w.sig?.key}|${BE.D.cartas.filter((c) => BE.cartaVisible(c, E.t)).map((c) => c.id)}`;
-  return `res|${claveResumen(resumen(E.t))}|${Math.floor(E.t)}`;
+  const r = resumen(E.t);
+  return `res|${claveResumen(r)}|${claveFecha(r)}`;
+}
+/** Lo que la ficha y la vista flotante dicen de la fecha: ella misma y las distancias, que cambian dentro de un mes. */
+function claveFecha(r) {
+  return [BE.fmtMes(E.t, BE.span() < 4), distancia(E.t, r.antes?.e.fecha), distancia(E.t, r.despues?.e.fecha, { falta: true })].join('|');
 }
 function claveResumen(r) {
   return [r.era?.id, r.potencias.map((p) => p.id), r.gobierno.map((p) => p.id), r.lugares.map((g) => `${g.lugar.id}:${g.xs.map((x) => x.persona)}`), r.camino.map((x) => x.persona), r.ahora.map((e) => e.id), r.antes?.e.id, r.despues?.e.id].join('|');
@@ -107,8 +156,8 @@ function filasResumen(r, { max = 5 } = {}) {
   if (r.lugares.length > max) filas.push(['Y más', `${r.lugares.length - max} lugares con personas en esta fecha`]);
   if (r.camino.length) filas.push(['De camino', r.camino.slice(0, 4).map((x) => `${boton(`persona:${x.persona}`, BE.PERS[x.persona].nombre)} <span class="be-muted">de ${esc(x.w.en.lugar.nombre)} a ${esc(x.w.sig.lugar.nombre)} (c.)</span>`).join('<br>')]);
   if (r.ahora.length) filas.push(['Qué pasa', r.ahora.slice(0, 3).map((e) => `${boton(`evento:${e.id}`, e.titulo)}${BE.chipsCitas((e.pasajes || []).slice(0, 1).join('; '))}`).join('<br>')]);
-  if (r.antes && !r.ahora.includes(r.antes.e)) filas.push(['Antes', `${boton(`evento:${r.antes.e.id}`, r.antes.e.titulo)} <span class="be-muted">· ${esc(r.antes.e.fecha?.texto || '')}, hace ${esc(BE.duracion(r.t - r.antes.v[1]))}</span>`]);
-  if (r.despues) filas.push(['Qué viene', `${boton(`evento:${r.despues.e.id}`, r.despues.e.titulo)} <span class="be-muted">· ${esc(r.despues.e.fecha?.texto || '')}, dentro de ${esc(BE.duracion(r.despues.v[0] - r.t))}</span>`]);
+  if (r.antes && !r.ahora.includes(r.antes.e)) filas.push(['Antes', `${boton(`evento:${r.antes.e.id}`, r.antes.e.titulo)} <span class="be-muted">· ${conDistancia(r.antes.e, r.t)}</span>`]);
+  if (r.despues) filas.push(['Qué viene', `${boton(`evento:${r.despues.e.id}`, r.despues.e.titulo)} <span class="be-muted">· ${conDistancia(r.despues.e, r.t, { falta: true })}</span>`]);
   if (r.sinLugar.length) filas.push(['Sin lugar', `${r.sinLugar.map((p) => boton(`persona:${p.id}`, p.nombre)).join(', ')} <span class="be-muted">· activos en esta fecha; los datos no dicen dónde</span>`]);
   return filas;
 }
@@ -161,7 +210,7 @@ function pintarVistaAhora() {
   if (!ahoraAbierta) return;
   const r = resumen(E.t);
   const w = BE.dondeEsta(E.t);
-  const clave = `${claveResumen(r)}|${w?.en.key}|${w?.parada}|${Math.floor(E.t * (BE.span() < 4 ? 12 : 1))}`;
+  const clave = `${claveResumen(r)}|${w?.en.key}|${w?.parada}|${claveFecha(r)}`;
   if (clave === claveVista) return;
   claveVista = clave;
   const filas = filasResumen(r, { max: 4 });
@@ -404,5 +453,5 @@ BE.parametros.push(
 );
 
 BE.sincronia = { alternar, abierta: () => S.abierta, pintar: pintarSincronia };
-Object.assign(BE, { claveAhora, fichaAhora, cartasCercaHtml, fraseAhora, resumenAhora: resumen });
+Object.assign(BE, { claveAhora, fichaAhora, cartasCercaHtml, fraseAhora, resumenAhora: resumen, distancia });
 })();

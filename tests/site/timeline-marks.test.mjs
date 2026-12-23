@@ -738,7 +738,7 @@ test('1440 × 1100: the panel opens tall, the splitter shrinks it and the size s
   const p = await context.newPage();
   p.on('pageerror', (e) => errors.push(`panel pageerror: ${e.message}`));
   await p.goto(`${base}#t=50.5&v=8`);
-  await p.waitForFunction(() => window.BE?.lineaMarcas && document.querySelector('#linea-filas .m'), null, { timeout: 25000 });
+  await p.waitForFunction(() => window.BE?.lineaMarcas && document.querySelector('#linea-filas .m') && window.__be.map, null, { timeout: 25000 });   // the map comes after the strip
   await frames(p);
   const h0 = await p.evaluate(() => document.querySelector('#linea').offsetHeight);
   // The map is framed once, with the tall strip already in place: it does not jump when its style and marks load.

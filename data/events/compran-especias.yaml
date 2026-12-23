@@ -19,6 +19,10 @@ people:
 - maria-magdalena
 - maria-esposa-de-clopas
 - salome-discipula
+present:
+- maria-magdalena
+- maria-esposa-de-clopas
+- salome-discipula
 passages:
 - Mr 16:1
 summary: Terminado el sábado, tres mujeres, entre ellas María Magdalena y la madre de Santiago, compran especias
@@ -29,5 +33,9 @@ sources:
 - marcos-16
 - jy-cap-133
 search: Las mujeres compran especias
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-23'
+  change: 'Se añade quién estaba: las tres mujeres. Jesús seguía en la tumba y el mapa lo ponía en la compra.'
+  source: marcos-16
+checked_on: '2026-12-23'
 status: verified

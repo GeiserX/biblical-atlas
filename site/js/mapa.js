@@ -188,10 +188,21 @@ let candFoco = null;                 // { lugar, i }
 // ---------------------------------------------------------------------------
 // Creación del mapa
 // ---------------------------------------------------------------------------
+let conEstiloActual = false;
+/** El estilo del mapa actual, la primera vez que se elige: montarCapas vuelve a poner encima lo nuestro. */
+function pedirEstiloActual() {
+  if (!map || conEstiloActual) return;
+  conEstiloActual = true;
+  mapaListo = false;
+  map.setStyle(ESTILO_ACTUAL, { diff: false });
+}
 function crearMapa() {
+  conEstiloActual = E.mapa !== 'antiguo';
   const opciones = {
     container: 'mapa-gl',
-    style: ESTILO_ACTUAL,
+    // El mapa antiguo es nuestro relieve: no espera al estilo de OpenFreeMap, que solo hace falta en el actual y en la
+    // cortina (pedirEstiloActual).
+    style: conEstiloActual ? ESTILO_ACTUAL : estiloSinTeselas(),
     bounds: ENCUADRE_INICIAL,
     maxBounds: [[MUNDO.oeste, MUNDO.sur], [MUNDO.este, MUNDO.norte]],
     minZoom: 2.5, maxZoom: ZOOM_MAX,
@@ -230,7 +241,7 @@ function crearMapa() {
     }
     if (e?.error?.message) console.warn('Mapa:', e.error.message, url);
   });
-  map.on('style.load', () => { cargado = true; montarCapas(); });
+  map.on('style.load', () => { cargado = conEstiloActual; montarCapas(); });
   // Un movimiento que pide el sitio (easeTo, flyTo, fitBounds) va marcado como vuelo. Los gestos que MapLibre anima con
   // easeTo (teclado, doble clic, inercia) llevan su evento y no se marcan; la rueda, el arrastre y los botones + y −
   // no pasan por aquí. No vale mirar originalEvent en movestart: la rueda lo empieza sin él.
@@ -376,6 +387,7 @@ function ponerMapa(modo, guardar = true) {
   });
   $('#app').dataset.mapa = modo;
   $('#cortina').hidden = modo !== 'cortina' || !map;   // sin mapa no hay nada que repartir
+  if (modo !== 'antiguo') pedirEstiloActual();
   if (mapaListo) aplicarModoMapa();
   sucio.etiquetas = true; programar();
   pintarNombresEncuadre();
@@ -792,11 +804,9 @@ function estadoCarta(c, t) {
   return v && t >= v[0] ? 'escrita' : 'pendiente';
 }
 const nombrePersona = (id) => BE.PERS[id]?.nombre || id;
-function geoCartas(t) {
+function geoCartas(letters) {
   const arcos = [], halos = [], oes = [], grupos = new Map();
-  for (const c of BE.cartasOrdenadas()) {
-    if (!cartaEnMapa(c, t)) continue;
-    const estado = estadoCarta(c, t);
+  for (const { c, estado } of letters) {
     const color = colorEscritor(c.escritor);
     const os = BE.origenesCarta(c).filter((id) => conPunto(BE.L[id])), ds = BE.destinosCarta(c).filter((id) => conPunto(BE.L[id]));
     // Varios lugares de escritura posibles (M-11): un arco fino y punteado los une.
@@ -914,7 +924,7 @@ let claveFormas = '';
     El color sale de --tier1, que cambia con el modo reunión. */
 function pintarFormas() {
   const l = E.sel?.tipo === 'lugar' ? BE.L[E.sel.id] : null, ring = formaDe(l)?.ring;
-  const color = cssVar('--tier1') || '#2a5d78';
+  const color = ring && (cssVar('--tier1') || '#2a5d78');
   const clave = ring ? `${l.id}|${color}` : '';
   if (clave === claveFormas) return;
   claveFormas = clave;
@@ -1102,7 +1112,20 @@ function nombreEn(l, t) {
   const n = fechados.find((x) => x.nombre !== l.nombre && enEpoca(x, t));
   return n ? n.nombre : l.nombre;
 }
-const lugaresConEpoca = () => Object.values(BE.L).filter((l) => (l.nombres || []).some((n) => n.desde != null || n.hasta != null));
+let periodNames;
+function lugaresConEpoca() {
+  if (periodNames?.source !== BE.L) {
+    const places = Object.values(BE.L).filter(l => l.nombres?.some(n => n.desde != null || n.hasta != null));
+    periodNames = { source: BE.L, places };
+  }
+  return periodNames.places;
+}
+
+// setLngLat schedules a MapLibre marker update even at a stationary stop.
+function moveMarker(marker, position) {
+  const current = marker.getLngLat();
+  if (!current || current.lng !== position[0] || current.lat !== position[1]) marker.setLngLat(position);
+}
 
 /** Escribe una fuente del mapa solo si cambió: cada escritura la vuelve a trocear entera, y al mover el cursor o reproducir
     casi todos los fotogramas dejan las rutas igual. */
@@ -1113,7 +1136,7 @@ function ponerDatos(fuente, features) {
   datosPuestos.set(fuente, texto);
   map.getSource(fuente).setData({ type: 'FeatureCollection', features });
 }
-let clavePablo = '', claveEpocas = '', claveTiempo = '';
+let clavePablo = '', claveEpocas = '', claveTiempo = '', timeWindow;
 function pintarMapa() {
   if (!mapaListo || !marcaPablo) return;
   const t = E.t;
@@ -1129,12 +1152,12 @@ function pintarMapa() {
   ponerDatos('be-hecho', g.hecho);
   ponerDatos('be-falta', g.falta);
   ponerDatos('be-rastro', g.rastro);
-  const { arcos, halos, oes, grupos } = geoCartas(t);
-  // El color de las cartas de Pablo sale de --gold, que cambia con el modo reunión: la clase de la raíz entra en la clave.
-  const clase = document.documentElement.className;
-  const claveCartas = [...grupos.keys()].join(',') + arcos.map((a) => a.properties.estado).join('') + E.sel?.id + clase;
+  // Arc coordinates and labels are fixed until a letter, its state or the palette changes.
+  const letters = BE.cartasOrdenadas().filter(c => cartaEnMapa(c, t)).map(c => ({ c, estado: estadoCarta(c, t) }));
+  const claveCartas = letters.map(({ c, estado }) => `${c.id}:${estado}`).join('|') + document.documentElement.className;
   if (claveCartas !== pintarMapa.claveCartas) {
     pintarMapa.claveCartas = claveCartas;
+    const { arcos, halos, oes, grupos } = geoCartas(letters);
     map.getSource('be-cartas').setData({ type: 'FeatureCollection', features: arcos });
     map.getSource('be-cartas-o').setData({ type: 'FeatureCollection', features: oes });
     map.getSource('be-halo').setData({ type: 'FeatureCollection', features: halos });
@@ -1148,7 +1171,7 @@ function pintarMapa() {
   pintarFundidos(g.dibujados);
   // Pablo
   if (w?.pos && verViajes && (!soloViaje || soloViaje === V?.id)) {
-    marcaPablo.setLngLat(w.pos);
+    moveMarker(marcaPablo, w.pos);
     if (!marcaPablo.puesta) { marcaPablo.addTo(map); marcaPablo.puesta = true; }
     marcaPablo.getElement().classList.toggle('estimada', !!(w.estimada || w.incierto));
     const sig = w.parada ? BE.P[w.en.g + 1] : w.sig;
@@ -1176,8 +1199,11 @@ function pintarMapa() {
   if (ep !== claveEpocas) { claveEpocas = ep; sucio.etiquetas = true; }
   // Los lugares que se ven dependen de la fecha y del tramo de la línea de tiempo.
   const ventana = ventanaRelevante();
-  const kt = [...marcasLugar.keys()].filter((id) => enTiempo(id, ventana)).join(',');
-  if (kt !== claveTiempo) { claveTiempo = kt; sucio.etiquetas = true; }
+  if (!timeWindow || timeWindow[0] !== ventana[0] || timeWindow[1] !== ventana[1]) {
+    timeWindow = ventana;
+    const kt = [...marcasLugar.keys()].filter((id) => enTiempo(id, ventana)).join(',');
+    if (kt !== claveTiempo) { claveTiempo = kt; sucio.etiquetas = true; }
+  }
   pintarLeyenda(V, w, g);
   pintarMientras(t);
   // Reproduciendo, el mapa sigue a la persona elegida si es de las que viajan (sigueAElegida), y si no, a Pablo.
@@ -1244,7 +1270,7 @@ function pintarViajeros(ver, wPablo) {
       m = { el, marker: new maplibregl.Marker({ element: el, anchor: 'center' }), puesta: false };
       marcasViajero.set(p, m);
     }
-    m.marker.setLngLat(w.pos);
+    moveMarker(m.marker, w.pos);
     // Fecha estimada o lugar incierto (un candidato o el punto de una región): el mismo aspecto de posición estimada.
     m.el.classList.toggle('estimada', !!(w.estimada || w.incierto));
     m.el.classList.toggle('viajero--elegido', esElegida);
@@ -1636,9 +1662,9 @@ function pintarEtiquetas() {
     if (r.width) { extra(el, null, activa ? 100 : lejano ? 89 : 99, pos, -Infinity, activa); Object.assign(items.at(-1), { ajeno: true, num: true }); }
   }
   // Cajas: se miden una vez por aspecto (clases, texto y tamaño de letra), relativas al ancla, para que no bailen entre zooms.
+  for (const { m } of marcas) m.el.classList.remove('agrupado');
   const escala = getComputedStyle(document.documentElement).getPropertyValue('--map-label-scale').trim();
   const marco = map.getContainer().getBoundingClientRect();
-  for (const { m } of marcas) m.el.classList.remove('agrupado');
   const validos = items.filter((x) => x.medir);
   for (const x of validos) {
     const f = `${escala}|${firma(x.el)}|${x.medir.className}|${x.medir.innerHTML}`;
@@ -1788,7 +1814,7 @@ function pintarBurbujas(lista) {
       marcasGrupo.push(g);
     }
     const ms = b.ids.map((id) => BE.L[id]);
-    g.marker.setLngLat(b.pos);
+    moveMarker(g.marker, b.pos);
     g.el.textContent = String(ms.length);
     g.el.dataset.ids = JSON.stringify(b.ids);
     g.el.setAttribute('aria-label', `${ms.length} lugares juntos: ${ms.map((l) => l.nombre).join(', ')}. Pulsa para acercarte.`);
@@ -2005,7 +2031,7 @@ function pintarMientras(t) {
   const propio = !!m && !otroLugar && ((m.ev.personas || []).includes(quien) || (E.sel?.tipo === 'evento' && E.sel.id === m.ev.id)
     || !(quien === 'pablo' ? BE.dondeEsta(t) : BE.donde(quien, t)));
   const plegada = mientrasPlegada();
-  const clave = m ? `${m.ev.id}|${m.lugar}|${propio}|${plegada}` : '';
+  const clave = m ? `${m.ev.id}|${m.lugar}|${propio}|${plegada}|${!m.ev.resumen}` : '';   // el resumen llega con el detalle
   if (clave === pintarMientras.clave) return;
   pintarMientras.clave = clave;
   sucio.etiquetas = true;
@@ -2020,7 +2046,7 @@ function pintarMientras(t) {
   const accion = esc(plegada ? BE.t('Desplegar la tarjeta del suceso') : BE.t('Plegar la tarjeta del suceso'));
   el.innerHTML = `<div class="mientras-cab"><span class="be-card__eyebrow">${esc(tipo)}</span><button type="button" class="mientras-plegar" aria-expanded="${!plegada}" aria-label="${accion}" title="${accion}">${CHEVRON}</button></div>
     <button type="button" class="mientras-titulo" data-sel="evento:${esc(ev.id)}">${esc(ev.titulo)}</button>
-    ${plegada ? '' : `<p>${esc(ev.resumen)}</p>
+    ${plegada ? '' : `${ev.resumen ? `<p>${esc(ev.resumen)}</p>` : ''}
     <div class="fila-chips">${BE.chipsCitas((ev.pasajes || []).join('; '))}<span class="be-chrono be-chrono--tnm">${esc(ev.fecha?.texto || fechaCorta(ev.fecha))}</span></div>`}`;
 }
 
@@ -2342,7 +2368,8 @@ function topeRelieve(lon, lat) {
 /** Distancia en km de la diagonal de una caja [[oeste, sur], [este, norte]]. */
 const diagonalKm = ([[o, s], [e, n]]) => Math.hypot((e - o) * 111 * Math.cos((((s + n) / 2) * Math.PI) / 180), (n - s) * 111);
 function encuadrarLugares(ids, { duracion = 700 } = {}) {
-  if (!map) return;
+  // Sin el mapa todavía (montar), lo último que se pide encuadrar espera a encuadreDeInicio.
+  if (!map) { encuadrePendiente = { ids, sel: BE.selTexto(E.sel) }; return; }
   // Antes de que cargue el mapa no hay leyenda ni «Mientras tanto» que esquivar: al cargar se encuadra otra vez.
   encuadrePendiente = mapaListo && marcaPablo ? null : { ids, sel: BE.selTexto(E.sel) };
   repintarParaEncuadrar();
@@ -2402,30 +2429,52 @@ function encuadrarLugares(ids, { duracion = 700 } = {}) {
 /** Resalta en el mapa estos lugares por encima de lo que implique la selección. resaltar(null) vuelve a la selección.
     vecinos: en un recorrido, los lugares de la parada de antes y la de después, que se nombran detrás de estos. */
 function resaltar(ids, vecinos = null) {
-  resaltadoMapa = ids ? new Set(ids) : null;
+  const next = ids ? new Set(ids) : null;
+  if (!vecinos && !vecinosMapa && (next === resaltadoMapa ||
+      (next && next.size === resaltadoMapa?.size && ids.every(id => resaltadoMapa.has(id))))) return;
+  resaltadoMapa = next;
   vecinosMapa = vecinos ? new Set(vecinos.filter((id) => !resaltadoMapa?.has(id))) : null;
   sucio.etiquetas = sucio.mapa = true; programar();
 }
 function volverAlInicio() { map?.fitBounds(ENCUADRE_INICIAL, { duration: 600 }); }
-/** Lo que une a una persona con sus lugares (cargos, relaciones) y quién estuvo en cada suceso llegan con el detalle: lo que se
-    eligió antes se calcula otra vez, aquí y en la línea. Si la descarga falla, espera a la siguiente. */
-function alLlegarDetalle() {
-  if (!BE.chunks.whenReady(alLlegarDetalle) || !E.sel) return;
+/** Lo que une a una persona con sus lugares (cargos, relaciones) llega con su ficha suelta o con el detalle: lo que se
+    eligió antes se calcula otra vez, aquí y en la línea, y se encuadra si hasta ahora no había nada que encuadrar. */
+function alLlegarTextos() {
+  if (!E.sel) return;
+  const nada = !E.resaltado?.lugares.size;
   E.resaltado = BE.implicados(E.sel);
+  if (nada && E.resaltado.lugares.size && !marcoDeInicio) encuadrarLugares([...E.resaltado.lugares]);
   BE.pintarLineaFija();
   sucio.mapa = sucio.etiquetas = true; programar();
 }
-/** Arranque del mapa: MapLibre, marcas al cargar, cortina y modo inicial. Sin MapLibre o sin WebGL, la línea y las fichas siguen. */
-function iniciar() {
-  calcularColores();
+/** Si la descarga falla, espera a la siguiente. */
+function alLlegarDetalle() {
+  if (!BE.chunks.whenReady(alLlegarDetalle)) return;
+  if (mapaListo) pintarMientras(E.t);
+  alLlegarTextos();
+}
+/** El mapa, la primera vez que va a verse: al arrancar con una dirección o al quitar la portada (base.js, portada.js).
+    Trae MapLibre y pone las marcas. Sin MapLibre o sin WebGL, la línea y las fichas siguen. */
+let montado = null;
+const alCrear = [];
+/** Llama a `f` con el mapa creado: ya, o cuando se cree. Sin MapLibre no se llama. */
+const conMapa = (f) => { if (map) f(map); else alCrear.push(f); };
+const montar = () => (montado ??= window.loadMapLibre().then(() => { crear(); encuadreDeInicio(); if (map) for (const f of alCrear.splice(0)) f(map); }));
+function crear() {
   if (window.maplibregl) { crearPanelesMapa(); crearMapa(); }
   if (!map) {
-    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa">${BE.t('map.engineMissing', 'No se pudo cargar el mapa. La línea de tiempo y las fichas funcionan sin él.')}</p>`);
+    $('#mapa').insertAdjacentHTML('beforeend', `<p class="sin-mapa">${BE.t('map.engineMissing', 'No se pudo cargar el mapa. La línea de tiempo y las fichas funcionan sin él.')} <button type="button" class="be-btn be-btn--sm" data-atlas-reload>${BE.t('map.retry', 'Volver a intentarlo')}</button></p>`);
     $('#leyenda-boton').disabled = true;   // sin mapa no hay nada que explicar: abría una caja vacía
   } else {
     // Con el encuadre de la entrada ya puesto (una recarga), Pablo no lo cambia.
-    map.once('load', () => { crearMarcas(); encuadrarAlCargar(); sucio.mapa = sucio.etiquetas = true; programar(); pintarSituacion(); requestAnimationFrame(() => requestAnimationFrame(() => { if (!marcoDeInicio) mostrarPablo(); })); });
+    // Las marcas van con el estilo, sin esperar a que baje el relieve («load»).
+    map.once('style.load', () => { crearMarcas(); encuadrarAlCargar(); sucio.mapa = sucio.etiquetas = true; programar(); pintarSituacion(); requestAnimationFrame(() => requestAnimationFrame(() => { if (!marcoDeInicio) mostrarPablo(); })); });
   }
+  $('#cortina').hidden = E.mapa !== 'cortina' || !map;
+}
+/** Arranque sin el mapa: colores, cortina y modo inicial. */
+function iniciar() {
+  calcularColores();
   iniciarCortina();
   ponerMapa(E.mapa, false);
   alLlegarDetalle();
@@ -2451,8 +2500,10 @@ function encuadreDeInicio() {
   // resize(), que también acaba en moveend y lo reescribiría.
   const marco = BE.historia?.marco();
   map.resize();
+  BE.estudio?.relleno?.();   // una lectura, un grafo o una conexión ya abiertos tapan parte del mapa: antes de encuadrar
   if (marco) { marcoDeInicio = true; ponerMarco(marco); }
-  else if (E.sel) encuadrarLugares([...E.resaltado.lugares]);
+  else if (encuadrePendiente?.sel && encuadrePendiente.sel === BE.selTexto(E.sel)) encuadrarLugares(encuadrePendiente.ids, { duracion: 0 });
+  else if (E.sel) encuadrarLugares([...E.resaltado.lugares], { duracion: 0 });   // sin vuelo: por el camino pediría relieves que no hacen falta
   else mostrarPablo();
 }
 /** Lo último que se pidió encuadrar antes de que cargara el mapa, con la selección de entonces: al cargar, con la leyenda
@@ -2473,7 +2524,7 @@ function ponerMarco({ lon, lat, zoom }) {
   tSalto = E.t;
   clearTimeout(saltoTimer);
 }
-BE.mapa = { resaltar, ventanaViaje, encuadrar: encuadrarLugares, volverAlInicio, iniciar, encuadreDeInicio, ponerMarco, enfocarCandidato, get candidatoFoco() { return candFoco; }, get gl() { return map; },
+BE.mapa = { alLlegarTextos, resaltar, ventanaViaje, encuadrar: encuadrarLugares, volverAlInicio, iniciar, montar, conMapa, ponerMarco, enfocarCandidato, get candidatoFoco() { return candFoco; }, get gl() { return map; },
   get conFoco() { return conFoco; }, set conFoco(v) { conFoco = !!v; sucio.etiquetas = sucio.mapa = true; programar(); } };
 Object.assign(BE, {
   ponerMapa, pintarMapa, pintarEtiquetas, seguirPablo, cartaVisible, cartaEnMapa, estadoCarta, colorViaje, colorEscritor, colorPersona,

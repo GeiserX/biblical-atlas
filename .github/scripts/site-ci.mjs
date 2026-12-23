@@ -26,6 +26,7 @@ export const seconds = {
   'estancias-sin-punto': 34,
   'failure-traces': 2,
   'ficha-persona': 28,
+  'first-load': 240,
   'fondos': 60,
   'fundir-claves': 1,
   'graph-cards': 214,
@@ -36,6 +37,7 @@ export const seconds = {
   'graph-shapes': 42,
   'graph-touch': 115,
   'historia': 271,
+  'interaction-work': 4,
   'landing': 192,
   'language': 40,
   'lectura-foco': 13,
@@ -78,6 +80,8 @@ export const seconds = {
   'tour-dates': 1,
   'tour-focus': 427,
   'visit-history': 1,
+  'week': 85,
+  'week-rules': 1,
 };
 
 export function plan(manifest = seconds, count = 11) {

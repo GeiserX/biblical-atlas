@@ -17,6 +17,7 @@ places:
 - jerusalen
 people:
 - salomon
+present: []
 passages:
 - 1Re 11:1-8
 summary: Ya anciano, Salomón, con 700 esposas y 300 concubinas de naciones prohibidas, sigue a Astoret y a Milcom y levanta
@@ -35,5 +36,9 @@ links:
 - title: 'Perspicacia: «Salomón»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Salom%C3%B3n/
   type: perspicacia
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-23'
+  change: 'Salomón hace construir los lugares altos en el monte; el texto no lo sitúa allí.'
+  source: 1-reyes-11
+checked_on: '2026-12-23'
 status: verified

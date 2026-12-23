@@ -221,13 +221,14 @@ def load(data_dir):
     fuentes, origen = merge_sources(data_dir, errores)
     books = ((_read(data_dir / "books.yaml") or {}).get("books") or []) if (data_dir / "books.yaml").exists() else []
     calendar = (_read(data_dir / "calendar.yaml") or {}) if (data_dir / "calendar.yaml").exists() else {}
+    weekly = (_read(data_dir / "weekly-reading.yaml") or {}) if (data_dir / "weekly-reading.yaml").exists() else {}
     voc_path = data_dir / "vocabulary.yaml"
     if not voc_path.exists():
         voc_path = RAIZ / "data" / "vocabulary.yaml"
     vocabulary = (_read(voc_path) or {}) if voc_path.exists() else {}
     if not vocabulary:
         errores.append("data/vocabulary.yaml: no existe o está vacío; sin él no se pueden validar las relaciones")
-    datos = {"sources": fuentes, "books": books, "calendar": calendar, "vocabulary": vocabulary,
+    datos = {"sources": fuentes, "books": books, "calendar": calendar, "weekly_reading": weekly, "vocabulary": vocabulary,
              "_errores": errores, "_origen_fuentes": origen, "_vocabulario_propio": voc_path.parent == data_dir}
     for tipo in TYPES:
         datos[tipo] = []
@@ -958,6 +959,78 @@ def validar_explicacion(cal, err):
 CAMPOS_FORMA = {"type", "center", "note", "sources", "reason", "checked_on", "status"}
 PARAMETROS_FORMA = {"circle": {"radius_km"}, "ellipse": {"radii_km", "bearing"}, "box": {"bounds"},
                     "polygon": {"vertices"}}
+
+
+WEEKLY_READING = "data/weekly-reading.yaml"
+SCHEDULE_FIELDS = {"sources", "reason", "checked_on", "status", "weeks"}
+NO_READING = {"memorial"}   # por qué una semana no tiene lectura
+WEEKS_LEFT_DAYS = 60
+
+
+def _monday(week):
+    """El lunes de una semana de la lista, o None si no es un lunes escrito AAAA-MM-DD."""
+    try:
+        d = datetime.date.fromisoformat(str(week.get("monday")))
+    except (AttributeError, ValueError):
+        return None
+    return d if d.weekday() == 0 else None
+
+
+def _weeks(datos):
+    return [w for s in (datos.get("weekly_reading") or {}).get("schedules") or [] for w in s.get("weeks") or []]
+
+
+def check_weekly_reading(datos, err):
+    """La lectura de cada semana: lunes seguidos, libros y capítulos que existen, cada semana sigue donde acabó la
+    anterior (tras el último capítulo de un libro viene el primero del siguiente) y la lista llega a fin de año."""
+    for s in (datos.get("weekly_reading") or {}).get("schedules") or []:
+        validar_comun(s, WEEKLY_READING, err, datos["sources"])
+        for k in sorted(SCHEDULE_FIELDS - set(s)):
+            err(f"{WEEKLY_READING}: falta '{k}'")
+        for k in sorted(set(s) - SCHEDULE_FIELDS):
+            err(f"{WEEKLY_READING}: campo desconocido '{k}'")
+        if "weeks" in s and not (isinstance(s["weeks"], list) and s["weeks"]):
+            err(f"{WEEKLY_READING}: weeks es una lista con una semana o más")
+        textos_largos(s, WEEKLY_READING, err)
+    books = {b.get("slug"): b for b in datos["books"]}
+    before = expected = None   # el lunes anterior; (num del libro, capítulo) donde debe empezar la lectura siguiente
+    for w in _weeks(datos):
+        donde = f"{WEEKLY_READING} ({w.get('monday') if isinstance(w, dict) else w})"
+        monday = _monday(w)
+        if monday is None:
+            err(f"{donde}: monday debe ser un lunes, AAAA-MM-DD")
+            return
+        if before and monday != before + datetime.timedelta(days=7):
+            err(f"{donde}: debe ser el lunes siguiente al {before}")
+        before = monday
+        if "no_reading" in w:
+            if set(w) != {"monday", "no_reading"} or w["no_reading"] not in NO_READING:
+                err(f"{donde}: una semana sin lectura lleva solo monday y no_reading, uno de {sorted(NO_READING)}")
+            continue
+        if set(w) != {"monday", "book", "first", "last"}:
+            err(f"{donde}: una semana lleva monday, book, first y last, o monday y no_reading")
+            continue
+        book, first, last = books.get(w["book"]), w["first"], w["last"]
+        if not book or not _entero(first) or not _entero(last) or not 1 <= first <= last <= book["chapters"]:
+            err(f"{donde}: {w['book']} {first}-{last} no existe en data/books.yaml")
+            expected = None
+            continue
+        if expected and (book["num"], first) != expected:
+            err(f"{donde}: {w['book']} {first} no sigue a la lectura anterior")
+        expected = (book["num"], last + 1) if last < book["chapters"] else (book["num"] % 66 + 1, 1)
+    if before and (before + datetime.timedelta(days=7)).year == before.year:
+        err(f"{WEEKLY_READING}: la última semana es la del {before} y la lista debe llegar a fin de año")
+
+
+def weekly_reading_notice(datos, today):
+    """El aviso de que la lista se acaba, o None. No es un error ni cuenta en el presupuesto: depende del día."""
+    weeks = _weeks(datos)
+    last = _monday(weeks[-1]) if weeks else None
+    left = (last + datetime.timedelta(days=7) - today).days if last else 0
+    if left >= WEEKS_LEFT_DAYS:
+        return None
+    return (f"{WEEKLY_READING}: quedan {max(0, left)} días de lista; añade el programa del año siguiente, "
+            f"que está en wol.jw.org")
 
 
 def _par(p):
@@ -1826,6 +1899,9 @@ def integrity(datos):
     for e in datos["calendar"].get("explanation") or []:
         for camino, fid in sources_of(e):
             check_source(f"data/calendar.yaml (explanation {e.get('id')})", camino, fid)
+    for x in (datos.get("weekly_reading") or {}).get("schedules") or []:
+        for camino, fid in sources_of(x):
+            check_source(WEEKLY_READING, camino, fid)
 
     for tipo in TYPES:
         for o in datos[tipo]:
@@ -2020,7 +2096,9 @@ def validar(datos):
             if tipo == "tours":
                 validar_recorrido(limpio_, donde, err)
     check_relations(datos, err, warn)
+    check_weekly_reading(datos, err)
     validar_transcurrido(datos, err)
+    check_presence(datos, err)
     validar_consta_desde(datos, err)
     puntos_compartidos(datos, warn)
     validar_claves_perspicacia(datos, err)
@@ -2052,6 +2130,51 @@ def _tramo(o):
     f = o.get("date") or {}
     a, b = f.get("from", f.get("to")), f.get("to", f.get("from"))
     return None if a is None or b is None else (a, b + 1)
+
+
+LONG_ACT = 20   # an act of more years than these, first and last counted; trayectorias.js, SUELTO
+
+
+def check_presence(datos, err):
+    """Who an event places at its first place (`present`, or everyone in `people` without it) was alive then, as far as
+    the data dates births and deaths. An event of many years that is not a narrative date (Solomon's fleet, 1037-998)
+    is drawn over all of them, so it must say in `present` who stood there all that time."""
+    events, born, died = datos.get("events") or [], {}, {}
+
+    def years(f):
+        if not isinstance(f, dict) or f.get("type") == "derived":
+            return None
+        a, b = f.get("from", f.get("to")), f.get("to", f.get("from"))
+        return (a, b) if _entero(a) and _entero(b) else None
+
+    for p in datos.get("people") or []:
+        for r in p.get("relations") or []:
+            when = years(r.get("date")) if isinstance(r, dict) else None
+            if when and r.get("type") in ("born_in", "died_in"):
+                (born if r["type"] == "born_in" else died)[p.get("id")] = when
+    for o in events:
+        for pid, v in (o.get("roles") if isinstance(o.get("roles"), dict) else {}).items():
+            role = v.get("role") if isinstance(v, dict) else v
+            when = years((v if isinstance(v, dict) and "date" in v else o).get("date"))   # the role's own date first
+            if when and role in ("born", "died"):
+                (born if role == "born" else died)[pid] = when
+    for o in events:
+        when = years(o.get("date"))
+        if not when or not o.get("places"):
+            continue
+        there = o["present"] if "present" in o else o.get("people")
+        if not isinstance(there, list):
+            continue
+        # Years given as exact are how long the act lasts, all of it; any others, the doubt about when it was.
+        lasts = o["date"].get("type") != "narrative" and not o["date"].get("approx")
+        first, last = when if lasts else when[::-1]
+        for pid in there:
+            if pid in died and last > died[pid][1]:
+                err(f"{o.get('_fichero')}: sitúa a '{pid}' en {o['places'][0]} después de su muerte; si solo se le nombra, déjalo fuera de present")
+            if pid in born and first < born[pid][0]:
+                err(f"{o.get('_fichero')}: sitúa a '{pid}' en {o['places'][0]} antes de nacer; si solo se le nombra, déjalo fuera de present")
+        if there and "present" not in o and o["date"].get("type") != "narrative" and when[1] - when[0] >= LONG_ACT:
+            err(f"{o.get('_fichero')}: dura {when[1] - when[0] + 1} años y sitúa a todas sus personas en {o['places'][0]} todo ese tiempo; di en present quién estuvo allí ([] si nadie)")
 
 
 def validar_transcurrido(datos, err):
@@ -2568,6 +2691,9 @@ def main(argv=None):
         print("ERROR", e)
     for codigo, texto in avisos:
         print(f"AVISO [{codigo}] {texto}")
+    notice = weekly_reading_notice(datos, datetime.date.today())
+    if notice:
+        print("AVISO [weekly_reading]", notice)
     n = sum(len(datos[t]) for t in TYPES)
     n_impl = sum(1 for f in datos["sources"].values() if f.get("_implicit"))
     cuenta = collections.Counter(c for c, _ in avisos)

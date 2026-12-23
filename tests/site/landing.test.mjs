@@ -375,7 +375,7 @@ test('Back before the data: the landing comes back without «Abriendo el mapa…
   await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
   assert.deepEqual(page.pageErrors, [], 'Back before the data applied an address with no data');
   assert.equal(await page.locator('#portada-aviso').textContent(), '');
-  assert.equal(await page.locator('[aria-busy="true"]').count(), 0);
+  assert.equal(await page.locator('#vista-portada [aria-busy="true"]').count(), 0);
   release();
   await page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 30000 });
   await settle(page);
@@ -469,7 +469,7 @@ test('a name typed before the data fills in when the data arrives, without typin
 
 test('without the data the landing stays, says so and offers to try again', async () => {
   const page = await openPage(DESKTOP, { wait: false, route: (r) => r.abort() });
-  const retry = page.locator('#portada-aviso [data-p="reintentar"]');
+  const retry = page.locator('#portada-aviso [data-atlas-reload]');
   await retry.waitFor({ timeout: 15000 });
   assert.match(await page.locator('#portada-aviso').textContent(), /No se ha podido abrir el mapa\./);
   assert.ok((await retry.boundingBox()).height >= 44);

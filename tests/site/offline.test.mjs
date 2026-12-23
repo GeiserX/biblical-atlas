@@ -2,8 +2,8 @@
 // browser. After one online visit the site opens with no network: the map, the timeline and a card, with no console
 // error; the calendar too, with its sources once the detail came. The detail works offline once it was fetched online,
 // and a detail from another version is refused, not merged. A new deploy shows the notice and waits for the click.
-// file:// opens as before, with no worker. And every file the three pages ask for when they open is in the precache
-// list.
+// file:// opens as before, with no worker. Every file the three pages ask for when they open is in one of the two lists
+// of the worker: SHELL comes with the install, REST is filled in afterwards, and a visit cut short goes on in the next.
 //
 // "No network" is three things at once, so that no path can reach the server by mistake: the context is offline, the
 // local server cuts every connection, and every other host is aborted (also for the worker's own requests).
@@ -20,6 +20,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SITE_DIR = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
@@ -40,12 +41,14 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 
 // What the server answers differently: `down` cuts every connection, `overrides` replaces a file («/sw-manifest.js»
-// for a new deploy, «/data.detail.json» for a detail from another version).
-const server = { down: false, overrides: new Map() };
+// for a new deploy, «/data.detail.json» for a detail from another version), `refused` answers 500.
+const server = { down: false, overrides: new Map(), refused: new Set(), asked: [] };
 function serve(dir) {
   const s = http.createServer((req, res) => {
     if (server.down) { req.socket.destroy(); return; }
     const rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    server.asked.push(rel);
+    if (server.refused.has(rel)) { res.writeHead(500); res.end(); return; }
     if (server.overrides.has(rel)) {
       res.writeHead(200, { 'content-type': TYPES[path.extname(rel)] || 'application/octet-stream' });
       res.end(server.overrides.get(rel));
@@ -59,12 +62,13 @@ function serve(dir) {
   return new Promise((ok) => s.listen(0, '127.0.0.1', () => ok(s)));
 }
 
-/** PRECACHE and LIBS of site/sw.js, read by running its top in a sandbox. */
+/** SHELL and REST of site/sw.js, read by running its top in a sandbox with the manifest of the site. */
 function workerLists() {
   const src = fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8');
   const self = { location: 'http://x/sw.js', addEventListener() {} };
-  const box = { self, importScripts() { self.SW_MANIFEST = { version: 't', files: {} }; }, URL, Response, console };
-  vm.runInNewContext(`${src}\n;globalThis.__lists = { PRECACHE, LIBS };`, box);
+  const box = { self, URL, Response, console, importScripts() { vm.runInContext(fs.readFileSync(path.join(SITE_DIR, 'sw-manifest.js'), 'utf8'), box); } };
+  vm.createContext(box);
+  vm.runInContext(`${src}\n;globalThis.__lists = { SHELL: [...SHELL], REST: [...REST] };`, box);
   return box.__lists;
 }
 
@@ -83,7 +87,7 @@ before(async () => {
 });
 afterEach(async () => {
   server.down = false;
-  server.overrides.clear();
+  server.overrides.clear(); server.refused.clear(); server.asked = [];
   for (const c of browser?.contexts() || []) await c.close().catch(() => {});
 });
 after(async () => { await browser?.close(); http_?.close(); });
@@ -130,6 +134,18 @@ const cached = (page, rel) => page.evaluate(async (r) => {
   }
   return false;
 }, rel);
+/** Every file of the two lists that is not in the cache yet. */
+const notKept = (page) => page.evaluate(async (list) => {
+  const name = (await caches.keys()).find((k) => k.startsWith('biblical-atlas-v-'));
+  const have = new Set((await (await caches.open(name)).keys()).map((r) => r.url));
+  return list.filter((rel) => !have.has(new URL(rel, location.href).href));
+}, [...workerLists().SHELL, ...workerLists().REST]);
+/** The whole site is kept: the install and the fill that follows it. */
+const waitFilled = async (page) => {
+  let left = [];
+  for (let i = 0; i < 200 && (left = await notKept(page)).length; i++) await page.waitForTimeout(200);
+  assert.deepEqual(left, [], 'the background fill never ended');
+};
 const waitCached = async (page, rel) => {
   for (let i = 0; i < 100 && !(await cached(page, rel)); i++) await page.waitForTimeout(200);
   assert.ok(await cached(page, rel), `${rel} never reached the cache`);
@@ -172,9 +188,11 @@ test('after one online visit the site opens offline: map, timeline and a card, w
   const page = await newPage(context);
   // A reader opens Pablo's card. The detail, the map backgrounds, the style of the map of today and the list of videos
   // of people were asked for before the worker took the page: they reach the cache through the «seen» message.
-  await page.goto(`${base}index.html#${CARD}`);
+  await page.goto(`${base}index.html#${CARD}&mapa=actual`);
   await started(page);
   await controlled(page);
+  await page.waitForFunction(() => window.__be.map?.isStyleLoaded());   // the map of today is there: its style was asked for
+  await page.evaluate(() => window.BE.ponerMapa('antiguo'));
   await waitCached(page, 'data.detail.json');
   await waitCached(page, 'maps/mundo-antiguo.webp');
   await waitCached(page, 'videos-personas.json');
@@ -183,21 +201,16 @@ test('after one online visit the site opens offline: map, timeline and a card, w
   await page.evaluate(() => window.__be.map.jumpTo({ center: [30, 36], zoom: 5 }));
   await waitCached(page, 'maps/mediterraneo-antiguo.webp');
   const tiles = async () => page.evaluate(async () => (await (await caches.open('biblical-atlas-teselas')).keys()).map((r) => r.url));
-  for (let i = 0; i < 50 && !(await tiles()).includes(STYLE); i++) await page.waitForTimeout(200);
+  for (let i = 0; i < 100 && !(await tiles()).includes(STYLE); i++) await page.waitForTimeout(200);
   assert.ok((await tiles()).includes(STYLE), `the map style is not in the tile cache: ${(await tiles()).join(', ')}`);
-  const size = await page.evaluate(async (precache) => {
-    const keys = await caches.keys();
-    const c = await caches.open(keys.find((k) => k.startsWith('biblical-atlas-v-')));
-    let total = 0;
-    for (const u of precache) total += (await (await c.match(u)).arrayBuffer()).byteLength;
-    return total;
-  }, [...workerLists().PRECACHE.map((r) => base + r), ...workerLists().LIBS]);
-  t.diagnostic(`precache: ${(size / 1e6).toFixed(2)} MB`);
+  await waitFilled(page);
+  const size = (list) => list.reduce((n, rel) => n + fs.statSync(path.join(SITE_DIR, rel)).size, 0) / 1e6;
+  t.diagnostic(`install: ${size(workerLists().SHELL).toFixed(2)} MB, fill: ${size(workerLists().REST).toFixed(2)} MB`);
 
   // Offline, another card: Bernabé's, whose texts come from the same detail.
   await offline(context);
   const back = await newPage(context);
-  await back.goto(`${base}index.html#sel=persona:bernabe&t=47`);
+  await back.goto(`${base}index.html#sel=persona:bernabe&t=47&mapa=actual`);
   await seesTheSite(back, 'bernabe');
   // The map of today came from the tile cache: no fallback to our own relief.
   assert.ok(!back.warnings.some((w) => w.includes('El estilo de OpenFreeMap no respondió')), back.warnings.join('\n'));
@@ -207,16 +220,16 @@ test('after one online visit the site opens offline: map, timeline and a card, w
   assert.deepEqual([...page.errors, ...back.errors], []);
 });
 
-test('a cold install is enough for the calendar to open offline; its sources come with the detail', async () => {
-  // A cold install: a new browser opens the map once, with nothing chosen, and never the calendar. The core comes with
-  // the install; the detail only if the visit lasts until the map asks for it. Forget it, as if the visit had ended
-  // first: offline, the calendar paints its texts and its table from the core and says its sources could not load.
+test('one visit is enough for the calendar to open offline; its sources come with the detail', async () => {
+  // A new browser opens the map once, with nothing chosen, and never the calendar: its page and its script come with the
+  // fill. Forget the detail, as if the visit had ended first: offline, the calendar paints its texts and its table from
+  // the core and says its sources could not load.
   const context = await newContext();
   const page = await newPage(context);
   await page.goto(`${base}index.html`);
   await started(page);
   await controlled(page);
-  await waitCached(page, 'data.detail.json');
+  await waitFilled(page);
   await page.evaluate(async () => {
     for (const k of await caches.keys()) if (k.startsWith('biblical-atlas-v-')) await (await caches.open(k)).delete(new URL('data.detail.json', location.href).href);
   });
@@ -246,7 +259,7 @@ test('a cold install is enough for the calendar to open offline; its sources com
   assert.deepEqual([...page.errors, ...cut.errors.filter((e) => !detailFailed(e)), ...online.errors, ...again.errors], []);
 });
 
-test('the video lists come with the install: a card opened offline has its videos', async () => {
+test('the video lists come with one visit: a card opened offline has its videos', async () => {
   // The landing opens no card, so the page itself never asks for the videos of people or of passages.
   const context = await newContext();
   const page = await newPage(context);
@@ -255,7 +268,7 @@ test('the video lists come with the install: a card opened offline has its video
   await page.goto(`${base}index.html`);
   await started(page);
   await controlled(page);
-  for (const rel of ['videos.json', 'videos-personas.json', 'videos-pasajes.json']) assert.ok(await cached(page, rel), `${rel} was not installed`);
+  await waitFilled(page);
   assert.ok(!asked.includes('/videos-personas.json'), 'the page asked for the videos of people: the test proves nothing');
   await waitCached(page, 'data.detail.json');
   await offline(context);
@@ -263,6 +276,26 @@ test('the video lists come with the install: a card opened offline has its video
   await back.goto(`${base}index.html#${CARD}`);
   await seesTheSite(back);
   await back.locator('#panel-cuerpo ul.videos li a[href^="https://"]').first().waitFor();
+  assert.deepEqual([...page.errors, ...back.errors], []);
+});
+
+test('one visit to the home page is enough to open the reading of the week offline, with its places, and print it', async () => {
+  const context = await newContext();
+  const page = await newPage(context);
+  await page.goto(`${base}index.html`);
+  await started(page);
+  await controlled(page);
+  await waitFilled(page);
+  await offline(context);
+  const back = await newPage(context);
+  await back.addInitScript(() => { window.print = () => { window.printed = true; }; });
+  await back.clock.setFixedTime(new Date('2026-12-22T10:00:00Z'));
+  await back.goto(`${base}index.html`);
+  await back.locator('#portada-semana-texto a.week-go').click();
+  await back.locator('#mapa-gl .marca-num').first().waitFor({ state: 'attached' });
+  await back.locator('[data-week-print]').click();
+  await back.waitForFunction(() => window.printed);
+  assert.ok(await back.locator('.week-map img').evaluate((i) => i.naturalWidth > 0), 'the printed map has no relief');
   assert.deepEqual([...page.errors, ...back.errors], []);
 });
 
@@ -287,7 +320,7 @@ test('the detail works offline once it was fetched online, and not before', asyn
   const online = await newPage(context);
   await online.goto(`${base}index.html#${CARD}`);
   await seesTheSite(online);
-  assert.ok(await cached(online, 'data.detail.json'));
+  await waitCached(online, 'data.detail.json');
   await offline(context);
   const again = await newPage(context);
   await again.goto(`${base}index.html#${CARD}`);
@@ -310,6 +343,7 @@ test('a detail from another version is refused, not merged with the core of this
   other.personas.pablo.razon = 'Un texto de otra versión.';
   server.overrides.set('/data.detail.json', JSON.stringify(other));
   const next = await newPage(context);
+  await context.route('**/cards/**', (r) => r.abort());   // the published site would paint the card from its own file
   await next.goto(`${base}index.html#${CARD}`);
   await started(next);
   await next.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudo cargar la ficha' }).waitFor();
@@ -360,12 +394,16 @@ test('a new deploy shows the notice and waits for the click to reload', async ()
   await third.waitForTimeout(1000);
   assert.equal(await third.evaluate(() => window.__same), true, '«Más tarde» reloaded the page');
   assert.equal(await page.evaluate(() => window.__same), true, '«Más tarde» reloaded another page');
+  // While it waits, the old version keeps what is asked for the first time: the new one has to take that too.
+  assert.equal(await cached(page, 'i18n/en.js'), false, 'it was there before: this proves nothing');
+  await page.evaluate(() => fetch('i18n/en.js').then((r) => r.text()));
+  await waitCached(page, 'i18n/en.js');
   // The click takes it: this page and the other one reload, and only the new version's cache is left. Offline, so
   // that the card can only open if the install copied the detail, the maps and the videos from the old version.
   await offline(context);
   await Promise.all([page.waitForEvent('load'), second.waitForEvent('load'), notice.getByRole('button', { name: 'Recargar' }).click()]);
   await seesTheSite(page);
-  for (const rel of ['data.detail.json', 'maps/mundo-antiguo.webp']) assert.ok(await cached(page, rel), `${rel} was not copied to the new version`);
+  for (const rel of ['data.detail.json', 'maps/mundo-antiguo.webp', 'i18n/en.js']) assert.ok(await cached(page, rel), `${rel} was not copied to the new version`);
   assert.equal(await page.evaluate(() => window.__same), undefined);
   assert.equal(await second.evaluate(() => window.__same), undefined);
   const after = (await page.evaluate(() => caches.keys())).filter((k) => k.startsWith('biblical-atlas-v-'));
@@ -373,6 +411,56 @@ test('a new deploy shows the notice and waits for the click to reload', async ()
   assert.ok(after[0].endsWith('-2') && !before.includes(after[0]), after.join());
   assert.equal(await page.locator('#nueva-version').count(), 0);
   assert.deepEqual(page.errors, []);
+});
+
+/** A deploy that changes `rel`: the new file, and a manifest with its fingerprint and another version. */
+function deploy(rel, body) {
+  const box = { self: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, 'sw-manifest.js'), 'utf8'), box);
+  const m = box.self.SW_MANIFEST;
+  m.files[rel] = createHash('sha256').update(body).digest('hex');
+  m.version += '-3';
+  server.overrides.set(`/${rel}`, body);
+  server.overrides.set('/sw-manifest.js', `self.SW_MANIFEST = ${JSON.stringify(m)};`);
+}
+test('an update with a file that does not come keeps the old version whole, and is offered only when it is whole too', async () => {
+  const context = await newContext();
+  const page = await newPage(context);
+  await page.goto(`${base}index.html#${CARD}`);
+  await seesTheSite(page);
+  await controlled(page);
+  await waitFilled(page);
+  const versions = () => page.evaluate(async () => (await caches.keys()).filter((k) => k.startsWith('biblical-atlas-v-')));
+  const old = await versions();
+  const detail = JSON.parse(fs.readFileSync(path.join(SITE_DIR, 'data.detail.json'), 'utf8'));
+  detail.personas.pablo.razon = 'La razón de la versión nueva.';
+  deploy('data.detail.json', JSON.stringify(detail));
+  server.refused.add('/data.detail.json');
+  server.asked = [];
+  // The page of the version before may ask for nothing: the worker alone decides (the live site never sent «fill»).
+  const outcome = await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready;
+    await reg.update().catch(() => {});
+    const w = reg.installing || reg.waiting;
+    if (w) await new Promise((ok) => { if (['redundant', 'installed'].includes(w.state)) ok(); w.addEventListener('statechange', ok); });
+    return w?.state;
+  });
+  assert.ok(server.asked.includes('/data.detail.json'), 'the update never asked for it: this test proves nothing');
+  assert.equal(outcome, 'redundant');
+  assert.equal(await page.locator('#nueva-version').count(), 0, 'an update that is not whole was offered');
+  assert.deepEqual(await versions(), old, 'the failed install left its cache, or took the old one');
+  await offline(context);
+  await page.reload();
+  await seesTheSite(page);
+  // The file comes: the update is offered, and it opens offline with its texts.
+  server.refused.clear();
+  await offline(context, false);
+  const notice = page.locator('#nueva-version');
+  await notice.waitFor();
+  await offline(context);
+  await Promise.all([page.waitForEvent('load'), notice.getByRole('button', { name: 'Recargar' }).click()]);
+  await page.locator('#panel-cuerpo .razon', { hasText: 'La razón de la versión nueva.' }).first().waitFor();
+  assert.equal((await versions()).length, 1);
 });
 
 test('from file:// the site opens as before, with no worker', async () => {
@@ -391,13 +479,13 @@ test('from file:// the site opens as before, with no worker', async () => {
   assert.deepEqual(page.errors.filter((e) => !/tiles\.openfreemap|ERR_FAILED/.test(e)), []);
 });
 
-test('every file the three pages ask for when they open is in the precache list', async () => {
-  const { PRECACHE, LIBS } = workerLists();
-  for (const rel of PRECACHE) assert.ok(fs.existsSync(path.join(SITE_DIR, rel)), `PRECACHE names ${rel}, which does not exist`);
-  // Fetched when first needed, not to open: the detail, the English, the maps. Not data.json: no page reads it (the
-  // calendar loads the chunks too), so a page asking for it would download 9 MB the site does not need. Not the video
-  // lists either: they come with the install.
-  const RUNTIME = /^(data\.detail\.json|data\.[a-z]{2}\.json|maps\/.+|i18n\/.+|sw\.js|sw-manifest\.js)$/;
+test('every file the three pages ask for when they open is in the lists of the worker', async () => {
+  const { SHELL, REST } = workerLists();
+  const lists = [...SHELL, ...REST];
+  for (const rel of lists) assert.ok(fs.existsSync(path.join(SITE_DIR, rel)), `sw.js names ${rel}, which does not exist`);
+  // Kept when first asked for: the English and the other maps. Not data.json: no page reads it (the calendar loads the
+  // chunks too), so a page asking for it would download 9 MB the site does not need.
+  const RUNTIME = /^(data\.[a-z]{2}\.json|maps\/.+|i18n\/.+|sw\.js|sw-manifest\.js)$/;
   const context = await newContext({ worker: false });
   const page = await newPage(context);
   for (const url of ['index.html', `index.html#${CARD}`, 'acerca.html', 'calendario.html']) {
@@ -406,7 +494,32 @@ test('every file the three pages ask for when they open is in the precache list'
     await page.waitForLoadState('networkidle');
   }
   const asked = new Set(context.requests.map((u) => (u.startsWith(base) ? decodeURIComponent(new URL(u).pathname.slice(1)) || 'index.html' : u.split('?')[0])));
-  const missing = [...asked].filter((u) => !LIBS.includes(u) && (!u.startsWith('http') && !RUNTIME.test(u) && !PRECACHE.includes(u)));
-  assert.deepEqual(missing, [], `asked for when a page opens, but not precached: ${missing.join(', ')}`);
-  assert.ok(asked.has('data.core.json') && asked.has('js/base.js') && LIBS.every((u) => asked.has(u)), [...asked].join('\n'));
+  // The small file of a card is never kept: its texts are in data.detail.json, which is in the lists.
+  assert.ok(lists.includes('data.detail.json'));
+  const missing = [...asked].filter((u) => !u.startsWith('http') && !u.startsWith('cards/') && !RUNTIME.test(u) && !lists.includes(u));
+  assert.deepEqual(missing, [], `asked for when a page opens, but in no list of sw.js: ${missing.join(', ')}`);
+  assert.ok(asked.has('data.core.json') && asked.has('vendor/maplibre-gl/maplibre-gl.mjs'), [...asked].join('\n'));
+  // What index.html names in its head comes with the install, or a new version could open without its code.
+  const head = fs.readFileSync(path.join(SITE_DIR, 'index.html'), 'utf8').split('</head>')[0];
+  const named = [...head.matchAll(/<link rel="stylesheet" href="([^"]+)"|<script[^>]* src="([^"]+)"/g)].map((m) => (m[1] || m[2]).split('?')[0]);
+  assert.ok(named.length >= 2);
+  assert.deepEqual(named.filter((rel) => !SHELL.includes(rel)), [], 'index.html loads it, but the install does not bring it');
+});
+
+test('a first visit cut short is completed by the next one', async () => {
+  // The big files are refused, as when the reader leaves before they come: the worker is there, the site is not whole.
+  const context = await newContext();
+  const cut = /\/(data\.detail\.json|videos.*\.json|maps\/.*)$/;
+  const page = await newPage(context);
+  await context.route(cut, (r) => r.abort());
+  await page.goto(`${base}index.html`);
+  await started(page);
+  await controlled(page);
+  await waitCached(page, 'acerca.html');
+  assert.ok((await notKept(page)).includes('videos.json'), 'the first visit kept everything: this test proves nothing');
+  await page.close();
+  await context.unroute(cut);
+  const next = await newPage(context);
+  await next.goto(`${base}acerca.html`);
+  await waitFilled(next);
 });

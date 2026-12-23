@@ -70,11 +70,12 @@ test('the landing writes out its controls: the plain entry, three examples, thre
 
 test('every address uses parameters the site reads, and every id it names is in the data', () => {
   assert.ok(controles.length >= 9);
+  // «semana» is this week's reading: week.js puts its chapters in the address (week.test.mjs, first-load.test.mjs).
   for (const c of controles) {
     const p = new URLSearchParams(c.href.slice(1));
     for (const k of p.keys()) assert.ok(LEIDOS.has(k), `${c.href}: the site does not read «${k}»`);
     if (p.has('sel')) assert.ok(existe(p.get('sel')), `${c.href}: ${p.get('sel')} is not in the data`);
-    if (p.has('leer')) assert.ok(pasaje(p.get('leer')), `${c.href}: ${p.get('leer')} is not a chapter`);
+    if (p.has('leer') && p.get('leer') !== 'semana') assert.ok(pasaje(p.get('leer')), `${c.href}: ${p.get('leer')} is not a chapter`);
     if (p.has('conexion')) for (const s of p.get('conexion').split('~')) assert.ok(existe(s), `${c.href}: ${s} is not in the data`);
     if (p.has('t')) assert.ok(Number.isFinite(+p.get('t')), c.href);
   }

@@ -6,12 +6,26 @@
 const BE = window.BE;
 const { esc, EXTERNO, fechaCorta, norm, citas, libro, implicados, ES_FILE } = BE;
 
+// The first abbreviation wins, even when an earlier book has the same slug.
+let bookIndex;
+function bookForKey(key) {
+  if (!bookIndex || bookIndex.books !== BE.LIBROS) {
+    const byKey = new Map();
+    for (const book of BE.LIBROS || []) {
+      const abbreviation = norm(book.abr);
+      if (!byKey.has(abbreviation)) byKey.set(abbreviation, book);
+    }
+    for (const book of BE.LIBROS || []) if (!byKey.has(book.slug)) byKey.set(book.slug, book);
+    bookIndex = { books: BE.LIBROS, byKey };
+  }
+  return bookIndex.byKey.get(key);
+}
+
 /** «hch-16» (abreviatura, como en v0) o «hechos-16» (slug, como las fuentes implícitas) → { libro, cap }. */
 function pasajeDeId(id) {
   const m = String(id).match(/^([a-z0-9-]+?)-(\d+)$/);
   if (!m) return null;
-  const clave = m[1];
-  const lib = (BE.LIBROS || []).find((l) => norm(l.abr) === clave) || (BE.LIBROS || []).find((l) => l.slug === clave);
+  const lib = bookForKey(m[1]);
   const cap = +m[2];
   if (!lib || cap < 1 || (lib.capitulos && cap > lib.capitulos)) return null;
   return { libro: lib, cap };
@@ -53,7 +67,7 @@ function citasEnTexto(s) {
 /** Una fuente que es un capítulo (hch-16, mateo-26 o su URL de wol.jw.org o de jw.org) → { libro, cap }.
     En jw.org el libro va por su nombre sin tildes ni mayúsculas y con guiones («G%C3%A9nesis», «el-cantar-de-los-cantares»). */
 function capituloDeFuente(id) {
-  const p = pasajeDeId(id);
+  const p = BE.pasajeDeId(id);
   if (p) return p;
   const url = String(BE.D.fuentes?.[id]?.url || '');
   const m = url.match(/\/wol\/b\/r4\/lp-s\/nwt(?:sty)?\/(\d+)\/(\d+)/);
@@ -108,19 +122,20 @@ function apareceEnHtml(lib, cap, yaListados) {
 // ---------------------------------------------------------------------------
 // Vídeos de jw.org que citan el capítulo (site/videos-pasajes.json). Si el fichero falta, la sección no sale.
 // ---------------------------------------------------------------------------
-let VIDEOS_PASAJES;   // undefined: sin pedir; null: no hay; objeto: cargado
+let VIDEOS_PASAJES;   // undefined: sin pedir; null: por llegar; objeto: lo que hay, vacío si no llegó
 function cargarVideosPasajes() {
   if (VIDEOS_PASAJES !== undefined || ES_FILE) return;
   VIDEOS_PASAJES = null;
   // Junto a data.json: con ?datos=_local/<carril>/data.json, los datos de prueba llevan su propio fichero.
   const d = new URLSearchParams(location.search).get('datos');
   const ruta = d && /^_local\/[\w./-]+\.json$/.test(d) && !d.split('/').includes('..') ? d.replace(/[^/]+$/, 'videos-pasajes.json') : 'videos-pasajes.json';
-  fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
-    VIDEOS_PASAJES = j && typeof j === 'object' ? j : null;
-    // Después, un fotograma: los pintores devuelven lo que añaden a la ficha («Citar», la línea de un enlace a un pasaje).
-    if (VIDEOS_PASAJES && BE.E.sel?.tipo === 'pasaje') { BE.pintarPanel(true); BE.programar(); }
+  fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
+    VIDEOS_PASAJES = j && typeof j === 'object' ? j : {};
+    const slot = document.querySelector('#panel-cuerpo [data-chapter-videos]');
+    const chapter = slot && pasajeDeId(slot.dataset.chapterVideos);
+    if (chapter) slot.outerHTML = videosPasajeHtml(chapter.libro, chapter.cap);
     BE.lectura?.repintar?.();
-  }).catch(() => { VIDEOS_PASAJES = null; });
+  });
 }
 /** Los vídeos que citan un capítulo. El fichero es { <libro>: { serie: [...], capitulos: { "16": [...] } } } y cada vídeo,
     { titulo, url, publicado? }. */
@@ -151,7 +166,7 @@ function refDeEnlace(q) {
   const ref = (num, c1, v1, c2 = c1, v2 = v1) => {
     const l = (BE.LIBROS || []).find((x) => x.num === num);
     if (!l) return null;
-    if (Math.max(c1, c2) > l.capitulos) return null;   // «Filemón 2» no existe: no es Filemón 1
+    if (Math.min(c1, c2) < 1 || Math.max(c1, c2) > l.capitulos) return null;   // ni «Filemón 2» ni un capítulo 0 existen: no son Filemón 1
     if (l.capitulos === 1) return `${l.nombre} ${v1 ? (v2 !== v1 ? `${v1}-${v2}` : v1) : `1-${l.versiculos?.[0] || 1}`}`;
     return `${l.nombre} ${c1}${v1 ? `:${v1}` : ''}${c2 !== c1 ? `-${c2}${v2 ? `:${v2}` : ''}` : v2 !== v1 ? `-${v2}` : ''}`;
   };
@@ -219,7 +234,7 @@ function fichaPasaje(id) {
     ${cartasHtml(cartas)}
     ${eventos.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Sucesos <b class="cuenta">${eventos.length}</b></h3><div class="be-list">${eventos.map((e) => BE.botonSel(`evento:${e.id}`, e.titulo, esc([(e.pasajes || []).join('; '), e.fecha?.texto || ''].filter(Boolean).join(' · ')))).join('')}</div></div></section>` : ''}
     ${apareceEnHtml(lib, cap, ya)}
-    ${videosPasajeHtml(lib, cap)}`;
+    ${VIDEOS_PASAJES || ES_FILE ? videosPasajeHtml(lib, cap) : `<template data-chapter-videos="${esc(id)}"></template>`}`;
 }
 
 /** Al elegir un capítulo, el cursor va al primer pasaje del relato con fecha (Génesis 12 empieza en 1943 a.e.c., aunque

@@ -103,6 +103,7 @@ function enlacesHtml(enlaces) {
 /** Vídeos de jw.org que nombran un lugar (BE.VIDEOS, de videos.json) o una persona (V, de videos-personas.json).
     Con V === null desde file:// la ficha de lugar lo explica; la de persona pasa `callar` y no enseña nada. */
 function videosHtml(id, V = BE.VIDEOS, callar = false) {
+  if (V === undefined) return `<template data-place-videos="${esc(id)}"></template>`;   // la lista está por llegar: base.js llena el hueco
   if (V === null) {
     return ES_FILE && !callar ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Vídeos de jw.org</h3><p class="be-muted">La lista de vídeos se ve al abrir el sitio con un servidor local (ver README).</p></div></section>` : '';
   }

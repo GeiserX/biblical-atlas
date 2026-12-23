@@ -1139,6 +1139,50 @@ class OutsideSinUso(unittest.TestCase):
         self.assertEqual(self.correr(con_vocabulario=False), [])
 
 
+class Presence(unittest.TestCase):
+    """present: nobody stands at an event before being born, after dying, or for decades without the data saying so."""
+    def errors(self, year=(-616, -616), people=("ana",), **fields):
+        event = {"id": "e", "_fichero": "data/events/e.yaml", "places": ["jerusalen"], "people": list(people),
+                 "date": {"from": year[0], "to": year[1], "type": "anchored"}, **fields}
+        death = {"id": "d", "_fichero": "data/events/d.yaml", "people": ["ana"], "roles": {"ana": "died"},
+                 "date": {"from": -617, "to": -617, "type": "anchored"}}
+        born = {"id": "leo", "relations": [{"type": "born_in", "date": {"from": -600, "to": -600, "type": "anchored"}}]}
+        out = []
+        validate.check_presence({"events": [event, death], "people": [born]}, out.append)
+        return out
+
+    def test_after_death_and_before_birth(self):
+        self.assertIn("después de su muerte", self.errors()[0])
+        self.assertEqual(self.errors((-617, -617)), [], "the year of the death is not after it")
+        self.assertEqual(self.errors(present=[]), [], "named, not placed")
+        self.assertIn("antes de nacer", self.errors(people=("leo",))[0])
+        self.assertEqual(self.errors((-600, -600), people=("leo",)), [])
+
+    def test_an_act_of_several_years_ends_before_the_death_and_starts_after_the_birth(self):
+        self.assertIn("después de su muerte", self.errors((-620, -615))[0])
+        self.assertIn("antes de nacer", self.errors((-601, -599), people=("leo",))[0])
+        for doubt in ({"type": "narrative"}, {"type": "anchored", "approx": True}):
+            self.assertEqual(self.errors(date={"from": -620, "to": -615, **doubt}), [], "some year between the two, not all of them")
+
+    def test_the_date_of_the_role_goes_before_the_one_of_the_event(self):
+        def errors(date):
+            war = {"id": "w", "_fichero": "w", "roles": {"ana": {"role": "died", "date": date}}, "date": {"from": -650, "to": -600}}
+            later = {"id": "e", "_fichero": "e", "places": ["jerusalen"], "people": ["ana"], "date": {"from": -616, "to": -616}}
+            out = []
+            validate.check_presence({"events": [war, later]}, out.append)
+            return out
+        self.assertIn("después de su muerte", errors({"from": -640, "to": -640, "type": "anchored"})[0])
+        self.assertEqual(errors({"from": -640, "to": -640, "type": "derived"}), [], "a date worked out from the account sets no limit")
+
+    def test_decades_need_present(self):
+        fleet = {"people": ("salomon", "hiram")}
+        self.assertIn("40 años", self.errors((-1036, -997), **fleet)[0])
+        self.assertEqual(self.errors((-1036, -997), present=[], **fleet), [])
+        self.assertEqual(self.errors((-1036, -1017), **fleet), [], "twenty years, the longest the site takes for one act")
+        self.assertIn("21 años", self.errors((-1036, -1016), **fleet)[0])
+        self.assertEqual(self.errors((-1036, -997), date={"from": -1036, "to": -997, "type": "narrative"}, **fleet), [])
+
+
 class Transcurrido(unittest.TestCase):
     """narrative_order.elapsed: lo que validate.py deja escribir es lo que el sitio sabe dibujar (be-64b.15)."""
     def suceso(self, sid, orden, elapsed=None, desde=-1449, hasta=-1399, detalle=None):
@@ -1396,6 +1440,82 @@ class CargoDePeriodo(unittest.TestCase):
         for cambio in ({"place": "jerusalen"}, {"office": "governor"}):
             with self.subTest(cambio=cambio):
                 self.assertEqual(self.errores(dict(self.REY, **cambio)), [])
+
+
+def reading(monday, book, first, last):
+    return {"monday": monday, "book": book, "first": first, "last": last}
+
+
+class LecturaSemanal(unittest.TestCase):
+    """data/weekly-reading.yaml: qué capítulos tocan cada semana."""
+    REAL = yaml.safe_load((HERE.parent / "data" / "weekly-reading.yaml").read_text(encoding="utf-8"))
+    # Las tres últimas semanas de 2027, que acaban Zacarías y dejan la lista en fin de año.
+    END = [reading("2027-12-13", "zacarias", 9, 11), reading("2027-12-20", "zacarias", 12, 14),
+           reading("2027-12-27", "malaquias", 1, 4)]
+
+    def datos(self, weeks, **campos):
+        s = {"sources": ["f"], "reason": "La tabla.", "checked_on": "2026-12-22", "status": "verified", "weeks": weeks}
+        return {"books": LIBROS, "sources": {"f": {}}, "weekly_reading": {"schedules": [{**s, **campos}]}}
+
+    def errores(self, weeks, **campos):
+        out = []
+        validate.check_weekly_reading(self.datos(weeks, **campos), out.append)
+        return out
+
+    def test_la_lista_de_verdad_vale_y_cubre_de_diciembre_de_2026_a_todo_2027(self):
+        datos = {"books": LIBROS, "sources": {}, "weekly_reading": self.REAL}
+        out = []
+        validate.check_weekly_reading(datos, out.append)
+        self.assertEqual(out, [])
+        weeks = validate._weeks(datos)
+        self.assertEqual((weeks[0]["monday"], weeks[-1]["monday"], len(weeks)), ("2026-12-21", "2027-12-27", 54))
+        self.assertEqual([w["monday"] for w in weeks if "no_reading" in w], ["2027-03-22"])
+
+    def test_una_lista_correcta_vale(self):
+        self.assertEqual(self.errores(self.END), [])
+
+    def test_cada_fallo_es_un_error(self):
+        a, b, c = self.END
+        for name, weeks, text in [
+            ("falta una semana", [a, c], "lunes siguiente"),
+            ("semana repetida", [a, a, b, c], "lunes siguiente"),
+            ("un martes", [dict(a, monday="2027-12-14"), b, c], "debe ser un lunes"),
+            ("un libro que no existe", [a, b, dict(c, book="malakias")], "no existe"),
+            ("un capítulo que no existe", [a, b, dict(c, last=5)], "no existe"),
+            ("capítulos al revés", [a, b, dict(c, first=4, last=1)], "no existe"),
+            ("se salta un capítulo", [a, dict(b, first=13), c], "no sigue"),
+            ("se salta un libro", [a, dict(b, book="malaquias", first=1, last=4), c], "no sigue"),
+            ("no llega a fin de año", [a, b], "fin de año"),
+            ("un motivo que no es de la lista", [a, b, {"monday": "2027-12-27", "no_reading": "fiesta"}], "sin lectura"),
+            ("sin lectura y con capítulos", [a, b, dict(c, no_reading="memorial")], "sin lectura"),
+        ]:
+            with self.subTest(name):
+                e = self.errores(weeks)
+                self.assertTrue(e and any(text in x for x in e), e)
+
+    def test_tras_una_semana_sin_lectura_el_orden_sigue(self):
+        a, b, c = self.END
+        sin = {"monday": "2027-12-20", "no_reading": "memorial"}
+        self.assertEqual(self.errores([a, sin, dict(b, monday="2027-12-27")]), [])
+        self.assertTrue(any("no sigue" in x for x in self.errores([a, sin, c])))
+
+    def test_sin_fuente_es_error(self):
+        self.assertTrue(any("sources" in x for x in self.errores(self.END, sources=[])))
+
+    def test_una_tabla_sin_semanas_es_error_aunque_otra_las_tenga(self):
+        for weeks in ([], None, "x"):
+            datos = self.datos(self.END)
+            datos["weekly_reading"]["schedules"].append({**datos["weekly_reading"]["schedules"][0], "weeks": weeks})
+            out = []
+            validate.check_weekly_reading(datos, out.append)
+            self.assertTrue(any("weeks es una lista" in x for x in out), weeks)
+
+    def test_avisa_con_menos_de_60_dias_y_nunca_es_un_error(self):
+        datos, day = self.datos(self.END), validate.datetime.date   # la lista cubre hasta el 2 de enero de 2028
+        self.assertIsNone(validate.weekly_reading_notice(datos, day(2027, 11, 4)))   # quedan 60
+        self.assertIn("quedan 59 días", validate.weekly_reading_notice(datos, day(2027, 11, 5)))
+        self.assertIn("quedan 0 días", validate.weekly_reading_notice(datos, day(2028, 6, 1)))
+        self.assertNotIn("weekly_reading", validate.WARNING_CODES)
 
 
 if __name__ == "__main__":

@@ -417,7 +417,8 @@ describe('navigation', { concurrency: 4 }, () => {
       assert.equal((await view(page)).leer, leer, link);
     }
     for (const no of ['https://example.org/finder?bible=26008001', 'https://www.jw.org/finder?bible=99008001',
-      'https://wol.jw.org/es/wol/b/r4/lp-s/nwtsty/57/2', 'https://www.jw.org/finder?bible=57002001', 'https://wol.jw.org/es/wol/b/r4/lp-s/nwtsty/26/49']) { await type(page, no); assert.deepEqual(await titles(page), [], no); }
+      'https://wol.jw.org/es/wol/b/r4/lp-s/nwtsty/57/2', 'https://www.jw.org/finder?bible=57002001', 'https://wol.jw.org/es/wol/b/r4/lp-s/nwtsty/26/49',
+      'https://wol.jw.org/es/wol/b/r4/lp-s/nwtsty/57/0', 'https://www.jw.org/finder?bible=57000001', 'https://www.jw.org/finder?bible=26000001']) { await type(page, no); assert.deepEqual(await titles(page), [], no); }
   }));
   test('BE.lectura.abrirTramo opens a range that the address keeps', () => on(DESKTOP, 'leer=eze-7-8', async (page) => {
     assert.equal((await view(page)).reading, 'Ezequiel 7-8', 'the address does not open the range');

@@ -352,13 +352,13 @@ test('MapLibre 6.11.2 is self-hosted with verified hashes, no unpkg, and file://
 // ---------------------------------------------------------------------------
 // 4. Offline: precache ancient maps + offline status line + acerca.html
 // ---------------------------------------------------------------------------
-test('sw.js precaches Mediterranean, Israel and Jerusalem ancient maps and offline banner appears', async () => {
+test('sw.js keeps Mediterranean, Israel and Jerusalem ancient maps and offline banner appears', async () => {
   const src = fs.readFileSync(path.join(SITE, 'sw.js'), 'utf8');
   const selfObj = { location: 'http://x/sw.js', addEventListener() {} };
   const box = { self: selfObj, importScripts() { selfObj.SW_MANIFEST = { version: 't', files: {} }; }, URL, Response, console };
-  vm.runInNewContext(`${src}\n;globalThis.__lists = { PRECACHE, LIBS };`, box);
+  vm.runInNewContext(`${src}\n;globalThis.__lists = { REST };`, box);
   for (const m of ['maps/mediterraneo-antiguo.webp', 'maps/israel-antiguo.webp', 'maps/jerusalen-antiguo.webp']) {
-    assert.ok(box.__lists.PRECACHE.includes(m), `${m} missing from sw.js PRECACHE`);
+    assert.ok(box.__lists.REST.includes(m), `${m} missing from REST in sw.js`);
   }
 
   const acerca = fs.readFileSync(path.join(SITE, 'acerca.html'), 'utf8');
@@ -545,7 +545,7 @@ test('404.html works at any depth: every address in it is absolute', () => {
 // ---------------------------------------------------------------------------
 // 10 & 11. Security (CSP, referrer, no inline scripts, console clean on all pages, videos https, acerca date)
 // ---------------------------------------------------------------------------
-test('referrer policy, strict meta CSP (no unsafe-inline scripts), no inline scripts, clean console on every page, and acerca date', async () => {
+test('referrer policy, strict meta CSP (no unsafe-inline scripts), no inline script but the one its hash allows, clean console on every page, and acerca date', async () => {
   for (const f of ['index.html', 'acerca.html', 'calendario.html', '404.html']) {
     const html = fs.readFileSync(path.join(SITE, f), 'utf8');
     assert.match(html, /<meta[^>]+name="referrer"/, `${f} missing referrer policy`);
@@ -554,11 +554,11 @@ test('referrer policy, strict meta CSP (no unsafe-inline scripts), no inline scr
     const scriptSrc = csp.match(/script-src\s+([^;]+)/)?.[1] || '';
     assert.doesNotMatch(scriptSrc, /unsafe-inline/, `${f} script-src must not allow unsafe-inline`);
     assert.doesNotMatch(csp, /unpkg\.com/, `${f} CSP must not allow unpkg.com`);
-    // No inline <script> blocks (every <script> must have src=).
-    const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)];
-    for (const m of scripts) {
-      assert.match(m[1], /\bsrc=/i, `${f} has an inline <script> without src`);
-    }
+    // No inline <script> but the one scripts/publish.py writes in index.html, which its policy names by its hash.
+    const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter((m) => !/\bsrc=/i.test(m[1]));
+    const hashes = inline.map((m) => `'sha256-${crypto.createHash('sha256').update(m[2]).digest('base64')}'`);
+    assert.ok(inline.length <= (f === 'index.html' ? 1 : 0), `${f} has an inline <script> without src`);
+    assert.deepEqual(scriptSrc.match(/'sha\d+-[^']+'/g) || [], hashes, `${f}: the policy allows exactly the inline script of the page`);
   }
 
   // Validate all videos*.json URLs are https://

@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import { sourceIndex } from './source-index.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SITE_DIR = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
@@ -64,7 +65,8 @@ afterEach(async () => { for (const c of browser?.contexts() || []) await c.close
 after(async () => { await browser?.close(); server?.close(); });
 
 /** Opens the site with a request log, page errors and console errors from our own files. `detail` decides what the
-    detail request gets: 'pass', 'abort' or a promise that releases it. */
+    detail request gets: 'pass', 'abort' or a promise that releases it. The small file of one card (cards/, only on the
+    published site) never comes: these tests are about the detail, and first-load.test.mjs has the cards. */
 async function openPage({ screen = DESKTOP, url = 'index.html', hash = '', detail = 'pass', wait = true, routes = null } = {}) {
   const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
   context.setDefaultTimeout(10000);
@@ -78,6 +80,7 @@ async function openPage({ screen = DESKTOP, url = 'index.html', hash = '', detai
   page.on('pageerror', (e) => page.pageErrors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error' && (m.location().url || '').startsWith(base)) page.consoleErrors.push(m.text()); });
   await page.route((u) => !u.href.startsWith(base) && !u.hostname.endsWith('unpkg.com'), (r) => r.abort());   // MapLibre comes from unpkg
+  await page.route('**/cards/*.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
   if (detail !== 'pass') {
     await page.route('**/data.detail.json', async (r) => {
       if (detail === 'abort') return r.abort();
@@ -130,11 +133,15 @@ test('an address that opens a card asks for the detail at the same time as the c
   // The site starts when both have arrived, as it did with data.json: if the map started with the core alone, its
   // downloads would share the line with the detail and the card would come later. So the card never says «Cargando»,
   // even with the detail 1.5 s behind the core.
+  // The core is slow too: the page asks for it from its head (js/data-preload.js), and on this server it could be there
+  // before the application runs.
+  const slowCore = (p) => p.route('**/data.core.json', async (r) => { await new Promise((ok) => setTimeout(ok, 1000)); return r.continue(); });
   const page = await openPage({ hash: 'sel=persona:pablo&t=50.3000', routes: async (p) => {
+    await slowCore(p);
     await p.route('**/data.detail.json', async (r) => { await new Promise((ok) => setTimeout(ok, 1500)); return r.continue(); });
     await p.addInitScript(() => {
       window.__busy = 0;
-      new MutationObserver(() => { if (document.querySelector('#panel-cuerpo [aria-busy="true"]')) window.__busy++; })
+      new MutationObserver(() => { if (window.BE?.D && document.querySelector('#panel-cuerpo [aria-busy="true"]')) window.__busy++; })   // before the data the page itself says «Cargando…»
         .observe(document, { childList: true, subtree: true });
     });
   } });
@@ -147,7 +154,7 @@ test('an address that opens a card asks for the detail at the same time as the c
   await map.waitForFunction(() => window.BE.chunks.loaded.length, null, { timeout: 30000 });
   assert.ok(at(map, 'ask /data.detail.json') > at(map, 'got /data.core.json'), map.events.join(', '));
   // A passage link (#p=, passage-link.js) opens the first card that cites it: the same rule.
-  const passage = await openPage({ hash: 'p=Hch16:1' });
+  const passage = await openPage({ hash: 'p=Hch16:1', routes: slowCore });
   await passage.waitForFunction(() => window.BE.chunks.loaded.length, null, { timeout: 30000 });
   assert.ok(at(passage, 'ask /data.detail.json') >= 0 && at(passage, 'ask /data.detail.json') < at(passage, 'got /data.core.json'), passage.events.join(', '));
   assert.deepEqual([...page.pageErrors, ...page.consoleErrors, ...map.pageErrors, ...passage.pageErrors, ...passage.consoleErrors], []);
@@ -161,7 +168,7 @@ test('a map that never stops moving still gets the detail when it loads, once', 
     const later = window.setTimeout;
     window.__cap = 0;
     window.setTimeout = function (f, ms, ...rest) {
-      if (ms === 3000 && /data-chunks\.js/.test(new Error().stack)) { window.__cap++; return later(() => {}, 0); }
+      if (ms === 3000 && /data-chunks\.js|js\/app\.[\w.]*js/.test(new Error().stack)) { window.__cap++; return later(() => {}, 0); }
       return later.call(this, f, ms, ...rest);
     };
     window.__idle = 0;
@@ -192,10 +199,11 @@ test('a map that never stops moving still gets the detail when it loads, once', 
 });
 
 test('a map whose style never arrives gets the detail after the cap of about 3 s, once', async () => {
-  // The style of the map of today is held: the map never loads, so neither «load» nor «idle» fires.
+  // The style of the map of today is held, in an address that opens it: the map never loads, so neither «load» nor
+  // «idle» fires.
   let release;
   const held = new Promise((ok) => { release = ok; });
-  const page = await openPage({ hash: 't=50.3000', routes: (p) =>
+  const page = await openPage({ hash: 't=50.3000&mapa=actual', routes: (p) =>
     p.route('https://tiles.openfreemap.org/**', async (r) => { await held; return r.abort(); }) });
   const t0 = await page.evaluate(() => performance.now());
   await page.waitForFunction(() => window.BE.chunks.loaded.length, null, { timeout: 15000 });
@@ -335,8 +343,11 @@ test('in English, the detail that arrives after the core gets its English too', 
 test('in English, a detail merged before the later scripts run leaves the English display to the start', async () => {
   // ficha.js arrives 2.5 s late, so the core and the detail are both merged before the scripts after it run. If the
   // loader applied the layer then, language.js would wrap the citations before ficha.js replaces them, for good.
-  const page = await openPage({ url: 'index.html?lang=en', hash: 'sel=persona:pablo&t=50.3000', routes: (p) =>
-    p.route('**/js/ficha.js', async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); return r.continue(); }) });
+  const page = await openPage({ url: 'index.html?lang=en', hash: 'sel=persona:pablo&t=50.3000', routes: async (p) => {
+    await p.route('**/index.html?*', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: sourceIndex(SITE_DIR) }));
+    await p.route('**/js/ficha.js', async (r) => { await new Promise((ok) => setTimeout(ok, 2500)); return r.continue(); });
+  } });
+  assert.equal(count(page, 'ficha.js'), 1, 'ficha.js was not delayed: this test proves nothing');
   await page.locator('#panel-cuerpo .razon').first().waitFor();
   // Acts is one of the books the English layer translates (data.en.json, libros): «Hch 21:39» reads «Ac 21:39».
   const refs = await page.locator('#panel-cuerpo a.be-ref').evaluateAll((as) => as.map((a) => `${a.textContent} ${a.href}`));
@@ -355,6 +366,11 @@ test('from file:// the site loads data.js whole and a card opens with its texts'
   await page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 30000 });
   assert.deepEqual(await page.evaluate(() => window.BE.chunks.loaded), ['whole']);
   await page.locator('#panel-cuerpo .razon', { hasText: D.personas.pablo.razon.slice(0, 40) }).first().waitFor();
+  for (const id of ['antioquia-de-siria', 'corinto']) {   // the second one too: the first card asks for the list
+    await page.evaluate((x) => BE.seleccionar({ tipo: 'lugar', id: x }), id);
+    await page.locator('#panel-cuerpo h2', { hasText: D.lugares[id].nombre }).first().waitFor();
+    await page.locator('#panel-cuerpo', { hasText: 'La lista de vídeos se ve al abrir el sitio con un servidor local' }).waitFor({ timeout: 5000 });
+  }
   assert.deepEqual(errors, []);
 });
 
@@ -383,7 +399,8 @@ const snapshot = (page) => page.evaluate(() => {
     sources,
     markers: [...document.querySelectorAll('.maplibregl-marker')].map((m) => `${m.textContent.trim()}|${m.getAttribute('aria-label') || m.querySelector('[aria-label]')?.getAttribute('aria-label') || ''}`).sort(),
     leyenda: text('#leyenda'),
-    mientras: text('#mientras'),
+    // Without the summary, which comes with the detail (the next test has it).
+    mientras: [...document.querySelectorAll('#mientras > :not(p)')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()).join('|'),
     panel: window.BE.E.sel ? '' : text('#panel-cuerpo'),
     landing: `${text('#portada-cifras')}|${text('#portada-epocas')}|${text('#portada-recorridos')}`,
   };
@@ -433,6 +450,32 @@ for (const [name, screen] of [['desktop', DESKTOP], ['phone', PHONE]]) {
     assert.deepEqual([...core.pageErrors, ...whole.pageErrors], []);
   });
 }
+
+test('«Mientras tanto» shows without its summary, and gets it when the detail arrives', async () => {
+  let release;
+  const held = new Promise((ok) => { release = ok; });
+  const page = await openPage({ hash: 't=50.3000', detail: held });
+  await page.waitForFunction(() => document.querySelectorAll('.maplibregl-marker').length > 0);
+  // The first date of an event, going back from Paul's, at which the card shows.
+  const shown = await page.evaluate(async () => {
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    for (const e of window.BE.D.eventos.toReversed()) {
+      const v = window.BE.ventanaEvento(e);
+      if (!v || v[1] - v[0] > 0.1) continue;
+      window.BE.setT((v[0] + v[1]) / 2);
+      await frame();
+      if (document.querySelector('#mientras .mientras-titulo')) return true;
+    }
+    return false;
+  });
+  assert.ok(shown, '«Mientras tanto» never showed: this test proves nothing');
+  assert.equal(await page.locator('#mientras p').count(), 0);
+  const id = (await page.locator('#mientras .mientras-titulo').getAttribute('data-sel')).slice('evento:'.length);
+  release();
+  await page.locator('#mientras p').waitFor();
+  assert.equal(await page.locator('#mientras p').textContent(), D.eventos.find((e) => e.id === id).resumen);
+  assert.deepEqual([...page.pageErrors, ...page.consoleErrors], []);
+});
 
 test('every view opens with the chunks, with no console error', async () => {
   const st = JSON.parse(fs.readFileSync(path.join(SITE_DIR, 'stats.json'), 'utf8'));

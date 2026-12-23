@@ -451,6 +451,14 @@ const pasados = new Set();
 let desdeFranja = false, ultimaSel = '', lastClicked = null, carrilPorVer = null;   // la marca pulsada la última vez (FIL.nextSel)
 /** La persona de un carril: el de los viajes de Pablo no lleva `persona`, solo su id. */
 const personaDeCarril = (c) => c.persona || (c.tipo === 'pablo' ? 'pablo' : null);
+// Each SVG layer owns its children. Keep the cursor, ticks and grid alive
+// when only their origin moves, even if the density or an overlay changes.
+function updateLayer(layer, html) {
+  if (layer._html === html) return;
+  layer.innerHTML = html;
+  layer._html = html;
+}
+
 function pintarLineaFija() {
   const svg = $('#linea-svg');
   const pista = $('#pista'), cuerpo = $('#linea-cuerpo');
@@ -468,8 +476,13 @@ function pintarLineaFija() {
   pintarCarriles();
   const V = BE.viajeActual(BE.dondeEsta(E.t));
   rejilla = [];
-  const regla = [defsRegla(), `<g class="eje">${marcasEje(pxAnio)}</g>`, densidad(), selEnRegla(), reglaEnRegla(), bucleEnRegla(), pintarMarcadores(), '<g id="linea-cursor"></g>'];
-  svg.innerHTML = regla.join('');
+  if (!svg.firstElementChild) svg.innerHTML = defsRegla() + '<g class="eje"></g><g class="overlays"></g><g id="linea-cursor"></g>';
+  const ticks = svg.querySelector('.eje');
+  updateLayer(ticks, marcasEje(pxAnio));
+  ticks.setAttribute('transform', axisTransform);
+  const bottom = Math.max(EJE, cabAlto);
+  updateLayer(svg.querySelector('.overlays'), `<line x1="0" x2="${anchoLinea}" y1="${bottom}" y2="${bottom}" class="linea-eje"/>` +
+    densidad() + selEnRegla() + reglaEnRegla() + bucleEnRegla() + pintarMarcadores());
   pintarFilas(V, med);
   // La marca con el foco cuyo carril se quitó o se escondió (una persona soltada con Esc): el foco no cae a la página,
   // pasa a la parada del tabulador de la franja.
@@ -541,7 +554,7 @@ function pintarFilas(V, med) {
       pintarMeses(partes, { y: 0, tiposFila: c.tiposFila });
       x.pista.firstElementChild.setAttribute('width', anchoLinea);
       x.pista.firstElementChild.setAttribute('height', c.alto);
-      x.pista.firstElementChild.innerHTML = partes.join('');
+      updateLayer(x.pista.firstElementChild, partes.join(''));
     } else {
       const lane = marcasDe(c);
       if (lane.medida !== claveLetra) { FIL.measure(lane.items, medida, G); lane.medida = claveLetra; lane.packKey = null; }
@@ -580,7 +593,7 @@ function pintarFilas(V, med) {
   // Una selección que llega de fuera de la franja (la búsqueda, una ficha, el grafo, la dirección) baja los carriles
   // hasta su marca, una vez. Un clic en una marca nunca los mueve.
   if (selT !== ultimaSel) {
-    if (!desdeFranja) lastClicked = null;   // lo elegido llegó de otro sitio: ninguna marca recordada
+    if (!marcaPulsada()) lastClicked = null;   // Back may already have restored this selection's mark.
     carrilPorVer = null;
     if (selT && !desdeFranja) {
       const it = marcasDeSel(selT)[0];
@@ -609,7 +622,13 @@ function pintarFilas(V, med) {
   if (med === null) ventanaMarcas(false, V, selT);
   desdeFranja = false;
   pintarIrSel(med);
-  pintarMasAbajo();
+  // A moving ruler leaves the vertical extent unchanged. Scroll and resize
+  // handlers still measure directly, as does a selection that scrolled a lane.
+  const extent = med && [med.top, med.vh, altoFilas, vac.textContent, anchoLinea, claveLetra].join('|');
+  if (!extent || extent !== lastExtent) {
+    lastExtent = extent;
+    pintarMasAbajo();
+  }
 }
 
 /** El fondo, detrás de las marcas y del alto de todos los carriles. */
@@ -620,15 +639,12 @@ function pintarFondo() {
   f.setAttribute('width', anchoLinea); f.setAttribute('height', h);
   f.setAttribute('viewBox', `0 0 ${anchoLinea} ${h}`);
   f.style.height = `${h}px`;
-  const partes = [defsRegla()];
-  partes.push(noches(h));
-  partes.push(`<g class="rejilla-lineas">${rejilla.map((x) => `<line x1="${x}" x2="${x}" y1="0" y2="${h}" class="rejilla"/>`).join('')}</g>`);
-  partes.push(adornosPersonas());
-  partes.push(pintarJuntos());
-  partes.push(reglaEnFondo(h));
-  partes.push(bucleEnFondo(h));
-  partes.push('<g id="fondo-cursor"></g>');
-  f.innerHTML = partes.join('');
+  if (!f.firstElementChild) f.innerHTML = defsRegla() + '<g class="nights"></g><g class="rejilla-lineas"></g><g class="overlays"></g><g id="fondo-cursor"></g>';
+  updateLayer(f.querySelector('.nights'), noches(h));
+  const grid = f.querySelector('.rejilla-lineas');
+  updateLayer(grid, rejilla.map(x => `<line x1="${x}" x2="${x}" y1="0" y2="${h}" class="rejilla"/>`).join(''));
+  grid.setAttribute('transform', axisTransform);
+  updateLayer(f.querySelector('.overlays'), adornosPersonas() + pintarJuntos() + reglaEnFondo(h) + bucleEnFondo(h));
 }
 
 // ---------------------------------------------------------------------------
@@ -854,6 +870,7 @@ function verCarrilesReyes(propio) {
   }
   return true;
 }
+let lastExtent;
 /** Aviso visible cuando siguen carriles debajo de la zona a la vista. */
 function pintarMasAbajo() {
   const b = $('#linea-mas-abajo'), cuerpo = $('#linea-cuerpo'), linea = $('#linea');
@@ -921,8 +938,8 @@ const vivo = (texto) => { const v = $('#linea-vivo'); if (v) v.textContent = tex
     Pulsar otra vez la misma marca suelta lo elegido, como un segundo clic en el mapa, y el cursor no se mueve. Otra
     marca de lo elegido (otra estancia de la persona) lleva el cursor a ella y no suelta nada. */
 function elegirMarca(it, tSeñalado) {
-  if (FIL.nextSel(it.sel, it.id, BE.selTexto(E.sel), lastClicked) == null) { BE.limpiarSeleccion(); vivo('Nada elegido.'); return; }
-  lastClicked = it.id;
+  if (FIL.nextSel(it.sel, it.id, BE.selTexto(E.sel), marcaPulsada()) == null) { BE.limpiarSeleccion(); vivo('Nada elegido.'); return; }
+  lastClicked = { id: it.id, sel: it.sel };
   const t = it.sinCursor ? null : FIL.clickTarget(it, tSeñalado, E.t, { v0: E.vista[0], span: span() }, BE.DIA);
   if (t != null) setT(t);
   else if (!it.sinCursor) traerMarca(it, (it.shape === 'moment' ? it.w0 : it.start) >= E.vista[1] ? 'der' : 'izq');
@@ -1317,7 +1334,9 @@ function multiplos(paso, a, b) {
   }
   return out.sort((x, y) => x - y);
 }
+let axisTransform;
 function marcasEje(pxAnio) {
+  axisTransform = '';
   const out = [];
   const [a, b] = E.vista;
   const fs = fsAxis();
@@ -1359,13 +1378,17 @@ function marcasEje(pxAnio) {
     const mayor = [...PASOS_ANIO].reverse().find((p) => p * pxAnio >= 70) || 1000;
     const menor = [mayor / 10, mayor / 5, mayor / 2].find((p) => p >= 1 && Number.isInteger(p) && p * pxAnio >= 6);
     const mayores = multiplos(mayor, a - mayor, b + mayor);
+    // Year ticks share one translation until the next tick enters the view.
+    const origin = mayores[0] ?? Math.floor(a);
+    const offset = t => (t - origin) * pxAnio;
+    axisTransform = `translate(${xDe(origin)} 0)`;
     if (menor) {
       const set = new Set(mayores);
-      for (const t of multiplos(menor, a - menor, b + menor)) if (!set.has(t)) menorTick(xDe(t));
+      for (const t of multiplos(menor, a - menor, b + menor)) if (!set.has(t)) menorTick(offset(t));
     }
-    for (const t of mayores) mayorTick(xDe(t), fmtAnio(t));
+    for (const t of mayores) mayorTick(offset(t), fmtAnio(t));
     // El paso de a.e.c. a e.c. se marca con «1 e.c.» si hay sitio.
-    if (mayor >= 10 && a < 1 && b > 1 && mayores.every((t) => Math.abs(xDe(t) - xDe(1)) > 64)) { finRotulo = -Infinity; mayorTick(xDe(1), '1 e.c.'); }
+    if (mayor >= 10 && a < 1 && b > 1 && mayores.every((t) => Math.abs(xDe(t) - xDe(1)) > 64)) { finRotulo = -Infinity; mayorTick(offset(1), '1 e.c.'); }
   } else {
     // Años con meses (v0): de 5 en 5 años hasta mes a mes.
     const pasos = [5, 2, 1, 0.5, 0.25, 1 / 12];
@@ -1384,7 +1407,6 @@ function marcasEje(pxAnio) {
       } else menorTick(x);
     }
   }
-  out.push(`<line x1="0" x2="${anchoLinea}" y1="${ejeH}" y2="${ejeH}" class="linea-eje"/>`);
   return out.join('');
 }
 
@@ -1628,7 +1650,11 @@ function pintarCursor() {
   // La cronología va en el texto emergente de la fecha, no en una pista visible: es jerga para quien lee.
   const ayuda = `${pw?.estimada || BE.relatoEn?.(E.t) ? 'Fecha estimada: sabemos el orden del relato, no el día. ' : ''}${fc.anacronico ? `${CURSIVA_CHIP} ` : ''}Fechas según la cronología de la Traducción del Nuevo Mundo. Pulsa para ir a otra fecha.`;
   if ($('#fecha-valor').title !== ayuda) $('#fecha-valor').title = ayuda;
-  $('#linea-estado').textContent = BE.fraseAhora ? BE.fraseAhora(E.t) : '';
+  // Detrás de la portada nadie la oye, y buscar dónde está cada persona es lo más caro del arranque: al quitarla se pinta.
+  if (!BE.portada?.abierta) {
+    const status = $('#linea-estado'), phrase = BE.fraseAhora ? BE.fraseAhora(E.t) : '';
+    if (status.textContent !== phrase) status.textContent = phrase;
+  }
   // Edad en la fecha, solo con base (T-18).
   document.querySelectorAll('#linea-filas [data-edad]').forEach((el) => {
     const e = BE.edad(el.dataset.edad, E.t);
@@ -1897,7 +1923,7 @@ function pintarVelocidad() {
 }
 const botonesVelocidad = () => `<button type="button" class="vel-boton" data-vel="-1" aria-label="Más despacio" title="Más despacio">−</button><span class="be-speed" data-vel-texto aria-live="polite">${esc(BE.textoVelocidad())}</span><button type="button" class="vel-boton" data-vel="1" aria-label="Más deprisa" title="Más deprisa">+</button>`;
 
-let tAnterior = null, reanudar = 0, paradoEnFin = null;
+let tAnterior = null, reanudar = 0, paradoEnFin = null, tParada = 0;   // tParada: dónde se pulsó reproducir o se paró por última vez
 /** Mientras se reproduce, las filas se congelan como al arrastrar (hold): ninguna marca cambia de fila y ningún carril
     encoge; lo que aparece toma una fila nueva sin mover lo demás. También en la parada de un suceso, que sigue sola. Al
     parar de verdad (a mano, al final, en el fin de un periodo) se vuelven a repartir. Antes, cada salto de la vista las
@@ -1923,23 +1949,28 @@ function congelarAlReproducir() {
 }
 /** Décadas, siglos y milenios: de la mitad (geométrica) entre «Años» y «Décadas» para arriba. */
 const escalaGruesa = () => span() > Math.sqrt(8 * 40);
+let playbackEvents;
 function momentosFoco() {
-  const out = [];
   const foco = E.resaltado?.claves;
+  if (!foco && span() > 60) return [];
+  if (playbackEvents?.data === BE.D && playbackEvents.focus === foco) return playbackEvents.events;
+  const out = [], dia = (e) => (e.fecha?.precision === 'día' ? BE.ventanaFecha(e.fecha) : null);
   if (foco) {
     for (const k of foco) {
       const i = k.indexOf(':'), tipo = k.slice(0, i), id = k.slice(i + 1);
-      if (tipo === 'evento') { const e = BE.D.eventos.find((x) => x.id === id); const m = e && BE.momentoEvento(e); if (m != null) out.push({ t: m, sel: k, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }
+      if (tipo === 'evento') { const e = BE.D.eventos.find((x) => x.id === id); const m = e && BE.momentoEvento(e); if (m != null) out.push({ t: m, dia: dia(e), sel: k, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }
       else if (tipo === 'parada') { const s = BE.P.find((x) => x.key === id); if (s) out.push({ t: s.a, sel: k, texto: `${s.lugar.nombre} · ${s.p.referencia}` }); }
     }
   } else if (span() <= 60) {
-    for (const e of BE.D.eventos || []) { const m = BE.momentoEvento(e); if (m != null) out.push({ t: m, sel: `evento:${e.id}`, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }
+    for (const e of BE.D.eventos || []) { const m = BE.momentoEvento(e); if (m != null) out.push({ t: m, dia: dia(e), sel: `evento:${e.id}`, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }
   }
+  playbackEvents = { data: BE.D, focus: foco, events: out };
   return out;
 }
 function vigilarReproduccion() {
   congelarAlReproducir();
   if (!E.play) { tAnterior = null; desdeParada = 0; return; }
+  if (tAnterior == null) tParada = E.t;
   if (L.bucle && (E.t >= L.bucle[1] || E.t < L.bucle[0] - 1e-6)) {
     tAnterior = null; setT(L.bucle[0]); BE.asegurarVisible(L.bucle[0], false); return;
   }
@@ -1961,7 +1992,10 @@ function vigilarReproduccion() {
   if (tAnterior != null && L.pausa && E.t > tAnterior) {
     const hits = momentosFoco().filter((m) => m.t > tAnterior && m.t <= E.t).sort((a, b) => a.t - b.t);
     const gruesa = escalaGruesa();
-    const r = FIL.playStop(desdeParada, (E.t - tAnterior) / BE.velocidad(), hits, gruesa);
+    // Los sucesos de un día van en su orden, a unas horas uno de otro: parar en cada uno del 14 de nisán era ir a tirones.
+    // Los del día en que ya se paró, o en que se pulsó reproducir, pasan como a escala gruesa: avisan y siguen marcados.
+    const deOtroDia = hits.filter((m) => !(m.dia && tParada >= m.dia[0] && tParada < m.dia[1]));
+    const r = FIL.playStop(desdeParada, (E.t - tAnterior) / BE.velocidad(), deOtroDia.length ? deOtroDia : hits, gruesa || !deOtroDia.length);
     desdeParada = r.since;
     if (r.passed.length) {
       // De paso: el aviso de abajo va diciendo cada suceso y su marca se queda señalada, sin parar.
@@ -2193,11 +2227,26 @@ function iniciarLinea() {
     try { pista.setPointerCapture(e.pointerId); } catch { /* puntero sintético */ }
     setT(tDe(e.clientX - pista.getBoundingClientRect().left));
   });
+  let scrubTimer;
+  const settle = () => {
+    clearTimeout(scrubTimer);
+    if (E.scrubbing) { E.scrubbing = false; programar(); }
+  };
   pista.addEventListener('pointermove', (e) => {
     if (regla?.el === pista) moverRegla(e);
-    else if (enRegla === e.pointerId) setT(tDe(e.clientX - pista.getBoundingClientRect().left));
+    else if (enRegla === e.pointerId) {
+      E.scrubbing = true;
+      clearTimeout(scrubTimer);
+      scrubTimer = setTimeout(settle, 150);
+      setT(tDe(e.clientX - pista.getBoundingClientRect().left));
+    }
   });
-  const soltarRegla = () => { enRegla = null; if (regla?.el === pista) acabarRegla(); };
+  const soltarRegla = () => {
+    enRegla = null;
+    settle();
+    if (regla?.el === pista) acabarRegla();
+  };
+  pista.addEventListener('lostpointercapture', soltarRegla);
   pista.addEventListener('pointerup', soltarRegla);
   pista.addEventListener('pointercancel', soltarRegla);
   pista.addEventListener('click', (e) => {
@@ -2373,10 +2422,10 @@ function iniciarLinea() {
     sucio.linea = sucio.cursor = true; programar();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   // Con la letra ya cargada, los anchos cambian: la barra se vuelve a ajustar y los nombres se vuelven a medir.
-  document.fonts?.ready.then(() => {
-    claveBarra = claveBarraAlta = ''; ajustarBarra();
+  BE.conLetra(() => {
+    claveBarra = claveBarraAlta = claveLetra = ''; ajustarBarra();
     if (E.sel?.tipo === 'persona') carrilPorVer = E.sel.id;
-    sucio.linea = true; programar();
+    sucio.linea = sucio.etiquetas = true; programar();
   });
   BE.pintores.push(ajustarBarraAlta);
   BE.pintores.push(() => vigilarReproduccion());
@@ -2425,10 +2474,10 @@ BE.parametros.push(
 // Adelante la línea la recupera, y un primer clic en ella la suelta, como antes de irse. Si se pulsó en el carril de
 // una persona, la entrada guarda también de quién es: ese carril solo está mientras su persona o una de sus marcas
 // está elegida, y sin él la marca volvería sin sitio donde verse.
-const marcaPulsada = () => lastClicked;
+const marcaPulsada = () => lastClicked?.sel === BE.selTexto(E.sel) ? lastClicked.id : null;
 const carrilPulsado = () => (lastClicked ? personaSel : null);
 function ponerMarcaPulsada(id, persona = null) {
-  lastClicked = id ?? null;
+  lastClicked = id ? { id, sel: BE.selTexto(E.sel) } : null;
   if (lastClicked && persona) personaSel = persona;
 }
 

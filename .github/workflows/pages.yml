@@ -27,26 +27,40 @@ jobs:
       name: github-pages
       url: ${{ steps.retry.outputs.page_url || steps.deploy.outputs.page_url }}
     steps:
-      - name: Comprobar la última ejecución de sitio para este commit
+      - id: sitio
+        name: Comprobar la última ejecución de sitio para este commit
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          test "$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/sitio.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0].conclusion')" = success
+          read -r run conclusion < <(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/sitio.yml/runs?branch=main&event=push&head_sha=$GITHUB_SHA&per_page=1" --jq '.workflow_runs[0] | "\(.id) \(.conclusion)"')
+          test "$conclusion" = success
+          echo "run=$run" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # Este trabajo no hace push y deploy-pages usa el token OIDC; un token persistido lo leerían pip
           # y la compilación de la documentación.
           persist-credentials: false
-          # build.py fecha los datos con el último commit que tocó data/: con la historia entera (sin los ficheros
-          # viejos), un despliegue que solo toca la documentación no cambia la versión del service worker.
+          # build.py fecha los datos con el último commit que tocó data/: la historia entera, sin los ficheros viejos.
           fetch-depth: 0
           filter: blob:none
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt -r docs/requirements-docs.txt
-      - run: python3 scripts/build.py
+      - run: python3 scripts/build.py   # the register of the research, for the documentation
+      # The site is the very files sitio.yml tested, not another build of them. So esbuild never runs in this job, which
+      # may write to Pages. The artifact lasts 14 days: after that, run sitio.yml again on main's last push.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ steps.sitio.outputs.run }}
+          github-token: ${{ github.token }}
+          pattern: site-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/tested
+      - run: |
+          rm -rf site
+          tar -xf "$RUNNER_TEMP/tested/site.tar"
       # La documentación va en site/docs/, dentro del mismo artefacto que la aplicación. zensical.toml fija
       # site_dir en site/docs y Zensical vacía solo esa carpeta, así que la aplicación no se toca.
       - run: python -m zensical build --clean --strict

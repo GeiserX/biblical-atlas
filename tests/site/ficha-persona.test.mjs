@@ -88,7 +88,8 @@ async function openCard(id, screen = DESKTOP) {
   page.on('pageerror', (e) => page.pageErrors.push(e.message));
   await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
   await page.goto(`${base}index.html#t=-600&v=40&sel=persona:${id}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction((id) => window.BE?.D && window.BE.E.sel?.id === id && document.querySelector('#panel-cuerpo h2'), id, { timeout: 30000 });
+  await page.waitForFunction((id) => window.BE?.D && window.BE.E.sel?.id === id && document.querySelector('#panel-cuerpo h2')
+    && window.BE.chunks.loaded.length, id, { timeout: 30000 });   // the texts of the other cards too
   return page;
 }
 const frames = (page) => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
@@ -343,4 +344,176 @@ test('a place with no date says «sin fecha en los datos» and leaves the date a
   assert.doesNotMatch(r.texto, /e\.c\./, `no year of the cursor: ${JSON.stringify(r)}`);
   assert.equal(r.t, -600);
   assert.deepEqual(page.pageErrors, []);
+});
+
+test('one timeline paint per selection frame and late videos preserve the open card', async () => {
+  const page = await openCard('nabucodonosor-ii', PHONE);
+  // A fresh navigation starts a new video request. Hold it until the reader has scrolled.
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await page.route('**/videos-personas.json', async route => {
+    await gate;
+    await route.fulfill({ json: { pedro: [{ titulo: 'Pedro', url: 'https://example.org/' }] } });
+  });
+  await page.goto(base + '#t=-600&v=40');
+  await page.waitForFunction(() => window.__be && BE.chunks.loaded.length);
+  await frames(page);
+  const paints = await page.evaluate(async () => {
+    let count = 0;
+    const paint = BE.pintarLineaFija;
+    BE.pintarLineaFija = Object.assign(function () {
+      count++;
+      paint();
+      BE.pintarLineaFija.claveV = paint.claveV;
+    }, paint);
+    BE.seleccionar({ tipo: 'persona', id: 'pedro' });
+    await new Promise(requestAnimationFrame);
+    if (document.querySelector('#panel-cuerpo[aria-busy=true]')) await new Promise(requestAnimationFrame);
+    return count;
+  });
+  await page.waitForSelector('#panel-cuerpo [data-grafo="pedro"]');
+  await frames(page);
+  const scroll = await page.evaluate(() => {
+    const body = document.querySelector('#panel-cuerpo');
+    window.cardHeading = body.querySelector('h2');
+    body.querySelector('[data-grafo="pedro"]').focus({ preventScroll: true });
+    body.scrollTop = 60;
+    return body.scrollTop;
+  });
+  release();
+  await page.waitForSelector('#panel-cuerpo .videos', { state: 'attached' });
+  const after = await page.evaluate(() => ({
+    heading: window.cardHeading === document.querySelector('#panel-cuerpo h2'),
+    focus: document.activeElement.dataset.grafo,
+    scroll: document.querySelector('#panel-cuerpo').scrollTop,
+  }));
+  assert.ok(scroll > 0);
+  assert.deepEqual({ paints, ...after }, { paints: 1, heading: true, focus: 'pedro', scroll });
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the first frame keeps the selected heading while details arrive and Back cancels pending work', async () => {
+  const page = await openCard('nabucodonosor-ii', PHONE);
+  await frames(page);
+  const result = await page.evaluate(async () => {
+    const body = document.querySelector('#panel-cuerpo');
+    const frame = () => new Promise(requestAnimationFrame);
+    window.dispatchEvent(new PointerEvent('pointerdown'));
+    BE.seleccionar({ tipo: 'lugar', id: 'jerusalen' });
+    await frame();
+    const heading = body.querySelector('h2');
+    const top = heading.getBoundingClientRect().top;
+    const early = !body.querySelector('#lugar-ahora, .acciones-estudio') && body.getAttribute('aria-busy') === 'true';
+    body.focus({ preventScroll: true });
+    await frame();
+    return { early, complete: !!body.querySelector('#lugar-ahora') && !!body.querySelector('.acciones-estudio') && !body.hasAttribute('aria-busy'),
+      heading: heading.textContent, stable: heading.isConnected && top === heading.getBoundingClientRect().top,
+      focused: document.activeElement === body };
+  });
+  assert.deepEqual(result, { early: true, complete: true, heading: 'Jerusalén', stable: true, focused: true });
+  await page.evaluate(() => {
+    BE.seleccionar({ tipo: 'persona', id: 'pedro' });
+    document.getElementById('atras').click();
+  });
+  await page.waitForFunction(() => BE.E.sel?.id === 'jerusalen' && !document.querySelector('#panel-cuerpo[aria-busy]'));
+  await frames(page);
+  assert.equal(await page.locator('#panel-cuerpo h2').first().textContent(), 'Jerusalén');
+  assert.equal(await page.locator('#panel-cuerpo [data-grafo="pedro"]').count(), 0);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a card half painted is finished before printing, and never moves the map from the frame Back restores', async () => {
+  const page = await openCard('nabucodonosor-ii');
+  await frames(page);
+  const result = await page.evaluate(async () => {
+    const body = document.querySelector('#panel-cuerpo'), frame = () => new Promise(requestAnimationFrame);
+    const now = () => ({ busy: body.hasAttribute('aria-busy'), details: body.querySelectorAll('#lugar-ahora').length });
+    BE.seleccionar({ tipo: 'lugar', id: 'jerusalen' });
+    await frame();
+    const half = now();
+    dispatchEvent(new Event('beforeprint'));
+    const paper = now();
+    await frame(); await frame();
+    const later = now();
+    BE.seleccionar({ tipo: 'persona', id: 'pedro' });
+    await frame();
+    const pending = now().busy, calls = [], { encuadrar, ponerMarco } = BE.mapa, { marco } = BE.historia;
+    BE.mapa.encuadrar = () => calls.push('selection');
+    BE.mapa.ponerMarco = () => calls.push('saved');
+    BE.historia.marco = () => ({ lon: 35, lat: 32, zoom: 6 });
+    history.replaceState(history.state, '', '#t=40&v=40&sel=persona:pedro');
+    BE.aplicarHash(false);   // what Back does
+    await frame(); await frame(); await frame();
+    Object.assign(BE.mapa, { encuadrar, ponerMarco });
+    BE.historia.marco = marco;
+    return { half, paper, later, pending, calls, busy: now().busy, whole: !!body.querySelector('.acciones-estudio') && body.querySelectorAll(':scope > .be-card').length > 1 };
+  });
+  assert.deepEqual(result, { half: { busy: true, details: 0 }, paper: { busy: false, details: 1 }, later: { busy: false, details: 1 },
+    pending: true, calls: ['saved'], busy: false, whole: true });
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the videos of a chapter that come late fill their place without painting the card again', async () => {
+  const page = await openCard('nabucodonosor-ii', PHONE);
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  await page.route('**/videos-pasajes.json', async (route) => {
+    await gate;
+    await route.fulfill({ json: { hechos: { capitulos: { 16: [{ titulo: 'Un vídeo', url: 'https://example.org/' }] } } } });
+  });
+  await page.goto(`${base}index.html#sel=pasaje:hch-16`);
+  await page.waitForSelector('#panel-cuerpo [data-chapter-videos]', { state: 'attached' });
+  await page.waitForFunction(() => BE.chunks.loaded.length && document.querySelector('#panel-cuerpo .acciones-estudio'));
+  await frames(page);
+  await page.evaluate(() => { window.cardHeading = document.querySelector('#panel-cuerpo h2'); });
+  release();
+  await page.waitForSelector('#panel-cuerpo .videos', { state: 'attached' });
+  await frames(page);
+  assert.equal(await page.evaluate(() => window.cardHeading === document.querySelector('#panel-cuerpo h2')), true);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a list of videos that fails leaves no empty slot in the card of a person or of a chapter', async () => {
+  const page = await openCard('nabucodonosor-ii', PHONE);
+  await page.route('**/videos-p*.json', (route) => route.abort());
+  for (const sel of ['persona:pablo', 'pasaje:hch-16']) {
+    await page.goto(`${base}index.html?${sel.length}#sel=${sel}`);
+    await page.waitForFunction(() => BE.chunks.loaded.length && document.querySelector('#panel-cuerpo h2'));
+    await page.waitForFunction(() => !document.querySelector('#panel-cuerpo template'), null, { timeout: 10000 });
+    await page.evaluate(() => BE.pintarPanel(true));
+    await frames(page);
+    assert.equal(await page.locator('#panel-cuerpo template').count(), 0, `${sel}: painted again, it waits for a list that will not come`);
+  }
+});
+
+test('the videos of a place or of a stop that come late fill their place, and the card is not painted again', async () => {
+  for (const [sel, place] of [[{ tipo: 'lugar', id: 'jerusalen' }, 'jerusalen'], [{ tipo: 'parada', id: 'abrahan-de-ur-a-haran/1' }, 'ur']]) {
+    const page = await openCard('nabucodonosor-ii', PHONE);
+    let release;
+    const gate = new Promise((resolve) => { release = resolve; });
+    await page.route('**/videos.json', async (route) => {
+      await gate;
+      await route.fulfill({ json: { [place]: [{ titulo: 'Un vídeo que llega tarde', url: 'https://example.org/' }] } });
+    });
+    await page.evaluate((sel) => BE.seleccionar(sel), sel);
+    await page.waitForSelector('#panel-cuerpo [data-place-videos]', { state: 'attached' });
+    await frames(page);
+    const top = await page.evaluate(() => {
+      const body = document.querySelector('#panel-cuerpo');
+      window.cardHeading = body.querySelector('h2');
+      body.focus({ preventScroll: true });
+      body.scrollTop = 60;
+      return body.scrollTop;
+    });
+    release();
+    await page.waitForSelector('#panel-cuerpo .videos', { state: 'attached' });
+    await frames(page);
+    assert.deepEqual(await page.evaluate(() => {
+      const body = document.querySelector('#panel-cuerpo');
+      return { same: window.cardHeading.isConnected, focused: document.activeElement === body, top: body.scrollTop,
+        lists: [...body.querySelectorAll('.videos')].filter((x) => x.textContent.includes('Un vídeo que llega tarde')).length };
+    }), { same: true, focused: true, top, lists: 1 }, sel.tipo);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
 });

@@ -12,7 +12,7 @@ stops:
   - 2Re 25:8-10
   - Jer 25:11, 12
 - sel: event:caida-de-babilonia
-  t: -537.236
+  t: -537.23475
   text: Octubre de 539 a.e.c. Los soldados de Ciro toman Babilonia de noche, sin batalla. En esas mismas horas, después
     de que Daniel leyera la escritura en la pared del salón del banquete, matan a Belsasar.
   passages:
@@ -45,7 +45,7 @@ stops:
     explanation: Lo guio Zorobabel con el sumo sacerdote Josué. Esdras llegó 69 años después, en 468 a.e.c., y Nehemías
       en 455.
 - sel: event:altar-reconstruido-537
-  t: -535.248
+  t: -535.19533
   text: En el séptimo mes, tisri de 537, los repatriados levantan el altar en su sitio y celebran la fiesta de las Cabañas.
     Termina la desolación de setenta años.
   passages:

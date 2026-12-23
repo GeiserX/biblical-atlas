@@ -57,6 +57,7 @@ const frames = (p, n = 4) => p.evaluate((k) => new Promise((r) => { const go = (
 async function open(hash) {
   const context = await browser.newContext({ deviceScaleFactor: 1, ...SCREEN });
   const p = await context.newPage();
+  await p.route('**/umami.geiser.cloud/**', route => route.abort());
   await p.goto(`${base}#${hash}`);
   await p.waitForFunction(() => window.BE?.lineaMarcas && document.querySelector('#linea-filas .m'), null, { timeout: 25000 });
   await frames(p);
@@ -132,7 +133,7 @@ function switchStops({ switches }) {
 
 before(async () => {
   tmp = fixtureData(ROOT);
-  server = await serve(path.join(ROOT, 'site'), tmp);
+  server = await serve(path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site')), tmp);
   base = `http://127.0.0.1:${server.address().port}/index.html`;
   const chromium = await loadChromium();
   browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined,
@@ -276,4 +277,121 @@ test('«Años» -> «Meses»: the month rows appear above without pushing down t
   const after = b.lanes.find((x) => x.id === lane.id);
   console.log(`read lane ${lane.id}: ${lane.y.toFixed(0)} px -> ${after.y.toFixed(0)} px (scroll ${a.scroll} -> ${b.scroll})`);
   assert.ok(Math.abs(after.y - lane.y) <= 1, `the lane «${lane.id}» moved from ${lane.y.toFixed(0)} to ${after.y.toFixed(0)} px`);
+});
+
+test('stable playback ticks move the ruler and grid without rebuilding their SVG nodes', async () => {
+  const p = await open('t=50.3&v=40');
+  const result = await p.evaluate(async () => {
+    const b = window.BE, frame = () => new Promise(requestAnimationFrame);
+    await document.fonts.ready;
+    // Binary fractions keep the span exactly 40. No year tick crosses a boundary.
+    b.E.play = true;
+    const tick = async i => {
+      const delta = i / 128;
+      b.E.vista = [34.25 + delta, 74.25 + delta];
+      b.sucio.linea = true;
+      b.setT(50.25 + delta);
+      await frame();
+    };
+    await tick(0);
+    const selector = '#linea-svg .tick-mayor, #linea-svg .tick-menor, #linea-fondo .rejilla';
+    const nodes = [...document.querySelectorAll(selector)];
+    const x = () => document.querySelector(selector).getBoundingClientRect().left;
+    const start = x();
+    let rebuilt = 0;
+    for (let i = 1; i <= 6; i++) {
+      await tick(i);
+      rebuilt += [...document.querySelectorAll(selector)].filter(node => !nodes.includes(node)).length;
+    }
+    b.reproducir(false);
+    return { rebuilt, count: nodes.length, shift: start - x(), expected: document.querySelector('#pista').clientWidth * 6 / 128 / 40 };
+  });
+  await p.context().close();
+  assert.ok(result.count > 10);
+  assert.ok(Math.abs(result.shift - result.expected) < 0.05, JSON.stringify(result));
+  assert.equal(result.rebuilt, 0);
+});
+
+test('while it plays, the events are listed once, the edge of the lanes is measured once and a marker that stays put is not moved', async () => {
+  const p = await open('t=50.3&v=40');
+  await p.waitForFunction(() => window.__be.map?.loaded() && !window.BE.sucio.etiquetas && window.BE.chunks.loaded.length, null, { timeout: 60000 });
+  const r = await p.evaluate(async () => {
+    const b = window.BE, frame = () => new Promise(requestAnimationFrame);
+    await document.fonts.ready;
+    const count = { moments: 0, edges: 0, moves: 0 };
+    const moment = b.momentoEvento, body = document.querySelector('#linea-cuerpo'), edge = document.querySelector('#linea-mas-abajo');
+    b.momentoEvento = (e) => { count.moments++; return moment(e); };
+    // Only the check of «more lanes below» writes this attribute.
+    const hidden = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'hidden');
+    Object.defineProperty(edge, 'hidden', { configurable: true, get() { return hidden.get.call(this); }, set(v) { count.edges++; hidden.set.call(this, v); } });
+    const Marker = window.maplibregl.Marker.prototype, move = Marker.setLngLat;
+    let painted = 0;
+    b.E.play = true;
+    const tick = async (i) => { b.E.vista = [34.25 + i / 128, 74.25 + i / 128]; b.sucio.linea = true; b.setT(50.25 + i / 128); await frame(); painted += !b.sucio.linea; };
+    await tick(0); await tick(1);
+    count.moments = count.edges = 0;
+    for (let i = 2; i <= 7; i++) await tick(i);
+    const played = { ...count };
+    b.reproducir(false);
+    b.pintarMapa();
+    Marker.setLngLat = function (...a) { count.moves++; return move.apply(this, a); };
+    for (let i = 0; i < 3; i++) b.pintarMapa();   // the same date: nobody has moved
+    Marker.setLngLat = move;
+    b.momentoEvento = moment;
+    delete edge.hidden;
+    return { ...played, moves: count.moves, painted, markers: document.querySelectorAll('#mapa-gl .maplibregl-marker').length, lanes: body.scrollHeight > 0 };
+  });
+  await p.context().close();
+  assert.ok(r.markers > 0 && r.lanes && r.painted === 8, `this proves nothing: ${JSON.stringify(r)}`);
+  assert.deepEqual({ moments: r.moments, edges: r.edges, moves: r.moves }, { moments: 0, edges: 0, moves: 0 });
+});
+
+test('dragging the date leaves the summary alone until release and then paints the final stop', async () => {
+  const p = await open('t=50.3&v=8');
+  await p.waitForFunction(() => window.BE.chunks.loaded.length);
+  await frames(p);
+  const result = await p.evaluate(async () => {
+    const b = window.BE, frame = () => new Promise(requestAnimationFrame);
+    const track = document.querySelector('#pista'), box = track.getBoundingClientRect();
+    const move = (type, x) => track.dispatchEvent(new PointerEvent(type, {
+      pointerId: 3, pointerType: 'touch', bubbles: true, clientX: box.left + box.width * x,
+    }));
+    const summary = b.fichaAhora;
+    let paints = 0;
+    b.fichaAhora = () => { paints++; return summary(); };
+    const start = b.E.t;
+    move('pointerdown', 0.3);
+    // A busy machine can take longer than the idle delay to deliver a frame.
+    // Hold timers only while dispatching the move, so this tests release, not a pause.
+    const later = window.setTimeout;
+    window.setTimeout = () => 0;
+    try { move('pointermove', 0.8); } finally { window.setTimeout = later; }
+    await frame();
+    const during = paints, changed = b.E.scrubbing && b.E.t !== start;
+    move('pointerup', 0.8);
+    await frame();
+    return { during, changed, paints, settled: !b.sucio.panel && !b.E.scrubbing };
+  });
+  await p.context().close();
+  assert.deepEqual(result, { during: 0, changed: true, paints: 1, settled: true });
+});
+
+test('the events of one day are one pause, wherever in the day it starts; the next day is another', async () => {
+  const p = await open('sel=recorrido:la-ultima-semana&paso=12');
+  const stops = await p.evaluate(async () => {
+    const b = window.BE, at = (id) => b.momentoEvento(b.D.eventos.find((e) => e.id === id)), out = [];
+    const frame = () => new Promise(requestAnimationFrame);
+    const play = async (from, to) => {
+      b.setT(from); b.E.play = false; await frame(); await frame();
+      b.E.play = true;   // no loop of its own: the test moves the date, a tenth of a day at a time
+      const seen = [];
+      for (let t = from; t < to; t += b.DIA / 10) { b.E.play = true; b.setT(t); await frame(); if (!b.E.play) seen.push(Math.floor((t - b.ventanaFecha(b.D.eventos.find((e) => e.id === 'muerte-de-jesus').fecha)[0]) / b.DIA) + 14); }
+      return seen;
+    };
+    out.push(await play(at('muerte-de-jesus') - 1e-4, at('entierro-de-jesus') + b.DIA / 5));   // the burial comes hours later, the same day
+    out.push(await play(at('preparativos-de-la-pascua') + b.DIA, at('guardia-en-la-tumba') + b.DIA / 5));
+    return out;
+  });
+  await p.context().close();
+  assert.deepEqual(stops, [[], [15]]);
 });

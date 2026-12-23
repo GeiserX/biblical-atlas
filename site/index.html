@@ -25,17 +25,24 @@
 <link rel="stylesheet" href="css/linea.css">
 <link rel="stylesheet" href="css/estudio.css">
 <link rel="stylesheet" href="css/notes.css">
+<link rel="stylesheet" href="css/week.css">
 <link rel="stylesheet" href="css/datepicker.css">
 <link rel="stylesheet" href="css/tactil.css">
 <link rel="stylesheet" href="css/language.css">
 <link rel="stylesheet" href="css/offline.css">
+<!-- Primero de todos: vuelve a cargar la página, una vez, si se juntan ficheros de dos versiones. -->
+<script src="js/fresh.js"></script>
 <!-- Primero de los que leen el almacenamiento: junta las claves guardadas con el prefijo anterior. fundir-claves.js es la
      regla para juntar. -->
 <script src="js/fundir-claves.js"></script>
 <script src="js/migrar-claves.js"></script>
 <script src="js/pref-init.js"></script>
-<!-- MapLibre GL JS 6.11.2, alojado en vendor/maplibre-gl/: el módulo o, desde file://, su copia como script clásico. -->
+<!-- MapLibre GL JS 6.11.2, alojado en vendor/maplibre-gl/: se pide cuando va a verse el mapa, no antes. -->
 <script src="js/maplibre-load.js"></script>
+<script src="js/data-preload.js"></script>
+<script src="js/fonts.js"></script>
+<!-- La portada contesta desde aquí hasta que llega portada.js: necesita la clase que pone pref-init.js. -->
+<script src="js/early.js"></script>
 <!-- La aplicación: scripts clásicos con defer que se ejecutan en este orden y comparten window.BE. base.js va primero. -->
 <script defer src="js/base.js"></script>
 <script defer src="js/data-chunks.js"></script>
@@ -65,6 +72,7 @@
 <script defer src="js/tipos/pasaje.js"></script>
 <script defer src="js/tipos/libro.js"></script>
 <script defer src="js/tipos/recorrido.js"></script>
+<script defer src="js/week.js"></script>
 <script defer src="js/passage-link.js"></script>
 <script defer src="js/offline.js"></script>
 <script defer src="js/shell.js"></script>
@@ -126,7 +134,7 @@
       <button type="button" class="be-chip leyenda-boton" id="leyenda-boton" aria-expanded="false" aria-controls="leyenda">Leyenda</button>
     </div>
     <button class="hoja-asa" id="hoja-asa" type="button" aria-expanded="true" aria-controls="panel-cuerpo"><span class="be-sheet__grip"></span><span class="sr-only">Plegar o desplegar la ficha</span></button>
-    <div class="panel-cuerpo" id="panel-cuerpo" tabindex="-1"></div>
+    <div class="panel-cuerpo" id="panel-cuerpo" tabindex="-1"><div class="be-card__pad"><p class="be-muted" role="status" aria-busy="true">Cargando…</p></div></div>
   </aside>
 
   <section class="be-timeline linea" id="linea" aria-label="Línea de tiempo">
@@ -231,6 +239,12 @@
                 <li><a class="portada-chip" href="#t=-605.5000" data-p="ej-607" aria-label="607 a.e.c., un año"><svg class="forma" aria-hidden="true"><use href="#f-anio"/></svg><span>607 a.e.c.</span></a></li>
               </ul>
             </div>
+            <!-- La lectura de la semana: js/week.js pone los capítulos con los datos. El enlace ya vale antes: abre la de hoy. -->
+            <div class="portada-semana" id="portada-semana" role="group" aria-label="La lectura de la semana">
+              <button type="button" class="be-btn be-btn--icon week-step" data-week-step="-1" aria-label="Semana anterior" title="Semana anterior"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <div class="portada-semana__texto" id="portada-semana-texto" aria-live="polite"><a class="week-go" href="#leer=semana" data-p="semana">Lectura de esta semana</a></div>
+              <button type="button" class="be-btn be-btn--icon week-step" data-week-step="1" aria-label="Semana siguiente" title="Semana siguiente"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
             <div class="portada-aviso" id="portada-aviso" role="status" aria-live="polite"></div>
           </div>
         </div>
@@ -286,7 +300,7 @@
             <h2 class="portada-zona__tit" id="portada-epocas-tit">¿En qué época pasó?</h2>
             <p class="portada-zona__lema">Nueve épocas, de Adán a la congregación cristiana. Elige una y el mapa se pone en su principio.</p>
             <ol class="portada-epocas" id="portada-epocas"></ol>
-            <p class="portada-epocas__todo"><a class="portada-enlace" id="portada-linea-completa" href="#t=50.3000" data-p="linea-completa">Ver la línea de tiempo completa</a></p>
+            <p class="portada-epocas__todo"><a class="portada-enlace" id="portada-linea-completa" href="#t=50.3000&amp;v=4125" data-p="linea-completa">Ver la línea de tiempo completa</a></p>
           </div>
         </section>
 

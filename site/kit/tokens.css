@@ -1,11 +1,16 @@
 /* biblical-atlas · tokens de diseño (modo claro)
    Sobrio, cálido y editorial. Todo color, tamaño o sombra de las maquetas sale de aquí. */
-@import url("./fonts.css");
+
+/* Lo que se lee mientras baja la letra: una del sistema con el ancho y el alto de la nuestra, medidos con los textos del
+   sitio, para que las líneas no salten al cambiarla. */
+@font-face { font-family: 'Inter Fallback'; src: local('Arial'), local('Liberation Sans'), local('Roboto'); size-adjust: 105.9%; ascent-override: 91.5%; descent-override: 22.8%; line-gap-override: 0%; }
+@font-face { font-family: 'EB Garamond Fallback'; font-style: normal; src: local('Times New Roman'), local('Liberation Serif'), local('Tinos'); size-adjust: 93.1%; ascent-override: 108.1%; descent-override: 32%; line-gap-override: 0%; }
+@font-face { font-family: 'EB Garamond Fallback'; font-style: italic; src: local('Times New Roman Italic'), local('Liberation Serif Italic'), local('Tinos Italic'); size-adjust: 90.4%; ascent-override: 111.4%; descent-override: 33%; line-gap-override: 0%; }
 
 :root {
   /* ---------- Tipografía ---------- */
-  --font-serif: "EB Garamond", "Iowan Old Style", Georgia, serif;   /* topónimos, titulares, fechas grandes */
-  --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; /* interfaz */
+  --font-serif: "EB Garamond", "EB Garamond Fallback", "Iowan Old Style", Georgia, serif;   /* topónimos, titulares, fechas grandes */
+  --font-sans: "Inter", "Inter Fallback", system-ui, -apple-system, "Segoe UI", sans-serif; /* interfaz */
   --font-hebrew: "Noto Serif Hebrew", "EB Garamond", serif;          /* nombres originales en hebreo */
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 

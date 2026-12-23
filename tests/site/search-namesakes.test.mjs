@@ -289,3 +289,72 @@ test('every group of namesakes on a 430-wide phone, in both lists: what tells a 
   assert.ok(rowsChecked > 300, `only ${rowsChecked} rows checked`);
   assert.deepEqual(fails, []);
 });
+
+test('typing preserves rank, accents, aliases and ties without repainting the same preview', async () => {
+  const page = await openPage(PHONE, 't=50.3000');
+  const { ranks, expected } = await page.evaluate(() => {
+    const queries = ['Jerusalén', 'JERUSALEN', 'Juan', 'Saulo', 'Jesúa', 'Afec'];
+    const ranks = queries.map(q => BE.buscar(q).filter(r => r.sel).map(r => BE.selTexto(r.sel)));
+    // Uncached reference for every person, including alternate names and tied exact matches.
+    const expected = queries.map(query => {
+      const q = BE.norm(query);
+      const score = name => {
+        const s = BE.norm(name);
+        if (s === q) return 100;
+        if (s.startsWith(q)) return 80;
+        if (s.split(/[\s-]+/).some(word => word.startsWith(q))) return 60;
+        return q.length >= 3 && s.includes(q) ? 30 : 0;
+      };
+      const rows = Object.values(BE.PERS).map(p => {
+        const names = [p.nombre, ...(p.nombres || []).map(n => n.nombre), ...(p._es || [])];
+        const exact = BE.norm(p.nombre) === q || BE.norm(p.nombre.split(',')[0]).trim() === q;
+        const weight = exact ? BE.implicados({ tipo: 'persona', id: p.id }).claves.size : 0;
+        return { p, exact, weight, points: Math.max(...names.map(score)) };
+      }).filter(x => x.points);
+      rows.sort((a, b) => b.exact - a.exact || b.points - a.points || b.weight - a.weight || a.p.nombre.localeCompare(b.p.nombre, 'es'));
+      return rows.slice(0, 6).map(x => 'persona:' + x.p.id);
+    });
+    return { ranks, expected };
+  });
+  assert.deepEqual(ranks.map(rows => rows.filter(id => id.startsWith('persona:'))), expected);
+  assert.deepEqual(ranks[0], ranks[1]);
+  assert.equal(ranks[0][0], 'lugar:jerusalen');
+  assert.equal(ranks[2][0], 'persona:juan-apostol');
+  assert.ok(ranks[2].filter(s => s.startsWith('persona:')).length > 1);
+  assert.ok(ranks[3].includes('persona:pablo'));
+  assert.ok(ranks[4].length && ranks[5].length);
+
+  // Count the work, not the layouts of the browser: those change with the load of the machine.
+  const work = await page.evaluate(() => {
+    const people = Object.values(BE.PERS), names = new Set(people.flatMap((p) => [p.nombre, ...(p.nombres || []).map((n) => n.nombre), ...(p._es || [])]));
+    const plain = String.prototype.normalize, dated = new Set();
+    BE.buscar('ab');   // the first search may fill the caches
+    let normalized = 0;
+    String.prototype.normalize = function (form) { if (names.has(String(this))) normalized++; return plain.call(this, form); };
+    for (const p of people) { const date = p.fecha; Object.defineProperty(p, 'fecha', { configurable: true, enumerable: true, get() { dated.add(p.id); return date; } }); }
+    const rows = BE.buscar('ab');
+    String.prototype.normalize = plain;
+    const q = BE.norm('ab'), matching = people.filter((p) => BE.norm(p.nombre).includes(q)).length;
+    return { people: people.length, normalized, matching, shown: rows.filter((r) => r.sel?.tipo === 'persona').length, dated: dated.size };
+  });
+  console.log('# work of a second search:', JSON.stringify(work));
+  assert.ok(work.matching > 50, 'too few people match: this proves nothing');
+  assert.ok(work.dated <= work.shown, `${work.dated} dates worked out for ${work.shown} rows`);
+  assert.ok(work.normalized < work.people / 2, `${work.normalized} names normalized again, of ${work.people} people`);
+
+  await page.fill('#q', 'Jerusalén');
+  await page.waitForFunction(() => window.__be.map?.loaded() && !BE.sucio.etiquetas, null, { timeout: 60000 });
+  const typed = await page.evaluate(async () => {
+    const q = document.querySelector('#q'), paint = BE.pintarMapa;
+    let repaints = 0;
+    BE.pintarMapa = () => { repaints++; paint(); };
+    for (const text of ['Jerusalen', 'JERUSALÉN', 'Jerusalén']) {
+      q.value = text;
+      q.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
+    return { repaints, active: q.getAttribute('aria-activedescendant') };
+  });
+  assert.deepEqual(typed, { repaints: 0, active: 'res-0' });
+  assert.deepEqual(page.pageErrors, []);
+});

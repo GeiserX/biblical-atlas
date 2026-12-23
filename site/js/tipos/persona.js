@@ -90,8 +90,7 @@ function calcularAristas(id) {
     if (s.viaje?.persona !== id) continue;
     poner({ sel: `lugar:${s.lugar.id}`, grupo: 'Lugares', verbo: s.b - s.a > 0.4 ? 'se queda aquí' : 'pasa por aquí', tr: [s.a, s.b], textoFecha: s.p.fecha?.texto || fechaCorta(s.p.fecha), ref: s.p.referencia, fuentes: s.p.fuentes || s.viaje.fuentes, razon: s.p.razon, estado: s.p.estado, origen: 'parada', incierto: !!s.narrativa, fuerte: s.b - s.a > 0.4 });
   }
-  for (const e of BE.D.eventos || []) {
-    if (!(e.personas || []).includes(id)) continue;
+  for (const e of BE.eventsForPerson(id)) {
     const ref = (e.pasajes || []).join('; ');
     const base = { fecha: e.fecha, ref, fuentes: e.fuentes, razon: e.razon, estado: e.estado, origen: 'evento', incierto: e.fecha?.tipo === 'narrativa' || e.fecha?.tipo === 'derivada' };
     poner({ ...base, sel: `evento:${e.id}`, grupo: 'Hechos', verbo: 'está en este suceso' });
@@ -290,7 +289,7 @@ document.addEventListener('click', (e) => {
 
 // Vídeos de jw.org que nombran a la persona (site/videos-personas.json). Si el fichero falta o se abre desde file://,
 // la sección no sale y no se dice nada.
-let VIDEOS_PERSONAS;   // undefined: sin pedir; null: no hay; objeto: cargado
+let VIDEOS_PERSONAS;   // undefined: sin pedir; null: por llegar; objeto: lo que hay, vacío si no llegó
 function cargarVideosPersonas() {
   if (VIDEOS_PERSONAS !== undefined) return;
   VIDEOS_PERSONAS = null;
@@ -298,10 +297,11 @@ function cargarVideosPersonas() {
   // Junto a data.json: con ?datos=_local/<carril>/data.json, los datos de prueba llevan su propio fichero.
   const d = new URLSearchParams(location.search).get('datos');
   const ruta = d && /^_local\/[\w./-]+\.json$/.test(d) && !d.split('/').includes('..') ? d.replace(/[^/]+$/, 'videos-personas.json') : 'videos-personas.json';
-  fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((j) => {
-    VIDEOS_PERSONAS = j && typeof j === 'object' ? j : null;
-    if (VIDEOS_PERSONAS && BE.E.sel?.tipo === 'persona' && VIDEOS_PERSONAS[BE.E.sel.id]) BE.pintarPanel(true);
-  }).catch(() => { VIDEOS_PERSONAS = null; });
+  fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((j) => {
+    VIDEOS_PERSONAS = j && typeof j === 'object' ? j : {};
+    const slot = document.querySelector('#panel-cuerpo [data-person-videos]');
+    if (slot) slot.outerHTML = BE.videosHtml(slot.dataset.personVideos, VIDEOS_PERSONAS, true);
+  });
 }
 
 /** La primera publicación de jw.org entre las fuentes de una relación: su referencia cuando la Biblia no la dice (el
@@ -342,12 +342,28 @@ function sinPasaje(id) {
   return n;
 }
 
-function fichaPersona(id) {
+function fichaPersona(id, headerOnly = false) {
+  const p = BE.PERS[id];
+  cargarVideosPersonas();
+  const header = `${BE.migas(BE.t('Personas'), p.nombre)}${BE.cerrarHtml()}
+    <section class="be-card"><div class="be-card__pad">
+      <div class="cabecera-carta"><span class="be-node be-node--persona be-node--lg" aria-hidden="true">${esc(p.nombre[0])}</span>
+      <div><h2 class="be-card__title">${esc(p.nombre)}</h2>${BE.nombresHtml(p)}</div></div>
+      ${p.resumen ? `<p class="be-card__body en-una-frase">${esc(p.resumen)}</p>` : ''}
+      ${p.desambiguacion ? `<div class="be-note"><span aria-hidden="true">≠</span><span>${esc(p.desambiguacion)}</span></div>` : ''}
+      ${familiaCargoHtml(id)}
+      ${barraVida(p)}
+      ${BE.enlacesHtml(p.enlaces)}
+      <div class="acciones-persona"><button type="button" class="be-btn be-btn--sm" data-grafo="${esc(id)}">${BE.t('Ver en el grafo')}</button><button type="button" class="be-btn be-btn--sm" data-relacionar="persona:${esc(id)}">${BE.t('Relacionar con…')}</button></div>
+    </div><div class="be-card__foot">${BE.estadoHtml(p.estado)}</div></section>`;
+  return headerOnly ? header : header + personDetails(id);
+}
+
+function personDetails(id) {
   const p = BE.PERS[id];
   const as = aristas(id);
   const nSinPasaje = sinPasaje(id);
   const avisoSinPasaje = nSinPasaje ? `<p class="be-muted">${nSinPasaje === 1 ? 'Una relación no se muestra: todavía no cita un pasaje ni una fuente que lo diga.' : `${nSinPasaje} relaciones no se muestran: todavía no citan un pasaje ni una fuente que lo diga.`}</p>` : '';
-  cargarVideosPersonas();
   // Lo que ya sale en «Familia y cargo» no se repite abajo; los hermanos, si son muchos, sí van abajo, plegados.
   const muchosHermanos = familia(id).siblings.length > MAX_HERMANOS;
   const rels = as.filter((a) => a.origen === 'relacion' && !esSucesion(a)
@@ -363,17 +379,7 @@ function fichaPersona(id) {
   const tag = (a) => (a.deducido ? etiquetaDeducido : '');
   const relacionLi = (a) => `<li>${verboConBoton(a)}${tag(a)}
         <span class="rel-meta">${a.fecha ? esc(textoFecha(a)) : ''}${a.fecha && chipsRef(a) ? ' · ' : ''}${chipsRef(a)}</span>${a.razon ? `<span class="rel-razon">${esc(a.razon)}</span>` : ''}</li>`;
-  return `${BE.migas(BE.t('Personas'), p.nombre)}${BE.cerrarHtml()}
-    <section class="be-card"><div class="be-card__pad">
-      <div class="cabecera-carta"><span class="be-node be-node--persona be-node--lg" aria-hidden="true">${esc(p.nombre[0])}</span>
-      <div><h2 class="be-card__title">${esc(p.nombre)}</h2>${BE.nombresHtml(p)}</div></div>
-      ${p.resumen ? `<p class="be-card__body en-una-frase">${esc(p.resumen)}</p>` : ''}
-      ${p.desambiguacion ? `<div class="be-note"><span aria-hidden="true">≠</span><span>${esc(p.desambiguacion)}</span></div>` : ''}
-      ${familiaCargoHtml(id)}
-      ${barraVida(p)}
-      ${BE.enlacesHtml(p.enlaces)}
-      <div class="acciones-persona"><button type="button" class="be-btn be-btn--sm" data-grafo="${esc(id)}">${BE.t('Ver en el grafo')}</button><button type="button" class="be-btn be-btn--sm" data-relacionar="persona:${esc(id)}">${BE.t('Relacionar con…')}</button></div>
-    </div><div class="be-card__foot">${BE.estadoHtml(p.estado)}</div></section>
+  return `
     ${recorridos.length ? `<div class="be-note be-note--uncertain aviso-recorrido"><span aria-hidden="true">◎</span><span>Esta ficha forma parte de un recorrido: ${recorridos.map((r) => `<button type="button" class="enlace-texto" data-sel="recorrido:${esc(r.id)}">${esc(r.titulo)}</button>`).join(', ')}.</span></div>` : ''}
     ${rels.length || avisoSinPasaje ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Relaciones')} <b class="cuenta">${rels.length}</b></h3>
       ${gruposRelacion(rels).map((gr) => grupoRelacionHtml(id, gr, relacionLi)).join('')}${avisoSinPasaje}</div></section>` : ''}
@@ -390,7 +396,7 @@ function fichaPersona(id) {
       <ul class="no-afirmamos">${p.no_afirmamos.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="be-muted">Ni la Biblia ni las fuentes enlazadas lo dicen; por eso no sale en el mapa ni en la línea.</p></div></section>` : ''}
     ${(p.no_confundir_con || []).filter((x) => BE.PERS[x]).length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">No confundir con</h3>
       <div class="be-list">${p.no_confundir_con.filter((x) => BE.PERS[x]).map((x) => BE.botonSel(`persona:${x}`, BE.PERS[x].nombre, esc(BE.PERS[x].desambiguacion || BE.PERS[x].resumen || ''))).join('')}</div></div></section>` : ''}
-    ${BE.videosHtml(id, VIDEOS_PERSONAS || {}, true)}
+    ${VIDEOS_PERSONAS || BE.ES_FILE ? BE.videosHtml(id, VIDEOS_PERSONAS || {}, true) : `<template data-person-videos="${esc(id)}"></template>`}
     ${BE.porQueHtml(p)}`;
 }
 
@@ -410,7 +416,7 @@ const LAZOS = new Map();         // persona → { D, detalle, out }: los cargos 
     el suceso nombre de paso otro lugar, ni el sitio desde el que otro le escribe.
     [{ lugar, texto, fecha, ref, fuentes, sel, fuerte }]; fuerte: por sí solo hace del lugar uno de los principales. */
 function lazosLugar(id) {
-  const memo = LAZOS.get(id), detalle = !!BE.chunks?.ready?.();
+  const memo = LAZOS.get(id), detalle = BE.chunks?.stamp;
   if (memo?.D === BE.D && memo.detalle === detalle) return memo.out;
   const out = [];
   const poner = (lugar, x) => { if (BE.L[lugar]) out.push({ lugar, ...x }); };
@@ -431,8 +437,7 @@ function lazosLugar(id) {
       if (BE.duenoViaje(v) === id || BE.acompanantes(v, p.orden).includes(id)) poner(p.lugar, { texto: BE.t('parada de un viaje: {viaje}', { viaje: v.nombre }), fecha: p.fecha || v.fecha, ref: p.referencia, fuentes: p.fuentes || v.fuentes, sel: `viaje:${v.id}` });
     }
   }
-  for (const e of BE.D.eventos || []) {
-    if (!(e.personas || []).includes(id)) continue;
+  for (const e of BE.eventsForPerson(id)) {
     // Solo el primer lugar: es donde ocurre lo principal. Quien nace o muere en otro sitio lo dice en su papel.
     const papel = e.roles?.[id], l = papel?.place || (estuvo(e, id) ? e.lugares?.[0] : null);
     poner(l, { texto: e.titulo, fecha: papel?.date || e.fecha, ref: (e.pasajes || []).join('; '), fuentes: e.fuentes, sel: `evento:${e.id}`, fuerte: papel?.role === 'born' || papel?.role === 'died' });
@@ -461,9 +466,10 @@ function implicadosPersona(id, r) {
   viajes.forEach((v) => { r.claves.add(`viaje:${v.id}`); BE.P.filter((s) => s.viaje === v && (BE.duenoViaje(v) === id || BE.acompanantes(v, s.p.orden).includes(id))).forEach((s) => r.claves.add(`parada:${s.key}`)); });
   BE.D.cartas.filter((c) => c.escritor === id || (!c.escritor && id === 'pablo') || (c.portadores || []).includes(id) || (c.destinatarios?.personas || []).includes(id)).forEach((c) => r.claves.add(`carta:${c.id}`));
   (BE.D.periodos || []).filter((p) => p.persona === id).forEach((p) => r.claves.add(`periodo:${p.id}`));
-  const eventos = (BE.D.eventos || []).filter((e) => suyo(e, id));
+  const mentions = BE.eventsForPerson(id);
+  const eventos = mentions.filter((e) => suyo(e, id));
   // De quien solo se habla (nadie dice que estuviera en nada), los sucesos que la nombran: es todo lo que hay.
-  (eventos.length || r.claves.size ? eventos : (BE.D.eventos || []).filter((e) => (e.personas || []).includes(id))).forEach((e) => r.claves.add(`evento:${e.id}`));
+  (eventos.length || r.claves.size ? eventos : mentions).forEach((e) => r.claves.add(`evento:${e.id}`));
   const lazos = lazosLugar(id);
   lazos.forEach((x) => r.lugares.add(x.lugar));
   r.principales = lugaresPrincipales(lazos);
@@ -485,9 +491,8 @@ function lazoHtml(id, lugar) {
     primeros discípulos, sin lugar con punto) y tiene estancias, salta a la primera, para que la bandera y «Mientras
     tanto» arranquen situándola. Si no implica nada con fecha, a su primera estancia (Sara, Taré), al principio de su
     actividad conocida o, si no tiene, al principio de lo que abarca el libro que la cuenta. */
-function momentoPersona(id) {
-  const r = { claves: new Set(), lugares: new Set() };
-  implicadosPersona(id, r);
+function momentoPersona(id, related) {
+  const r = related || BE.implicados({ tipo: 'persona', id });
   const ts = [];
   for (const k of r.claves) { const i = k.indexOf(':'); const x = BE.tipo(k.slice(0, i))?.momentoImplicado?.(k.slice(i + 1)); if (x != null) ts.push(x); }
   const est = id === 'pablo' ? [] : BE.estancias?.(id) || [];
@@ -500,12 +505,29 @@ function momentoPersona(id) {
   const tr = tramo(BE.PERS[id].fecha);
   if (tr) return tr[0] + 0.01;
   // Sin nada fechado (los jueces): al principio del tiempo que abarca el libro del primer capítulo que la cuenta.
-  for (const f of BE.PERS[id].fuentes || []) {
+  // Sus fuentes llegan con el detalle; hasta entonces el núcleo trae ese libro (`first_book`, scripts/build.py).
+  const p = BE.PERS[id];
+  for (const f of p.fuentes || (p.first_book ? [`${p.first_book}-1`] : [])) {
     const m = /^(.+)-\d+$/.exec(f), lib = m && (BE.LIBROS || []).find((l) => l.slug === m[1]);
     const ab = lib?.abarca && tramo(lib.abarca);
     if (ab) return ab[0] + 0.01;
   }
   return null;
+}
+
+let searchIndex;
+function searchablePeople() {
+  const language = BE.idioma?.current, detail = BE.chunks.loaded.length;
+  if (searchIndex?.source !== BE.PERS || searchIndex.language !== language || searchIndex.detail !== detail) {
+    const counts = new Map();
+    const people = Object.values(BE.PERS).map(person => {
+      const key = BE.norm(person.nombre);
+      counts.set(key, (counts.get(key) || 0) + 1);
+      return { person, key, names: [person.nombre, ...(person.nombres || []).map(n => n.nombre), ...(person._es || [])] };
+    });
+    searchIndex = { source: BE.PERS, language, detail, people, counts };
+  }
+  return searchIndex;
 }
 
 BE.tipo('persona', {
@@ -515,15 +537,15 @@ BE.tipo('persona', {
   implicados: implicadosPersona,
   momento: momentoPersona,
   ficha: fichaPersona,
+  details: personDetails,
   // G-12: los homónimos salen separados, cada uno con lo que lo distingue y cuántos comparten el nombre.
   buscar(q, nq, puntuar) {
     const out = [];
-    const mismos = {};
-    for (const p of Object.values(BE.PERS)) mismos[BE.norm(p.nombre)] = (mismos[BE.norm(p.nombre)] || 0) + 1;
-    for (const p of Object.values(BE.PERS)) {
-      const pp = puntuar([p.nombre, ...(p.nombres || []).map((n) => n.nombre), ...(p._es || [])]);
+    const { people, counts } = searchablePeople();
+    for (const { person: p, key, names } of people) {
+      const pp = puntuar(names);
       if (!pp) continue;
-      const n = mismos[BE.norm(p.nombre)];
+      const n = counts.get(key);
       out.push({ grupo: 'Personas', sel: { tipo: 'persona', id: p.id }, titulo: p.nombre, meta: p.desambiguacion || p.resumen || '', puntos: pp, etiqueta: n > 1 ? `${n} con este nombre` : '' });
     }
     return out;

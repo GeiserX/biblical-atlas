@@ -23,20 +23,33 @@ BE.ajustarAyuda = (input, ...cortos) => {
     input.placeholder = textos.find((t) => lienzoAyuda.measureText(t).width <= input.clientWidth - 4) || '';
   };
   if (window.ResizeObserver) new ResizeObserver(poner).observe(input);
-  document.fonts?.ready.then(poner);
+  BE.conLetra(poner);
 };
 BE.ajustarAyuda(document.getElementById('q'), 'Persona, lugar o año', 'Buscar');
 const TIPO_TEXTO = { persona: 'persona', lugar: 'lugar', carta: 'carta', viaje: 'viaje', evento: 'suceso', periodo: 'periodo', pasaje: 'capítulo', libro: 'libro', hallazgo: 'hallazgo', recorrido: 'recorrido', parada: 'parada' };
+
+// Only index candidate strings. Queries stay out of the cache, and translated
+// names added by the detail chunk use their own text as the key.
+const candidates = new Map();
+function normalizedCandidate(text) {
+  let match = candidates.get(text);
+  if (!match) {
+    const name = norm(text);
+    match = { name, words: name.split(/[\s-]+/) };
+    candidates.set(text, match);
+  }
+  return match;
+}
 
 function puntuador(nq) {
   return (textos) => {
     let mejor = 0;
     for (const t of textos) {
-      const n = norm(t);
+      const { name: n, words } = normalizedCandidate(t);
       if (!n) continue;
       if (n === nq) mejor = Math.max(mejor, 100);
       else if (n.startsWith(nq)) mejor = Math.max(mejor, 80);
-      else if (n.split(/[\s-]+/).some((p) => p.startsWith(nq))) mejor = Math.max(mejor, 60);
+      else if (words.some((p) => p.startsWith(nq))) mejor = Math.max(mejor, 60);
       else if (nq.length >= 3 && n.includes(nq)) mejor = Math.max(mejor, 30);
     }
     return mejor;
@@ -48,7 +61,7 @@ function puntuadorEstricto(nq) {
   return (textos) => {
     let mejor = 0;
     for (const t of textos) {
-      const n = norm(t);
+      const n = normalizedCandidate(t).name;
       if (!n) continue;
       if (n === nq) return 100;
       if (n.startsWith(nq) && /^[\s,(-]/.test(n.slice(nq.length))) mejor = 90;
@@ -336,7 +349,6 @@ function recorridosGuiados(q) {
 function buscar(q) {
   const guiados = recorridosGuiados(q), ya = new Set(guiados.map((r) => BE.selTexto(r.sel)));
   const out = [...guiados, ...preguntas(q), ...resultadosTipos(q).filter((r) => !ya.has(BE.selTexto(r.sel)))];
-  for (const r of out) if (r.sel && r.fechaTexto == null) r.fechaTexto = fechaSel(r.sel);
   const orden = (r) => (r.primero ? -1 : r.alFinal ? ORDEN_GRUPOS.length + 1 : ordenGrupo(r.grupo));
   // Lo que se llama exactamente como lo escrito va primero: «Jerusalén» es la ciudad, no «Ananías de Jerusalén»,
   // aunque las personas vayan antes que los lugares; con el grafo abierto, Intro lo pone en el centro (be-u66.1).
@@ -345,7 +357,9 @@ function buscar(q) {
   out.sort((a, b) => exacta(a) - exacta(b) || orden(a) - orden(b) || b.puntos - a.puntos
     || (exacta(a) ? 0 : peso(b) - peso(a)) || a.titulo.localeCompare(b.titulo, 'es'));
   const cuenta = {};   // máximo 6 por grupo
-  return out.filter((r) => (cuenta[r.grupo] = (cuenta[r.grupo] || 0) + 1) <= 6);
+  const visible = out.filter((r) => (cuenta[r.grupo] = (cuenta[r.grupo] || 0) + 1) <= 6);
+  for (const r of visible) if (r.sel && r.fechaTexto == null) r.fechaTexto = fechaSel(r.sel);
+  return visible;
 }
 
 // Sugerencias cuando no sale nada: los nombres más parecidos, a una o dos letras de distancia.
@@ -905,7 +919,8 @@ function textoCita(sel) {
 }
 function accionesFicha() {
   const cuerpo = $('#panel-cuerpo');
-  if (!E.sel || !cuerpo || cuerpo.querySelector('.acciones-estudio')) return;
+  // The share button looks up passages. Wait for the rest of the card.
+  if (!E.sel || !cuerpo || cuerpo.hasAttribute('aria-busy') || cuerpo.querySelector('.acciones-estudio')) return;
   const primera = cuerpo.querySelector('.be-card');
   if (!primera) return;
   const s = BE.selTexto(E.sel);

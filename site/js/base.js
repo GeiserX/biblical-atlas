@@ -115,7 +115,7 @@ function interpolar(a, b, f) {
 // arrancar: léelos siempre como BE.D, nunca los copies en una variable al cargar el fichero.
 const E = {
   t: T_INICIAL, vista: [...VISTA_INICIAL], sel: null, resaltado: null, mapa: 'antiguo',
-  play: false, cortinaX: 0.5, hojaPlegada: false,
+  play: false, scrubbing: false, cortinaX: 0.5, hojaPlegada: false,
   // Lo seleccionado no tiene fecha propia (un capítulo que no cuenta ningún suceso, un lugar sin hechos fechados): la
   // fecha de la barra es la que había, no la suya. Vale hasta que alguien mueve la fecha. mapa.js la lee para no enseñar
   // al lado un suceso ajeno.
@@ -127,8 +127,26 @@ const E = {
 // ---------------------------------------------------------------------------
 // El núcleo, el detalle, ?datos= y file:// los lleva js/data-chunks.js (BE.chunks).
 async function cargarVideos() {
-  if (ES_FILE) return null;           // fetch no funciona desde file://; la ficha lo explica
-  try { const r = await fetch('videos.json', { cache: 'no-cache' }); return r.ok ? await r.json() : {}; } catch { return {}; }
+  const r = await fetch('videos.json', { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`videos.json respondió ${r.status}`);
+  return r.json();
+}
+/** La lista de vídeos la leen la ficha de un lugar y la de una parada: se pide con la primera, no al arrancar, y la
+    ficha a la vista los pone en su hueco, sin volver a pintarse: quien lee no pierde ni su sitio ni el foco. */
+let videosPedidos = false;
+function lugarDeLaFicha() {
+  if (E.sel?.tipo === 'lugar') return E.sel.id;
+  const parada = E.sel?.tipo === 'parada' ? BE.buscaParada(E.sel.id) : E.sel ? null : BE.dondeEsta(E.t)?.en;
+  return parada?.lugar?.id || null;
+}
+function pedirVideos() {
+  if (ES_FILE || videosPedidos || BE.portada?.abierta || !lugarDeLaFicha()) return;   // desde file:// no hay fetch: BE.VIDEOS se queda en null y la ficha lo explica
+  videosPedidos = true;
+  cargarVideos().then((v) => {
+    BE.VIDEOS = v || {};
+    const slot = $('#panel-cuerpo [data-place-videos]');
+    if (slot) slot.outerHTML = BE.videosHtml(slot.dataset.placeVideos);
+  }).catch(() => setTimeout(() => { videosPedidos = false; }, 5000));   // la ficha que se abra después lo intenta otra vez
 }
 
 // ---------------------------------------------------------------------------
@@ -165,11 +183,11 @@ function implicados(sel) {
   return r;
 }
 /** Fecha a la que salta el cursor al elegir algo: la del propio tipo si la tiene; si no, la primera de lo que implica. */
-function momentoDe(sel) {
+function momentoDe(sel, related) {
   const def = TIPOS.get(sel.tipo);
-  if (def?.momento) return def.momento(sel.id);
+  if (def?.momento) return def.momento(sel.id, related);
   const ts = [];
-  for (const k of implicados(sel).claves) {
+  for (const k of (related || implicados(sel)).claves) {
     const i = k.indexOf(':');
     const d = TIPOS.get(k.slice(0, i));
     if (d?.momentoImplicado) ts.push(d.momentoImplicado(k.slice(i + 1)));
@@ -189,7 +207,7 @@ function nombreSel(sel) {
   return def ? def.nombre(sel.id) : sel.id;
 }
 
-function seleccionar(sel, { mover = true, encuadrar = true } = {}) {
+function seleccionar(sel, { mover = true, encuadrar = true, fromHash = false } = {}) {
   E.sel = sel;
   E.resaltado = sel ? implicados(sel) : null;
   const filtro = $('#filtro');
@@ -203,13 +221,15 @@ function seleccionar(sel, { mover = true, encuadrar = true } = {}) {
   // Elegir algo desde fuera de la línea (la búsqueda, una ficha, el grafo, un recorrido) lleva el cursor a su momento,
   // pero la escala no cambia y la vista solo se mueve si ese momento queda fuera. Una marca de la línea no pasa por
   // aquí con `mover`: linea.js pone el cursor donde se pulsó.
-  const t = sel ? momentoDe(sel) : null;
+  const t = sel ? momentoDe(sel, E.resaltado) : null;
   if (mover && t != null) { setT(t); asegurarVisible(t, false); }
   E.sinFecha = !!sel && t == null && !tieneFecha(sel);
-  pintarPanel(true);
-  if (sel && encuadrar) BE.mapa.encuadrar([...E.resaltado.lugares]);   // después de la ficha: en móvil su alto cuenta
-  BE.pintarLineaFija();
-  sucio.mapa = true; sucio.etiquetas = true;
+  // A navigation or study mode already has its own framing and focus sequence.
+  const preview = encuadrar && !fromHash && !E.play && !BE.estudio?.vistas.grafo?.abierta() && !BE.lectura?.abierta;
+  pintarPanel(true, preview);
+  if (sel && encuadrar && !pendingCard) BE.mapa.encuadrar([...E.resaltado.lugares]);   // después de la ficha: en móvil su alto cuenta
+  // The cursor and the selection can both dirty the lanes in the same turn.
+  sucio.linea = sucio.mapa = sucio.etiquetas = true;
   programar();
   guardarHash();
 }
@@ -318,6 +338,8 @@ function guardarHash() {
   clearTimeout(hashTimer);
   hashTimer = setTimeout(escribirHash, 250);
 }
+/** Llama a `f` con la letra que haya y otra vez cuando llega la del sitio (js/fonts.js): lo que se midió cambia de ancho. */
+BE.conLetra = (f) => { document.fonts?.ready.then(f); window.atlasFonts?.ready.then(f); };
 /** Escribe ya la dirección que guardarHash dejó para dentro de 250 ms. BE.historia la escribe al crear una entrada y
     antes de Atrás y Adelante: así cada entrada se queda con su vista aunque la siguiente llegue antes de tiempo. */
 function escribirHash() {
@@ -358,6 +380,7 @@ async function copiarEnlace(copiado) {
   catch { avisar(BE.t('Copia la dirección de la barra del navegador: guarda la fecha, la selección y el mapa.')); }
 }
 function aplicarHash(inicial) {
+  BE.week?.thisWeeksAddress();   // #leer=semana, abierta con el atlas ya puesto: los capítulos de esta semana
   const h = leerHash();
   const tAntes = E.t;
   // Lo que dicen los demás parámetros antes de leerlos: si cambian (el filtro «Solo fuentes principales») y la selección
@@ -382,9 +405,12 @@ function aplicarHash(inicial) {
   const otraSel = inicial || selTexto(s) !== selTexto(E.sel);
   // Al arrancar, la selección la encuadra encuadreDeInicio, con el mapa ya a su tamaño: si no, un enlace compartido la
   // dejaba en el borde de abajo del mapa en vez de donde la pone un clic en la línea.
-  if (otraSel) seleccionar(s, { mover: h.t == null, encuadrar: !inicial && !encuadreGuardado });
+  if (otraSel) seleccionar(s, { fromHash: true, mover: h.t == null, encuadrar: !inicial && !encuadreGuardado });
   else if (E.t !== tAntes && !encuadreGuardado) BE.seguirPablo();   // al arrancar lo hace mostrarPablo; con otra selección, su encuadre
   if (!otraSel) {
+    // The rest of a card still to be painted also frames the map: with a saved frame, the card is painted whole and the
+    // saved frame stays.
+    if (pendingCard && encuadreGuardado) { pendingCard = null; clavePanel = ''; }
     if (E.t !== tAntes) E.sinFecha = false;
     if (extras() !== extrasAntes) clavePanel = '';   // el fotograma la repinta sin mover su desplazamiento
   }
@@ -401,17 +427,22 @@ function aplicarHash(inicial) {
 // ---------------------------------------------------------------------------
 // Ficha: sin selección la pinta ahora.js; con selección, el tipo registrado
 // ---------------------------------------------------------------------------
-let clavePanel = '';
+let clavePanel = '', pendingCard = null;
 const repintarPanel = () => { sucio.panel = true; programar(); };
-function pintarPanel(forzar) {
+function pintarPanel(forzar, preview = false) {
   // Una ficha lee los textos del detalle (js/data-chunks.js): mientras llega, un aviso; al llegar, la ficha. «Ahora
   // mismo» no espera: se pinta con el núcleo y otra vez al llegar el detalle, con los textos de la parada en curso.
-  const listo = E.sel ? BE.chunks.ready(repintarPanel) : BE.chunks.whenReady(repintarPanel);
+  pedirVideos();
+  const listo = E.sel ? BE.chunks.readyCard(selTexto(E.sel), repintarPanel) : BE.chunks.whenReady(repintarPanel);
   const clave = `${listo ? '' : BE.chunks.failed ? 'fallo|' : 'cargando|'}${E.sel ? selTexto(E.sel) : BE.claveAhora()}`;
   if (!forzar && clave === clavePanel) return;
   clavePanel = clave;
-  const html = E.sel ? (listo ? TIPOS.get(E.sel.tipo).ficha(E.sel.id) : BE.chunks.waitingHtml()) : BE.fichaAhora();
+  const type = E.sel && TIPOS.get(E.sel.tipo);
+  pendingCard = preview && listo && type?.details ? { details: type.details, id: E.sel.id } : null;
+  const html = E.sel ? (listo ? type.ficha(E.sel.id, !!pendingCard) : BE.chunks.waitingHtml()) : BE.fichaAhora();
   const cuerpo = $('#panel-cuerpo');
+  if (pendingCard) cuerpo.setAttribute('aria-busy', 'true');
+  else cuerpo.removeAttribute('aria-busy');
   // Si el foco estaba en la ficha (se pulsó una relación, un lugar, una parada), se queda en la ficha nueva: en el mismo
   // control si sigue ahí (el lápiz de una nota), si no en la ficha. Sin esto caía al principio de la página, y el
   // tabulador volvía a recorrer la barra y los puntos del mapa. Un control cuyos datos cambian al pulsarlo («Parada
@@ -424,6 +455,7 @@ function pintarPanel(forzar) {
   cuerpo.innerHTML = html;
   if (conFoco && !cuerpo.contains(document.activeElement)) ((mismo && cuerpo.querySelector(mismo)) || cuerpo).focus({ preventScroll: true });
   if (forzar) cuerpo.scrollTop = 0;
+  programar();   // los pintores ponen «Citar» y los demás botones en la ficha nueva, la pinte quien la pinte
 }
 
 // ---------------------------------------------------------------------------
@@ -432,16 +464,46 @@ function pintarPanel(forzar) {
 /** BE.pintores: funciones que el bucle llama en cada fotograma, después de las propias, con una copia de las marcas
     de lo que cambió ({ mapa, etiquetas, panel, linea, cursor }). Cada vista comprueba si le toca repintar. */
 const pintores = [];
+/** The rest of a card whose header is already painted, and the frame of its places on the map. */
+function finishCard() {
+  const card = pendingCard;
+  if (!card) return;
+  pendingCard = null;
+  const body = $('#panel-cuerpo');
+  body.insertAdjacentHTML('beforeend', card.details(card.id));
+  body.removeAttribute('aria-busy');
+  BE.mapa.encuadrar([...E.resaltado.lugares]);
+}
 function pintar() {
+  if (pendingCard) {
+    // Commit history in the selection frame. Append below the same header after
+    // the browser has painted it. Another selection replaces the pending job.
+    if (!pendingCard.shown) {
+      pendingCard.shown = true;
+      programar();
+      for (const f of pintores) f({ panel: true });
+      return;
+    }
+    finishCard();
+  }
   const cambios = { ...sucio };
   // Un zoom sin mover el cursor también cambia la dirección: v guarda lo que abarca la línea.
   if (sucio.linea && (spanHash == null || Math.abs(span() - spanHash) > spanHash * 1e-4)) { spanHash = span(); guardarHash(); }
   if (sucio.linea || (BE.pintarLineaFija.claveV !== BE.viajeActual(BE.dondeEsta(E.t))?.id)) { sucio.linea = false; BE.pintarLineaFija(); }
   if (sucio.cursor) { sucio.cursor = false; BE.pintarCursor(); }
   if (sucio.mapa) { sucio.mapa = false; BE.pintarMapa(); }
-  if (sucio.panel) { sucio.panel = false; pintarPanel(false); }
-  if (sucio.etiquetas && !E.play) { sucio.etiquetas = false; BE.pintarEtiquetas(); }
-  else if (sucio.etiquetas && E.play) { pintarEtiquetasDiferido(); }
+  // Keep the date and map live. Lay out the unselected summary at a pause or release.
+  if (E.scrubbing && !E.sel) cambios.panel = false;
+  if (cambios.panel) { sucio.panel = false; pintarPanel(false); }
+  if (sucio.etiquetas) {
+    if (E.play || E.scrubbing) pintarEtiquetasDiferido();
+    else {
+      clearTimeout(etiquetasTimer);
+      etiquetasTimer = 0;
+      sucio.etiquetas = false;
+      BE.pintarEtiquetas();
+    }
+  }
   for (const f of pintores) f(cambios);
 }
 let etiquetasTimer = 0;
@@ -519,6 +581,7 @@ function iniciarEventos() {
     $('#panel').classList.toggle('plegada', E.hojaPlegada);
     $('#hoja-asa').setAttribute('aria-expanded', String(!E.hojaPlegada));
   });
+  window.addEventListener('beforeprint', finishCard);   // the paper does not wait for the next frame
   window.addEventListener('hashchange', () => { if (location.hash !== ultimoHash) aplicarHash(false); });
 }
 
@@ -681,11 +744,23 @@ function iniciarReunion() {
 // ---------------------------------------------------------------------------
 /** BE.inicios: funciones que se llaman una vez, con los datos ya cargados, antes de leer la dirección. */
 const inicios = [];
+/** BE.arrancado: se cumple cuando el sitio ya contesta, o cuando los datos no llegaron. Lo espera offline.js. */
+let yaArranco;
+BE.arrancado = new Promise((ok) => { yaArranco = ok; });
 async function iniciar() {
+  const box = window.atlasTyped?.(), typed = () => box?.dispatchEvent(new Event('input', { bubbles: true }));
+  typed();
+  try { await arrancar(); } finally { yaArranco(); window.atlasFonts?.add(); }
+  if (box?.id === 'q') typed();   // la caja de arriba contesta desde que hay datos
+}
+async function arrancar() {
   iniciarMarcos();
   try {
-    [BE.D, BE.VIDEOS] = await Promise.all([BE.chunks.start(), cargarVideos()]);
-    await BE.idioma?.apply(BE.D);   // language.js: los textos del idioma de quien lee, encima de los datos
+    const datos = await BE.chunks.start();
+    await BE.idioma?.apply(datos);   // language.js: los textos del idioma de quien lee, encima de los datos
+    // BE.D dice a los demás que ya se puede contestar: de aquí a las primeras pinturas no se espera a nada más.
+    BE.D = datos;
+    BE.VIDEOS = ES_FILE ? null : undefined;   // la lista llega con la primera ficha que la lee (pedirVideos)
   } catch (err) {
     $('#panel-cuerpo').innerHTML = `<section class="be-card"><div class="be-card__pad"><h2 class="be-card__title">No se pudieron cargar los datos</h2><p class="be-card__body">${esc(err.message)} Mira site/README.md para abrir el sitio en local.</p></div></section>`;
     // La portada, si está puesta, lo dice en su sitio y ofrece volver a intentarlo (portada.js).
@@ -705,7 +780,7 @@ async function iniciar() {
   if (matchMedia('(max-width: 760px)').matches) E.vista = [E.t - 5, E.t + 7];
   aplicarHash(true);
   BE.historia?.llegar();   // una recarga o la vuelta desde otra página: la marca pulsada de esta entrada
-  BE.mapa.encuadreDeInicio?.();
+  if (!BE.portada?.abierta) BE.mapa.montar();   // con la portada puesta, el mapa espera a que se quite (portada.js)
   setTimeout(() => { for (const st of Object.values(marco)) st.arranque = false; }, 0);
   window.__be = {
     E, P: BE.P, D, BE, dondeEsta: BE.dondeEsta, donde: BE.donde, ventana: BE.ventana, ventanaCarta: BE.ventanaCarta, ventanaEvento: BE.ventanaEvento,

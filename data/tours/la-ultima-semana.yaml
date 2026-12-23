@@ -32,13 +32,13 @@ stops:
     como rey y él llora al ver la ciudad.
   unknown: 'Dónde estaba exactamente Betfagué: la tradición dice et-Tur; otros, Abu Dis.'
 - sel: event:higuera-maldita-y-limpieza-del-templo
-  t: 33.2389
+  t: 33.23797
   passages:
   - Mr 11:12-19
   text: Duerme en Betania y vuelve temprano. Maldice una higuera sin fruto y echa del templo a los que compran
     y venden.
 - sel: event:senal-de-su-presencia
-  t: 33.24164
+  t: 33.24253
   passages:
   - Mt 21:23-25:46
   text: 'Última jornada enseñando en el templo: responde a preguntas trampa, cuenta parábolas y destaca la ofrenda de una
@@ -63,7 +63,7 @@ stops:
   text: Pedro y Juan preparan la Pascua en una habitación de arriba de Jerusalén. Al caer la tarde llega Jesús
     con los demás.
 - sel: event:cena-del-senor
-  t: 33.24876
+  t: 33.2492
   passages:
   - Lu 22:14-20
   - Jn 13:21-30
@@ -76,20 +76,20 @@ stops:
     answer: 'No'
     explanation: Comparando Mt 26:20-29 con Jn 13:21-30 se ve que salió antes, según Perspicacia «Judas».
 - sel: event:arresto-en-getsemani
-  t: 33.24917
+  t: 33.24983
   passages:
   - Jn 18:1-12
   text: Cruza el Cedrón y ora en Getsemaní. Judas llega con gente armada, lo identifica con un beso y lo arrestan.
   unknown: 'El lugar exacto del jardín: los árboles se talaron en 70 e.c. y solo queda la tradición.'
 - sel: event:juicio-ante-el-sanedrin
-  t: 33.24944
+  t: 33.25004
   passages:
   - Mt 26:57-75
   text: Durante la noche, Jesús pasa primero por el interrogatorio de Anás y luego comparece ante el Sanedrín, reunido en la
     residencia de Caifás. Fuera, en el patio, Pedro afirma tres veces no conocerlo.
   unknown: 'Dónde estaba la casa de Caifás: B12-B la marca con interrogación.'
 - sel: event:ante-pilato-y-herodes
-  t: 33.24999
+  t: 33.25047
   passages:
   - Lu 23:1-25
   text: Al amanecer lo llevan a Pilato, que lo envía a Herodes Antipas y lo recibe de vuelta. La multitud pide
@@ -121,14 +121,14 @@ stops:
   - Mt 27:62-66
   text: 15 de nisán, sábado grande. Los sacerdotes consiguen de Pilato una guardia, y sellan la tumba.
 - sel: event:resurreccion-de-jesus
-  t: 33.25547
+  t: 33.25417
   passages:
   - Mt 28:1-10
   - Jn 20:1-18
   text: Al amanecer del 16 de nisán, las mujeres encuentran la tumba vacía. Jesús ha sido resucitado y ese día
     se aparece cinco veces.
 - sel: event:camino-de-emaus
-  t: 33.25643
+  t: 33.25599
   passages:
   - Lu 24:13-35
   text: Por la tarde camina con Cleopas y otro discípulo hacia Emaús, a unos 11 km. Lo reconocen al partir el pan.

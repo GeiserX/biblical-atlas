@@ -199,11 +199,12 @@ function unreadableCopies() {
 // An icon with its name for screen readers and a tooltip, so it takes little more room than «Cerrar ficha» took alone. A
 // note is marked by a dot (a shape, not a colour) and by its name, «Tu nota».
 const PENCIL = '<svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16Z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
-function pencilHtml(key, label) {
+/** `mark`: a short visible text beside the icon, for when two pencils stand together (the chapters of one reading). */
+function pencilHtml(key, label, mark = '') {
   if (!key) return '';
   const has = !!get(key);
   const what = has ? `Ver o cambiar tu nota sobre ${label}` : `Escribir una nota sobre ${label}`;
-  return `<button type="button" class="be-btn be-btn--sm be-btn--ghost note-pencil${has ? ' note-pencil--has' : ''}" data-note-key="${esc(key)}" data-note-label="${esc(label)}" aria-haspopup="dialog" aria-label="${esc(what)}" title="${esc(what)}. Solo se guarda en este navegador.">${PENCIL}<span class="sr-only">${has ? 'Tu nota' : 'Nota'}</span></button>`;
+  return `<button type="button" class="be-btn be-btn--sm be-btn--ghost note-pencil${has ? ' note-pencil--has' : ''}" data-note-key="${esc(key)}" data-note-label="${esc(label)}"${mark ? ` data-note-mark="${esc(mark)}"` : ''} aria-haspopup="dialog" aria-label="${esc(what)}" title="${esc(what)}. Solo se guarda en este navegador.">${PENCIL}${mark ? `<span class="note-pencil__mark">${esc(mark)}</span>` : ''}<span class="sr-only">${has ? 'Tu nota' : 'Nota'}</span></button>`;
 }
 /** The pencil of what a card shows (the cards call it through BE.cerrarHtml, in ficha.js). */
 function pencilForSel(sel) {
@@ -211,14 +212,14 @@ function pencilForSel(sel) {
   if (!key) return '';
   return pencilHtml(key, target(key).title || BE.nombreSel(sel));
 }
-/** The pencil of a chapter (the reading calls it for the chapter it shows). */
-const pencilForChapter = (lib, chapter) => pencilHtml(chapterKey(lib.num, chapter), `${lib.nombre} ${chapter}`);
+/** The pencil of a chapter (the reading calls it for each chapter it shows; with several, each says its number). */
+const pencilForChapter = (lib, chapter, several = false) => pencilHtml(chapterKey(lib.num, chapter), `${lib.nombre} ${chapter}`, several ? String(chapter) : '');
 /** After a save the pencils already on screen change without repainting the card (that would lose its scroll). */
 function refreshPencils(key) {
   for (const b of document.querySelectorAll('.note-pencil[data-note-key]')) {
     if (key != null && b.dataset.noteKey !== key) continue;
     const tmp = document.createElement('div');
-    tmp.innerHTML = pencilHtml(b.dataset.noteKey, b.dataset.noteLabel);
+    tmp.innerHTML = pencilHtml(b.dataset.noteKey, b.dataset.noteLabel, b.dataset.noteMark);
     const nb = tmp.firstElementChild;
     b.className = nb.className;
     b.setAttribute('aria-label', nb.getAttribute('aria-label'));
