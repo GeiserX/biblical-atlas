@@ -732,7 +732,7 @@ test('an unreadable store is never destroyed, even with no room to keep a copy a
   } finally { await context.close(); }
 });
 
-test('layout: with «Letra grande» the crumbs never run under the pencil, and the pencil keeps the row of the reading', { timeout: 240000 }, async () => {
+test('layout: with «Letra grande» neither the crumbs nor the head of a story run under the pencil, and the pencil keeps the row of the reading', { timeout: 240000 }, async () => {
   for (const opts of [DESKTOP, PHONE]) {
     const context = await newContext(opts);
     try {
@@ -744,9 +744,12 @@ test('layout: with «Letra grande» the crumbs never run under the pencil, and t
           if (!y) return `missing ${x}`;
           BE.seleccionar(y, { mover: false, encuadrar: false });
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-          const pc = document.getElementById('panel-cuerpo'), tools = pc.querySelector('.card-tools').getBoundingClientRect();
-          const rg = document.createRange(); rg.selectNodeContents(pc.querySelector('.be-crumbs'));
-          return [...rg.getClientRects()].some((r) => Math.min(r.right, tools.right) - Math.max(r.left, tools.left) > 0.5 && Math.min(r.bottom, tools.bottom) - Math.max(r.top, tools.top) > 0.5) ? `overlap ${x}` : '';
+          const pc = document.getElementById('panel-cuerpo'), crumbs = pc.querySelector('.be-crumbs');
+          // A story has no crumbs: its pencil stands in one row with two buttons, over the card.
+          const tools = pc.querySelector(crumbs ? '.card-tools' : '.card-tools .note-pencil').getBoundingClientRect(), near = crumbs ? [] : [...pc.querySelectorAll('.card-tools > :not(.note-pencil), .be-card.recorrido')];
+          if (!crumbs && near.length !== 3) return `no head ${x}`;
+          const rg = document.createRange(); if (crumbs) rg.selectNodeContents(crumbs);
+          return [...(crumbs ? rg.getClientRects() : near.map((e) => e.getBoundingClientRect()))].some((r) => Math.min(r.right, tools.right) - Math.max(r.left, tools.left) > 0.5 && Math.min(r.bottom, tools.bottom) - Math.max(r.top, tools.top) > 0.5) ? `overlap ${x}` : '';
         }, s);
         assert.equal(overlap, '', `with «Letra grande» at ${opts.viewport.width}`);
       }
