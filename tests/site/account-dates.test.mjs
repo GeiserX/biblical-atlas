@@ -167,6 +167,43 @@ test('a ruler with a dated office and a home in one same place is there, estimat
   for (const id of ['ciro', 'tiberio', 'herodes-agripa-ii', 'david']) assert.ok(!filled.some((x) => x.id === id), `${id}: the place of the office alone does not say where he lived`);
 });
 
+test('a king is at his seat only in the years that the source counts as his reign, and not once he is a prisoner', () => {
+  const at = (who) => (t) => BE.donde(who, t)?.en.lugar.id ?? null;
+  // Zacarías: from c. 803 «in some sense», but his six months are of c. 792-791 (2Ki 15:8; appendix A6-B).
+  assert.deepEqual([-801, -796, -792.5, -790.5].map(at('zacarias-de-israel')), [null, null, null, 'samaria']);
+  // Hosea: nine years from c. 748; in prison before the siege of 742 (2Ki 17:1, 4, 5).
+  assert.deepEqual([-756, -750, -746, -743, -740.5, -739.5].map(at('hosea-de-israel')), [null, null, 'samaria', 'samaria', null, null]);
+  // Every king whom his office alone keeps at home, with the years of his reign. A new one here: read its source first.
+  const reign = (id) => D.personas[id].offices.map((o) => o.date?.texto).filter(Boolean)[0];
+  const kept = Object.keys(D.personas).filter((id) => id !== 'pablo' && BE.estancias(id).some((s) => s.key.startsWith('cargo:'))).sort();
+  assert.deepEqual(kept.filter((id) => /desde|hacia|oficial|proba/.test(reign(id) || '')), []);
+  assert.deepEqual(kept, ['amasias', 'amon-de-juda', 'ananias-sumo-sacerdote', 'caifas', 'jehoacaz-de-israel', 'jehoas-de-israel', 'jehoas-de-juda', 'jehoiaquim',
+    'jehoram-de-juda', 'jehosafat', 'jehu-de-israel', 'jeroboan-ii', 'josias', 'jotan', 'manases-de-juda', 'nabucodonosor-ii', 'ocozias-de-israel', 'pecah', 'pecahias',
+    'rehoboam', 'salomon', 'saul', 'sedequias', 'uzias']);
+});
+
+test('who dies in an event of many years lives until its end, or until the date of the death', () => {
+  const last = (who, place) => Math.max(...BE.estancias(who).filter((s) => s.lugar.id === place).map((s) => s.b));
+  assert.ok(last('job', 'uz') > -1473, `Job is in Uz until ${last('job', 'uz')}`);   // 140 years after the trial (Job 42:16)
+  assert.ok(!BE.haMuerto('job', -1480) && BE.haMuerto('job', -1470.9));
+  for (const who of ['elimelec', 'mahlon', 'kilion']) assert.ok(Math.abs(last(who, 'moab') - win('elimelec-se-va-a-moab')[1]) < 1e-3, `${who} until ${last(who, 'moab')}`);
+  assert.ok(Math.abs(last('zacarias-hijo-de-jehoiada', 'monte-moria') - win('muerte-de-zacarias-hijo-de-jehoiada')[1]) < 1e-3);
+  // An event of one year or less keeps the moment of its card.
+  assert.ok(Math.abs(last('josue-hijo-de-nun', 'timnat-serah') - mid('muerte-de-josue')) < 1e-3);
+});
+
+test('Sísara is in Haróset until he goes to the Cisón, and nobody puts him in Hazor', () => {
+  const s = stops('sisara-de-haroset', 'huida-de-sisara'), out = win('barac-derrota-a-sisara-junto-al-cison')[0] - s.get(1).b;
+  assert.ok(out >= 0 && out < 0.1, `he leaves ${out.toFixed(1)} years before the battle`);
+  assert.ok(s.get(1).b >= win('jabin-oprime-a-israel')[1], 'in the years of the oppression, not before');
+  assert.ok(!BE.estancias('sisara-de-haroset').some((x) => x.lugar.id === 'hazor'), 'Jabín reigned in Hazor; Sísara lived in Haróset (Jg 4:2)');
+});
+
+test('Pablo gets from Antípatris to Cesarea the next day', () => {
+  const s = stops('pablo', 'custodia-en-cesarea'), days = (s.get(3).a - s.get(2).b) / BE.DIA;
+  assert.ok(days > 0 && days < 2.5, `${days.toFixed(1)} days on the road (Acts 23:31-33)`);
+});
+
 test('a ruler seen away is not taken home by his office, nor put there in the year he got it', () => {
   const people = { ana: { id: 'ana', nombre: 'ana', relaciones: [{ tipo: 'vivio_en', lugar: 'a' }], offices: [{ office: 'king', place: 'a', date: range(-700, -661, { tipo: 'anclada' }) }] } };
   const at = (...events) => { const { M } = madeUp({ people, journeys: [], events }); return (t) => M.donde('ana', t)?.en.lugar.id ?? null; };
@@ -176,7 +213,16 @@ test('a ruler seen away is not taken home by his office, nor put there in the ye
 });
 
 test('nobody lives on after the event of his death: not at the events that start later, nor in the list without a place', () => {
-  const dead = D.eventos.flatMap((e) => Object.entries(e.roles || {}).filter(([, r]) => r.role === 'died').map(([who]) => ({ who, e, t: BE.momentoEvento(e) })))
+  // The date of the death itself wins (Hananías, two months after his words); an event of more than a year without it says
+  // only that the person had died by its end.
+  const width = (w) => w[1] - w[0];
+  const end = (e, r) => {
+    const v = BE.ventanaEvento(e), own = r.date && BE.ventanaFecha(r.date);
+    if (!v) return null;
+    if (own && width(own) < width(BE.ventanaFecha(e.fecha)) - 1e-6) return Math.min(own[1], v[1]);
+    return width(v) > 1 + 1e-6 ? v[1] : BE.momentoEvento(e);
+  };
+  const dead = D.eventos.flatMap((e) => Object.entries(e.roles || {}).filter(([, r]) => r.role === 'died').map(([who, r]) => ({ who, e, t: end(e, r) })))
     .filter((x) => x.t != null && x.e.fecha.tipo !== 'derivada');
   assert.ok(dead.length > 40, `${dead.length} deaths in the data`);
   const moments = D.eventos.map((e) => ({ e, t: BE.momentoEvento(e) })).filter((x) => x.t != null);

@@ -182,7 +182,13 @@ function sucesosDeParadas(persona, P) {
       // Con `presentes` vacío nadie dice dónde estaba, salvo este viaje, si su parada cuenta lo mismo y el suceso no nombra más lugares.
       if (!(x.presente || (!x.e.presentes.length && x.e.lugares?.length === 1)) || !(x.e.lugares || []).includes(s.lugar.id) || !te || (ts && !(te[0] < ts[1] && ts[0] < te[1])) || !seCruzan(x.vs, vs)) continue;
       const v = ventana(x);
-      if (x.e.lugares[0] !== s.lugar.id) { if (v) nombra ??= { v, lugar: x.e.lugares[0], entera: contiene(x.vs, vs) }; continue; }
+      if (x.e.lugares[0] !== s.lugar.id) {
+        // Si la nombran varios, manda el que pasa en otra parada del viaje: Haróset sale en la opresión de Jabín, que se
+        // cuenta en Hazor, y en la batalla del Cisón, adonde va Sísara desde allí.
+        const delViaje = P.some((q) => q.viaje === s.viaje && q.lugar.id === x.e.lugares[0]);
+        if (v && (!nombra || (delViaje && !nombra.delViaje))) nombra = { v, lugar: x.e.lugares[0], entera: contiene(x.vs, vs), delViaje };
+        continue;
+      }
       if (v && !contiene(x.vs, vs)) parte = true;
       if (v) w = w ? [Math.min(w[0], v[0]), Math.max(w[1], v[1])] : [v[0], v[1]];
       if (v && x.e.fecha?.tipo === 'narrativa') narr = true;
@@ -277,7 +283,7 @@ function prepararParadas(persona = 'pablo') {
     // Entre los sucesos que la rodean, su momento de siempre (la mitad del año) si cae dentro; si no, el más cercano.
     if (r && !r.exacta) { const d = Math.min(b - a, w[1] - w[0]); a = clampT(a, w[0], w[1] - d); b = a + d; }
     const hi = finVida != null && finVida > w[0] && finVida < w[1] ? finVida : w[1];
-    return { a, b, fin: r?.exacta && r.en == null ? Math.min(b, hi) : null, lo: w[0], hi, clave: `${w[0]}|${w[1]}`, sale: r?.sale, g: TRAMO * (j - (k ? anclas[k - 1] : -1)) };
+    return { a, b, ini: a, s: out[j], fin: r?.exacta && r.en == null ? Math.min(b, hi) : null, lo: w[0], hi, clave: `${w[0]}|${w[1]}`, sale: r?.sale, g: TRAMO * (j - (k ? anclas[k - 1] : -1)), tramos: TRAMO * (j - (k ? anclas[k - 1] : -1)) };
   });
   // Quien sale hacia un suceso ya va con su camino hecho: no empuja al suceso.
   A.forEach((x, k) => {
@@ -300,6 +306,14 @@ function prepararParadas(persona = 'pablo') {
       if (x.a > tope) { x.a = Math.max(x.lo, tope); x.b = x.a + x.d; }
       tope = x.a - x.g;
     }
+    // Una estancia de años que la anterior empujó vuelve con ella si quedó más lejos que lo que dura el camino: empieza al
+    // acabarlo, a unos 30 km por día (de Antípatris a Cesarea llega al día siguiente, Hch 23:32, 33, y no en cinco meses).
+    A.forEach((x, k) => {
+      const y = A[k - 1];
+      if (!y || !(x.hi - x.lo > 1 + 1e-6) || x.a <= x.ini || x.a <= y.b + x.tramos + 1e-9) return;
+      const a = Math.max(x.ini, y.b + Math.min(x.g, kmEntre(y.s.lugar, x.s.lugar) / 30 * DIA));
+      if (a < x.a) { x.b = Math.max(a, x.b === x.a ? a : x.b); x.a = a; }
+    });
     // El empujón se comió el final de las que tienen sucesos: vuelven a durar hasta que acaba el último (el Arca sigue en
     // Ebenézer cuando la capturan). Lo que pase de la siguiente se corta aquí debajo.
     for (const x of A) if (x.fin != null && x.a < x.fin) x.b = Math.max(x.b, x.fin);
@@ -1124,7 +1138,7 @@ function estancias(persona) {
   ajustarRelaciones(lista);
   // Nadie se sitúa después de su muerte: sus relaciones y sus viajes acaban ahí, aunque su fecha sea de todo el año.
   // Solo un suceso que la nombra la sitúa después (su entierro; Jesús resucitado).
-  const muerte = muerteDe(persona), finVida = finDeVida(muerte);
+  const muerte = muerteDe(persona), finVida = finDeVida(muerte, persona);
   // Un suceso empezado antes, que dura en la línea lo que dura su fecha, acaba para ella ahí. Lo de después empieza después.
   if (finVida != null) for (const s of lista) if (s.origen === 'evento' && s.a < finVida && s.b > finVida) s.b = finVida;
   const vivas = finVida == null ? lista : lista.filter((s) => s.origen === 'evento' || s.a < finVida);
@@ -1206,12 +1220,18 @@ const sucesoDe = (persona, re, idRe = null) => BE.eventsForPerson(persona).find(
     («Esteban muere apedreado», «Herodes Agripa I manda matar a Santiago»), su id empieza por «muerte-de-» o «muere-».
     Si el suceso le da el papel de quien muere (`died`), ese: Nadab y Abihú mueren a la vez, y solo uno va el primero. */
 const muerteDe = (persona) => BE.eventsForPerson(persona).find((e) => e.roles?.[persona]?.role === 'died' && e.fecha?.tipo !== 'derivada') || sucesoDe(persona, /^(muere|muerte)\b/i, /^(muerte-de|muere)-/);
-/** Cuándo deja de vivir quien muere en ese suceso: en la mitad de su ventana, el momento que dan su ficha y las flechas.
-    Lo que venga después, aunque caiga en esos mismos días, ya no lo encuentra. El margen es el redondeo de la fecha en
-    la dirección. null sin suceso. */
-const finDeVida = (muerte) => { const t = muerte && momentoEvento(muerte); return t == null ? null : t + 6e-5; };
+/** Cuándo deja de vivir la persona que muere en ese suceso: en la mitad de su ventana, el momento que dan su ficha y las
+    flechas. Lo que venga después, aunque caiga en esos mismos días, ya no la encuentra. Si el suceso cuenta más de un año,
+    la mitad no dice nada de su muerte: vive hasta la fecha de su papel, si la lleva (Job, 140 años después de la prueba),
+    o hasta que acaba el suceso (Elimélec, en Moab). El margen es el redondeo de la fecha en la dirección. null sin suceso. */
+function finDeVida(muerte, persona) {
+  const v = muerte && ventanaEvento(muerte);
+  if (!v) return null;
+  const suya = ventanaFecha(muerte.roles?.[persona]?.date || {}), toda = ventanaFecha(muerte.fecha);
+  return suya && suya[1] - suya[0] < toda[1] - toda[0] - 1e-6 ? Math.min(suya[1], v[1]) : v[1] - v[0] > 1 + 1e-6 ? v[1] : momentoEvento(muerte) + 6e-5;
+}
 /** ¿Ha muerto ya en t, según el suceso de su muerte? */
-const haMuerto = (persona, t) => { const fin = finDeVida(muerteDe(persona)); return fin != null && t > fin; };
+const haMuerto = (persona, t) => { const fin = finDeVida(muerteDe(persona), persona); return fin != null && t > fin; };
 /** Edad aproximada en t, solo con un nacimiento fechado: un nacio_en con fecha o un suceso «Nace…»/«Nacimiento de…» que
     la ponga primera (nunca se calcula de otra cosa). { n, texto, nacimiento, fuentes } o null. */
 function edad(persona, t) {

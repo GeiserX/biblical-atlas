@@ -2303,6 +2303,7 @@ function vigilarReproduccion() {
     desdeParada = r.since;
     // Los que pasan a la vez que el que para (dos sucesos del mismo momento) tampoco se callan.
     const dePaso = [...mismoDia, ...(r.stop ? deOtroDia.slice(1) : r.passed)];
+    // Si a la vez otro para, su aviso de abajo los nombra a todos: dos seguidos se pisaban.
     if (!r.stop) decirDePaso(dePaso, (E.t - tAnterior) / BE.velocidad());
     if (dePaso.length) {
       // De paso: el aviso de abajo va diciendo cada suceso y su marca se queda señalada, sin parar.
