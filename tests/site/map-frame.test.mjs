@@ -191,6 +191,14 @@ test('390 by 844: a stop of a story and the ones beside it are clear of the bar,
   const [card, reading, malta] = await page.evaluate(() => ['#panel', '#vista-lectura', '#mapa [data-sel="lugar:malta"] .punto'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.x, y: r.y }; }));
   assert.ok(card.y >= reading.y, `the card starts at ${card.y} and the reading at ${reading.y}`);
   assert.ok(malta.x > 0 && malta.x < 390 && malta.y > 56 && malta.y < reading.y, `Malta is at ${JSON.stringify(malta)}`);
+  // Nor when the card is one that asks for half of the screen on its own (a person, an event, a find).
+  const tallest = await page.evaluate(() => {
+    document.head.insertAdjacentHTML('beforeend', '<style>.be-app { --hoja-parte: 36vh; } .be-app[data-card="persona"] { --hoja-parte: 48vh; }</style>');
+    document.querySelector('.be-app').dataset.card = 'persona';
+    return parseFloat(getComputedStyle(document.querySelector('#panel')).maxHeight);
+  });
+  assert.ok(Math.abs(tallest - 844 * 0.36) < 1, `the card behind the reading can be ${tallest} px tall`);
+  await page.context().close();
 });
 
 test('the tour the owner opened, at 1730 by 1170, shows Babilonia and Jerusalén clear of the cards', async () => {
