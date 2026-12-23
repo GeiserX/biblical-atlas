@@ -285,9 +285,15 @@ test('Bernabé looks for Saulo in Tarso before their year in Antioquía, not aft
   assert.equal(BE.donde('pablo', mid('cristianos-en-antioquia')).en.lugar.id, 'antioquia-de-siria');
 });
 
-test('Nabal dies ten days after Abigaíl goes out to meet David', () => {
+test('Onésimo flees from Colosas before he meets Pablo in Roma, and not after he goes back with the letter', () => {
+  const flees = stops('onesimo', 'huida-de-onesimo').get(1), meets = win('onesimo-se-hace-cristiano-en-roma');
+  assert.equal(flees.lugar.id, 'colosas');
+  assert.ok(flees.b <= meets[0] + 1e-9, `he is in Colosas until ${flees.b}, and in Roma from ${meets[0]} (Flm 10)`);
+});
+
+test('Nabal dies ten days after the morning that follows the meeting of Abigaíl with David', () => {
   const days = (win('muerte-de-nabal')[0] - win('abigail-sale-al-encuentro-de-david')[0]) * 365.2425;
-  assert.ok(Math.abs(days - 10) < 0.01, `${days} days (1Sa 25:37, 38)`);
+  assert.ok(Math.abs(days - 11) < 0.01, `${days} days: one night and ten days (1Sa 25:36-38)`);
 });
 
 test('Rut goes to the threshing floor when the two harvests are over', () => {

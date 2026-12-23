@@ -14,7 +14,8 @@ narrative_order:
   order: 16001
   elapsed:
     days: 0
-    reason: '2Sa 16:1: poco después de pasar la cima.'
+    estimated: true
+    reason: '2Sa 16:1: David acaba de pasar la cima que subía al huir (15:30). El texto no da el plazo; el mismo día es nuestro.'
 places:
 - monte-de-los-olivos
 people:

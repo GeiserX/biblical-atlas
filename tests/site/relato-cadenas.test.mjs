@@ -5,7 +5,7 @@
 //    takes months, not decades; the Ark is seven months among the Philistines and twenty years at Kiriath-jearim.
 //  - The block stays inside the dates of its events, in the middle of the stretch the even spread gave its events, and
 //    every event in it says it is estimated. Every event outside a block stays where the even spread puts it.
-//  - The drawing conventions: six hours between two events of one day, one day for a step the text gives no figure
+//  - The drawing conventions: six hours between two events of one day (less when they are so many that they would not fit in it), one day for a step the text gives no figure
 //    for, one day for the last event of a block.
 //  - Without elapsed the same events spread over decades again (the control that proves the first test can fail),
 //    and a block too long for its stretch falls back to exactly that spread and is reported. No block of the real data does: this is the only check.
@@ -173,6 +173,24 @@ test('the drawing conventions: six hours within a day, one day for a step with n
   cerca(S.w('el-levita-envia-a-israel-los-pedazos-de-su-concubina')[0] - S.w('los-hombres-de-guibea-abusan-de-la-concubina-del-levita')[0], DIA, 'no figure in the text: one day later');
   const ultimo = S.w('los-benjaminitas-se-llevan-a-las-jovenes-de-silo');
   assert.ok(ultimo[1] - ultimo[0] <= DIA && ultimo[1] - ultimo[0] > DIA - 1.1e-3, `the last event of the block lasts one day (${((ultimo[1] - ultimo[0]) / DIA).toFixed(2)} days)`);
+});
+
+test('the events of one day all begin within eighteen hours of the first one', () => {
+  const S = sitio(), long = [], days = new Map();
+  let first = null, last = null;
+  for (const e of S.D.eventos.filter((x) => x.orden_relato).sort((x, y) => x.orden_relato.serie.localeCompare(y.orden_relato.serie) || x.orden_relato.orden - y.orden_relato.orden)) {
+    const el = e.orden_relato.elapsed, same = el?.days === 0 && el.months == null && el.years == null && last?.orden_relato.serie === e.orden_relato.serie;
+    if (!same) first = e; else if (!el.since) days.set(first.id, [...(days.get(first.id) || [first]), e]);
+    last = e;
+  }
+  for (const xs of days.values()) {
+    const at = xs.map((e) => S.w(e.id)[0]);
+    if (at.at(-1) - at[0] > 0.76 * DIA || at.some((a, k) => k && a <= at[k - 1])) long.push(`${xs[0].id} to ${xs.at(-1).id}: ${((at.at(-1) - at[0]) / DIA).toFixed(2)} days`);
+  }
+  assert.ok(Math.max(...[...days.values()].map((xs) => xs.length)) > 8, 'the flight of David is one of them');
+  assert.deepEqual(long, []);
+  const cruza = (S.w('david-cruza-el-jordan-y-llega-a-mahanaim')[0] - S.w('david-huye-de-absalon')[0]) / DIA;
+  assert.ok(Math.abs(cruza - 1) < 0.1, `David crosses the Jordán the morning after he flees, ${cruza.toFixed(2)} days later (2Sa 17:16, 22)`);
 });
 
 test('a stop with an anchored date is not stretched by an event placed only by the account', () => {

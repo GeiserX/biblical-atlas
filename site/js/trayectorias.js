@@ -1120,11 +1120,17 @@ function viajesHasta(xs, x) {
   const de = new Set(estan(x).map((p) => xs.findLastIndex((y) => sitio(y) && estan(y).includes(p))));
   return [...de].filter((n) => n >= 0).map((n) => [n, tiempoCamino(sitio(xs[n]), sitio(x))]).filter(([, c]) => c > 0);
 }
+/** Reparte los sucesos de un mismo día: del primero al último no pasan más de dieciocho horas, y queda la noche para el
+    que llega al amanecer (los mensajeros corren de Bahurim al Jordán). */
+function enUnDia(xs, off) {
+  const a = off.get(xs[0]), cabe = 3 / 4 * DIA;
+  if (off.get(xs.at(-1)) - a > cabe + 1e-9) xs.forEach((y, k) => off.set(y, a + cabe * k / (xs.length - 1)));
+}
 /** Cadenas de una tanda (be-64b.15). Un suceso con orden_relato.elapsed se ata al suceso anterior de su serie, o al de
     `since` (la cabeza de la cadena o uno atado de ella), y con él forma un bloque del largo que dice el texto: empieza a ese plazo del suceso al que se ata; sin cifra
     en el texto, un día después, lo mínimo que se dibuja, o lo que tarda en llegar a pie quien está en los dos (tiempoCamino).
-    Dos del mismo día van con seis horas entre uno y otro, para
-    que se vea su orden. Los que no llevan elapsed entre dos atados se reparten por igual entre ellos (el Arca pasa por
+    Dos del mismo día van con seis horas entre uno y otro, para que se vea su orden, o con menos si son tantos que no
+    cabrían: del primero al último no pasan más de dieciocho (enUnDia). Los que no llevan elapsed entre dos atados se reparten por igual entre ellos (el Arca pasa por
     Asdod, Gat y Ecrón dentro de los siete meses). Cada uno dura hasta que empieza el siguiente, y el último, un día;
     si alguien suyo tiene que ir después a otro sitio, acaba a tiempo para que le quede el camino.
     Devuelve [{ xs, ini, dur, largo }]: los sucesos de la tanda, dónde empieza cada uno (años desde el primero), cuánto
@@ -1152,6 +1158,7 @@ function cadenas(tanda) {
       if (!k || el.since) return;
       C = { xs: [tanda[k - 1]], off: new Map([[tanda[k - 1], 0]]), pend: [], v: tanda[k - 1].v, fijos: [] };
     }
+    const prev = C.xs.length - 1;
     const ref = el.since ? C.xs.find((y) => y.e.id === el.since) : C.xs.at(-1);
     let v = C.v;
     for (const y of [...C.pend, x]) v = [Math.max(v[0], y.v[0]), Math.min(v[1], y.v[1])];
@@ -1180,6 +1187,9 @@ function cadenas(tanda) {
     C.pend = [];
     if (plazo(el) == null) o = llegan(x, Math.max(o, C.off.get(C.xs.at(-1)) + DIA / 4));
     C.xs.push(x); C.off.set(x, o); C.v = v;
+    // Mismo día: el primero de la racha y todos los que le siguen, también los que no llevan plazo entre dos de ella.
+    C.dia = plazo(el) !== 0 ? null : C.dia != null && r >= C.dia ? C.dia : r === prev ? r : null;
+    if (C.dia != null) enUnDia(C.xs.slice(C.dia), C.off);
     if (plazo(el) != null) { C.fijos.push([r, C.xs.length - 1]); medidos.add(ref.e).add(x.e); }
   });
   soltar();
