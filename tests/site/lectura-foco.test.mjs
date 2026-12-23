@@ -346,6 +346,16 @@ test('the reading has one name, «El capítulo en el mapa»: on the cards, in th
   assert.deepEqual(page.pageErrors, []);
 });
 
+test('390: the question on which chapter to read stands clear of the top edge of its sheet', async () => {
+  const page = await openPage(phone(390), 't=33.2000');
+  await page.locator('#estudio-boton').click();
+  await page.locator('[data-menu="lectura"]').click();
+  await frames(page);
+  const gap = await page.evaluate(() => { const r = document.createRange(); r.selectNodeContents(document.querySelector('.lectura-titulo')); return r.getBoundingClientRect().top - document.querySelector('#vista-lectura').getBoundingClientRect().top; });
+  assert.ok(gap >= 14, `the question is ${gap} px below the edge`);
+  await page.context().close();
+});
+
 test('the first line stays while the reading scrolls, and its box changes the chapter and the book', async () => {
   const page = await openPage(DESKTOP, 'leer=eze-7-8');
   await page.locator('.lectura-cuerpo').evaluate((e) => { e.scrollTop = e.scrollHeight; });

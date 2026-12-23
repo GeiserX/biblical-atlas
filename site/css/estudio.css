@@ -809,6 +809,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .cadena-verbo, .cadena-fecha { background: var(--paper); position: relative; z-index: 1; padding: 0 4px; }
   .vista-lectura { inset-block-start: auto; inset-inline: 0; width: auto; inset-block-end: var(--timeline-h); max-height: min(46vh, calc(100dvh - var(--topbar-h) - var(--timeline-h) - 8px)); border-inline-end: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 30px rgba(40, 28, 10, .18); }
   .lectura-cab { padding: 2px 10px 4px 14px; border-radius: 18px 18px 0 0; background: var(--surface); }
+  .lectura-cab:has(+ .lectura-elegir) { padding-block-start: 14px; }   /* «¿Qué capítulo quieres leer?»: sola, tocaba el borde redondo de la hoja */
   .lectura-linea, .lectura-sub { gap: 4px; }
   .lectura-sub .atras-adelante { margin-inline: -8px 0; }
   .lectura-titulo { font-size: var(--fs-xl); }
