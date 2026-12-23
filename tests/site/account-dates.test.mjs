@@ -192,6 +192,13 @@ test('who dies in an event of many years lives until its end, or until the date 
   assert.ok(Math.abs(last('josue-hijo-de-nun', 'timnat-serah') - mid('muerte-de-josue')) < 1e-3);
 });
 
+test('Sísara is in Haróset until he goes to the Cisón, and nobody puts him in Hazor', () => {
+  const s = stops('sisara-de-haroset', 'huida-de-sisara'), out = win('barac-derrota-a-sisara-junto-al-cison')[0] - s.get(1).b;
+  assert.ok(out >= 0 && out < 0.1, `he leaves ${out.toFixed(1)} years before the battle`);
+  assert.ok(s.get(1).b >= win('jabin-oprime-a-israel')[1], 'in the years of the oppression, not before');
+  assert.ok(!BE.estancias('sisara-de-haroset').some((x) => x.lugar.id === 'hazor'), 'Jabín reigned in Hazor; Sísara lived in Haróset (Jg 4:2)');
+});
+
 test('a ruler seen away is not taken home by his office, nor put there in the year he got it', () => {
   const people = { ana: { id: 'ana', nombre: 'ana', relaciones: [{ tipo: 'vivio_en', lugar: 'a' }], offices: [{ office: 'king', place: 'a', date: range(-700, -661, { tipo: 'anclada' }) }] } };
   const at = (...events) => { const { M } = madeUp({ people, journeys: [], events }); return (t) => M.donde('ana', t)?.en.lugar.id ?? null; };

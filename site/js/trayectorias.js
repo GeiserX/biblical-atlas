@@ -182,7 +182,13 @@ function sucesosDeParadas(persona, P) {
       // Con `presentes` vacío nadie dice dónde estaba, salvo este viaje, si su parada cuenta lo mismo y el suceso no nombra más lugares.
       if (!(x.presente || (!x.e.presentes.length && x.e.lugares?.length === 1)) || !(x.e.lugares || []).includes(s.lugar.id) || !te || (ts && !(te[0] < ts[1] && ts[0] < te[1])) || !seCruzan(x.vs, vs)) continue;
       const v = ventana(x);
-      if (x.e.lugares[0] !== s.lugar.id) { if (v) nombra ??= { v, lugar: x.e.lugares[0], entera: contiene(x.vs, vs) }; continue; }
+      if (x.e.lugares[0] !== s.lugar.id) {
+        // Si la nombran varios, manda el que pasa en otra parada del viaje: Haróset sale en la opresión de Jabín, que se
+        // cuenta en Hazor, y en la batalla del Cisón, adonde va Sísara desde allí.
+        const delViaje = P.some((q) => q.viaje === s.viaje && q.lugar.id === x.e.lugares[0]);
+        if (v && (!nombra || (delViaje && !nombra.delViaje))) nombra = { v, lugar: x.e.lugares[0], entera: contiene(x.vs, vs), delViaje };
+        continue;
+      }
       if (v && !contiene(x.vs, vs)) parte = true;
       if (v) w = w ? [Math.min(w[0], v[0]), Math.max(w[1], v[1])] : [v[0], v[1]];
       if (v && x.e.fecha?.tipo === 'narrativa') narr = true;
