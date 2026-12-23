@@ -60,13 +60,17 @@ const limpia = (w) => w.replace(/[^a-z0-9]+/g, '');
 // con cada palabra una vez, y no con todas las de cada ficha en cada tecla.
 const palabras = new Map();
 let indexados = 0;
+/** Qué letras tiene una palabra, un bit por letra. Dos palabras a `d` letras de distancia difieren como mucho en 2·d bits:
+    con eso casi ninguna de las miles del atlas llega a compararse letra a letra. */
+const letrasDe = (w) => { let m = 0; for (let i = 0; i < w.length; i++) { const c = w.charCodeAt(i) - 97; if (c >= 0 && c < 26) m |= 1 << c; } return m; };
+const lejos = (a, b, d) => bits(a ^ b) > 2 * d;
 function indexar() {
   for (; indexados < numbered.length; indexados++) {
     for (const x of numbered[indexados].words) {
       const w = limpia(x);
       if (!w) continue;
       let p = palabras.get(w);
-      if (!p) palabras.set(w, p = { w, r: raiz(w), en: [] });
+      if (!p) palabras.set(w, p = { w, r: raiz(w), letras: letrasDe(w), en: [] });
       p.en.push(indexados);
     }
   }
@@ -417,8 +421,9 @@ function corregida(qs) {
   return qs.map((q) => {
     if (q.w.length < 4 || /\d/.test(q.w) || todas.some((p) => p.w.startsWith(q.w) || p.r === q.r)) return q.w;
     let d = q.w.length < 6 ? 2 : 3, mejor = q.w;
+    const letras = letrasDe(q.w);
     for (const p of todas) {
-      if (p.w.length < 3 || Math.abs(p.w.length - q.w.length) >= d) continue;
+      if (p.w.length < 3 || Math.abs(p.w.length - q.w.length) >= d || lejos(letras, p.letras, d - 1)) continue;
       const x = distancia(q.w, p.w);
       if (x < d) { d = x; mejor = p.w; }
     }
@@ -440,7 +445,7 @@ function buscar(q) {
   const guiados = recorridosGuiados(q), ya = new Set(guiados.map((r) => BE.selTexto(r.sel)));
   let hallados = resultadosTipos(q);
   const fijas = [...guiados, ...preguntas(q)];
-  if (!fijas.length && !hallados.some((r) => r.puntos >= 29)) { const mas = resultadosParecidos(q); if (mas.length) hallados = mas; }
+  if (!fijas.length && !hallados.length) hallados = resultadosParecidos(q);
   const out = [...fijas, ...hallados.filter((r) => !ya.has(BE.selTexto(r.sel)))];
   // Un grupo que solo tiene palabras sueltas de lo escrito va detrás de los que lo tienen entero, y antes cuanto más tenga.
   const mejorDe = {};
@@ -450,8 +455,10 @@ function buscar(q) {
   // aunque las personas vayan antes que los lugares; con el grafo abierto, Intro lo pone en el centro (be-u66.1).
   // Entre los que se llaman así, primero el que más hechos tiene: «Juan» es el apóstol, no el gobernante de Hch 4:6.
   const nq = norm(q).trim(), exacta = (r) => (esExacta(r, nq) ? 0 : 1), peso = pesador();
+  // Dos sucesos que la gente llama igual («la caída de Jerusalén», en 607 y en 70) van en el orden en que pasaron.
+  const antes = (r) => (r.puntos === 100 && r.sel?.tipo === 'evento' ? BE.momentoDe(r.sel) ?? 1e9 : 0);
   out.sort((a, b) => exacta(a) - exacta(b) || orden(a) - orden(b) || b.puntos - a.puntos
-    || (exacta(a) ? 0 : peso(b) - peso(a)) || a.titulo.localeCompare(b.titulo, 'es'));
+    || (exacta(a) ? 0 : peso(b) - peso(a)) || antes(a) - antes(b) || a.titulo.localeCompare(b.titulo, 'es'));
   const cuenta = {};   // máximo 6 por grupo
   const visible = out.filter((r) => (cuenta[r.grupo] = (cuenta[r.grupo] || 0) + 1) <= 6);
   for (const r of visible) if (r.sel && r.fechaTexto == null) r.fechaTexto = fechaSel(r.sel);
@@ -474,17 +481,34 @@ function distancia(a, b) {
   }
   return fila[b.length];
 }
-function sugerencias(q) {
-  const nq = norm(q).trim();
-  if (nq.length < 3) return [];
+/** Los nombres que se pueden proponer, juntados una vez y otra si llega el detalle o cambia el idioma. */
+let nombresPropuestos = null;
+function proponibles() {
+  const language = BE.idioma?.current, detail = BE.chunks.loaded.length;
+  if (nombresPropuestos?.source === BE.D && nombresPropuestos.language === language && nombresPropuestos.detail === detail) return nombresPropuestos.lista;
   const nombres = new Map();
-  const poner = (n, tipo) => { if (n && !nombres.has(norm(n))) nombres.set(norm(n), { n, tipo }); };
+  const poner = (n, tipo) => { const k = n && norm(n); if (k && !nombres.has(k)) nombres.set(k, { k, n, tipo, letras: letrasDe(k) }); };
   Object.values(BE.PERS).forEach((p) => poner(p.nombre, 'persona'));
   Object.values(BE.L).forEach((l) => poner(l.nombre, 'lugar'));
   (BE.LIBROS || []).forEach((l) => poner(l.nombre, 'libro'));
   (BE.D.cartas || []).forEach((c) => poner(c.libro, 'carta'));
-  const max = nq.length <= 5 ? 1 : 2;
-  return [...nombres.entries()].map(([k, v]) => ({ ...v, d: distancia(nq, k) })).filter((x) => x.d <= max).sort((a, b) => a.d - b.d).slice(0, 3);
+  nombresPropuestos = { source: BE.D, language, detail, lista: [...nombres.values()] };
+  return nombresPropuestos.lista;
+}
+let ultimas = null;   // las de la última pregunta: la búsqueda y la lista vacía piden las mismas
+function sugerencias(q) {
+  const nq = norm(q).trim();
+  if (nq.length < 3) return [];
+  const lista = proponibles();
+  if (ultimas?.nq === nq && ultimas.lista === lista) return ultimas.sug;
+  const max = nq.length <= 5 ? 1 : 2, letras = letrasDe(nq), sug = [];
+  for (const { k, n, tipo, letras: suyas } of lista) {
+    if (Math.abs(k.length - nq.length) > max || lejos(letras, suyas, max)) continue;
+    const d = distancia(nq, k);
+    if (d <= max) sug.push({ n, tipo, d });
+  }
+  ultimas = { nq, lista, sug: sug.sort((a, b) => a.d - b.d).slice(0, 3) };
+  return ultimas.sug;
 }
 
 // ---------------------------------------------------------------------------

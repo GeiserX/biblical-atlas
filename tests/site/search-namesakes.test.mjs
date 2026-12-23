@@ -434,6 +434,23 @@ test('«mosul» finds Nineveh with a line that says it was opposite, not that it
 test('«naufragio» finds the storm and the wreck of Acts 27 (F-032)', async () => {
   const page = await openPage(DESKTOP, 't=50.3000');
   const wreck = await page.evaluate(() => BE.buscar('naufragio').filter((r) => r.sel?.tipo === 'evento').map((r) => r.sel.id));
+  // Malta belongs to the wreck: the storm passes by Cauda.
+  assert.doesNotMatch(await page.evaluate(() => BE.D.eventos.find((e) => e.id === 'tormenta-y-naufragio').buscar), /Malta/);
   assert.ok(wreck.includes('tormenta-y-naufragio') && wreck.includes('el-barco-encalla-en-malta'), `naufragio: ${wreck}`);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a search with an answer asks each kind once, because the wide second round is only for one with none', async () => {
+  const page = await openPage(DESKTOP, 't=50.3000');
+  const calls = await page.evaluate(() => {
+    const kind = BE.tipos.get('evento'), real = kind.buscar;
+    let n = 0;
+    kind.buscar = function (...a) { n++; return real.apply(this, a); };
+    const count = (q) => { n = 0; const rows = BE.buscar(q).length; return { n, rows: rows > 0 }; };
+    const r = { few: count('cruzan el mar'), none: count('zzzqqq') };
+    kind.buscar = real;
+    return r;
+  });
+  assert.deepEqual(calls, { few: { n: 1, rows: true }, none: { n: 1, rows: false } });
   assert.deepEqual(page.pageErrors, []);
 });
