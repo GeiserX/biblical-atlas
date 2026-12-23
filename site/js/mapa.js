@@ -1554,6 +1554,7 @@ function pintarViajeros(ver, wPablo) {
   // nombre siempre a la vista y «con Pablo» debajo mientras viaja con él (dondeElegida).
   const conEl = marcaPablo.puesta ? conPablo(E.t) : new Set();
   const foco = focoEnCurso(), delFoco = foco ? personasDelFoco() : null;
+  const atenuarOtros = foco && delFoco.size > 0;
   let posElegida = null;
   for (const p of personas) {
     const esElegida = p === elegida;
@@ -1575,7 +1576,7 @@ function pintarViajeros(ver, wPablo) {
     m.el.classList.toggle('estimada', !!(w.estimada || w.incierto));
     m.el.classList.toggle('viajero--elegido', esElegida);
     m.el.classList.toggle('con-pablo', esElegida && !!w.conPablo);
-    m.el.classList.toggle('atenuado', foco && !esElegida && !delFoco.has(p));
+    m.el.classList.toggle('atenuado', atenuarOtros && !esElegida && !delFoco.has(p));
     if (!m.puesta) { m.marker.addTo(map); m.puesta = true; }
     if (esElegida) posElegida = w.pos;
   }

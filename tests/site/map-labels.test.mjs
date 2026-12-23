@@ -515,6 +515,20 @@ test('I-09: selected event place wins over traveller label, and unrelated travel
   await still(page);
   const stillDim = await page.evaluate(() => document.querySelectorAll('.viajero.atenuado, .marca-hallazgo.atenuado').length);
   assert.equal(stillDim, 0, 'closing reading mode clears dimming on map marks');
+  // In a letter (1 Pedro 4), its writer (Pedro) stays full opacity; in a chapter without passages, nobody dims.
+  await page.evaluate(() => { window.BE.lectura.abrir('1-pedro-4'); });
+  await still(page);
+  const pedroCarta = await page.evaluate(() => {
+    const el = document.querySelector('.viajero[data-sel="persona:pedro"]');
+    return el ? { op: parseFloat(getComputedStyle(el).opacity), pale: el.classList.contains('atenuado') } : null;
+  });
+  assert.ok(pedroCarta, 'Pedro marker exists in 1 Pedro 4');
+  assert.deepEqual(pedroCarta, { op: 1, pale: false }, 'letter writer stays full opacity in 1 Pedro 4');
+  await page.evaluate(() => { window.__be.setT(31.5); window.BE.lectura.abrir('proverbios-1'); });
+  await still(page);
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.viajero.atenuado').length), 0, 'empty-passage chapter dims no travellers');
+  await page.locator('#vista-lectura .vista-cerrar').click();
+  await still(page);
   // Opening Jonás's journey keeps Jonás named along the journey window.
   await choose(page, 'viaje:viaje-de-jonas');
   await still(page);
