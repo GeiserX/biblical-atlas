@@ -508,3 +508,23 @@ test('a saved chapter survives a fresh start with or without a selected card', a
   const bad = await openPage(DESKTOP, { storage: { 'biblical-atlas:ultima': JSON.stringify({ hash: '#leer=2re-99' }) } });
   assert.equal(await bad.locator('[data-p="seguir"]').count(), 0);
 });
+
+test('keyboard entry from the home page or Estudio puts focus in the reading or tour', async () => {
+  const page = await openPage();
+  await page.clock.setFixedTime(new Date('2026-12-22T10:00:00Z'));
+  await page.reload();
+  await page.waitForFunction(() => window.__be);
+  await page.locator('#portada-semana-texto a').press('Enter');
+  await settle(page);
+  const focused = (q) => page.evaluate((s) => document.activeElement.matches(s), q);
+  assert.ok(await focused('.lectura-titulo'), 'week');
+  await page.goBack();
+  await page.locator('[data-p="rec-de-babilonia-a-jerusalen"]').press('Enter');
+  await settle(page);
+  assert.ok(await focused('[data-foco="sig"][data-recorrido-ir="1"]'), 'tour');
+  await page.goto(base + 'index.html#t=50.3');
+  await page.locator('#estudio-boton').press('Enter');
+  await page.locator('[data-menu="lectura"]').press('Enter');
+  await settle(page);
+  assert.ok(await focused('.lectura-titulo'), 'menu');
+});

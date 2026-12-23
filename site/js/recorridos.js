@@ -248,6 +248,7 @@ function seguirSeleccion() {
 /** Un recorrido abierto desde el menú, que se cierra y suelta el foco, lo pone en «parada siguiente»: sobre el mapa en
     el teléfono, en la ficha en el escritorio. Así las flechas pasan de parada. La ficha puede tardar (sus textos llegan
     aparte): se espera mientras nadie ponga el foco en otro sitio. */
+function focusNext() { R.enfocar = true; }
 function enfocar() {
   if (!R.enfocar) return;
   // El botón pulsado del menú, ya escondido, puede tener el foco hasta que se pinte el fotograma.
@@ -256,7 +257,11 @@ function enfocar() {
   // Por orden: en la última parada no hay siguiente, y queda la tarjeta del mapa o el título de la ficha.
   const b = ['#vista-recorrido [data-foco="sig"]', '#panel-cuerpo [data-foco="sig"]', '#vista-recorrido [data-foco="abrir"]', '#panel-cuerpo [data-foco="titulo"]']
     .map((x) => document.querySelector(x)).find((x) => x && !x.disabled && x.checkVisibility());
-  if (b) { R.enfocar = false; b.focus({ preventScroll: true }); }
+  if (b) {
+    R.enfocar = false;
+    b.focus({ preventScroll: true });
+    if (b.matches(':focus-visible')) b.scrollIntoView({ block: 'nearest' });
+  }
 }
 const playLabel = () => R.play ? BE.t('tour.pause', 'Pausar') : BE.t('tour.play', 'Avance automático ▶');
 function setPlayback(timer) {
@@ -392,7 +397,7 @@ function accionMenu(a) {
   } else if (a === 'grafo') BE.grafo.abrir(sel ? BE.selTexto(sel) : 'pablo');
   else if (a === 'conexion') BE.conexion.abrir(sel && ['persona', 'lugar', 'carta'].includes(sel.tipo) ? BE.selTexto(sel) : null, null);
   else if (a.startsWith('week:')) BE.week.open(a.slice(5));
-  else if (a.startsWith('recorrido:')) { R.enfocar = true; BE.seleccionar(BE.parseSel(a)); }
+  else if (a.startsWith('recorrido:')) { focusNext(); BE.seleccionar(BE.parseSel(a)); }
   else if (a === 'notas') BE.notes?.openList();
   else if (a === 'letra-grande') ponerClase(a, !raiz.classList.contains(`be-${a}`));
   else if (a === 'presentar') presentar(!raiz.classList.contains('be-presentando'));
@@ -495,6 +500,6 @@ BE.parametros.push({ nombre: 'paso', historia: true, escribir: pasoEscrito,
     if (abierto && n != null && n !== R.paso) irA(n, { historia: false, fecha: !R.conFecha });
   } });
 
-BE.recorridos = { get playing() { return !!R.play; }, stop: parar, reviewNote, ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas };
+BE.recorridos = { focusNext, get playing() { return !!R.play; }, stop: parar, reviewNote, ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas };
 BE.reducido = reducido;
 })();

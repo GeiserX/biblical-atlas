@@ -252,6 +252,7 @@ function abrirPasaje(i, { encuadrar } = {}) {
   if (sel) BE.seleccionar(sel, { mover: true, encuadrar: encuadrar ?? (L.sigue && !quieto) });
   BE.guardarHash();
 }
+function focusTitle() { $('#vista-lectura .lectura-titulo')?.focus({ preventScroll: true }); }
 /** `id`: un capítulo («eze-7») o varios seguidos («eze-7-8»). */
 function abrir(id, { pas = -1, desdeHash = false, sel = null } = {}) {
   const p = tramoDeId(id);
@@ -265,6 +266,7 @@ function abrir(id, { pas = -1, desdeHash = false, sel = null } = {}) {
   pintar(true);
   BE.estudio.relleno?.();
   if (!desdeHash) {
+    if (!$('#vista-lectura').contains(document.activeElement)) focusTitle();
     if (L.pas < 0) BE.seleccionar(sel || selTramo(p), { mover: true, encuadrar: L.sigue });
     BE.guardarHash();
   } else {
@@ -421,7 +423,7 @@ BE.parametros.push(
     leer(v) { if (abierta()) { const n = (+v || 0) - 1; if (n !== L.pas && L.ps.length) { parar(); showPassage(Math.max(-1, Math.min(n, L.ps.length - 1))); } } } },
 );
 
-BE.lectura = { abrir, abrirTramo, tramoDeId, nombreTramo, cerrar, mover, pasajes, leerSel,
+BE.lectura = { focusTitle, abrir, abrirTramo, tramoDeId, nombreTramo, cerrar, mover, pasajes, leerSel,
   /** ¿Se está leyendo este capítulo? */
   abarca: (lib, cap) => { const x = tramoDeId(idTramo()); return !!x && x.libro.num === lib.num && cap >= x.cap && cap <= x.fin; },
   repintar: () => { if (abierta()) pintar(); }, get abierta() { return abierta(); } };

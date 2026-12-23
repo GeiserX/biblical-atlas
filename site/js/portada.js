@@ -143,14 +143,20 @@ function entrarEn(href, desde) {
   vuelta.p = clave(desde);
   if (BE.D) {
     BE.historia.entrar(() => {
-      cerrarHoja({ foco: desde !== input });
+      cerrarHoja({ foco: false });
       history.replaceState(history.state, '', href);
       BE.aplicarHash(false);
-      if (desde === input) enfocarDestino();
+      focusOpenedView(desde === input);
     });
     return;
   }
   window.atlasEarly.open(href);
+}
+function focusOpenedView(search) {
+  if (BE.lectura.abierta) BE.lectura.focusTitle();
+  else if (E.sel?.tipo === 'recorrido') BE.recorridos.focusNext();
+  else if (search) enfocarDestino();
+  else $('#inicio')?.focus({ preventScroll: true });
 }
 /** Tras buscar en la portada, el foco va a la ficha, con la respuesta; si no se ve, al primer control del sitio. */
 function enfocarDestino() {
@@ -412,7 +418,10 @@ function pintarDatos() {
 // Con los datos, nada sigue «Abriendo el mapa…»: si la dirección es un destino, el arranque quita la hoja al leerla.
 BE.inicios.push(() => {
   const pulsado = window.atlasEarly?.stop();
-  if (pulsado) vuelta.p = pulsado === 'ir' ? 'q' : pulsado;   // Atrás vuelve a ese control
+  if (pulsado) {
+    vuelta.p = pulsado === 'ir' ? 'q' : pulsado;
+    if (location.hash.includes('leer=')) BE.arrancado.then(() => BE.lectura.focusTitle());
+  }
   if (abierta) pintarDatos();
 });
 
