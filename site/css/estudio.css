@@ -367,6 +367,8 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .volver-paso { align-self: flex-start; height: auto; min-height: 32px; padding: 4px 10px; white-space: normal; text-align: start; line-height: 1.25; cursor: pointer; }
 /* El aviso de que no ha llegado la capa en inglés, con sus dos botones (language.js). */
 #idioma-fallo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: max-content; }
+/* En la portada, más alto; en el teléfono, arriba (base.css): con las dos medidas a la vez ocupaba la pantalla entera. */
+@media (min-width: 761px) { .be-con-portada #idioma-fallo { inset-block-end: 96px; } }
 #idioma-fallo .be-btn { background: var(--surface); color: var(--ink); cursor: pointer; }
 
 /* ---------- Portada (15): «Entra por una pregunta» ----------

@@ -352,6 +352,7 @@ test('without the English texts the start page says so too, within reach, and th
     assert.equal(await p.evaluate(() => document.documentElement.lang), 'es');
     const state = () => box.evaluate((b) => { const k = b.querySelector('[data-idioma-cerrar]').getBoundingClientRect(); return { inert: !!b.closest('[inert]'), hit: b.contains(document.elementFromPoint(k.x + k.width / 2, k.y + k.height / 2)) }; });
     assert.deepEqual(await state(), { inert: false, hit: true }, `${viewport.width}: the notice is covered on the start page`);
+    assert.ok((await box.boundingBox()).height < 140, `${viewport.width}: the notice takes the screen`);
     await p.locator('#portada-q').fill('Filipos');
     await p.locator('#portada-op-0').click();
     await p.waitForFunction(() => !document.documentElement.classList.contains('be-con-portada'));
