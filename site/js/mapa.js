@@ -2818,7 +2818,9 @@ function subirLeyenda() {
   const attrib = map?.getContainer().querySelector('.maplibregl-ctrl-attrib'), ley = $('#leyenda');
   if (!attrib || !ley) return;
   const b = `${Math.max(28, attrib.offsetHeight + 10)}px`;
-  if (ley.style.bottom !== b) ley.style.bottom = b;
+  if (ley.style.bottom === b) return;
+  ley.style.bottom = b;
+  ley.parentElement.style.setProperty('--legend-b', b);   // «Ahora mismo» ends above it (mapa.css)
 }
 function tapas() {
   const c = map.getContainer().getBoundingClientRect(), out = [];
@@ -2830,11 +2832,11 @@ function tapas() {
   // La barra de escala cambia de ancho según el zoom anterior y en móvil la atribución ya va dentro de top-right: cuentan para rótulos (loQueTapa), no para encuadrar.
   const cajas = loQueTapa().filter((el) => !el.classList.contains('maplibregl-ctrl-scale') && !el.classList.contains('maplibregl-ctrl-attrib')).map((el) => el.getBoundingClientRect());
   if (mostrar) sit.hidden = true;
-  for (const r of cajas) {
-    if (r.width < 2 || r.height < 2 || r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= bottom) continue;
   // What lies on the sheet of a phone is covered with it (altoHoja). A tall card lifts its row over the middle of the map,
   // and counted as cards at the top, that row left a strip of 36 px for the places of a person.
   const bottom = estrecha() ? c.bottom - altoHoja() : c.bottom;
+  for (const r of cajas) {
+    if (r.width < 2 || r.height < 2 || r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= bottom) continue;
     out.push({ x0: r.left - c.left, x1: r.right - c.left, y0: r.top - c.top, y1: r.bottom - c.top,
       izq: r.left + r.right < c.left + c.right, arriba: r.top + r.bottom < c.top + c.bottom });
   }

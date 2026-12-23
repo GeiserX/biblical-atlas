@@ -471,7 +471,8 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 /* El mapa de situación (arriba a la izquierda) no queda debajo de la tarjeta del recorrido o de «Ahora mismo». */
 .mapa > :is(#vista-recorrido, #vista-ahora):not([hidden]) ~ .situacion { display: none !important; }
 /* En escritorio «Ahora mismo» deja libre la cabecera de la leyenda (abajo a la izquierda) para poder abrirla. */
-@media (min-width: 761px) { #vista-ahora { max-height: calc(100% - 92px); } }
+@media (min-width: 761px) { #vista-ahora { max-height: calc(100% - var(--now-top, 14px) - var(--legend-b, 28px) - 50px); } }
+@media (min-width: 761px) and (pointer: coarse) { #vista-ahora { max-height: calc(100% - var(--now-top, 14px) - var(--legend-b, 28px) - 66px); } }
 .be-card__eyebrow .insignia-incierta { margin-left: 0; margin-top: 4px; }
 .nota-tira { margin: 2px 0 0; font-size: var(--fs-xs); }
 .acompana { font-size: var(--fs-xs); margin-left: 6px; }
@@ -482,7 +483,8 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 /* Tabletas en vertical: los tres mapas y el modo reunión están arriba a la izquierda del mapa (base.css), así que lo
    que flota arriba baja por debajo de ellos. */
 @media (min-width: 761px) and (max-width: 900px) {
-  .mientras, .situacion, .panel-mapa { top: 64px; }
+  .mientras, .situacion, .panel-mapa, #vista-ahora { top: 64px; }
+  #vista-ahora { --now-top: 64px; }
 }
 /* Con el recorrido o «Ahora mismo» abiertos, su tarjeta ya dice qué pasa: la del suceso no se pone debajo. */
 @media (min-width: 761px) and (max-width: 900px) {
