@@ -238,6 +238,17 @@ test('a passage cited by none opens its chapter card, with a line inside that no
   assert.match(e.box?.text || '', /cita Proverbios 3:5/);
   const plain = (pg) => pg.evaluate(() => [...document.querySelectorAll('#vista-lectura p')].some((m) => /Este capítulo no cuenta ningún suceso con lugar o fecha/.test(m.textContent)));
   assert.equal(await plain(empty), false, 'the reading says twice that nothing cites it');
+  // Every repaint of the reading writes the line at once: «Leído», the box of chapters and «Solo lectura y mapa».
+  for (const control of ['[data-lectura-leido]', '[data-lectura-elegir]', '[data-lectura-foco]']) {
+    const after = await empty.evaluate((css) => {
+      document.querySelector(`#vista-lectura ${css}`).click();
+      return { line: document.querySelector('#vista-lectura .lectura-cuerpo').firstElementChild.textContent, blank: [...document.querySelectorAll('.lectura-sin-fecha b')].filter((b) => !b.textContent).length };
+    }, control);
+    assert.match(after.line, /cita Proverbios 3:5/, `${control} took the line away`);
+    assert.equal(after.blank, 0, 'an empty line in bold');
+    await settle(empty);
+    assert.equal(await empty.locator('.pasaje-enlace').count(), 1, control);
+  }
   // The same chapter reached without the link still says it tells no event.
   const bare = await openPage(DESKTOP, { hash: 'sel=pasaje:pr-3' });
   assert.equal(await plain(bare), true, 'Proverbios 3 has data now, or lost its line, so this is no test');

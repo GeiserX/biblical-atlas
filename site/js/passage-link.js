@@ -359,5 +359,5 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && active && !E.sel) { active = null; BE.guardarHash(); BE.programar(); }
 });
 
-BE.pasajeEnlace = { parsePassage, parseRefs, overlaps, compact, readable, resolve, matches, linkFor, openedBy, get active() { return active; } };
+BE.pasajeEnlace = { parsePassage, parseRefs, overlaps, compact, readable, resolve, matches, linkFor, openedBy, noneHtml: () => noneHtml(active), get active() { return active; } };
 })();

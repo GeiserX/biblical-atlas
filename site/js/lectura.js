@@ -249,6 +249,7 @@ function pintar(reset = false) {
   const sigLugares = sigCap ? [...new Set(pasajes(lib, sigCap).flatMap((x) => x.lugares))].map((x) => BE.L[x].nombre) : [];
   const week = BE.week?.readingHead(p, ps);
   const links = `<div class="lectura-enlaces">${linksHtml(lib, caps)}</div>`;   // de varios capítulos, en su propia línea
+  const uncited = fin === cap && BE.lineaDeEnlace(L.id);   // the line of passage-link.js: each repaint writes it again
   const conFoco = controlConFoco(v);
   const body = v.querySelector('.lectura-cuerpo'), chapters = v.querySelector('.capitulos');
   const top = reset ? 0 : body?.scrollTop;
@@ -263,11 +264,12 @@ function pintar(reset = false) {
       ${chooserHtml(lib, cap, fin)}
     </header>
     <div class="lectura-cuerpo">
+    ${uncited ? BE.pasajeEnlace.noneHtml() : ''}
     ${week?.note || ''}
     ${ps.length && ps.every((x) => x.narrativa) ? `<p class="be-muted lectura-nota">${esc(BE.t('reading.orderOnly', 'El orden es cierto; las fechas son aproximadas.'))}</p>` : ''}
     ${ps.length ? `<ol class="indice-pasajes">${ps.map((x, i) => { const date = passageDate(x); return `<li class="pasaje-item">
       <button type="button" class="pasaje-boton" data-lectura-pasaje="${i}"><span class="pasaje-num">${i + 1}</span><span class="pasaje-texto"><span class="pasaje-ref">${esc(x.ref)}</span><span class="pasaje-tit">${esc(x.titulo)}</span>${date ? `<span class="be-chrono be-chrono--${x.narrativa ? 'approx' : 'tnm'}">${esc(date)}</span>` : ''}</span></button></li>`; }).join('')}</ol>`
-    : `<div class="be-card"><div class="be-card__pad"><p class="lectura-sin-fecha"><b>${fin === cap && BE.lineaDeEnlace(L.id) ? '' : esc(BE.t(fin > cap ? 'Estos capítulos no cuentan ningún suceso con lugar o fecha.' : BE.SIN_SUCESOS))}</b>${BE.momentoDe(selTramo(p)) == null ? ` ${esc(BE.t('reading.notItsMap', 'Este mapa y esta fecha no son del capítulo.'))}` : ''}</p><h3 class="be-card__eyebrow">${esc(BE.t('Sobre el libro de {libro}', { libro: lib.nombre }))}</h3>${BE.hechosLibroHtml(lib)}</div></div>`}
+    : `<div class="be-card"><div class="be-card__pad"><p class="lectura-sin-fecha">${uncited ? '' : `<b>${esc(BE.t(fin > cap ? 'Estos capítulos no cuentan ningún suceso con lugar o fecha.' : BE.SIN_SUCESOS))}</b>`}${BE.momentoDe(selTramo(p)) == null ? ` ${esc(BE.t('reading.notItsMap', 'Este mapa y esta fecha no son del capítulo.'))}` : ''}</p><h3 class="be-card__eyebrow">${esc(BE.t('Sobre el libro de {libro}', { libro: lib.nombre }))}</h3>${BE.hechosLibroHtml(lib)}</div></div>`}
     <div class="lectura-controles">
       <label class="interruptor"><input type="checkbox" data-lectura-leido ${leido ? 'checked' : ''}> Leído</label>
       <span class="lectura-lapices">${caps.map((c) => BE.notes?.pencilForChapter(lib, c, caps.length > 1) || '').join('')}</span>
