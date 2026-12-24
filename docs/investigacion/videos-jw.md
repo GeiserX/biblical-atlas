@@ -1,6 +1,6 @@
 # Vídeos de jw.org por lugar, persona y pasaje
 
-El atlas guarda qué vídeos públicos de jw.org hablan de cada lugar, de cada persona y de cada capítulo de la Biblia. Con eso, la ficha de Filipos enseña los vídeos que hablan de Filipos; la de una persona, los suyos; y la de Hechos 16 y su modo lectura, los que citan ese capítulo. Cada uno enlaza a su página en jw.org.
+El atlas guarda qué vídeos públicos de jw.org hablan de cada lugar, de cada persona y de cada capítulo de la Biblia. Con eso, la ficha de Filipos enseña los vídeos que hablan de Filipos; la de una persona, los suyos; y la lectura de Hechos 16, los que citan ese capítulo. Cada uno enlaza a su página en jw.org.
 
 En el repositorio solo hay resultados: título, enlace, fecha y recuentos. No hay ningún texto de los vídeos ni de sus subtítulos, y tampoco la herramienta que hace las listas.
 

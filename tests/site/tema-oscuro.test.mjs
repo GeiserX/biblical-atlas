@@ -140,7 +140,7 @@ const SURFACES = [
   { name: 'línea en meses', open: app('sel=viaje:segundo-viaje&t=50.3000&v=1.5&linea=grande') },
   { name: 'sobre las fechas', screens: ['1440'], open: app(T, (p) => p.evaluate(() => window.BE.sobreLasFechas())) },
   { name: 'elegir fecha', open: app(T, (p, s) => press(p, s, '#fecha')) },
-  { name: 'modo lectura', open: app('leer=hch-16') },
+  { name: 'El capítulo en el mapa', open: app('leer=hch-16') },
   { name: 'grafo', open: app(`grafo=pablo&${T}`, async (p) => {
     await p.locator('#vista-grafo .gnodo').nth(1).hover().catch(() => {});
   }) },

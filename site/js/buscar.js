@@ -920,7 +920,7 @@ function elegir(i) {
 }
 /** Tras elegir en cualquiera de las dos cajas, el foco pasa a la ficha que se abre, si se ve; si no, devuelve false y lo
     pone quien llama (la caja de arriba lo suelta: en el móvil, así se cierra el teclado). Un resultado que hace otra cosa
-    («¿Cómo se relaciona…?» abre la conexión) no abre ficha: el foco no va a la anterior. Con el modo lectura recién
+    («¿Cómo se relaciona…?» abre la conexión) no abre ficha: el foco no va a la anterior. Con la lectura recién
     abierto, el foco va a su título: en el teléfono la lectura tapa la ficha. */
 function enfocarElegido(r) {
   if (r.sel?.tipo === 'recorrido') { document.activeElement.blur(); BE.recorridos.focusNext(); return true; }   // las flechas pasan de parada
@@ -932,7 +932,7 @@ function enfocarElegido(r) {
 /** Lo que hace un resultado elegido, en cualquiera de las dos cajas. */
 function elegirResultado(r) {
   const vistas = BE.estudio?.vistas || {};
-  // Lo que no se lee cierra el modo lectura: en el teléfono taparía la respuesta. Con `fuera` se sale de la página, y la
+  // Lo que no se lee cierra la lectura: en el teléfono taparía la respuesta. Con `fuera` se sale de la página, y la
   // vista de ahora se queda como está para volver a ella.
   if (!r.fuera && (r.accion || !['libro', 'pasaje'].includes(r.sel?.tipo))) BE.lectura?.cerrar(true);
   if (r.accion) {
@@ -940,7 +940,7 @@ function elegirResultado(r) {
     // The chapter whose reading has just closed is not chosen any more: it has no card, and Forward opened its reading again.
     if (E.sel?.tipo === 'pasaje' && !BE.lectura?.abierta && !vistas.grafo?.abierta() && !vistas.conexion?.abierta()) seleccionar(null, { mover: false, encuadrar: false });
   }
-  // Un libro o un capítulo abren el modo lectura, salvo con el grafo o la conexión abiertos, que siguen a lo elegido.
+  // Un libro o un capítulo abren la lectura, salvo con el grafo o la conexión abiertos, que siguen a lo elegido.
   else if (!vistas.grafo?.abierta() && !vistas.conexion?.abierta() && BE.lectura?.leerSel(r.sel, r.tramo)) return;
   else {
     // Con «¿Cómo se relaciona?» abierto, lo buscado entra en la pregunta; con el grafo abierto, pasa al centro al

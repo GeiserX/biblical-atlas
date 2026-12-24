@@ -32,6 +32,7 @@ nav = [
   { Empezar = [
       { "Primeros pasos" = "getting-started.md" },
       { Uso = "usage.md" },
+      { "Recorridos de uso" = "user-journeys.md" },
       { "Cómo funciona" = "how-it-works.md" },
     ] },
   { Registro = [
