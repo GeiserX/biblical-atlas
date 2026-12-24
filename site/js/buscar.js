@@ -1171,6 +1171,7 @@ const historia = (() => {
     if (f.veces > 1) filaPendiente = null; else BE.programar();
   }
   function empujar() {
+    BE.follow?.stop();   // lo que pasa solo no hace entradas (seguir): una nueva es de quien lee, y lo para
     dejarFila();
     const r = H.push(actual, leerVisitas(), undefined, H.fromView(ultimaVista, actual));
     actual = r.state;
@@ -1267,6 +1268,7 @@ const historia = (() => {
   // los botones), empieza ahí una visita. Antes de los datos no hay vista que poner: el arranque lee la dirección
   // cuando llegan.
   window.addEventListener('popstate', () => {
+    BE.follow?.stop();
     const i = indice();
     const recorrido = i !== null && ultimoIndice !== null && i !== ultimoIndice + 1;
     const r = H.arrive(actual, history.state, leerVisitas(), nuevaVisita(), null, recorrido);

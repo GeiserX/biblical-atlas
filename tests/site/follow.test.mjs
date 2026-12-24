@@ -263,6 +263,48 @@ test('a stop chosen by hand just before the playback moves on, with no frame bet
   assert.deepEqual(page.errors, []);
 });
 
+test('a date the reader goes to with the search or with Back stops the playback and stays', async () => {
+  const page = await openPage(DESKTOP, 'sel=parada:viaje-a-roma/8');
+  // The next step of the playback is held, and comes only when the test asks for it, unless the page has cancelled it.
+  await page.evaluate(() => {
+    const { setTimeout: set, clearTimeout: clear } = window;
+    let held = null;
+    window.setTimeout = (fn, ms, ...rest) => { if (ms !== 4500) return set(fn, ms, ...rest); held = { fn, id: set(() => {}, 0) }; return held.id; };
+    window.clearTimeout = (id) => { if (held?.id === id) held = null; clear(id); };
+    window.nextStep = () => held?.fn();
+  });
+  const state = () => page.evaluate(() => [BE.selTexto(BE.E.sel), Math.floor(BE.E.t), BE.follow.playing]);
+  const stop = 'parada:viaje-a-roma/8', [, year] = await state();
+  assert.notEqual(year, 45);
+  for (const [name, move, date] of [['the search', async () => { await page.locator('#q').fill('45 e.c.'); await page.locator('#q').press('Enter'); }, 45], ['Back', () => page.goBack(), year]]) {
+    await part(page, 'play').click();
+    await frames(page);
+    assert.equal((await state())[2], true, `${name}: nothing plays, so this is no test`);
+    await move();
+    await page.waitForFunction((y) => Math.floor(BE.E.t) === y, date);
+    await page.evaluate(() => window.nextStep());
+    await frames(page);
+    assert.deepEqual(await state(), [stop, date, false], name);
+  }
+  assert.deepEqual(page.errors, []);
+});
+
+test('← and → change the step with the focus on a row of the open list too, and the date does not move by hand', async () => {
+  const page = await openPage(DESKTOP, KINDS.reading);
+  await part(page, 1).click();
+  await frames(page);
+  const here = () => page.evaluate(() => [BE.follow.now.at, BE.E.t, document.activeElement.dataset.followGo, !document.querySelector('#follow-list').hidden]);
+  const [first, t] = await here();
+  await part(page, 'list').click();
+  await page.locator(`[data-follow-go="${first}"]`).press('ArrowRight');
+  await frames(page);
+  assert.deepEqual((await here()).filter((x, i) => i !== 1), [first + 1, String(first), true]);
+  await page.keyboard.press('ArrowLeft');
+  await frames(page);
+  assert.deepEqual(await here(), [first, t, String(first), true]);
+  assert.deepEqual(page.errors, []);
+});
+
 test('the keyboard stays on its row of the open list while the playback goes on', async () => {
   const page = await openPage(DESKTOP, KINDS.tour);
   await part(page, 'list').click();

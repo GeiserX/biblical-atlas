@@ -4,7 +4,8 @@ Todo lo que hace la aplicación, vista a vista. Para verlo paso a paso están lo
 
 ## La fecha
 
-- Arrastra el cursor de la línea de tiempo, o pulsa reproducir (barra espaciadora). Con Mayúsculas y las flechas saltas a la parada o carta anterior o siguiente.
+- Arrastra el cursor de la línea de tiempo, o pulsa reproducir (barra espaciadora). Con Mayúsculas y las flechas saltas al suceso, la parada o la carta anterior o siguiente.
+- En el teléfono la línea empieza plegada. Las filas, las escalas y «Filas» salen [al abrirla](#en-el-móvil-y-con-el-dedo).
 - Pulsa la fecha de arriba para ver qué quiere decir, los sucesos cercanos y los momentos clave, y para ir a otra sin escribir: era, año, mes hebreo y día.
 - La rueda sobre las filas las recorre de arriba abajo. Sobre la regla de los años, o con Ctrl o ⌘, cambia la escala, de milenios a días. Al llegar a los meses y los días salen dos filas alineadas, nuestros meses y los meses hebreos. La página [El calendario de la Biblia](https://biblical-atlas.geiser.cloud/calendario.html) explica en qué se diferencian.
 - «Filas» fija arriba las filas que elijas, también las de una persona. Con «Solo lo fijado» no se ve ninguna otra: así comparas dos vidas. «Ver todas las filas», debajo de ellas, las trae de vuelta.
@@ -19,7 +20,7 @@ Todo lo que hace la aplicación, vista a vista. Para verlo paso a paso están lo
 - **Un viaje sin origen o sin destino conocido se desvanece** junto a la última parada que sí se conoce.
 - **Una persona enciende sus lugares.** Son los sitios donde estuvo, actuó, nació, murió, gobernó o escribió. Toca uno y la ficha te dice primero qué une a los dos.
 - **Capas.** Viajes, cartas, hallazgos arqueológicos y pendientes de verificar se apagan y encienden en el menú de capas. La leyenda explica cada marca.
-- **Mientras tanto.** Con una fecha puesta, el mapa dice qué pasaba en otros lugares en ese momento. La flecha pliega la tarjeta en su título, y se queda así mientras dure la visita. Solo salen sucesos de cinco años o menos.
+- **Mientras tanto.** Con una fecha puesta, el mapa dice qué pasaba en otros lugares en ese momento. La flecha pliega la tarjeta en su título, y se queda así mientras dure la visita. En el teléfono, el suceso de esa fecha sale en una línea, en lo alto de la ficha. Solo salen sucesos de cinco años o menos.
 - **Muchos puntos juntos.** En un móvil, si el dedo tapa tres puntos o más, el mapa se acerca a ellos para que elijas.
 
 ## La ficha
@@ -30,7 +31,7 @@ Un lugar, una persona, un suceso, una carta, un viaje, un periodo, un hallazgo o
 
 - **Pasajes.** Cada cita lleva a su capítulo en jw.org, con los versículos citados resaltados.
 - **Por qué lo decimos.** Qué pasaje o qué párrafo sostiene cada dato. La marca dice de qué fuente es: punto lleno, la Biblia o una publicación que la explica; aro, otra fuente, como un hallazgo arqueológico, que acompaña y nunca corrige a la primera.
-- **Pendiente de verificar.** La lleva un dato que nadie ha comprobado todavía en su fuente, o una fecha que calculamos nosotros y que ninguna publicación da. Una ficha sin ella está comprobada.
+- **Pendiente de verificar.** La lleva un dato que nadie ha comprobado todavía en su fuente, o una fecha que calculamos nosotros y que ninguna publicación da. Al pie de una ficha habla de su dato principal. Sin ella, ese dato está comprobado, pero un detalle, como una relación, puede seguir pendiente.
 - **Ubicación o identificación incierta.** Es otra cosa: lo dice la ficha de un lugar, como Ecrón, cuando no se sabe con seguridad dónde estaba. Puede estar comprobada, porque lo comprobado es que no se sabe.
 - **Vídeos.** Los vídeos públicos de jw.org que nombran ese lugar o esa persona, con enlace a cada uno. Los de un capítulo están en su lectura.
 - **Proponer una corrección.** Abre una incidencia en GitHub con el fichero del dato ya puesto.
@@ -68,7 +69,9 @@ En la lectura, «En esos mismos años» enseña hasta cinco personas o sucesos d
 
 ## La barra de lo que sigues
 
-Un viaje, un capítulo y un recorrido se siguen igual, con la misma barra y en el mismo sitio: al principio de la línea de tiempo y, en el teléfono, justo encima de ella. Tiene el paso anterior, el nombre con la posición («4 de 16»), el paso siguiente y el botón de avanzar solo. Al pulsar el nombre sale la lista de pasos para ir a cualquiera. Si abres la ficha de un lugar, de una persona o de un suceso de lo que sigues, el nombre pasa a ser el camino de vuelta: «Volver al viaje». Mientras está la barra, la línea de tiempo no tiene botones propios, y la barra espaciadora pone en marcha o detiene el avance solo. Para ir paso a paso están los dos botones y las flechas ← →, con el foco en la barra.
+Un viaje, un capítulo y un recorrido se siguen igual, con la misma barra y en el mismo sitio: al principio de la línea de tiempo y, en el teléfono, justo encima de ella. Tiene el paso anterior, el nombre con la posición («4 de 16»), el paso siguiente y el botón de avanzar solo. Al pulsar el nombre sale la lista de pasos para ir a cualquiera. Si abres la ficha de un lugar, de una persona o de un suceso de lo que sigues, el nombre pasa a ser el camino de vuelta: «Volver al viaje». Mientras está la barra, la línea de tiempo no tiene sus botones de reproducir, «anterior» y «siguiente».
+
+Para ir paso a paso están los dos botones y las flechas ← →, con el foco en la barra o en su lista. El avance solo se para si eliges otra cosa, buscas una fecha o vuelves atrás. La barra espaciadora lo pone en marcha o lo para; la tabla del [teclado](#teclado) dice dónde ha de estar el foco.
 
 ## Recorridos guiados
 
@@ -133,11 +136,11 @@ Si nada lo cita, se abre la lectura del capítulo, y al principio una línea dic
 |---|---|
 | Tabulador, al entrar | «Ir a la ficha», «Ir al mapa» e «Ir a la línea de tiempo», que saltan los puntos del mapa. Se ven al recibir el foco |
 | `/` | Ir a la búsqueda |
-| Espacio | Reproducir o pausar |
+| Espacio | Reproducir o pausar, con el foco en la línea de tiempo o en ningún sitio. Sobre un botón, lo pulsa. En el texto de la ficha, baja la página |
 | ← → | Mover el cursor un paso (depende de la escala de la línea) |
-| Mayúsculas + ← → | Saltar a la parada o carta anterior o siguiente |
-| ← → en la barra de lo que sigues, o en la parada de un recorrido | El paso anterior o el siguiente, sin mover la fecha a mano. Con el foco fuera de ellas, mueven la fecha |
-| Esc | Borrar la búsqueda y la selección |
+| Mayúsculas + ← → | Saltar al suceso, la parada o la carta anterior o siguiente |
+| ← → en la barra de lo que sigues, en su lista de pasos o en la parada de un recorrido | El paso anterior o el siguiente, sin mover la fecha a mano. Con el foco fuera de ellas, mueven la fecha |
+| Esc | Cerrar el menú o la vista que esté abierta. Sin nada abierto, borrar la búsqueda y la selección |
 | `T` | Ampliar o reducir la línea de tiempo; en el teléfono, abrirla o plegarla |
 | Alt + arrastrar sobre la línea | Regla entre dos fechas |
 
@@ -147,7 +150,7 @@ La línea de tiempo empieza plegada en una sola línea al pie: reproducir, unos 
 
 Mientras sigues un viaje, un capítulo o un recorrido, el botón de reproducir está en su barra, y la línea se queda con los puntos y la fecha.
 
-La ficha es una hoja inferior sobre el mapa, con su asa arriba; las seis escalas de la línea van en un desplegable; el grafo y la conexión tapan el mapa entero. Cada control ofrece una diana de al menos 44 × 44 px. Se prueba a 390 × 844 y 430 × 932 (móvil) y a 768 × 1024 y 1024 × 768 (tablet).
+La ficha es una hoja inferior sobre el mapa, con su asa arriba; las seis escalas de la línea abierta van en un desplegable; el grafo y la conexión tapan el mapa entero. Cada control ofrece una diana de al menos 44 × 44 px. Se prueba a 390 × 844 y 430 × 932 (móvil) y a 768 × 1024 y 1024 × 768 (tablet).
 
 ### Lectura sin paneles de contexto
 
