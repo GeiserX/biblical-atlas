@@ -56,7 +56,11 @@ test('«reyes» brings up the astrologers and «arca» the Flood, after the six 
   assert.ok(!rows('reye').includes('evento:astrologos-en-belen'));
   assert.equal(rows('Jesús').filter((k) => k.startsWith('evento:')).length, 6, 'a word that is nobody\'s popular word still shows six');
 });
-test('every popular word of an event or a period shows its record', () => {
-  const lost = [['evento', D.eventos], ['periodo', D.periodos]].flatMap(([type, list]) => list.flatMap((x) => popular(x).filter((w) => !rows(w).includes(`${type}:${x.id}`)).map((w) => `${type}:${x.id} «${w}»`)));
+test('«pasión» and «santa» lead to the guided story of the last week of Jesús', () => {
+  for (const q of ['pasión', 'santa']) assert.ok(rows(q).includes('recorrido:la-ultima-semana'), `${q}: ${rows(q)}`);
+});
+test('every popular word shows its record, in every kind of record that has them', () => {
+  const lost = [['evento', D.eventos], ['periodo', D.periodos], ['recorrido', D.recorridos], ['viaje', D.viajes], ['carta', D.cartas], ['hallazgo', D.hallazgos], ['lugar', Object.values(D.lugares)], ['persona', Object.values(D.personas)]]
+    .flatMap(([type, list]) => list.flatMap((x) => popular(x).filter((w) => !rows(w).includes(`${type}:${x.id}`)).map((w) => `${type}:${x.id} «${w}»`)));
   assert.deepEqual(lost, []);
 });
