@@ -43,8 +43,8 @@ after(() => { if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
 
 /** The rows of a search, as `type:id`, in the order of the list. */
 const rows = (q) => BE.buscar(q).filter((r) => r.sel && !r.accion).map((r) => `${r.sel.tipo}:${r.sel.id}`);
-/** The words of a record that only the search reads. */
-const popular = (x) => ((x.buscar || '').split('|')[1] || '').split(/\s+/).filter((w) => w.length > 3 || /\d/.test(w));
+/** The words of a record that only the search reads, without the ones that lead nowhere alone («de», «las»). */
+const popular = (x) => ((x.buscar || '').split('|')[1] || '').split(/\s+/).filter((w) => w && !BE.popularStopWords.has(BE.norm(w)));
 
 test('«reyes» brings up the astrologers and «arca» the Flood, after the six rows that were there', () => {
   for (const [q, want] of [['reyes', 'evento:astrologos-en-belen'], ['arca', 'evento:diluvio']]) {
@@ -60,6 +60,8 @@ test('«pasión» and «santa» lead to the guided story of the last week of Jes
   for (const q of ['pasión', 'santa']) assert.ok(rows(q).includes('recorrido:la-ultima-semana'), `${q}: ${rows(q)}`);
 });
 test('every popular word shows its record, in every kind of record that has them', () => {
+  const words = new Set(D.eventos.flatMap(popular));
+  for (const short of ['Ley', 'Noé', '10']) assert.ok(words.has(short), `«${short}» is checked too`);
   const lost = [['evento', D.eventos], ['periodo', D.periodos], ['recorrido', D.recorridos], ['viaje', D.viajes], ['carta', D.cartas], ['hallazgo', D.hallazgos], ['lugar', Object.values(D.lugares)], ['persona', Object.values(D.personas)]]
     .flatMap(([type, list]) => list.flatMap((x) => popular(x).filter((w) => !rows(w).includes(`${type}:${x.id}`)).map((w) => `${type}:${x.id} «${w}»`)));
   assert.deepEqual(lost, []);
