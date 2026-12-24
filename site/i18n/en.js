@@ -224,6 +224,7 @@ window.BE_I18N.en = {
   'notes.unreadableOne': 'Some notes saved earlier could not be read.',
   'notes.unreadableMany': '{n} copies of notes saved earlier could not be read.',
   'notes.unreadableTail': 'They were set aside untouched: download them so you do not lose them.',
+  'notes.exportWithoutCopies': 'The file you export does not include the copies.',
   'notes.downloadCopy': 'Download the copy',
   'notes.downloadCopyOf': 'Download the copy of {fecha}',
   'notes.exportReminderNever': 'You have not exported your notes yet: save them to a file so you do not lose them.',

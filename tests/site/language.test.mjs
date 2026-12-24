@@ -362,7 +362,7 @@ test('in English the copies of notes set aside are told in English, one or sever
     return text;
   };
   await copy(1, older);
-  assert.match(await says(), /^Another version of some notes was set aside\. Download it if you want to keep it\. Download the copy of Jan 1, 2026/);
+  assert.match(await says(), /^Another version of some notes was set aside\. Download it if you want to keep it\. The file you export does not include the copies\. Download the copy of Jan 1, 2026/);
   await copy(2, older);
   assert.match(await says(), /^2 copies with other versions of some notes were set aside\. Download them if you want to keep them\./);
   await copy(3, 'not json');

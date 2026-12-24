@@ -116,6 +116,8 @@ También puedes empezar en la ficha de Timoteo, con «Relacionar con…». Su no
 3. Otro día, abre «Estudio» y elige «Mis notas». Están todas juntas.
 4. Pulsa «Exportar a un fichero» para guardar una copia. «Importar un fichero» las recupera, también en otro aparato.
 
+A veces el atlas aparta una copia con otra versión de una nota. El fichero que exportas no la incluye: descárgala en «Mis notas» antes de cambiar de navegador.
+
 Las notas se guardan solo en tu navegador. No salen en ningún enlace, y algunos navegadores las borran si pasas una semana sin entrar.
 
 ## Enviar a alguien lo que ves

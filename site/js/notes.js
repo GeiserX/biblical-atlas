@@ -223,7 +223,7 @@ function put(key, text, label) {
 function restoreNote(key, { mark, ...note }) {
   const notes = read();
   if (blocked || !note.text) return '';
-  if (kept[key]?.deleted !== mark) return setAside(JSON.stringify({ format: FORMAT, version: VERSION, notes: { [key]: note } })) ? 'later' : '';
+  if (notes[key] || kept[key]?.deleted !== mark) return setAside(JSON.stringify({ format: FORMAT, version: VERSION, notes: { [key]: note } })) ? 'later' : '';
   notes[key] = { ...note, updated: new Date().toISOString() };
   if (!write(notes)) return '';
   changed();
@@ -747,7 +747,7 @@ function unreadableHtml() {
     ? (copies.length === 1 ? t('notes.setAsideTailOne', 'Descárgala si quieres conservarla.') : t('notes.setAsideTailMany', 'Descárgalas si quieres conservarlas.'))
     : t('notes.unreadableTail', 'Se apartaron sin tocarlas: descárgalas para no perderlas.');
   return `<div class="notes-unreadable">
-    <p>${esc(lead)} ${esc(tail)}</p>
+    <p>${esc(lead)} ${esc(tail)} ${esc(t('notes.exportWithoutCopies', 'El fichero que exportas no incluye las copias.'))}</p>
     <div class="notes-tools">${copies.map((c) => `<button type="button" class="be-btn be-btn--sm" data-notes-raw="${esc(c.key)}">${esc(fmtWhen(c.when) ? t('notes.downloadCopyOf', 'Descargar la copia del {fecha}', { fecha: fmtWhen(c.when) }) : t('notes.downloadCopy', 'Descargar la copia'))}</button>`).join('')}</div>
   </div>`;
 }
