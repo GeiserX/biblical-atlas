@@ -10,6 +10,16 @@
     if (localStorage.getItem(CLAVE) === '1') raiz.classList.add('be-reunion');
     if (localStorage.getItem(CLAVE_LETRA) === '1') raiz.classList.add('be-letra-grande');
   } catch { /* sin almacenamiento */ }
+  // De vuelta con Atrás, el navegador puede dar la página tal como se dejó, y en la otra se cambió la elección. Lo que no
+  // está guardado se queda como está.
+  addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    for (const [clave, clase] of [[CLAVE, 'be-reunion'], [CLAVE_LETRA, 'be-letra-grande']]) {
+      let v = null;
+      try { v = localStorage.getItem(clave); } catch { /* sin almacenamiento */ }
+      if (v !== null) raiz.classList.toggle(clase, v === '1');
+    }
+  });
   addEventListener('DOMContentLoaded', () => {
     const b = document.getElementById('reunion-boton');
     if (!b) return;
@@ -22,8 +32,8 @@
       const on = !raiz.classList.contains('be-reunion');
       raiz.classList.toggle('be-reunion', on);
       try { localStorage.setItem(CLAVE, on ? '1' : '0'); } catch { /* sin almacenamiento */ }
-      pintar();
     });
+    new MutationObserver(pintar).observe(raiz, { attributes: true, attributeFilter: ['class'] });
     pintar();
   });
 })();
