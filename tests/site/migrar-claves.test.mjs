@@ -264,7 +264,7 @@ test('unreadable old store is kept aside once and not copied again, and two relo
   assert.equal(ctx.migrarClaves(a, ctx.fundirClaves, '2026-10-01T00:00:00.000Z'), 0);
 });
 
-test('point 5: older clashing note sets aside only clashing notes, never a note with a deletion mark', () => {
+test('point 5: older clashing note sets aside only what clashes and what was deleted here without having been moved', () => {
   const a = almacen({
     'biblical-atlas:notes': mkStore({ 'persona:pablo': mkNote('Pablo editado hoy', '2026-03-01T00:00:00.000Z'), 'lugar:corinto': { deleted: '2026-03-01T00:00:00.000Z' } }, 'biblical-atlas-notes'),
     'biblical-earth:notes': mkStore({
@@ -278,7 +278,7 @@ test('point 5: older clashing note sets aside only clashing notes, never a note 
   const asideKey = Object.keys(a.todo()).find((k) => k.startsWith('biblical-atlas:notes:unreadable:'));
   assert.ok(asideKey, 'clashing older version was not set aside');
   const aside = JSON.parse(a.todo()[asideKey]);
-  assert.deepEqual(Object.keys(aside.notes), ['persona:pablo'], 'set aside non-clashing or deleted notes');
+  assert.deepEqual(Object.keys(aside.notes).sort(), ['lugar:corinto', 'persona:pablo'], 'only what clashes and what was never moved');
 });
 
 // ---------------------------------------------------------------------------
@@ -398,4 +398,36 @@ test('a version of a deleted note that the reader never saw here is set aside, n
   cargar(a);
   assert.deepEqual(notas(a), []);
   assert.deepEqual(asides(a).map((x) => JSON.parse(x).notes['persona:pablo'].text), ['Pablo, cambiada en la otra pestaña']);
+});
+
+test('an old note never moved, whose card had another note made and deleted here, is set aside; one moved and deleted is not', () => {
+  const moved = { 'persona:a': mkNote('A', DAY(1)) };
+  const a = almacen({ 'biblical-earth:notes': mkStore(moved) });
+  cargar(a);
+  a.setItem('biblical-earth:notes', mkStore({ ...moved, 'persona:b': mkNote('B, de la pestaña vieja', DAY(2)) }));
+  a.setItem('biblical-atlas:notes', mkStore({ 'persona:a': { deleted: DAY(3) }, 'persona:b': { deleted: DAY(3) } }, 'biblical-atlas-notes'));
+  cargar(a);
+  cargar(a);
+  assert.deepEqual(notas(a), []);
+  assert.deepEqual(asides(a).map((x) => JSON.parse(x).notes), [{ 'persona:b': mkNote('B, de la pestaña vieja', DAY(2)) }]);
+});
+
+test('a deletion dated at the start of the clock is a deletion', () => {
+  const zero = new Date(0).toISOString(), a = almacen({
+    'biblical-atlas:notes': mkStore({ 'persona:pablo': { deleted: zero } }, 'biblical-atlas-notes'),
+    'biblical-earth:notes': mkStore({ 'persona:pablo': mkNote('Pablo', DAY(1)) }) });
+  cargar(a);
+  assert.deepEqual(notas(a), ['persona:pablo'], 'a later note comes');
+  assert.deepEqual(asides(a), []);
+});
+
+test('a record of another tab that is not a list of notes is left out', () => {
+  for (const each of ['texto', ['x', 'y']]) {
+    const a = almacen({ 'biblical-earth:notes': mkStore({ 'persona:pablo': mkNote('Pablo', DAY(1)) }) });
+    const { getItem } = a;
+    a.getItem = (k) => { const v = getItem(k); if (k === 'biblical-earth:notes') a.setItem('biblical-atlas:migrado', JSON.stringify({ leidos: '1:a', 'notes:each': each })); return v; };
+    cargar(a);
+    assert.deepEqual(Object.keys(marca(a)['notes:each']), ['persona:pablo']);
+    assert.equal(marca(a).leidos, '1:a');
+  }
 });

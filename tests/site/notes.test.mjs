@@ -1442,3 +1442,16 @@ test('an unreadable store that had no room for its copy is tried again once ther
     assert.equal(await page.evaluate((k) => Object.keys(localStorage).filter((x) => x.startsWith(`${k}:unreadable`) && localStorage.getItem(x) === 'ROTO {').length, KEY), 1);
   } finally { await context.close(); }
 });
+
+test('without migrar-claves.js an unreadable store still goes aside, and the page does not say that there is no room', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    await context.route(/migrar-claves\.js/, (route) => route.abort());
+    await context.addInitScript((k) => { if (!sessionStorage.once) { sessionStorage.once = '1'; localStorage.setItem(k, 'ROTO {'); } }, KEY);
+    const page = await openSite(context, 'sel=persona:pablo');
+    assert.equal(await page.evaluate(() => typeof window.claveLibre), 'undefined');
+    await openNotes(page);
+    assert.doesNotMatch(await page.locator('#notes-list').textContent(), /no tiene sitio/);
+    assert.deepEqual(await page.evaluate((k) => Object.keys(localStorage).filter((x) => x.startsWith(`${k}:unreadable:`)).map((x) => localStorage.getItem(x)), KEY), ['ROTO {']);
+  } finally { await context.close(); }
+});
