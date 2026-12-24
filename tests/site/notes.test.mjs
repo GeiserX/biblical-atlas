@@ -1383,7 +1383,9 @@ test('an unreadable store that had no room for its copy is tried again once ther
     assert.equal(await page.locator('#notes-list [data-notes-import]').isDisabled(), true);
     await press(page, '#notes-list [data-notes-close]');
     await page.evaluate(() => { Storage.prototype.setItem = window.__set; });
-    await page.waitForTimeout(2100);   // what a failed copy waits before the next try
+    // A failed copy is tried again after 2 s: wait until the clock of the page has passed them.
+    const from = await page.evaluate(() => Date.now());
+    await page.waitForFunction((t) => Date.now() - t > 2100, from);
     await openNotes(page);
     assert.equal(await page.locator('#notes-list [data-notes-import]').isDisabled(), false);
     assert.equal(await page.evaluate((k) => Object.keys(localStorage).filter((x) => x.startsWith(`${k}:unreadable`) && localStorage.getItem(x) === 'ROTO {').length, KEY), 1);
