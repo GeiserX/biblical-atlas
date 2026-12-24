@@ -1966,6 +1966,9 @@ test('with a journey chosen, playback rests at its stops, also when it is not on
 
 test('the button to what lies out of view is measured when it changes place, not on each frame of a drag, and never covers the date', async () => {
   const p = await open(DESKTOP, 't=-1500.5&v=40&sel=lugar:cesarea');
+  // The texts of the detail and the letters paint the rows once more when they come, and the button with them. On a slow
+  // machine they came during the drag.
+  await p.waitForFunction(() => window.BE.chunks.ready() && document.fonts.status === 'loaded', null, { timeout: 60000 });
   await frames(p, 20);
   const r = await p.evaluate(async () => {
     const b = document.querySelector('#linea-ir-sel'), read = b.getBoundingClientRect, BE = window.BE, [v0, v1] = BE.E.vista;
