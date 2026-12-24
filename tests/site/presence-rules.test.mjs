@@ -287,11 +287,19 @@ test('Sara and Lot reach Harán with Abrahán, and Rebeca reaches Guerar with Is
   }
 });
 test('a companion has no stop where the text does not have them together', () => {
-  // Gé 13:11, 18; 1Sa 13:2, 16; 14:1-3, 17; Jn 21:2; 1Te 3:2; Hch 15:33, 40 (nobody knows whether Silas went back).
+  // Gé 13:11, 18; 1Sa 13:2, 16; 14:1-3, 17; Jn 21:2; 1Te 3:2. Silas did go back to Jerusalén (Hch 15:33), but the dates of
+  // Pablo's stops leave eight days until he sets out with Silas from Antioquía, and the way there and back takes a month.
   for (const [who, key] of [['lot', 'abrahan-en-egipto/5'], ['jonatan-hijo-de-saul', 'saul-contra-los-filisteos-en-micmash/1'], ['jonatan-hijo-de-saul', 'saul-contra-los-filisteos-en-micmash/4'], ['andres', 'los-apostoles-en-galilea/2'], ['silas', 'timoteo-de-berea-a-corinto/2'],
     ['silas', 'judas-y-silas-llevan-la-carta/3'], ['lucas', 'segundo-viaje/13'], ['juan-marcos', 'primer-viaje/6']]) assert.ok(!BE.estancias(who).some((s) => s.key === key), `${who} is not at ${key}`);
   const extra = Object.keys(D.personas).filter((who) => who !== 'pablo').flatMap((who) => BE.estancias(who).filter((s) => s.viaje && BE.duenoViaje(s.viaje) !== who && !BE.acompanantes(s.viaje, s.p.orden).includes(who)).map((s) => `${who} at ${s.key}`));
   assert.deepEqual(extra, []);
+});
+test('the event of the letter and the journey of Judas say the same: Silas went back to Jerusalén too', () => {
+  const e = D.eventos.find((x) => x.id === 'la-carta-de-jerusalen-llega-a-antioquia'), j = D.viajes.find((x) => x.id === 'judas-y-silas-llevan-la-carta');
+  assert.match(e.resumen, /Judas y Silas.* vuelven a Jerusalén/);
+  assert.match(j.resumen, /los dos vuelven a Jerusalén/);
+  assert.match(j.paradas[2].nota, /Silas también vuelve/);
+  for (const x of [e, j, j.paradas[2]]) assert.ok(x.fuentes.includes('bt-14'), 'the newest publication settles it');
 });
 
 // Counted, and not timed: the clock of a loaded machine says nothing.
