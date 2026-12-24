@@ -27,7 +27,7 @@ before(() => {
   D = JSON.parse(fs.readFileSync(file, 'utf8'));
   // A page where every element answers with nothing: the search only needs the data.
   const none = () => null, blank = () => new Proxy(function () {}, { get: (o, k) => (k === Symbol.toPrimitive ? () => '' : k === 'getContext' ? none : k in o ? o[k] : (o[k] = blank())), set: (o, k, v) => { o[k] = v; return true; }, apply: () => null });
-  const document = Object.assign(blank(), { querySelector: none, querySelectorAll: () => [], getElementById: none, addEventListener: none, createElement: blank, documentElement: blank(), body: blank(), head: blank() });
+  const document = Object.assign(blank(), { querySelector: blank, querySelectorAll: () => [], getElementById: none, addEventListener: none, createElement: blank, documentElement: blank(), body: blank(), head: blank() });
   const window = { addEventListener: none, document, location: { protocol: 'http:', hash: '', search: '', pathname: '/', href: 'http://x/' }, history: { state: null, pushState: none, replaceState: none, back: none, forward: none } };
   const store = { getItem: none, setItem: none, removeItem: none };
   const ctx = vm.createContext({ window, document, location: window.location, history: window.history, matchMedia: () => ({ matches: false, addEventListener: none }), addEventListener: none,
@@ -63,4 +63,13 @@ test('every popular word shows its record, in every kind of record that has them
   const lost = [['evento', D.eventos], ['periodo', D.periodos], ['recorrido', D.recorridos], ['viaje', D.viajes], ['carta', D.cartas], ['hallazgo', D.hallazgos], ['lugar', Object.values(D.lugares)], ['persona', Object.values(D.personas)]]
     .flatMap(([type, list]) => list.flatMap((x) => popular(x).filter((w) => !rows(w).includes(`${type}:${x.id}`)).map((w) => `${type}:${x.id} «${w}»`)));
   assert.deepEqual(lost, []);
+});
+test('the name of a whole series, or of a thing in the event, is a popular word and not another name of the event', () => {
+  // `otros_nombres` says how jw.org could call the same event. The ten plagues are not the first one, nor a tomb the resurrection.
+  const wrong = { 'las diez plagas': 'primera-plaga-el-agua-se-convierte-en-sangre', 'las 10 plagas': 'primera-plaga-el-agua-se-convierte-en-sangre', 'José y sus hermanos': 'sus-hermanos-venden-a-jose', 'la túnica de José': 'sus-hermanos-venden-a-jose',
+    'el árbol del conocimiento': 'pecado-de-adan-y-eva', 'el arca de Noé': 'dios-manda-construir-el-arca', 'la zarza que no se consume': 'moises-ante-la-zarza-ardiente', 'las tablas de la Ley': 'diez-mandamientos',
+    'los muros de Jericó': 'caida-de-jerico', 'el pesebre': 'nacimiento-de-jesus', 'el huerto de Getsemaní': 'arresto-en-getsemani', 'la tumba vacía': 'resurreccion-de-jesus' };
+  const names = Object.entries(wrong).filter(([n, id]) => (D.eventos.find((e) => e.id === id).otros_nombres || []).some((o) => o.startsWith(n)));
+  assert.deepEqual(names.map(([n]) => n), []);
+  for (const [n, id] of Object.entries(wrong)) assert.ok(rows(n).includes(`evento:${id}`), `${n}: ${rows(n)}`);
 });

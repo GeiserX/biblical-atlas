@@ -333,7 +333,7 @@ const esExacta = (r, nq) => !!r.sel && (norm(r.titulo) === nq || norm(r.titulo.s
     reyes»), y alguien las puso allí para que lleven a ella. */
 function esPalabraPopular(r, nq) {
   const sueltas = r.sel && norm(objetoSel(r.sel)?.buscar || '').split('|')[1];
-  if (!sueltas || nq.length < 2 || /^(?:de|del|el|en|la|las|los|y)$/.test(nq)) return false;
+  if (!sueltas || nq.length < 2 || /^(?:de|del|el|en|la|las|los|no|que|se|sus|y)$/.test(nq)) return false;
   const palabras = sueltas.split(/\s+/);
   return nq.split(/\s+/).every((w) => palabras.includes(w));
 }
