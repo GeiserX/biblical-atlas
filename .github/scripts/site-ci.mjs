@@ -60,6 +60,7 @@ export const seconds = {
   'portada-reglas': 1,
   'presence-rules': 20,
   'relato-cadenas': 2,
+  'return-link': 1,
   'search-namesakes': 118,
   'shell': 60,
   'sw-teselas': 1,
