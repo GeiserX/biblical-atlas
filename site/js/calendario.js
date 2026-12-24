@@ -11,6 +11,25 @@
   const fmtAnio = (y) => (y > 0 ? `${y} e.c.` : `${1 - y} a.e.c.`);
   const EXTERNO = 'target="_blank" rel="noopener"';
 
+  // Letra grande: js/tema.js pone la clase antes del primer pintado; aquí solo el botón que la alterna.
+  const CLAVE_LETRA = 'biblical-atlas:pref:letra-grande';
+  const letraBtn = document.getElementById('letra-boton');
+  if (letraBtn) {
+    const raiz = document.documentElement;
+    const pintarLetra = () => {
+      const on = raiz.classList.contains('be-letra-grande');
+      letraBtn.setAttribute('aria-pressed', String(on));
+      letraBtn.title = on ? 'Letra normal' : 'Letra grande';
+    };
+    letraBtn.addEventListener('click', () => {
+      const on = !raiz.classList.contains('be-letra-grande');
+      raiz.classList.toggle('be-letra-grande', on);
+      try { localStorage.setItem(CLAVE_LETRA, on ? '1' : '0'); } catch { /* sin almacenamiento */ }
+      pintarLetra();
+    });
+    pintarLetra();
+  }
+
   // «Volver al mapa» vuelve a la vista desde la que se llegó (#desde=…) y con los mismos datos de prueba (?datos=…). Con
   // volver=atras, si el mapa está justo detrás, vuelve como el Atrás del navegador (js/volver.js).
   const desde = new URLSearchParams(location.hash.slice(1)).get('desde');
@@ -94,7 +113,7 @@
     ];
     const lista = [...usadas].map((id) => F[id]).sort((a, b) => nombreFuente(a).localeCompare(nombreFuente(b), 'es'));
     const aviso = fuentes === 'listas' ? ''
-      : fuentes ? `<p class="be-muted" role="status">No se pudieron cargar los enlaces a las fuentes: ${esc(fuentes.message)}. Con conexión, vuelve a abrir la página.</p>`
+      : fuentes ? '<p class="be-muted" role="status">No se pudieron cargar los enlaces a las fuentes. <button type="button" class="be-btn be-btn--sm" data-cal-reintentar-fuentes>Volver a intentarlo</button></p>'
         : '<p class="be-muted" role="status" aria-busy="true">Cargando las fuentes…</p>';
     secciones.push({ id: 'fuentes', titulo: 'Fuentes', html: `<p>Cada dato de esta página enlaza a una de estas publicaciones. Pulsa una para leerla entera.</p>${aviso}
     <ul class="cal-lista-fuentes">${lista.map((f) => {
@@ -104,6 +123,12 @@
 
     document.getElementById('indice').innerHTML = secciones.map((s) => `<li><a href="#${s.id}">${esc(s.titulo)}</a></li>`).join('');
     document.getElementById('contenido').innerHTML = secciones.map((s) => `<section id="${s.id}"><h2>${esc(s.titulo)}</h2>${s.html}</section>`).join('');
+    document.querySelector('[data-cal-reintentar-fuentes]')?.addEventListener('click', () => {
+      // Un despliegue cayó entre las dos descargas (js/data-chunks.js): solo sirve pedir también el núcleo.
+      if (/versión nueva/.test(fuentes.message)) { location.reload(); return; }
+      pintar(D, null);
+      chunks.load().then(() => pintar(D, 'listas'), (err) => pintar(D, err));
+    });
     // Con la página ya pintada, un ancla de la dirección (#mes-nisan, #dia-hebreo) lleva a su sitio. Al repintar con las
     // fuentes, el texto de encima crece: vuelve a llevar, salvo que quien lee ya se haya movido.
     if (scrollY === llevado) {
@@ -125,7 +150,10 @@
     detalle.then(() => pintar(D, 'listas'), (err) => pintar(D, err)).finally(() => { llego = true; });
     // Si el detalle ya está (file://, sin núcleo), una tarea después ya se ha pintado con él: nada que pintar dos veces.
     setTimeout(() => { if (!llego) pintar(D, null); });
-  }, (err) => {
-    document.getElementById('contenido').innerHTML = `<section><h2>No se pudieron cargar los datos</h2><p>${esc(err.message)} Mira site/README.md para abrir el sitio en local.</p></section>`;
+  }, () => {
+    const local = location.protocol === 'file:' ? ' Mira site/README.md para abrir el sitio en local.' : '';
+    const box = document.getElementById('contenido');
+    box.innerHTML = `<section role="alert"><h2>No se pudieron cargar los datos</h2><p>No se ha podido abrir el calendario. Comprueba tu conexión e inténtalo de nuevo.${local}</p><p><button type="button" class="be-btn" data-cal-reintentar>Volver a intentarlo</button></p></section>`;
+    box.querySelector('[data-cal-reintentar]')?.addEventListener('click', () => location.reload());
   });
 })();

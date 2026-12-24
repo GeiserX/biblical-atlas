@@ -1,11 +1,15 @@
 /* biblical-atlas · el modo reunión en «Acerca de» y en el calendario: la misma clase en <html> (be-reunion), la misma
    preferencia guardada y la misma luna que en el mapa (index.html y base.js, ponerPreferencia). Va en <head> sin defer:
    pone la clase antes del primer pintado, así la página no sale clara un instante. Script clásico: estas páginas abren
-   también desde file://. Los colores de los dos temas están en kit/tokens.css. */
+   también desde file://. Los colores de los dos temas están en kit/tokens.css. La letra grande (be-letra-grande) se pone
+   igual; su botón, que solo tiene el calendario, está en js/calendario.js. */
 'use strict';
 (() => {
-  const CLAVE = 'biblical-atlas:pref:reunion', raiz = document.documentElement;
-  try { if (localStorage.getItem(CLAVE) === '1') raiz.classList.add('be-reunion'); } catch { /* sin almacenamiento */ }
+  const CLAVE = 'biblical-atlas:pref:reunion', CLAVE_LETRA = 'biblical-atlas:pref:letra-grande', raiz = document.documentElement;
+  try {
+    if (localStorage.getItem(CLAVE) === '1') raiz.classList.add('be-reunion');
+    if (localStorage.getItem(CLAVE_LETRA) === '1') raiz.classList.add('be-letra-grande');
+  } catch { /* sin almacenamiento */ }
   addEventListener('DOMContentLoaded', () => {
     const b = document.getElementById('reunion-boton');
     if (!b) return;
