@@ -662,3 +662,29 @@ test('calendar: be-letra-grande is set by tema.js before deferred calendario.js 
     await context.close();
   }
 });
+
+test('calendar: when the sources belong to a newer version of the data, the retry button loads the page again', { timeout: 60000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    // A deploy between the two downloads: the page keeps the old core, so asking only for the detail fails every time.
+    let deployed = false, cores = 0;
+    await page.route((u) => !u.href.startsWith(base) || /data\.(core|detail)\.json$/.test(u.pathname), async (r) => {
+      const url = r.request().url();
+      if (!url.startsWith(base)) return r.abort();
+      const core = url.includes('data.core');
+      if (core) cores++;
+      const data = JSON.parse(fs.readFileSync(path.join(SITE_DIR, core ? 'data.core.json' : 'data.detail.json'), 'utf8'));
+      if (core && !deployed) data.version = 'old';
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
+    });
+    await page.goto(`${base}calendario.html`, { waitUntil: 'load' });
+    await page.waitForSelector('[data-cal-reintentar-fuentes]', { timeout: 20000 });
+    deployed = true;
+    await page.locator('[data-cal-reintentar-fuentes]').tap();
+    await page.waitForFunction(() => !document.querySelector('[data-cal-reintentar-fuentes]') && document.querySelectorAll('#fuentes a[href^="https://"]').length > 0, null, { timeout: 15000 });
+    assert.equal(cores, 2, 'the page was loaded again');
+  } finally {
+    await context.close();
+  }
+});

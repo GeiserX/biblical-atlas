@@ -124,6 +124,8 @@
     document.getElementById('indice').innerHTML = secciones.map((s) => `<li><a href="#${s.id}">${esc(s.titulo)}</a></li>`).join('');
     document.getElementById('contenido').innerHTML = secciones.map((s) => `<section id="${s.id}"><h2>${esc(s.titulo)}</h2>${s.html}</section>`).join('');
     document.querySelector('[data-cal-reintentar-fuentes]')?.addEventListener('click', () => {
+      // Un despliegue cayó entre las dos descargas (js/data-chunks.js): solo sirve pedir también el núcleo.
+      if (/versión nueva/.test(fuentes.message)) { location.reload(); return; }
       pintar(D, null);
       chunks.load().then(() => pintar(D, 'listas'), (err) => pintar(D, err));
     });
