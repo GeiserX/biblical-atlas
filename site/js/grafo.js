@@ -1135,12 +1135,12 @@ function abrirGrafo(x, { ruta = null, desdeHash = false } = {}) {
   BE.anunciarVista();
 }
 /** Pone `sel` en el centro. Si ya estaba en la ruta, la ruta vuelve hasta él (las migas). Con seleccionar = false es
-    que la selección ya cambió fuera del grafo (búsqueda, mapa, ficha) y el grafo solo la sigue. */
+    que la selección ya cambió fuera del grafo (búsqueda, mapa, ficha, marcador), con su fecha, y el grafo solo la sigue. */
 function centrarEn(x, { seleccionar = true } = {}) {
   const sel = aSel(x);
   const s = BE.parseSel(sel);
   if (!s) return;
-  if (s.tipo === 'pasaje') { BE.lectura.abrir(s.id); return; }   // un capítulo se lee: Atrás vuelve al grafo
+  if (s.tipo === 'pasaje') { BE.lectura.abrir(s.id, { mover: seleccionar }); return; }   // un capítulo se lee: Atrás vuelve al grafo
   const i = G.ruta.indexOf(sel);
   if (i >= 0) G.ruta = G.ruta.slice(0, i + 1);
   else G.ruta = [...G.ruta, sel].slice(-8);

@@ -345,6 +345,18 @@ test('a chapter read again when a relation closes, or chosen over the graph: «C
   }
 });
 
+test('a bookmark of a chapter opened over the graph keeps its own date', async () => {
+  const page = await openPage(DESKTOP, 'grafo=pablo');
+  await page.waitForFunction(() => BE.chunks.loaded.length, null, { timeout: 30000 });
+  await page.evaluate(() => localStorage.setItem('biblical-atlas:marcadores', JSON.stringify([{ t: 33.3, sel: 'pasaje:hch-16', nombre: 'Mi marcador' }])));
+  await page.locator('#linea-menu-boton').click();
+  await page.locator('[data-ir-marcador="0"]').click();
+  await page.waitForFunction(() => BE.lectura.abierta);
+  await frames(page);
+  assert.deepEqual(await page.evaluate(() => [BE.selTexto(BE.E.sel), BE.E.t]), ['pasaje:hch-16', 33.3]);
+  assert.deepEqual(page.pageErrors, []);
+});
+
 test('the date moved over a relation stays when it closes and the chapter comes back', async () => {
   const page = await openPage(DESKTOP, 'leer=hch-16');
   await page.evaluate(() => BE.conexion.abrir('persona:loida', 'persona:pablo'));
