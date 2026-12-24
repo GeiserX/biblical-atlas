@@ -506,3 +506,29 @@ test('afterprint discards only the prepared reading or tour and a second press p
     await page.context().close();
   }
 });
+
+test('a sheet asked for again while the detail is on its way comes out once', { timeout: 120000 }, async () => {
+  const page = await openPage('leer=eze-7-8');
+  await page.evaluate(() => window.BE.chunks.load('detail'));
+  const printed = await page.evaluate(async () => {
+    window.printed = 0;
+    window.print = () => { window.printed++; };
+    const relief = [], wait = () => new Promise((ok) => setTimeout(ok, 50));
+    let here = ['whole'], arrive;
+    HTMLImageElement.prototype.decode = () => new Promise((ok) => { relief.push(ok); });
+    Object.defineProperty(BE.chunks, 'loaded', { configurable: true, get: () => here });
+    BE.chunks.load = () => new Promise((ok) => { arrive = ok; });
+    BE.week.print();
+    here = [];
+    BE.week.print();
+    relief[0]();
+    await wait();
+    const first = window.printed;
+    arrive();
+    await wait();
+    relief[1]();
+    await wait();
+    return [first, window.printed];
+  });
+  assert.deepEqual(printed, [0, 1]);
+});

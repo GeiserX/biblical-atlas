@@ -746,6 +746,7 @@ function iniciarEventos() {
     En el móvil no hay ficha al lado: el asa de la hoja cambia su alto. */
 const estrechaMarco = () => matchMedia('(max-width: 760px)').matches;
 const altoLinea = () => $('#linea').offsetHeight || 250;
+const ventanaBaja = () => innerHeight <= 500;
 const MARCOS = {
   panel: { var: '--panel-w', sep: '#sep-panel', medir: () => $('#panel').offsetWidth, min: () => 300,
     // El mapa conserva al menos 480 px de ancho en escritorio (360 en la tableta), para que se lea lo que flota encima.
@@ -755,7 +756,8 @@ const MARCOS = {
     max: () => Math.max(132, innerHeight - (estrechaMarco() ? 56 + 150 : 60 + 280)), texto: (v) => `Línea de tiempo de ${v} píxeles de alto`,
     propio: () => /\b(linea-grande|con-sincronia)\b/.test($('#app').className) },
   hoja: { var: '--hoja-h', medir: () => $('#panel').offsetHeight, min: () => 96,
-    max: () => Math.max(96, innerHeight - 56 - altoLinea() - 40), propio: () => false },
+    // En una ventana baja la barra mide menos y el mapa cede más (css/base.css, --hoja-max).
+    max: () => Math.max(96, innerHeight - altoLinea() - (ventanaBaja() ? 48 + 16 : 56 + 40)), propio: () => false },
 };
 /** En el teléfono, con la línea abierta la ficha enseña solo su nombre: subirla pliega la línea y le devuelve su sitio.
     Devuelve los píxeles que deja libres, o 0 si no estaba abierta. */
@@ -809,7 +811,7 @@ const fichaPlegada = () => E.hojaPlegada && conPliegue();
 /** ¿Está la ficha fuera de la pantalla, con su ancho para el mapa? Plegada en la tableta, o en lo ancho cuando se lee un
     capítulo y todavía no se ha pulsado nada de él: no hay ficha que enseñar. */
 const fichaFuera = () => (conPliegue() ? E.hojaPlegada && !estrechaMarco() : E.sel?.tipo === 'pasaje');
-const hojaAlta = () => (leerMarco('hoja') ?? 0) > (innerHeight * 0.36 + MARCOS.hoja.max()) / 2;
+const hojaAlta = () => (leerMarco('hoja') ?? 0) > (innerHeight * (ventanaBaja() ? 0.46 : 0.36) + MARCOS.hoja.max()) / 2;
 function plegarFicha(on) {
   E.hojaPlegada = on;
   // Arrastrada hasta casi nada antes de plegarla, vuelve a su altura de siempre: con el nombre a la vista.

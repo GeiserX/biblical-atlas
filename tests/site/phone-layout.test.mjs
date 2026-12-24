@@ -843,6 +843,16 @@ test('the scale buttons show a whole frame, the bars of a place read at 4.5:1, a
   assert.equal(first, false, 'the zone of «Carriles» covers the first row');
 });
 
+test('700x400: the handle makes the sheet taller, then gives back its half height', async () => {
+  const page = await openApp({ width: 700, height: 400 }, 'sel=persona:pablo&t=50.3000', { touch: true });
+  const height = () => page.evaluate(() => Math.round(document.getElementById('panel').getBoundingClientRect().height));
+  const press = async () => { await page.evaluate(() => document.getElementById('hoja-asa').click()); await page.waitForTimeout(400); return height(); };
+  const half = await height(), tall = await press(), back = await press();
+  assert.ok(tall > half, `from ${half} to ${tall}`);
+  assert.equal(back, half);
+  await page.context().close();
+});
+
 // ---------------------------------------------------------------------------
 // The timeline folded to one line on a phone (js/linea.js, «La línea en el teléfono» in css/linea.css)
 // ---------------------------------------------------------------------------

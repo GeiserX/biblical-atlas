@@ -583,7 +583,7 @@ test('the marker of Pablo is named only «Pablo», also where others travel with
     const page = await open(screen);
     // Filipos, in 50: Silas, Timoteo and Lucas are with him. His name gives way to a stop beside him; on the computer, in 50.3, it has room and shows.
     for (const [t, center, sel, zoom = 6] of [[50.0, [24.3, 41], null], [50.0, [24.3, 41], { tipo: 'evento', id: 'lidia-se-bautiza' }], [50.3, [24.5, 40.5], null], [50.3, [24.5, 40.5], null, 8]]) {
-      await page.evaluate(([t, center, sel, zoom]) => { if (sel) window.__be.seleccionar(sel); window.__be.setT(t); window.__be.map.jumpTo({ center, zoom }); }, [t, center, sel, zoom]);
+      await page.evaluate(([t, center, sel, zoom]) => { window.__be.seleccionar(sel); window.__be.setT(t); window.__be.map.jumpTo({ center, zoom }); }, [t, center, sel, zoom]);
       await still(page);
       const label = await page.evaluate(() => {
         const el = document.querySelector('.pablo'), rot = el?.querySelector('.pablo-rotulo');

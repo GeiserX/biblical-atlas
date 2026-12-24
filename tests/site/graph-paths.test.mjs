@@ -491,3 +491,21 @@ test('on a phone the first connection and its passage are in the first screen, o
     await page.context().close();
   }
 });
+
+test('a relation that waits for the detail does not move an address that came later with its own date', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+  const page = await context.newPage(), held = [];
+  await page.route((url) => !url.href.startsWith(base.slice(0, base.lastIndexOf('/'))), (route) => route.abort());
+  await page.route(/data\.detail\.json/, (route) => { held.push(route); });
+  await page.goto(`${base}#conexion=persona:timoteo~persona:lidia`);
+  await page.waitForFunction(() => window.BE?.D && document.querySelector('#vista-conexion:not([hidden])'), null, { timeout: 30000 });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { location.hash = '#t=-606.5&conexion=persona:timoteo~persona:lidia'; });
+  await page.waitForFunction(() => Math.floor(BE.E.t) === -607);
+  assert.ok(held.length, 'the detail was not held');
+  for (const route of held.splice(0)) await route.continue();
+  await page.waitForFunction(() => document.querySelector('#vista-conexion .cadena-nodo'), null, { timeout: 30000 });
+  await page.waitForTimeout(500);
+  assert.equal(Math.floor(await page.evaluate(() => BE.E.t)), -607);
+  await context.close();
+});

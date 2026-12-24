@@ -351,6 +351,7 @@ test('a card leads to what belongs to it: the letter, the powers beside it and w
   const asked = await card();
   assert.ok(asked.at, 'Paul has a stop on that day');
   assert.doesNotMatch(asked.title, /Corinto/, JSON.stringify(asked));
+  assert.doesNotMatch(await page.locator('#panel-cuerpo').textContent(), /No sabemos dónde estaba Pablo/, 'he is in Corinto that day');
   await page.evaluate(() => BE.setT(BE.E.t + 0.01));
   await page.waitForFunction(() => /Corinto/.test(document.querySelector('#panel-cuerpo .be-card__title')?.textContent || ''));
   assert.deepEqual(page.pageErrors, []);

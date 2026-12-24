@@ -546,3 +546,14 @@ test('legend and «Ahora mismo» close each other in both orders', async () => {
   assert.deepEqual(s2, { ley: 'true', ahoraOpen: false }, 'opening legend closes Ahora mismo');
   await ctx.close();
 });
+
+test('another tab of the legend asks for the names of the map again, because it covers another part of it', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await open(ctx, 't=50.3&v=40');
+  assert.deepEqual(await page.evaluate(() => ['capas', 'nombres', 'signos'].map((tab) => {
+    window.BE.sucio.etiquetas = false;
+    document.querySelector(`#leyenda [data-leyenda-tab="${tab}"]`).click();
+    return window.BE.sucio.etiquetas;
+  })), [true, true, true]);
+  await ctx.close();
+});

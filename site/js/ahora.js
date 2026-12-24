@@ -228,7 +228,7 @@ function fechaTabla(r) {
   const h = f || deCerca ? BE.diaHebreo(t) : null;
   if (!h) return year;
   const month = h.nombre.toLowerCase(), ours = h.mes.equivale;
-  return f?.detalle.dia ? BE.t('now.dateDay', '{day} de {month} ({ours}) de {year}', { day: f.detalle.dia, month, ours, year })
+  return f?.detalle.dia ? BE.t('now.dateDay', '{day} de {month} ({ours}) de {year}', { day: f.detalle.hasta_dia ? h.dia : f.detalle.dia, month, ours, year })
     : BE.t('now.dateMonth', '{month} ({ours}) de {year}', { month, ours, year });
 }
 function fichaResumen(t) {
@@ -245,7 +245,7 @@ function fichaResumen(t) {
       ${filas.length ? kv(filas) : '<p class="be-card__body">No tenemos datos con fecha para este momento. No rellenamos el hueco: estos son los hechos fechados más cercanos.</p>'}
       ${!filas.length && (r.antes || r.despues) ? `<div class="be-list">${r.antes ? BE.botonSel(`evento:${r.antes.e.id}`, `Antes: ${r.antes.e.titulo}`, esc(r.antes.e.fecha?.texto || '')) : ''}${r.despues ? BE.botonSel(`evento:${r.despues.e.id}`, `Después: ${r.despues.e.titulo}`, esc(r.despues.e.fecha?.texto || '')) : ''}</div>` : ''}
     </div></section>
-    ${conPablo(t) ? `<section class="be-card ficha-sec"><div class="be-card__pad">
+    ${conPablo(t) && !BE.dondeEsta(t) ? `<section class="be-card ficha-sec"><div class="be-card__pad">
         <h3 class="be-card__eyebrow">No sabemos dónde estaba Pablo en esta fecha</h3>
         <p class="be-card__body">Los datos no lo sitúan en ${esc(BE.fmtMes(t))}; no inventamos una posición: estas son las paradas con fecha más cercanas.</p>
         <div class="be-list">${antesP ? BE.botonSel(`parada:${antesP.key}`, `Antes: ${antesP.lugar.nombre}`, esc(antesP.p.referencia)) : ''}${despuesP ? BE.botonSel(`parada:${despuesP.key}`, `Después: ${despuesP.lugar.nombre}`, esc(despuesP.p.referencia)) : ''}</div>
