@@ -500,7 +500,7 @@ test('T22: the stops of a journey go down in the order of the account; a stop cl
   assert.equal(row.Roma, 0);
   // At decades the stops of a journey fall on one spot: an order nobody can read must not cost rows.
   const rows = (within) => { const xs = Array.from({ length: 12 }, (_, i) => stop(`p${i}`, i * 0.3, i * 0.3 + 0.1, within)); F.measure(xs, { name: (s) => s.length * 7, tag: (s) => s.length * 6, space: 3 }, G); F.pack({ id: 'y', items: xs }, 20, 0, G, 'k'); return Math.max(...xs.map((x) => x.row)) + 1; };
-  assert.equal(rows('un-viaje'), rows(undefined));
+  assert.equal(rows('un-viaje'), rows(null));
 });
 
 test('the rules of the time line for a low window are written once', () => {

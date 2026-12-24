@@ -1548,9 +1548,15 @@ function ensenarPaso(p) {
 }
 function apagarPaso() { if (C.luz) { C.luz = false; BE.mapa.resaltar(null); } }
 /** Con la respuesta delante, el mapa y la fecha son los de su primer paso. Si ese paso no tiene fecha, caminoHtml dice
-    que se quedan como estaban. Los caminos leen el detalle: si aún no ha llegado, se va al llegar. */
+    que se quedan como estaban. Los caminos leen el detalle: si aún no ha llegado, se va al llegar, salvo que mientras
+    tanto se haya pedido otro o haya llegado otra dirección (`pideIr`). */
+let pideIr = 0;
 function irAlPrimerPaso() {
-  if (!BE.chunks.ready(irAlPrimerPaso)) return;
+  const mio = ++pideIr;
+  const ir = () => { if (mio === pideIr && BE.chunks.ready(ir)) alPrimerPaso(); };
+  ir();
+}
+function alPrimerPaso() {
   const paso = conAbierta() && C.caminos[C.camino]?.pasos[0];
   if (paso) ensenarPaso(paso);
   else apagarPaso();   // sin camino entre los dos, el mapa no sigue con el lugar de la pregunta de antes
@@ -1720,6 +1726,7 @@ BE.parametros.push(
   { nombre: 'compartidos', escribir: () => (conAbierta() && C.lugares ? '1' : null), leer(v) { C.lugares = v === '1'; } },
   { nombre: 'conexion', historia: true, escribir: () => (conAbierta() ? `${C.a || ''}~${C.b || ''}` : null),
     leer(v) {
+      pideIr++;
       if (v) { const [a, b] = v.split('~'); if (a !== C.a || b !== C.b || !conAbierta()) abrirConexion(a, b, { desdeHash: true }); }
       else if (conAbierta()) cerrarConexion(true);
     } },

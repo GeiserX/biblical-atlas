@@ -1969,7 +1969,7 @@ function pintarEtiquetas() {
   const hayNums = !!map.getContainer().querySelector('.marca-num');
   for (const m of marcasViajero.values()) {
     if (!m.puesta) continue;
-    if (m.el.classList.contains('atenuado')) { m.el.classList.add('sin-etiqueta'); m.el.classList.remove('viajero--abajo'); continue; }
+    if (m.el.classList.contains('atenuado')) { m.el.classList.add('sin-etiqueta'); m.el.classList.remove('viajero--abajo'); m.named = false; continue; }
     const pid = m.el.dataset.sel?.slice(8);
     const suya = m.el.classList.contains('viajero--elegido');
     const esDuenoViaje = E.sel?.tipo === 'viaje' && BE.duenoViaje(BE.D.viajes?.find((x) => x.id === E.sel.id) || {}) === pid;
@@ -2389,6 +2389,7 @@ function ponerTabLeyenda(tab) {
   if (nombres) nombres.hidden = tab !== 'nombres';
   if (tab !== 'nombres' && resaltadoMapa) resaltar(null);
   if (tab === 'nombres') pintarNombresEncuadre();
+  sucio.etiquetas = true; programar();   // tapa otra parte del mapa: los nombres se reparten otra vez
 }
 function montarLeyenda() {
   const ley = $('#leyenda');

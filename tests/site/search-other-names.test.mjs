@@ -29,7 +29,7 @@ before(() => {
   const none = () => null, types = new Map();
   const norm = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const known = { D, L: D.lugares, PERS: D.personas, P: [], E: {}, filtros: null, norm, esc: String, t: (s, v = {}) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m),
-    tipos: types, tipo: (n, def) => (def ? types.set(n, def) : types.get(n)), pintores: [], chunks: { loaded: [], ready: () => false }, tramo: none, nombreHoy: none, candidatosDe: none, sinSitio: none, idioma: null };
+    tipos: types, tipo: (n, def) => (def ? types.set(n, def) : types.get(n)), pintores: [], chunks: { loaded: [], stamp: 0, ready: () => false }, tramo: none, nombreHoy: none, candidatosDe: none, sinSitio: none, idioma: null };
   BE = new Proxy(known, { get: (o, k) => (k in o ? o[k] : () => []) });
   const ctx = vm.createContext({ window: { BE }, document: { addEventListener: none, querySelector: none }, location: { href: 'http://x/' }, console });
   for (const f of ['evento', 'periodo', 'recorrido', 'viaje', 'lugar', 'persona']) vm.runInContext(fs.readFileSync(path.join(ROOT, `site/js/tipos/${f}.js`), 'utf8'), ctx, { filename: f });
@@ -60,4 +60,14 @@ test('a place found only by another name says by which', () => {
   const row = rows('frente a Mosul').find((r) => r.sel.id === 'ninive');
   assert.equal(row?.titulo, 'Nínive');
   assert.match(row.meta, /^frente a Mosul/);
+});
+
+test('a name that comes with a card of its own is found: each arrival counts, not only the whole detail', () => {
+  const person = Object.values(D.personas)[0], event = D.eventos[0], kept = [person.otros_nombres, event.otros_nombres];
+  assert.deepEqual(found('nombre recién llegado'), []);
+  person.otros_nombres = event.otros_nombres = ['nombre recién llegado'];
+  BE.chunks.stamp++;
+  assert.deepEqual(found('nombre recién llegado').sort(), [`evento:${event.id}`, `persona:${person.id}`]);
+  [person.otros_nombres, event.otros_nombres] = kept;
+  BE.chunks.stamp++;
 });

@@ -248,7 +248,7 @@ async function printReading() {
   // Without its relief the map is only loose numbers: it goes with its credit, and the list of places stays.
   const page = sheet.firstElementChild, img = page.querySelector('.week-map img');
   if (img) await Promise.race([img.decode(), new Promise((_, no) => setTimeout(no, 5000))]).catch(() => { for (const e of page.querySelectorAll('.week-map, .week-credit')) e.remove(); });
-  if (sheet.firstElementChild !== page) return;   // another sheet took its place while the relief came, and prints itself
+  if (mine !== turn || sheet.firstElementChild !== page) return;   // another sheet took its place while the relief came, and prints itself
   BE.printSheet(sheet);
 }
 

@@ -79,3 +79,14 @@ test('a name that already says prophet, in Spanish or in English, does not say i
   zechariah.nombre = 'Zechariah (prophet)';
   try { assert.match(table(-518.5).text, /Zechariah \(prophet\)/); assert.equal(twice(), false); } finally { zechariah.nombre = 'Zacarías (profeta)'; }
 });
+
+test('on the later days of an event of several days, the heading gives the day of the cursor', () => {
+  const long = BE.D.eventos.filter((e) => e.fecha?.detalle?.hasta_dia && e.fecha.detalle.hasta_dia > e.fecha.detalle.dia);
+  assert.ok(long.length, 'no event of several days in the data');
+  for (const e of long) {
+    const v = BE.ventanaFecha(e.fecha), t = v[1] - 0.0005;
+    const { dia } = BE.diaHebreo(t);
+    assert.ok(dia > e.fecha.detalle.dia, e.id);
+    assert.match(table(t, { event: e.id }).heading, new RegExp(`^${dia} de `), e.id);
+  }
+});

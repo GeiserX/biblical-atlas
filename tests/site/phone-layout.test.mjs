@@ -857,3 +857,13 @@ test('the scale buttons show a whole frame, the bars of a place read at 4.5:1, a
   const first = await touch.evaluate(() => { const r = document.querySelector('.carril-rotulo').getBoundingClientRect(), z = document.querySelector('.carriles-boton').getBoundingClientRect(); return !!document.elementFromPoint(z.x + z.width / 2, r.y + 2)?.closest('.carriles-boton'); });
   assert.equal(first, false, 'the zone of «Carriles» covers the first row');
 });
+
+test('700x400: the handle makes the sheet taller, then gives back its half height', async () => {
+  const page = await openApp({ width: 700, height: 400 }, 'sel=persona:pablo&t=50.3000', { touch: true });
+  const height = () => page.evaluate(() => Math.round(document.getElementById('panel').getBoundingClientRect().height));
+  const press = async () => { await page.evaluate(() => document.getElementById('hoja-asa').click()); await page.waitForTimeout(400); return height(); };
+  const half = await height(), tall = await press(), back = await press();
+  assert.ok(tall > half, `from ${half} to ${tall}`);
+  assert.equal(back, half);
+  await page.context().close();
+});

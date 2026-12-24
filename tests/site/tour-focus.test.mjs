@@ -581,6 +581,13 @@ test('in a presentation the arrows and Escape are for the menu or the help that 
   await page.evaluate(() => document.dispatchEvent(new Event('fullscreenchange')));
   assert.equal(await page.locator('#estudio-menu').isVisible(), false);
   assert.deepEqual(await state(), same);
+  // A dialog does not hear a key that a script sends: it is asked to close, as Escape asks it.
+  await page.evaluate(() => { document.querySelector('[data-menu="notas"]').click(); });
+  assert.equal(await page.locator('#notes-list').isVisible(), true);
+  await page.waitForTimeout(600);
+  await page.evaluate(() => document.dispatchEvent(new Event('fullscreenchange')));
+  assert.equal(await page.locator('#notes-list').isVisible(), false);
+  assert.deepEqual(await state(), same);
   await page.keyboard.press('ArrowRight');
   assert.equal((await state()).stop, 6);
   await page.keyboard.press('Escape');

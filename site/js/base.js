@@ -735,6 +735,7 @@ function iniciarEventos() {
     En el móvil no hay ficha al lado: el asa de la hoja cambia su alto. */
 const estrechaMarco = () => matchMedia('(max-width: 760px)').matches;
 const altoLinea = () => $('#linea').offsetHeight || 250;
+const ventanaBaja = () => innerHeight <= 500;
 const MARCOS = {
   panel: { var: '--panel-w', sep: '#sep-panel', medir: () => $('#panel').offsetWidth, min: () => 300,
     // El mapa conserva al menos 480 px de ancho en escritorio (360 en la tableta), para que se lea lo que flota encima.
@@ -744,7 +745,8 @@ const MARCOS = {
     max: () => Math.max(132, innerHeight - (estrechaMarco() ? 56 + 150 : 60 + 280)), texto: (v) => `Línea de tiempo de ${v} píxeles de alto`,
     propio: () => /\b(linea-grande|con-sincronia)\b/.test($('#app').className) },
   hoja: { var: '--hoja-h', medir: () => $('#panel').offsetHeight, min: () => 96,
-    max: () => Math.max(96, innerHeight - 56 - altoLinea() - 40), propio: () => false },
+    // En una ventana baja la barra mide menos y el mapa cede más (css/base.css, --hoja-max).
+    max: () => Math.max(96, innerHeight - altoLinea() - (ventanaBaja() ? 48 + 16 : 56 + 40)), propio: () => false },
 };
 const CLAVE_MARCO = 'biblical-atlas:marco:';
 // Con la línea y la ficha muy grandes, el mapa se queda sin sitio para la tarjeta del suceso y la leyenda a la vez: ni
@@ -791,7 +793,7 @@ function aplicarMarco(k) {
 /** La ficha se pliega en el teléfono (queda su asa) y en la tableta en vertical (el mapa toma su ancho). */
 const conPliegue = () => matchMedia('(max-width: 900px)').matches;
 const fichaPlegada = () => E.hojaPlegada && conPliegue();
-const hojaAlta = () => (leerMarco('hoja') ?? 0) > (innerHeight * 0.36 + MARCOS.hoja.max()) / 2;
+const hojaAlta = () => (leerMarco('hoja') ?? 0) > (innerHeight * (ventanaBaja() ? 0.46 : 0.36) + MARCOS.hoja.max()) / 2;
 function plegarFicha(on) {
   E.hojaPlegada = on;
   // Arrastrada hasta casi nada antes de plegarla, vuelve a su altura de siempre: con el nombre a la vista.

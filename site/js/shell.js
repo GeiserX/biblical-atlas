@@ -182,7 +182,7 @@
         e.stopPropagation();
         items[items.length - 1].focus();
       } else if (e.key === 'Tab') {
-        closeShareMenu(false);
+        closeShareMenu(true);   // Tab goes on from the button, not from a menu at the end of the page
       }
     });
     document.body.appendChild(menu);
