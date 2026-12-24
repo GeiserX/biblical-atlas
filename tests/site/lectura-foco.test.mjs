@@ -596,5 +596,7 @@ test('«¿Qué capítulo?» asked with a reading open closes that reading, also 
   await page.evaluate(() => BE.lectura.ask());
   assert.match(await page.locator('.lectura-titulo').textContent(), /¿Qué capítulo/);
   await page.waitForFunction(() => !new URLSearchParams(location.hash.slice(1)).has('leer'));   // the address is written a moment later
+  // A chosen chapter is a chapter being read: left in the address, a reload would open it again. The bar goes and the card is back.
+  assert.deepEqual(await page.evaluate(() => [new URLSearchParams(location.hash.slice(1)).get('sel'), BE.E.sel, document.getElementById('follow').hidden, document.getElementById('panel').inert]), [null, null, true, false]);
   assert.deepEqual(page.pageErrors, []);
 });

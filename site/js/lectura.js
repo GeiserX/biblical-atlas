@@ -208,6 +208,7 @@ function showChapter() {
 function ask(lib = BE.pasajeDeId(ultimaLectura())?.libro || BE.LIBROS[0]) {
   const reading = abierta();
   if (reading) cerrar(true);
+  if (reading && E.sel?.tipo === 'pasaje') BE.seleccionar(null, { mover: false, encuadrar: false });   // un capítulo elegido es un capítulo que se lee
   BE.estudio.abrirSolo('lectura');
   L.ask = lib;
   pintar();
