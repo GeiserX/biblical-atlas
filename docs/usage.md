@@ -146,7 +146,7 @@ Si nada lo cita, se abre la lectura del capítulo, y al principio una línea dic
 
 ## En el móvil y con el dedo
 
-La línea de tiempo empieza plegada en una sola línea al pie: reproducir, unos puntos y la fecha. Los puntos son los sitios a los que van «anterior» y «siguiente»: los sucesos de quien has elegido o las paradas de lo que sigues. Toca los puntos o arrastra el dedo por ellos y la fecha se mueve. Toca la fecha, o tira de la línea hacia arriba, y se abre entera, en la fila de lo elegido; la flecha, o tirar de su barra hacia abajo, la pliega. El teléfono recuerda cómo la dejaste. Con ella abierta, la ficha se queda baja: al subirla, la línea se pliega.
+En una pantalla de hasta 760 px de ancho, como la de un teléfono de pie, la línea de tiempo empieza plegada en una sola línea al pie: reproducir, unos puntos y la fecha. Los puntos son los sitios a los que van «anterior» y «siguiente»: los sucesos de quien has elegido o las paradas de lo que sigues. Toca los puntos o arrastra el dedo por ellos y la fecha se mueve. Toca la fecha, o tira de la línea hacia arriba, y se abre entera, en la fila de lo elegido; la flecha, o tirar de su barra hacia abajo, la pliega. El teléfono recuerda cómo la dejaste. Con ella abierta, la ficha se queda baja: al subirla, la línea se pliega.
 
 Mientras sigues un viaje, un capítulo o un recorrido, el botón de reproducir está en su barra, y la línea se queda con los puntos y la fecha.
 
