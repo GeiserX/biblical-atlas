@@ -124,9 +124,21 @@ function puntuador(nq, { amplia = false } = {}) {
     return amplia && largo && qs.length > 2 && !(falta & (falta - 1)) ? puntos / 100 : 0;
   };
 }
-/** Puntuación estricta para las preguntas de forma fija: el nombre entero (100) o el nombre al principio y hasta el
-    final de una palabra (90). «Judá» no es «Judas Barsabás»; «Pablo» sí es «Pablo de Tarso». */
+// Las palabras populares de una ficha van en `search`, detrás de la barra («| las diez plagas de Egipto las 10 plagas»), sueltas
+// o en expresiones. Estas, solas, no llevan a ninguna ficha.
+const POPULAR_STOP_WORDS = new Set(['de', 'del', 'el', 'en', 'la', 'las', 'los', 'no', 'que', 'se', 'sus', 'y']);
+const popularText = (normalized) => normalized.split('|')[1] || '';
+const significant = (text) => text.split(/\s+/).filter((w) => w && !POPULAR_STOP_WORDS.has(w));
+/** ¿Es lo escrito una expresión popular de este texto? Dos palabras seguidas o más, sin contar artículos («la tumba vacía»), o
+    todas las que tiene («el pesebre»). Una suelta entre varias no basta: «estrella en 33» es solo la fecha. */
+function isPopularPhrase(normalized, asked) {
+  const words = significant(popularText(normalized));
+  return asked.length > 0 && (asked.length > 1 || words.length === 1) && ` ${words.join(' ')} `.includes(` ${asked.join(' ')} `);
+}
+/** Puntuación estricta para las preguntas de forma fija: el nombre entero (100), o el nombre al principio y hasta el
+    final de una palabra, o una expresión popular entera (90). «Judá» no es «Judas Barsabás»; «Pablo» sí es «Pablo de Tarso». */
 function puntuadorEstricto(nq) {
+  const asked = significant(nq);
   return (textos) => {
     let mejor = 0;
     for (const t of textos) {
@@ -134,6 +146,7 @@ function puntuadorEstricto(nq) {
       if (!n) continue;
       if (n === nq) return 100;
       if (n.startsWith(nq) && /^[\s,(-]/.test(n.slice(nq.length))) mejor = 90;
+      else if (mejor === 0 && n.includes('|') && isPopularPhrase(n, asked)) mejor = 90;
     }
     return mejor;
   };
@@ -202,11 +215,22 @@ function anioPregunta(s) {
   return !conEra && !enRango(y) && enRango(1 - y) ? 1 - y : y;
 }
 /** Una entidad por su nombre, exacto o por el principio hasta el final de una palabra: persona, lugar, periodo o suceso.
-    Una parte de un lugar no es una entidad: «Puerta de las Ovejas en 33» no abre Jerusalén. */
-function entidad(texto, tipos = ['persona', 'lugar', 'periodo', 'evento', 'libro']) {
+    Una parte de un lugar no es una entidad: «Puerta de las Ovejas en 33» no abre Jerusalén. Con un año, entre las personas
+    que se llaman así va la que vivía entonces: «José en 1749 a.e.c.» es el hijo de Jacob, y no Bernabé, que también era José. */
+function entidad(texto, tipos = ['persona', 'lugar', 'periodo', 'evento', 'libro'], year = null) {
   const rs = resultadosTipos(texto, puntuadorEstricto).filter((r) => !r.parte && tipos.includes(r.sel.tipo) && r.puntos >= 90);
   rs.sort((a, b) => b.puntos - a.puntos || tipos.indexOf(a.sel.tipo) - tipos.indexOf(b.sel.tipo));
-  return rs[0] || null;
+  return (year != null && namesakeInYear(rs, norm(texto).trim(), year)) || rs[0] || null;
+}
+/** De las personas que comparten un nombre, la que vivía ese año. Entre varias, o si no consta de ninguna, el orden de la
+    lista de resultados: quien se llama así, luego quien casa mejor y luego quien tiene más hechos. null si lo primero es
+    otra cosa, salvo un sitio que se llama de otra manera cuando alguien de ese nombre vivía: Israel también es «José». */
+function namesakeInYear(rs, nq, year) {
+  const people = rs.filter((r) => r.sel.tipo === 'persona');
+  if (!people.length || (rs[0].sel.tipo !== 'persona' && esExacta(rs[0], nq))) return null;
+  const alive = new Map(people.map((r) => { const span = tramoEntidad(r.sel); return [r, !!span && span[0] < year + 1 && span[1] > year]; })), weight = pesador();
+  const [first] = people.sort((a, b) => alive.get(b) - alive.get(a) || esExacta(b, nq) - esExacta(a, nq) || b.puntos - a.puntos || weight(b) - weight(a) || a.titulo.localeCompare(b.titulo, 'es'));
+  return rs[0].sel.tipo === 'persona' || (alive.get(first) && esExacta(first, nq)) ? first : null;
 }
 /** Año central de lo que vivió o duró una entidad («en tiempos de Jesús»). */
 function tramoEntidad(sel) {
@@ -369,7 +393,7 @@ function preguntas(q) {
   // «Babilonia en 30», «quién había en Judá en 520 a.e.c.», «dónde estaba Pablo en 51»
   m = nq.match(/^(?:que pasaba en |quien habia en |quienes habia en |quien estaba en |donde estaba )?(.+?) en (?:el (?:ano )?)?(.+)$/);
   if (m) {
-    const a = entidad(m[1]), y2 = anioPregunta(m[2]);
+    const y2 = anioPregunta(m[2]), a = entidad(m[1], undefined, y2);
     if (a && y2 != null && enRango(y2)) out.push({ grupo: 'Preguntas', titulo: `${a.titulo} en ${fmtAnio(y2)}`, meta: `abre la ficha con el cursor en ${fmtAnio(y2)}`, puntos: 950, sel: a.sel, accion: () => saltarA(y2 + 0.5, a.sel) });
     // Sin ese nombre en los datos no se adivina otro parecido: se ofrece la fecha, que ya enseña quién había.
     else if (y2 != null && enRango(y2)) out.push({ grupo: 'Fechas', titulo: `Ir a ${fmtAnio(y2)}`, meta: 'ese nombre no está en los datos como lugar ni persona; la fecha enseña quién había', puntos: 900, accion: () => saltarA(y2 + 0.5) });
@@ -380,7 +404,7 @@ function preguntas(q) {
     m = nq.match(/^(.+?)\s+((?:c\.?\s*)?\d{1,4}(?:\s*[a-z][a-z.\s]*)?)$/);
     const y3 = m ? anioPregunta(m[2]) : null;
     if (y3 != null && enRango(y3) && !BE.libro(m[1])) {
-      const a = entidad(m[1], ['lugar', 'persona']);
+      const a = entidad(m[1], ['lugar', 'persona'], y3);
       if (a) out.push({ grupo: 'Preguntas', titulo: `${a.titulo} en ${fmtAnio(y3)}`, meta: `abre la ficha con el cursor en ${fmtAnio(y3)}`, puntos: 950, sel: a.sel, accion: () => saltarA(y3 + 0.5, a.sel) });
     }
   }
@@ -422,10 +446,8 @@ const esExacta = (r, nq) => !!r.sel && (norm(r.titulo) === nq || norm(r.titulo.s
 /** ¿Lo escrito son palabras populares de esa ficha, enteras? Van en `search`, detrás de la barra («| magos estrella oriente
     reyes»), y alguien las puso allí para que lleven a ella. */
 function esPalabraPopular(r, nq) {
-  const sueltas = r.sel && norm(objetoSel(r.sel)?.buscar || '').split('|')[1];
-  if (!sueltas || nq.length < 2 || /^(?:de|del|el|en|la|las|los|no|que|se|sus|y)$/.test(nq)) return false;
-  const palabras = sueltas.split(/\s+/);
-  return nq.split(/\s+/).every((w) => palabras.includes(w));
+  const palabras = r.sel ? popularText(norm(objetoSel(r.sel)?.buscar || '')).split(/\s+/) : [];
+  return nq.length > 1 && !POPULAR_STOP_WORDS.has(nq) && nq.split(/\s+/).every((w) => palabras.includes(w));
 }
 /** Cuántos hechos implica una selección, para desempatar entre los que se llaman igual. Se calcula solo al desempatar. */
 function pesador() {
@@ -1407,5 +1429,5 @@ BE.pintores.push((c) => { if (c.cursor || c.panel) anunciar(); });
 BE.anunciarVista = anunciar;   // el grafo lo pide al abrirse y al cambiar de centro: puede no cambiar nada más
 
 Object.assign(BE, { buscar, ponerEnCaja: (texto) => ponerEnCaja(texto), cerrarResultados, iniciarBusqueda, buscarTexto, leerAnio, anioPregunta, objetoSel, fechaSel, historia, textoCita,
-  filaResultado, distinguishingLine, marcar, elegirResultado, enfocarElegido, claveResultado, avisoTramo, anioEnRango: enRango, sugerencias, esExacta, pesador });
+  filaResultado, distinguishingLine, marcar, elegirResultado, enfocarElegido, claveResultado, avisoTramo, anioEnRango: enRango, sugerencias, esExacta, pesador, popularStopWords: POPULAR_STOP_WORDS });
 })();
