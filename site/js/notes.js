@@ -158,7 +158,8 @@ function read() {
   if (v.error) {
     // Unreadable: a copy goes aside under its own date (never over an older copy), and only then does the store start
     // again empty. With no room for the copy, nothing is written until the person takes the notes away.
-    try { localStorage.setItem(window.claveLibre(localStorage, `${UNREADABLE_PREFIX}:`, Date.now()), raw); } catch {
+    // Without migrar-claves.js, which gives a free key, nothing else set a copy aside in this instant.
+    try { localStorage.setItem(window.claveLibre?.(localStorage, `${UNREADABLE_PREFIX}:`, Date.now()) ?? `${UNREADABLE_PREFIX}:${new Date().toISOString()}`, raw); } catch {
       blocked = 'No se pudieron leer tus notas guardadas y este navegador no tiene sitio para apartar una copia. No se cambian, para no perderlas: descárgalas desde «Mis notas».';
       blockedRaw = raw;
       cachedRaw = raw;

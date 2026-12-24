@@ -34,10 +34,8 @@ function migrarClaves(almacen, fundir, ahora) {
   // Lo que esta versión sabe leer y escribir (notes.js, VERSION y FORMATS); lo demás no se mezcla.
   const legible = (o) => esNotas(o) && o.version === 1 && (o.format === 'biblical-atlas-notes' || o.format === 'biblical-earth-notes');   // nombre-fijo
   const tiene = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-  const parseObj = (s) => {
-    const o = parse(s);
-    return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
-  };
+  const objeto = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : null);
+  const parseObj = (s) => objeto(parse(s)) || {};
   try {
     if (typeof fundir !== 'function') return 0;
     // Primero se recogen las claves y luego se escribe: escribir cambia el orden de key(i).
@@ -59,8 +57,7 @@ function migrarClaves(almacen, fundir, ahora) {
       huellas[sufijo] = huella(v);
       if (sufijo !== 'notes' && vistas[sufijo] !== huellas[sufijo]) cambiadas[sufijo] = v;
     }
-    const cadaUna = vistas['notes:each'];
-    const conocidas = cadaUna && typeof cadaUna === 'object' && !Array.isArray(cadaUna) ? cadaUna : null;
+    const conocidas = objeto(vistas['notes:each']);
     const hayNotasViejas = tiene(viejas, 'notes') && (vistas.notes !== huellas.notes || !conocidas);
     if (!Object.keys(cambiadas).length && !hayNotasViejas) return 0;
 
@@ -119,11 +116,11 @@ function migrarClaves(almacen, fundir, ahora) {
           if (conocidas && tiene(conocidas, k) && conocidas[k] === nuevas[k]) { filtered = true; continue; }
           const oldAt = Date.parse(n?.updated || n?.created || '');
           // Una nota borrada deja la fecha de su borrado en su sitio (notes.js, remove).
-          const borrada = tiene(baseNotes, k) && typeof baseNotes[k]?.text !== 'string' && Date.parse(baseNotes[k]?.deleted || '');
+          const deleted = tiene(baseNotes, k) && typeof baseNotes[k]?.text !== 'string' ? Date.parse(baseNotes[k]?.deleted || '') : NaN;
+          const borrada = !Number.isNaN(deleted);
           if (!tiene(baseNotes, k) || borrada) {
-            if (borrada && !(oldAt > borrada)) {
-              // Si es otra versión que la que se juntó, aquí no se vio al borrar: ni vuelve ni se pierde.
-              if (conocidas && tiene(conocidas, k)) clashing[k] = n;
+            if (borrada && !(oldAt > deleted)) {
+              clashing[k] = n;   // no consta que se juntara, así que al borrar pudo no verse: ni vuelve ni se pierde
               filtered = true;
               continue;
             }
@@ -149,7 +146,7 @@ function migrarClaves(almacen, fundir, ahora) {
     const deOtra = almacen.getItem(MARCA);
     if (deOtra !== (actual.migrado ?? null)) {
       const suya = parseObj(deOtra);
-      const cadaSuya = suya['notes:each'];
+      const cadaSuya = objeto(suya['notes:each']);
       if (cadaSuya || marcaFinal['notes:each']) marcaFinal['notes:each'] = { ...marcaFinal['notes:each'], ...cadaSuya };
       for (const [k, v] of Object.entries(suya)) if (k !== 'notes:each') marcaFinal[k] = v;
     }
