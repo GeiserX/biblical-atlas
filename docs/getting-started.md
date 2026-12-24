@@ -4,9 +4,9 @@ La aplicación vive en [biblical-atlas.geiser.cloud](https://biblical-atlas.geis
 
 ## La portada
 
-La primera vez, el sitio abre en la portada: las épocas de la Biblia, los cuatro recorridos guiados y unas preguntas guía. Cualquiera de ellas lleva al mapa con la fecha ya puesta.
+La primera vez, el sitio abre en la portada. Arriba están la caja de búsqueda y la lectura de esta semana. Debajo, los cuatro recorridos guiados, unas preguntas con su respuesta y las épocas de la Biblia. Todo lleva al mapa con la fecha ya puesta.
 
-![La portada: la caja que busca una persona, un lugar, un capítulo o un año, y tres preguntas con su respuesta](images/screenshots/portada.png)
+![La portada: la caja que busca una persona, un lugar, un suceso, un capítulo o un año, la lectura de esta semana y los cuatro recorridos guiados](images/screenshots/portada.png)
 
 Con una dirección que ya lleva una vista (por ejemplo, un enlace que te han pasado) el sitio abre directamente en el mapa. Para volver a la portada, pulsa el nombre de arriba a la izquierda.
 
@@ -22,7 +22,7 @@ Prueba esto en el primer minuto:
 
 1. Escribe «Hch 16» en la búsqueda (o pulsa `/`). El cursor va al año 50, el mapa encuadra los lugares del capítulo y se abre su lectura, con el enlace a jw.org.
 2. Arrastra el cursor de la línea de tiempo. Pablo se mueve por su ruta y la ficha de la fecha dice qué pasa.
-3. En la barra de arriba, pulsa el mapa actual (el globo) y luego la cortina. Los mismos lugares sobre el mapa de hoy.
+3. Pulsa «Actual» y luego «Cortina», en la barra de arriba (en el móvil, el segundo y el tercer icono sobre el mapa). Los mismos lugares sobre el mapa de hoy.
 
 Todo lo demás está en [Uso](usage.md).
 

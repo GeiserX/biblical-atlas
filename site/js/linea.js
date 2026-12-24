@@ -417,6 +417,7 @@ function pintarCarriles() {
   const clave = `${soloFijadas}|` + carrilesVista.map((c) => `${c.id}:${L.fijados.includes(c.id)}:${(c.nombres || []).join('/')}`).join('|');
   if (clave === claveEtiquetas) return;
   claveEtiquetas = clave;
+  claveNombres = '';   // también con los mismos carriles: el nombre de una persona gana su segunda línea cuando llega el detalle
   const filas = $('#linea-filas');
   // «Filas» abre el menú de los carriles, que quien usa el sitio ve como filas: se dibuja como un botón, con su flecha,
   // para que se vea que se pulsa.
@@ -604,12 +605,13 @@ function medidasPanel(cuerpo = $('#linea-cuerpo')) {
   return { vh: cuerpo.clientHeight, top: cuerpo.scrollTop, cab: cuerpo.offsetTop, wCar: $('#carriles').offsetWidth, hLinea: $('#linea').clientHeight };
 }
 /** Alto del nombre de cada carril, que puede ir en varias líneas: el carril mide al menos eso, así que ningún nombre
-    se sale por abajo. Se lee del DOM solo cuando cambian los nombres, la letra o el ancho, y antes de escribir nada. Un
+    se sale por abajo. Se lee del DOM solo cuando se escriben los nombres (pintarCarriles), llega la letra (BE.conLetra: su
+    clave es la misma con la letra del sistema) o cambia el ancho, y antes de escribir nada. Un
     carril escondido no se puede medir: se mide en el pintado siguiente, que se pide. */
 let claveNombres = '';
 const altosNombre = new Map();
 function medirNombres() {
-  const clave = `${claveEtiquetas}|${claveLetra}|${anchoVentana}`;
+  const clave = `${claveLetra}|${anchoVentana}`;
   if (clave !== claveNombres) { claveNombres = clave; altosNombre.clear(); }
   let faltan = false;
   for (const c of carrilesVista) {
@@ -2977,7 +2979,7 @@ function iniciarLinea() {
   }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   // Con la letra ya cargada, los anchos cambian: la barra se vuelve a ajustar y los nombres se vuelven a medir.
   BE.conLetra(() => {
-    claveBarra = claveBarraAlta = claveLetra = ''; ajustarBarra();
+    claveBarra = claveBarraAlta = claveLetra = claveNombres = ''; ajustarBarra();
     if (E.sel?.tipo === 'persona') carrilPorVer = E.sel.id; else filaPorVer = BE.selTexto(E.sel);
     sucio.linea = sucio.etiquetas = true; programar();
   });

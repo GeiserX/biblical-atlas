@@ -75,6 +75,7 @@ export const seconds = {
   'textos-fuentes': 1,
   'timeline-acts': 17,
   'timeline-edges': 84,
+  'timeline-lane-names': 20,
   'timeline-marks': [
     ['^1440: clicking a mark keeps the scale', 447, 1],
     ['^430: clicking a mark keeps the scale', 415, 1],
