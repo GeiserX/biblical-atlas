@@ -2001,10 +2001,15 @@ let abierta = false;
 try { abierta = localStorage.getItem(CLAVE_ABIERTA) === '1'; } catch { /* sin almacenamiento */ }
 const plegada = () => telefono.matches && document.documentElement.classList.contains('be-linea-plegada');
 const lineaAbierta = () => telefono.matches && L.grande;
-/** Quién había en un lugar (la sincronía) ocupa la línea: mientras se ve, no está plegada. Plegada, las filas se olvidan: al
-    abrirla se reparten y enseñan la de lo elegido, como si se acabara de elegir (pintarFilas). */
+/** Lo que «Ahora mismo» devolverá al cerrarse mientras tiene la línea plegada (prestarLinea): si estaba abierta. Si no, null. */
+let prestada = null;
+/** Quién había en un lugar (la sincronía) ocupa la línea: mientras se ve, no está plegada, y lo que tapa no toma el foco.
+    «Ahora mismo» la pliega con ella. Plegada, las filas se olvidan: al abrirla se reparten y enseñan la de lo elegido, como si
+    se acabara de elegir (pintarFilas). */
 function plegarLinea() {
-  document.documentElement.classList.toggle('be-linea-plegada', !L.grande && !$('#app').classList.contains('con-sincronia'));
+  const sinc = prestada == null && $('#app').classList.contains('con-sincronia');
+  document.documentElement.classList.toggle('be-linea-plegada', !L.grande && !sinc);
+  for (const tapado of ['#linea-cuerpo', '#linea-ir-sel']) $(tapado).inert = sinc;
   if (plegada()) { carrilesVista = []; ultimaSel = paradaVista = ''; }
 }
 /** El botón de alto: en la pantalla ancha sube y baja la línea; en el teléfono, donde solo se ve con ella abierta, la pliega. */
@@ -2020,10 +2025,9 @@ function nombrarAlto() {
     el botón o el menú, se ve alta también con ellos. */
 const grafoEncima = () => !!document.querySelector('.mapa > :is(.vista-grafo, .vista-conexion):not([hidden])');
 const grandeVista = () => L.grande && (telefono.matches || L.pedida || !grafoEncima());
-let prestada = false;
-function ponerGrande(on, pedida = false) {
-  prestada = false;
-  const foco = document.activeElement, cambia = on !== L.grande;
+function ponerGrande(on, pedida = false, presta = null) {
+  const foco = document.activeElement, cambia = on !== L.grande || prestada !== presta;
+  prestada = presta;
   if (telefono.matches && pedida) {
     abierta = on;
     try { localStorage.setItem(CLAVE_ABIERTA, on ? '1' : '0'); } catch { /* sin almacenamiento */ }
@@ -2047,12 +2051,12 @@ function ponerGrande(on, pedida = false) {
   if (b) b.setAttribute('aria-pressed', String(grandeVista()));
   BE.guardarHash();
 }
-/** «Ahora mismo» pliega la línea del teléfono y al cerrarse la devuelve, salvo que entretanto otra cosa la haya abierto o
-    plegado: quien lee, o el teléfono al girar (ponerGrande lo olvida). */
+/** «Ahora mismo» pliega la línea del teléfono, también con la sincronía encima, y al cerrarse la devuelve
+    como estaba, salvo que entretanto otra cosa la haya abierto o plegado: quien lee, o el teléfono al girar (ponerGrande lo
+    olvida). */
 function prestarLinea(on) {
-  if (on ? !lineaAbierta() : !prestada) return;
-  ponerGrande(!on);
-  prestada = on;
+  if (on) { if (telefono.matches && !plegada()) ponerGrande(false, false, L.grande); }
+  else if (prestada != null) ponerGrande(prestada);
 }
 /** La tecla T, el botón de alto y el menú cambian lo que se ve: alta si se ve normal, normal si se ve alta. */
 const alternarGrande = () => ponerGrande(!grandeVista(), true);
@@ -2961,7 +2965,7 @@ function iniciarLinea() {
   for (const tipo of ['pointerup', 'pointercancel']) window.addEventListener(tipo, (e) => { if (tiron?.id === e.pointerId) tiron = null; }, true);
   nombrarAlto();
   // Al girar el teléfono o cambiar el ancho de la ventana, cada forma de la página abre como siempre.
-  telefono.addEventListener('change', () => { nombrarAlto(); ponerGrande(altaDeInicio()); });
+  telefono.addEventListener('change', () => { tiron = null; nombrarAlto(); ponerGrande(altaDeInicio()); });
   $('#reproducir').addEventListener('click', () => BE.alternarReproduccion());
   $('#anterior').addEventListener('click', () => saltar(-1));
   $('#siguiente').addEventListener('click', () => saltar(1));
@@ -3024,9 +3028,10 @@ BE.parametros.push(
   { nombre: 'bucle', escribir: () => rango(L.bucle), leer: (v) => { L.bucle = leerRango(v); } },
   // La línea alta es como abre en la pantalla ancha y alta: la dirección solo lo dice cuando no es lo de siempre
   // («linea=normal» en esa pantalla, «linea=grande» en el móvil o en una pantalla baja). El móvil no escribe «normal»: su
-  // línea plegada no dice nada de cómo ha de verla en una pantalla ancha quien abra el enlace.
-  { nombre: 'linea', escribir: () => (L.grande === altaDeInicio() || (estrecha() && !L.grande) ? null : L.grande ? 'grande' : 'normal'),
-    leer: (v) => { const on = v === 'grande' ? true : v === 'normal' && !estrecha() ? false : altaDeInicio(); if (on !== $('#app').classList.contains('linea-grande')) ponerGrande(on); else { L.grande = on; plegarLinea(); } } },
+  // línea plegada no dice nada de cómo ha de verla en una pantalla ancha quien abra el enlace. Mientras «Ahora mismo» la
+  // tiene plegada, la dirección dice y pone lo que devolverá al cerrarse.
+  { nombre: 'linea', escribir: () => { const on = prestada ?? L.grande; return on === altaDeInicio() || (estrecha() && !on) ? null : on ? 'grande' : 'normal'; },
+    leer: (v) => { const on = v === 'grande' ? true : v === 'normal' && !estrecha() ? false : altaDeInicio(); if (prestada != null) { prestada = on; return; } if (on !== $('#app').classList.contains('linea-grande')) ponerGrande(on); else { L.grande = on; plegarLinea(); } } },
   // Sin «meses» en la dirección vale lo de siempre: ambos, también en el móvil.
   { nombre: 'meses', escribir: () => L.meses, leer: (v) => { L.meses = MODOS_MESES.some(([k]) => k === v) ? v : null; } },
 );

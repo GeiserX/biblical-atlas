@@ -65,7 +65,8 @@ after(async () => {
 
 /** On a phone the timeline starts folded to one line: the date on it opens the whole of it. */
 async function openLine(page) {
-  await page.locator('#linea-fecha').click();
+  if (!await page.locator('#linea-fecha').count()) return;   // an earlier checkout (BE_SITE_DIR) always shows the whole of it
+  await page.locator('#linea-fecha').click({ timeout: 30000 });
   await page.waitForFunction(() => !document.documentElement.classList.contains('be-linea-plegada') && document.querySelector('#linea-filas .carril:not([hidden])'));
   await page.waitForTimeout(500);
 }
@@ -1120,4 +1121,76 @@ test('390: a date with nothing chosen opens the map near its places, not at the 
     return [hash, least, await page.evaluate(() => window.__be.map.getZoom())];
   }));
   assert.deepEqual(zooms.filter(([, least, zoom]) => zoom < least - 0.01), []);
+});
+
+const lineIs = (page, px) => page.waitForFunction((h) => Math.round(document.querySelector('#linea').getBoundingClientRect().height) === h, px);
+const closeNow = (page) => page.locator('#vista-ahora [data-ahora="cerrar"]').tap();
+
+for (const line of [true, false]) test(`390: «Ahora mismo» also folds «¿Quién había en un lugar?», and closing it gives back what was open (line ${line ? 'open' : 'folded'} before)`, async () => {
+  const page = await openApp(PHONE_390, line ? 't=50.3000' : 't=50.3000&sinc=jerusalen~', { touch: true, line });
+  if (line) {
+    await page.locator('#linea-menu-boton').tap();
+    await page.locator('#linea-menu [data-linea="sincronia"]').tap();
+  }
+  page.setDefaultTimeout(30000);
+  const sync = page.locator('#vista-sincronia'), saved = await savedLine(page);
+  const back = async (when) => {
+    await closeNow(page);
+    await lineIs(page, 422).catch(() => assert.fail(`${when}: the height does not come back`));
+    assert.deepEqual([await sync.isVisible(), await page.evaluate(() => BE.lineaAbierta()), await savedLine(page)], [true, line, saved], when);
+  };
+  await sync.waitFor();
+  await page.locator('#ahora-boton').tap();
+  await lineIs(page, 48).catch(() => assert.fail('the timeline keeps its height under «Ahora mismo»'));
+  assert.deepEqual([await sync.isVisible(), await page.evaluate(() => document.querySelector('#linea-cuerpo').inert)], [false, false], 'the folded line is in use');
+  await back('closed');
+  await page.locator('#ahora-boton').tap();
+  await lineIs(page, 48);
+  await page.waitForFunction(() => /ahora=1/.test(location.hash) && /sinc=/.test(location.hash));
+  await page.reload();
+  await page.waitForFunction(() => window.__be && document.querySelector('#vista-ahora').checkVisibility(), null, { timeout: 30000 });
+  await lineIs(page, 48).catch(() => assert.fail('loaded again, the timeline is not folded'));
+  await back('closed after loading again');
+});
+
+for (const byAddress of [false, true]) test(`390: another address with «Ahora mismo» keeps the timeline folded, and closing it opens the one ${byAddress ? 'of the address' : 'left open'}`, async () => {
+  const page = await openApp(PHONE_390, byAddress ? 't=50.3000&linea=grande' : 't=50.3000', { touch: true, line: !byAddress });
+  page.setDefaultTimeout(30000);
+  await lineIs(page, 422);
+  await page.locator('#ahora-boton').tap();
+  await lineIs(page, 48);
+  await page.waitForFunction(() => /ahora=1/.test(location.hash));
+  await page.evaluate(() => { location.hash = location.hash.replace(/t=[^&]+/, 't=51.2000'); });
+  await page.waitForFunction(() => Math.abs(BE.E.t - 51.2) < 0.001);
+  assert.deepEqual([(await lineState(page)).line, await page.locator('#vista-ahora').isVisible()], [48, true]);
+  await closeNow(page);
+  await lineIs(page, 422).catch(() => assert.fail('the timeline does not come back'));
+});
+
+test('a phone turned with a finger on the folded line does not make the timeline tall', async () => {
+  const page = await openApp(PHONE_390, 't=50.3000', { touch: true });
+  const [x, y] = await middle(page, '#pista'), cdp = await page.context().newCDPSession(page);
+  const send = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  await page.evaluate(() => { window.__moves = 0; addEventListener('pointermove', () => { window.__moves++; }, true); });
+  await send('touchStart', [{ x, y, id: 1 }]);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await lineIs(page, 132);
+  for (let d = 30; d <= 90; d += 30) await send('touchMove', [{ x, y: 300 - d, id: 1 }]);
+  await page.waitForFunction(() => window.__moves > 0);
+  await send('touchEnd', []);
+  await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
+  assert.deepEqual(await page.evaluate(() => [document.querySelector('#app').classList.contains('linea-grande'), Math.round(document.querySelector('#linea').getBoundingClientRect().height)]), [false, 132]);
+});
+
+test('390: the dot of a stop with a stay is on the date that going to the stop gives', async () => {
+  const page = await openApp(PHONE_390, 'sel=parada:segundo-viaje/8&v=6', { touch: true });
+  // The longest stay of the journey: its middle is the farthest from its start.
+  const k = await page.evaluate(() => { const ps = BE.P.filter((s) => s.viaje.id === 'segundo-viaje').sort((a, b) => a.p.orden - b.p.orden); return ps.indexOf(ps.reduce((a, s) => (s.b - s.a > a.b - a.a ? s : a))); });
+  await page.evaluate((i) => BE.follow.go(i), k);
+  await page.waitForFunction((i) => BE.follow.now.at === i && !BE.sucio.linea && !BE.sucio.cursor, k);
+  const off = await page.evaluate(() => {
+    const [a, b] = BE.E.vista, w = document.querySelector('#pista').clientWidth, x = ((BE.E.t - a) / (b - a)) * w;
+    return Math.min(...[...document.querySelectorAll('#linea-cursor .punto')].map((c) => Math.abs(+c.getAttribute('cx') - x)));
+  });
+  assert.ok(off <= 7.5, `the nearest dot is ${off.toFixed(1)} px from the date`);
 });

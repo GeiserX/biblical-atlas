@@ -373,7 +373,6 @@ function alternar(on = !S.abierta, opciones = {}) {
   if (opciones.lugar) S.lugar = opciones.lugar;
   if (!on) devolverFoco($('#vista-sincronia'));
   $('#vista-sincronia').hidden = !on;
-  for (const tapado of ['#linea-cuerpo', '#linea-ir-sel']) $(tapado).inert = on;   // lo que tapa no toma el foco
   $('#app').classList.toggle('con-sincronia', on);
   BE.plegarLinea();
   if (on) pintarSincronia(); else $('#vista-sincronia').innerHTML = '';
@@ -582,6 +581,7 @@ BE.parametros.push(
       if (lugar) S.lugar = lugar;
       if (periodo) S.periodo = periodo;
       alternar(true);
+      if (ahoraAbierta) BE.prestarLinea(true);   // las dos a la vez en el teléfono: manda «Ahora mismo»
     } },
 );
 
