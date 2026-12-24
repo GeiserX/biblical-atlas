@@ -124,9 +124,21 @@ function puntuador(nq, { amplia = false } = {}) {
     return amplia && largo && qs.length > 2 && !(falta & (falta - 1)) ? puntos / 100 : 0;
   };
 }
-/** Puntuación estricta para las preguntas de forma fija: el nombre entero (100) o el nombre al principio y hasta el
-    final de una palabra (90). «Judá» no es «Judas Barsabás»; «Pablo» sí es «Pablo de Tarso». */
+// Las palabras populares de una ficha van en `search`, detrás de la barra («| las diez plagas de Egipto las 10 plagas»), sueltas
+// o en expresiones. Estas, solas, no llevan a ninguna ficha.
+const POPULAR_STOP_WORDS = new Set(['de', 'del', 'el', 'en', 'la', 'las', 'los', 'no', 'que', 'se', 'sus', 'y']);
+const popularText = (normalized) => normalized.split('|')[1] || '';
+const significant = (text) => text.split(/\s+/).filter((w) => w && !POPULAR_STOP_WORDS.has(w));
+/** ¿Es lo escrito una expresión popular de este texto? Dos palabras seguidas o más, sin contar artículos («la tumba vacía»), o
+    todas las que tiene («el pesebre»). Una suelta entre varias no basta: «estrella en 33» es solo la fecha. */
+function isPopularPhrase(normalized, asked) {
+  const words = significant(popularText(normalized));
+  return asked.length > 0 && (asked.length > 1 || words.length === 1) && ` ${words.join(' ')} `.includes(` ${asked.join(' ')} `);
+}
+/** Puntuación estricta para las preguntas de forma fija: el nombre entero (100), o el nombre al principio y hasta el
+    final de una palabra, o una expresión popular entera (90). «Judá» no es «Judas Barsabás»; «Pablo» sí es «Pablo de Tarso». */
 function puntuadorEstricto(nq) {
+  const asked = significant(nq);
   return (textos) => {
     let mejor = 0;
     for (const t of textos) {
@@ -134,6 +146,7 @@ function puntuadorEstricto(nq) {
       if (!n) continue;
       if (n === nq) return 100;
       if (n.startsWith(nq) && /^[\s,(-]/.test(n.slice(nq.length))) mejor = 90;
+      else if (mejor === 0 && n.includes('|') && isPopularPhrase(n, asked)) mejor = 90;
     }
     return mejor;
   };
@@ -422,10 +435,8 @@ const esExacta = (r, nq) => !!r.sel && (norm(r.titulo) === nq || norm(r.titulo.s
 /** ¿Lo escrito son palabras populares de esa ficha, enteras? Van en `search`, detrás de la barra («| magos estrella oriente
     reyes»), y alguien las puso allí para que lleven a ella. */
 function esPalabraPopular(r, nq) {
-  const sueltas = r.sel && norm(objetoSel(r.sel)?.buscar || '').split('|')[1];
-  if (!sueltas || nq.length < 2 || /^(?:de|del|el|en|la|las|los|no|que|se|sus|y)$/.test(nq)) return false;
-  const palabras = sueltas.split(/\s+/);
-  return nq.split(/\s+/).every((w) => palabras.includes(w));
+  const palabras = r.sel ? popularText(norm(objetoSel(r.sel)?.buscar || '')).split(/\s+/) : [];
+  return nq.length > 1 && !POPULAR_STOP_WORDS.has(nq) && nq.split(/\s+/).every((w) => palabras.includes(w));
 }
 /** Cuántos hechos implica una selección, para desempatar entre los que se llaman igual. Se calcula solo al desempatar. */
 function pesador() {

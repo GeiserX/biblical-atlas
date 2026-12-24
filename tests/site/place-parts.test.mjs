@@ -19,6 +19,7 @@ const FUNCS = [
   pick(base, /function esc\(s\) \{.*\}/, 'esc'),
   // normalizedCandidate, the index of words and puntuador, one after another in the file.
   pick(buscar, /const candidates = new Map\(\)[\s\S]*?\nfunction puntuador\([\s\S]*?\n\}/, 'normalizedCandidate and puntuador'),
+  pick(buscar, /const POPULAR_STOP_WORDS = [\s\S]*?function isPopularPhrase\([\s\S]*?\n\}/, 'isPopularPhrase'),
   pick(buscar, /function puntuadorEstricto\(nq\) \{[\s\S]*?\n\}/, 'puntuadorEstricto'),
   pick(buscar, /function resultadosTipos\(q, fabrica = puntuador\) \{[\s\S]*?\n\}/, 'resultadosTipos'),
   pick(buscar, /function entidad\(texto, tipos = [^)]*\]\) \{[\s\S]*?\n\}/, 'entidad'),

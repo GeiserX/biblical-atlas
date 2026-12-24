@@ -35,7 +35,7 @@ before(() => {
     ResizeObserver: class { observe() {} }, MutationObserver: class { observe() {} } });
   const run = (f) => vm.runInContext(fs.readFileSync(path.join(ROOT, 'site/js', f), 'utf8'), ctx, { filename: f });
   run('base.js');
-  BE = Object.assign(window.BE, { D, L: D.lugares, PERS: D.personas, P: [], avisar: none, candidatosDe: none, nombreHoy: none, sinSitio: none, ventanaDeCarta: none, t: (s, v = {}) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m), chunks: { loaded: [], ready: () => true } });
+  BE = Object.assign(window.BE, { D, L: D.lugares, PERS: D.personas, P: [], T_MIN: -4025, avisar: none, candidatosDe: none, nombreHoy: none, sinSitio: none, ventanaDeCarta: none, t: (s, v = {}) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m), chunks: { loaded: [], ready: () => true } });
   for (const f of ['ficha.js', 'trayectorias.js', 'visit-history.js', 'buscar.js', ...['lugar', 'carta', 'hallazgo', 'viaje', 'parada', 'evento', 'periodo', 'persona', 'pasaje', 'libro', 'recorrido'].map((t) => `tipos/${t}.js`)]) run(f);
   BE.P = BE.prepararParadas();
 });
@@ -72,4 +72,16 @@ test('the name of a whole series, or of a thing in the event, is a popular word 
   const names = Object.entries(wrong).filter(([n, id]) => (D.eventos.find((e) => e.id === id).otros_nombres || []).some((o) => o.startsWith(n)));
   assert.deepEqual(names.map(([n]) => n), []);
   for (const [n, id] of Object.entries(wrong)) assert.ok(rows(n).includes(`evento:${id}`), `${n}: ${rows(n)}`);
+});
+test('a popular expression with a year opens its event on that year, also when the record has several', () => {
+  const asked = (q) => { const r = BE.buscar(q)[0]; return r?.grupo === 'Preguntas' ? `${r.sel.tipo}:${r.sel.id}` : `${r?.grupo}: ${r?.titulo}`; };
+  const want = { 'las diez plagas en 1513 a.e.c.': 'primera-plaga-el-agua-se-convierte-en-sangre', 'las diez plagas de Egipto en 1513 a.e.c.': 'primera-plaga-el-agua-se-convierte-en-sangre', 'las 10 plagas en 1513 a.e.c.': 'primera-plaga-el-agua-se-convierte-en-sangre',
+    'José y sus hermanos en 1749 a.e.c.': 'sus-hermanos-venden-a-jose', 'la túnica de José en 1750 a.e.c.': 'sus-hermanos-venden-a-jose', 'el árbol del conocimiento en 4000 a.e.c.': 'pecado-de-adan-y-eva', 'el arca de Noé en 2400 a.e.c.': 'dios-manda-construir-el-arca',
+    'la zarza que no se consume en 1514 a.e.c.': 'moises-ante-la-zarza-ardiente', 'las tablas de la Ley en 1513 a.e.c.': 'diez-mandamientos', 'los muros de Jericó en 1473 a.e.c.': 'caida-de-jerico', 'el pesebre en 2 a.e.c.': 'nacimiento-de-jesus',
+    'el huerto de Getsemaní en 33': 'arresto-en-getsemani', 'la tumba vacía en 33': 'resurreccion-de-jesus', 'domingo de ramos en 33': 'entrada-triunfal-en-jerusalen', 'la ballena en 844 a.e.c.': 'un-gran-pez-se-traga-a-jonas' };
+  assert.deepEqual(Object.keys(want).map((q) => `${q} -> ${asked(q)}`), Object.entries(want).map(([q, id]) => `${q} -> evento:${id}`));
+  // The names of the records go first, and one loose word out of several is not a name: «estrella en 33» is only a date.
+  assert.match(asked('José en 1749 a.e.c.'), /^persona:/);
+  assert.equal(asked('Muerte de Jesús en 33'), 'evento:muerte-de-jesus');
+  for (const q of ['estrella en 33', 'hermanos en 33', 'las tablas en 33', 'la de en 33']) assert.match(asked(q), /^Fechas: /, q);
 });
