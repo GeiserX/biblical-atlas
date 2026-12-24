@@ -523,7 +523,7 @@ function searchablePeople() {
     const people = Object.values(BE.PERS).map(person => {
       const key = BE.norm(person.nombre);
       counts.set(key, (counts.get(key) || 0) + 1);
-      return { person, key, names: [person.nombre, ...(person.nombres || []).map(n => n.nombre), ...(person._es || [])] };
+      return { person, key, names: [person.nombre, ...(person.nombres || []).map(n => n.nombre), ...(person.otros_nombres || []), ...(person._es || [])] };
     });
     searchIndex = { source: BE.PERS, language, detail, people, counts };
   }

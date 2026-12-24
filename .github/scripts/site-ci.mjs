@@ -62,6 +62,7 @@ export const seconds = {
   'relato-cadenas': 2,
   'return-link': 1,
   'search-namesakes': 118,
+  'search-other-names': 1,
   'shell': 60,
   'sw-teselas': 1,
   'tema-oscuro': 440,
