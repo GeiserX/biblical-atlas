@@ -1,9 +1,6 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: primera-plaga-el-agua-se-convierte-en-sangre
 title: 'Primera plaga: el agua de Egipto se convierte en sangre'
-other_names:
-- las diez plagas de Egipto
-- las 10 plagas
 date:
   from: -1513
   to: -1512
@@ -38,5 +35,6 @@ links:
 - title: Éxodo 7 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/%C3%89xodo/7/
   type: bible
+search: '| las diez plagas de Egipto las 10 plagas'
 checked_on: '2026-09-29'
 status: verified
