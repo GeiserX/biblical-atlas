@@ -21,13 +21,13 @@ const words = {
   tour: {
     before: (v) => BE.t('follow.stopBefore', 'Parada anterior, {n}: {name}', v), after: (v) => BE.t('follow.stopAfter', 'Parada siguiente, {n}: {name}', v),
     first: () => BE.t('follow.firstStop', 'Es la primera parada'), last: () => BE.t('follow.lastStop', 'Es la última parada'),
-    count: (v) => BE.t('follow.stops', '{n} paradas', v), list: (v) => BE.t('follow.stopList', 'Ver la lista de paradas', v),
+    count: (v) => (v.n === 1 ? BE.t('follow.oneStop', '1 parada') : BE.t('follow.stops', '{n} paradas', v)), list: (v) => BE.t('follow.stopList', 'Ver la lista de paradas', v),
     back: () => BE.t('follow.backToTour', 'Volver al recorrido'),
   },
   reading: {
     before: (v) => BE.t('follow.passageBefore', 'Pasaje anterior, {n}: {name}', v), after: (v) => BE.t('follow.passageAfter', 'Pasaje siguiente, {n}: {name}', v),
     first: () => BE.t('follow.firstPassage', 'Es el primer pasaje'), last: () => BE.t('follow.lastPassage', 'Es el último pasaje'),
-    count: (v) => BE.t('follow.passages', '{n} pasajes', v), list: (v) => BE.t('follow.passageList', 'Ver la lista de pasajes', v),
+    count: (v) => (v.n === 1 ? BE.t('follow.onePassage', '1 pasaje') : BE.t('follow.passages', '{n} pasajes', v)), list: (v) => BE.t('follow.passageList', 'Ver la lista de pasajes', v),
     back: () => BE.t('follow.backToReading', 'Volver a la lectura'),
   },
 };

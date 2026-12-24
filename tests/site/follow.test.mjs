@@ -198,3 +198,18 @@ test('the graph and «¿Cómo se relacionan dos?» stop the playback and take th
   }
   assert.deepEqual(page.errors, []);
 });
+
+test('a chapter with one passage says «1 pasaje», in English too', async () => {
+  const page = await openPage(DESKTOP, KINDS.reading);
+  const id = await page.evaluate(() => {
+    for (const b of BE.D.libros) for (let c = 1; c <= b.capitulos; c++) if (BE.lectura.pasajes(b, c).length === 1) return BE.idPasaje(b, c);
+    return null;
+  });
+  assert.ok(id, 'no chapter has one passage now, so this is no test');
+  for (const [query, text] of [['', '1 pasaje'], ['?lang=en', '1 passage']]) {
+    await page.goto(`${base}index.html${query}#leer=${id}`);
+    await page.waitForFunction(() => window.__be?.BE.chunks.loaded.length && !document.querySelector('#follow').hidden);
+    await frames(page);
+    assert.equal(await page.locator('.follow__at').textContent(), text);
+  }
+});
