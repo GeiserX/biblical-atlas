@@ -468,6 +468,10 @@ test('«Ahora mismo» shows the one place that is left, and a button opens the r
   const after = await rows();
   assert.deepEqual(names.filter((n) => !after.includes(n)), []);
   assert.equal(await p.evaluate(() => document.activeElement.textContent.trim()), names[4], 'the keys go to the first place that was hidden');
+  // More of the data arrives and the box is written again: the keys stay on that place.
+  await p.evaluate(() => { document.querySelector('#vista-ahora dl, #vista-ahora .ahora-kv').dataset.old = '1'; Object.defineProperty(BE.chunks, 'stamp', { value: 'more', configurable: true }); BE.sucio.panel = true; BE.programar(); });
+  await p.waitForFunction(() => !document.querySelector('#vista-ahora [data-old]'), null, { timeout: 5000 });
+  assert.equal(await p.evaluate(() => document.activeElement.textContent.trim()), names[4], 'the keys left their place when the box was written again');
   await p.context().close();
 });
 

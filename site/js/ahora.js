@@ -330,11 +330,14 @@ function pintarVistaAhora() {
   const filas = filasResumen(r, { max: 4 });
   if (w) filas.splice(r.gobierno.length ? 2 : 1, 0, ['Pablo', `${w.parada ? 'en' : 'hacia'} ${boton(`lugar:${(w.parada ? w.en : w.sig).lugar.id}`, (w.parada ? w.en : w.sig).lugar.nombre)}${w.estimada ? ' <span class="be-muted">(c.)</span>' : ''}`]);
   const conFoco = $('#vista-ahora').contains(document.activeElement);
+  const { ahora, sel } = conFoco ? document.activeElement.dataset : {};
   $('#vista-ahora').innerHTML = `<div class="be-float ahora-flotante">
     <div class="ahora-cabecera"><span class="be-card__eyebrow">${ICONO_RELOJ} ${esc(BE.t('now.title', 'Ahora mismo'))}</span><button type="button" class="menu-x" data-ahora="cerrar" aria-label="${esc(BE.t('now.close', 'Cerrar «Ahora mismo»'))}">×</button></div>
     <div class="ahora-fecha">${esc(fechaTabla(r))}</div>
     ${filas.length ? kv(filas) : '<p class="be-muted">No tenemos datos con fecha para este momento.</p>'}</div>`;
-  if (conFoco) $('#vista-ahora [data-ahora="cerrar"]').focus({ preventScroll: true });
+  // The box is new, also when only the detail of the data arrived: the keyboard stays on its control, if it is still there.
+  if (conFoco) ([...$('#vista-ahora').querySelectorAll('button')].find((x) => x.dataset.ahora === ahora && x.dataset.sel === sel)
+    || $('#vista-ahora [data-ahora="cerrar"]')).focus({ preventScroll: true });
 }
 
 // ---------------------------------------------------------------------------
