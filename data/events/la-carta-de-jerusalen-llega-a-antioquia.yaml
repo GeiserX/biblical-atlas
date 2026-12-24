@@ -23,17 +23,22 @@ passages:
 - Hch 15:30-35
 summary: Reúnen a la congregación de Antioquía y le entregan la carta, que la alegra. Judas y Silas, profetas, la animan con
   muchos discursos y luego vuelven a Jerusalén; Pablo y Bernabé se quedan enseñando.
-reason: Perspicacia «Judas», núm. 7, y «Silas, Silvano», párr. 2. El estudio 3 (párr. 24) dice que, de vuelta de Jerusalén
-  en 49, Pablo pasó algún tiempo en Antioquía.
+reason: Perspicacia «Judas», núm. 7. «Testimonio completo» (cap. 14, párr. 19 y nota) cuenta que Judas y Silas volvieron. El
+  estudio 3 (párr. 24) deja a Pablo un tiempo en Antioquía tras la reunión de 49.
 sources:
 - it-judas
 - it-silas
 - si-3
 - hch-15
+- bt-14
 links:
 - title: Hechos 15 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/hechos/15/
   type: bible
 search: carta Antioquía Judas Silas
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-24'
+  change: 'La razón no decía de dónde sale que Silas volvió. Perspicacia «Silas» lo deja en duda; «Testimonio completo» (cap. 14), más reciente, lo cuenta.'
+  source: bt-14
+checked_on: '2026-12-24'
 status: verified

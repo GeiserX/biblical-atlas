@@ -14,7 +14,7 @@ date:
 companions:
 - {person: silas, from: 1, to: 2}
 summary: Los apóstoles y los ancianos eligen a Judas Barsabás y a Silas para llevar su carta a Antioquía con Pablo y Bernabé.
-  Animan a los hermanos con sus discursos, y después los despiden en paz.
+  Animan a los hermanos con sus discursos, y luego los dos vuelven a Jerusalén.
 reason: Hch 15:22, 30 y 33 dan la ida y la vuelta. Fechas de los sucesos concilio-de-jerusalen-49 y la-carta-de-jerusalen-llega-a-antioquia,
   que siguen el estudio 3.
 sources:
@@ -22,12 +22,16 @@ sources:
 - si-3
 - it-judas
 - it-silas
+- bt-14
 - bt-15
 history:
 - date: '2026-12-23'
   change: 'Silas volvía a Jerusalén con Judas. Perspicacia «Silas, Silvano» dice que no se sabe si volvió, y que estaba en Antioquía cuando empezó el segundo viaje.'
   source: it-silas
-checked_on: '2026-12-23'
+- date: '2026-12-24'
+  change: 'Silas sí volvió a Jerusalén: lo cuenta «Testimonio completo» (cap. 14, párr. 19), más reciente que Perspicacia «Silas, Silvano», que lo dejaba en duda.'
+  source: bt-14
+checked_on: '2026-12-24'
 status: verified
 stops:
 - order: 1
@@ -77,10 +81,10 @@ stops:
     type: anchored
     chronology: tnm
     text: c. 49 e.c.
-  note: Hch 15:34 no está en la TNM. Silas vuelve a estar en Antioquía en Hch 15:40.
+  note: 'Silas también vuelve. El mapa no lo pone aquí: con estas fechas no le da tiempo a estar luego en Antioquía (Hch 15:40).'
   reason: Hch 15:33 dice que los hermanos los mandan de vuelta a quienes los enviaron, en Jerusalén. Fecha del suceso la-carta-de-jerusalen-llega-a-antioquia.
   sources:
   - hch-15
-  - it-silas
-  checked_on: '2026-09-30'
+  - bt-14
+  checked_on: '2026-12-24'
   status: verified
