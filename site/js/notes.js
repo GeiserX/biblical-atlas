@@ -14,7 +14,6 @@ const BE = window.BE;
 const { esc } = BE;
 
 const STORAGE_KEY = 'biblical-atlas:notes';
-const DELETED_KEY = 'biblical-atlas:notes:deleted';     // deletion timestamps so an older tab's stale copy never revives a deleted note
 const EXPORTED_KEY = 'biblical-atlas:notes:exported';   // when the last export started to download
 const CHANGED_KEY = 'biblical-atlas:notes:changed';     // when a note was last written or imported
 const UNREADABLE_PREFIX = 'biblical-atlas:notes:unreadable';
@@ -98,12 +97,15 @@ let cachedState = null;
 const LARGE_IMPORT_BYTES = 10 * 1024 * 1024;
 const MAX_IMPORT_BYTES = 50 * 1024 * 1024;   // sanity cap against absurd files; real storage capacity decides on write()
 
+const isDeletion = (n) => !!n && typeof n === 'object' && typeof n.deleted === 'string' && !('text' in n);
 /** Reads the notes of a parsed store or export file. Entries it cannot read are counted and returned apart, untouched. */
 function readEntries(entries) {
   const notes = {}, rest = {};
   let skipped = 0;
   for (const [key, n] of Object.entries(entries)) {
     const text = typeof n?.text === 'string' ? n.text : '';
+    // The date of a deleted note (remove) is no note: it stays in the store and is not counted.
+    if (isDeletion(n)) { rest[key] = n; continue; }
     if (!validKey(key) || !text.trim()) { skipped++; rest[key] = n; continue; }
     const date = (x) => (typeof x === 'string' && !Number.isNaN(Date.parse(x)) ? new Date(x).toISOString() : null);
     const updated = date(n.updated) || date(n.created) || new Date(0).toISOString();
@@ -114,14 +116,13 @@ function readEntries(entries) {
 /** Checks a parsed store or export file. Returns { notes, rest, skipped }, or { error } with a message for the reader
     (plus the notes it could read, when they come from a newer version of the site). */
 function validate(obj) {
-  if (!obj || typeof obj !== 'object' || !FORMATS.includes(obj.format) || typeof obj.notes !== 'object' || !obj.notes || Array.isArray(obj.notes)) {
-    return { error: 'Este fichero no son notas de biblical-atlas.' };
-  }
-  if (!Number.isInteger(obj.version) || obj.version < 1) return { error: 'Este fichero no son notas de biblical-atlas.' };
+  const shaped = !!obj?.notes && typeof obj.notes === 'object' && !Array.isArray(obj.notes);
+  if (!obj || typeof obj !== 'object' || !FORMATS.includes(obj.format)) return { error: 'Este fichero no son notas de biblical-atlas.' };
+  // The version goes first: a newer one may keep its notes in another shape, and that is not a broken store.
+  if (Number.isInteger(obj.version) && obj.version > VERSION) return { ...readEntries(shaped ? obj.notes : {}), error: 'Estas notas vienen de una versión más nueva del sitio: recarga la página y vuelve a probar.', newer: true };
+  if (!shaped || !Number.isInteger(obj.version) || obj.version < 1) return { error: 'Este fichero no son notas de biblical-atlas.' };
   // Older versions would be migrated here, one step at a time, before reading them. Version 1 is the first.
-  const r = readEntries(obj.notes);
-  if (obj.version > VERSION) return { ...r, error: 'Estas notas vienen de una versión más nueva del sitio: recarga la página y vuelve a probar.', newer: true };
-  return r;
+  return readEntries(obj.notes);
 }
 function read() {
   let raw = null;
@@ -157,7 +158,7 @@ function read() {
   if (v.error) {
     // Unreadable: a copy goes aside under its own date (never over an older copy), and only then does the store start
     // again empty. With no room for the copy, nothing is written until the person takes the notes away.
-    try { localStorage.setItem(`${UNREADABLE_PREFIX}:${new Date().toISOString()}`, raw); } catch {
+    try { localStorage.setItem(window.claveLibre(localStorage, `${UNREADABLE_PREFIX}:`, Date.now()), raw); } catch {
       blocked = 'No se pudieron leer tus notas guardadas y este navegador no tiene sitio para apartar una copia. No se cambian, para no perderlas: descárgalas desde «Mis notas».';
       blockedRaw = raw;
       cachedRaw = raw;
@@ -179,6 +180,8 @@ function read() {
 function write(notes) {
   lastWriteError = '';
   if (blocked) return false;
+  // A note written again takes the place of the date of its deletion.
+  kept = Object.fromEntries(Object.entries(kept).filter(([k]) => !Object.prototype.hasOwnProperty.call(notes, k)));
   const out = { ...kept, ...notes };
   try {
     if (Object.keys(out).length) {
@@ -208,16 +211,16 @@ function put(key, text, label) {
   const now = new Date().toISOString();
   notes[key] = { text: String(text), label: label || notes[key]?.label || '', created: notes[key]?.created || now, updated: now };
   if (!write(notes)) return null;
-  markDeleted(key, false);
   changed();
   return notes[key];
 }
-/** Restores a deleted note, merging with any newer version written in another tab so nothing is ever lost. */
+/** Restores a deleted note, if the last deletion of its key is the one of `snap` (its `mark`, from remove), merging with any newer version written in another tab so nothing is ever lost. */
 function restoreNote(key, snap) {
   if (!key || !snap) return null;
   const notes = read();
   if (blocked) return null;
   const cur = notes[key];
+  if (!cur && kept[key]?.deleted !== snap.mark) return { later: true };
   let text = snap.text;
   let merged = false;
   if (cur && cur.text !== snap.text) {
@@ -227,7 +230,6 @@ function restoreNote(key, snap) {
   const now = new Date().toISOString();
   notes[key] = { text, label: snap.label || cur?.label || '', created: snap.created || cur?.created || now, updated: now };
   if (!write(notes)) return null;
-  markDeleted(key, false);
   changed();
   return { saved: notes[key], merged };
 }
@@ -238,39 +240,18 @@ function changed() {
   persistAsked = true;
   try { navigator.storage?.persist?.().catch?.(() => {}); } catch { /* not supported */ }
 }
-/** Writes or takes away the deletion mark of key. False when it could not be saved: saving a note goes on without it,
-    deleting one does not (remove). */
-function markDeleted(key, on) {
-  try {
-    let map = null;
-    try { map = JSON.parse(localStorage.getItem(DELETED_KEY)); } catch { /* marks that cannot be read start again */ }
-    if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
-    if (on) map[key] = new Date().toISOString();
-    else if (Object.prototype.hasOwnProperty.call(map, key)) delete map[key];
-    else return true;
-    if (Object.keys(map).length) localStorage.setItem(DELETED_KEY, JSON.stringify(map));
-    else localStorage.removeItem(DELETED_KEY);
-    return true;
-  } catch { return false; }
-}
-/** Deletes the note of key, with a mark so that the store of the old prefix (migrar-claves.js) never brings it back. It is
-    done only when both are saved; if not, both stay as they were and the answer is false. */
+/** Deletes the note of key and returns the mark of this deletion, or '' when it could not be saved. The mark, its date,
+    takes the place of the note, so that the note does not come back from the store of the old prefix (migrar-claves.js)
+    and an undo knows its own deletion. One single write, shorter than the note: it fits in a full storage. */
 function remove(key) {
   const notes = read();
-  if (blocked) return false;
+  if (blocked) return '';
+  const deleted = new Date().toISOString();
   delete notes[key];
-  const before = cachedRaw;
-  if (markDeleted(key, true)) {
-    if (write(notes)) return true;
-    markDeleted(key, false);
-    return false;
-  }
-  // No room for the mark: the note goes first and leaves its own.
-  if (!write(notes)) return false;
-  if (markDeleted(key, true)) return true;
-  cachedRaw = undefined; cachedState = null;
-  try { if (before != null) localStorage.setItem(STORAGE_KEY, before); return false; } catch { return true; }   // taken meanwhile: it is deleted, and «Deshacer» has its text
+  kept = { ...kept, [key]: { deleted } };
+  return write(notes) ? deleted : '';
 }
+const laterDeletion = () => t('notes.laterDeletion', 'Esta nota se volvió a borrar después: este borrado ya no se puede deshacer.');
 /** The copies of unreadable stores kept aside: [{ key, when }], oldest first. */
 function unreadableCopies() {
   const out = [];
@@ -453,8 +434,9 @@ function editor() {
       const snap = get(ED.key) || (hasDraft ? { text: text.value, label: ED.label, created: new Date().toISOString(), updated: new Date().toISOString() } : null);
       clearTimeout(ED.timer); ED.dirty = false; ED.failed = false; ED.warned = false;
       d.querySelector('[data-note-copy]').hidden = true;
-      if (!remove(ED.key)) { status(blocked || 'No se pudo borrar: este navegador no deja guardar aquí.'); return; }
-      ED.deleted = snap;
+      const mark = remove(ED.key);
+      if (!mark) { status(blocked || 'No se pudo borrar: este navegador no deja guardar aquí.'); return; }
+      ED.deleted = { ...snap, mark };
       if (ED.fromList) IMP.message = '';
       text.value = '';
       text.hidden = true;
@@ -467,7 +449,7 @@ function editor() {
     d.querySelector('[data-note-undo]').addEventListener('click', () => {
       if (!ED.deleted || !ED.key) return;
       const res = restoreNote(ED.key, ED.deleted);
-      if (!res) { status(blocked || 'No se pudo recuperar: este navegador no deja guardar aquí.'); return; }
+      if (!res?.saved) { status(blocked || (res ? laterDeletion() : 'No se pudo recuperar: este navegador no deja guardar aquí.')); return; }
       ED.deleted = null;
       ED.base = res.saved.updated;
       ED.dirty = false;
@@ -655,10 +637,11 @@ function list() {
         const key = del.dataset.notesDelete;
         const snap = get(key);
         if (!snap) return;
-        if (!remove(key)) { IMP.message = blocked || 'No se pudo borrar: este navegador no deja guardar aquí.'; paintList(); return; }
+        const mark = remove(key);
+        if (!mark) { IMP.message = blocked || 'No se pudo borrar: este navegador no deja guardar aquí.'; paintList(); return; }
         const tg = target(key);
         const id = String(++undoSeq);
-        LIST_UNDO.set(id, { id, key, note: snap, title: tg.title || snap.label || key });
+        LIST_UNDO.set(id, { id, key, note: { ...snap, mark }, title: tg.title || snap.label || key });
         IMP.message = '';
         paintList();
         refreshPencils(key);
@@ -671,7 +654,7 @@ function list() {
         const entry = LIST_UNDO.get(id);
         if (!entry) return;
         const res = restoreNote(entry.key, entry.note);
-        if (!res) { IMP.message = blocked || 'No se pudo recuperar la nota.'; paintList(); return; }
+        if (!res?.saved) { IMP.message = blocked || (res ? laterDeletion() : 'No se pudo recuperar la nota.'); paintList(); return; }
         LIST_UNDO.delete(id);
         IMP.message = res.merged ? 'Esta nota cambió en otra pestaña: se han juntado las dos versiones.' : '';
         paintList();
@@ -770,7 +753,7 @@ function unreadableHtml() {
   if (!copies.length) return '';
   const allOlder = copies.every((c) => isReadableBackup(c.key));
   const lead = allOlder
-    ? (copies.length === 1 ? t('notes.setAsideOne', 'Se apartó una versión anterior de algunas notas.') : t('notes.setAsideMany', 'Se apartaron {n} copias de versiones anteriores de algunas notas.', { n: copies.length }))
+    ? (copies.length === 1 ? t('notes.setAsideOne', 'Se apartó otra versión de algunas notas.') : t('notes.setAsideMany', 'Se apartaron {n} copias con otras versiones de algunas notas.', { n: copies.length }))
     : (copies.length === 1 ? t('notes.unreadableOne', 'Unas notas guardadas antes no se pudieron leer.') : t('notes.unreadableMany', '{n} copias de notas guardadas antes no se pudieron leer.', { n: copies.length }));
   const tail = allOlder
     ? (copies.length === 1 ? t('notes.setAsideTailOne', 'Descárgala si quieres conservarla.') : t('notes.setAsideTailMany', 'Descárgalas si quieres conservarlas.'))
@@ -848,7 +831,7 @@ function exportNotes() {
     return;
   }
   if (!Object.keys(notes).length) return;
-  const started = download(name, JSON.stringify({ format: FORMAT, version: VERSION, exported: new Date().toISOString(), notes: { ...kept, ...notes } }, null, 2) + '\n');
+  const started = download(name, JSON.stringify({ format: FORMAT, version: VERSION, exported: new Date().toISOString(), notes: { ...Object.fromEntries(Object.entries(kept).filter(([, n]) => !isDeletion(n))), ...notes } }, null, 2) + '\n');
   if (started) { try { localStorage.setItem(EXPORTED_KEY, new Date().toISOString()); } catch { /* the reminder stays */ } }
   const n = Object.keys(notes).length;
   IMP.message = !started ? notStarted()
@@ -996,7 +979,6 @@ function applyImport() {
     return;
   }
   if (p.added.length || counts.file || counts.both) {
-    for (const k of touched) markDeleted(k, false);
     changed();
   }
   const parts = [];

@@ -10,6 +10,14 @@
    las antiguas se apartan enteras. Si una escritura falla (sin sitio), su marca no cambia y la carga siguiente lo
    reintenta; juntar dos veces lo mismo no escribe nada. Un almacenamiento bloqueado no para la página. */
 'use strict';
+/** Una clave libre para apartar una copia, con la fecha de ahora: la de otra copia del mismo instante no se pisa. La usa
+    también notes.js. */
+function claveLibre(almacen, prefijo, ms) {
+  let k = prefijo + new Date(ms).toISOString();
+  while (almacen.getItem(k) !== null) k = prefijo + new Date(++ms).toISOString();
+  return k;
+}
+window.claveLibre = claveLibre;
 function migrarClaves(almacen, fundir, ahora) {
   const ANTES = 'biblical-earth:';
   const AHORA = 'biblical-atlas:';
@@ -69,14 +77,11 @@ function migrarClaves(almacen, fundir, ahora) {
       const apartarUnaVez = (raw) => {
         const ya = Object.keys(actual).some((k) => k.startsWith(APARTE) && actual[k] === raw);
         if (ya) return true;
-        // Cada copia con su nombre: con el mismo instante que otra, un milisegundo más.
-        let ms = Date.parse(ahora || '') || Date.now();
-        while (almacen.getItem(AHORA + APARTE + new Date(ms).toISOString()) !== null) ms++;
-        const sufijo = APARTE + new Date(ms).toISOString();
+        const k = claveLibre(almacen, AHORA + APARTE, Date.parse(ahora || '') || Date.now());
         try {
-          almacen.setItem(AHORA + sufijo, raw);
-          if (almacen.getItem(AHORA + sufijo) !== raw) return false;
-          actual[sufijo] = raw;
+          almacen.setItem(k, raw);
+          if (almacen.getItem(k) !== raw) return false;
+          actual[k.slice(AHORA.length)] = raw;
           escritas++;
           return true;
         } catch { return false; }
@@ -105,7 +110,6 @@ function migrarClaves(almacen, fundir, ahora) {
         cada = conocidas || {};
       } else {
         const nuevas = huellasDe(v);
-        const deleted = parseObj(actual['notes:deleted']);
         const baseNotes = l ? { ...l.notes } : {};
         const clashing = {};
         let changed = false;
@@ -113,24 +117,20 @@ function migrarClaves(almacen, fundir, ahora) {
         for (const [k, n] of Object.entries(v.notes)) {
           // Ya se juntó tal cual: si aquí falta, se borró; si es distinta, se editó.
           if (conocidas && tiene(conocidas, k) && conocidas[k] === nuevas[k]) { filtered = true; continue; }
-          const delAt = Date.parse(deleted[k] || '');
           const oldAt = Date.parse(n?.updated || n?.created || '');
-          if (!tiene(baseNotes, k)) {
-            if (!Number.isNaN(delAt) && (Number.isNaN(oldAt) || delAt >= oldAt)) { filtered = true; continue; }
+          // Una nota borrada deja la fecha de su borrado en su sitio (notes.js, remove).
+          const borrada = tiene(baseNotes, k) && typeof baseNotes[k]?.text !== 'string' && Date.parse(baseNotes[k]?.deleted || '');
+          if (!tiene(baseNotes, k) || borrada) {
+            if (borrada && !(oldAt > borrada)) {
+              // Si es otra versión que la que se juntó, aquí no se vio al borrar: ni vuelve ni se pierde.
+              if (conocidas && tiene(conocidas, k)) clashing[k] = n;
+              filtered = true;
+              continue;
+            }
             baseNotes[k] = n;
             changed = true;
           } else if (baseNotes[k]?.text !== n?.text) {
-            const aqui = baseNotes[k];
-            const newAt = Date.parse(aqui?.updated || aqui?.created || '');
-            const textos = typeof aqui?.text === 'string' && typeof n?.text === 'string';
-            const junta = textos ? `\n\n[Versión de otra pestaña]\n${n.text}` : '';
-            if (textos && aqui.text.endsWith(junta)) continue;   // ya se juntó, pero su marca no cupo
-            if (textos && oldAt > newAt) {
-              baseNotes[k] = { ...aqui, text: aqui.text + junta, updated: n.updated };
-              changed = true;
-            } else {
-              clashing[k] = n;
-            }
+            clashing[k] = n;   // la nota de aquí no cambia: la otra versión se aparta para descargarla
           }
         }
         if (changed) notasOk = escribirNotas(!l && !filtered ? rawOld : JSON.stringify({ ...(l || v), notes: baseNotes }));
@@ -145,8 +145,16 @@ function migrarClaves(almacen, fundir, ahora) {
     const { notes: huellaNotas, ...otras } = huellas;
     const marcaFinal = { ...vistas, ...(fallos || !notasOk ? {} : otras) };
     if (notasOk && huellaNotas) { marcaFinal.notes = huellaNotas; marcaFinal['notes:each'] = cada; }
+    // Otra pestaña la cambió después de leerla aquí: vale la suya, y de esta solo se añade lo que allí falta.
+    const deOtra = almacen.getItem(MARCA);
+    if (deOtra !== (actual.migrado ?? null)) {
+      const suya = parseObj(deOtra);
+      const cadaSuya = suya['notes:each'];
+      if (cadaSuya || marcaFinal['notes:each']) marcaFinal['notes:each'] = { ...marcaFinal['notes:each'], ...cadaSuya };
+      for (const [k, v] of Object.entries(suya)) if (k !== 'notes:each') marcaFinal[k] = v;
+    }
     const marca = JSON.stringify(marcaFinal);
-    if (marca !== '{}' && marca !== actual.migrado) almacen.setItem(MARCA, marca);
+    if (marca !== '{}' && marca !== deOtra) almacen.setItem(MARCA, marca);
     return escritas;
   } catch { return 0; }
 }
