@@ -1574,3 +1574,39 @@ test('a copy that an undo makes appears in «Mis notas» open in another tab', {
     await other.locator('#notes-list [data-notes-raw]').waitFor({ state: 'visible' });
   } finally { await context.close(); }
 });
+
+test('undoing the deletion of a note that was gone without a mark brings it back, but never over a newer note', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe'), A = 'persona:bernabe';
+    const set = (v) => page.evaluate(([k, x]) => (x ? localStorage.setItem(k, x) : localStorage.removeItem(k)), [KEY, v]);
+    for (const newer of ['', 'Más nueva']) {
+      await set(store({ [A]: note('Bernabé') }));
+      await press(page, '#panel-cuerpo .note-pencil');
+      await set('');   // a tab with the previous version of the site deletes it: no mark
+      await press(page, '#note-editor [data-note-delete]');
+      if (newer) await set(store({ [A]: note(newer) }));
+      await press(page, '#note-editor [data-note-undo]');
+      assert.equal((await stored(page))[A].text, newer || 'Bernabé');
+      assert.deepEqual(await setAside(page, A), newer ? ['Bernabé'] : []);
+      await press(page, '#note-editor button[type="submit"]');
+      await page.locator('#note-editor').waitFor({ state: 'hidden' });
+    }
+  } finally { await context.close(); }
+});
+
+test('«Mis notas» says that the export does not include the copies, only when there are copies', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe'), says = /El fichero que exportas no incluye las copias\./;
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, store({ 'persona:bernabe': note('Bernabé') })]);
+    await openNotes(page);
+    assert.doesNotMatch(await page.locator('#notes-list').textContent(), says);
+    await page.evaluate(([k, v]) => localStorage.setItem(`${k}:unreadable:2026-01-01T00:00:00.000Z`, v), [KEY, store({ 'lugar:roma': note('Roma') })]);
+    await openNotes(page);
+    assert.match(await page.locator('#notes-list .notes-unreadable').textContent(), says);
+    // It is true: the file has the note and not the copy.
+    const [download] = await Promise.all([page.waitForEvent('download'), press(page, '#notes-list [data-notes-export]')]);
+    assert.deepEqual(Object.keys(JSON.parse(fs.readFileSync(await download.path(), 'utf8')).notes), ['persona:bernabe']);
+  } finally { await context.close(); }
+});
