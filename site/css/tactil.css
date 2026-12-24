@@ -29,7 +29,7 @@
   .marca-region, .marca-num { min-width: 44px; }
 
   /* ---------- Línea de tiempo ---------- */
-  .be-timeline { grid-template-rows: 48px 1fr; }
+  .be-timeline { --bar-h: 48px; grid-template-rows: var(--bar-h) 1fr; }
   .be-play__btn, .be-play__main { width: 44px; height: 44px; }
   .linea-botones .be-btn--icon, #ahora-boton, #linea-menu-boton { width: 44px; height: 44px; }
   .zoom button { min-width: 44px; min-height: 44px; }
@@ -152,7 +152,7 @@
 
 /* Pantallas bajas (844x390, 640x400): la regla cede unos píxeles para que quepa al menos una fila completa de marcas. */
 @media (max-height: 500px) {
-  .be-timeline { grid-template-rows: 44px 1fr; }
+  .be-timeline { --bar-h: 44px; grid-template-rows: var(--bar-h) 1fr; }
   .linea-pista, :root.be-letra-grande .linea-pista { height: 34px; }
   .carril-rotulo .be-lane-label, :root.be-letra-grande .carril-rotulo .be-lane-label { top: 35px; min-height: 34px; }
 }
