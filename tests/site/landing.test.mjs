@@ -614,6 +614,34 @@ test('the page itself: free and without an account above the fold, one main area
   assert.deepEqual([...hints], ['Nombre, lugar, suceso o año']);
 });
 
+test('a reader with no Spanish in the browser gets one line in English, decided before the first paint; nobody else does', async () => {
+  for (const [languages, drawn] of [[['en-GB', 'en'], true], [['fr-FR', 'est'], true], [['es-ES', 'es'], false], [['en-US', 'es-MX'], false], [['ca-ES', 'ES'], false], [[], false]]) {
+    for (const screen of [DESKTOP, PHONE]) {
+      const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
+      await context.addInitScript((l) => {
+        Object.defineProperty(navigator, 'languages', { get: () => l });
+        // The class is there before the page has a body, so nothing moves after it is painted.
+        new MutationObserver((_, o) => { if (document.body) { window.__early = document.documentElement.classList.contains('be-no-spanish'); o.disconnect(); } }).observe(document, { childList: true, subtree: true });
+      }, languages);
+      const page = await context.newPage();
+      await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
+      await page.goto(`${base}index.html`);
+      await page.waitForFunction(() => window.BE?.D, null, { timeout: 30000 });
+      const line = page.locator('.portada-english'), who = `${languages.join()} ${screen.viewport.width}`;
+      assert.equal(await line.isVisible(), drawn, who);
+      assert.equal(await page.evaluate(() => window.__early), drawn, `${who}: decided late`);
+      if (drawn) {
+        assert.equal(await line.getAttribute('lang'), 'en');
+        assert.equal(await line.locator('a, button').count(), 0, 'the English version is not launched: no way into it');
+        const box = await line.evaluate((e) => ({ h: e.offsetHeight, line: parseFloat(getComputedStyle(e).lineHeight), bottom: e.getBoundingClientRect().bottom }));
+        assert.ok(box.h < box.line * 1.5, `${who}: more than one line`);
+        assert.ok(box.bottom <= screen.viewport.height, `${who}: below the fold`);
+      }
+      await context.close();
+    }
+  }
+});
+
 test('without JavaScript the notice is at the top of the window', async () => {
   for (const viewport of [DESKTOP.viewport, PHONE.viewport]) {
     const context = await browser.newContext({ viewport, javaScriptEnabled: false });

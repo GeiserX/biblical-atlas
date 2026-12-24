@@ -412,6 +412,9 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
 .portada-sub { margin: 0 0 8px; max-width: 600px; font: 400 var(--fs-xl)/1.45 var(--font-serif); color: var(--ink-2); }
 .portada-gratis { margin: 0 0 16px; color: var(--ink-2); font: 500 var(--fs-md)/1.4 var(--font-sans); }
 .portada-gratis a { display: inline-block; padding-block: 4px; }
+/* Solo para quien no lleva español entre los idiomas de su navegador (js/pref-init.js, antes de pintar). */
+.portada-english { display: none; margin: -10px 0 16px; color: var(--ink-3); font: 500 var(--fs-sm)/1.4 var(--font-sans); }
+.be-no-spanish .portada-english { display: block; }
 
 /* La caja: la manera de hacer tu propia pregunta. */
 .portada-busca { position: relative; max-width: 640px; }
@@ -561,6 +564,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .portada-titulo { margin-bottom: 8px; }
   .portada-sub { font-size: var(--fs-lg); margin-bottom: 4px; }
   .portada-gratis { margin-bottom: 10px; }
+  .portada-english { margin: -6px 0 10px; }
   .portada-busca__caja { height: 52px; }
   .portada-ejemplos { margin-top: 10px; }
   .portada-banda__in { padding-bottom: 22px; }
@@ -611,6 +615,7 @@ span.etiqueta-deducido, span.etiqueta-incierto, span.etiqueta-texto { border-rad
   .portada-sub { font-size: var(--fs-lg); margin-bottom: 4px; }
   .portada-gratis { margin-bottom: 4px; font-size: var(--fs-sm); }
   .portada-gratis a { padding-block: 13px; }
+  .portada-english { margin: -10px 0 4px; }
   .portada-ejemplos { margin-top: 10px; gap: 6px; }
   .portada-ejemplos__lema { font-size: var(--fs-sm); }
   .portada-chip { padding: 0 12px 0 10px; font-size: var(--fs-sm); }
