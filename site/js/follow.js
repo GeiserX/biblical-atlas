@@ -13,7 +13,7 @@ const BE = window.BE;
 const { E, esc, $ } = BE;
 
 // timer: the next step of the playback. at: the step it is on; any other move of the reader stops it.
-const S = { timer: 0, id: null, at: null, open: false, key: '', now: null };
+const S = { timer: 0, kind: null, id: null, at: null, open: false, key: '', now: null };
 const SOURCES = { tour: (id) => BE.recorridos.followed(id), reading: (id) => BE.lectura.followed(id), journey: (id) => BE.followedJourney(id) };
 
 /** The words of each kind, as whole sentences for BE.t. */
@@ -80,12 +80,15 @@ function stop() {
   clearTimeout(S.timer);
   if (S.timer) { S.timer = 0; S.key = null; BE.programar(); }
 }
+/** Is the reader still on the step the playback left them on? */
+const onStep = (f) => !!f && !f.away && f.kind === S.kind && f.id === S.id && f.at === S.at;
 const rest = (f) => (f.kind === 'tour' ? 9000 : BE.reducido() ? 6000 : 4500);
 function wait() {
   const f = current();
-  Object.assign(S, { id: f.id, at: f.at, key: null, timer: setTimeout(() => {
+  Object.assign(S, { kind: f.kind, id: f.id, at: f.at, key: null, timer: setTimeout(() => {
     const next = current();
-    if (!next || next.at >= next.items.length - 1) { stop(); BE.avisar(BE.t('follow.end', 'Has llegado al final.')); return; }
+    if (!onStep(next)) { stop(); return; }   // moved by hand since the last frame: paint() has not seen it yet
+    if (next.at >= next.items.length - 1) { stop(); BE.avisar(BE.t('follow.end', 'Has llegado al final.')); return; }
     go(next.at + 1, true);
     wait();
   }, rest(f)) });
@@ -109,7 +112,7 @@ const part = (name) => $(`#follow [data-follow="${name}"]`);
 const set = (el, attrs) => { for (const [k, v] of Object.entries(attrs)) { if (v == null) el.removeAttribute(k); else if (el.getAttribute(k) !== String(v)) el.setAttribute(k, v); } };
 function paint() {
   const f = current(), bar = $('#follow');
-  if (S.timer && (!f || f.away || f.id !== S.id || f.at !== S.at)) stop();
+  if (S.timer && !onStep(f)) stop();
   const key = f ? [f.kind, f.id, f.at, f.away, f.items.length, S.open, !!S.timer, BE.chunks.loaded.length].join('|') : '';
   if (key === S.key) return;
   const moved = !!S.now && !!f && S.now.id === f.id && S.now.at !== f.at;
@@ -153,7 +156,10 @@ function paintList(f) {
   list.hidden = !S.open;
   if (!S.open) { list.innerHTML = ''; return; }
   list.setAttribute('aria-label', f.name);
+  const focused = list.contains(document.activeElement) ? document.activeElement.dataset.followGo : null;
   list.innerHTML = f.items.map((x, k) => `<li><button type="button" data-follow-go="${k}"${k === f.at ? ' aria-current="step"' : ''}><span class="follow__n">${esc(x.n ?? '·')}</span><span><b>${esc(x.name)}</b>${x.meta ? `<span class="be-row__meta">${esc(x.meta)}</span>` : ''}</span></button></li>`).join('');
+  // Every row is new: the keyboard goes on from the one it was on.
+  if (focused != null) list.querySelector(`[data-follow-go="${focused}"]`)?.focus({ preventScroll: true });
 }
 function openList(on, focusBar = false) {
   S.open = on;

@@ -263,6 +263,19 @@ test('a passage cited by none opens its chapter card, with a line inside that no
   assert.deepEqual(page.pageErrors, []);
 });
 
+test('the card of the book, from the reading of a passage nothing cites, takes the line away and the chapter says again that it tells no event', async () => {
+  const page = await openPage(DESKTOP, { hash: 'p=Pr3:5' });
+  await page.locator('#vista-lectura .lectura-resto [data-sel="libro:proverbios"]').click();
+  await settle(page);
+  const now = await page.evaluate(() => ({ sel: BE.selTexto(BE.E.sel), title: document.querySelector('#vista-lectura .lectura-titulo').textContent.trim(),
+    lines: document.querySelectorAll('.pasaje-enlace').length, text: document.querySelector('.lectura-sin-fecha').textContent }));
+  assert.equal(now.sel, 'libro:proverbios');
+  assert.equal(now.title, 'Proverbios 3', 'the reading closed, so this is no test');
+  assert.equal(now.lines, 0);
+  assert.match(now.text, /Este capítulo no cuenta ningún suceso con lugar o fecha/);
+  assert.deepEqual(page.pageErrors, []);
+});
+
 test('what does not read as one passage keeps its notice, selects nothing and closes with Escape', async () => {
   // A book that does not exist.
   const bad = await openPage(DESKTOP, { hash: 'p=Xyz3:4' });

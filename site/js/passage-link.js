@@ -309,7 +309,13 @@ function paint() {
   const reading = E.sel?.tipo === 'pasaje' && BE.$('#vista-lectura .lectura-cuerpo');
   const old = document.querySelector(':is(#panel-cuerpo, #vista-lectura) .pasaje-enlace');
   const key = active ? `${active.text}|${BE.selTexto(E.sel)}` : '';
-  if (!active) { old?.remove(); painted = ''; return; }
+  if (!active) {
+    const line = old?.closest('#vista-lectura');
+    old?.remove(); painted = '';
+    // The line stood in for the reading's own words on a chapter without events: they come back.
+    if (line) BE.lectura.repintar();
+    return;
+  }
   if (old && key === painted && !!old.closest('#vista-lectura') === !!reading) return;
   old?.remove();
   painted = key;

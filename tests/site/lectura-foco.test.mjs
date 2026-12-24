@@ -327,6 +327,36 @@ test('the reading row of the menu opens the chapter in view, and «Cerrar» retu
   assert.deepEqual([...page.pageErrors, ...empty.pageErrors], []);
 });
 
+test('a chapter read again when a relation closes, or chosen over the graph: «Cerrar» closes it for good', async () => {
+  const pair = await openPage(DESKTOP, 'sel=pasaje:hch-16&conexion=persona:loida~persona:pablo');
+  // Until the detail of the data is there, the relation is a line that says so, without its button.
+  await pair.waitForFunction(() => BE.chunks.loaded.length, null, { timeout: 30000 });
+  await pair.locator('[data-conexion-cerrar]').click();
+  const graph = await openPage(DESKTOP, 'grafo=pablo');
+  await graph.evaluate(() => BE.seleccionar({ tipo: 'pasaje', id: 'hch-16' }));   // as the search does
+  for (const [over, page] of Object.entries({ pair, graph })) {
+    await page.waitForFunction(() => BE.lectura.abierta);
+    await frames(page);
+    assert.equal(await page.locator('.lectura-titulo').textContent(), 'Hechos 16', over);
+    await page.locator('[data-lectura-cerrar]').click();
+    await frames(page);
+    assert.deepEqual(await page.evaluate(() => [BE.lectura.abierta, BE.E.sel]), [false, null], over);
+    assert.deepEqual(page.pageErrors, []);
+  }
+});
+
+test('the date moved over a relation stays when it closes and the chapter comes back', async () => {
+  const page = await openPage(DESKTOP, 'leer=hch-16');
+  await page.evaluate(() => BE.conexion.abrir('persona:loida', 'persona:pablo'));
+  await frames(page);
+  await page.evaluate(() => BE.setT(33.3));
+  await frames(page);
+  await page.locator('[data-conexion-cerrar]').click();
+  await frames(page);
+  assert.deepEqual(await page.evaluate(() => [BE.lectura.abierta, BE.selTexto(BE.E.sel), BE.E.t]), [true, 'pasaje:hch-16', 33.3]);
+  assert.deepEqual(page.pageErrors, []);
+});
+
 test('a chapter has one screen: an old link to its card, a link in a card and a passage nothing cites open the reading (I-10)', async () => {
   const at = (page) => page.evaluate(() => ({ title: document.querySelector('.lectura-titulo')?.textContent ?? null, sel: BE.E.sel && BE.selTexto(BE.E.sel), leer: new URLSearchParams(location.hash.slice(1)).get('leer'),
     cards: [...document.querySelectorAll('#panel-cuerpo .be-card')].filter((c) => c.checkVisibility()).length, inert: document.querySelector('#panel').inert }));

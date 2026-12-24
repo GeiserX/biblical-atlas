@@ -187,8 +187,8 @@ function desplegarHoja() {
   if (plegadaPorVista && BE.E.hojaPlegada) BE.plegarFicha(false);
   plegadaPorVista = false;
 }
-/** Con un capítulo elegido (se leía al abrir la vista), al cerrarla vuelve su lectura. */
-const leerCapitulo = () => { if (BE.E.sel?.tipo === 'pasaje') BE.seleccionar(BE.E.sel, { mover: false }); };
+/** Con un capítulo elegido (se leía al abrir la vista), al cerrarla vuelve su lectura, y el cursor se queda donde está. */
+const leerCapitulo = () => { if (BE.E.sel?.tipo === 'pasaje') BE.lectura.abrir(BE.E.sel.id, { mover: false }); };
 BE.foldSheet = plegarHoja; BE.unfoldSheet = desplegarHoja;   // «Ahora mismo» does the same on a phone (ahora.js)
 const inicial = (sel) => { const n = nombreDe(sel) || '?'; return sel.startsWith('carta:') ? (BE.abrCarta?.(BE.D.cartas.find((c) => `carta:${c.id}` === sel)) || n[0]) : n[0]; };
 

@@ -318,15 +318,16 @@ function abrirPasaje(i, { encuadrar } = {}) {
   if (sel) selectOwn(sel, encuadrar ?? !quieto);
   BE.guardarHash();
 }
-function selectOwn(sel, encuadrar) { L.own = BE.selTexto(sel); BE.seleccionar(sel, { mover: true, encuadrar }); }
+function selectOwn(sel, encuadrar, mover = true) { L.own = BE.selTexto(sel); BE.seleccionar(sel, { mover, encuadrar }); }
 /** La salida de «Solo lectura y mapa», arriba y siempre a la vista: la casilla queda al final de la lectura. */
 function leaveFocus() { setFocus(false); pintar(); BE.guardarHash(); BE.escribirHash(); focusTitle(); }
 function focusTitle() { $('#vista-lectura .lectura-titulo')?.focus({ preventScroll: true }); }
-/** `id`: un capítulo («eze-7») o varios seguidos («eze-7-8»). */
-function abrir(id, { pas = -1, desdeHash = false, sel = null } = {}) {
+/** `id`: un capítulo («eze-7») o varios seguidos («eze-7-8»). Con `mover: false` el cursor se queda en su fecha. */
+function abrir(id, { pas = -1, desdeHash = false, sel = null, mover = true } = {}) {
   const p = tramoDeId(id);
   if (!p) return;
-  if (!abierta()) L.before = !desdeHash && !sel && E.sel ? { sel: E.sel, t: E.t } : null;
+  // Un capítulo elegido bajo el grafo o una conexión no es una ficha a la que volver: «Cerrar» lo abriría otra vez.
+  if (!abierta()) L.before = !desdeHash && !sel && E.sel && E.sel.tipo !== 'pasaje' ? { sel: E.sel, t: E.t } : null;
   BE.estudio.abrirSolo('lectura');
   L.id = BE.idPasaje(p.libro, p.cap);
   L.fin = p.fin;
@@ -337,7 +338,7 @@ function abrir(id, { pas = -1, desdeHash = false, sel = null } = {}) {
   BE.estudio.relleno?.();
   if (!desdeHash) {
     if (!$('#vista-lectura').contains(document.activeElement)) focusTitle();
-    if (L.pas < 0) selectOwn(sel || selTramo(p), true);
+    if (L.pas < 0) selectOwn(sel || selTramo(p), true, mover);
     BE.guardarHash();
   } else {
     // Desde un enlace sin fecha ni selección: el cursor y el mapa van al capítulo, como al abrirlo a mano.

@@ -30,7 +30,8 @@ Un lugar, una persona, un suceso, una carta, un viaje, un periodo, un hallazgo o
 
 - **Pasajes.** Cada cita lleva a su capítulo en jw.org, con los versículos citados resaltados.
 - **Por qué lo decimos.** Qué pasaje o qué párrafo sostiene cada dato. La marca dice de qué fuente es: punto lleno, la Biblia o una publicación que la explica; aro, otra fuente, como un hallazgo arqueológico, que acompaña y nunca corrige a la primera.
-- **Pendiente de verificar.** Es la única marca de certeza. La lleva un dato que nadie ha comprobado todavía en su fuente. Una ficha sin ella está comprobada.
+- **Pendiente de verificar.** La lleva un dato que nadie ha comprobado todavía en su fuente, o una fecha que calculamos nosotros y que ninguna publicación da. Una ficha sin ella está comprobada.
+- **Ubicación o identificación incierta.** Es otra cosa: lo dice la ficha de un lugar, como Ecrón, cuando no se sabe con seguridad dónde estaba. Puede estar comprobada, porque lo comprobado es que no se sabe.
 - **Vídeos.** Los vídeos públicos de jw.org que nombran ese lugar o esa persona, con enlace a cada uno. Los de un capítulo están en su lectura.
 - **Proponer una corrección.** Abre una incidencia en GitHub con el fichero del dato ya puesto.
 
@@ -61,13 +62,13 @@ Cualquier capítulo con datos se lee tramo a tramo: el mapa sigue el relato, cad
 
 La portada y el menú «Estudio» dicen qué capítulos tocan esta semana, por ejemplo «Lectura de esta semana: Ezequiel 7, 8», y los abren juntos con el mapa y la línea de tiempo. Las flechas de la lectura pasan a la semana anterior y a la siguiente. La semana cambia el lunes. Si una semana no tiene lectura, lo dice; si no la tenemos apuntada, enlaza a esa semana en jw.org.
 
-Un capítulo tiene una sola pantalla: todo enlace a un capítulo abre su lectura. Al final está «Aparece en», con las demás fichas del atlas que lo citan.
+Un capítulo tiene una sola pantalla: todo capítulo que eliges en el atlas abre su lectura. Solo [un enlace a un pasaje](#enlace-a-un-pasaje), como `#p=Hch16`, abre antes lo que lo cita. Al final está «Aparece en», con las demás fichas del atlas que lo citan.
 
 En la lectura, «En esos mismos años» enseña hasta cinco personas o sucesos de otros libros con la misma fecha. Solo sale cuando las fechas son seguras. «Compartir o imprimir» copia el enlace o una cita, o prepara una o dos hojas para la familia: un mapa pequeño con los lugares, las personas, las fechas, las preguntas de los recorridos sobre esos capítulos y sitio para escribir.
 
 ## La barra de lo que sigues
 
-Un viaje, un capítulo y un recorrido se siguen igual, con la misma barra y en el mismo sitio: al principio de la línea de tiempo y, en el teléfono, justo encima de ella. Tiene el paso anterior, el nombre con la posición («4 de 16»), el paso siguiente y el botón de avanzar solo. Al pulsar el nombre sale la lista de pasos para ir a cualquiera. Si abres la ficha de un lugar, de una persona o de un suceso de lo que sigues, el nombre pasa a ser el camino de vuelta: «Volver al viaje». Mientras está la barra, la línea de tiempo no tiene botones propios, y la barra espaciadora pasa de un paso a otro.
+Un viaje, un capítulo y un recorrido se siguen igual, con la misma barra y en el mismo sitio: al principio de la línea de tiempo y, en el teléfono, justo encima de ella. Tiene el paso anterior, el nombre con la posición («4 de 16»), el paso siguiente y el botón de avanzar solo. Al pulsar el nombre sale la lista de pasos para ir a cualquiera. Si abres la ficha de un lugar, de una persona o de un suceso de lo que sigues, el nombre pasa a ser el camino de vuelta: «Volver al viaje». Mientras está la barra, la línea de tiempo no tiene botones propios, y la barra espaciadora pone en marcha o detiene el avance solo. Para ir paso a paso están los dos botones y las flechas ← →, con el foco en la barra.
 
 ## Recorridos guiados
 
