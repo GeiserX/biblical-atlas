@@ -96,6 +96,12 @@ async function goTo(p, t, span) {
 }
 const state = (p) => p.evaluate(() => ({ t: window.BE.E.t, vista: [...window.BE.E.vista], sel: window.BE.selTexto(window.BE.E.sel), scroll: document.querySelector('#linea-cuerpo').scrollTop }));
 
+/** Is the row of this mark between the ruler and the bottom of the lanes? A mark with the focus stays in the page out of sight. */
+const inSight = (p, id) => p.evaluate((id) => {
+  const b = document.querySelector(`#linea-filas .m[data-id="${CSS.escape(id)}"]`)?.getBoundingClientRect(), c = document.querySelector('#linea-cuerpo').getBoundingClientRect();
+  return !!b && b.top >= c.top + document.querySelector('.linea-cabeza').offsetHeight - 1 && b.bottom <= c.bottom + 1;
+}, id);
+
 /** Walks the lanes from top to bottom and checks every mark that the page draws: its whole label, inside the track,
     covering no other mark of its row. Returns what it saw and what was wrong. It walks to the very bottom however tall the
     lanes are (on a phone at milenios they pass 80 000 px, and they grow with every book), and a walk that stops short is
@@ -199,6 +205,32 @@ async function dates(p) {
   return [['50 e.c.', 50.5], ['33 e.c.', pascua], ['1513 a.e.c.', -1512.5]];
 }
 
+test('430: touching a name whose dates are out of view brings the view and its row to it', async () => {
+  // Its row changes with the dates in view: down to twenty rows away, on a list that shows six.
+  const p = await open({ viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true });
+  const start = async () => {
+    await goTo(p, 50.5, 40);
+    await p.evaluate(() => { const BE = window.BE; BE.E.vista = [34.5, 74.5]; BE.sucio.linea = true; BE.programar(); });
+    await frames(p);
+  };
+  await start();
+  const outside = await p.evaluate(() => window.BE.lineaMarcas().filter((x) => x.visible && !x.secular && x.t1 <= 34.5 && x.x + x.w > 20).slice(0, 3));
+  assert.ok(outside.length > 0, 'no name stands at the edge with its dates out of view: this test proves nothing');
+  const lost = [];
+  for (const it of outside) {
+    await start();
+    await p.evaluate((top) => { document.querySelector('#linea-cuerpo').scrollTop = Math.max(0, top - 30); }, it.top);
+    await frames(p);
+    const at = await p.evaluate((id) => { const r = document.querySelector(`#linea-filas .m[data-id="${CSS.escape(id)}"] .m-nombre .t`).getBoundingClientRect(); return { x: Math.max(r.left, 1) + 8, y: (r.top + r.bottom) / 2 }; }, it.id);
+    await p.touchscreen.tap(at.x, at.y);
+    await p.waitForFunction((sel) => window.BE.selTexto(window.BE.E.sel) === sel && !window.BE.sucio.linea, it.sel);
+    await frames(p);
+    if (!await inSight(p, it.id)) lost.push(it.name);
+  }
+  await p.context().close();
+  assert.deepEqual(lost, [], 'the row stayed out of sight');
+});
+
 for (const screen of [DESKTOP, PHONE]) {
   test(`${screen.name}: every mark in view has its whole name, uncovered and uncut; no label says «cálculo»`, async () => {
     const p = await open(screen);
@@ -280,9 +312,9 @@ for (const screen of [DESKTOP, PHONE]) {
         }
         if (Math.abs(after.vista[0] - want0) > 1e-9 || Math.abs(after.vista[1] - after.vista[0] - span) > 1e-9) bad.push(`${dname} ${s}: «${it.name}» moved the view ${before.vista.map((x) => x.toFixed(3))} → ${after.vista.map((x) => x.toFixed(3))}, expected it to start at ${want0.toFixed(3)}`);
         if (out && isOut(it, after.vista)) bad.push(`${dname} ${s}: «${it.name}» still has no date in view after the click`);
-        if (Math.abs(after.scroll - before.scroll) > 0.5) bad.push(`${dname} ${s}: «${it.name}» scrolled the lanes ${before.scroll} → ${after.scroll}`);
+        if (!out && Math.abs(after.scroll - before.scroll) > 0.5) bad.push(`${dname} ${s}: «${it.name}» scrolled the lanes ${before.scroll} → ${after.scroll}`);
         if (!out && (!rect || rect.some((v, k) => Math.abs(v - target.rect[k]) > 1))) bad.push(`${dname} ${s}: «${it.name}» moved on screen ${JSON.stringify(target.rect)} → ${JSON.stringify(rect)}`);
-        if (out && !rect) bad.push(`${dname} ${s}: «${it.name}» is not drawn after the view came to it`);
+        if (out && !await inSight(p, it.id)) bad.push(`${dname} ${s}: «${it.name}» is not in sight after the view came to it`);
         if (after.sel !== it.sel) bad.push(`${dname} ${s}: «${it.name}» selected ${after.sel || 'nothing'}`);
         // The cursor: the pointed time, clamped into the visible part of [start, end), never at the end; with no part in
         // view, where it was. A pointer lands on whole pixels, so the check allows one and a half pixels of time.

@@ -1135,7 +1135,7 @@ const vivo = (texto) => { const v = $('#linea-vivo'); if (v) v.textContent = tex
 
 /** Elegir una marca: el cursor entra en ella por el punto señalado (con el teclado, por el más cercano) y la marca se
     elige y abre su ficha. Ni la escala, ni la vista, ni los carriles se mueven. Si no se ve ninguna fecha de la marca
-    (solo su nombre en el borde), la vista va hasta ella como con el botón «← nombre» y el cursor no se mueve. Una
+    (solo su nombre en el borde), la vista y su fila van hasta ella como con el botón «← nombre» y el cursor no se mueve. Una
     fecha secular no mueve el cursor.
     Pulsar otra vez la misma marca suelta lo elegido, como un segundo clic en el mapa, y el cursor no se mueve. Otra
     marca de lo elegido (otra estancia de la persona) lleva el cursor a ella y no suelta nada. */
@@ -1300,7 +1300,6 @@ function irASel(b) {
   const lado = b.dataset.lado;
   if (lado === 'arriba' || lado === 'abajo') { verFila(it); ventanaMarcas(false); pintarIrSel(); return; }
   traerMarca(it, lado);
-  marcaPorVer = it;
   filaPorVer = BE.selTexto(E.sel); filaHasta = performance.now() + LLEGADA_MS;
 }
 let marcaPorVer = null;   // al llegar la vista, también su fila (pintarFilas)
@@ -1313,6 +1312,7 @@ function traerMarca(it, lado) {
   if (hi - lo > s - 2 * m) v0 = lo - m;
   v0 = clamp(v0, BE.T_MIN, BE.T_MAX - s);
   E.vista = [v0, v0 + s];
+  marcaPorVer = it;   // con otras fechas a la vista las filas cambian, y la suya puede quedar muy abajo
   sucio.linea = true; programar();
 }
 
