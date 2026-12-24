@@ -573,21 +573,22 @@ test('a visit that asks for the rest while the one before is still bringing it g
   const held = new Promise((ok) => { release = ok; });
   await context.route(cut, (r) => r.abort());
   await context.route(/\/icon-512\.png$/, async (r) => { await held; await r.continue().catch(() => {}); });   // one file that takes long keeps it going
-  await context.addInitScript(() => {
-    const post = ServiceWorker.prototype.postMessage;
-    ServiceWorker.prototype.postMessage = function (m, ...rest) { if (m?.type === 'fill') window.__asked = true; return post.call(this, m, ...rest); };
-  });
   const page = await newPage(context);
   await page.goto(`${base}index.html`);
   await started(page);
   await waitCached(page, 'videos-pasajes.json');   // the last of the list: all but the held file has been tried
   const left = await notKept(page);
   assert.ok(left.includes('data.detail.json') && left.includes('icon-512.png'), `this test proves nothing: ${left}`);
+  // Counted in the worker, after its own listener: a page that has sent the message does not say that it has arrived.
+  const worker = context.serviceWorkers().find((w) => w.url().endsWith('/sw.js'));
+  await worker.evaluate(() => { self.fillsAsked = 0; self.addEventListener('message', (e) => { if (e.data?.type === 'fill') self.fillsAsked++; }); });
   await page.close();
   await context.unroute(cut);
   const next = await newPage(context);
   await next.goto(`${base}acerca.html`);
-  await next.waitForFunction(() => window.__asked, null, { timeout: 60000 });
+  for (let i = 0; i < 300 && !(await worker.evaluate(() => self.fillsAsked)); i++) await next.waitForTimeout(200);
+  assert.equal(await worker.evaluate(() => self.fillsAsked), 1, 'the second visit never asked the worker');
+  assert.ok((await notKept(next)).includes('icon-512.png'), 'the first fill ended before the second visit asked');
   release();
   await waitFilled(next);
 });
