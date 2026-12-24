@@ -54,7 +54,7 @@ Los módulos, las interfaces y cómo añadir un tipo están en [`site/README.md`
 
 - No explica ni interpreta la Biblia. Sitúa el relato en su lugar y en su tiempo y lleva siempre a leer el pasaje.
 - Hoy solo se publica en español. Los demás idiomas están [diseñados](https://github.com/GeiserX/biblical-atlas/blob/main/docs/ideas/idiomas.md), no hechos.
-- No hay cuentas ni cookies. En el dominio publicado, un contador de visitas propio (Umami) cuenta las páginas abiertas con un título fijo, sin consulta ni fragmento (`#`), y respeta «No rastrear» (Do Not Track). Lo que recuerda (la última vista, tus notas, los capítulos leídos, la letra grande, el modo reunión) vive solo en el almacenamiento de tu navegador.
+- No hay cuentas ni cookies. En el dominio publicado, un contador de visitas propio (Umami) cuenta las páginas abiertas con un título fijo, sin consulta ni fragmento (`#`), y respeta «No rastrear» (Do Not Track). Cada visita se guarda 12 meses y después se borra. Lo que recuerda (la última vista, tus notas, los capítulos leídos, la letra grande, el modo reunión) vive solo en el almacenamiento de tu navegador.
 
 ## Licencia
 
