@@ -591,3 +591,29 @@ test('a visit that asks for the rest while the one before is still bringing it g
   release();
   await waitFilled(next);
 });
+
+test('a fill that fails while another visit has asked still gives that visit its own round', async () => {
+  // sw.js alone, in node:vm: the cache cannot be opened the first time (no room, a closed profile), and then it can.
+  const listeners = {}, opened = [];
+  const self = { location: 'http://x/sw.js', addEventListener: (type, f) => { listeners[type] = f; } };
+  const box = { self, URL, Response, console, importScripts() { vm.runInContext(fs.readFileSync(path.join(SITE_DIR, 'sw-manifest.js'), 'utf8'), box); },
+    caches: { open: () => new Promise((ok, fail) => { opened.push({ ok, fail }); }) } };
+  vm.createContext(box);
+  vm.runInContext(fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8'), box);
+  const ask = () => { let done; listeners.message({ data: { type: 'fill' }, waitUntil: (p) => { done = p; } }); return done.then(() => 'done', (err) => err.message); };
+  const turn = () => new Promise((ok) => { setTimeout(ok); });
+  const whole = { match: async (url) => (String(url).endsWith('.late') ? undefined : new Response('')) };
+  const first = ask(), second = ask();
+  opened[0].fail(new Error('no room'));
+  await turn();
+  assert.equal(opened.length, 2, 'the round of the second visit never began');
+  opened[1].ok(whole);
+  assert.deepEqual([await first, await second], ['done', 'done']);
+  // With nobody else asking, the failure is said, and the next visit begins again.
+  const third = ask();
+  opened[2].fail(new Error('no room'));
+  assert.equal(await third, 'no room');
+  const fourth = ask();
+  opened[3].ok(whole);
+  assert.equal(await fourth, 'done');
+});
