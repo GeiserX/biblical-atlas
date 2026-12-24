@@ -215,11 +215,22 @@ function anioPregunta(s) {
   return !conEra && !enRango(y) && enRango(1 - y) ? 1 - y : y;
 }
 /** Una entidad por su nombre, exacto o por el principio hasta el final de una palabra: persona, lugar, periodo o suceso.
-    Una parte de un lugar no es una entidad: «Puerta de las Ovejas en 33» no abre Jerusalén. */
-function entidad(texto, tipos = ['persona', 'lugar', 'periodo', 'evento', 'libro']) {
+    Una parte de un lugar no es una entidad: «Puerta de las Ovejas en 33» no abre Jerusalén. Con un año, entre las personas
+    que se llaman así va la que vivía entonces: «José en 1749 a.e.c.» es el hijo de Jacob, y no Bernabé, que también era José. */
+function entidad(texto, tipos = ['persona', 'lugar', 'periodo', 'evento', 'libro'], year = null) {
   const rs = resultadosTipos(texto, puntuadorEstricto).filter((r) => !r.parte && tipos.includes(r.sel.tipo) && r.puntos >= 90);
   rs.sort((a, b) => b.puntos - a.puntos || tipos.indexOf(a.sel.tipo) - tipos.indexOf(b.sel.tipo));
-  return rs[0] || null;
+  return (year != null && namesakeInYear(rs, norm(texto).trim(), year)) || rs[0] || null;
+}
+/** De las personas que comparten un nombre, la que vivía ese año. Entre varias, o si no consta de ninguna, el orden de la
+    lista de resultados: quien se llama así, luego quien casa mejor y luego quien tiene más hechos. null si lo primero es
+    otra cosa, salvo un sitio que se llama de otra manera cuando alguien de ese nombre vivía: Israel también es «José». */
+function namesakeInYear(rs, nq, year) {
+  const people = rs.filter((r) => r.sel.tipo === 'persona');
+  if (!people.length || (rs[0].sel.tipo !== 'persona' && esExacta(rs[0], nq))) return null;
+  const alive = new Map(people.map((r) => { const span = tramoEntidad(r.sel); return [r, !!span && span[0] < year + 1 && span[1] > year]; })), weight = pesador();
+  const [first] = people.sort((a, b) => alive.get(b) - alive.get(a) || esExacta(b, nq) - esExacta(a, nq) || b.puntos - a.puntos || weight(b) - weight(a) || a.titulo.localeCompare(b.titulo, 'es'));
+  return rs[0].sel.tipo === 'persona' || (alive.get(first) && esExacta(first, nq)) ? first : null;
 }
 /** Año central de lo que vivió o duró una entidad («en tiempos de Jesús»). */
 function tramoEntidad(sel) {
@@ -382,7 +393,7 @@ function preguntas(q) {
   // «Babilonia en 30», «quién había en Judá en 520 a.e.c.», «dónde estaba Pablo en 51»
   m = nq.match(/^(?:que pasaba en |quien habia en |quienes habia en |quien estaba en |donde estaba )?(.+?) en (?:el (?:ano )?)?(.+)$/);
   if (m) {
-    const a = entidad(m[1]), y2 = anioPregunta(m[2]);
+    const y2 = anioPregunta(m[2]), a = entidad(m[1], undefined, y2);
     if (a && y2 != null && enRango(y2)) out.push({ grupo: 'Preguntas', titulo: `${a.titulo} en ${fmtAnio(y2)}`, meta: `abre la ficha con el cursor en ${fmtAnio(y2)}`, puntos: 950, sel: a.sel, accion: () => saltarA(y2 + 0.5, a.sel) });
     // Sin ese nombre en los datos no se adivina otro parecido: se ofrece la fecha, que ya enseña quién había.
     else if (y2 != null && enRango(y2)) out.push({ grupo: 'Fechas', titulo: `Ir a ${fmtAnio(y2)}`, meta: 'ese nombre no está en los datos como lugar ni persona; la fecha enseña quién había', puntos: 900, accion: () => saltarA(y2 + 0.5) });
@@ -393,7 +404,7 @@ function preguntas(q) {
     m = nq.match(/^(.+?)\s+((?:c\.?\s*)?\d{1,4}(?:\s*[a-z][a-z.\s]*)?)$/);
     const y3 = m ? anioPregunta(m[2]) : null;
     if (y3 != null && enRango(y3) && !BE.libro(m[1])) {
-      const a = entidad(m[1], ['lugar', 'persona']);
+      const a = entidad(m[1], ['lugar', 'persona'], y3);
       if (a) out.push({ grupo: 'Preguntas', titulo: `${a.titulo} en ${fmtAnio(y3)}`, meta: `abre la ficha con el cursor en ${fmtAnio(y3)}`, puntos: 950, sel: a.sel, accion: () => saltarA(y3 + 0.5, a.sel) });
     }
   }

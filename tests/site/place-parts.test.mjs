@@ -22,7 +22,7 @@ const FUNCS = [
   pick(buscar, /const POPULAR_STOP_WORDS = [\s\S]*?function isPopularPhrase\([\s\S]*?\n\}/, 'isPopularPhrase'),
   pick(buscar, /function puntuadorEstricto\(nq\) \{[\s\S]*?\n\}/, 'puntuadorEstricto'),
   pick(buscar, /function resultadosTipos\(q, fabrica = puntuador\) \{[\s\S]*?\n\}/, 'resultadosTipos'),
-  pick(buscar, /function entidad\(texto, tipos = [^)]*\]\) \{[\s\S]*?\n\}/, 'entidad'),
+  pick(buscar, /function entidad\(texto, tipos = [^)]*\) \{[\s\S]*?\n\}/, 'entidad'),
   pick(language, /function merge\(base, over\) \{[\s\S]*?\n\}/, 'merge'),
   pick(language, /function spanishNames\(o, over\) \{[\s\S]*?\n\}/, 'spanishNames'),
   pick(language, /function mergeRecord\(o, over\) \{[\s\S]*?\n\}/, 'mergeRecord'),
