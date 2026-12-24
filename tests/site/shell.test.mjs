@@ -759,7 +759,7 @@ test('«Acerca de» says what a record without a mark means (I-16)', () => {
   const about = fs.readFileSync(path.join(SITE, 'acerca.html'), 'utf8');
   assert.match(about, /Un dato sin marca está comprobado con sus fuentes; el que aún no hemos comprobado lleva la marca «<a href="https:\/\/biblical-atlas\.geiser\.cloud\/docs\/investigacion\/registro\/pendientes\/" target="_blank" rel="noopener">Pendiente de verificar<\/a>»\./);
   // The page the mark opens is in the registry build.py writes.
-  assert.ok(fs.existsSync(path.join(SITE, '../docs/investigacion/registro/pendientes.md')));
+  assert.ok(fs.existsSync(path.join(ROOT, 'docs/investigacion/registro/pendientes.md')));
 });
 
 test('404.html works at any depth: every address in it is absolute', () => {
