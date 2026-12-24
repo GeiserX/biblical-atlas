@@ -941,7 +941,7 @@ test('F-084e and F-188b: pencil shows visible Nota label on phone and reading, a
   } finally { await context.close(); }
 });
 
-test('point 1: undo row stays beside a replacement written in another tab and merges on restore', { timeout: 180000 }, async () => {
+test('point 1: undo row stays beside a replacement written in another tab, and the deleted text can then be downloaded', { timeout: 180000 }, async () => {
   const context = await newContext(DESKTOP);
   try {
     const page = await openSite(context, 'sel=persona:bernabe');
@@ -956,8 +956,11 @@ test('point 1: undo row stays beside a replacement written in another tab and me
     await page.bringToFront();
     await page.locator('#notes-list [data-notes-undo]').first().waitFor({ state: 'visible' });
     await page.locator('#notes-list [data-notes-undo]').first().click();
-    const merged = (await stored(page))?.['persona:bernabe']?.text || '';
-    assert.ok(merged.includes(orig) && merged.includes(fromB), `point 1 lost text: ${merged}`);
+    // The note of the other tab does not change. The deleted text is a copy, and the list says so and gives it.
+    assert.equal((await stored(page))?.['persona:bernabe']?.text, fromB);
+    assert.match(await page.locator('#notes-list .notes-message').textContent(), /El texto borrado está en una copia que puedes descargar/);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#notes-list [data-notes-raw]').click()]);
+    assert.equal(JSON.parse(fs.readFileSync(await download.path(), 'utf8')).notes['persona:bernabe'].text, orig, 'point 1 lost the deleted text');
     await tabB.close();
   } finally { await context.close(); }
 });
@@ -1479,10 +1482,14 @@ test('an unreadable store that had no room for its copy is tried again once ther
 });
 
 test('without migrar-claves.js an unreadable store still goes aside, and the page does not say that there is no room', { timeout: 180000 }, async () => {
-  // No service worker: it has the script in its store, and a route does not see what a worker gives.
-  const context = await newContext({ ...DESKTOP, serviceWorkers: 'block' });
+  // The published page has the script inside it (scripts/publish.py), under a hash of its CSP: there the name is changed.
+  const context = await newContext({ ...DESKTOP, bypassCSP: true });
   try {
     await context.route(/migrar-claves\.js/, (route) => route.abort());
+    await context.route(/index\.html/, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replace(/\bclaveLibre\b/g, 'claveAusente') });
+    });
     await context.addInitScript((k) => { if (!sessionStorage.once) { sessionStorage.once = '1'; localStorage.setItem(k, 'ROTO {'); } }, KEY);
     const page = await openSite(context, 'sel=persona:pablo');
     assert.equal(await page.evaluate(() => typeof window.claveLibre), 'undefined');
