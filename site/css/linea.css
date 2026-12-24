@@ -528,3 +528,11 @@
 @media (max-width: 760px) and (min-height: 351px) {
   :where(:root:not(.be-linea-plegada)) .app .vista-lectura { max-height: max(150px, calc(100dvh - var(--topbar-h) - var(--timeline-h) - 200px)); overflow: hidden auto; }
 }
+
+/* Teléfono con la línea abierta: la ficha baja dice de quién es, en la fila de «Nota» y «Cerrar ficha». */
+.low-name { display: none; }
+@media (max-width: 760px) {
+  :root:not(.be-linea-plegada) .be-crumbs:has(> .low-name) { min-width: 0; align-self: center; }
+  :root:not(.be-linea-plegada) .be-crumbs:has(> .low-name) > :not(.low-name) { display: none; }
+  :root:not(.be-linea-plegada) .low-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 var(--fs-xl)/28px var(--font-serif); color: var(--ink); }
+}
