@@ -156,7 +156,8 @@ function fill() {
   return (filling ??= (async () => {
     while (askedAgain) {
       askedAgain = false;
-      await fillOnce();
+      // Si esta vuelta falla y otra visita ya pidió la suya, se le da; si no la espera nadie, el fallo se dice.
+      try { await fillOnce(); } catch (err) { if (!askedAgain) throw err; }
     }
   })().finally(() => { filling = null; }));
 }
