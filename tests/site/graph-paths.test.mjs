@@ -250,6 +250,40 @@ test('from the keyboard: the paths are said aloud and the focus stays where it w
   await page.context().close();
 });
 
+test('two doors to the relations, and «Ver el grafo» one press behind them, from what is chosen or along the path (I-15)', async () => {
+  const page = await openSite(DESKTOP, '#t=50.5&sel=evento:concilio-de-jerusalen-49'), route = () => page.evaluate(() => BE.grafo.ruta);
+  await page.locator('#panel-cuerpo .acciones-estudio').waitFor();
+  assert.equal(await page.locator('[data-grafo]').count(), 0, 'a card has a door of its own to the graph');
+  await page.locator('#estudio-boton').click();
+  assert.doesNotMatch(await page.locator('#estudio-menu').innerText(), /grafo/i);
+  await page.locator('#estudio-menu [data-menu="conexion"]').click();
+  await page.locator('[data-conexion-grafo]').click();
+  assert.deepEqual(await route(), ['evento:concilio-de-jerusalen-49']);
+  await page.evaluate(() => { BE.grafo.cerrar(); BE.limpiarSeleccion(); BE.conexion.abrir('persona:loida', null); });
+  await page.locator('[data-conexion-grafo]').click();
+  assert.deepEqual(await route(), ['persona:loida']);
+  await page.evaluate(() => { BE.grafo.cerrar(); BE.conexion.abrir('persona:loida', 'persona:pablo'); });
+  const path = await page.evaluate(() => BE.conexion.caminos('persona:loida', 'persona:pablo')[0].nodos);
+  assert.equal(await page.locator('#vista-conexion button', { hasText: /grafo/i }).count(), 1);
+  await page.locator('[data-conexion-grafo]').focus();
+  await page.keyboard.press('Enter');
+  assert.deepEqual(await route(), path);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('«Ver el grafo» has a line of its own under the options, on a phone and on a desktop (I-15)', async () => {
+  for (const screen of [PHONE, DESKTOP]) {
+    const page = await openSite(screen, '#t=50.3&v=40');
+    await page.evaluate(() => BE.conexion.abrir(null, null));
+    const at = await page.evaluate(() => { const r = (el) => el.getBoundingClientRect(), b = r(document.querySelector('[data-conexion-grafo]')), t = [...document.querySelectorAll('#vista-conexion .grafo-filtros input')].map(r); return { gap: b.top - Math.max(...t.map((x) => x.bottom)), side: b.left - Math.min(...t.map((x) => x.left)), h: b.height }; });
+    assert.ok(at.gap >= 6, `the button is not under the options: ${JSON.stringify(at)}`);
+    assert.ok(Math.abs(at.side) <= 4, `the button does not start where the options do: ${JSON.stringify(at)}`);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
 test('the answer to a relation: no sentence with arrows, the passage in view, the first empty box, two different names (F-139)', async () => {
   const page = await openSite(DESKTOP, '#t=50.5&conexion=persona:timoteo~persona:lidia');
   await page.waitForFunction(() => document.querySelector('#vista-conexion .paso-tarjeta'));

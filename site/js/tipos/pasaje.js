@@ -1,5 +1,6 @@
-/* biblical-atlas · tipo «pasaje»: un capítulo de la Biblia («pasaje:hch-16»): ficha, búsqueda («Hch 16»), lo que cuenta
-   en el mapa y la línea, «aparece en» (todo lo que cita el capítulo) y los vídeos de jw.org que lo citan.
+/* biblical-atlas · tipo «pasaje»: un capítulo de la Biblia («pasaje:hch-16»): búsqueda («Hch 16»), lo que cuenta en el
+   mapa y la línea, «aparece en» (todo lo que cita el capítulo) y los vídeos de jw.org que lo citan. No tiene ficha: elegirlo
+   abre su lectura (lectura.js).
    Dueño durante el reparto: app-estudio. */
 'use strict';
 (() => {
@@ -132,14 +133,10 @@ function cargarVideosPasajes() {
   // Un fichero que no existe (404) es un sitio sin esa lista: no se dice nada. Otro fallo, sí.
   fetch(ruta, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : r.status === 404 ? {} : false)).catch(() => false).then((j) => {
     VIDEOS_PASAJES = j === false ? false : j && typeof j === 'object' ? j : {};
-    const slot = document.querySelector('#panel-cuerpo [data-chapter-videos]');
-    const chapter = slot && pasajeDeId(slot.dataset.chapterVideos);
-    if (chapter) slot.outerHTML = videosPasajeHtml(chapter.libro, chapter.cap);
     BE.lectura?.repintar?.();
   });
 }
-// La lista se pide aquí: desde una lectura, la ficha abierta es la de un suceso y no la pide nadie al repintar.
-(BE.reintentos ||= {})['videos-pasaje'] = () => { VIDEOS_PASAJES = undefined; cargarVideosPasajes(); BE.pintarPanel(true); BE.lectura?.repintar?.(); };
+(BE.reintentos ||= {})['videos-pasaje'] = () => { VIDEOS_PASAJES = undefined; cargarVideosPasajes(); BE.lectura?.repintar?.(); };
 /** Los vídeos que citan un capítulo. El fichero es { <libro>: { serie: [...], capitulos: { "16": [...] } } } y cada vídeo,
     { titulo, url, publicado? }. */
 function videosDe(lib, cap) {
@@ -203,49 +200,19 @@ function tramosDe(q) {
   return ref ? BE.pasajeEnlace?.parseRefs(ref) || [] : [];
 }
 
-/** El capítulo que se lee ahora en «El capítulo en el mapa» no se repite en la ficha: queda lo que la lectura no dice. */
-const enLectura = (lib, cap) => !!BE.lectura?.abarca?.(lib, cap);
-
-/** ¿Abrió este capítulo un enlace a un pasaje que nada cita? Entonces passage-link.js pone en la ficha su propia línea,
+/** ¿Abrió este capítulo un enlace a un pasaje que nada cita? Entonces passage-link.js pone en la lectura su propia línea,
     que ya dice que nada del atlas lo cita, y la de que no cuenta ningún suceso sobra. */
 const lineaDeEnlace = (id) => { const a = BE.pasajeEnlace?.active; return !!a?.stretch && !a.found.length && a.opens[0] === `pasaje:${id}`; };
 const SIN_SUCESOS = 'Este capítulo no cuenta ningún suceso con lugar o fecha.';
-const cartasHtml = (cartas) => (cartas.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Carta</h3><div class="be-list">${cartas.map((c) => BE.botonSel(`carta:${c.id}`, c.libro, esc(fechaCorta(c.fecha)))).join('')}</div></div></section>` : '');
-function fichaPasaje(id) {
-  cargarVideosPasajes();
-  const { libro: lib, cap } = pasajeDeId(id);
-  const r = implicados({ tipo: 'pasaje', id });
-  const paradas = BE.P.filter((s) => r.claves.has(`parada:${s.key}`));
+/** Lo que cierra la lectura de un capítulo (lectura.js): lo demás del atlas que lo cita. `told`: lo que ya cuentan sus
+    pasajes («evento:lidia»), que no se repite. Un capítulo no tiene otra ficha que su lectura. */
+function restoHtml(lib, cap, told) {
+  const r = implicados({ tipo: 'pasaje', id: idPasaje(lib, cap) });
   const cartas = BE.D.cartas.filter((c) => r.claves.has(`carta:${c.id}`));
-  const eventos = (BE.D.eventos || []).filter((e) => r.claves.has(`evento:${e.id}`));
-  const ya = new Set([...cartas.map((c) => `carta:${c.id}`), ...eventos.map((e) => `evento:${e.id}`)]);
-  const sinDatos = !paradas.length && !cartas.length && !eventos.length;
-  // Un capítulo del que el atlas no cuenta ni cita nada no tiene dato que corregir.
-  const aparece = apareceEnHtml(lib, cap, ya), corregir = sinDatos && !aparece ? '' : BE.correccionHtml('pasaje', id, `${lib.nombre} ${cap}`);
-  if (enLectura(lib, cap)) {
-    return `${BE.migas()}${BE.cerrarHtml()}
-    <section class="be-card"><div class="be-card__pad">
-      <div class="be-card__eyebrow">${esc(BE.t('reading.openHere', 'Abierto en «El capítulo en el mapa»'))}</div>
-      <p class="be-card__body">${esc(BE.t('Aquí queda lo demás del atlas que cita este capítulo.'))} <button type="button" class="enlace-texto" data-sel="libro:${esc(lib.slug)}">${esc(BE.t('Ficha de {libro}', { libro: lib.nombre }))}</button></p>
-    </div></section>
-    ${cartasHtml(cartas)}
+  const aparece = apareceEnHtml(lib, cap, new Set([...told, ...cartas.map((c) => `carta:${c.id}`)]));
+  return `${cartas.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Carta</h3><div class="be-list">${cartas.map((c) => BE.botonSel(`carta:${c.id}`, c.libro, esc(fechaCorta(c.fecha)))).join('')}</div></div></section>` : ''}
     ${aparece}
-    ${corregir}`;
-  }
-  return `${BE.migas()}${BE.cerrarHtml()}
-    <section class="be-card"><div class="be-card__pad">
-      <div class="be-card__eyebrow">Pasaje · <button type="button" class="enlace-texto" data-sel="libro:${esc(lib.slug)}">${esc(lib.nombre)}</button></div>
-      <h2 class="be-card__title">${esc(lib.nombre)} ${cap}</h2>
-      <p class="be-card__body">${esc(BE.t('El texto se lee en jw.org, con las notas de estudio al lado.'))}${sinDatos ? '' : ` ${esc(BE.t('En el mapa y en la línea de tiempo queda resaltado lo que cuenta este capítulo.'))}`}</p>
-      ${sinDatos && !lineaDeEnlace(id) ? `<p class="be-card__body pasaje-sin-fecha">${esc(BE.t(SIN_SUCESOS))}</p>` : ''}
-    </div><div class="be-card__foot"><button type="button" class="be-btn be-btn--sm" data-leer="${esc(idPasaje(lib, cap))}">${BE.t('El capítulo en el mapa')}</button><span class="be-spacer"></span><a class="be-wol" href="${BE.urlCapitulo(lib, cap)}" ${EXTERNO}>Leer ${esc(lib.nombre)} ${cap} y sus notas de estudio</a></div></section>
-    ${paradas.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Paradas de Pablo <b class="cuenta">${paradas.length}</b></h3>
-      <div class="be-list">${paradas.map((s) => BE.botonSel(`parada:${s.key}`, s.lugar.nombre, `${esc(s.p.referencia)} · ${esc(s.viaje.nombre)}`)).join('')}</div></div></section>` : ''}
-    ${cartasHtml(cartas)}
-    ${eventos.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Sucesos <b class="cuenta">${eventos.length}</b></h3><div class="be-list">${eventos.map((e) => BE.botonSel(`evento:${e.id}`, e.titulo, esc([(e.pasajes || []).join('; '), e.fecha?.texto || ''].filter(Boolean).join(' · ')))).join('')}</div></div></section>` : ''}
-    ${aparece}
-    ${VIDEOS_PASAJES != null || ES_FILE ? videosPasajeHtml(lib, cap) : `<template data-chapter-videos="${esc(id)}"></template>`}
-    ${corregir}`;
+    ${told.length || cartas.length || aparece ? BE.correccionHtml('pasaje', idPasaje(lib, cap), `${lib.nombre} ${cap}`) : ''}`;   // sin ningún dato, no hay nada que corregir
 }
 
 /** Al elegir un capítulo, el cursor va al primer pasaje del relato con fecha (Génesis 12 empieza en 1943 a.e.c., aunque
@@ -273,7 +240,7 @@ BE.tipo('pasaje', {
     (BE.D.eventos || []).filter((e) => citaCubre(citas((e.pasajes || []).join('; ')), lib, cap)).forEach((e) => { r.claves.add(`evento:${e.id}`); (e.lugares || []).forEach((x) => r.lugares.add(x)); });
   },
   momento: momentoPasaje,
-  ficha: fichaPasaje,
+  ficha: () => '',   // elegir un capítulo abre su lectura (BE.seleccionar)
   // «Hch 16», «Hechos 16:12», «1 Corintios 13», «Eze 7, 8», «Mat 26-28» o un enlace de jw.org. Un resultado por tramo;
   // `tramo` dice a la lectura qué abrir.
   buscar(q) {
@@ -286,5 +253,5 @@ BE.tipo('pasaje', {
   },
 });
 
-Object.assign(BE, { tramosDe, pasajeDeId, idPasaje, citaCubre, citasEnTexto, capituloDeFuente, indiceReferencias, videosDe, videosPasajeHtml, cargarVideosPasajes, refDeEnlace, SIN_SUCESOS });
+Object.assign(BE, { tramosDe, pasajeDeId, idPasaje, citaCubre, citasEnTexto, capituloDeFuente, indiceReferencias, videosDe, videosPasajeHtml, cargarVideosPasajes, refDeEnlace, restoHtml, lineaDeEnlace, SIN_SUCESOS });
 })();

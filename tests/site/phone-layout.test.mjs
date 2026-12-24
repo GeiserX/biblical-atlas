@@ -391,34 +391,6 @@ test('kings of Judah and Israel are visible together and timeline shows a cue wh
   }
 });
 
-test('axis year labels never overlap density bars at 360x740, 844x390 and 1440x900 across text sizes', async () => {
-  const cases = [
-    { name: '360x740', vp: { width: 360, height: 740 }, touch: true, cls: [] },
-    { name: '360x740-lg', vp: { width: 360, height: 740 }, touch: true, cls: ['be-letra-grande'] },
-    { name: '844x390', vp: { width: 844, height: 390 }, touch: true, cls: [] },
-    { name: '1440x900', vp: { width: 1440, height: 900 }, touch: false, cls: [] },
-    { name: '1440x900-lg', vp: { width: 1440, height: 900 }, touch: false, cls: ['be-letra-grande'] },
-  ];
-  for (const c of cases) {
-    const page = await openApp(c.vp, 'sel=persona:pablo&t=50.3000', { touch: c.touch, extraClass: c.cls });
-    const res = await page.evaluate(() => {
-      const dens = document.querySelector('#linea-svg .densidad');
-      if (!dens) return { ok: true, overlaps: [] };
-      const dr = dens.getBoundingClientRect();
-      const overlaps = [];
-      for (const t of document.querySelectorAll('#linea-svg .tick-texto')) {
-        const r = t.getBoundingClientRect();
-        if (r.width > 0 && r.bottom > dr.top + 0.5) {
-          overlaps.push({ text: t.textContent, textBottom: Math.round(r.bottom), densTop: Math.round(dr.top) });
-        }
-      }
-      return { ok: overlaps.length === 0, overlaps };
-    });
-    assert.equal(res.ok, true, `${c.name}: axis labels overlap density bars: ${JSON.stringify(res.overlaps)}`);
-    await page.context().close();
-  }
-});
-
 test('selected person own lane stays in view for Pablo, Pedro, David, Isaias and Jonas', async () => {
   const cases = [
     { name: 'pablo-844x390', vp: { width: 844, height: 390 }, touch: true, cls: [], hash: 'sel=persona:pablo&t=50.3000', lane: /Viajes de Pablo/i },
@@ -704,7 +676,7 @@ test('390 px: a reading and a story start with their text and their tools, in bo
   const n = await story.evaluate(() => BE.D.recorridos.find((r) => r.id === 'de-babilonia-a-jerusalen').paradas.length);
   for (let i = 0; i < n; i++) {
     await story.evaluate((k) => BE.recorridos.irA(k), i);
-    assert.ok(await inView(story, '#panel-cuerpo [data-recorrido-play]'), `stop ${i + 1}`);
+    assert.ok(await inView(story, '#follow [data-follow="play"]'), `stop ${i + 1}`);
   }
 });
 
@@ -774,7 +746,7 @@ test('390 px: long dates, buttons and words stay inside their card, in both text
         if (!r.width) return bad;
         for (const e of b.querySelectorAll('*')) {
           const x = e.getBoundingClientRect();
-          if (!x.width || !e.checkVisibility() || e.closest('.sr-only, svg, .progreso, .portada-mini')) continue;
+          if (!x.width || !e.checkVisibility() || e.closest('.sr-only, svg, .portada-mini')) continue;
           if (x.right > r.right + 1 || x.left < r.left - 1) bad.push(`${e.className || e.localName} «${e.textContent.trim().slice(0, 30)}» ${Math.round(x.left)}-${Math.round(x.right)} in ${Math.round(r.left)}-${Math.round(r.right)}`);
           else if (e.matches('.pasaje-tit, .be-card__title, .portada-tarjeta__q') && x.width < 90) bad.push(`a column of ${Math.round(x.width)} px: ${e.textContent}`);
         }
@@ -787,7 +759,7 @@ test('390 px: long dates, buttons and words stay inside their card, in both text
   };
   const search = (text) => async (page) => { await page.locator('#portada-q').fill(text); await page.waitForTimeout(300); };
   await Promise.all([['leer=hch-27', '.pasaje-item'], ['sel=recorrido:de-babilonia-a-jerusalen&paso=2', '#panel-cuerpo .be-card'], ['sel=recorrido:de-babilonia-a-jerusalen&paso=8', '#panel-cuerpo .be-card'],
-    ['sel=carta:filipenses', '#panel-cuerpo .be-card'], ['sel=pasaje:hch-16', '#panel-cuerpo .be-card'], ['portada=1', '.portada-tarjeta'], ['portada=1', '#portada-lista', search('david y goliat')], ['portada=1', '#portada-lista', search('x'.repeat(3000))]].map(check));
+    ['sel=carta:filipenses', '#panel-cuerpo .be-card'], ['leer=hch-16', '#vista-lectura .be-card'], ['portada=1', '.portada-tarjeta'], ['portada=1', '#portada-lista', search('david y goliat')], ['portada=1', '#portada-lista', search('x'.repeat(3000))]].map(check));
 });
 
 test('390 px: with large letters the headline and the hint of the start page do not shrink', async () => {

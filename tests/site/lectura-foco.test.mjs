@@ -1,6 +1,6 @@
 // «Solo lectura y mapa» in reading mode (site/js/lectura.js, the .be-lectura-foco rules in site/css/estudio.css), in a
-// real headless browser. The switch hides the timeline, the card, «Mientras tanto» and the map legend, and gives their
-// room to the map; it never moves the cursor or the selection. The link keeps it as foco=1 while the reading is open,
+// real headless browser. The switch hides the timeline (but not the bar with the steps of the chapter, follow.js), the
+// card, «Mientras tanto» and the map legend, and gives their room to the map; it never moves the cursor or the selection. The link keeps it as foco=1 while the reading is open,
 // a reload keeps it, and closing the reading brings the panels back and drops it from the link. On a phone the switch
 // can be reached and pressed at 390 and at 320 wide, and the page never scrolls sideways.
 //
@@ -24,7 +24,8 @@ const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SITE_DIR = path.resolve(process.env.BE_SITE_DIR || path.join(ROOT, 'site'));
 const DESKTOP = { viewport: { width: 1440, height: 900 } };
 const phone = (width) => ({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
-const PANELS = ['#linea', '#panel', '#mientras', '#leyenda'];
+// Of the time line only the drawing goes: the bar of what you follow (follow.js) stays.
+const PANELS = ['#linea-cuerpo', '#panel', '#mientras', '#leyenda'];
 
 function loadChromium() {
   const req = createRequire(import.meta.url);
@@ -119,10 +120,10 @@ test('a link with foco=1 opens the reading with only the reading and the map', {
 });
 
 test('the switch hides and brings back the panels, gives their room to the map, and moves neither the cursor nor the selection', { timeout: 120000 }, async () => {
-  const page = await openPage(DESKTOP, 'leer=hch-16');
+  const page = await openPage(DESKTOP, 'leer=hch-16&pas=1');
   const before = await view(page);
   assert.equal(before.checked, false);
-  assert.equal(before.panels['#linea'], true, 'without the switch the timeline is shown');
+  assert.equal(before.panels['#linea-cuerpo'], true, 'without the switch the timeline is shown');
   assert.equal(before.panels['#panel'], true, 'without the switch the card is shown');
   assert.equal(before.panels['#leyenda'], true, 'without the switch the legend is shown');
   assert.equal(await focoInLink(page), null);
@@ -158,7 +159,7 @@ test('a reload keeps the choice; closing the reading brings the panels back and 
   await ready(page);
   const v = await view(page);
   assert.equal(v.checked, true, 'the reload lost the switch');
-  assert.equal(v.panels['#linea'], false, 'the reload brought the timeline back');
+  assert.equal(v.panels['#linea-cuerpo'], false, 'the reload brought the timeline back');
 
   await page.locator('[data-lectura-cerrar]').click();
   await waitFocoInLink(page, null);
@@ -166,7 +167,7 @@ test('a reload keeps the choice; closing the reading brings the panels back and 
   const closed = await view(page);
   assert.equal(closed.foco, false, 'the page is still in focus mode');
   assert.equal(closed.reading, false);
-  assert.equal(closed.panels['#linea'], true, 'closing the reading did not bring the timeline back');
+  assert.equal(closed.panels['#linea-cuerpo'], true, 'closing the reading did not bring the timeline back');
   assert.equal(closed.panels['#leyenda'], true, 'closing the reading did not bring the legend back');
   assert.deepEqual(page.pageErrors, []);
 });
@@ -183,7 +184,7 @@ for (const width of [390, 320]) {
     await waitFocoInLink(page, '1');
     await frames(page);
     const v = await view(page);
-    assert.equal(v.panels['#linea'], false, 'the timeline is still shown');
+    assert.equal(v.panels['#linea-cuerpo'], false, 'the timeline is still shown');
     assert.equal(v.reading, true);
     assert.equal(v.map, true);
     assert.equal(v.sideways, false, 'focus mode scrolls sideways');
@@ -195,32 +196,33 @@ test('following Hechos 27 keeps the current passage and pause together through f
   const page = await openPage(phone(390), 'leer=hch-27');
   await page.waitForFunction(() => BE.chunks.loaded.length);
   await page.clock.install();
-  const play = page.locator('[data-lectura-play]');
+  const play = page.locator('#follow [data-follow="play"]');
   await play.tap();
   const current = page.locator('.pasaje-item--abierto .pasaje-boton');
   for (let i = 0; i < 4; i++) {
     await page.clock.fastForward(i ? 6100 : 100);
     assert.equal(await current.getAttribute('data-lectura-pasaje'), String(i));
-    assert.equal(await play.textContent(), 'Pausar');
+    assert.equal(await play.getAttribute('aria-label'), 'Pausar');
     const bounds = await page.evaluate(() => {
       const box = (s) => document.querySelector(s).getBoundingClientRect();
-      const panel = box('.lectura-cuerpo'), play = box('[data-lectura-play]'), passage = box('.pasaje-item--abierto .pasaje-boton');
-      return [panel.top, play.top, play.bottom, passage.top, passage.bottom, panel.bottom];
+      const panel = box('.lectura-cuerpo'), play = box('#follow [data-follow="play"]'), passage = box('.pasaje-item--abierto .pasaje-boton');
+      return [panel.top, passage.top, passage.bottom, panel.bottom, play.top, play.bottom, innerHeight];
     });
-    assert.deepEqual(bounds, [...bounds].sort((a, b) => a - b), `pause and heading at passage ${i + 1}`);
+    assert.deepEqual(bounds, [...bounds].sort((a, b) => a - b), `heading and pause at passage ${i + 1}`);
     if (i === 1) {
-      const before = await page.locator('.lectura-cuerpo').evaluate((e) => e.scrollTop += 15);
-      await page.evaluate(() => BE.lectura.repintar());
-      assert.equal(await page.locator('.lectura-cuerpo').evaluate((e) => e.scrollTop), before);
+      // In one call: between two, a slow machine lets the playback reach the next passage, which scrolls.
+      const [before, after] = await page.evaluate(() => { const top = () => document.querySelector('.lectura-cuerpo').scrollTop; document.querySelector('.lectura-cuerpo').scrollTop += 15; const was = top(); BE.lectura.repintar(); return [was, top()]; });
+      assert.equal(after, before);
     }
   }
   await play.tap();
   await page.clock.fastForward(20000);
   assert.equal(await current.getAttribute('data-lectura-pasaje'), '3');
-  await page.locator('[data-lectura-pasaje]').last().tap();
+  await page.locator('[data-lectura-pasaje]').nth(-2).tap();
+  await page.clock.fastForward(100);
   await play.tap();
-  await page.clock.fastForward(6100);
-  assert.match(await page.locator('#aviso').textContent(), /terminado/i);
+  for (let i = 0; i < 2; i++) await page.clock.fastForward(6100);
+  assert.match(await page.locator('#aviso').textContent(), /Has llegado al final/);
 });
 
 async function checkPhoneCardAndBack(page, name) {
@@ -291,10 +293,10 @@ test('one Back leaves a reading that moved by itself, and a passage pressed by h
   await frames(page);
   assert.equal(await page.locator('.lectura-titulo').textContent(), 'Hechos 27');
   await page.clock.install();
-  await page.locator('[data-lectura-play]').click();
+  await page.locator('#follow [data-follow="play"]').click();
   for (let i = 0; i < 4; i++) await page.clock.fastForward(i ? 6100 : 100);
-  await page.locator('[data-lectura-play]').click();
-  await page.locator('[data-lectura-paso="1"]').click();
+  await page.locator('#follow [data-follow="play"]').click();
+  await page.locator('#follow [data-follow="1"]').click();
   await page.clock.runFor(500);
   assert.equal(await page.locator('.pasaje-item--abierto .pasaje-num').textContent(), '5');
   await page.goBack();
@@ -325,19 +327,93 @@ test('the reading row of the menu opens the chapter in view, and «Cerrar» retu
   assert.deepEqual([...page.pageErrors, ...empty.pageErrors], []);
 });
 
-test('the reading has one name, «El capítulo en el mapa»: on the cards, in the menu, in the view and in «Acerca de»', async () => {
+test('a chapter read again when a relation closes, or chosen over the graph: «Cerrar» closes it for good', async () => {
+  const pair = await openPage(DESKTOP, 'sel=pasaje:hch-16&conexion=persona:loida~persona:pablo');
+  // Until the detail of the data is there, the relation is a line that says so, without its button.
+  await pair.waitForFunction(() => BE.chunks.loaded.length, null, { timeout: 30000 });
+  await pair.locator('[data-conexion-cerrar]').click();
+  const graph = await openPage(DESKTOP, 'grafo=pablo');
+  await graph.evaluate(() => BE.seleccionar({ tipo: 'pasaje', id: 'hch-16' }));   // as the search does
+  for (const [over, page] of Object.entries({ pair, graph })) {
+    await page.waitForFunction(() => BE.lectura.abierta);
+    await frames(page);
+    assert.equal(await page.locator('.lectura-titulo').textContent(), 'Hechos 16', over);
+    await page.locator('[data-lectura-cerrar]').click();
+    await frames(page);
+    assert.deepEqual(await page.evaluate(() => [BE.lectura.abierta, BE.E.sel]), [false, null], over);
+    assert.deepEqual(page.pageErrors, []);
+  }
+});
+
+test('the date moved over a relation stays when it closes and the chapter comes back', async () => {
+  const page = await openPage(DESKTOP, 'leer=hch-16');
+  await page.evaluate(() => BE.conexion.abrir('persona:loida', 'persona:pablo'));
+  await frames(page);
+  await page.evaluate(() => BE.setT(33.3));
+  await frames(page);
+  await page.locator('[data-conexion-cerrar]').click();
+  await frames(page);
+  assert.deepEqual(await page.evaluate(() => [BE.lectura.abierta, BE.selTexto(BE.E.sel), BE.E.t]), [true, 'pasaje:hch-16', 33.3]);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a chapter has one screen: an old link to its card, a link in a card and a passage nothing cites open the reading (I-10)', async () => {
+  const at = (page) => page.evaluate(() => ({ title: document.querySelector('.lectura-titulo')?.textContent ?? null, sel: BE.E.sel && BE.selTexto(BE.E.sel), leer: new URLSearchParams(location.hash.slice(1)).get('leer'),
+    cards: [...document.querySelectorAll('#panel-cuerpo .be-card')].filter((c) => c.checkVisibility()).length, inert: document.querySelector('#panel').inert }));
+  const page = await openPage(DESKTOP, 'sel=pasaje:hch-16');
+  await page.waitForFunction(() => document.querySelector('.lectura-resto .ficha-sec'));
+  assert.deepEqual(await at(page), { title: 'Hechos 16', sel: 'pasaje:hch-16', leer: 'hch-16', cards: 0, inert: true });
+  // The map takes the room of the card until something of the chapter is chosen.
+  const width = () => page.evaluate(() => document.querySelector('#mapa').clientWidth);
+  assert.equal(await width(), 1440);
+  assert.equal(await page.locator('.separador--panel').isVisible(), false);
+  // «Aparece en» is at its end, without what its passages already tell.
+  const end = await page.evaluate(() => {
+    const told = new Set(BE.lectura.pasajes(BE.libro('Hechos'), 16).map((p) => p.sel));
+    const rows = [...document.querySelectorAll('.lectura-resto .be-list [data-sel]')].map((b) => b.dataset.sel);
+    return { last: document.querySelector('.lectura-cuerpo').lastElementChild.className, n: rows.length, twice: rows.filter((s) => told.has(s)) };
+  });
+  assert.equal(end.last, 'lectura-resto');
+  assert.ok(end.n > 5, `${end.n} rows`);
+  assert.deepEqual(end.twice, []);
+  // «Ir a la ficha» goes to what is read, never to a card that is not there.
+  await page.locator('.salto[data-salto="#panel-cuerpo"]').press('Enter');
+  assert.ok(await page.evaluate(() => document.activeElement.matches('.lectura-titulo')));
+  await page.locator('[data-lectura-pasaje="0"]').click();
+  await frames(page);
+  const open = await at(page);
+  assert.deepEqual([open.title, open.inert, open.cards > 0, await width() < 1440], ['Hechos 16', false, true, true]);
+  // Closing it leaves no chapter chosen with nothing to show for it.
+  await page.evaluate(() => { BE.limpiarSeleccion(); BE.lectura.cerrar(); location.hash = 'sel=pasaje:gal-2'; });
+  await page.waitForFunction(() => document.querySelector('.lectura-titulo')?.textContent === 'Gálatas 2');
+  await page.locator('[data-lectura-cerrar]').click();
+  await frames(page);
+  const closed = await at(page);
+  assert.deepEqual([closed.title, closed.sel, closed.inert], [null, null, false]);
+  // From a card, the reading opens over it, and closing it or Back gives the card back.
+  await page.evaluate(() => BE.seleccionar({ tipo: 'persona', id: 'lidia' }));
+  await frames(page);
+  for (const back of ['close', 'browser']) {
+    await page.locator('body').press('Shift');   // a key of the reader: what comes after is a view of its own
+    await page.evaluate(() => BE.seleccionar({ tipo: 'pasaje', id: 'hch-16' }));
+    await frames(page);
+    assert.deepEqual([(await at(page)).title, (await at(page)).sel], ['Hechos 16', 'pasaje:hch-16'], back);
+    if (back === 'close') await page.locator('[data-lectura-cerrar]').click(); else await page.goBack();
+    await page.waitForFunction(() => BE.selTexto(BE.E.sel) === 'persona:lidia' && !BE.lectura.abierta);
+  }
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('the reading has one name, «El capítulo en el mapa»: in the menu, in the view and in «Acerca de»', async () => {
   const NAME = 'El capítulo en el mapa', OLD = /modo (de )?lectura/i;
   const said = () => page.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label], [title]')].flatMap((e) => [e.getAttribute('aria-label'), e.title])].join('\n'));
-  const page = await openPage(DESKTOP, 'sel=pasaje:hch-16');
-  assert.equal(await page.locator('#panel-cuerpo [data-leer="hch-16"]').first().textContent(), NAME);
+  const page = await openPage(DESKTOP, 'sel=evento:lidia-se-bautiza');
   await page.locator('#estudio-boton').click();
   assert.equal((await page.locator('[data-menu="lectura"]').textContent()).trim(), NAME);
   assert.doesNotMatch(await said(), OLD);
   await page.locator('[data-menu="lectura"]').click();
   await frames(page);
   assert.equal(await page.locator('#vista-lectura').getAttribute('aria-label'), NAME);
-  // The card of the open chapter says where it is open.
-  await page.waitForFunction((n) => document.querySelector('#panel-cuerpo').textContent.includes(`Abierto en «${n}»`), NAME);
   assert.doesNotMatch(await said(), OLD);
   const about = fs.readFileSync(path.join(SITE_DIR, 'acerca.html'), 'utf8');
   assert.ok(about.includes(`«${NAME}»`) && !OLD.test(about));
@@ -430,7 +506,7 @@ test('two people of one name can be told apart, and an order without a date neve
     assert.doesNotMatch(await page.locator('#vista-lectura').innerText(), /tiempo narrativo/i, id);
   }
   // Ezequiel 7: the list and the card of its passage give one date.
-  await page.evaluate(() => { BE.lectura.abrir('eze-7'); BE.lectura.mover(1); });
+  await page.evaluate(() => { BE.lectura.abrir('eze-7'); BE.follow.go(0); });
   await frames(page);
   const date = (await page.locator('.pasaje-item .be-chrono').first().textContent()).trim();
   assert.match(date, /^c\. .*a\.e\.c\.$/);
@@ -505,7 +581,7 @@ test('the keyboard stays on reading controls through changes and when the last p
     assert.ok(await page.evaluate((s) => document.activeElement.matches(s), selector), selector);
   };
   await press('[data-lectura-leido]', 'Space');
-  await press('[data-lectura-paso="1"]', 'Enter');
+  await press('#follow [data-follow="1"]', 'Enter');
   await press('[data-lectura-pasaje="1"]', 'Enter');
   // The chapters open behind the title, with the open one marked; another chapter closes them, and the title has the keyboard.
   await press('[data-lectura-elegir]', 'Enter');
@@ -519,11 +595,13 @@ test('the keyboard stays on reading controls through changes and when the last p
   await press('[data-lectura-libro]', 'r');
   await press('[data-lectura-foco]', 'Space');
   await page.evaluate(() => BE.lectura.abrir('hch-27'));
-  await press('[data-lectura-play]', 'Enter');
-  await press('[data-lectura-play]', 'Enter');
+  await page.locator('#follow').waitFor();   // the book before has no passages, so its bar was not there
+  await press('#follow [data-follow="play"]', 'Enter');
+  await press('#follow [data-follow="play"]', 'Enter');
   await page.locator('[data-lectura-pasaje]').nth(-2).press('Enter');
-  await page.locator('[data-lectura-paso="1"]').press('Enter');
-  assert.ok(await page.evaluate(() => document.activeElement.matches('.pasaje-item--abierto .pasaje-boton')));
+  await page.locator('#follow [data-follow="1"]').press('Enter');
+  await frames(page);
+  assert.ok(await page.evaluate(() => document.activeElement.matches('#follow [data-follow="list"]')));
   assert.deepEqual(page.pageErrors, []);
 });
 
@@ -548,5 +626,7 @@ test('«¿Qué capítulo?» asked with a reading open closes that reading, also 
   await page.evaluate(() => BE.lectura.ask());
   assert.match(await page.locator('.lectura-titulo').textContent(), /¿Qué capítulo/);
   await page.waitForFunction(() => !new URLSearchParams(location.hash.slice(1)).has('leer'));   // the address is written a moment later
+  // A chosen chapter is a chapter being read: left in the address, a reload would open it again. The bar goes and the card is back.
+  assert.deepEqual(await page.evaluate(() => [new URLSearchParams(location.hash.slice(1)).get('sel'), BE.E.sel, document.getElementById('follow').hidden, document.getElementById('panel').inert]), [null, null, true, false]);
   assert.deepEqual(page.pageErrors, []);
 });

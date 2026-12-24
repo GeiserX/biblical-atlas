@@ -94,6 +94,7 @@ a { color: var(--link); }
 /* ---------- Separadores: la ficha y la línea de tiempo cambian de tamaño (base.js, marcos) ---------- */
 .separador { position: absolute; z-index: 6; touch-action: none; outline: none; }
 .separador--panel { top: var(--topbar-h); bottom: var(--timeline-h); right: calc(var(--panel-w) - 5px); width: 10px; cursor: col-resize; }
+.app[data-card="pasaje"] .separador--panel { display: none; }   /* al leer un capítulo no hay ficha al lado (base.js, fichaFuera) */
 .separador--linea { left: 0; right: 0; bottom: calc(var(--timeline-h) - 5px); height: 10px; cursor: row-resize; }
 /* La raya que se marca al pasar, al arrastrar y con el foco. */
 .separador::before { content: ""; position: absolute; background: var(--focus); opacity: 0; transition: opacity .12s; }
@@ -139,7 +140,7 @@ a { color: var(--link); }
   .be-app { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "map" "time"; }   /* una ficha ancha no ensancha la página */
   /* Alto máximo de la hoja. Sin %: un % deja que la ficha estire la fila del mapa. Sin alto elegido a mano, la hoja deja
      al menos 200 px de mapa para sus botones y espacio suficiente para el resumen de la ficha. */
-  .be-app { --hoja-max: max(96px, min(var(--hoja-h, min(var(--hoja-parte, 36vh), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 200px))), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 16px))); }
+  .be-app { --hoja-max: max(96px, min(var(--hoja-h, min(var(--hoja-parte, 36vh) - var(--hoja-cede, 0px), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 200px))), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 16px))); }
   /* Una persona, un suceso o un hallazgo se leen: casi media pantalla, para sus primeros pasajes y su resumen. Un recorrido,
      un viaje o un lugar se miran en el mapa: con esa hoja, Roma quedaba fuera de «Las cartas de Pablo». */
   .be-app:is([data-card="persona"], [data-card="evento"], [data-card="hallazgo"]) { --hoja-parte: 48vh; }
@@ -168,7 +169,7 @@ a { color: var(--link); }
   .be-app > .be-panel:not(.plegada):has([aria-busy="true"]) { min-height: var(--hoja-max); }   /* mientras carga ya mide lo que medirá: al llegar la ficha, la hoja daba un salto y el mapa se encuadraba con otra */
   /* Con la lectura abierta la ficha está detrás: más alta que ella, asomaba y el mapa no podía enseñar Hechos 27 entero. Un recorrido
      se sigue en el mapa: la hoja le deja 100 px más, porque con la otra sus paradas quedaban bajo los botones. */
-  .be-app:where(:has(#vista-lectura:not([hidden]), .be-card.recorrido)) { --hoja-max: max(96px, min(var(--hoja-h, min(36vh, calc(100dvh - var(--topbar-h) - var(--timeline-h) - 200px))), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 16px))); }
+  .be-app:where(:has(#vista-lectura:not([hidden]), .be-card.recorrido)) { --hoja-max: max(96px, min(var(--hoja-h, min(36vh - var(--hoja-cede, 0px), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 200px))), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 16px))); }
   /* Arriba de la hoja, bajo el asa: el suceso de esta fecha en una línea y el botón de la leyenda. Iban flotando encima
      de la hoja y tapaban el mapa y lo que flota en él (el recorrido, «Ahora mismo», el grafo). Dentro de la hoja se ven
      también con la hoja plegada; toda la fila sirve también para arrastrar la hoja. */

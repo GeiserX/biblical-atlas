@@ -4,6 +4,9 @@
 .mapa { background: var(--map-sea); }   /* el mar del relieve antiguo, por si asoma en una animación */
 .app[data-mapa="actual"] .mapa, .app[data-mapa="cortina"] .mapa { background: var(--map-sea-actual); }
 .be-reunion .app[data-mapa="actual"] .mapa-gl .maplibregl-canvas { filter: none; }
+/* Sin tarjeta gráfica, Chrome recorta el lienzo del mapa por donde lo tapa la hoja del teléfono y deja una franja sin pintar:
+   asomaba el color del mar sobre la tierra. Un lienzo girado, aunque sea lo que no se ve (una centésima de píxel), no lo recorta. */
+@media (max-width: 760px) { .mapa-gl .maplibregl-canvas { rotate: .001deg; } }
 .mapa::after { z-index: 1; }
 .mapa-gl { position: absolute; inset: 0; isolation: isolate; }   /* los marcadores del mapa quedan debajo de las tarjetas que flotan encima (suceso, leyenda, vistas), no por medio */
 .antiguo-dom { position: absolute; max-width: none; pointer-events: none; user-select: none; }
@@ -83,13 +86,6 @@
 .pablo-rotulo small { display: none; font: italic 500 11.5px var(--font-serif); letter-spacing: 0; text-transform: none; color: var(--ink-2); margin-top: 1px; }
 .pablo.estimada .pablo-rotulo small { display: block; }
 .pablo.sin-etiqueta .pablo-rotulo { visibility: hidden; }
-.proxima.sin-etiqueta { visibility: hidden; }
-
-.proxima { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 5px 8px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--glass) 96%, transparent); border: 1px solid var(--line); box-shadow: var(--shadow-2);
-  font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap; cursor: pointer; z-index: 3; }
-.proxima b { color: var(--accent); }
-.proxima-icono { color: var(--accent); font-weight: 700; }
-.proxima-ref { color: var(--ink-3); font-size: var(--fs-xs); }
 
 .pildora-carta { --carta: var(--gold); padding: 2px 9px; border-radius: var(--r-pill); background: color-mix(in srgb, var(--glass) 95%, transparent); border: 1px solid color-mix(in srgb, var(--carta) 45%, var(--halo)); color: color-mix(in srgb, color-mix(in srgb, var(--carta) 70%, #000), #fff var(--aclarar)); font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; cursor: pointer; box-shadow: var(--shadow-1); }
 .pildora-carta--sel { background: var(--carta); border-color: var(--carta); color: var(--carta-letra, #fff); font-size: var(--fs-sm); padding: 3px 12px; z-index: 3; }
@@ -255,7 +251,6 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .be-reunion .leyenda-estimada { border-color: var(--leyenda-accent, var(--accent)); }
 
 /* ---------- app-mapa v1: extensiones, capas, inciertos, hallazgos ---------- */
-.app.sin-relieve .mapa { background: var(--paper); }
 .be-legend__line--letter { border-top-color: var(--carta, var(--gold)); }
 
 /* Lugares: pendientes (C-03), montes, ubicación difusa (M-10), agua (M-23), ocultos y agrupados (M-15) */
@@ -362,9 +357,6 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .fila-nombre:hover, .fila-nombre.fila--foco { background: var(--gold-soft); }
 .nota-nombres { margin: 0; font-size: var(--fs-xs); color: var(--ink-3); line-height: 1.4; }
 .nota-nombres .be-tier { margin-right: 4px; }
-.situacion { position: absolute; top: 14px; left: 14px; z-index: 2; width: 180px; height: 119px; padding: 0; overflow: hidden; cursor: crosshair; }
-.situacion img { display: block; width: 100%; height: 100%; opacity: .9; }
-.situacion-recuadro { position: absolute; border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 2px; pointer-events: none; }
 
 /* Cortina horizontal en pantallas estrechas: arriba el mapa antiguo, abajo el actual */
 .cortina--h { --y: 50%; }
@@ -461,15 +453,11 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 
 @media (max-width: 760px) {
   .panel-mapa { top: 54px; right: 10px; left: 10px; width: auto; max-height: calc(100% - 72px - var(--hoja-max, 0px)); }   /* no se mete bajo la hoja */
-  .situacion { display: none !important; }
   .cand-rotulo { font-size: var(--fs-2xs); }
 }
-.panel-mapa[hidden], .situacion[hidden] { display: none; }
-/* Mapa encogido por los separadores (base.js): la tarjeta del suceso y la leyenda no caben juntas; la tarjeta se quita.
-   Y si la leyenda llega hasta el mapa de situación, este se quita. */
-.app.mapa-bajo .mientras, .app.situacion-tapada .situacion { display: none !important; }
-/* El mapa de situación (arriba a la izquierda) no queda debajo de la tarjeta del recorrido o de «Ahora mismo». */
-.mapa > :is(#vista-recorrido, #vista-ahora):not([hidden]) ~ .situacion { display: none !important; }
+.panel-mapa[hidden] { display: none; }
+/* Mapa encogido por los separadores (base.js): la tarjeta del suceso y la leyenda no caben juntas; la tarjeta se quita. */
+.app.mapa-bajo .mientras { display: none !important; }
 /* En escritorio «Ahora mismo» deja libre la cabecera de la leyenda (abajo a la izquierda) para poder abrirla. */
 @media (min-width: 761px) { #vista-ahora { max-height: calc(100% - var(--now-top, 14px) - var(--legend-b, 28px) - 50px); } }
 @media (min-width: 761px) and (pointer: coarse) { #vista-ahora { max-height: calc(100% - var(--now-top, 14px) - var(--legend-b, 28px) - 66px); } }
@@ -483,22 +471,19 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 /* Tabletas en vertical: los tres mapas y el modo reunión están arriba a la izquierda del mapa (base.css), así que lo
    que flota arriba baja por debajo de ellos. */
 @media (min-width: 761px) and (max-width: 900px) {
-  .mientras, .situacion, .panel-mapa, #vista-ahora { top: 64px; }
+  .mientras, .panel-mapa, #vista-ahora { top: 64px; }
   #vista-ahora { --now-top: 64px; }
 }
 /* Con el recorrido o «Ahora mismo» abiertos, su tarjeta ya dice qué pasa: la del suceso no se pone debajo. */
 @media (min-width: 761px) and (max-width: 900px) {
-  .mientras:has(~ :is(#vista-recorrido, #vista-ahora):not([hidden])) { display: none; }
-  /* En vertical la tarjeta del suceso ocupa la esquina del mapa de situación: con ella a la vista, el mapa de
-     situación se quita, como con el recorrido (be-f1w). */
-  .app:not(.mapa-bajo) #mientras:not([hidden]) ~ .situacion { display: none !important; }
+  .app[data-card="recorrido"] .mientras, .mientras:has(~ #vista-ahora:not([hidden])) { display: none; }
 }
 /* Con «Antes: …» a la vista (base.js), lo que flota arriba baja para dejarle su sitio. */
 @media (min-width: 761px) {
   .app:where(:has(#fecha-antes)) :is(.mientras, .cortina:not(.cortina--h) .cortina-tag) { top: 46px; }
 }
 @media (min-width: 761px) and (max-width: 900px) {
-  .app:where(:has(#fecha-antes)) :is(.mientras, .situacion, .cortina:not(.cortina--h) .cortina-tag) { top: 108px; }
+  .app:where(:has(#fecha-antes)) :is(.mientras, .cortina:not(.cortina--h) .cortina-tag) { top: 108px; }
 }
 /* La leyenda no pasa del ancho del mapa ni tapa su columna de botones: sus filas parten en dos líneas en vez de
    cortarse en el borde. */

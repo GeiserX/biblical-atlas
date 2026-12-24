@@ -1,12 +1,13 @@
 # Uso
 
-Todo lo que hace la aplicación, vista a vista. La regla de la casa: **una fecha lo mueve todo**. La fecha de arriba manda; el mapa, la ficha y la línea de tiempo la siguen.
+Todo lo que hace la aplicación, vista a vista. Para verlo paso a paso están los [recorridos de uso](user-journeys.md). La regla de la casa: **una fecha lo mueve todo**. La fecha de arriba manda; el mapa, la ficha y la línea de tiempo la siguen.
 
 ## La fecha
 
 - Arrastra el cursor de la línea de tiempo, o pulsa reproducir (barra espaciadora). Con Mayúsculas y las flechas saltas a la parada o carta anterior o siguiente.
 - Pulsa la fecha de arriba para ver qué quiere decir, los sucesos cercanos y los momentos clave, y para ir a otra sin escribir: era, año, mes hebreo y día.
 - La rueda sobre las filas las recorre de arriba abajo. Sobre la regla de los años, o con Ctrl o ⌘, cambia la escala, de milenios a días. Al llegar a los meses y los días salen dos filas alineadas, nuestros meses y los meses hebreos. La página [El calendario de la Biblia](https://biblical-atlas.geiser.cloud/calendario.html) explica en qué se diferencian.
+- «Filas» fija arriba las filas que elijas, también las de una persona. Con «Solo lo fijado» no se ve ninguna otra: así comparas dos vidas. «Ver todas las filas», debajo de ellas, las trae de vuelta.
 - Lo que sigue fuera de la parte que se ve lleva una flecha en el borde de la línea, y su barra se aclara de ese lado: no empieza ni acaba ahí. Al pasar el puntero lo dice, con sus fechas. Arrastra la línea o aléjala para ver el resto.
 - Las fechas siguen la cronología de la Traducción del Nuevo Mundo. Si la historia secular da otra fecha y una fuente enlazada la menciona, sale como nota y no mueve el cursor.
 
@@ -17,20 +18,21 @@ Todo lo que hace la aplicación, vista a vista. La regla de la casa: **una fecha
 - **Lo incierto se ve incierto.** Un lugar con un solo sitio propuesto, pero no seguro, lleva un punto hueco a trazos. Uno que solo tiene candidatos no se dibuja hasta que lo abres, o hasta que abres un viaje, un capítulo o un recorrido que pasa por él. Entonces lleva un «?» pequeño y hueco donde lo propone la fuente. Con el lugar elegido salen también los otros sitios propuestos, y su ficha dice en qué se apoya cada uno. Nunca un punto inventado.
 - **Un viaje sin origen o sin destino conocido se desvanece** junto a la última parada que sí se conoce.
 - **Una persona enciende sus lugares.** Son los sitios donde estuvo, actuó, nació, murió, gobernó o escribió. Toca uno y la ficha te dice primero qué une a los dos.
-- **Capas.** Viajes, cartas, hallazgos arqueológicos, pendientes de verificar y relieve se apagan y encienden en el menú de capas. La leyenda explica cada marca.
+- **Capas.** Viajes, cartas, hallazgos arqueológicos y pendientes de verificar se apagan y encienden en el menú de capas. La leyenda explica cada marca.
 - **Mientras tanto.** Con una fecha puesta, el mapa dice qué pasaba en otros lugares en ese momento. La flecha pliega la tarjeta en su título, y se queda así mientras dure la visita. Solo salen sucesos de cinco años o menos.
 - **Muchos puntos juntos.** En un móvil, si el dedo tapa tres puntos o más, el mapa se acerca a ellos para que elijas.
 
 ## La ficha
 
-Un lugar, una persona, un suceso, una carta, un viaje, un periodo, un hallazgo o un capítulo abren su ficha.
+Un lugar, una persona, un suceso, una carta, un viaje, un periodo, un hallazgo o un libro abren su ficha. Un capítulo abre [su lectura](#el-capítulo-en-el-mapa).
 
 ![La ficha de Filipos: qué fue, sus pasajes, su fuente con su marca y qué pasaba allí en el año 50](images/screenshots/ficha.png)
 
 - **Pasajes.** Cada cita lleva a su capítulo en jw.org, con los versículos citados resaltados.
 - **Por qué lo decimos.** Qué pasaje o qué párrafo sostiene cada dato. La marca dice de qué fuente es: punto lleno, la Biblia o una publicación que la explica; aro, otra fuente, como un hallazgo arqueológico, que acompaña y nunca corrige a la primera.
-- **Pendiente de verificar.** Un dato que aún no hemos comprobado lo dice.
-- **Vídeos.** Los vídeos públicos de jw.org que nombran ese lugar, esa persona o ese capítulo, con enlace a cada uno.
+- **Pendiente de verificar.** La lleva un dato que nadie ha comprobado todavía en su fuente, o una fecha que calculamos nosotros y que ninguna publicación da. Una ficha sin ella está comprobada.
+- **Ubicación o identificación incierta.** Es otra cosa: lo dice la ficha de un lugar, como Ecrón, cuando no se sabe con seguridad dónde estaba. Puede estar comprobada, porque lo comprobado es que no se sabe.
+- **Vídeos.** Los vídeos públicos de jw.org que nombran ese lugar o esa persona, con enlace a cada uno. Los de un capítulo están en su lectura.
 - **Proponer una corrección.** Abre una incidencia en GitHub con el fichero del dato ya puesto.
 
 ## La búsqueda
@@ -46,7 +48,7 @@ También entiende:
 
 ## Grafo de personas y conexión entre dos
 
-En «Estudio», en la barra de arriba. El grafo enseña quién viaja con quién, quién es pariente de quién y quién escribe a quién, siempre en la fecha del cursor. Cada arista lleva su verbo y el pasaje que la sostiene: una relación sin pasaje no se dibuja. Lo seleccionado pasa al centro; en el móvil el grafo sale en lista, o en círculo si lo pides.
+Se abren desde «¿Cómo se relacionan dos?», en «Estudio», en la barra de arriba, o desde «Relacionar con…», en la ficha de una persona, un lugar o una carta. Allí, «Ver el grafo» abre el grafo. El grafo enseña quién viaja con quién, quién es pariente de quién y quién escribe a quién, siempre en la fecha del cursor. Cada arista lleva su verbo y el pasaje que la sostiene: una relación sin pasaje no se dibuja. Lo seleccionado pasa al centro; en el móvil el grafo sale en lista, o en círculo si lo pides.
 
 ![El grafo de Pablo en el año 50: compañeros de viaje, cartas y lugares, cada arista con su verbo](images/screenshots/grafo.png)
 
@@ -60,7 +62,13 @@ Cualquier capítulo con datos se lee tramo a tramo: el mapa sigue el relato, cad
 
 La portada y el menú «Estudio» dicen qué capítulos tocan esta semana, por ejemplo «Lectura de esta semana: Ezequiel 7, 8», y los abren juntos con el mapa y la línea de tiempo. Las flechas de la lectura pasan a la semana anterior y a la siguiente. La semana cambia el lunes. Si una semana no tiene lectura, lo dice; si no la tenemos apuntada, enlaza a esa semana en jw.org.
 
+Un capítulo tiene una sola pantalla: todo capítulo que eliges en el atlas abre su lectura. Solo [un enlace a un pasaje](#enlace-a-un-pasaje), como `#p=Hch16`, abre antes lo que lo cita. Al final está «Aparece en», con las demás fichas del atlas que lo citan.
+
 En la lectura, «En esos mismos años» enseña hasta cinco personas o sucesos de otros libros con la misma fecha. Solo sale cuando las fechas son seguras. «Compartir o imprimir» copia el enlace o una cita, o prepara una o dos hojas para la familia: un mapa pequeño con los lugares, las personas, las fechas, las preguntas de los recorridos sobre esos capítulos y sitio para escribir.
+
+## La barra de lo que sigues
+
+Un viaje, un capítulo y un recorrido se siguen igual, con la misma barra y en el mismo sitio: al principio de la línea de tiempo y, en el teléfono, justo encima de ella. Tiene el paso anterior, el nombre con la posición («4 de 16»), el paso siguiente y el botón de avanzar solo. Al pulsar el nombre sale la lista de pasos para ir a cualquiera. Si abres la ficha de un lugar, de una persona o de un suceso de lo que sigues, el nombre pasa a ser el camino de vuelta: «Volver al viaje». Mientras está la barra, la línea de tiempo no tiene botones propios, y la barra espaciadora pone en marcha o detiene el avance solo. Para ir paso a paso están los dos botones y las flechas ← →, con el foco en la barra.
 
 ## Recorridos guiados
 
@@ -86,7 +94,7 @@ https://biblical-atlas.geiser.cloud/#t=50.3000&v=40&sel=carta:1-tesalonicenses&m
 |---|---|
 | `t` | El año con decimales, en numeración astronómica (1 a.e.c. es 0). Cuatro decimales, para volver al mismo día. |
 | `v` | Los años que abarca la línea de tiempo. |
-| `sel` | Lo seleccionado: `lugar:<id>`, `persona:<id>`, `carta:<id>`, `viaje:<id>`, `evento:<id>`, `periodo:<id>`, `hallazgo:<id>`, `recorrido:<id>`, `libro:<slug>` o `pasaje:<libro>-<capítulo>` (`pasaje:hch-16`). |
+| `sel` | Lo seleccionado: `lugar:<id>`, `persona:<id>`, `carta:<id>`, `viaje:<id>`, `evento:<id>`, `periodo:<id>`, `hallazgo:<id>`, `recorrido:<id>`, `libro:<slug>` o `pasaje:<libro>-<capítulo>` (`pasaje:hch-16`), que abre la lectura del capítulo. |
 | `mapa` | `antiguo`, `actual` o `cortina`. |
 
 Un enlace a un pasaje (`p`) tiene su apartado, más abajo. Los demás parámetros (capas apagadas, carriles fijados, el grafo, la lectura, la parada de un recorrido, la velocidad) solo aparecen cuando no valen lo de siempre. La lista entera está en [`site/README.md`](https://github.com/GeiserX/biblical-atlas/blob/main/site/README.md#dirección-de-la-página).
@@ -115,9 +123,9 @@ El libro va con su abreviatura de la Traducción del Nuevo Mundo o con su nombre
 
 El atlas busca lo que cita ese pasaje: primero los sucesos y después las paradas de los viajes, las cartas y los viajes. En cada grupo van delante los que tienen ese pasaje como principal, el primero de sus pasajes, y después los que solo lo citan más abajo, cada parte por fecha y, con la misma fecha, por el orden del relato. Así `#p=Hch13:1-14:28` abre «El espíritu aparta a Bernabé y Saulo en Antioquía», el principio del primer viaje, y no «Nace Isaac», que cita el discurso de Hechos 13. Se abre el primero: la línea de tiempo va a su fecha, el mapa encuadra su lugar y se abre su ficha. Si lo citan varios, la ficha los lista para pasar de uno a otro.
 
-Si nada lo cita, se abre la ficha del capítulo, con sus lugares, y dentro una línea dice que nada del atlas cita ese pasaje. Dos tramos separados (`#p=Hch16:1,5`), un libro que no existe o un versículo que su libro no tiene no abren nada: un aviso dice por qué.
+Si nada lo cita, se abre la lectura del capítulo, y al principio una línea dice que nada del atlas cita ese pasaje. Dos tramos separados (`#p=Hch16:1,5`), un libro que no existe o un versículo que su libro no tiene no abren nada: un aviso dice por qué.
 
-«Compartir o imprimir», al pie de cada ficha, abre un menú con el enlace a esa ficha, su cita y, en un recorrido, la hoja para imprimir. Si la ficha se abrió con un enlace a un pasaje, el enlace que se copia es ese mismo.
+«Compartir», al pie de cada ficha, abre un menú con el enlace a esa ficha y su cita. En un recorrido y en la lectura de un capítulo se llama «Compartir o imprimir» y prepara también la hoja. Si la ficha se abrió con un enlace a un pasaje, el enlace que se copia es ese mismo.
 
 ## Teclado
 
@@ -128,7 +136,7 @@ Si nada lo cita, se abre la ficha del capítulo, con sus lugares, y dentro una l
 | Espacio | Reproducir o pausar |
 | ← → | Mover el cursor un paso (depende de la escala de la línea) |
 | Mayúsculas + ← → | Saltar a la parada o carta anterior o siguiente |
-| ← → en la tarjeta del recorrido | Con el foco en la tarjeta que flota sobre el mapa, o en la parada, la pregunta o los botones del recorrido en la ficha: la parada anterior o la siguiente, sin mover la fecha a mano. Con el foco fuera de ellas, mueven la fecha |
+| ← → en la barra de lo que sigues, o en la parada de un recorrido | El paso anterior o el siguiente, sin mover la fecha a mano. Con el foco fuera de ellas, mueven la fecha |
 | Esc | Borrar la búsqueda y la selección |
 | `T` | Ampliar o reducir la línea de tiempo |
 | Alt + arrastrar sobre la línea | Regla entre dos fechas |
@@ -139,4 +147,4 @@ La ficha es una hoja inferior sobre el mapa, con su asa arriba; las seis escalas
 
 ### Lectura sin paneles de contexto
 
-En «El capítulo en el mapa», «Solo lectura y mapa» oculta la barra de arriba, los botones del mapa, la línea de tiempo, la ficha, «Mientras tanto» y la leyenda. El navegador recuerda la elección para la próxima lectura. Se puede desmarcar para recuperar los paneles. No filtra los lugares ni las rutas del mapa y no cambia los datos o el cursor. El enlace de la vista conserva esta opción con `foco=1`; cerrar la lectura devuelve los paneles.
+En «El capítulo en el mapa», «Solo lectura y mapa» oculta la barra de arriba, los botones del mapa, la línea de tiempo, la ficha, «Mientras tanto» y la leyenda. El navegador recuerda la elección para la próxima lectura. La barra de lo que sigues no se oculta. «Volver al atlas entero», arriba, recupera los paneles. No filtra los lugares ni las rutas del mapa y no cambia los datos o el cursor. El enlace de la vista conserva esta opción con `foco=1`; cerrar la lectura devuelve los paneles.

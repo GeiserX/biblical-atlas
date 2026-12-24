@@ -1440,24 +1440,17 @@ test('the ruler works with the keyboard as with the mouse, says what it measures
   await p.context().close();
 });
 
-test('while a guided story runs, the green button pauses the story and says so', async () => {
-  const p = await open(DESKTOP, 't=50.5&v=8');
-  // The state recorridos.js gives (BE.recorridos.playing and stop), so the button is tested without waiting for a stop.
-  await p.evaluate(() => {
-    window.__stops = 0; window.__on = true;
-    window.BE.recorridos = Object.create(window.BE.recorridos || {}, { playing: { get: () => window.__on }, stop: { value: () => { window.__stops++; window.__on = false; window.BE.programar(); } } });
-    window.BE.programar();
-  });
+test('while a guided story runs, its bar pauses it and says so, and the time line stands still', async () => {
+  const p = await open(DESKTOP, 'sel=recorrido:pedro&paso=1');
+  const play = p.locator('#follow [data-follow="play"]');
+  const state = async () => ({ name: await play.getAttribute('aria-label'), on: await p.evaluate(() => window.BE.follow.playing), line: await p.evaluate(() => window.BE.E.play), old: await p.locator('#reproducir').isVisible() });
+  assert.deepEqual(await state(), { name: 'Avanzar solo', on: false, line: false, old: false });
+  await play.click();
   await frames(p);
-  const button = () => p.evaluate(() => { const b = document.querySelector('#reproducir'); return { name: b.getAttribute('aria-label'), on: b.classList.contains('en-marcha'), stops: window.__stops, play: window.BE.E.play }; });
-  assert.deepEqual(await button(), { name: 'Pausar el recorrido guiado', on: true, stops: 0, play: false });
-  await p.click('#reproducir');
+  assert.deepEqual(await state(), { name: 'Pausar', on: true, line: false, old: false });
+  await play.click();
   await frames(p);
-  assert.deepEqual(await button(), { name: 'Reproducir (barra espaciadora)', on: false, stops: 1, play: false });
-  await p.click('#reproducir');
-  await frames(p);
-  // An event lies 3 days on: on a slow machine the line already rests there, and goes on by itself.
-  assert.ok(await p.evaluate(() => window.BE.E.play || window.BE.E.rest), 'without a story it plays the time line');
+  assert.deepEqual(await state(), { name: 'Avanzar solo', on: false, line: false, old: false });
   await p.context().close();
 });
 
@@ -1731,6 +1724,53 @@ test('pinned rows look pinned and can be moved with the keyboard, and a tablet s
   await q.context().close();
 });
 
+test('«Solo lo fijado» leaves only the pinned rows, by mouse, finger and address, and «Ver todas las filas» brings the rest back (I-15)', async () => {
+  const pins = ['jeremias-profeta', 'ezequiel'], address = `t=-606.5&v=40&carriles=${pins.join(',')}`;
+  const rows = (p) => p.evaluate(() => window.BE.lineaCarriles().map((c) => c.id));
+  const hash = (p) => p.evaluate(() => window.BE.textoHash());
+  for (const screen of [DESKTOP, PHONE]) {
+    const p = await open(screen, address), press = (s) => (screen.hasTouch ? p.tap(s) : p.click(s));
+    const before = await rows(p);
+    assert.ok(before.length > 2);
+    await press('.carriles-boton');
+    await p.locator('#linea-menu label', { hasText: 'Solo lo fijado' }).click();
+    await frames(p);
+    assert.deepEqual(await rows(p), pins, screen.name);
+    assert.equal(await p.evaluate(() => document.activeElement.dataset.linea), 'solo', 'the focus left the switch');
+    assert.match(await hash(p), /carriles=[^&]+&(.*&)?solo=fijadas/);
+    await p.keyboard.press('Escape');
+    // Somebody else chosen brings no row of their own.
+    await p.evaluate(() => window.BE.seleccionar({ tipo: 'persona', id: 'daniel' }));
+    await frames(p);
+    assert.deepEqual(await rows(p), pins, `${screen.name}, with Daniel chosen`);
+    assert.equal(await p.locator('.carriles-boton').innerText().then((x) => x.toLowerCase()), 'fijadas');
+    assert.ok(await p.evaluate(() => { const s = document.querySelector('.carriles-boton > span'); return s.scrollWidth <= s.clientWidth; }), `${screen.name}: «Fijadas» is cut`);
+    // The way back is on the screen when the rows are at their end, and is as large as a finger needs.
+    await p.locator('#linea-todas').scrollIntoViewIfNeeded();
+    const back = await p.locator('#linea-todas').boundingBox();
+    assert.ok(back.x >= 0 && back.x + back.width <= screen.viewport.width && back.y + back.height <= screen.viewport.height, JSON.stringify(back));
+    await press('#linea-todas');
+    await frames(p);
+    assert.ok((await rows(p)).length >= before.length, screen.name);
+    assert.equal(await p.locator('#linea-todas').isVisible(), false);
+    assert.equal(await p.evaluate(() => document.activeElement.className.includes('carriles-boton')), true, 'the focus fell to the page');
+    assert.doesNotMatch(await hash(p), /solo=/);
+    await p.context().close();
+  }
+  // A shared address opens it; the last pin taken out ends it, and an address without pins never empties the line.
+  const q = await open(DESKTOP, `${address}&solo=fijadas`);
+  assert.deepEqual(await rows(q), pins);
+  for (const id of pins) { await q.click(`.carril-pin[data-fijar="${id}"]`); await frames(q); }
+  assert.ok((await rows(q)).length > 2);
+  assert.doesNotMatch(await hash(q), /solo=|carriles=/);
+  await q.click('.carriles-boton');
+  assert.equal(await q.locator('#linea-menu [data-linea="solo"]').count(), 0, 'the switch is offered with nothing pinned');
+  await q.context().close();
+  const r = await open(DESKTOP, 't=-606.5&v=40&solo=fijadas');
+  assert.ok((await rows(r)).length > 2);
+  await r.context().close();
+});
+
 test('«Viajes de Pablo»: the stops go down in their order, and the frame of a journey ends where the journey ends', async () => {
   const p = await open(DESKTOP, 'sel=viaje:viaje-a-roma&v=1.5');
   const rows = await p.evaluate(() => { const ms = window.BE.lineaMarcas().filter((m) => m.lane === 'pablo'), of = (n) => ms.find((m) => m.name.startsWith(n) && m.group === 1 && m.t0 > 57)?.rowWorld; return ['Mira', 'Cnido', 'Salmone', 'Bellos Puertos'].map(of); });
@@ -1865,7 +1905,7 @@ test('the time line by keyboard and screen reader: a pin keeps the focus, the ru
 test('Escape in a menu closes it from a checkbox and from the list of people, gives the focus back and keeps what is chosen', async () => {
   const p = await open(DESKTOP, 't=-606.5&v=40&sel=evento:destruccion-de-jerusalen-607');
   const look = () => p.evaluate(() => ({ open: !document.querySelector('#linea-menu').hidden, focus: document.activeElement.id || document.activeElement.className, sel: window.BE.selTexto(window.BE.E.sel) }));
-  for (const [opener, control, focus] of [['#linea-menu-boton', '[data-linea="pausa"]', 'linea-menu-boton'], ['.carriles-boton', '[data-linea="secular"]', 'carriles-boton'], ['.carriles-boton', 'select', 'carriles-boton']]) {
+  for (const [opener, control, focus] of [['#linea-menu-boton', '[data-linea="marcar"]', 'linea-menu-boton'], ['.carriles-boton', '[data-linea="secular"]', 'carriles-boton'], ['.carriles-boton', 'select', 'carriles-boton']]) {
     await p.click(opener);
     await p.focus(`#linea-menu ${control}`);
     await p.keyboard.press('Escape');
@@ -1916,7 +1956,7 @@ test('opening the menu «Estudio», a reading or a story ends the ruler, so the 
   assert.deepEqual(await ruler(), closed, 'the menu «Estudio»');
   await p.keyboard.press('Escape');
   assert.equal(await p.evaluate(() => document.querySelector('#estudio-menu').hidden), true, 'the first Escape did not close the menu');
-  for (const [name, view, go] of [['a reading', '#vista-lectura', () => window.BE.lectura.abrir('hch-1')], ['a story', '#vista-recorrido', () => window.BE.seleccionar(window.BE.parseSel(`recorrido:${window.BE.D.recorridos[0].id}`))]]) {
+  for (const [name, view, go] of [['a reading', '#vista-lectura', () => window.BE.lectura.abrir('hch-1')], ['a story', '#follow', () => window.BE.seleccionar(window.BE.parseSel(`recorrido:${window.BE.D.recorridos[0].id}`))]]) {
     await start();
     await p.evaluate(go);
     await p.waitForFunction((v) => !document.querySelector(v).hidden, view);
@@ -1946,20 +1986,17 @@ test('the mouse over a mark measures the page once when it enters a joined mark,
   await p.context().close();
 });
 
-test('with a journey chosen, playback rests at its stops, also when it is not one of Paul: Jonah at Jope and at Nineveh', async () => {
+test('with a journey chosen, its bar plays from stop to stop, also when it is not one of Paul: Jonah at Jope and at Nineveh', async () => {
   const p = await open(DESKTOP, 't=-842.95&v=8&sel=viaje:viaje-de-jonas');
-  const stops = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => [s.lugar.nombre, s.a]));
+  const stops = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => [s.lugar.nombre, s.key, s.a, s.b]));
   assert.deepEqual(stops.map(([name]) => name), ['Jope', 'Nínive']);
-  for (const [name, a] of stops) {
-    await p.evaluate((t) => window.BE.setT(t), a - 0.03);
+  await p.click('#follow [data-follow="play"]');
+  for (const [name, key, a, b] of stops) {
+    await p.waitForFunction((k) => window.BE.E.sel?.id === k, key, { timeout: 15000 });
     await frames(p);
-    await p.click('#reproducir');
-    await p.waitForFunction(() => !window.BE.E.play, null, { timeout: 15000 }).catch(() => { throw new Error(`it went past ${name} without a rest`); });
-    const s = await p.evaluate(() => ({ t: window.BE.E.t, said: document.querySelector('#aviso').textContent, button: document.querySelector('#reproducir').getAttribute('aria-label') }));
-    assert.ok(s.t >= a && s.t < a + 0.03, `it rested at ${s.t}, ${name} is at ${a}`);
-    assert.ok(s.said.startsWith(name), s.said);
-    assert.equal(s.button, 'Pausar (barra espaciadora)');
-    await p.click('#reproducir');
+    const s = await p.evaluate(() => ({ t: window.BE.E.t, said: document.querySelector('#follow-said').textContent, line: window.BE.E.play }));
+    assert.ok(s.t >= a - 1e-4 && s.t <= b + 1e-4, `it is at ${s.t}, ${name} lasts from ${a} to ${b}`);
+    assert.ok(s.said.endsWith(name) && !s.line, JSON.stringify(s));
   }
   await p.context().close();
 });
@@ -2086,7 +2123,7 @@ test('no rule is left for the speed, «Sobre las fechas» or the chronology in t
 });
 
 test('moving the date ends a rest: the button says «Reproducir» and the first Space plays', async () => {
-  const p = await open(DESKTOP, 't=-842.95&v=8&sel=viaje:viaje-de-jonas');
+  const p = await open(DESKTOP, 't=-842.95&v=8&sel=persona:jonas-profeta');
   const [stop] = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => s.a));
   const look = () => p.evaluate(() => { const b = document.querySelector('#reproducir'); return { play: window.BE.E.play, green: b.classList.contains('en-marcha'), label: b.getAttribute('aria-label') }; });
   await p.evaluate((t) => window.BE.setT(t), stop - 0.03);
@@ -2135,6 +2172,28 @@ test('a place opened has a stay in it in view, by its address and from another d
     assert.equal(await p.locator('#linea-ir-sel').isVisible(), false, `${screen.name}: the line says that nothing of Corinto is in view`);
     await p.context().close();
   }
+});
+
+test('a name above that is measured late moves the rows a story brought, and cuts none of them', async () => {
+  const p = await open(DESKTOP, 'sel=recorrido:pedro&paso=4');
+  const rows = () => p.evaluate(() => {
+    const body = document.querySelector('#linea-cuerpo'), r = body.getBoundingClientRect(), end = r.top + body.clientHeight;
+    const marks = [...document.querySelectorAll('#linea-filas .carril[data-carril="sucesos"] .m')].map((e) => e.getBoundingClientRect());
+    return { top: body.scrollTop, cut: marks.filter((m) => m.top < end - 3 && m.bottom > end + 3).length };
+  });
+  await p.waitForTimeout(1300);   // the row of the stop is brought again for one second only
+  await p.evaluate(() => { window.BE.sucio.linea = true; window.BE.programar(); });
+  await frames(p, 4);
+  const before = await rows();
+  assert.ok(before.top > 0 && before.cut === 0, JSON.stringify(before));
+  // The names are measured again when the width changes: one of them now needs 9 px more.
+  await p.evaluate(() => { const name = document.querySelector('.carril[data-carril="reyes-iturea"] .carril-rotulo').firstElementChild; name.style.minHeight = `${name.closest('.carril').offsetHeight + 9}px`; });
+  await p.setViewportSize({ width: 1439, height: 900 });
+  await frames(p, 6);
+  const after = await rows();
+  assert.equal(after.cut, 0, JSON.stringify({ before, after }));
+  assert.equal(after.top, before.top + 9);
+  await p.context().close();
 });
 
 test('a row pinned above the months lets them go from the top', async () => {

@@ -570,7 +570,7 @@ test('every view opens with the chunks, with no console error', async () => {
   await page.locator('#panel-cuerpo .razon', { hasText: D.viajes.find((v) => v.id === 'primer-viaje').razon.slice(0, 30) }).first().waitFor();
   // A guided tour.
   await page.evaluate(() => { window.location.hash = 'sel=recorrido:cartas-y-ciudades&paso=1'; });
-  await page.locator('#panel-cuerpo .recorrido .be-card__eyebrow', { hasText: 'parada 1 de' }).waitFor();
+  await page.locator('.follow__at', { hasText: /^1 de / }).waitFor();
   await page.locator('#panel-cuerpo .por-que').waitFor();
   assert.equal(count(page, 'data.detail.json'), 1);
   assert.deepEqual([...page.pageErrors, ...page.consoleErrors], []);

@@ -5,7 +5,7 @@
 // for every image coarser than the finest one it draws (the world on the desktop, Israel, the Mediterranean and the world
 // after a link to Getsemaní), so zooming out never shows bare paper; a finer one arrives when its zoom and its place are
 // reached: the land of Israel in Galilee, Jerusalén close to the city. The map of today with the fallback style (no OpenFreeMap)
-// asks for the «actual» images only when it is shown, and with the «Relieve» layer off nothing is asked for. Every
+// asks for the «actual» images only when it is shown, and an old link that hid the relief shows it. Every
 // image layer sits in its place: each extent above the coarser one, all below the data. A gesture (the wheel, the keys)
 // asks for what it shows while it moves; a move asked by the site (flyTo) waits until it stops.
 //
@@ -86,8 +86,8 @@ after(async () => {
 
 /** Opens the map (no landing) with every other host but unpkg.com cut, so the map runs on its fallback style, the one
     that draws the images of today too. `fondos` lists each background asked for, with its bytes once it arrived. */
-async function open(screen, hash = 't=50.3000') {
-  const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
+async function open(screen, hash = 't=50.3000', on = browser) {
+  const context = await on.newContext({ deviceScaleFactor: 1, ...screen });
   context.setDefaultTimeout(60000);
   const page = await context.newPage();
   page.pageErrors = [];
@@ -122,7 +122,7 @@ async function still(page) {
   await page.waitForTimeout(500);
   await page.waitForFunction(() => { const m = window.__be.map; return m.loaded() && !m.isMoving(); }, null, { timeout: 60000 });
 }
-const asked = (page) => [...page.fondos.keys()].filter((f) => f !== 'mundo-mini.webp').sort();
+const asked = (page) => [...page.fondos.keys()].sort();
 /** Jumps the map there and waits until it has loaded what it asked for. */
 async function go(page, lon, lat, zoom) {
   await page.evaluate(([lon, lat, zoom]) => window.__be.map.jumpTo({ center: [lon, lat], zoom }), [lon, lat, zoom]);
@@ -236,7 +236,7 @@ test('a gesture asks for what it shows while it moves; a move asked by the site 
   await page.context().close();
 });
 
-test('the map of today asks for its images only when shown, and with «Relieve» off nothing more is asked for', async () => {
+test('the map of today asks for its images only when shown, and an old link that hid the relief shows it (I-18)', async () => {
   const page = await open(DESKTOP);
   assert.ok(asked(page).every((f) => f.endsWith('-antiguo.webp')));
   // The Aegean at zoom 5.3, where the Mediterranean is drawn over the world (the map opens wider, on the world alone).
@@ -247,17 +247,13 @@ test('the map of today asks for its images only when shown, and with «Relieve»
   let l = await imageLayers(page);
   assertOrder(l.order);
   assert.deepEqual(l.visible, ['be-actual-mundo', 'be-actual-mediterraneo'], `visible in the map of today: ${l.visible.join(', ')}`);
-  // Back to the old map, without the «Relieve» layer: Jerusalén is not asked for, in either style.
-  await page.evaluate(() => {
-    window.__be.ponerMapa('antiguo');
-    const caja = document.querySelector('#capas-menu input[name="capa"][value="relieve"]');
-    caja.checked = false;
-    caja.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+  // Back to the old map, by a link from when the relief could be turned off: no control could bring it back now.
+  await page.evaluate(() => { location.hash = `${location.hash.replace(/&?mapa=\w+/, '')}&mapa=antiguo&ocultas=relieve,cartas`; });
+  await page.waitForFunction(() => window.BE.E.mapa === 'antiguo' && !window.BE.filtros.capas.cartas);
   await go(page, 35.23, 31.78, 13);
-  assert.ok(!asked(page).some((f) => f.startsWith('jerusalen')), `with «Relieve» off: ${asked(page).join(', ')}`);
+  assert.ok(asked(page).includes('jerusalen-antiguo.webp'), asked(page).join(', '));
   l = await imageLayers(page);
-  assert.deepEqual(l.visible, [], `with «Relieve» off these show: ${l.visible.join(', ')}`);
+  assert.ok(l.visible.includes('be-antiguo-jerusalen'), `the relief stays hidden: ${l.visible.join(', ')}`);
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
@@ -325,4 +321,27 @@ test('maplibre-gl-shared failure: after a failed retry, notice offers page reloa
   await page.waitForFunction(() => window.__be?.map?.loaded?.(), null, { timeout: 30000 });
   assert.equal(await page.evaluate(() => window.BE.selTexto(window.BE.E.sel)), 'lugar:nazaret', 'reload kept selection');
   await ctx.close();
+});
+
+test('390 at scale 2, light: the relief reaches the screen over the whole map, also when the browser draws without a graphics card', async (t) => {
+  // The flags of the browser above draw the page with acceleration, and then the fault does not show.
+  const plain = await (await loadChromium()).launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined, args: ['--disable-gpu'] });
+  t.after(() => plain.close());
+  const page = await open({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, 't=-739.5&v=40&carriles=reyes-jerusalen,reyes-samaria', plain);
+  // This very view: the fault depends on what floats over the map. Whole page: a clipped screenshot hides it.
+  const png = (await page.screenshot()).toString('base64');
+  const bare = await page.evaluate(async (png) => {
+    const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }), g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'var(--map-sea)';
+    const sea = getComputedStyle(probe).color.match(/\d+/g).map(Number); probe.remove();
+    // Land only: east of the Mar Salado.
+    const [x, y, w, h] = [250, 235, 130, 43].map((v) => v * 2), d = g.getImageData(x, y, w, h).data;
+    let n = 0; for (let i = 0; i < d.length; i += 4) if (sea.every((v, k) => Math.abs(v - d[i + k]) <= 4)) n++;
+    return n / (w * h);
+  }, png);
+  assert.ok(bare < 0.1, `${Math.round(bare * 100)} % of the land shows the colour behind the map, not the relief`);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
 });

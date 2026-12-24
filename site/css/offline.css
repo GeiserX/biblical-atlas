@@ -21,7 +21,7 @@ body:has(#nueva-version) #estado-sin-conexion { display: none; }
 /* En la portada del teléfono la búsqueda va fija abajo (css/estudio.css): el aviso, encima de ella. */
 @media (max-width: 760px) { .be-con-portada .nueva-version { bottom: calc(var(--teclado, 0px) + 84px + env(safe-area-inset-bottom, 0px)); } }
 
-/* Aviso emergente del shell (enlaces a jw.org sin conexión, copiar/compartir): arriba, siempre por encima del modo lectura y sin tapar la línea de tiempo. */
+/* Aviso emergente del shell (enlaces a jw.org sin conexión, copiar/compartir): arriba, siempre por encima de la lectura y sin tapar la línea de tiempo. */
 .be-shell-notice { position: fixed; top: calc(var(--topbar-h, 60px) + 8px); inset-inline: 12px; width: fit-content; max-width: calc(100vw - 24px); margin-inline: auto; padding-block: 8px; padding-inline: 14px; border: 1px solid var(--line-2); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: var(--fs-sm)/1.3 var(--font-sans); box-shadow: var(--shadow-3); z-index: 1010; }
 .be-shell-notice[hidden] { display: none; }
 

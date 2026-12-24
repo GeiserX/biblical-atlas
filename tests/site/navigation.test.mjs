@@ -249,7 +249,7 @@ describe('navigation', { concurrency: 4 }, () => {
       await on(screen, START, async (page) => {
         await page.locator('#estudio-boton').click();
         await chooseTour(page, 'Pedro');
-        await page.waitForFunction(() => document.activeElement?.matches('#vista-recorrido [data-foco], #panel-cuerpo [data-foco]'), null, { timeout: 3000 });
+        await page.waitForFunction(() => document.activeElement?.matches('#follow button'), null, { timeout: 3000 });
         assert.equal(await page.evaluate(() => document.activeElement.checkVisibility()), true);
         const stop = () => page.evaluate(() => { const { BE } = window; return [BE.recorridos.pasoDe('pedro') + 1, BE.E.t === BE.D.recorridos.find((r) => r.id === 'pedro').paradas[BE.recorridos.pasoDe('pedro')].t]; });
         assert.deepEqual(await stop(), [1, true]);
@@ -257,12 +257,12 @@ describe('navigation', { concurrency: 4 }, () => {
         assert.deepEqual(await stop(), [2, true], 'the arrow did not go to the next stop');
         await page.keyboard.press('ArrowRight'); await frames(page);
         assert.deepEqual(await stop(), [3, true]);
-        // On the last stop there is no next one: the title of the card, or the summary over the map, has the focus.
+        // On the last stop there is no next one: the name in the bar has the focus.
         const last = await page.evaluate(() => { const { BE } = window, n = BE.D.recorridos.find((r) => r.id === 'pedro').paradas.length; BE.seleccionar(null, { mover: false }); localStorage.setItem('biblical-atlas:recorrido:pedro', String(n - 1)); return n; });
         await frames(page);
         await page.locator('#estudio-boton').click();
         await chooseTour(page, 'Pedro');
-        await page.waitForFunction(() => document.activeElement?.matches('#vista-recorrido [data-foco], #panel-cuerpo [data-foco]'), null, { timeout: 3000 });
+        await page.waitForFunction(() => document.activeElement?.matches('#follow button'), null, { timeout: 3000 });
         await page.keyboard.press('ArrowLeft'); await frames(page);
         assert.deepEqual(await stop(), [last - 1, true]);
         await page.keyboard.press('ArrowLeft'); await frames(page);
@@ -312,16 +312,9 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.equal(Math.floor(v.t), -606);
     assert.deepEqual([v.reading, v.leer], [null, null], 'a year left the reading open');
   }));
-  test('with a chapter open in the reading, its card is not repeated beside it, and comes back on closing', () => on(DESKTOP, 'leer=hch-16', async (page) => {
-    const card = () => page.evaluate(() => { const p = document.getElementById('panel-cuerpo'); return { title: [...p.querySelectorAll('.be-card__title')].some((x) => x.textContent === 'Hechos 16'), cite: !!p.querySelector('[data-compartir-ficha]') }; });
-    assert.deepEqual(await card(), { title: false, cite: true });
-    await page.locator('[data-lectura-cerrar]').click();
-    await frames(page);
-    assert.deepEqual(await card(), { title: true, cite: true });
-  }));
 
   test('a chapter that tells no event says so, and E.sinFecha says its date is not its own', () => on(DESKTOP, 'sel=pasaje:pr-5', async (page) => {
-    const text = () => page.evaluate(() => document.getElementById('panel-cuerpo').innerText);
+    const text = () => page.evaluate(() => document.getElementById('vista-lectura').innerText);
     assert.match(await text(), /Este capítulo no cuenta ningún suceso con lugar o fecha\./);
     assert.doesNotMatch(await text(), /Todavía no hay datos|queda resaltado/);
     assert.equal((await view(page)).noDate, true);
@@ -337,7 +330,7 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.equal((await view(page)).noDate, false);
   }));
 
-  test('the videos that cite a chapter are on its card and in the reading, from the file the repository ships', () => on(DESKTOP, 'sel=pasaje:ec-1', async (page) => {
+  test('the videos that cite a chapter are in its reading, from the file the repository ships', () => on(DESKTOP, 'sel=pasaje:ec-1', async (page) => {
     // The repository's own file, read here by its real shape: if the shape changes, this fails before the reader misses them.
     const books = JSON.parse(fs.readFileSync(path.join(ROOT, 'site/videos-pasajes.json'), 'utf8'));
     const want = Object.entries(books).flatMap(([slug, b]) => Object.entries(b.capitulos).map(([c, vs]) => [`${slug} ${c}`, vs.length]));
@@ -346,19 +339,15 @@ describe('navigation', { concurrency: 4 }, () => {
       const s = [...document.querySelectorAll(`${root} section`)].find((x) => x.querySelector('.videos')), more = s?.querySelector('details');
       return s && { count: s.querySelector('.cuenta').textContent, seen: [...s.querySelectorAll('.videos a')].filter((x) => x.checkVisibility()).map((x) => x.href), more: more?.querySelector('summary').textContent ?? null };
     }, root);
-    await page.locator('#panel-cuerpo .videos').first().waitFor();
+    await page.locator('#vista-lectura .videos').first().waitFor();
     const got = await page.evaluate(() => window.BE.LIBROS.flatMap((l) => Array.from({ length: l.capitulos }, (_, i) => [`${l.slug} ${i + 1}`, window.BE.videosDe(l, i + 1).length])).filter((x) => x[1]));
     assert.deepEqual(got.sort(), want.filter((x) => x[1]).sort());
     const vs = books.eclesiastes.capitulos[1];
     assert.ok(vs.length > 6, 'Ecclesiastes 1 no longer has a long list: choose another chapter');
-    const card = await section('#panel-cuerpo');
+    const card = await section('#vista-lectura');
     assert.deepEqual(card, { count: String(vs.length), seen: vs.slice(0, 6).map((v) => v.url), more: `Ver ${vs.length - 6} más` });
-    await page.locator('#panel-cuerpo .videos-mas summary').click();
-    assert.deepEqual((await section('#panel-cuerpo')).seen, vs.map((v) => v.url));
-    await page.evaluate(() => window.BE.lectura.abrir('ec-1'));
-    await page.locator('#vista-lectura .videos').first().waitFor();
-    assert.deepEqual(await section('#vista-lectura'), card);
-    assert.equal(await section('#panel-cuerpo'), undefined, 'the same list twice on the screen');
+    await page.locator('#vista-lectura .videos-mas summary').click();
+    assert.deepEqual((await section('#vista-lectura')).seen, vs.map((v) => v.url));
   }));
   test('what has dates keeps them when the cursor is already inside them: only what has none is E.sinFecha', () => on(DESKTOP, START, async (page) => {
     for (const hash of ['t=33.3897&v=40&sel=lugar:jerusalen', 't=-1075.9900&v=40&sel=periodo:david', 't=51.5000&v=40&sel=lugar:corinto']) {
@@ -680,15 +669,15 @@ describe('navigation', { concurrency: 4 }, () => {
       assert.deepEqual(await seen(`#vista-${name}`), [false], `${name}: a second Escape`);
     }
   }));
-  test('on a phone, Escape folds the stop of a tour before it leaves the tour, wherever the focus is', () => on(PHONE, 'sel=recorrido:pedro&paso=3', async (page) => {
-    const open = page.locator('#vista-recorrido [data-recorrido-abrir]'), state = () => page.evaluate(() => [document.querySelector('[data-recorrido-abrir]')?.getAttribute('aria-expanded') ?? null, window.BE.E.sel && window.BE.selTexto(window.BE.E.sel)]);
+  test('on a phone, Escape closes the list of stops before it leaves the tour, wherever the focus is', () => on(PHONE, 'sel=recorrido:pedro&paso=3', async (page) => {
+    const open = page.locator('#follow [data-follow="list"]'), state = () => page.evaluate(() => [document.querySelector('#follow [data-follow="list"]').getAttribute('aria-expanded'), window.BE.E.sel && window.BE.selTexto(window.BE.E.sel)]);
     for (const focus of ['inside', 'elsewhere']) {
       await open.focus(); await page.keyboard.press('Enter');
       assert.deepEqual(await state(), ['true', 'recorrido:pedro']);
       if (focus === 'elsewhere') await page.evaluate(() => document.activeElement.blur());
       await page.keyboard.press('Escape');
       assert.deepEqual(await state(), ['false', 'recorrido:pedro'], `focus ${focus}`);
-      if (focus === 'inside') assert.equal(await page.evaluate(() => document.activeElement.matches('[data-recorrido-abrir]')), true);
+      if (focus === 'inside') assert.equal(await page.evaluate(() => document.activeElement.matches('#follow [data-follow="list"]')), true);
     }
     await page.keyboard.press('Escape');
     assert.equal((await state())[1], null);
@@ -841,7 +830,7 @@ describe('navigation', { concurrency: 4 }, () => {
         await frames(page);
         const over = await page.evaluate(() => {
           const r = document.getElementById('fecha-antes').getBoundingClientRect();
-          return [...document.querySelectorAll('.situacion, .cortina-tag, .mientras, .modos, #reunion-boton, .maplibregl-ctrl')].filter((x) => { const q = x.getBoundingClientRect(); return q.width && x.checkVisibility() && q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; }).map((x) => x.id || x.className);
+          return [...document.querySelectorAll('.cortina-tag, .mientras, .modos, #reunion-boton, .maplibregl-ctrl')].filter((x) => { const q = x.getBoundingClientRect(); return q.width && x.checkVisibility() && q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; }).map((x) => x.id || x.className);
         });
         assert.deepEqual(over, [], `${width} px, ${map}, ${id}`);
       }

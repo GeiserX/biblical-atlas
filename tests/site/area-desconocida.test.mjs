@@ -240,7 +240,7 @@ test('the stop card gives each guess with whose it is, whatever the order of its
     await new Promise((r) => setTimeout(r, 300));
     const panel = document.querySelector('#panel-cuerpo');
     return { titulo: panel.querySelector('.be-card__title')?.textContent.trim(), cuerpo: panel.textContent.replace(/\s+/g, ' '),
-      lugarEnTitulo: !!panel.querySelector('.be-card__title [data-sel^="lugar:"]'), vecina: !!panel.querySelector(`[data-sel="parada:${ASTRO}/1"]`) };
+      lugarEnTitulo: !!panel.querySelector('.be-card__title [data-sel^="lugar:"]'), vecina: /, 1: Jerusalén$/.test(document.querySelector('#follow [data-follow="1"]').getAttribute('aria-label')) };
   }, ASTRO);
   const reves = await open({ prefix: '/fuentes-al-reves' });
   for (const p of [page, reves]) {
@@ -253,19 +253,12 @@ test('the stop card gives each guess with whose it is, whatever the order of its
   await reves.context().close();
 });
 
-test('the card beside an unknown area leads to it and to the next known stop (F-017)', async () => {
-  const r = await page.evaluate((ASTRO) => {
-    const { BE } = window.__be;
-    const en = (key) => {
-      const div = document.createElement('div');
-      div.innerHTML = BE.tipo('parada').ficha(key);
-      return [...div.querySelectorAll('button[data-sel^="parada:"]')].map((b) => `${b.dataset.sel.split('/')[1]} ${b.querySelector('.be-row__title')?.textContent.trim()}`);
-    };
-    return { area: en(`${ASTRO}/0`), primera: en(`${ASTRO}/1`) };
-  }, ASTRO);
-  assert.deepEqual(r.area, ['1 Siguiente: Jerusalén']);
-  assert.equal(r.primera[0], '0 Anterior: Oriente', `${r.primera}`);
-  assert.match(r.primera[1] || '', /^2 Siguiente: /);
+test('the bar of a journey with an unknown area goes to it and to the next known stop (F-017)', async () => {
+  const p = await open({ hash: `sel=parada:${ASTRO}/1` });
+  const r = await p.evaluate(() => ['-1', '1'].map((d) => document.querySelector(`#follow [data-follow="${d}"]`).getAttribute('aria-label')));
+  assert.equal(r[0], 'Parada anterior, Origen: Oriente');
+  assert.match(r[1], /^Parada siguiente, 2: /);
+  await p.context().close();
 });
 
 test('reading mode steps onto the unknown origin and the map does not move', async () => {

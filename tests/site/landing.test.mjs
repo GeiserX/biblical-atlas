@@ -288,7 +288,7 @@ test('every kind of control lands where it says, adds one entry, and one Back re
     assert.equal(b.focus, p, `${p}: focus on ${b.focus}`);
     assert.equal(b.q, typed, p);
     assert.equal(b.inert, before.inert, p);
-    if (p === 'rec-pedro') await (await openPage(DESKTOP, { hash: 'sel=recorrido:pedro&paso=1' })).waitForFunction(() => /parada 1 de \d+/i.test(document.body.innerText));
+    if (p === 'rec-pedro') await (await openPage(DESKTOP, { hash: 'sel=recorrido:pedro&paso=1' })).locator('.follow__at', { hasText: /^1 de \d+$/ }).waitFor();
     assert.deepEqual(page.pageErrors, [], p);
   }
 });
@@ -727,7 +727,8 @@ test('review questions are counted on each tour and announced at the first stop'
     else assert.doesNotMatch(label, /repaso/i);
   }
   await page.locator('[data-p="rec-la-ultima-semana"]').click();
-  assert.match(await page.locator('.recorrido .be-card__eyebrow').innerText(), /parada 1 de \d+.*4 preguntas de repaso/i);
+  assert.match(await page.locator('.recorrido .be-card__eyebrow').innerText(), /4 preguntas de repaso/i);
+  assert.match(await page.locator('.follow__at').innerText(), /^1 de \d+$/);   // the bar says the stop (I-02)
   await page.locator('#estudio-boton').click();
   assert.doesNotMatch(await page.locator('#estudio-menu').innerText(), /preguntas? de repaso/i);
 });
@@ -762,7 +763,7 @@ test('keyboard entry from the home page or Estudio puts focus in the reading or 
   await page.goBack();
   await page.locator('[data-p="rec-de-babilonia-a-jerusalen"]').press('Enter');
   await settle(page);
-  assert.ok(await focused('[data-foco="sig"][data-recorrido-ir="1"]'), 'tour');
+  assert.ok(await focused('#follow [data-follow="1"]'), 'tour');
   await page.goto(base + 'index.html#t=50.3');
   await page.locator('#estudio-boton').press('Enter');
   await page.locator('[data-menu="lectura"]').press('Enter');

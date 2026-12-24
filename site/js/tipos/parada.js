@@ -31,16 +31,6 @@ const paradasConLugar = (v) => (v.paradas || []).filter((p) => !p.unknown_area).
 
 /** Una parada se corrige en el fichero de su viaje, que la busca por su número. */
 const correccionParada = (s) => ({ tipo: 'parada', id: s.key, nombre: `${s.lugar.nombre}, parada ${s.p.orden} de «${s.viaje.nombre}»` });
-/** El botón que lleva a la parada de antes o a la de después. */
-const botonVecina = (s, despues) => BE.botonSel(`parada:${s.key}`, BE.t(despues ? 'Siguiente: {lugar}' : 'Anterior: {lugar}', { lugar: s.lugar.nombre }), esc(s.p.referencia));
-/** Las paradas entre las que está esta en su viaje: { antes, despues }. Un destino en paralelo viene de la parada de la
-    que sale, y de esa se va a todos sus destinos. La que no tiene sitio en la línea de tiempo se salta. */
-function vecinasParada(s) {
-  const ant = BE.anterioresParada(s.viaje), en = new Map(BE.paradasDe(s.viaje).map((x) => [x.p.orden, x]));
-  const previa = (orden) => { let o = ant.get(orden); while (o != null && !en.has(o)) o = ant.get(o); return o ?? null; };
-  return { antes: en.get(previa(s.p.orden)) || null, despues: [...ant.keys()].filter((o) => en.has(o) && previa(o) === s.p.orden).map((o) => en.get(o)) };
-}
-
 /** Rumbo de un área desconocida, en palabras: el que da la fuente (`direction`). */
 const RUMBOS = { north: 'norte', northeast: 'nordeste', east: 'este', southeast: 'sudeste', south: 'sur', southwest: 'suroeste', west: 'oeste', northwest: 'noroeste' };
 /** Qué hace en el mapa la línea de un viaje que viene de un área desconocida o va a ella: se desvanece hacia el rumbo de
@@ -72,7 +62,6 @@ function fichaArea(s) {
       <p class="be-card__body"><b>La fuente no dice dónde.</b> ${a.rumbo ? `Solo da el rumbo: el ${esc(RUMBOS[a.rumbo] || a.rumbo)}. ` : ''}${esc(lineaArea(a, llega))}</p>
       ${s.p.nota ? `<p class="be-card__body">${esc(s.p.nota)}</p>` : ''}
       <div class="fila-chips">${BE.chipsCitas(s.p.referencia)}<span class="be-chrono be-chrono--tnm">${esc(fechaCorta(f))}</span><span class="be-chrono be-chrono--approx">${BE.t('orden cierto, fecha aproximada')}</span></div>
-      ${k ? `<div class="be-list">${botonVecina(k, llega)}</div>` : ''}
     </div>${BE.pieHtml(BE.estadoHtml(s.p.estado), citas(s.p.referencia)[0] ? `<a class="be-wol" href="${BE.urlCita(citas(s.p.referencia)[0])}" ${EXTERNO}>Leer en jw.org</a>` : '')}</section>
     ${a.zonas?.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Dónde pudo estar: una conjetura</h3>
       ${a.zonas.map((z, i) => `<div class="zona-probable"><p class="be-card__body"><b>${esc(i ? `Otra ${BE.textoZona(z)}` : BE.textoZona(z).replace(/^z/, 'Z'))}.</b> ${esc(z.razon || '')}</p>
@@ -91,9 +80,6 @@ function fichaParada(s, w) {
   // Solo quienes van en esta parada: un acompañante puede unirse o separarse a mitad del viaje.
   const comp = BE.acompanantes(v, s.p.orden).map((id) => BE.PERS[id]).filter(Boolean);
   const quien = BE.nombreDueno(v, true);
-  // De camino, la siguiente puede ser la primera de otro viaje: entonces no está entre las vecinas de esta.
-  const { antes, despues } = vecinasParada(s);
-  if (enCamino && !despues.some((x) => x.key === w.sig.key)) despues.push(w.sig);
   return `${BE.migas(quien, { texto: v.nombre, sel: `viaje:${v.id}` })}${E.sel ? BE.cerrarHtml() : ''}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow"><span class="icono-lugar" aria-hidden="true"></span>${esc(eyebrow)}${duda ? ` <span class="insignia-incierta">${esc(duda)}</span>` : ''}</div>
@@ -102,7 +88,6 @@ function fichaParada(s, w) {
       ${paralelo ? `<p class="be-card__sub paralelos">${esc(paralelo.texto)}</p>` : ''}
       ${s.p.nota ? `<p class="be-card__body">${esc(s.p.nota)}</p>` : ''}
       <div class="fila-chips">${BE.pasajesHtml(s.p.referencia)}</div>
-      ${antes || despues.length ? `<div class="be-list">${antes ? botonVecina(antes, false) : ''}${despues.map((x) => botonVecina(x, true)).join('')}</div>` : ''}
       ${s.lugar.resumen ? `<p class="be-card__body be-muted">${esc(s.lugar.resumen)}</p>` : ''}
       ${BE.nombresHtml(s.lugar)}
     </div>${BE.pieHtml(BE.estadoHtml(s.p.estado), citas(s.p.referencia)[0] ? `<a class="be-wol" href="${BE.urlCita(citas(s.p.referencia)[0])}" ${EXTERNO}>Leer en jw.org</a>` : '')}</section>

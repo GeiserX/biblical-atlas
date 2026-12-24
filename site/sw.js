@@ -46,7 +46,7 @@ const SHELL = [
 // al abrir entra aquí si no lo nombra index.html (docs/development.md).
 const REST = [
   'js/maplibre-init.js', 'vendor/maplibre-gl/maplibre-gl.mjs', 'vendor/maplibre-gl/maplibre-gl-shared.mjs',
-  'vendor/maplibre-gl/maplibre-gl-worker.mjs', 'data.detail.json', 'maps/portada-relieve.webp', 'maps/mundo-antiguo.webp', 'maps/mundo-mini.webp',
+  'vendor/maplibre-gl/maplibre-gl-worker.mjs', 'data.detail.json', 'maps/portada-relieve.webp', 'maps/mundo-antiguo.webp',
   'kit/fonts.css', 'kit/fonts/EBGaramond-normal-latin.woff2', 'kit/fonts/Inter-normal-latin.woff2', 'kit/fonts/Inter-italic-latin.woff2', 'kit/fonts/EBGaramond-italic-latin.woff2',
   'kit/fonts/EBGaramond-normal-names.woff2', 'kit/fonts/EBGaramond-italic-names.woff2', 'kit/fonts/Inter-normal-names.woff2',
   'kit/fonts/EBGaramond-normal-latin-ext.woff2', 'kit/fonts/EBGaramond-italic-latin-ext.woff2', 'kit/fonts/Inter-normal-latin-ext.woff2',

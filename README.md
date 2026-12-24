@@ -42,7 +42,7 @@
 - Cubre de Adán a Juan en Patmos: los reyes de Judá e Israel, Judá bajo los medos y los persas, Babilonia a lo largo de los siglos, la vida de Jesús con los cuatro evangelios en armonía, todo Hechos y los viajes y las cartas de Pablo y de Pedro.
 - Grafo de personas en el que cada arista lleva su verbo y el pasaje que la sostiene, y una vista que conecta a dos personas cualesquiera.
 - Un lugar de sitio desconocido no se dibuja. Al abrirlo, o al abrir un viaje, un capítulo o un suceso que pasa por él, sale un «?» pequeño donde lo propone la fuente, nunca un punto seguro.
-- Cuatro recorridos guiados, modo lectura, la lectura de cada semana con su hoja para imprimir, modo presentación y una página con el calendario de la Biblia y sus meses.
+- Cuatro recorridos guiados, «El capítulo en el mapa», la lectura de cada semana con su hoja para imprimir, modo presentación y una página con el calendario de la Biblia y sus meses.
 - Cada hecho lleva su fuente enlazada, su razón y su fecha de consulta.
 - Sitio estático con MapLibre GL, sin servidor: su código abre sin compilar, incluso desde `file://`.
 - Los mismos datos salen en SQLite (`dist/biblical-atlas.sqlite`) para consultarlos fuera del sitio.
@@ -63,7 +63,8 @@ Abre <http://localhost:8080>. `site/index.html` también abre con doble clic, pe
 La documentación vive en <https://biblical-atlas.geiser.cloud/docs/>.
 
 - [Primeros pasos](https://biblical-atlas.geiser.cloud/docs/getting-started/): la portada, el primer minuto en el mapa y cómo servir la aplicación desde tu ordenador.
-- [Uso](https://biblical-atlas.geiser.cloud/docs/usage/): el mapa, la línea de tiempo, las fichas, la búsqueda, el grafo, el modo lectura, los recorridos, la dirección de la página y el teclado.
+- [Uso](https://biblical-atlas.geiser.cloud/docs/usage/): el mapa, la línea de tiempo, las fichas, la búsqueda, el grafo, «El capítulo en el mapa», los recorridos, la dirección de la página y el teclado.
+- [Recorridos de uso](https://biblical-atlas.geiser.cloud/docs/user-journeys/): doce cosas que se pueden hacer con el atlas, paso a paso.
 - [Cómo funciona](https://biblical-atlas.geiser.cloud/docs/how-it-works/): las reglas de las fuentes, del YAML al mapa y cómo está montada la aplicación.
 - [Registro de investigación](https://biblical-atlas.geiser.cloud/docs/investigacion/registro/): cada afirmación con su fichero, su fuente, el día en que se leyó y por qué la asociamos; un registro por tipo.
 - [Decisiones](https://biblical-atlas.geiser.cloud/docs/decisiones/) y [Hoja de ruta](https://biblical-atlas.geiser.cloud/docs/hoja-de-ruta/): lo decidido, lo hecho y lo que queda.

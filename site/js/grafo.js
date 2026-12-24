@@ -187,6 +187,8 @@ function desplegarHoja() {
   if (plegadaPorVista && BE.E.hojaPlegada) BE.plegarFicha(false);
   plegadaPorVista = false;
 }
+/** Con un capítulo elegido (se leía al abrir la vista), al cerrarla vuelve su lectura, y el cursor se queda donde está. */
+const leerCapitulo = () => { if (BE.E.sel?.tipo === 'pasaje') BE.lectura.abrir(BE.E.sel.id, { mover: false }); };
 BE.foldSheet = plegarHoja; BE.unfoldSheet = desplegarHoja;   // «Ahora mismo» does the same on a phone (ahora.js)
 const inicial = (sel) => { const n = nombreDe(sel) || '?'; return sel.startsWith('carta:') ? (BE.abrCarta?.(BE.D.cartas.find((c) => `carta:${c.id}` === sel)) || n[0]) : n[0]; };
 
@@ -201,7 +203,10 @@ estudio.abrirSolo = (nombre) => { for (const [k, v] of Object.entries(estudio.vi
 let rellenoPuesto = -1;
 estudio.relleno = () => {
   // A :has() on the app root made every moving SVG invalidate the whole page.
-  $('#app').toggleAttribute('data-graph', abierto() || conAbierta());
+  const app = $('#app'), open = abierto() || conAbierta();
+  // The bar of what you follow comes and goes with these views (follow.js), also when nothing changes size. Only then: a
+  // resize also comes here, before there is any data to paint.
+  if (app.hasAttribute('data-graph') !== open) { app.toggleAttribute('data-graph', open); BE.programar(); }
   const map = BE.mapa?.gl;
   if (!map?.setPadding) return;
   const caja = map.getContainer().getBoundingClientRect();
@@ -1135,6 +1140,7 @@ function centrarEn(x, { seleccionar = true } = {}) {
   const sel = aSel(x);
   const s = BE.parseSel(sel);
   if (!s) return;
+  if (s.tipo === 'pasaje') { BE.lectura.abrir(s.id); return; }   // un capítulo se lee: Atrás vuelve al grafo
   const i = G.ruta.indexOf(sel);
   if (i >= 0) G.ruta = G.ruta.slice(0, i + 1);
   else G.ruta = [...G.ruta, sel].slice(-8);
@@ -1181,7 +1187,7 @@ function cerrarGrafo(silencioso) {
   pintarGrafo(true);
   desplegarHoja();
   estudio.relleno();
-  if (!silencioso) BE.guardarHash();
+  if (!silencioso) { leerCapitulo(); BE.guardarHash(); }
 }
 
 // ---------------------------------------------------------------------------
@@ -1423,7 +1429,7 @@ function pintarConexion() {
       <label class="interruptor"><input type="checkbox" data-conexion-opcion="deducciones" ${C.deducciones ? 'checked' : ''}> Incluir deducciones</label>
       <label class="interruptor"><input type="checkbox" data-conexion-opcion="lugares" ${C.lugares ? 'checked' : ''}> Incluir lugares compartidos</label>
       ${listos ? `<span class="be-muted">${cuentaCaminos(hallado)}</span>` : ''}
-    </div>`;
+    </div>${cam ? '' : `<div class="fila-chips conexion-puerta">${enlaceGrafo()}</div>`}`;
   v.innerHTML = `<header class="vista-cab conexion-cab">
       <div class="pregunta-fija"><span>¿Cómo se relaciona</span>${casilla('a', C.a)}<button type="button" class="be-btn be-btn--icon be-btn--sm be-btn--ghost" data-conexion-cambiar aria-label="Intercambiar los extremos" title="Intercambiar">⇄</button><span>con</span>${casilla('b', C.b)}<span>?</span></div>
       <button type="button" class="be-btn be-btn--sm be-btn--ghost vista-cerrar" data-conexion-cerrar aria-label="Cerrar la conexión">Cerrar <span aria-hidden="true">×</span></button>
@@ -1433,6 +1439,8 @@ function pintarConexion() {
   decirCaminos(listos ? cuentaCaminos(hallado) : '');
   if (C.sinFoco) setTimeout(enfocarVacia, 0);
 }
+/** La puerta al grafo: con un camino a la vista, entre sus botones; si no, en su propia línea debajo de las opciones. */
+const enlaceGrafo = (clase = '') => `<button type="button" class="be-btn be-btn--sm${clase}" data-conexion-grafo>${esc(BE.t('Ver el grafo'))}</button>`;
 /** Cuántos caminos hay, sin inventar: pasado el tope, «más de 300». */
 function cuentaCaminos({ total, cortado }) {
   if (!total) return 'Ningún camino';
@@ -1486,7 +1494,7 @@ function caminoHtml(cam, vistos) {
     <div class="be-tabs pestanas-camino" role="tablist">${pestanas}</div>
     <div class="cadena" style="flex-wrap:wrap;row-gap:12px" aria-label="Camino">${cadena}${largo ? '<button type="button" class="be-chip cadena-desplegar" data-conexion-desplegar>… ver todos los pasos …</button>' : ''}</div>
     ${Number.isFinite(cam.pasos[0].e.tr?.[0]) ? '' : `<p class="be-muted">${esc(BE.t('El primer paso no tiene fecha: la fecha del mapa sigue como estaba.'))}</p>`}
-    <div class="fila-chips acciones-camino"><button type="button" class="be-btn be-btn--sm" data-conexion-recorrer>Recorrer el camino en la línea de tiempo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-grafo>Abrir en el grafo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar>Copiar enlace</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar-texto>${esc(BE.t('Copiar en una frase'))}</button></div>
+    <div class="fila-chips acciones-camino"><button type="button" class="be-btn be-btn--sm" data-conexion-recorrer>Recorrer el camino en la línea de tiempo</button>${enlaceGrafo(' be-btn--ghost')}<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar>Copiar enlace</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar-texto>${esc(BE.t('Copiar en una frase'))}</button></div>
     ${tel ? '' : pasos}`;
 }
 function abrirConexion(a, b, { desdeHash = false } = {}) {
@@ -1530,7 +1538,7 @@ function cerrarConexion(silencioso) {
   pintarConexion();
   desplegarHoja();
   estudio.relleno();
-  if (!silencioso) BE.guardarHash();
+  if (!silencioso) { leerCapitulo(); BE.guardarHash(); }
 }
 /** Lleva la fecha y el mapa a un paso: a su comienzo, y a los lugares que nombra o donde está cada persona entonces. */
 function ensenarPaso(p) {
@@ -1668,9 +1676,10 @@ function iniciar() {
     }
     if (t.closest('[data-conexion-recorrer]')) { recorrerCamino(); return; }
     if (t.closest('[data-conexion-grafo]')) {
-      const c = C.caminos[C.camino];
-      const ps = (c?.nodos || []).filter((x) => BE.parseSel(x));
+      // Con un camino a la vista, el grafo lo sigue; si no, sale del nombre que haya, de lo elegido o de Pablo.
+      const ps = (C.caminos[C.camino]?.nodos || []).filter((x) => BE.parseSel(x));
       if (ps.length) abrirGrafo(ps[ps.length - 1], { ruta: ps });
+      else abrirGrafo(C.a || C.b || BE.selTexto(BE.E.sel) || 'pablo');
       return;
     }
     if (t.closest('[data-conexion-copiar-texto]')) { copiarFrase(); return; }
@@ -1690,10 +1699,8 @@ function iniciar() {
   vc.addEventListener('focusin', (e) => { if (e.target.matches?.('.casilla')) C.ultima = e.target.id === 'conexion-a' ? 'a' : 'b'; });
   vc.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('.casilla')) { e.preventDefault(); e.target.dispatchEvent(new Event('change', { bubbles: true })); } });
 
-  // «Ver en el grafo» y «Relacionar con…» desde cualquier ficha.
+  // «Relacionar con…» desde una ficha.
   document.addEventListener('click', (e) => {
-    const g = e.target.closest('[data-grafo]');
-    if (g) { e.preventDefault(); abrirGrafo(g.dataset.grafo); return; }
     const r = e.target.closest('[data-relacionar]');
     if (r) { e.preventDefault(); abrirConexion(r.dataset.relacionar, null); }
   });

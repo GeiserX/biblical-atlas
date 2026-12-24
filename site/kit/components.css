@@ -328,8 +328,6 @@ body {
 .be-zoomscale > span { padding: 4px 10px; font-size: var(--fs-2xs); font-weight: 600; color: var(--ink-3); white-space: nowrap; }
 .be-zoomscale > span + span { border-left: 1px solid var(--line); }
 .be-zoomscale > .on { background: var(--ink); color: var(--on-ink); }
-.be-minimap { position: relative; height: 18px; flex: 1; max-width: 420px; border-radius: 5px; background: linear-gradient(90deg, var(--emp-egipto) 0 18%, var(--emp-asiria) 18% 34%, var(--emp-babilonia) 34% 44%, var(--emp-persia) 44% 60%, var(--emp-grecia) 60% 72%, var(--emp-roma) 72% 100%); opacity: .55; }
-.be-minimap__win { position: absolute; top: -3px; bottom: -3px; border: 2px solid var(--ink); border-radius: 5px; background: color-mix(in srgb, var(--halo) 35%, transparent); }
 
 /* ---------- Hoja inferior (móvil) ---------- */
 .be-phone { width: 100vw; height: 100vh; position: relative; overflow: hidden; background: var(--paper); }

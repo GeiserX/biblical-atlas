@@ -1,7 +1,7 @@
 /* biblical-atlas · mapa: MapLibre, relieve antiguo y actual en cuatro extensiones (mundo, Mediterráneo, Israel,
    Jerusalén), cortina, rutas de todos los viajes, arcos de cartas con un color por escritor, los sitios propuestos de un lugar
    desconocido con un «?», hallazgos, marcas de lugar con nombre por época, filtradas por fecha y agrupadas, marcador de Pablo,
-   etiquetas sin solapes, capas y filtros guardados en la dirección, nombres del encuadre, mapa de situación, leyenda y
+   etiquetas sin solapes, capas y filtros guardados en la dirección, nombres del encuadre, leyenda y
    tarjeta «Mientras tanto».
    Dueño durante el reparto: app-mapa. Interfaz fija para los demás: BE.mapa.resaltar(ids) y BE.mapa.encuadrar(ids). */
 'use strict';
@@ -26,8 +26,6 @@ const urlBase = (b, estilo) => `maps/${b.id}-${estilo}.webp`;
 const opacidadGL = (b) => (b.zoom ? ['interpolate', ['linear'], ['zoom'], b.zoom[0], 0, b.zoom[1], 1] : 1);
 const opacidadEn = (b, z) => (b.zoom ? clamp((z - b.zoom[0]) / (b.zoom[1] - b.zoom[0]), 0, 1) : 1);
 const MUNDO = BASES[0].ext;
-// El mapa de situación (maps/mundo-mini.webp) se queda en el norte: al sur de 8° S solo habría mar y el sur de África.
-const MINI = { oeste: -20, este: 100, sur: -8, norte: 58 };
 const ZOOM_MAX = 14;                  // alrededor de Jerusalén el relieve propio aguanta hasta aquí
 const ESTILO_ACTUAL = 'https://tiles.openfreemap.org/styles/positron';
 // Lo que las licencias piden ver en el mapa. La lista completa, con cada licencia, está en acerca.html#gracias.
@@ -82,7 +80,7 @@ const marcasCand = new Map();        // 'lugar|i' → { marker, el, pos }: los �
 const marcasHallazgo = new Map();    // lugar → { marker, el }
 const marcasViajero = new Map();     // persona → { marker, el }
 const marcasGrupo = [];              // burbujas de agrupación
-let marcaPablo = null, marcaProxima = null;
+let marcaPablo = null;
 let imgsDom = [];                    // desde file://: [{ img, base }]
 let cortina = null;                  // [{ base, canvas, ctx, img, fuente }]
 
@@ -91,16 +89,17 @@ let cortina = null;                  // [{ base, canvas, ctx, img, fuente }]
 // ---------------------------------------------------------------------------
 const CAPAS = [
   ['viajes', 'Viajes'], ['cartas', 'Cartas'], ['hallazgos', 'Hallazgos'],
-  ['pendientes', 'Pendiente de verificar'], ['relieve', 'Relieve'],
+  ['pendientes', 'Pendiente de verificar'],
 ];
 const NOMBRES = [['ambos', 'Los dos donde ayuda'], ['antiguos', 'Solo antiguos'], ['actuales', 'Solo actuales']];
-const FILTRO_CARTAS = [['cerca', 'Cerca de esta fecha'], ['hasta', 'Escritas hasta esta fecha'], ['todas', 'Todas'], ['personas', 'Solo a personas']];
-const F = BE.filtros = { capas: Object.fromEntries(CAPAS.map(([k]) => [k, true])), nombres: 'ambos', nivel1: false, cartas: 'cerca' };
+const F = BE.filtros = { capas: Object.fromEntries(CAPAS.map(([k]) => [k, true])), nombres: 'ambos', nivel1: false, todasCartas: false };
 BE.parametros.push(
   { nombre: 'ocultas', escribir: () => CAPAS.filter(([k]) => !F.capas[k]).map(([k]) => k).join(','), leer: (v) => { const off = new Set(String(v || '').split(',')); for (const [k] of CAPAS) F.capas[k] = !off.has(k); filtrosCambiados(false); } },
   { nombre: 'nombres', escribir: () => (F.nombres === 'ambos' ? null : F.nombres), leer: (v) => { F.nombres = NOMBRES.some(([k]) => k === v) ? v : 'ambos'; filtrosCambiados(false); } },
   { nombre: 'nivel', escribir: () => (F.nivel1 ? '1' : null), leer: (v) => { F.nivel1 = v === '1'; filtrosCambiados(false); } },
-  { nombre: 'cartas', escribir: () => (F.cartas === 'cerca' ? null : F.cartas), leer: (v) => { F.cartas = FILTRO_CARTAS.some(([k]) => k === v) ? v : 'cerca'; filtrosCambiados(false); } },
+  // La pregunta de la portada «¿Desde dónde escribió Pablo cada carta?» las enseña todas. También los enlaces de antes con
+  // «hasta» o «personas», para que no les falte ninguna. Apagar y encender «Cartas» vuelve a las cercanas a la fecha.
+  { nombre: 'cartas', escribir: () => (F.todasCartas ? 'todas' : null), leer: (v) => { F.todasCartas = /^(todas|hasta|personas)$/.test(v || ''); filtrosCambiados(false); } },
 );
 /** Tras cambiar un filtro: repinta el mapa, la ficha y el menú, y lo guarda en la dirección. */
 function filtrosCambiados(guardar = true) {
@@ -238,7 +237,7 @@ function pintarAvisoActual() {
 }
 function pintarAvisoRelieve() {
   let rel = $('#aviso-relieve');
-  const c = map && E.mapa === 'antiguo' && F.capas.relieve ? map.getCenter() : null;
+  const c = map && E.mapa === 'antiguo' ? map.getCenter() : null;
   const borroso = !!c && map.getZoom() > topeRelieve(c.lng, c.lat) + 0.5;
   if (!borroso) { if (rel) rel.hidden = true; return; }
   if (!rel) {
@@ -411,7 +410,7 @@ function crearMapa() {
     }
     zoomAnunciado = z;
   });
-  map.on('move', () => { cargarFondos(); vigilarZona(); if (imgsDom.length) colocarImgsDom(); if (E.mapa === 'cortina') pintarCortina(); pintarSituacion(); });
+  map.on('move', () => { cargarFondos(); vigilarZona(); if (imgsDom.length) colocarImgsDom(); if (E.mapa === 'cortina') pintarCortina(); });
   map.on('resize', () => { if (imgsDom.length) colocarImgsDom(); });
   // Un clic en una marca HTML también llega a MapLibre: esa marca ya lo gestiona su propio manejador.
   const enMarca = (e) => !!e.originalEvent?.target?.closest?.('.maplibregl-marker');
@@ -608,14 +607,13 @@ function aplicarModoMapa() {
   if (E.mapa === 'cortina') montarCortina();
   else if (cortina) for (const c of cortina) if (map.getLayer(`be-cortina-${c.base.id}`)) map.setLayoutProperty(`be-cortina-${c.base.id}`, 'visibility', 'none');
 }
-/** Capa «Relieve»: sin ella, el mapa antiguo queda en papel liso. */
+/** El relieve antiguo se ve en el mapa antiguo; el actual tiene el suyo. */
 function aplicarRelieve() {
   if (!mapaListo) return;
   cargarFondos();
-  const ver = E.mapa === 'antiguo' && F.capas.relieve;
+  const ver = E.mapa === 'antiguo';
   for (const b of BASES) if (map.getLayer(`be-antiguo-${b.id}`)) map.setLayoutProperty(`be-antiguo-${b.id}`, 'visibility', ver ? 'visible' : 'none');
   for (const { img } of imgsDom) img.hidden = !ver;
-  $('#app').classList.toggle('sin-relieve', !F.capas.relieve);
 }
 
 // ---------------------------------------------------------------------------
@@ -644,14 +642,14 @@ function fondoALaVista(b) {
   return !BASES.slice(BASES.indexOf(b) + 1).some((o) => z >= o.zoom[1] && contiene(o.ext, v, MARGEN_BORDE));
 }
 /** Pone las imágenes que el modo y el encuadre de ahora enseñan y aún no están, y tras el primer reposo las más gruesas
-    que ellas: las antiguas en el mapa antiguo con la capa «Relieve», las actuales solo con el estilo de reserva (sin
+    que ellas: las antiguas en el mapa antiguo, las actuales solo con el estilo de reserva (sin
     OpenFreeMap) en el actual y en la cortina. Cada capa va en su sitio: las actuales debajo de las antiguas, cada
     extensión encima de la anterior y todas debajo de la cortina y de los datos. Desde file:// las pone colocarImgsDom. */
 function cargarFondos() {
   if (!mapaListo || ES_FILE || enVuelo) return;
   const estilos = [];
   if (estiloReserva && E.mapa !== 'antiguo') estilos.push('actual');
-  if (E.mapa === 'antiguo' && F.capas.relieve) estilos.push('antiguo');
+  if (E.mapa === 'antiguo') estilos.push('antiguo');
   const orden = [...['actual', 'antiguo'].flatMap((s) => BASES.map((b) => `be-${s}-${b.id}`)), ...BASES.map((b) => `be-cortina-${b.id}`), 'be-formas-relleno'];
   const vistas = BASES.map(fondoALaVista), fina = precarga ? vistas.lastIndexOf(true) : -1;
   for (const estilo of estilos) {
@@ -1024,14 +1022,11 @@ const textoZona = BE.textoZona = (z) => `zona ${z.fuerza === 'possible' ? 'posib
 // ---------------------------------------------------------------------------
 // Cartas
 // ---------------------------------------------------------------------------
-/** ¿Se dibuja esta carta con el filtro de cartas actual? La selección siempre se ve. */
+/** ¿Se dibuja esta carta? Con la capa encendida, las cercanas a la fecha o todas. La selección siempre se ve. */
 function cartaEnMapa(c, t) {
   if (E.sel?.tipo === 'carta' && E.sel.id === c.id) return true;
   if (!F.capas.cartas) return false;
-  if (F.cartas === 'todas') return true;
-  if (F.cartas === 'hasta') { const tr = tramo(c.fecha); return !!tr && tr[0] <= t; }
-  if (F.cartas === 'personas') return !!(c.destinatarios?.personas?.length);
-  return cartaVisible(c, t);
+  return F.todasCartas || cartaVisible(c, t);
 }
 /** Semántica de v0 («cerca de esta fecha»), que usan también otras vistas. */
 function cartaVisible(c, t) {
@@ -1309,10 +1304,6 @@ function crearMarcas() {
   p.className = 'pablo';
   p.innerHTML = `<span class="pablo-halo"></span><span class="pablo-punto"></span><span class="pablo-rotulo">Pablo<small>${esc(BE.t('map.estimatedPosShort', 'posición estimada'))}</small></span>`;
   marcaPablo = new maplibregl.Marker({ element: p, anchor: 'center' }).setLngLat([0, 0]);
-  const q = document.createElement('button');
-  q.type = 'button'; q.className = 'proxima';
-  marcaProxima = new maplibregl.Marker({ element: q, anchor: 'bottom', offset: [0, -14] }).setLngLat([0, 0]);
-  q.addEventListener('click', (e) => { e.stopPropagation(); const s = BE.P.find((x) => x.key === q.dataset.key); if (s) { BE.historia?.marcar?.(); setT((s.a + s.b) / 2); asegurarVisible(E.t, false); } });
 }
 function ponerMarca(m) {
   if (!m.el) {
@@ -1473,21 +1464,8 @@ function pintarMapa() {
     // Misma regla de «estimada» en una parada venga de donde venga (F-085).
     const stopEst = w.parada ? !!(w.en?.p?.fecha?.aprox || w.en?.p?.estado === 'pendiente' || w.incierto) : !!(w.estimada || w.incierto);
     marcaPablo.getElement().classList.toggle('estimada', stopEst);
-    const sig = w.parada ? BE.P[w.en.g + 1] : w.sig;
-    const vSig = sig && verticeRuta(sig.lugar);
-    if (sig && sig.viaje === V && vSig) {
-      const q = marcaProxima.getElement();
-      if (q.dataset.key !== sig.key) {
-        q.dataset.key = sig.key;
-        q.innerHTML = `<span class="proxima-icono" aria-hidden="true">›</span>Próxima: <b>${esc(sig.lugar.nombre)}</b> <span class="proxima-ref">${esc(sig.p.referencia)}</span>`;
-        q.setAttribute('aria-label', `Ir a la próxima parada: ${sig.lugar.nombre}`);
-        marcaProxima.setLngLat(vSig.c);
-      }
-      if (!marcaProxima.puesta) { marcaProxima.addTo(map); marcaProxima.puesta = true; }
-    } else if (marcaProxima.puesta) { marcaProxima.remove(); marcaProxima.puesta = false; }
   } else {
     if (marcaPablo.puesta) { marcaPablo.remove(); marcaPablo.puesta = false; }
-    if (marcaProxima.puesta) { marcaProxima.remove(); marcaProxima.puesta = false; }
   }
   const posElegida = pintarViajeros(verViajes, w);
   g.recorridoElegida = pintarRecorridoElegida(verViajes, posElegida);
@@ -1962,7 +1940,6 @@ function pintarEtiquetas() {
     pEl.classList.toggle('pablo--der', map.project(pPos).x < 80);   // junto al borde izquierdo, el nombre va a su derecha
     extra(pEl, '.pablo-rotulo', vecinos ? 89 : 99, pPos);
   }
-  if (marcaProxima?.puesta) extra(marcaProxima.getElement(), null, 70, marcaProxima.getLngLat().toArray());
   // El nombre de la persona elegida no cede ante nadie, tampoco ante el de Pablo cuando va con él.
   // Con un viaje, recorrido o capítulo abierto, los viajeros ajenos (atenuado) pierden su rótulo para dejar sitio a las paradas (I-09).
   const delFocoViaj = personasDelFoco();
@@ -2174,7 +2151,6 @@ function pintarEtiquetas() {
   for (const m of marcasCand.values()) m.el.tabIndex = enZonaLibre(m.marker.getLngLat()) ? 0 : -1;
   for (const m of marcasCarta.values()) m.el.tabIndex = enZonaLibre(m.marker.getLngLat()) && !m.el.classList.contains('sin-etiqueta') ? 0 : -1;
   for (const g of marcasGrupo) g.marker.getElement().tabIndex = enZonaLibre(g.marker.getLngLat()) ? 0 : -1;
-  if (marcaProxima?.puesta) marcaProxima.getElement().tabIndex = enZonaLibre(marcaProxima.getLngLat()) && !marcaProxima.getElement().classList.contains('sin-etiqueta') ? 0 : -1;
   // La leyenda explica solo los signos dibujados dentro de zonaLibre() (la parte del mapa no tapada por la hoja).
   hayInciertos = marcas.some(({ m }) => m.clase === 'incierto' && enZonaLibre(m.pos) && !m.el.classList.contains('agrupado'));
   hayParadaFutura = marcas.some(({ m }) => !m.region && m.clase !== 'agua' && m.el.classList.contains('futuro') && enZonaLibre(m.pos) && !m.el.classList.contains('agrupado'));
@@ -2530,7 +2506,7 @@ function eleccionMientras(t) {
 /** La tarjeta se pliega en su título, y lo que se elige se guarda en la pestaña, como la leyenda. Sin elección empieza
     desplegada, salvo con un recorrido o un panel a la izquierda abiertos: entonces el mapa ya tiene poco sitio. */
 const CLAVE_MIENTRAS = 'biblical-atlas:mientras';
-const PANELES_IZQ = '#vista-recorrido, #vista-ahora, #vista-grafo, #vista-conexion, #vista-lectura';
+const PANELES_IZQ = '#vista-ahora, #vista-grafo, #vista-conexion, #vista-lectura';
 function mientrasPlegada() {
   let v = null;
   try { v = sessionStorage.getItem(CLAVE_MIENTRAS); } catch { /* sin almacenamiento */ }
@@ -2582,18 +2558,16 @@ function pintarMientras(t) {
 // ---------------------------------------------------------------------------
 function crearPanelesMapa() {
   montarLeyenda();
-  const mapa = $('#mapa');
-  mapa.insertAdjacentHTML('beforeend', `<button type="button" class="be-float situacion" id="situacion" aria-label="Mapa de situación: pulsa para ir a ese punto" title="Dónde estás en el mundo bíblico" hidden><img src="maps/mundo-mini.webp" alt=""><span class="situacion-recuadro"></span></button>`);
   const menu = $('#capas-menu');
   menu.addEventListener('change', (e) => {
     const x = e.target;
     let avisoCapa = null;
     if (x.name === 'capa') {
       F.capas[x.value] = x.checked;
+      if (x.value === 'cartas') F.todasCartas = false;
       if (x.checked && (x.value === 'cartas' || x.value === 'hallazgos')) avisoCapa = x.value;
     }
     else if (x.name === 'nombres') { F.nombres = x.value; if (E.mapa === 'antiguo') nombresEnAntiguo = true; }
-    else if (x.name === 'cartas') F.cartas = x.value;
     else if (x.name === 'nivel1') F.nivel1 = x.checked;
     filtrosCambiados();
     pintarNombresEncuadre();
@@ -2633,14 +2607,6 @@ function crearPanelesMapa() {
     seleccionar({ tipo: 'lugar', id });
     nom.querySelectorAll('[data-lugar]').forEach((x) => x.classList.toggle('fila--foco', x === f));
   });
-  $('#situacion').addEventListener('click', (e) => {
-    if (e.detail === 0) return;   // Intro con el teclado da clientX/clientY = 0 y mandaba el mapa a la esquina noroeste
-    const r = e.currentTarget.getBoundingClientRect();
-    const fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.height;
-    const lon = MINI.oeste + fx * (MINI.este - MINI.oeste);
-    const lat = latDeY(mercY(MINI.norte) - fy * (mercY(MINI.norte) - mercY(MINI.sur)));
-    map.easeTo({ center: [lon, lat], duration: 700 });
-  });
   pintarMenuCapas();
 }
 function pintarMenuCapas() {
@@ -2651,10 +2617,9 @@ function pintarMenuCapas() {
   const radio = (grupo, [k, t], actual) => `<label class="capa-opcion"><input type="radio" name="${grupo}" value="${k}"${actual === k ? ' checked' : ''}> ${esc(t)}</label>`;
   menu.innerHTML = `<fieldset><legend class="be-card__eyebrow">Capas</legend>${CAPAS.map(([k, t]) => `<label class="capa-opcion"><input type="checkbox" name="capa" value="${k}"${F.capas[k] ? ' checked' : ''}> ${esc(t)}${k === 'pendientes' ? ' <span class="muestra-pendiente" aria-hidden="true"></span>' : ''}</label>`).join('')}</fieldset>
     <fieldset><legend class="be-card__eyebrow">Fuentes</legend><label class="capa-opcion"><input type="checkbox" name="nivel1"${F.nivel1 ? ' checked' : ''}> Solo fuentes principales</label></fieldset>
-    <fieldset><legend class="be-card__eyebrow">Nombres en el mapa</legend>${NOMBRES.map((o) => radio('nombres', o, F.nombres)).join('')}</fieldset>
-    <fieldset><legend class="be-card__eyebrow">Cartas</legend>${FILTRO_CARTAS.map((o) => radio('cartas', o, F.cartas)).join('')}</fieldset>`;
+    <fieldset><legend class="be-card__eyebrow">Nombres en el mapa</legend>${NOMBRES.map((o) => radio('nombres', o, F.nombres)).join('')}</fieldset>`;
   if (foco) (menu.querySelector(`input[name="${CSS.escape(foco.name)}"][value="${CSS.escape(foco.value)}"]`) || menu.querySelector(`input[name="${CSS.escape(foco.name)}"]`))?.focus();
-  const conFiltros = CAPAS.some(([k]) => !F.capas[k]) || F.nivel1 || F.cartas !== 'cerca';
+  const conFiltros = CAPAS.some(([k]) => !F.capas[k]) || F.nivel1;
   document.querySelector('#leyenda [data-leyenda-tab="capas"]')?.classList.toggle('con-filtros', conFiltros);
   document.querySelector('#leyenda .leyenda-cabecera')?.classList.toggle('con-filtros', conFiltros);
   document.querySelector('#leyenda-boton')?.classList.toggle('con-filtros', conFiltros);
@@ -2679,21 +2644,6 @@ function pintarNombresEncuadre() {
     ${filas.length ? `<table class="tabla-nombres"><thead><tr><th scope="col" title="Como lo escribe la Traducción del Nuevo Mundo">En la Biblia</th><th scope="col">Hoy</th></tr></thead><tbody>${filas.map(({ l, hoy, cs }) => `<tr><td colspan="2"><button type="button" class="fila-nombre" data-lugar="${esc(l.id)}"><span><b>${esc(l.nombre)}</b>${epoca(l) ? `<small>${esc(epoca(l))}</small>` : ''}</span><span>${cs ? '<i class="be-muted">sin identificar</i>' : hoy ? esc(hoy) : `<i class="be-muted">${BE.t('map.names.noModern', 'sin nombre actual')}</i>`}</span></button></td></tr>`).join('')}</tbody></table>` : '<p class="be-muted">Ningún lugar de este encuadre tiene nombre de hoy en los datos. Aléjate o muévete.</p>'}
     <p class="nota-nombres">Las provincias antiguas, como Asia (Ap 1:4), no coinciden con los países de hoy: no las traducimos, las superponemos.</p>
     <p class="nota-nombres"><span class="be-tier be-tier--2" data-n="2">OpenBible.info</span> Coordenadas de OpenBible.info (CC BY 4.0): solo tomamos el punto, nunca su identificación.</p>`;
-}
-/** Mapa de situación (M-16): el mundo bíblico en pequeño con el recuadro de lo que se ve. */
-function pintarSituacion() {
-  const el = $('#situacion');
-  if (!el || !map) return;
-  const ver = !estrecha() && map.getZoom() >= 6.6;
-  if (el.hidden === ver) el.hidden = !ver;
-  if (!ver) return;
-  const b = map.getBounds();
-  const W = el.clientWidth, H = el.clientHeight;
-  const x = (lon) => ((lon - MINI.oeste) / (MINI.este - MINI.oeste)) * W;
-  const y = (lat) => ((mercY(MINI.norte) - mercY(lat)) / (mercY(MINI.norte) - mercY(MINI.sur))) * H;
-  const r = el.querySelector('.situacion-recuadro');
-  const x0 = clamp(x(b.getWest()), 0, W), x1 = clamp(x(b.getEast()), 0, W), y0 = clamp(y(b.getNorth()), 0, H), y1 = clamp(y(b.getSouth()), 0, H);
-  Object.assign(r.style, { left: `${x0}px`, top: `${y0}px`, width: `${Math.max(4, x1 - x0)}px`, height: `${Math.max(4, y1 - y0)}px` });
 }
 
 // ---------------------------------------------------------------------------
@@ -2770,11 +2720,11 @@ function cajaDe(pts, km = 0) {
   return [[Math.min(...lons) - dLon, Math.min(...lats) - dLat], [Math.max(...lons) + dLon, Math.max(...lats) + dLat]];
 }
 /** Lo que se pone encima del mapa, visible: las tarjetas (la leyenda, «Mientras tanto», las del recorrido guiado,
-    «Ahora mismo», el mapa de situación) y los controles (los botones de arriba a la derecha, los modos del mapa y, en el
+    «Ahora mismo») y los controles (los botones de arriba a la derecha, los modos del mapa y, en el
     móvil, la fila del suceso y el botón «Leyenda»). Una sola lista para el encuadre (tapas) y para los rótulos. */
 function loQueTapa() {
   const c = map.getContainer();
-  const els = [$('#leyenda'), $('#mientras'), ...document.querySelectorAll('#vista-recorrido > *'), $('#vista-ahora'), $('#vista-conexion'), $('#vista-grafo'), $('#situacion'),
+  const els = [$('#leyenda'), $('#mientras'), $('#vista-ahora'), $('#vista-conexion'), $('#vista-grafo'),
     c.querySelector('.maplibregl-ctrl-top-right'), c.querySelector('.maplibregl-ctrl-scale'), c.querySelector('.maplibregl-ctrl-attrib'), $('.modos'), $('#tira-suceso'), $('#leyenda-boton')];
   return els.filter((el) => el && !el.hidden && el.offsetParent);
 }
@@ -2794,13 +2744,8 @@ function subirLeyenda() {
 function tapas() {
   const c = map.getContainer().getBoundingClientRect(), out = [];
   subirLeyenda();
-  // El mapa de situación solo sale de cerca (pintarSituacion), así que encuadrar desde lejos medía sin él y desde cerca
-  // con él: el mismo enlace quedaba en otro sitio según de dónde se viniera. En el escritorio se mide siempre.
-  const sit = $('#situacion'), mostrar = !!sit && sit.hidden && !estrecha();
-  if (mostrar) sit.hidden = false;
   // La barra de escala cambia de ancho según el zoom anterior y en móvil la atribución ya va dentro de top-right: cuentan para rótulos (loQueTapa), no para encuadrar.
   const cajas = loQueTapa().filter((el) => !el.classList.contains('maplibregl-ctrl-scale') && !el.classList.contains('maplibregl-ctrl-attrib')).map((el) => el.getBoundingClientRect());
-  if (mostrar) sit.hidden = true;
   // What lies on the sheet of a phone is covered with it (altoHoja). A tall card lifts its row over the middle of the map,
   // and counted as cards at the top, that row left a strip of 36 px for the places of a person.
   const bottom = estrecha() ? c.bottom - altoHoja() : c.bottom;
@@ -3083,7 +3028,7 @@ function crear() {
     $('#leyenda-boton').disabled = false;
     // Con el encuadre de la entrada ya puesto (una recarga), Pablo no lo cambia.
     // Las marcas van con el estilo, sin esperar a que baje el relieve («load»).
-    map.once('style.load', () => { crearMarcas(); encuadrarAlCargar(); sucio.mapa = sucio.etiquetas = true; programar(); pintarSituacion(); requestAnimationFrame(() => requestAnimationFrame(() => { if (!marcoDeInicio) mostrarPablo(); })); });
+    map.once('style.load', () => { crearMarcas(); encuadrarAlCargar(); sucio.mapa = sucio.etiquetas = true; programar(); requestAnimationFrame(() => requestAnimationFrame(() => { if (!marcoDeInicio) mostrarPablo(); })); });
   }
   $('#cortina').hidden = E.mapa !== 'cortina' || !map;
 }

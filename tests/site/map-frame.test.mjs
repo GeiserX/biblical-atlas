@@ -123,7 +123,7 @@ async function fromSearch(screen, text) {
 const hidden = (page) => page.evaluate(() => {
   const { BE } = window.__be, E = BE.E, m = window.__be.map, sel = E.sel;
   const c = m.getContainer().getBoundingClientRect();
-  const cards = ['#leyenda', '#mientras', '#vista-recorrido > *', '#vista-ahora', '#situacion', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton', ...(innerWidth <= 760 ? ['#panel', '#vista-lectura'] : [])]
+  const cards = ['#leyenda', '#mientras', '#vista-ahora', '#mapa .maplibregl-ctrl-top-right', '.modos', '#tira-suceso', '#leyenda-boton', ...(innerWidth <= 760 ? ['#panel', '#vista-lectura'] : [])]
     .flatMap((q) => [...document.querySelectorAll(q)]).filter((el) => !el.hidden && el.offsetParent)
     .map((el) => ({ el, r: el.getBoundingClientRect() }));
   const places = (p) => { const s = BE.parseSel(p?.sel); return !s ? [] : s.tipo === 'lugar' ? [s.id] : [...BE.implicados(s).lugares]; };
@@ -191,13 +191,14 @@ test('390 by 844: a stop of a story and the ones beside it are clear of the bar,
   const [card, reading, malta] = await page.evaluate(() => ['#panel', '#vista-lectura', '#mapa [data-sel="lugar:malta"] .punto'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.x, y: r.y }; }));
   assert.ok(card.y >= reading.y, `the card starts at ${card.y} and the reading at ${reading.y}`);
   assert.ok(malta.x > 0 && malta.x < 390 && malta.y > 56 && malta.y < reading.y, `Malta is at ${JSON.stringify(malta)}`);
-  // Nor when the card is one that asks for half of the screen on its own (a person, an event, a find).
+  // Nor when the card is one that asks for half of the screen on its own (a person, an event, a find). The sheet gives 24 px
+  // to the bar of what you follow (linea.css, --hoja-cede).
   const tallest = await page.evaluate(() => {
     document.head.insertAdjacentHTML('beforeend', '<style>.be-app { --hoja-parte: 36vh; } .be-app[data-card="persona"] { --hoja-parte: 48vh; }</style>');
     document.querySelector('.be-app').dataset.card = 'persona';
     return parseFloat(getComputedStyle(document.querySelector('#panel')).maxHeight);
   });
-  assert.ok(Math.abs(tallest - 844 * 0.36) < 1, `the card behind the reading can be ${tallest} px tall`);
+  assert.ok(Math.abs(tallest - (844 * 0.36 - 24)) < 1, `the card behind the reading can be ${tallest} px tall`);
   await page.context().close();
 });
 
@@ -347,13 +348,13 @@ test('without WebGL the page says that the map could not be loaded, and the time
       return [[b.left + 3, b.top + 3], [b.right - 3, b.top + 3], [b.left + 3, b.bottom - 3], [b.right - 3, b.bottom - 3]].every(([x, y]) => document.elementFromPoint(x, y) === el);
     }), at('something covers the message'));
 
-    // «Leyenda» has nothing to open, the box of the legend is not drawn empty, and no #situacion panels are inserted.
+    // «Leyenda» has nothing to open and the box of the legend is not drawn empty.
     const legend = await page.evaluate(() => {
       const b = document.querySelector('#leyenda-boton'), box = document.querySelector('#leyenda');
       b.click();
-      return { off: b.disabled, expanded: b.getAttribute('aria-expanded'), drawn: box.checkVisibility({ opacityProperty: true }), situacion: document.querySelectorAll('#situacion').length };
+      return { off: b.disabled, expanded: b.getAttribute('aria-expanded'), drawn: box.checkVisibility({ opacityProperty: true }) };
     });
-    assert.deepEqual(legend, { off: true, expanded: 'false', drawn: false, situacion: 0 }, at('the legend without a map'));
+    assert.deepEqual(legend, { off: true, expanded: 'false', drawn: false }, at('the legend without a map'));
 
     await page.locator('#q').fill('Corinto');
     await page.waitForFunction(() => { const r = document.querySelector('#resultados'); return !r.hidden && r.innerText.includes('Corinto'); });
@@ -383,7 +384,8 @@ test('without WebGL the page says that the map could not be loaded, and the time
       await page.evaluate((h) => { location.hash = h; }, hash);
       await page.waitForFunction((k) => window.BE.E.sel && window.BE.selTexto(window.BE.E.sel).startsWith(k), hash.match(/sel=(\w+)/)[1]);
     }
-    await page.evaluate(() => { document.querySelector('#estudio-boton').click(); document.querySelector('[data-menu="grafo"]').click(); });
+    await page.evaluate(() => { document.querySelector('#estudio-boton').click(); document.querySelector('[data-menu="conexion"]').click(); });
+    await page.locator('[data-conexion-grafo]').click();
     await page.locator('#vista-grafo').waitFor({ state: 'visible' });
     await page.waitForTimeout(500);
     assert.deepEqual(page.pageErrors, [], at('errors on the page'));
@@ -550,26 +552,6 @@ test('F-052: offline notice leaves zoom-out, credits and curtain handle clear on
   });
   assert.equal(clearLectura.ok, true, `#aviso-actual cut by reading panel in Cortina: ${JSON.stringify(clearLectura)}`);
   await desk.context().close();
-});
-
-test('F-057: keyboard Enter (detail === 0) on the overview map does not jump to a corner, while pointer click still moves', async () => {
-  const page = await open(DESKTOP, 'sel=lugar:corinto');
-  await still(page);
-  await page.waitForSelector('#situacion:not([hidden])', { timeout: 10000 });
-  const before = await page.evaluate(() => window.__be.map.getCenter().toArray());
-  await page.locator('#situacion').focus();
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(900);
-  const afterKey = await page.evaluate(() => window.__be.map.getCenter().toArray());
-  assert.ok(Math.hypot(afterKey[0] - before[0], afterKey[1] - before[1]) < 0.05, `Enter moved map from ${before} to ${afterKey}`);
-  // A mouse click on the right side of the overview map still moves the map east.
-  const box = await page.locator('#situacion').boundingBox();
-  await page.mouse.click(box.x + box.width * 0.75, box.y + box.height * 0.5);
-  await page.waitForTimeout(900);
-  const afterClick = await page.evaluate(() => window.__be.map.getCenter().toArray());
-  assert.ok(afterClick[0] > before[0] + 10, `pointer click did not move map east: ${before} -> ${afterClick}`);
-  assert.deepEqual(page.pageErrors, []);
-  await page.context().close();
 });
 
 test('F-019: on phone, zoom buttons centre on the free map so the selected place stays visible and named at zoom 14', async () => {

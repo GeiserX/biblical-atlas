@@ -122,7 +122,6 @@ const SURFACES = [
   { name: 'ficha de lugar incierto', open: app('sel=lugar:abel-mehola') },
   { name: 'ficha de persona', open: app(`sel=persona:pablo&${T}`) },
   { name: 'ficha de suceso', open: app('sel=evento:lidia-se-bautiza') },
-  { name: 'ficha de capítulo', open: app('sel=pasaje:hch-16') },
   { name: 'ficha de carta', open: app('sel=carta:1-tesalonicenses&cartas=todas') },
   { name: 'ficha de periodo', open: app('sel=periodo:los-patriarcas') },
   { name: 'ficha de hallazgo', open: app('sel=hallazgo:cilindro-de-ciro') },
@@ -130,7 +129,7 @@ const SURFACES = [
   { name: 'ficha de parada', open: app('sel=parada:segundo-viaje/3') },
   { name: 'ficha de libro', open: app('sel=libro:hechos') },
   { name: 'recorrido', open: app(TOUR) },
-  { name: 'recorrido abierto', screens: ['430'], open: app(TOUR, (p) => p.locator('[data-recorrido-abrir]').click()) },
+  { name: 'lista de paradas', open: app(TOUR, (p) => p.locator('#follow [data-follow="list"]').click()) },
   { name: 'búsqueda', open: app(T, async (p) => {
     await p.evaluate(() => document.querySelector('#q').focus());
     await p.keyboard.type('Pablo', { delay: 10 });
@@ -141,7 +140,7 @@ const SURFACES = [
   { name: 'línea en meses', open: app('sel=viaje:segundo-viaje&t=50.3000&v=1.5&linea=grande') },
   { name: 'sobre las fechas', screens: ['1440'], open: app(T, (p) => p.evaluate(() => window.BE.sobreLasFechas())) },
   { name: 'elegir fecha', open: app(T, (p, s) => press(p, s, '#fecha')) },
-  { name: 'modo lectura', open: app('leer=hch-16') },
+  { name: 'El capítulo en el mapa', open: app('leer=hch-16') },
   { name: 'grafo', open: app(`grafo=pablo&${T}`, async (p) => {
     await p.locator('#vista-grafo .gnodo').nth(1).hover().catch(() => {});
   }) },

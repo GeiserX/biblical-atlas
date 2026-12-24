@@ -1,5 +1,5 @@
 /* biblical-atlas · línea de tiempo: de Adán (4026 a.e.c.) al año 100 en seis escalas, carriles que salen de los datos
-   (eras, imperios, reyes, personas, cartas, sucesos, meses hebreos, fechas seculares), densidad, minimapa, regla, bucle,
+   (eras, imperios, reyes, personas, cartas, sucesos, meses hebreos, fechas seculares), regla, bucle,
    marcadores, pausa en los sucesos, escribir la fecha y gestos (rueda, arrastre, pinza). Cada carril crece en filas para
    que todo nombre se lea entero (linea-filas.js); cada marca es un botón. Pulsar una marca la elige y el cursor entra en
    ella por el punto señalado: ni la escala ni la vista se mueven.
@@ -25,15 +25,17 @@ const FIL = BE.filas;
 // Estado propio de la línea. Lo que se comparte va en la dirección (BE.parametros).
 const L = {
   fijados: [],            // carriles fijados arriba, en orden (T-06, T-08): ids de carril o de persona
+  solo: false,            // «Solo lo fijado»: no se ve ninguna otra fila
   secular: true,          // fechas seculares como nota (C-02)
-  pausa: true,            // pausa en los sucesos al reproducir (T-11)
+  pausa: true,            // pausa en los sucesos al reproducir (T-11); solo la quita un enlace de antes, con pausa=0
   regla: null,            // [a, b] medidos con la regla (T-15)
   bucle: null,            // [a, b] que la reproducción repite (T-12)
   grande: false,          // línea alta (tecla T); en la pantalla ancha y alta es como abre
   pedida: false,          // alta pedida con la T, el botón o el menú: gana también al grafo abierto
   modoRegla: false,
   meses: null,            // «ambos», «nuestros» o «hebreos»; null: lo de siempre, ambos
-  vel: null,              // velocidad elegida a mano: índice de VELOCIDADES; null: según la escala
+  ritmo: 0,               // escalones más deprisa (o más despacio) que la velocidad de la escala
+  vel: null,              // la velocidad que pide un enlace, hasta que la escala está puesta: índice de VELOCIDADES
 };
 
 const ICONOS = {
@@ -345,6 +347,8 @@ function opcionesPersona(personas) {
   return [...personas].sort((a, b) => a.nombre.localeCompare(b.nombre, 'es') || n.get(b.id) - n.get(a.id))
     .map((p) => { const cual = cualEs(p, alLlegar); return `<option value="${esc(p.id)}">${esc(p.nombre)}${cual ? ` · ${esc(cual)}` : ''}</option>`; }).join('');
 }
+/** ¿Se ven solo las filas fijadas? Lo decide elegirCarriles: si no hay ninguna que enseñar, se ven todas. */
+let soloFijadas = false;
 /** Carriles de la línea, en su orden: los fijados arriba en el orden en que se fijaron; después los meses (solo a
     escala de meses y días) y el resto del catálogo. La persona elegida tiene su carril justo antes de «Viajes de
     Pablo». Sin tope ni prioridades: cada carril con algo en la vista enseña todas sus filas, y uno sin nada no ocupa
@@ -366,7 +370,8 @@ function elegirCarriles() {
   const ids = new Set(fijos.map((c) => c.id));
   const resto = [];
   const quien = personaDelCarril();
-  if (quien && !ids.has(quien)) {
+  soloFijadas = L.solo && !!fijos.length;
+  if (quien && !ids.has(quien) && !soloFijadas) {
     const c = carrilPersona(quien);
     if (c && c.id !== 'pablo') {
       // Si es profeta o rey bíblico, su carril va junto a los dos de reyes para ver los tres a la vez cuando caben.
@@ -374,7 +379,7 @@ function elegirCarriles() {
       resto.push(c);
     }
   }
-  for (const c of catalogo()) {
+  for (const c of soloFijadas ? [] : catalogo()) {
     if (ids.has(c.id) || (c.tipo === 'meses' && !c.hay()) || (c.tipo === 'secular' && !L.secular)) continue;
     resto.push(c);
   }
@@ -409,13 +414,18 @@ function rotuloHtml(c) {
 const carrilEls = new Map();
 let claveEtiquetas = '';
 function pintarCarriles() {
-  const clave = carrilesVista.map((c) => `${c.id}:${L.fijados.includes(c.id)}:${(c.nombres || []).join('/')}`).join('|');
+  const clave = `${soloFijadas}|` + carrilesVista.map((c) => `${c.id}:${L.fijados.includes(c.id)}:${(c.nombres || []).join('/')}`).join('|');
   if (clave === claveEtiquetas) return;
   claveEtiquetas = clave;
   const filas = $('#linea-filas');
   // «Filas» abre el menú de los carriles, que quien usa el sitio ve como filas: se dibuja como un botón, con su flecha,
   // para que se vea que se pulsa.
-  if (!$('#carriles .carriles-boton')) $('#carriles').insertAdjacentHTML('afterbegin', `<button type="button" class="carriles-boton" data-linea="carriles" aria-haspopup="dialog" aria-expanded="false" aria-label="Filas: fijar arriba" title="Fijar filas arriba, también las de una persona"><span>Filas</span>${ICONOS.desplegar}</button>`);
+  if (!$('#carriles .carriles-boton')) $('#carriles').insertAdjacentHTML('afterbegin', `<button type="button" class="carriles-boton" data-linea="carriles" aria-haspopup="dialog" aria-expanded="false" aria-label="Filas: fijar arriba" title="Fijar filas arriba, también las de una persona"><span></span>${ICONOS.desplegar}</button>`);
+  const boton = $('#carriles .carriles-boton');
+  boton.classList.toggle('solo', soloFijadas);
+  boton.firstElementChild.textContent = soloFijadas ? tr('Fijadas') : 'Filas';
+  boton.setAttribute('aria-label', soloFijadas ? tr('Fijadas: solo se ven las filas fijadas. Cambiar las filas') : 'Filas: fijar arriba');
+  $('#linea-todas').hidden = !soloFijadas;
   // El foco no se pierde al volver a pintar los nombres o al cambiar de sitio una fila: un alfiler pulsado con el teclado
   // se puede volver a pulsar sin moverse.
   const foco = filas.contains(document.activeElement) ? document.activeElement : null;
@@ -541,7 +551,7 @@ function pintarLineaFija() {
   ticks.setAttribute('transform', axisTransform);
   const bottom = Math.max(EJE, cabAlto);
   updateLayer(svg.querySelector('.overlays'), `<line x1="0" x2="${anchoLinea}" y1="${bottom}" y2="${bottom}" class="linea-eje"/>` +
-    densidad() + selEnRegla() + reglaEnRegla() + bucleEnRegla() + pintarMarcadores());
+    selEnRegla() + reglaEnRegla() + bucleEnRegla() + pintarMarcadores());
   pintarFilas(V, med);
   // La marca con el foco cuyo carril se quitó o se escondió (una persona soltada con Esc): el foco no cae a la página,
   // pasa a la parada del tabulador de la franja.
@@ -556,7 +566,6 @@ function pintarLineaFija() {
   });
   const zsel = $('#zoom-select');
   if (zsel && zsel.value !== zon) zsel.value = zon;
-  pintarMinimapa();
   pintarSelectorMeses();
   ajustarBarra();
   pintarLineaFija.claveV = V?.id;
@@ -620,9 +629,11 @@ function pintarFilas(V, med) {
   const selT = BE.selTexto(E.sel);
   // Al cambiar de escala, el carril que se lee arriba del panel se queda donde estaba aunque cambie lo de encima: al pasar
   // a «Meses» las filas de los meses aparecen arriba y empujaban hacia abajo lo que se leía. Arriba del todo no se ancla:
-  // lo nuevo se ve. Sin cambio de escala (un clic que trae la vista, la reproducción) los carriles no se mueven.
+  // lo nuevo se ve. Sin cambio de escala (un clic que trae la vista, la reproducción) los carriles no se mueven, salvo que
+  // sigan donde los dejó el sitio (pararEn) y un nombre de más arriba, medido más tarde, haya partido la fila de abajo.
   const otraEscala = pintadoSpan && Math.abs(view.span / pintadoSpan - 1) > 1e-6;
-  const anclas = otraEscala && med?.top > 0 ? carrilesAntes.filter((a) => a.top + a.alto > med.top) : [];
+  const puestas = !otraEscala && !hold && med?.top === puestaEn;
+  const anclas = (otraEscala || puestas) && med?.top > 0 ? carrilesAntes.filter((a) => a.top + a.alto > med.top) : [];
   for (const c of carrilesVista) {
     const x = carrilEls.get(c.id);
     c.top = top;
@@ -655,10 +666,11 @@ function pintarFilas(V, med) {
   // El primero de los que se leían que sigue en la línea (uno sin nada a la nueva escala se esconde).
   let ancla = null, anclado = null;
   for (const a of anclas) { anclado = carrilesVista.find((c) => c.id === a.id && c.alto); if (anclado) { ancla = a; break; } }
-  if (anclado && anclado.top !== ancla.top) {
+  if (anclado && anclado.top !== ancla.top && (otraEscala || filaPartida(med.top + med.vh - cabAlto) > 0)) {
     const cuerpo = $('#linea-cuerpo');
     cuerpo.scrollTop = Math.max(0, med.top + anclado.top - ancla.top);
     med = { ...med, top: cuerpo.scrollTop };
+    if (puestas) puestaEn = med.top;
   }
   fijarMeses(med?.vh ?? $('#linea-cuerpo').clientHeight);
   if (otraVez) { sucio.linea = true; programar(); }
@@ -1585,7 +1597,7 @@ function marcasEje(pxAnio) {
   const [a, b] = E.vista;
   const fs = fsAxis();
   const ejeH = Math.max(EJE, cabAlto);
-  // Las barras de densidad ocupan los 7,5 px inferiores de ejeH: los años van siempre por encima, sin tocarlas.
+  // Las marcas cortas ocupan los 9 px inferiores de ejeH: los años van siempre por encima, sin tocarlas.
   const ty = Math.round(Math.min(ejeH - 9 - Math.ceil(fs * 0.25), Math.max(fs + 1, (ejeH - 9) / 2 + fs * 0.25)));
   // Un rótulo que pisaría al anterior («ene. 1513 a.e.c.» antes de «feb.») se queda sin texto; la marca sí se dibuja.
   // Esa marca se queda corta, debajo del rótulo: entera, lo cruzaba.
@@ -1657,69 +1669,6 @@ function marcasEje(pxAnio) {
     }
   }
   return out.join('');
-}
-
-// ---------------------------------------------------------------------------
-// Densidad de hechos (T-05) y minimapa (T-04)
-// ---------------------------------------------------------------------------
-let cacheMomentos = null;
-/** Momentos de todos los hechos con fecha: sucesos, paradas, cartas, inicios de periodo y relaciones fechadas. */
-function momentosHechos() {
-  if (cacheMomentos && cacheMomentos.D === BE.D) return cacheMomentos.ts;
-  const ts = [];
-  for (const e of BE.D.eventos || []) { const m = BE.momentoEvento(e); if (m != null) ts.push(m); }
-  for (const s of BE.P) ts.push((s.a + s.b) / 2);
-  for (const c of BE.D.cartas) { const m = BE.momentoCarta(c); if (m != null) ts.push(m); }
-  for (const p of BE.D.periodos || []) { if (p.tipo === 'era' || p.tipo === 'potencia') continue; const tr = tramo(p.fecha); if (tr) ts.push(tr[0]); }
-  for (const p of Object.values(BE.PERS)) for (const r of p.relaciones || []) { const tr = r.fecha && tramo(r.fecha); if (tr) ts.push(tr[0]); }
-  ts.sort((x, y) => x - y);
-  cacheMomentos = { D: BE.D, ts };
-  return ts;
-}
-function contarEntre(ts, a, b) {
-  const idx = (v) => { let lo = 0, hi = ts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (ts[m] < v) lo = m + 1; else hi = m; } return lo; };
-  return idx(b) - idx(a);
-}
-function densidad() {
-  const ts = momentosHechos();
-  if (!ts.length) return '';
-  const n = Math.max(20, Math.floor(anchoLinea / 6));
-  const w = span() / n;
-  const cuentas = [];
-  for (let i = 0; i < n; i++) cuentas.push(contarEntre(ts, E.vista[0] + i * w, E.vista[0] + (i + 1) * w));
-  const max = Math.max(...cuentas);
-  if (!max) return '';
-  const bw = anchoLinea / n;
-  const ejeH = Math.max(EJE, cabAlto);
-  const d = cuentas.map((c, i) => (c ? `M${(i * bw + 0.5).toFixed(1)} ${ejeH}v-${(1.5 + 6 * Math.sqrt(c / max)).toFixed(1)}h${(bw - 1).toFixed(1)}v${(1.5 + 6 * Math.sqrt(c / max)).toFixed(1)}z` : '')).join('');
-  return `<path d="${d}" class="densidad"><title>Densidad: cuántos hechos con fecha tenemos en cada tramo (${contarEntre(ts, E.vista[0], E.vista[1])} a la vista)</title></path>`;
-}
-function fondoMinimapa() {
-  const tramos = periodosDe('era').length ? periodosDe('era') : periodosDe('potencia');
-  const total = spanMax();
-  if (!tramos.length) return '';
-  const pct = (t) => `${(((t - BE.T_MIN) / total) * 100).toFixed(2)}%`;
-  const stops = [];
-  [...tramos].sort((a, b) => BE.tramoPeriodo(a)[0] - BE.tramoPeriodo(b)[0]).forEach((p, i) => {
-    const tr = BE.tramoPeriodo(p);
-    const col = p.tipo === 'potencia' ? colorPotencia(p) : (i % 2 ? 'var(--node-periodo)' : '#9a8ab4');
-    stops.push(`${col} ${pct(tr[0])} ${pct(tr[1])}`);
-  });
-  return `linear-gradient(90deg, var(--paper-2) 0 ${pct(Math.min(...tramos.map((p) => BE.tramoPeriodo(p)[0])))}, ${stops.join(', ')}, var(--paper-2) ${pct(Math.max(...tramos.map((p) => BE.tramoPeriodo(p)[1])))} 100%)`;
-}
-function pintarMinimapa() {
-  const mm = $('#minimapa');
-  if (!mm) return;
-  if (!mm.dataset.fondo) { mm.dataset.fondo = '1'; const f = fondoMinimapa(); if (f) mm.style.background = f; }
-  const total = spanMax();
-  const win = mm.querySelector('.be-minimap__win');
-  const l = ((E.vista[0] - BE.T_MIN) / total) * 100, w = (span() / total) * 100;
-  win.style.left = `${clamp(l, 0, 100)}%`;
-  win.style.width = `max(4px, ${Math.min(w, 100 - clamp(l, 0, 100))}%)`;
-}
-function cursorMinimapa() {
-  const c = $('#minimapa .minimapa-cursor');
-  if (c) c.style.left = `${((E.t - BE.T_MIN) / spanMax()) * 100}%`;
 }
 
 // ---------------------------------------------------------------------------
@@ -1830,7 +1779,7 @@ function pintarMarcadores() {
 }
 
 // ---------------------------------------------------------------------------
-// Cursor y frase de contexto
+// Cursor
 // ---------------------------------------------------------------------------
 const estrecha = () => matchMedia('(max-width: 760px)').matches;
 const CURSIVA_CHIP = 'En cursiva: nombre de después del exilio; la Biblia de esa época no llama así a ese mes.';
@@ -1946,18 +1895,12 @@ function pintarCursor() {
   // La cronología va en el texto emergente de la fecha, no en una pista visible: es jerga para quien lee.
   const ayuda = `${!(fc.elegida && !fc.c) && (pw?.estimada || BE.relatoEn?.(E.t)) ? 'Fecha estimada: sabemos el orden del relato, no el día. ' : ''}${fc.anacronico ? `${CURSIVA_CHIP} ` : ''}Fechas según la cronología de la Traducción del Nuevo Mundo. Pulsa para ir a otra fecha.`;
   if ($('#fecha-valor').title !== ayuda) $('#fecha-valor').title = ayuda;
-  // Detrás de la portada nadie la oye, y buscar dónde está cada persona es lo más caro del arranque: al quitarla se pinta.
-  if (!BE.portada?.abierta) {
-    const status = $('#linea-estado'), phrase = BE.fraseAhora ? BE.fraseAhora(E.t) : '';
-    if (status.textContent !== phrase) status.textContent = phrase;
-  }
   // Edad en la fecha, solo con base (T-18).
   document.querySelectorAll('#linea-filas [data-edad]').forEach((el) => {
     const e = BE.edad(el.dataset.edad, E.t);
     const txt = e ? ` · ${e.texto}` : '';
     if (el.textContent !== txt) { el.textContent = txt; el.title = e ? `Según su nacimiento: ${e.nacimiento}` : ''; }
   });
-  cursorMinimapa();
   ponerIrSelDeLado();
 }
 
@@ -2013,8 +1956,13 @@ const alternarGrande = () => ponerGrande(!grandeVista(), true);
 function fijar(id) {
   const i = L.fijados.indexOf(id);
   if (i >= 0) L.fijados.splice(i, 1); else L.fijados.push(id);
+  if (!L.fijados.length) L.solo = false;
   sucio.linea = true; programar(); BE.guardarHash();
   if (menuAbierto()) abrirMenu(menuAbierto());
+}
+function ponerSolo(on) {
+  L.solo = on;
+  sucio.linea = true; programar(); BE.guardarHash();
 }
 /** Sube o baja una fila fijada un puesto entre las fijadas. */
 function moverFija(id, d) {
@@ -2107,15 +2055,13 @@ function abrirMenu(seccion = 'todo') {
     ${boton('grande', `${grandeVista() ? 'Reducir' : 'Ampliar'} la línea <kbd class="be-kbd">T</kbd>`)}
     ${BE.sincronia ? boton('sincronia', sinc ? 'Cerrar «¿Quién había en un lugar?»' : '¿Quién había en un lugar?') : ''}
     <div class="be-card__eyebrow">Velocidad al reproducir</div>
-    <div class="velocidad menu-velocidad${L.vel != null ? ' manual' : ''}" role="group" aria-label="Velocidad de reproducción">${botonesVelocidad()}</div>
-    ${casilla('vel-auto', L.vel == null, 'Según la escala de la línea')}
-    ${casilla('pausa', L.pausa, 'Pausar un momento en cada suceso al reproducir')}
+    <div class="velocidad menu-velocidad${L.ritmo ? ' manual' : ''}" role="group" aria-label="Velocidad de reproducción">${botonesVelocidad()}</div>
     ${BE.calendario().meses.length ? `<div class="be-card__eyebrow">Meses</div>
     <div class="menu-meses"><div class="be-seg meses-seg" role="radiogroup" aria-label="Meses">${MODOS_MESES.map(([k, t]) => `<button type="button" class="be-seg__opt${modoMeses() === k ? ' be-seg__opt--on' : ''}" role="radio" aria-checked="${modoMeses() === k}" data-meses="${k}">${t}</button>`).join('')}</div>${enlaceCalendario('meses-que', '¿Qué meses son estos?', 'Qué meses son estos: el calendario de la Biblia, explicado')}</div>` : ''}
     ${marcasMenu.length ? `<div class="be-card__eyebrow">Marcadores</div>${marcasMenu.map(filaMarcador).join('')}` : ''}`
     : `<div class="be-card__eyebrow">Filas</div>
     <p class="menu-ayuda">Las fijadas van arriba y no se van al cambiar de escala. Las demás salen cuando tienen algo a la vista.</p>
-    ${fijas.length ? `<div class="menu-sub">Fijadas arriba, en este orden</div>${fijas.map(({ id, nombre }, i) => `<div class="menu-fija">
+    ${fijas.length ? `${casilla('solo', L.solo, tr('Solo lo fijado'))}<div class="menu-sub">Fijadas arriba, en este orden</div>${fijas.map(({ id, nombre }, i) => `<div class="menu-fija">
       <button type="button" class="menu-fila menu-carril on" data-fijar="${esc(id)}" aria-pressed="true" title="Soltar esta fila">${ICONOS.alfiler}<span>${esc(nombre)}</span></button>
       <button type="button" class="menu-x" data-mover="-1:${esc(id)}" aria-label="Subir ${esc(nombre)}" title="Subir"${i ? '' : ' disabled'}>↑</button><button type="button" class="menu-x" data-mover="1:${esc(id)}" aria-label="Bajar ${esc(nombre)}" title="Bajar"${i < fijas.length - 1 ? '' : ' disabled'}>↓</button></div>`).join('')}<div class="menu-sub">Sin fijar</div>` : ''}
     ${lanes.filter((c) => !L.fijados.includes(c.id)).map((c) => `<button type="button" class="menu-fila menu-carril" data-fijar="${esc(c.id)}" aria-pressed="false" title="Fijar esta fila arriba">${ICONOS.alfiler}<span>${esc(c.nombre)}</span>${carrilesVista.includes(c) && c.alto ? '<small>a la vista</small>' : ''}</button>`).join('')}
@@ -2156,9 +2102,8 @@ function clicMenu(e) {
   const b = e.target.closest('[data-linea]');
   if (!b || b.tagName === 'SELECT') return;
   const que = b.dataset.linea;
-  if (que === 'pausa') { L.pausa = b.checked; BE.guardarHash(); return; }
-  if (que === 'vel-auto') { L.vel = b.checked ? null : VELOCIDADES.indexOf(velocidadAuto()); pintarVelocidad(); BE.guardarHash(); abrirMenu(menuAbierto()); return; }
   if (que === 'secular') { ponerSecular(b.checked); return; }
+  if (que === 'solo') { ponerSolo(b.checked); return; }
   cerrarMenu();
   if (que === 'grande') alternarGrande();
   else if (que === 'sincronia') BE.sincronia.alternar();
@@ -2246,8 +2191,9 @@ function cerrarAyudaFechas() {
   if (dentro) origenAyuda?.focus();
 }
 
-// Velocidad (be-64b.2): cuánto tiempo pasa en cada segundo de reproducción, dicho con palabras. Sin elegir, sigue a la
-// escala (la línea entera en unos 160 s, redondeado al escalón más cercano); con − y +, queda fija aunque cambie la escala.
+// Velocidad (be-64b.2): cuánto tiempo pasa en cada segundo de reproducción, dicho con palabras. Sigue siempre a
+// la escala (la línea entera en unos 160 s, redondeado al escalón más cercano); − y + la dejan unos escalones por debajo o
+// por encima. Fija, los «6 meses por segundo» elegidos en décadas pasaban en días como un rayo.
 const DIA1 = 1 / 365.2425, HORA1 = DIA1 / 24;
 const VELOCIDADES = [
   [HORA1, '1 hora'], [3 * HORA1, '3 horas'], [6 * HORA1, '6 horas'], [12 * HORA1, '12 horas'],
@@ -2256,20 +2202,31 @@ const VELOCIDADES = [
   [1, '1 año'], [2, '2 años'], [5, '5 años'], [10, '10 años'], [25, '25 años'], [50, '50 años'], [100, '100 años'], [250, '250 años'],
 ];
 const velocidadAuto = () => { const v = span() / 160; return VELOCIDADES.reduce((m, x) => (Math.abs(Math.log(x[0] / v)) < Math.abs(Math.log(m[0] / v)) ? x : m)); };
-const velocidadActual = () => (L.vel != null ? VELOCIDADES[L.vel] : velocidadAuto());
+const velocidadActual = () => VELOCIDADES[L.vel ?? clamp(VELOCIDADES.indexOf(velocidadAuto()) + L.ritmo, 0, VELOCIDADES.length - 1)];
 BE.velocidad = () => velocidadActual()[0];
-BE.textoVelocidad = () => `${velocidadActual()[1]} por segundo`;
+BE.textoVelocidad = () => {
+  const [n, unit] = velocidadActual()[1].split(' ');
+  const say = { hora: () => BE.t('speed.hour', '{n} hora por segundo', { n }), horas: () => BE.t('speed.hours', '{n} horas por segundo', { n }),
+    día: () => BE.t('speed.day', '{n} día por segundo', { n }), días: () => BE.t('speed.days', '{n} días por segundo', { n }),
+    semana: () => BE.t('speed.week', '{n} semana por segundo', { n }), semanas: () => BE.t('speed.weeks', '{n} semanas por segundo', { n }),
+    mes: () => BE.t('speed.month', '{n} mes por segundo', { n }), meses: () => BE.t('speed.months', '{n} meses por segundo', { n }),
+    año: () => BE.t('speed.year', '{n} año por segundo', { n }), años: () => BE.t('speed.years', '{n} años por segundo', { n }) };
+  return say[unit]();
+};
 const claveVel = (x) => norm(x[1].replace('ñ', 'ni')).replace(' ', '-');   // «vel=3-meses», «vel=1-anio», «vel=2-dias»: sin tildes en la dirección
 function cambiarVelocidad(d) {
-  L.vel = clamp(VELOCIDADES.indexOf(velocidadActual()) + d, 0, VELOCIDADES.length - 1);
+  L.ritmo = clamp(VELOCIDADES.indexOf(velocidadActual()) + d, 0, VELOCIDADES.length - 1) - VELOCIDADES.indexOf(velocidadAuto());
   pintarVelocidad(); BE.guardarHash();
 }
 function pintarVelocidad() {
+  if (L.vel != null) { L.ritmo = L.vel - VELOCIDADES.indexOf(velocidadAuto()); L.vel = null; }
   const i = VELOCIDADES.indexOf(velocidadActual()), texto = BE.textoVelocidad();
-  const ayuda = `Velocidad al reproducir: ${texto}. ${L.vel == null ? 'Sigue a la escala de la línea.' : 'Elegida a mano: no cambia con la escala.'}`;
+  const ayuda = L.ritmo > 0 ? BE.t('speed.faster', 'Velocidad al reproducir: {speed}. Más deprisa de lo normal en esta escala.', { speed: texto })
+    : L.ritmo < 0 ? BE.t('speed.slower', 'Velocidad al reproducir: {speed}. Más despacio de lo normal en esta escala.', { speed: texto })
+      : BE.t('speed.normal', 'Velocidad al reproducir: {speed}. Sigue a la escala de la línea.', { speed: texto });
   for (const el of document.querySelectorAll('[data-vel-texto]')) { if (el.textContent !== texto) el.textContent = texto; el.title = ayuda; }
   for (const b of document.querySelectorAll('[data-vel]')) b.disabled = +b.dataset.vel < 0 ? i <= 0 : i >= VELOCIDADES.length - 1;
-  document.querySelectorAll('.velocidad').forEach((g) => g.classList.toggle('manual', L.vel != null));
+  document.querySelectorAll('.velocidad').forEach((g) => g.classList.toggle('manual', !!L.ritmo));
 }
 const botonesVelocidad = () => `<button type="button" class="vel-boton" data-vel="-1" aria-label="Más despacio" title="Más despacio">−</button><span class="be-speed" data-vel-texto aria-live="polite">${esc(BE.textoVelocidad())}</span><button type="button" class="vel-boton" data-vel="1" aria-label="Más deprisa" title="Más deprisa">+</button>`;
 
@@ -2301,12 +2258,7 @@ function congelarAlReproducir() {
 const escalaGruesa = () => span() > Math.sqrt(8 * 40);
 let playbackEvents;
 function momentosFoco() {
-  // Con un viaje elegido se para en sus paradas, sea de quien sea. Con una persona ya paran sus sucesos: sus paradas
-  // dirían lo mismo dos veces.
-  const paradaDeOtro = (id) => {
-    const v = /^(viaje|parada)$/.test(E.sel?.tipo) && BE.D.viajes.find((x) => x.id === id.slice(0, id.lastIndexOf('/')));
-    return v && BE.paradasDe(v).find((x) => x.key === id);
-  };
+  // Con un viaje elegido la línea no se reproduce: su barra va de parada en parada (follow.js).
   const foco = E.resaltado?.claves;
   if (!foco && span() > 60) return [];
   if (playbackEvents?.data === BE.D && playbackEvents.focus === foco) return playbackEvents.events;
@@ -2315,7 +2267,7 @@ function momentosFoco() {
     for (const k of foco) {
       const i = k.indexOf(':'), tipo = k.slice(0, i), id = k.slice(i + 1);
       if (tipo === 'evento') { const e = BE.D.eventos.find((x) => x.id === id); const m = e && BE.momentoEvento(e); if (m != null) out.push({ t: m, dia: dia(e), sel: k, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }
-      else if (tipo === 'parada') { const s = BE.P.find((x) => x.key === id) || paradaDeOtro(id); if (s) out.push({ t: s.a, sel: k, texto: `${s.lugar.nombre} · ${s.p.referencia}` }); }
+      else if (tipo === 'parada') { const s = BE.P.find((x) => x.key === id); if (s) out.push({ t: s.a, sel: k, texto: `${s.lugar.nombre} · ${s.p.referencia}` }); }
     }
   } else if (span() <= 60) {
     for (const e of BE.D.eventos || []) { const m = BE.momentoEvento(e); if (m != null) out.push({ t: m, dia: dia(e), sel: `evento:${e.id}`, texto: `${e.titulo} · ${e.fecha?.texto || ''}` }); }
@@ -2424,17 +2376,10 @@ function montarBarra() {
   zsel.addEventListener('change', () => { if (zsel.value) ponerEscala(+zsel.value); });
   // La velocidad se elige en el menú «…»: en la barra se llevaba el sitio de la escala y casi nadie la cambia.
   $('#velocidad')?.remove();
-  const mm = document.createElement('div');
-  mm.id = 'minimapa'; mm.className = 'be-minimap minimapa';
-  // Un atajo para el puntero: se pulsa o se arrastra, sin teclado. Un lector de pantalla no lo nombra; la regla de la
-  // línea (#pista), la escala y el panel de la fecha llevan a la misma época desde el teclado.
-  mm.setAttribute('aria-hidden', 'true');
-  mm.title = 'Toda la historia, de Adán al año 100. El marco es lo que ves en la línea.';
-  mm.innerHTML = '<span class="be-minimap__win"></span><span class="minimapa-cursor"></span>';
   const botones = document.createElement('span');
   botones.className = 'linea-botones'; botones.id = 'linea-botones';
   botones.innerHTML = `<button type="button" class="be-btn be-btn--icon be-btn--ghost linea-boton" id="linea-menu-boton" aria-haspopup="dialog" aria-expanded="false" aria-label="Opciones de la línea de tiempo" title="Opciones: medir, bucle, marcadores, velocidad y meses">${ICONOS.menu}</button>`;
-  $('#linea-alto').after(mm, botones);
+  $('#linea-alto').after(botones);
   // Selector «Meses»: qué filas de meses enseña la regla y qué fecha va primero. Sale a escala de meses y de días.
   const meses = document.createElement('div');
   meses.className = 'meses-control';
@@ -2475,17 +2420,6 @@ function montarBarra() {
       b.href = `acerca.html${String(q) ? `?${q}` : ''}${b.dataset.ancla ? `#${b.dataset.ancla}` : ''}`;
     }
   }, true);
-  const irMinimapa = (e) => {
-    const r = mm.getBoundingClientRect();
-    const t = BE.T_MIN + clamp((e.clientX - r.left) / r.width, 0, 1) * spanMax();
-    const s = span();
-    const v0 = clamp(t - s / 2, BE.T_MIN, BE.T_MAX - s);
-    E.vista = [v0, v0 + s]; sucio.linea = true; programar();
-  };
-  let arrastrando = false;
-  mm.addEventListener('pointerdown', (e) => { arrastrando = true; try { mm.setPointerCapture(e.pointerId); } catch { /* puntero sintético */ } irMinimapa(e); });
-  mm.addEventListener('pointermove', (e) => { if (arrastrando) irMinimapa(e); });
-  mm.addEventListener('pointerup', () => { arrastrando = false; });
   $('#linea-menu-boton').addEventListener('click', (e) => { e.stopPropagation(); if (menuAbierto() === 'todo') cerrarMenu(); else abrirMenu('todo'); });
   // La fecha abre el panel de la fecha (datepicker.js): qué quiere decir y cómo ir a otra, sin nada que escribir.
   $('#fecha').addEventListener('click', () => BE.datePicker?.open());
@@ -2557,7 +2491,7 @@ function ajustarBarra() {
   const meses = $('#meses-control')?.hidden;
   if (hold?.juego && claveBarra.endsWith(`|${meses}|${anchoVentana}`)) return;
   const reloj = $('#ahora-boton');
-  const clave = `${barra.clientWidth}|${!!reloj}${document.documentElement.className}|${meses}|${anchoVentana}`;
+  const clave = `${barra.clientWidth}|${!!reloj}${document.documentElement.className}|${$('#app').classList.contains('following')}|${meses}|${anchoVentana}`;
   if (clave === claveBarra) return;
   claveBarra = clave;
   let n = 0;
@@ -2571,16 +2505,16 @@ function ponerEscala(s) {
   const v0 = clamp(E.t - s * 0.4, BE.T_MIN, BE.T_MAX - s);
   E.vista = [v0, v0 + s]; sucio.linea = true; programar();
 }
-/** El botón verde para lo que está en marcha: también un recorrido guiado que avanza solo (recorridos.js) y la
-    reproducción que descansa en un suceso, que sigue sola. Un descanso no es el final. */
+/** El botón verde para lo que está en marcha: también la reproducción que descansa en un suceso, que sigue sola. Un
+    descanso no es el final. */
 let enMarcha = '';
 function pintarReproducir() {
-  const que = BE.recorridos?.playing ? 'recorrido' : enParada ? 'descanso' : '';
+  const que = enParada ? 'descanso' : '';
   if (que === enMarcha && !(que && !$('#reproducir').classList.contains('en-marcha'))) return;
   enMarcha = que;
   const b = $('#reproducir');
   b.classList.toggle('en-marcha', !!que || E.play);
-  b.setAttribute('aria-label', que === 'recorrido' ? 'Pausar el recorrido guiado' : que || E.play ? 'Pausar (barra espaciadora)' : 'Reproducir (barra espaciadora)');
+  b.setAttribute('aria-label', que || E.play ? 'Pausar (barra espaciadora)' : 'Reproducir (barra espaciadora)');
 }
 function acabarDescanso() {
   clearTimeout(reanudar);
@@ -2599,9 +2533,10 @@ function salirDeRegla(medida = null) {
 }
 /** Mientras se mide, abrir un recorrido, la lectura, el menú «Estudio» u otra vista acaba la regla: el Esc siguiente es
     de lo que se acaba de abrir, no de una regla que ya no se mira. Cada vista se abre quitándose `hidden`. */
-const alAbrirVista = new MutationObserver((cambios) => { if (cambios.some((c) => !c.target.hidden)) salirDeRegla(); });
+const alAbrirVista = new MutationObserver((cambios) => { if (cambios.some((c) => (c.target.id === 'app' ? c.target.dataset.card === 'recorrido' : !c.target.hidden))) salirDeRegla(); });
 function vigilarVistas() {
   for (const v of document.querySelectorAll('.vista, #estudio-menu')) alAbrirVista.observe(v, { attributes: true, attributeFilter: ['hidden'] });
+  alAbrirVista.observe($('#app'), { attributes: true, attributeFilter: ['data-card'] });   // un recorrido es una ficha
 }
 function iniciarLinea() {
   montarBarra();
@@ -2838,6 +2773,12 @@ function iniciarLinea() {
   filas.addEventListener('keydown', (e) => { if (e.key === 'Escape' && E.sel && e.target.closest('.m')) vivo('Nada elegido.'); });
   filas.addEventListener('focusin', (e) => { const b = e.target.closest('.m'); if (b) focoId = b.dataset.id; });
   $('#linea-ir-sel').addEventListener('click', (e) => irASel(e.currentTarget));
+  // Al pie de las filas fijadas, la vuelta a todas: quien recibe el enlace no sabe que hay un menú.
+  const todas = document.createElement('button');
+  todas.type = 'button'; todas.id = 'linea-todas'; todas.className = 'be-btn be-btn--sm linea-todas'; todas.hidden = true;
+  todas.textContent = tr('Ver todas las filas');
+  filas.after(todas);
+  todas.addEventListener('click', () => { ponerSolo(false); $('.carriles-boton').focus({ preventScroll: true }); });
   const masAbajo = document.createElement('button');
   masAbajo.type = 'button'; masAbajo.id = 'linea-mas-abajo'; masAbajo.className = 'linea-mas-abajo'; masAbajo.hidden = true;
   // En la fila de la regla, junto al botón de las filas: al pie de la columna tapaba el nombre y el alfiler del último
@@ -2941,10 +2882,11 @@ const rango = (r) => (r ? `${Math.min(...r).toFixed(3)}~${Math.max(...r).toFixed
 const leerRango = (v) => { const m = String(v || '').match(/^(-?[\d.]+)~(-?[\d.]+)$/); return m ? [+m[1], +m[2]] : null; };
 BE.parametros.push(
   { nombre: 'carriles', escribir: () => (L.fijados.length ? L.fijados.join(',') : null), leer: (v) => { L.fijados = v ? v.split(',').filter((id) => carrilPorId(id)) : []; claveEtiquetas = ''; } },
+  { nombre: 'solo', escribir: () => (L.solo ? 'fijadas' : null), leer: (v) => { L.solo = v === 'fijadas' && !!L.fijados.length; } },
   { nombre: 'secular', escribir: () => (L.secular ? null : '0'), leer: (v) => { L.secular = v !== '0'; } },
   { nombre: 'pausa', escribir: () => (L.pausa ? null : '0'), leer: (v) => { L.pausa = v !== '0'; } },
   // Velocidad elegida a mano, con palabras: «vel=3-meses» (por segundo).
-  { nombre: 'vel', escribir: () => (L.vel != null ? claveVel(VELOCIDADES[L.vel]) : null), leer: (v) => { const i = VELOCIDADES.findIndex((x) => claveVel(x) === v); L.vel = i >= 0 ? i : null; } },
+  { nombre: 'vel', escribir: () => (L.vel != null || L.ritmo ? claveVel(velocidadActual()) : null), leer: (v) => { L.ritmo = 0; const i = VELOCIDADES.findIndex((x) => claveVel(x) === v); L.vel = i >= 0 ? i : null; } },
   { nombre: 'regla', escribir: () => rango(L.regla), leer: (v) => { L.regla = leerRango(v); } },
   { nombre: 'bucle', escribir: () => rango(L.bucle), leer: (v) => { L.bucle = leerRango(v); } },
   // La línea alta es como abre en la pantalla ancha y alta: la dirección solo lo dice cuando no es lo de siempre

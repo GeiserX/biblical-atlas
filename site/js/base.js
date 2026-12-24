@@ -214,12 +214,20 @@ function nombreSel(sel) {
 }
 
 function seleccionar(sel, { mover = true, encuadrar = true, fromHash = false } = {}) {
+  const vistas = BE.estudio?.vistas || {};
+  // Un capítulo no tiene ficha: elegirlo es leerlo. La lectura lo elige al abrirse. Un grafo o una conexión que ya están a la
+  // vista se quedan; al cerrarlos se abre (grafo.js).
+  if (sel?.tipo === 'pasaje' && !BE.lectura.reads(sel.id) && !vistas.grafo?.abierta() && !vistas.conexion?.abierta()) {
+    BE.lectura.abrir(sel.id, { desdeHash: fromHash });
+    if (!fromHash) return;
+  }
   const cerrada = E.sel && !sel;
   E.sel = sel;
   E.resaltado = sel ? implicados(sel) : null;
+  if ($('#panel').inert !== fichaFuera()) { aplicarMarco('panel'); BE.mapa.gl?.resize(); }
   // Lo elegido abre la ficha plegada, salvo sobre el grafo o la conexión, que la pliegan para tener sitio; la ficha que se
   // cierra en el teléfono o la tableta deja su sitio al mapa.
-  const { grafo, conexion } = BE.estudio?.vistas || {};
+  const { grafo, conexion } = vistas;
   if (sel ? E.hojaPlegada && !grafo?.abierta() && !conexion?.abierta() && !(fromHash && BE.nowOpen()) : cerrada && !fromHash && BE.D && conPliegue()) plegarFicha(!sel);
   // Elegir algo desde fuera de la línea (la búsqueda, una ficha, el grafo, un recorrido) lleva el cursor a su momento,
   // pero la escala no cambia y la vista solo se mueve si ese momento queda fuera. Una marca de la línea no pasa por
@@ -317,9 +325,9 @@ function asegurarVisible(t, centrar) {
   }
 }
 let ultimoFrame = 0;
-/** Lo que hace pulsar el botón o la barra espaciadora: en una parada, parar. Un recorrido que avanza solo también se para,
-    sin que la línea eche a andar. */
-const alternarReproduccion = () => (BE.recorridos?.playing ? BE.recorridos.stop() : reproducir(!(E.play || E.rest)));
+/** Lo que hace pulsar el botón o la barra espaciadora: en una parada, parar. Mientras sigues un viaje, un capítulo o un
+    recorrido, avanza y para lo que sigues (follow.js), sin que la línea eche a andar. */
+const alternarReproduccion = () => { if (!BE.follow.toggle()) reproducir(!(E.play || E.rest)); };
 /** rest: se para un momento en un suceso y seguirá solo (linea.js). El botón sigue diciendo «Pausar», y pulsarlo ahí para
     de verdad: E.rest queda en false y nadie reanuda. */
 function reproducir(on, rest = false) {
@@ -465,7 +473,7 @@ function aplicarHash(inicial) {
   for (const x of parametros) x.leer(h.p.get(x.nombre), inicial);
   // Un enlace a un pasaje sin selección (#p=Hch16:1, passage-link.js) abre lo primero que lo cita.
   const s = h.sel ?? BE.selDePasaje?.() ?? null;
-  const otraSel = inicial || selTexto(s) !== selTexto(E.sel);
+  const otraSel = inicial || selTexto(s) !== selTexto(E.sel) || (s?.tipo === 'pasaje' && !BE.lectura.reads(s.id));
   // Al arrancar, la selección la encuadra encuadreDeInicio, con el mapa ya a su tamaño: si no, un enlace compartido la
   // dejaba en el borde de abajo del mapa en vez de donde la pone un clic en la línea.
   if (otraSel) seleccionar(s, { fromHash: true, mover: h.t == null, encuadrar: !inicial && !encuadreGuardado });
@@ -610,12 +618,12 @@ const OPEN = [
   { q: '#be-share-menu', popup: true, close: (inside) => BE.shareMenu.close(inside) },
   { q: '#resultados', popup: true, close(inside) { if (inside) $('#q').focus(); BE.cerrarResultados(); } },
   { q: '#estudio-menu', popup: true, close(inside) { const b = $('#estudio-boton'); b.click(); if (inside) b.focus(); } },
+  { q: '#follow-list', popup: true, close: (inside) => BE.follow.closeList(inside) },
   { q: '#fechas-ayuda', popup: true, close: () => BE.closeHelp() },
   { q: '#linea-menu', popup: true, close: () => BE.closeLineMenu() },
   { q: '#grafo-tarjeta', popup: true, close: () => BE.grafo.cerrarTarjeta() },
   { q: '#lectura-elegir', popup: true, open: () => BE.lectura.choosing, close: (inside) => BE.lectura.closeChooser(inside) },
   { q: '#leyenda', get popup() { return estrechaMarco(); }, beside: true, open: () => BE.legend?.open, close: (inside) => BE.legend.close(inside) },
-  { q: '#vista-recorrido', beside: true, open: () => BE.recorridos.expanded, close: (inside) => BE.recorridos.fold(inside) },
   { q: '#vista-lectura', beside: true, close: () => BE.lectura.cerrar() },
   { q: '#vista-conexion', close: (inside) => BE.conexion.leave(inside) },
   { q: '#vista-grafo', close: (inside) => BE.grafo.leave(inside) },
@@ -703,6 +711,7 @@ function iniciarEventos() {
   document.querySelectorAll('.modos [data-mapa]').forEach((b) => b.addEventListener('click', () => BE.ponerMapa(b.dataset.mapa)));
   document.querySelectorAll('[data-salto]').forEach((b) => b.addEventListener('click', () => {
     const destino = $(b.dataset.salto);
+    if ($('#panel').inert && E.sel?.tipo === 'pasaje' && $('#panel').contains(destino)) { BE.lectura.focusTitle(); return; }   // lo que se lee es el capítulo
     // En el teléfono, con la hoja plegada, la ficha no se ve y no toma el foco: primero se despliega, como con el asa.
     if (destino && E.hojaPlegada && $('#panel').contains(destino)) plegarFicha(false);
     destino?.focus();
@@ -741,7 +750,7 @@ const MARCOS = {
     // El mapa conserva al menos 480 px de ancho en escritorio (360 en la tableta), para que se lea lo que flota encima.
     max: () => Math.max(300, Math.min(760, innerWidth - (innerWidth > 900 ? 480 : 360))), texto: (v) => `Ficha de ${v} píxeles de ancho`,
     propio: () => document.documentElement.classList.contains('be-presentando') },
-  linea: { var: '--timeline-h', sep: '#sep-linea', medir: altoLinea, min: () => 132,
+  linea: { var: '--timeline-h', sep: '#sep-linea', medir: altoLinea, min: () => 132 + (estrechaMarco() && $('#follow').checkVisibility() ? $('#follow').offsetHeight : 0),
     max: () => Math.max(132, innerHeight - (estrechaMarco() ? 56 + 150 : 60 + 280)), texto: (v) => `Línea de tiempo de ${v} píxeles de alto`,
     propio: () => /\b(linea-grande|con-sincronia)\b/.test($('#app').className) },
   hoja: { var: '--hoja-h', medir: () => $('#panel').offsetHeight, min: () => 96,
@@ -752,16 +761,12 @@ const CLAVE_MARCO = 'biblical-atlas:marco:';
 // Con la línea y la ficha muy grandes, el mapa se queda sin sitio para la tarjeta del suceso y la leyenda a la vez: ni
 // una encima de la otra (unos 400 px de alto) ni una al lado de la otra (unos 720 de ancho). Entonces la tarjeta se quita
 // (mapa.css, .mapa-bajo): lo que cuenta ya está en la línea y en la ficha, y la leyenda hace falta para leer el mapa.
-// El mapa de situación (arriba a la izquierda) se quita solo si la leyenda, que crece con un viaje, llega hasta él.
 const vigilarTapas = () => {
-  const m = $('#mapa').getBoundingClientRect(), ley = $('#leyenda').getBoundingClientRect(), sit = $('#situacion');
+  const m = $('#mapa').getBoundingClientRect();
   $('#app').classList.toggle('mapa-bajo', m.height < 400 && m.width < 720);
-  if (!sit) return;   // mapa.js lo crea al arrancar; la leyenda cambia de alto después y vuelve a mirar
-  const cs = getComputedStyle(sit);
-  $('#app').classList.toggle('situacion-tapada', ley.height > 0 && ley.top < m.top + parseFloat(cs.top) + parseFloat(cs.height) + 8);
 };
 const tapasObs = new ResizeObserver(vigilarTapas);
-tapasObs.observe($('#mapa')); tapasObs.observe($('#leyenda'));
+tapasObs.observe($('#mapa'));
 // arranque: al cargar la página, un tamaño arrastrado en esta sesión gana a la clase (la línea abre alta en la pantalla
 // ancha, y recargar no debe tirar lo que se arrastró). Después, poner o quitar la clase vuelve a mandar, como siempre.
 const marco = Object.fromEntries(Object.keys(MARCOS).map((k) => [k, { propio: false, manda: 'nuestro', arranque: true }]));
@@ -777,7 +782,7 @@ function aplicarMarco(k) {
   else app.style.setProperty(m.var, `${Math.round(clamp(v, m.min(), m.max()))}px`);
   if (k === 'hoja') nombrarAsa();
   if (k === 'panel') {
-    const fuera = fichaPlegada() && !estrechaMarco();
+    const fuera = fichaFuera();
     if (fuera) app.style.setProperty(m.var, '0px');
     $('#panel').inert = fuera;
   }
@@ -793,6 +798,9 @@ function aplicarMarco(k) {
 /** La ficha se pliega en el teléfono (queda su asa) y en la tableta en vertical (el mapa toma su ancho). */
 const conPliegue = () => matchMedia('(max-width: 900px)').matches;
 const fichaPlegada = () => E.hojaPlegada && conPliegue();
+/** ¿Está la ficha fuera de la pantalla, con su ancho para el mapa? Plegada en la tableta, o en lo ancho cuando se lee un
+    capítulo y todavía no se ha pulsado nada de él: no hay ficha que enseñar. */
+const fichaFuera = () => (conPliegue() ? E.hojaPlegada && !estrechaMarco() : E.sel?.tipo === 'pasaje');
 const hojaAlta = () => (leerMarco('hoja') ?? 0) > (innerHeight * (ventanaBaja() ? 0.46 : 0.36) + MARCOS.hoja.max()) / 2;
 function plegarFicha(on) {
   E.hojaPlegada = on;

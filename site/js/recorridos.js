@@ -13,7 +13,7 @@ const CLAVE_PASO = 'biblical-atlas:recorrido:';
 // marcoLlegada: el encuadre guardado de la entrada a la que se acaba de llegar (Atrás, Adelante, una recarga), solo
 // hasta el siguiente fotograma, el que abre el recorrido (seguirSeleccion). conEscala: la dirección que se acaba de leer
 // trae su escala (v), y se respeta. escalaAntes: lo que abarcaba la línea antes de un recorrido día a día.
-const R = { id: null, paso: 0, pasoHash: null, marcoLlegada: null, respuestas: {}, play: 0, marcas: [], abierta: false, conEscala: false, conFecha: false, escalaAntes: null, enfocar: false };
+const R = { id: null, paso: 0, pasoHash: null, marcoLlegada: null, respuestas: {}, marcas: [], conEscala: false, conFecha: false, escalaAntes: null, enfocar: false };
 const pasoDe = (id) => (R.id === id ? R.paso : (R.pasoHash ?? guardado(id)));
 // El paso guardado es un entero desde 0; un valor que no es un número (una copia estropeada) cuenta como el primero.
 // Quien lo usa lo recorta al número de paradas.
@@ -84,6 +84,7 @@ function withOurMonth(text) {
   }
   return text;
 }
+const stopName = (p) => { const s = BE.parseSel(p.sel); return s ? BE.nombreSel(s) : p.sel; };
 /** Texto de la fecha de una parada: la de su selección si la tiene; si no, el año de la parada. */
 function fechaParada(p) {
   const o = BE.objetoSel?.(BE.parseSel(p.sel));
@@ -104,23 +105,18 @@ function fichaRecorrido(id) {
   const i = Math.min(R.id === id ? R.paso : guardado(id), n - 1);
   const p = rc.paradas[i];
   const s = BE.parseSel(p.sel);
-  const titulo = s ? BE.nombreSel(s) : p.sel;
+  const titulo = stopName(p);
   const q = p.pregunta;
   const resp = R.respuestas[`${id}/${i}`];
   const cita0 = BE.citas((p.pasajes || []).join('; '))[0];
-  const sig = rc.paradas[i + 1], ant = rc.paradas[i - 1];
-  const nombreDe = (x) => { const y = BE.parseSel(x.sel); return y ? BE.nombreSel(y) : x.sel; };
-  // En el teléfono la barra sobre el mapa ya dice la historia y «3 de 11», y los libros van en sus pasajes, debajo.
-  const count = [`Recorrido guiado · parada ${i + 1} de ${n}`, librosDe(p).join(', ')].filter(Boolean).join(' · '), note = i === 0 ? reviewNote(rc) : '';
+  // El nombre del recorrido y «3 de 11» están en la barra de lo que sigues (follow.js).
+  const kind = [BE.t('tour.kind', 'Recorrido guiado'), librosDe(p).join(', ')].filter(Boolean).join(' · '), note = i === 0 ? reviewNote(rc) : '';
   return `<div class="card-tools recorrido-tools">
-      <button type="button" class="be-btn be-btn--sm" data-recorrido-play>${esc(playLabel())}</button>
       ${BE.notes?.pencilForSel({ tipo: 'recorrido', id }) || ''}
       <button type="button" class="be-btn be-btn--sm cerrar-ficha" data-recorrido-salir>Salir y explorar <span aria-hidden="true">×</span></button>
     </div>
     <section class="be-card recorrido"><div class="be-card__pad">
-      <p class="recorrido-nombre" title="${esc(rc.titulo)}">${esc(rc.titulo)}</p>
-      <div class="be-card__eyebrow${note ? '' : ' recorrido-cuenta'}"><span><span class="recorrido-cuenta">${esc(count)}${note ? ' · ' : ''}</span>${esc(note)}</span></div>
-      <ol class="progreso" role="list" aria-label="Paradas del recorrido">${rc.paradas.map((x, k) => `<li><button type="button" class="progreso-tramo${k < i ? ' progreso-tramo--visto' : ''}${k === i ? ' progreso-tramo--actual' : ''}" data-recorrido-ir="${k}" aria-label="Parada ${k + 1}: ${esc(nombreDe(x))}"${k === i ? ' aria-current="step"' : ''}><span class="progreso-barra"></span><span class="progreso-anio">${esc(fmtAnio(Math.floor(x.t)))}</span></button></li>`).join('')}</ol>
+      <div class="be-card__eyebrow${note ? '' : ' recorrido-cuenta'}"><span><span class="recorrido-cuenta">${esc(kind)}${note ? ' · ' : ''}</span>${esc(note)}</span></div>
       <div class="parada-cab"><span class="be-num parada-num">${i + 1}</span><div><h2 class="be-card__title">${s ? `<button type="button" class="enlace-titulo" data-foco="titulo" data-sel="${esc(p.sel)}" title="Abrir su ficha">${esc(titulo)}</button>` : esc(titulo)}</h2>
         <span class="be-chrono be-chrono--tnm">${esc(fechaParada(p))}</span></div></div>
       <p class="recorrido-texto">${esc(p.texto)}</p>
@@ -133,48 +129,13 @@ function fichaRecorrido(id) {
       ${resp ? `<p class="explicacion" role="status"><b>${resp === q.respuesta ? 'Correcto.' : `La respuesta es ${esc(q.respuesta)}.`}</b> ${esc(q.explicacion)}</p>` : '<p class="be-muted">Nada se puntúa ni se envía: la respuesta sale al elegir.</p>'}
     </div></section>` : ''}
     ${i === n - 1 ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${esc(BE.t('tour.earlierStops', 'Las paradas de antes'))}</h3>
-      <ol class="resumen-recorrido">${rc.paradas.slice(0, -1).map((x, k) => `<li><button type="button" class="enlace-texto" data-recorrido-ir="${k}"><span class="be-chrono be-chrono--tnm">${esc(fmtAnio(Math.floor(x.t)))}</span> ${esc(nombreDe(x))}</button></li>`).join('')}</ol>
+      <ol class="resumen-recorrido">${rc.paradas.slice(0, -1).map((x, k) => `<li><button type="button" class="enlace-texto" data-recorrido-ir="${k}"><span class="be-chrono be-chrono--tnm">${esc(fmtAnio(Math.floor(x.t)))}</span> ${esc(stopName(x))}</button></li>`).join('')}</ol>
       ${rc.paradas.some((x) => x.pregunta) ? '<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-recorrido-repasar>Repasar las preguntas</button>' : ''}
       ${(BE.D.recorridos || []).filter((x) => x.id !== id).length ? `<h4 class="subgrupo">Otros recorridos</h4><div class="be-list">${BE.D.recorridos.filter((x) => x.id !== id).map((x) => BE.botonSel(`recorrido:${x.id}`, x.titulo, `${x.paradas.length} paradas`)).join('')}</div>` : ''}
     </div></section>` : ''}
-    <nav class="recorrido-nav" aria-label="Paradas">
-      ${ant ? `<button type="button" class="be-btn recorrido-ant" data-foco="ant" data-recorrido-ir="${i - 1}"><span aria-hidden="true">‹</span> ${i} · ${esc(nombreDe(ant))}</button>` : '<span></span>'}
-      ${sig ? `<button type="button" class="be-btn be-btn--primary recorrido-sig" data-foco="sig" data-recorrido-ir="${i + 1}"><span class="be-caps">Parada ${i + 2} · ${esc(fmtAnio(Math.floor(sig.t)))}</span><span>${esc(nombreDe(sig))}</span></button>` : ''}
-    </nav>
     ${BE.porQueHtml(rc)}`;
 }
 
-/** La línea del recorrido sobre el mapa del teléfono: título, «3 de 11» y las flechas; al pulsarla dice el nombre entero de la historia, que ahí no cabe. Se sale desde la hoja. Con la
-    ficha al lado (tableta y escritorio) no se ve: la ficha ya lo dice todo (estudio.css). */
-function vistaSobreMapa() {
-  const v = $('#vista-recorrido');
-  const rc = R.id && busca(R.id);
-  if (!rc) { v.hidden = true; v.innerHTML = ''; R.abierta = false; v.classList.remove('abierta'); return; }
-  const n = rc.paradas.length;
-  const nombreDe = (x) => { const y = BE.parseSel(x.sel); return y ? BE.nombreSel(y) : x.sel; };
-  const ant = rc.paradas[R.paso - 1], sig = rc.paradas[R.paso + 1];
-  // Al pasar de parada la tarjeta se pinta de nuevo: el foco vuelve al mismo botón, o al título si la flecha ya no vale.
-  const foco = v.contains(document.activeElement) ? document.activeElement.dataset.foco : null;
-  v.hidden = false;
-  v.classList.toggle('abierta', R.abierta);
-  v.innerHTML = `<div class="be-float recorrido-linea">
-      <button type="button" class="recorrido-flecha" data-foco="ant" ${ant ? `data-recorrido-ir="${R.paso - 1}" aria-label="Parada anterior, ${R.paso}: ${esc(nombreDe(ant))}"` : 'disabled aria-label="Es la primera parada"'}><span aria-hidden="true">‹</span></button>
-      <button type="button" class="recorrido-resumen" data-foco="abrir" data-recorrido-abrir aria-expanded="${R.abierta}" aria-controls="recorrido-flota" aria-label="Recorrido guiado: ${esc(rc.titulo)}, parada ${R.paso + 1} de ${n}. ${R.abierta ? 'Plegar' : 'Desplegar'} la tarjeta"><b>${esc(rc.titulo)}</b><span class="recorrido-paso">${R.paso + 1} de ${n}</span></button>
-      <button type="button" class="recorrido-flecha" data-foco="sig" ${sig ? `data-recorrido-ir="${R.paso + 1}" aria-label="Parada siguiente, ${R.paso + 2}: ${esc(nombreDe(sig))}"` : 'disabled aria-label="Es la última parada"'}><span aria-hidden="true">›</span></button>
-    </div>
-    <div class="be-float recorrido-flota" id="recorrido-flota">${esc(rc.titulo)}</div>`;
-  if (foco) {
-    const el = v.querySelector(`[data-foco="${foco}"]:not([disabled])`);
-    (el?.checkVisibility() ? el : v.querySelector('[data-foco="abrir"]')).focus();
-  }
-}
-/** Abre o pliega la tarjeta de una línea del móvil. No mueve el mapa: la tarjeta abierta flota encima, y los nombres
-    que quedan debajo se esconden mientras tanto (loQueTapa en mapa.js). */
-function plegar(abierta) {
-  R.abierta = abierta;
-  vistaSobreMapa();
-  BE.sucio.etiquetas = true; BE.programar();
-}
 function marcas() {
   for (const m of R.marcas) m.remove();
   R.marcas = [];
@@ -214,15 +175,14 @@ function irA(i, { historia = true, encuadrar = true, fecha = true, entrada = fal
   const rc = busca(R.id);
   if (!rc) return;
   i = Math.max(0, Math.min(rc.paradas.length - 1, i));
-  if (historia && i !== R.paso) BE.historia?.marcar();
+  // The step the playback has just made may not have its address yet: it is written before leaving it, and Back returns to it.
+  if (historia && i !== R.paso) { BE.escribirHash(); BE.historia?.marcar(); }
   R.paso = i;
   guardar();
   const p = rc.paradas[i];
   if (fecha || Math.abs(E.t - p.t) < 1e-4) BE.setT(p.t, { propio: !entrada });
   BE.asegurarVisible(BE.E.t, true);
   const ls = lugaresParada(p);
-  R.abierta = false;  // la tarjeta del móvil se pliega al cambiar de parada: el encuadre cuenta solo su línea
-  vistaSobreMapa();   // antes de encuadrar: el encuadre deja libre el sitio de esta tarjeta
   // La parada de antes y la de después se nombran siempre, detrás de esta (mapa.js, vecinosEnFoco).
   const vecinos = [i - 1, i + 1].flatMap((k) => (rc.paradas[k] ? lugaresParada(rc.paradas[k]) : []));
   BE.mapa.resaltar(ls.length ? ls : null, vecinos);
@@ -242,9 +202,8 @@ function seguirSeleccion() {
   R.marcoLlegada = null; R.conEscala = R.conFecha = false;
   const id = E.sel?.tipo === 'recorrido' ? E.sel.id : null;
   if (id === R.id) { enfocar(); return; }
-  if (R.id) { parar(); BE.mapa.resaltar(null); }
+  if (R.id) BE.mapa.resaltar(null);
   R.id = id;
-  R.abierta = false;
   if (id) {
     BE.estudio?.abrirSolo?.('recorrido');   // el recorrido lleva su propio mapa: se cierran grafo, conexión y lectura
     const rc = busca(id);
@@ -256,49 +215,32 @@ function seguirSeleccion() {
     if (marco) BE.mapa.ponerMarco(marco);
   } else {
     if (conEscala) R.escalaAntes = null; else volverEscala();   // una dirección con su escala (Atrás) la conserva
-    vistaSobreMapa(); marcas();
+    marcas();
   }
   enfocar();
 }
-/** Un recorrido abierto desde el menú, que se cierra y suelta el foco, lo pone en «parada siguiente»: sobre el mapa en
-    el teléfono, en la ficha en el escritorio. Así las flechas pasan de parada. La ficha puede tardar (sus textos llegan
-    aparte): se espera mientras nadie ponga el foco en otro sitio. */
+/** Un recorrido abierto desde el menú, que se cierra y suelta el foco, lo pone en «parada siguiente», en la barra de lo que
+    sigues. Así las flechas pasan de parada. Se espera a la barra mientras nadie ponga el foco en otro sitio. */
 function focusNext() { R.enfocar = true; }
 function enfocar() {
   if (!R.enfocar) return;
   // El botón pulsado del menú, ya escondido, puede tener el foco hasta que se pinte el fotograma.
   const a = document.activeElement, libre = !a || a === document.body || !a.checkVisibility();
   if (!R.id || !libre) { R.enfocar = false; return; }
-  // Por orden: en la última parada no hay siguiente, y queda la tarjeta del mapa o el título de la ficha.
-  const b = ['#vista-recorrido [data-foco="sig"]', '#panel-cuerpo [data-foco="sig"]', '#vista-recorrido [data-foco="abrir"]', '#panel-cuerpo [data-foco="titulo"]']
-    .map((x) => document.querySelector(x)).find((x) => x && !x.disabled && x.checkVisibility());
-  if (b) {
-    R.enfocar = false;
-    b.focus({ preventScroll: true });
-    if (b.matches(':focus-visible')) b.scrollIntoView({ block: 'nearest' });
-  }
+  // En la última parada no hay siguiente, y queda el nombre.
+  const b = [...document.querySelectorAll('#follow [data-follow="1"], #follow [data-follow="list"]')].sort((x, y) => x.disabled - y.disabled || (y.dataset.follow === '1') - (x.dataset.follow === '1'))[0];
+  if (b?.checkVisibility()) { R.enfocar = false; b.focus({ preventScroll: true }); }
 }
-const playLabel = () => R.play ? BE.t('tour.pause', 'Pausar') : BE.t('tour.play', 'Avance automático ▶');
-function setPlayback(timer) {
-  R.play = timer;
-  const button = $('#panel-cuerpo [data-recorrido-play]');
-  if (button) button.textContent = playLabel();
-  BE.programar();
-}
-function parar() {
-  if (!R.play) return;
-  clearTimeout(R.play);
-  setPlayback(0);
-}
-function reproducir() {
-  if (R.play) { parar(); return; }
-  const paso = () => {
-    const rc = busca(R.id);
-    if (!rc || R.paso >= rc.paradas.length - 1) { parar(); return; }
-    R.play = setTimeout(paso, 9000);
-    irA(R.paso + 1);
-  };
-  setPlayback(setTimeout(paso, 9000));
+/** Lo que lleva la barra de lo que sigues (follow.js): el recorrido abierto o, con `id`, uno del que se abrió una ficha. */
+function followed(id = E.sel.id) {
+  const rc = busca(id);
+  return rc && { kind: 'tour', id, sel: { tipo: 'recorrido', id }, name: rc.titulo, at: Math.min(pasoDe(id), rc.paradas.length - 1), total: rc.paradas.length,
+    items: rc.paradas.map((p, k) => ({ n: k + 1, name: stopName(p), meta: fmtAnio(Math.floor(p.t)) })),
+    go(k, auto) {
+      if (R.id === id && E.sel?.id === id) { irA(k, { historia: !auto }); return; }
+      R.pasoHash = k;
+      BE.seleccionar({ tipo: 'recorrido', id }, { mover: false, encuadrar: false });
+    } };
 }
 
 // ---------------------------------------------------------------------------
@@ -370,9 +312,7 @@ function pref(nombre, valor) {
 }
 function ponerClase(nombre, on) { BE.ponerPreferencia(nombre, on); pintarMenu(); }
 function avanzar(d) {
-  if (R.id) { irA(R.paso + d); return; }
-  if (BE.lectura?.abierta && BE.lectura.mover(d)) return;
-  BE.saltar(d);
+  if (!BE.follow.step(d)) BE.saltar(d);
 }
 function presentar(on) {
   raiz.classList.toggle('be-presentando', on);
@@ -447,7 +387,6 @@ function pintarMenu() {
   m.innerHTML = `${BE.week?.menuItem() ?? ''}
     ${menuRow('recorridos', BE.t('menu.tours', 'Recorridos guiados'))}
     ${menuRow('lectura', BE.t('El capítulo en el mapa'))}
-    ${menuRow('grafo', BE.t('menu.graph', 'Grafo de personas'))}
     ${menuRow('conexion', BE.t('menu.related', '¿Cómo se relacionan dos?'))}
     ${menuRow('notas', BE.t('menu.notes', 'Mis notas'))}
     ${menuCheck('letra-grande', BE.t('menu.largeText', 'Letra grande'))}
@@ -498,7 +437,6 @@ function accionMenu(a) {
     const id = chapterInView(sel);
     if (id) BE.lectura.abrir(id); else BE.lectura.ask();
   } else if (a === 'recorridos') BE.buscarTexto('Recorridos');
-  else if (a === 'grafo') BE.grafo.abrir(sel ? BE.selTexto(sel) : 'pablo');
   else if (a === 'conexion') BE.conexion.abrir(sel && ['persona', 'lugar', 'carta'].includes(sel.tipo) ? BE.selTexto(sel) : null, null);
   else if (a.startsWith('week:')) BE.week.open(a.slice(5));
   else if (a === 'notas') BE.notes?.openList();
@@ -533,30 +471,21 @@ function iniciar() {
   document.getElementById('panel-cuerpo').addEventListener('click', (e) => {
     const t = e.target;
     const ir = t.closest('[data-recorrido-ir]');
-    if (ir) { parar(); irA(+ir.dataset.recorridoIr); return; }
+    if (ir) { irA(+ir.dataset.recorridoIr); return; }
     if (t.closest('[data-recorrido-salir]')) { salir(); return; }
     const r = t.closest('[data-recorrido-respuesta]');
     if (r) { R.respuestas[`${R.id}/${R.paso}`] = r.dataset.recorridoRespuesta; BE.pintarPanel(true); return; }
-    if (t.closest('[data-recorrido-play]')) { reproducir(); return; }
     if (t.closest('[data-recorrido-repasar]')) { const rc = busca(R.id); const k = rc.paradas.findIndex((x) => x.pregunta); for (const key of Object.keys(R.respuestas)) if (key.startsWith(`${R.id}/`)) delete R.respuestas[key]; if (k >= 0) irA(k); }
   });
-  const vista = document.getElementById('vista-recorrido');
-  vista.addEventListener('click', (e) => {
-    const ir = e.target.closest('[data-recorrido-ir]');
-    if (ir) { parar(); irA(+ir.dataset.recorridoIr); return; }
-    if (e.target.closest('[data-recorrido-abrir]')) plegar(!R.abierta);
-  });
-  // Con el foco en la tarjeta que flota sobre el mapa, o en la del recorrido en la ficha (la parada, su pregunta, sus
-  // botones), ← y → pasan de parada, no mueven la fecha. Con Alt, ⌘ o Ctrl son del navegador; con Mayúsculas, el salto de
+  // Con el foco en la tarjeta del recorrido en la ficha (la parada, su pregunta), ← y → pasan de parada, no mueven la fecha. Con Alt, ⌘ o Ctrl son del navegador; con Mayúsculas, el salto de
   // siempre. Fuera de ellas (las migas, «Salir y explorar», «Por qué lo decimos»), las flechas mueven la fecha.
   const flechaParada = (e) => {
     if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || !R.id || E.sel?.tipo !== 'recorrido' || E.sel.id !== R.id || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
     if (e.target.matches?.('input, textarea, select, [contenteditable="true"]')) return;
     e.preventDefault(); e.stopPropagation();
-    parar(); irA(R.paso + (e.key === 'ArrowRight' ? 1 : -1));
+    irA(R.paso + (e.key === 'ArrowRight' ? 1 : -1));
   };
-  vista.addEventListener('keydown', flechaParada);
-  document.getElementById('panel-cuerpo').addEventListener('keydown', (e) => { if (e.target.closest?.('.recorrido, .pregunta, .recorrido-nav, [data-recorrido-play]')) flechaParada(e); });
+  document.getElementById('panel-cuerpo').addEventListener('keydown', (e) => { if (e.target.closest?.('.recorrido, .pregunta')) flechaParada(e); });
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-presentar]')) presentar(!raiz.classList.contains('be-presentando'));
     const share = e.target.closest('[data-share-view]');
@@ -572,7 +501,6 @@ function iniciar() {
 /** «Salir y explorar»: deja la fecha y el mapa como están y quita la selección. Al volver se retoma la parada. */
 function salir() {
   guardar();
-  parar();
   BE.seleccionar(null, { mover: false, encuadrar: false });
   // The button pressed goes away with the story: the keyboard goes on from the card, or from its handle when it is folded.
   const card = $('#panel-cuerpo');
@@ -608,7 +536,5 @@ BE.parametros.push({ nombre: 'paso', historia: true, escribir: pasoEscrito,
 
 BE.printSheet = printSheet;
 BE.shareButton = shareButton;
-BE.recorridos = { focusNext, get expanded() { return !!R.abierta; },
-  fold(inside) { plegar(false); if (inside) document.querySelector('#vista-recorrido [data-recorrido-abrir]')?.focus(); },
-  get playing() { return !!R.play; }, stop: parar, reviewNote, ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas, withOurMonth };
+BE.recorridos = { focusNext, followed, reviewNote, ficha: fichaRecorrido, irA, pasoDe, salir, presentar, avanzar, ajustarFechas, withOurMonth };
 })();
