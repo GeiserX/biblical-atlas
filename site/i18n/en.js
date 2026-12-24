@@ -243,7 +243,7 @@ window.BE_I18N.en = {
   'notes.fileTooLarge': 'The file is too large to keep in this browser. Nothing has changed.',
   'notes.storageBlocked': 'This browser does not allow notes to be saved here. To use them, turn on local storage or leave private mode.',
   'notes.importChangedMeanwhile': 'A note changed in another tab while you were choosing. Check the conflicts before you apply.',
-  'notes.laterDeletion': 'This note was deleted again later: this deletion can no longer be undone.',
+  'notes.laterDeletion': 'This note changed later: this deletion can no longer be undone. The deleted text is in a copy that you can download in “My notes”.',
   'notes.clashDeleted': 'Deleted in another tab',
   'notes.clashKeepDeleted': 'Leave it deleted',
   // Search (js/buscar.js)
