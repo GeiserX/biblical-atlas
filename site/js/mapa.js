@@ -1060,7 +1060,7 @@ function geoCartas(letters) {
         const pts = arco(BE.L[o], BE.L[d]);
         arcos.push(linea(pts, { id: c.id, estado, color }));
         const k = `${o}|${d}`;
-        if (!grupos.has(k)) grupos.set(k, { cartas: [], pos: pts[16] });
+        if (!grupos.has(k)) grupos.set(k, { cartas: [], pos: pts[16], pts });
         grupos.get(k).cartas.push({ c, estado });
       }
     }
@@ -1082,9 +1082,10 @@ function pintarEtiquetasCartas(grupos) {
       el.type = 'button';
       el.className = 'pildora-carta';
       const marker = new maplibregl.Marker({ element: el, anchor: g.sinDestino ? 'top' : 'center', offset: g.sinDestino ? [0, 14] : [0, 0] }).setLngLat(g.pos).addTo(map);
-      m = { marker, el };
+      m = { marker, el, offset: [0, 0], spot: null, view: '' };
       marcasCarta.set(k, m);
     }
+    m.pts = g.pts;
     const sel = g.cartas.find((x) => x.estado === 'sel');
     const principal = sel?.c || g.cartas[0].c;
     const texto = g.cartas.map(({ c }) => BE.abrCarta(c)).join(' · ');
@@ -1840,6 +1841,35 @@ function keepOffDots(marks, dots, names, free) {
     if (side) { el.classList.remove('sin-etiqueta'); names.push({ el, medir: label }); }
   }
 }
+/** The label of a letter sits in the middle of its arc. Where a dot, a find or a name covers it there, it takes the nearest
+    free place: first along the arc, then beside it. The place (`spot`: a point of the arc and a side) is chosen once per
+    settled view and kept while it is free, so the label does not jump while the map moves or the date plays. */
+const ARC_MIDDLE = 16, ARC_REACH = 11;     // of the 33 points of the arc; its ends belong to the two places
+const LETTER_SPOTS = [0, -1, 1].flatMap((side) => Array.from({ length: 2 * ARC_REACH + 1 }, (_, i) => [ARC_MIDDLE + (i % 2 ? 1 : -1) * Math.ceil(i / 2), side]));
+function placeLetterLabels(names, frame, free, touch) {
+  const letters = [...marcasCarta.values()].filter((m) => m.pts);
+  if (!letters.length) return;
+  const { lng, lat } = map.getCenter(), view = [lng, lat, map.getZoom(), frame.width, frame.height].join();
+  const moving = map.isMoving(), playing = E.play || E.rest || E.scrubbing;
+  let busy = null;
+  for (const m of letters) {
+    if (m.el.classList.contains('sin-etiqueta')) continue;
+    if (!m.spot || !(moving || (playing && m.view === view))) {
+      busy ??= [...map.getContainer().querySelectorAll('.hallazgo-dibujo, .marca-lugar:not(.agrupado) > .punto, .viajero-punto, .pablo-punto'), ...names.map((x) => x.medir)]
+        .map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+      const w = m.el.offsetWidth / 2, h = m.el.offsetHeight / 2, home = map.project(m.marker.getLngLat());
+      const at = ([i, side]) => { const p = map.project(m.pts[i]); return [p.x + side * (w + 5), p.y]; };
+      const box = ([x, y], air = 0) => ({ left: frame.left + x - w - air, right: frame.left + x + w + air, top: frame.top + y - h - air, bottom: frame.top + y + h + air });
+      const ok = (spot) => { const p = at(spot), wide = box(p, 2); return free(box(p)) && !busy.some((o) => touch(wide, o)); };
+      m.spot = (m.spot && ok(m.spot) ? m.spot : LETTER_SPOTS.find(ok)) || m.spot || LETTER_SPOTS[0];
+      m.view = view;
+      const p = at(m.spot);
+      m.offset = [Math.round(p[0] - home.x), Math.round(p[1] - home.y)];
+      busy.push(box(p));
+    }
+    m.marker.setOffset(m.offset);
+  }
+}
 const firma = (el) => [...el.classList].filter((c) => c !== 'sin-etiqueta' && c !== 'agrupado' && c !== 'rotulo-izq' && !NAME_SIDES.includes(c) && !c.startsWith('maplibregl-')).join('.');
 function pintarEtiquetas() {
   if (!mapaListo) return;
@@ -1974,6 +2004,7 @@ function pintarEtiquetas() {
     extra(m.el, '.cand-rotulo', prio, m.marker.getLngLat().toArray(), -Infinity, suyo && m.preferido);
     Object.assign(items.at(-1), { cand: true });
   }
+  for (const m of marcasCarta.values()) if (m.pts) m.marker.setOffset([0, 0]);   // se mide en el medio de su arco; placeLetterLabels lo devuelve a su sitio
   for (const m of marcasCarta.values()) extra(m.el, null, m.el.classList.contains('pildora-carta--sel') ? 98 : 45, m.marker.getLngLat().toArray());
   // Los «?» y los hallazgos se dibujan siempre: son obstáculos fijos para los rótulos que se reparten después de ellos. El
   // «?» va antes que los nombres y los aparta (a Betfagué, parada de la entrada en Jerusalén, no se le pone encima «Monte
@@ -2128,6 +2159,7 @@ function pintarEtiquetas() {
   }
   items.forEach((x, i) => { if (!x.ajeno || x.num) x.el.classList.toggle('sin-etiqueta', !ver[i]); if (x.deLugar) x.el.classList.toggle('rotulo-izq', izq.has(x)); });
   for (const { m, it } of marcas) m.el.classList.toggle('agrupado', agrupables.has(it) && zoom < grupos.libre.get(it.id));
+  placeLetterLabels(items.filter((x, i) => ver[i] && !x.el.classList.contains('pildora-carta')), marco, libre, choca);
   // El nombre de una región se aparta si pisa un punto de lugar visible (p. ej. VALLE DE ELÁ sobre un aro, F-067).
   const ptsVis = marcas.filter(({ m }) => !m.region && m.clase !== 'agua' && !m.el.classList.contains('agrupado')).map(({ m }) => {
     const p = map.project(m.pos), r = m.el.classList.contains('es-actual') ? 9 : 7;

@@ -337,6 +337,7 @@ function reproducir(on, rest = false) {
   $('#reproducir').classList.toggle('en-marcha', enMarcha);
   $('#reproducir').setAttribute('aria-label', enMarcha ? 'Pausar (barra espaciadora)' : 'Reproducir (barra espaciadora)');
   if (on) { ultimoFrame = performance.now(); requestAnimationFrame(paso); }
+  if (!enMarcha) sucio.etiquetas = true;   // el rótulo de una carta espera a la pausa para cambiar de sitio (mapa.js)
   sucio.panel = true; programar();
 }
 function paso(ahora) {

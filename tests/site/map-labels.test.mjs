@@ -629,3 +629,68 @@ test('actual map: dragging the date and the map calls neither setFilter nor setL
   assert.deepEqual(calls, [], `unexpected style mutations while moving map/date in Actual: ${calls.join(', ')}`);
   await page.context().close();
 });
+
+/** The labels of the letters drawn on their arcs: what covers each one, and where it is against its own arc. */
+const letterLabels = (page) => page.evaluate(() => {
+  const m = window.__be.map, mc = m.getContainer(), c = mc.getBoundingClientRect(), corinto = m.project([window.BE.L.corinto.lon, window.BE.L.corinto.lat]);
+  const touch = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+  const seen = (q) => [...mc.querySelectorAll(q)].filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => [e.closest('.maplibregl-marker')?.getAttribute('aria-label') || e.textContent, e.getBoundingClientRect()]).filter(([, r]) => r.width);
+  const over = [...seen('.hallazgo-dibujo'), ...seen('.marca-lugar:not(.agrupado) > .punto'), ...seen('.marca-lugar:not(.sin-etiqueta) > .etiqueta'), ...seen('.viajero-punto'), ...seen('.pablo-punto')];
+  return [...mc.querySelectorAll('.pildora-carta:not(.sin-etiqueta)')].filter((e) => !/destino no indicado/.test(e.textContent)).map((e) => {
+    const r = e.getBoundingClientRect();
+    return { text: e.textContent, over: over.filter(([, o]) => touch(r, o)).map(([n]) => n), at: [Math.round((r.left + r.right) / 2 - c.left - corinto.x), Math.round((r.top + r.bottom) / 2 - c.top - corinto.y)] };
+  });
+});
+
+test('the label of a letter stands clear of the finds, the dots and the names on its arc', async () => {
+  for (const screen of [DESKTOP, { ...PHONE, viewport: { width: 390, height: 844 } }]) {
+    const page = await open(screen);
+    const labels = await letterLabels(page);
+    assert.ok(labels.length, `${screen.name}: no letter drawn in 50 e.c.`);
+    assert.deepEqual(labels.filter((l) => l.over.length), [], screen.name);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
+test('the label of a letter keeps its place while the map moves and while the date plays, and changes it once, when they stop', async () => {
+  const page = await open(DESKTOP);
+  // A find of the test's own, over the label, as a traveller that walks under it.
+  const cover = () => page.evaluate(() => {
+    const m = window.__be.map.getContainer(), c = m.getBoundingClientRect(), r = m.querySelector('.pildora-carta:not(.sin-etiqueta)').getBoundingClientRect();
+    m.querySelector('#test-find')?.remove();
+    m.insertAdjacentHTML('beforeend', `<span id="test-find" class="hallazgo-dibujo" style="position:absolute;width:12px;height:12px;left:${(r.left + r.right) / 2 - c.left - 6}px;top:${(r.top + r.bottom) / 2 - c.top - 6}px"></span>`);
+  });
+  const uncover = () => page.evaluate(() => document.querySelector('#test-find').remove());
+  const paint = () => page.evaluate(() => window.BE.pintarEtiquetas());
+  const at = async () => (await letterLabels(page))[0].at;
+  const near = (a, b, why) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) <= 2, `${why}: ${a} and ${b}`);
+  const far = (a, b, why) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 6, `${why}: ${a} and ${b}`);
+
+  await page.evaluate(() => window.__be.map.jumpTo({ zoom: window.__be.map.getZoom() + 1.2 }));   // a longer arc: there is room to move
+  await still(page);
+  const first = await at();
+  await paint();
+  assert.deepEqual(await at(), first, 'painted again with nothing changed');
+
+  await page.evaluate(() => { window.BE.E.play = true; });
+  await cover(); await paint();
+  near(await at(), first, 'while the date plays');
+  await page.evaluate(() => { window.BE.reproducir(false); });
+  await page.waitForFunction(() => !window.BE.sucio.etiquetas);
+  const second = await at();
+  far(second, first, 'at the pause it leaves the find');
+  await uncover(); await paint();
+  assert.deepEqual(await at(), second, 'its place is still free: it stays, also when the first one is free again');
+
+  await page.evaluate(() => window.__be.map.panBy([120, 0], { duration: 4000 }));
+  await page.waitForFunction(() => window.__be.map.isMoving());
+  await cover(); await paint();
+  assert.equal(await page.evaluate(() => window.__be.map.isMoving()), true, 'the map is still moving');
+  near(await at(), second, 'while the map moves');
+  await uncover();
+  await still(page);
+  near(await at(), second, 'the map stopped and the place is free');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});

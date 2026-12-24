@@ -2710,7 +2710,7 @@ function iniciarLinea() {
   let scrubTimer;
   const settle = () => {
     clearTimeout(scrubTimer);
-    if (E.scrubbing) { E.scrubbing = false; programar(); }
+    if (E.scrubbing) { E.scrubbing = false; sucio.etiquetas = true; programar(); }
   };
   pista.addEventListener('pointermove', (e) => {
     if (regla?.el === pista) moverRegla(e);
