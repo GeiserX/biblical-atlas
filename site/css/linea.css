@@ -469,6 +469,7 @@
   /* Lo que sigues tiene su propia fila, entre la ficha y la línea: al alcance del pulgar y en el mismo sitio aunque la hoja
      cambie de alto. La línea crece lo que mide la fila, así que nada de lo suyo se pierde. */
   .app.following { --hoja-cede: 24px; }   /* y la hoja cede parte: el mapa casi no lo nota */
+  .app.following:has(.be-card.recorrido) { --hoja-cede: 16px; }   /* con menos, la barra cortaba la fecha de la primera parada de «Pedro» */
   .app.following:not(.linea-grande, .con-sincronia) { --timeline-h: calc(184px + var(--follow-h)); }
   .following .be-timeline { grid-template-rows: var(--follow-h) var(--bar-h, 44px) 1fr; }   /* --bar-h: css/tactil.css */
   .follow { position: relative; inset: auto; grid-column: 1 / -1; width: auto; height: auto; gap: 0; padding-inline: 4px 10px; border-block-end: 1px solid var(--line); }
