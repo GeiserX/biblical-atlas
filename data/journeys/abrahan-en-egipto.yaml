@@ -13,7 +13,7 @@ date:
   text: 'entre 1943 y 1933 a.e.c. (tiempo narrativo: en los primeros diez años de Abrán en Canaán)'
 companions:
 - sara
-- lot
+- {person: lot, from: 1, to: 4}
 summary: El hambre empuja a Abrán a Egipto, donde el faraón se lleva a Sarái y luego la devuelve. Abrán sube al Négueb, vuelve
   a su altar entre Betel y Hai y, tras separarse de Lot, se asienta en Mamré.
 reason: Gé 12:10 a 13:18 cuenta la bajada, la vuelta y el traslado a Mamré sin pausa de años. Todos sus sucesos van dentro
@@ -29,7 +29,11 @@ sources:
 - it-betel
 - it-mamre
 - si-3
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-23'
+  change: 'Lot iba también en la parada de Mamré. Gé 13:11, 12, 18 cuenta que se separó antes, cerca de Betel, y se fue al Distrito del Jordán.'
+  source: genesis-13
+checked_on: '2026-12-23'
 status: verified
 narrative_order:
   series: abrahan
