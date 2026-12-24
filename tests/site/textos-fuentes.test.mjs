@@ -62,3 +62,56 @@ test('each of those texts still says that facts link to their sources', () => {
     assert.match(fs.readFileSync(ROOT + rel, 'utf8'), /enlaza(?:do)? a su fuente|enlazado a su fuente|enlaza a la página/, rel);
   }
 });
+
+test('«Proponer una corrección» names a file that exists, for one record of each kind (F-063)', () => {
+  // The function alone, as the site runs it: the folders in its table are those of data/, not the Spanish ones they had.
+  const code = fs.readFileSync(`${ROOT}site/js/ficha.js`, 'utf8');
+  const tabla = /const CARPETA = \{[^}]*\};/.exec(code)?.[0], funcion = /function ficheroDe\([\s\S]*?\n\}/.exec(code)?.[0];
+  const CARPETA = new Function(`${tabla} return CARPETA;`)();
+  for (const [tipo, carpeta] of Object.entries(CARPETA)) assert.ok(fs.existsSync(`${ROOT}data/${carpeta}`), `${tipo}: data/${carpeta} does not exist`);
+  assert.ok(funcion, 'the site has no function that names the file of a record');
+  const ficheroDe = new Function('BE', `${tabla} ${funcion} return ficheroDe;`)({ pasajeDeId: (id) => ({ libro: { slug: { hch: 'hechos' }[id.split('-')[0]] } }) });
+  for (const [tipo, carpeta] of Object.entries(CARPETA)) {
+    const id = fs.readdirSync(`${ROOT}data/${carpeta}`).find((f) => f.endsWith('.yaml')).slice(0, -5);
+    assert.ok(fs.existsSync(ROOT + ficheroDe(tipo, id)), `${tipo}: ${ficheroDe(tipo, id)}`);
+  }
+  const otros = { parada: ['segundo-viaje/9', 'data/journeys/segundo-viaje.yaml'], libro: ['hechos', 'data/books.yaml'], pasaje: ['hch-16', 'data/coverage/hechos.yaml'] };
+  for (const [tipo, [id, fichero]] of Object.entries(otros)) {
+    assert.equal(ficheroDe(tipo, id), fichero);
+    assert.ok(fs.existsSync(ROOT + fichero), fichero);
+  }
+});
+
+test('one wording for a doubtful date and one name for the reading, on the cards (I-19)', () => {
+  const tipos = ['evento', 'parada', 'hallazgo', 'viaje', 'libro', 'pasaje', 'persona', 'periodo', 'lugar', 'carta'];
+  for (const t of tipos) {
+    const js = sinComentarios(`site/js/tipos/${t}.js`, fs.readFileSync(`${ROOT}site/js/tipos/${t}.js`, 'utf8'));
+    assert.doesNotMatch(js, /orden seguro/, `${t}.js`);
+    assert.doesNotMatch(js, />Modo lectura</, `${t}.js`);
+  }
+});
+
+test('what the data says of the wreck, of Ezekiel 7, of two journeys and of two places (F-101, F-102, F-149, F-150, F-191)', () => {
+  const leer = (rel) => fs.readFileSync(`${ROOT}data/${rel}.yaml`, 'utf8').replace(/\s+/g, ' ');
+  const resumen = (rel) => /summary: (.*?) (?:type|date|places|people|relations|passages|sources|names|kind|other_names|reason|[a-z_]+): /.exec(leer(rel))[1];
+  assert.match(resumen('events/el-barco-encalla-en-malta'), /Malta/);
+  assert.match(resumen('events/ezequiel-anuncia-el-fin-de-la-tierra-de-israel'), /desterrados junto al río Kebar/);
+  assert.match(leer('journeys/viaje-a-roma'), /El barco solo pasa frente a él; no desembarcan\./);
+  assert.match(resumen('journeys/primer-viaje'), /mismas ciudades de Galacia y navegan de Atalia a Siria/);
+  assert.match(resumen('periods/potencia-babilonica'), /con capital en Babilonia/);
+  assert.match(resumen('places/belen'), /a unos 9 km de Jerusalén/);
+});
+
+test('«Acerca de» and the 404 page in plain words (F-143, F-164, F-165, F-193, F-195)', () => {
+  const acerca = fs.readFileSync(`${ROOT}site/acerca.html`, 'utf8').replace(/\s+/g, ' ');
+  assert.match(acerca, /cuando cita versículos, los verás allí resaltados/);
+  assert.doesNotMatch(acerca, /fragmento/);
+  assert.match(acerca, /No sabemos qué pasaje ni qué persona/);
+  const lineas = /<ul class="atribucion">(.*?)<\/ul>/.exec(acerca)?.[1].match(/<li>.*?<\/li>/g) || [];
+  assert.deepEqual(lineas.map((x) => /<li>(Mapa antiguo|Mapa actual): «biblical-atlas · /.exec(x)?.[1]), ['Mapa antiguo', 'Mapa actual']);
+  assert.match(lineas[0], /Natural Earth/); assert.match(lineas[1], /OpenStreetMap/);
+  assert.match(acerca, /Código en GitHub \(se abre en otra pestaña\)/);
+  const no = fs.readFileSync(`${ROOT}site/404.html`, 'utf8');
+  assert.match(no, /biblical-atlas/); assert.doesNotMatch(no, /Atlas Bíblico/); assert.match(no, /tokens\.css/);
+  for (const url of ['/', '/calendario.html', '/acerca.html']) assert.ok(no.includes(`href="${url}"`), url);
+});

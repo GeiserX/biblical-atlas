@@ -115,6 +115,8 @@ async function settle(page) {
 
 
 
+/** The list of records over the card is one line until it is opened. */
+const openList = async (page) => { if (!await page.evaluate(() => document.querySelector('#panel-cuerpo [data-pasaje-lista]').open)) await page.locator('#panel-cuerpo [data-pasaje-lista] > summary').click(); };
 const view = (page) => page.evaluate(() => {
   const BE = window.BE, box = document.querySelector('#panel-cuerpo .pasaje-enlace');
   return {
@@ -173,6 +175,7 @@ test('a passage cited by several opens the first by date and lists the others to
   assert.equal(v.box.rows.length, f.list.length - 1, 'the list does not offer every other record');
   assert.ok(v.box.current, 'the open record is not marked in the list');
   // Switching to another keeps the list, with the new one marked and the passage in the address.
+  await openList(page);
   await page.locator(`#panel-cuerpo .pasaje-enlace [data-sel="${f.list[1]}"]`).click();
   await settle(page);
   const w = await view(page);
@@ -204,7 +207,7 @@ test('a passage cited by none opens its chapter card, with a line inside that no
   await page.waitForFunction(() => !document.querySelector('#panel-cuerpo [data-chapter-videos]'), null, { timeout: 15000 });
   await settle(page);
   assert.ok(await page.evaluate(() => !!document.querySelector('#panel-cuerpo > [data-antes]')), 'the videos painted the card again');
-  assert.ok(await page.evaluate(() => !!document.querySelector('#panel-cuerpo .acciones-estudio')), 'the card lost its «Citar» row when it painted again');
+  assert.ok(await page.evaluate(() => !!document.querySelector('#panel-cuerpo .acciones-estudio')), 'the card lost its row of actions when it painted again');
   const v = await view(page);
   assert.equal(v.sel, 'pasaje:snt-1');
   assert.equal(v.title, 'Santiago 1');
@@ -285,13 +288,13 @@ test('a book alone opens the book card, and the address writes it by its abbrevi
     assert.equal(v.box, null, `${h} still shows a notice`);
     assert.match(v.hash, new RegExp(`[#&]p=${back}(&|$)`), `${h} is not written back as p=${back}`);
     // A book is not a passage: its card has no «Enlace al pasaje», reached by the link or not.
-    assert.equal(await page.locator('#panel-cuerpo [data-enlace-pasaje]').count(), 0, `${h}: the book card offers a passage link`);
+    assert.equal(await page.evaluate(() => BE.pasajeEnlace.linkFor(BE.E.sel)), null, `${h}: the book card offers a passage link`);
     assert.deepEqual(page.pageErrors, []);
   }
   const plain = await openPage(DESKTOP, { hash: 'sel=libro:rut' });
   assert.equal((await view(plain)).sel, 'libro:rut');
-  assert.ok(await plain.locator('#panel-cuerpo .acciones-estudio').count(), 'the book card has no «Citar» row, so this is no test');
-  assert.equal(await plain.locator('#panel-cuerpo [data-enlace-pasaje]').count(), 0, 'the book card offers a passage link');
+  assert.ok(await plain.locator('#panel-cuerpo .acciones-estudio').count(), 'the book card has no row of actions, so this is no test');
+  assert.equal(await plain.evaluate(() => BE.pasajeEnlace.linkFor(BE.E.sel)), null, 'the book card offers a passage link');
 });
 
 test('the links of the examples open their cards', async () => {
@@ -445,19 +448,69 @@ test('a passage link with nothing selected is its own entry, named by the passag
   assert.deepEqual(page.pageErrors, []);
 });
 
-test('«Enlace al pasaje» copies the link that opens the passage; for another match it carries the selection', async () => {
-  const page = await openPage(DESKTOP, { hash: 'p=2Re17:6', init: () => {
-    window.__copied = [];
-    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copied.push(t); } } });
-  } });
-  await page.locator('#panel-cuerpo [data-enlace-pasaje]').click();
+/** One line of «Compartir o imprimir», the last button under the card. */
+async function share(page, action) {
+  await page.locator('#panel-cuerpo [data-compartir-ficha]').click();
+  await page.locator(`#be-share-menu [data-share-action="${action}"]`).click();
+}
+const CLIPBOARD = () => {
+  window.__copied = [];
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (t) => { window.__copied.push(t); } } });
+};
+
+test('«Compartir o imprimir» on every card: whole on a phone, one address that opens the card, said by its name, and the citation (I-12)', async () => {
+  const page = await openPage({ ...PHONE, viewport: { width: 390, height: 844 } }, { hash: 'sel=carta:filipenses', init: CLIPBOARD });
+  const row = () => page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo .acciones-estudio button')].map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), whole: r.left >= 0 && r.right <= innerWidth && r.width > 0 }; }));
+  await page.locator('#panel-cuerpo [data-compartir-ficha]').waitFor({ state: 'attached' });
+  assert.deepEqual(await row(), ['Ver en el grafo', 'Relacionar con…', 'Compartir'].map((text) => ({ text, whole: true })));
+  await page.locator('#panel-cuerpo [data-compartir-ficha]').click();
+  assert.deepEqual(await page.locator('#be-share-menu button').allTextContents(), ['Copiar enlace', 'Copiar cita'], 'a letter has no sheet');
+  assert.equal(await page.locator('#be-share-menu').getAttribute('aria-label'), 'Compartir', 'nothing here can be printed');
+  await page.locator('#be-share-menu [data-share-action="link"]').click();
+  await page.waitForFunction(() => window.__copied.length === 1);
+  assert.match(await page.locator('#aviso').textContent(), /abre Filipenses\./);
+  const url = await page.evaluate(() => window.__copied[0]);
+  const other = await openPage(DESKTOP, { hash: url.split('#')[1] });
+  assert.equal((await view(other)).sel, 'carta:filipenses');
+  await other.context().close();
+  await share(page, 'quote');
+  await page.waitForFunction(() => window.__copied.length === 2);
+  assert.match(await page.evaluate(() => window.__copied[1]), /^Filipenses.*\n(?:.*\n)*Vista en biblical-atlas: .*sel=carta:filipenses/);
+  for (const sel of ['evento:caida-de-babilonia', 'viaje:viaje-a-roma', 'parada:viaje-a-roma/6', 'periodo:potencia-babilonica', 'libro:hechos', 'pasaje:hch-16', 'hallazgo:inscripcion-de-poncio-pilato', 'recorrido:pedro']) {
+    await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel);
+    await page.waitForFunction((s) => BE.selTexto(BE.E.sel) === s && (s.startsWith('recorrido:') ? document.querySelector('#panel-cuerpo .recorrido ~ .acciones-estudio [data-share-view]') : document.querySelector('#panel-cuerpo [data-compartir-ficha]')?.dataset.compartirFicha === s), sel);
+    assert.deepEqual(await row(), ['Ver en el grafo', sel === 'recorrido:pedro' ? 'Compartir o imprimir' : 'Compartir'].map((text) => ({ text, whole: true })), sel);
+  }
+  await page.locator('#panel-cuerpo [data-share-view]').click();
+  assert.deepEqual(await page.locator('#be-share-menu button').allTextContents(), ['Copiar enlace', 'Copiar cita', 'Imprimir una hoja', 'Presentar'], 'a story has its sheet and its presentation');
+  assert.equal(await page.locator('#be-share-menu').getAttribute('aria-label'), 'Compartir o imprimir');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('on a desktop the actions of a card stand in one row at the normal width (I-12)', async () => {
+  const page = await openPage({ viewport: { width: 1440, height: 900 } }, { hash: 'sel=lugar:corinto' });
+  for (const sel of ['lugar:corinto', 'persona:pablo', 'carta:romanos', 'recorrido:pedro']) {
+    await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel);
+    await page.waitForFunction((s) => BE.selTexto(BE.E.sel) === s && (s.startsWith('recorrido:') ? document.querySelector('#panel-cuerpo .recorrido ~ .acciones-estudio [data-share-view]') : document.querySelector('#panel-cuerpo [data-compartir-ficha]')?.dataset.compartirFicha === s), sel);
+    const row = await page.evaluate(() => { const box = document.querySelector('#panel-cuerpo .acciones-estudio').getBoundingClientRect(); return [...document.querySelectorAll('#panel-cuerpo .acciones-estudio button')].map((b) => { const r = b.getBoundingClientRect(); return { top: Math.round(r.top), inside: r.left >= box.left - 1 && r.right <= box.right + 1, cut: b.scrollWidth > b.clientWidth + 1 }; }); });
+    assert.equal(new Set(row.map((b) => b.top)).size, 1, `${sel}: ${JSON.stringify(row)}`);
+    assert.ok(row.every((b) => b.inside && !b.cut), `${sel}: ${JSON.stringify(row)}`);
+  }
+  await page.context().close();
+});
+
+test('«Copiar enlace» on a card that a passage opened gives the link of the passage; for another match it carries the selection', async () => {
+  const page = await openPage(DESKTOP, { hash: 'p=2Re17:6', init: CLIPBOARD });
+  await share(page, 'link');
   await page.waitForFunction(() => window.__copied.length === 1);
   const origin = await page.evaluate(() => `${location.origin}${location.pathname}`);
   assert.equal(await page.evaluate(() => window.__copied[0]), `${origin}#p=2Re17:6`);
   const f = await found(page, '2Re17:6');
+  await openList(page);
   await page.locator(`#panel-cuerpo .pasaje-enlace [data-sel="${f.list[1]}"]`).click();
   await settle(page);
-  await page.locator('#panel-cuerpo [data-enlace-pasaje]').click();
+  await share(page, 'link');
   await page.waitForFunction(() => window.__copied.length === 2);
   assert.equal(await page.evaluate(() => window.__copied[1]), `${origin}#p=2Re17:6&sel=${f.list[1]}`);
   // That link opens the second one, with the list.
@@ -465,9 +518,29 @@ test('«Enlace al pasaje» copies the link that opens the passage; for another m
   const v = await view(opened);
   assert.equal(v.sel, f.list[1]);
   assert.ok(v.box);
-  // «Citar» carries the passage link too.
-  await page.locator('#panel-cuerpo [data-citar]').click();
+  // The citation carries the passage link too.
+  await share(page, 'quote');
   await page.waitForFunction(() => window.__copied.length === 3);
   assert.match(await page.evaluate(() => window.__copied[2]), /Pasaje en biblical-atlas: .*#p=2Re17:6&sel=/);
   assert.deepEqual([...page.pageErrors, ...opened.pageErrors], []);
+});
+
+test('a link to a range says which passage over the card, and its list stays open and in place while records are chosen (F-096)', async () => {
+  const page = await openPage({ viewport: { width: 820, height: 1180 } }, { hash: 'p=Hch13:1-14:28' });
+  const f = await found(page, 'Hch13:1-14:28');
+  const line = page.locator('#panel-cuerpo [data-pasaje-lista] > summary');
+  assert.equal((await line.innerText()).trim(), `Hechos 13:1-14:28 · ${f.list.length} fichas`);
+  const at = () => page.evaluate(() => { const b = document.querySelector('#panel-cuerpo'), r = document.querySelector('[data-pasaje-lista]').getBoundingClientRect(), o = b.getBoundingClientRect();
+    return { top: Math.round(r.top - o.top), seen: r.top >= o.top && r.top < innerHeight, open: document.querySelector('[data-pasaje-lista]').open, current: document.querySelector('.pasaje-enlace [aria-current="true"]')?.innerText || '', first: /Se abre la primera/.test(document.querySelector('.pasaje-enlace').innerText) }; });
+  assert.ok((await at()).seen, 'the passage is not on the first screen');
+  await line.click();
+  const before = await at();
+  assert.equal(before.first, true);
+  await page.locator('#panel-cuerpo .pasaje-enlace .be-list [data-sel]').nth(1).click();
+  await settle(page);
+  const after = await at();
+  assert.deepEqual([after.open, after.seen, after.first], [true, true, false]);
+  assert.ok(Math.abs(after.top - before.top) <= 2, `the list was at ${before.top} and is at ${after.top}`);
+  assert.match(after.current, /abierto/);
+  assert.deepEqual(page.pageErrors, []);
 });

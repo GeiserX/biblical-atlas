@@ -293,7 +293,8 @@ test('one visit to the home page is enough to open the reading of the week offli
   await back.goto(`${base}index.html`);
   await back.locator('#portada-semana-texto a.week-go').click();
   await back.locator('#mapa-gl .marca-num').first().waitFor({ state: 'attached' });
-  await back.locator('[data-week-print]').click();
+  await back.locator('#vista-lectura [data-share-view]').click();
+  await back.locator('[data-share-action="print"]').click();
   await back.waitForFunction(() => window.printed);
   assert.ok(await back.locator('.week-map img').evaluate((i) => i.naturalWidth > 0), 'the printed map has no relief');
   assert.deepEqual([...page.errors, ...back.errors], []);
@@ -314,7 +315,7 @@ test('the detail works offline once it was fetched online, and not before', asyn
   const cut = await newPage(context);
   await cut.goto(`${base}index.html#${CARD}`);
   await started(cut);
-  await cut.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudo cargar la ficha' }).waitFor();
+  await cut.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudieron cargar los textos de esta ficha' }).waitFor();
   // Online it is fetched once, through the worker, and kept; offline again, the card opens.
   await offline(context, false);
   const online = await newPage(context);
@@ -326,6 +327,26 @@ test('the detail works offline once it was fetched online, and not before', asyn
   await again.goto(`${base}index.html#${CARD}`);
   await seesTheSite(again);
   assert.deepEqual([...page.errors, ...online.errors, ...again.errors], []);
+});
+
+test('a link to the map whose data fail says it in plain words, and its button opens the map at the same address', async () => {
+  const core = fs.readFileSync(path.join(SITE_DIR, 'data.core.json'), 'utf8');
+  const failures = { 'an error of the server': { status: 500, body: 'Internal Server Error' }, 'a page in place of the data': { contentType: 'text/html', body: '<!doctype html><title>x</title>' },
+    'data cut short': { contentType: 'application/json', body: core.slice(0, core.length >> 1) } };
+  for (const [name, answer] of Object.entries(failures)) {
+    const context = await newContext({ worker: false }), page = await newPage(context);
+    let broken = true;
+    await context.route('**/data.core.json*', (r) => (broken ? r.fulfill(answer) : r.continue()));
+    await page.goto(`${base}index.html#t=50.3`);
+    const card = page.locator('#panel-cuerpo');
+    await card.locator('[data-atlas-reload]').waitFor();
+    assert.equal((await card.innerText()).replace(/\s+/g, ' ').trim(), 'No se ha podido abrir el mapa. Volver a intentarlo', name);
+    broken = false;
+    await card.locator('[data-atlas-reload]').click();
+    await started(page);
+    assert.ok(Math.abs(await page.evaluate(() => window.__be.E.t) - 50.3) < 1e-6, `${name}: the same address`);
+    await context.close();
+  }
 });
 
 test('a detail from another version is refused, not merged with the core of this one', async () => {
@@ -346,7 +367,7 @@ test('a detail from another version is refused, not merged with the core of this
   await context.route('**/cards/**', (r) => r.abort());   // the published site would paint the card from its own file
   await next.goto(`${base}index.html#${CARD}`);
   await started(next);
-  await next.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudo cargar la ficha' }).waitFor();
+  await next.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudieron cargar los textos de esta ficha' }).waitFor();
   assert.ok(!(await next.locator('#panel-cuerpo').textContent()).includes('otra versión'), 'the detail of another version was merged');
   assert.equal(await cached(next, 'data.detail.json'), false);
 });

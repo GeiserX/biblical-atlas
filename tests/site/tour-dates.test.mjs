@@ -43,7 +43,7 @@ before(() => {
   for (const f of ['base.js', 'trayectorias.js', 'tipos/libro.js', 'passage-link.js', 'recorridos.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'site/js', f), 'utf8'), ctx, { filename: f });
   BE = window.BE;
   D = JSON.parse(fs.readFileSync(file, 'utf8'));
-  Object.assign(BE, { D, L: D.lugares, PERS: D.personas, avisar: none });
+  Object.assign(BE, { D, L: D.lugares, PERS: D.personas, avisar: none, t: (key, es, vars = {}) => es.replace(/\{(\w+)\}/g, (_, k) => vars[k]) });
   BE.P = BE.prepararParadas();
   BE.ponerLibros(D.libros);
   // base.js asks each type module whether a selection exists, and buscar.js for its record: here, the lists do both.
@@ -90,6 +90,32 @@ test('a stop on a place or a chapter is held to the events that tell its passage
     assert.equal(at('lugar:roma', 30.964, ['Mt 4:18-22']), 1, 'a place where its passages do not happen');
     assert.equal(at('pasaje:pr-5', 29.912, ['Pr 5:1']), 1, 'a chapter no event tells');
   } finally { pedro.paradas[0] = saved; }
+});
+
+test('a Hebrew month in the date of a stop has ours beside it, once', () => {
+  const { withOurMonth } = BE.recorridos;
+  const months = D.calendario.meses.flatMap((m) => m.nombres.map((n) => n.nombre.toLowerCase())), ours = [...new Set(D.calendario.meses.flatMap((m) => (m.equivale || '').split('-').filter(Boolean)))];
+  const hebrew = (s) => months.some((m) => new RegExp(`(^|[^\\p{L}])${m}(?!\\p{L})`, 'u').test(s.toLowerCase()));
+  let seen = 0;
+  for (const rc of D.recorridos) for (const p of rc.paradas) {
+    const text = BE.objetoSel(BE.parseSel(p.sel))?.fecha?.texto;
+    if (!text || !hebrew(text)) continue;
+    seen++;
+    const said = withOurMonth(text);
+    assert.ok(ours.some((m) => said.toLowerCase().includes(m)), `${rc.id}: ${said}`);
+    assert.equal(withOurMonth(said), said, 'twice');
+  }
+  assert.ok(seen >= 5, `${seen} stops with a Hebrew month`);
+  assert.equal(withOurMonth('tisri de 537 a.e.c.'), 'tisri de 537 a.e.c. (septiembre u octubre)');
+  assert.equal(withOurMonth('c. 50 e.c.'), 'c. 50 e.c.');
+});
+
+test('the question on who led the first group comes after a text that names Zorobabel', () => {
+  const stops = D.recorridos.find((r) => r.id === 'de-babilonia-a-jerusalen').paradas;
+  const k = stops.findIndex((p) => p.pregunta?.respuesta.includes('Zorobabel'));
+  assert.ok(k >= 0, 'the question is not there');
+  assert.ok(stops.slice(0, k + 1).some((p) => p.texto.includes('Zorobabel')), `no text up to stop ${k + 1} names Zorobabel`);
+  assert.doesNotMatch(stops[k].pregunta.texto, /este primer grupo/);
 });
 
 test('a stop that falls outside its event is moved inside it, and the others stay', () => {

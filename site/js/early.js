@@ -17,6 +17,7 @@ if (document.documentElement.classList.contains('be-con-portada')) {
     } catch { /* no storage: «la vista anterior» */ }
   }
   const $ = (q) => document.querySelector(q);
+  const DEFAULT_VIEW = '#t=50.3000';   // «Ver en el mapa» with an empty box, as in portada.js
 
   const paint = () => {
     const note = $('#portada-aviso'), to = atCover() ? null : location.hash;
@@ -24,7 +25,7 @@ if (document.documentElement.classList.contains('be-con-portada')) {
     $('#vista-portada [aria-busy]')?.removeAttribute('aria-busy');
     if (failed) return;
     note.textContent = to ? window.BE?.t?.('start.opening', 'Abriendo el mapa…') ?? 'Abriendo el mapa…' : '';
-    if (to) (to.startsWith('#q=') ? $('[data-p="ir"]') : [...document.querySelectorAll('#vista-portada a')].find((a) => a.hash === to))?.setAttribute('aria-busy', 'true');
+    if (to) (to.startsWith('#q=') || to === DEFAULT_VIEW ? $('[data-p="ir"]') : [...document.querySelectorAll('#vista-portada a')].find((a) => a.hash === to))?.setAttribute('aria-busy', 'true');
   };
   let leaving = false, next = null, weeks = 0;
   /** The address asked for, in the entry after the landing page's: a second one takes the place of the first. */
@@ -55,7 +56,7 @@ if (document.documentElement.classList.contains('be-con-portada')) {
     submit(e) {
       e.preventDefault();
       const q = $('#portada-q').value.trim();
-      open(q ? `#q=${encodeURIComponent(q)}` : $('.portada-abrir').hash);
+      open(q ? `#q=${encodeURIComponent(q)}` : DEFAULT_VIEW);
     },
     input: leave,
     keydown(e) { if (e.key === 'Escape' && !atCover()) { e.preventDefault(); e.stopPropagation(); leave(); } },

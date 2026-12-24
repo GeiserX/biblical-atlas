@@ -313,3 +313,24 @@ test('today\'s names in the built data are exactly these', () => {
   const actual = Object.fromEntries(Object.entries(places).map(([id, l]) => [id, nombreHoy(l)]).filter(([, n]) => n));
   assert.deepEqual(actual, expected);
 });
+
+test('F-019: label_country* shows at natural zooms in actual, and is hidden in antiguo and cortina; cities/towns show in actual', () => {
+  const fnCapa = source.match(/function capaEnModo\([^)]*\) \{[\s\S]*?\n\}/)?.[0];
+  assert.ok(fnCapa, 'capaEnModo must exist in site/js/mapa.js');
+  const capaEnModo = vm.runInNewContext(`(${fnCapa})`);
+  // Present-day map: country names keep the style's own zoom range (not pushed to 8..9).
+  assert.deepEqual({ ...capaEnModo('label_country_1', 'actual', 0, 9) }, { visible: true, min: 0, max: 9 });
+  assert.deepEqual({ ...capaEnModo('label_country_3', 'actual', 2, 9) }, { visible: true, min: 2, max: 9 });
+  // Old map and curtain: no present-day country names over ancient regions.
+  assert.equal(capaEnModo('label_country_1', 'antiguo', 0, 9).visible, false);
+  assert.equal(capaEnModo('label_country_1', 'cortina', 0, 9).visible, false);
+  // Present-day map: capitals, cities and towns appear progressively so close zooms still have names.
+  assert.equal(capaEnModo('label_city_capital', 'actual', 3, 24).visible, true);
+  assert.equal(capaEnModo('label_city', 'actual', 3, 24).visible, true);
+  assert.equal(capaEnModo('label_town', 'actual', 6, 24).visible, true);
+  assert.ok(capaEnModo('label_town', 'actual', 6, 24).max >= 14);
+  assert.equal(capaEnModo('label_city_capital', 'antiguo', 3, 24).visible, false);
+  // Clutter stays hidden in all modes.
+  assert.equal(capaEnModo('poi_r1', 'actual', 12, 24).visible, false);
+  assert.equal(capaEnModo('highway-name-minor', 'actual', 15, 24).visible, false);
+});

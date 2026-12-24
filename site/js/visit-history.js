@@ -13,7 +13,9 @@
    map's frame, { lon, lat, zoom }, written when the map stops moving, and the timeline mark pressed last (its id), so a
    second press on it releases it (docs/ideas/atras-adelante-flecos.md, questions 2 and 4). A mark pressed in a person's
    lane keeps that lane (its person's id) too: the lane is there only while its person or one of its marks is selected,
-   so without it Back would give the mark back with no lane to show it in. A new entry starts without any of them. */
+   so without it Back would give the mark back with no lane to show it in. And the row of the card that was pressed when
+   it was left, so Back shows the card at that row. A new entry starts without any of them. When the view before it was
+   a tour or a reading, the new entry says so (`from`), and its card writes the way back in words. */
 'use strict';
 (() => {
 const BE = window.BE;
@@ -27,8 +29,23 @@ const isEntry = (s) => !!s && typeof s === 'object' && typeof s.visit === 'strin
 /** A map frame: a centre inside the world and a zoom a map can take. */
 const isFrame = (f) => !!f && typeof f === 'object' && [f.lon, f.lat, f.zoom].every(Number.isFinite)
   && Math.abs(f.lon) <= 180 && Math.abs(f.lat) <= 90 && f.zoom >= 0 && f.zoom <= 24;
-/** What an entry keeps besides its number and name, when it is readable: { frame, mark, lane }. A lane goes only with
-    its mark. */
+/** Where a card was left: how far down it was and, when a row of it was pressed, that row (its selection, which one of
+    those with the same selection) and how far it stood below the top of the card. */
+const isRow = (r) => !!r && typeof r === 'object' && Number.isFinite(r.top) && r.top >= 0
+  && (r.sel === undefined || (typeof r.sel === 'string' && Number.isInteger(r.n) && r.n >= 0 && Number.isFinite(r.y)));
+const cleanRow = (r) => ({ top: Math.round(r.top), ...(r.sel ? { sel: r.sel, n: r.n, y: Math.round(r.y) } : {}) });
+/** The view before an entry, when its card has to name it: a tour with its stop, or a reading with its chapter. */
+const isFrom = (f) => !!f && typeof f === 'object' && ((f.kind === 'tour' && (f.stop == null || Number.isInteger(f.stop)))
+  || (f.kind === 'reading' && typeof f.chapter === 'string' && f.chapter !== ''));
+const cleanFrom = (f) => (f.kind === 'tour' ? { kind: 'tour', stop: f.stop ?? null } : { kind: 'reading', chapter: f.chapter });
+/** The same out of what a view shows (viewName), or null. The landing covers whatever is under it. */
+function fromView(v) {
+  if (!v || v.landing) return null;
+  if (v.tour?.name) return { kind: 'tour', stop: v.tour.stop ?? null };
+  return v.reading?.chapter ? { kind: 'reading', chapter: v.reading.chapter } : null;
+}
+/** What an entry keeps besides its number and name, when it is readable: { frame, mark, lane, row, from }. A lane goes
+    only with its mark. */
 function extras(s) {
   const out = {};
   if (isFrame(s?.frame)) out.frame = { lon: s.frame.lon, lat: s.frame.lat, zoom: s.frame.zoom };
@@ -36,6 +53,8 @@ function extras(s) {
     out.mark = s.mark;
     if (typeof s.lane === 'string' && s.lane !== '') out.lane = s.lane;
   }
+  if (isRow(s?.row)) out.row = cleanRow(s.row);
+  if (isFrom(s?.from)) out.from = cleanFrom(s.from);
   return out;
 }
 /** The entry with the map's frame, rounded (about a metre, a hundredth of a zoom step). An unreadable frame is dropped. */
@@ -44,6 +63,11 @@ function withFrame(state, frame) {
   if (!isFrame(frame)) return rest;
   const r = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
   return { ...rest, frame: { lon: r(frame.lon, 5), lat: r(frame.lat, 5), zoom: r(frame.zoom, 2) } };
+}
+/** The entry with the row its card was left at, or without it. */
+function withRow(state, row) {
+  const { row: _, ...rest } = state;
+  return isRow(row) ? { ...rest, row: cleanRow(row) } : rest;
 }
 /** The entry with the timeline mark pressed last and the person whose lane it was pressed in, or without them. */
 function withMark(state, mark, lane = null) {
@@ -83,12 +107,13 @@ function begin(state, visits, newId, name = null) {
   return { state: { visit: newId, step: 0, name }, visits: withNames(visits, newId, [name]) };
 }
 /** A new entry after `state`: what was ahead is gone, as in the browser. `name` is the new entry's name for now (the
-    view it copies); rename() gives it its own once the address is written. */
-function push(state, visits, name = state?.name ?? null) {
+    view it copies); rename() gives it its own once the address is written. `from`: the view it leaves, if it is a tour or
+    a reading. */
+function push(state, visits, name = state?.name ?? null, from = null) {
   const names = put((namesOf(visits, state.visit) || []).slice(0, state.step + 1), state.step, state.name);
   names.push(name);
   // The new entry has neither the frame nor the mark of the one before: it gets its own.
-  return { state: { visit: state.visit, step: state.step + 1, name }, visits: withNames(visits, state.visit, names) };
+  return { state: { visit: state.visit, step: state.step + 1, name, ...(isFrom(from) ? { from: cleanFrom(from) } : {}) }, visits: withNames(visits, state.visit, names) };
 }
 /** The current entry shows another view, or the same view under a new name (the date moved). */
 function rename(state, visits, name) {
@@ -142,7 +167,7 @@ function viewName(v = {}) {
     return a || b ? `Conexión desde ${a || b}` : 'Conexión entre dos';
   }
   // «Ahora mismo» and the sincronía are opened over whatever is behind, a reading too: they name the view.
-  if (v.sync !== undefined && v.sync !== null) return v.sync ? `Sincronía de ${v.sync}` : 'Sincronía';
+  if (v.sync !== undefined && v.sync !== null) return v.sync ? BE.t('present.titleOf', 'Quién había en {place}', { place: v.sync }) : BE.t('present.title', 'Quién había en un lugar');
   if (v.now) return v.date ? `Ahora mismo en ${v.date}` : 'Ahora mismo';
   if (v.reading?.chapter) return `Lectura de ${v.reading.chapter}${v.reading.passage ? `, pasaje ${v.reading.passage}` : ''}`;
   if (v.tour?.name) return v.tour.stop ? `${v.tour.name}, parada ${v.tour.stop}` : v.tour.name;
@@ -168,5 +193,5 @@ function pageTitle(name, { landing = false, base = 'biblical-atlas' } = {}) {
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} · biblical-atlas`;
 }
 
-BE.visitHistory = { isEntry, isFrame, withFrame, withMark, begin, push, rename, arrive, cutForward, around, buttonLabel, viewName, distinctName, pageTitle, MAX_VISITS };
+BE.visitHistory = { isEntry, isFrame, withFrame, withMark, withRow, fromView, begin, push, rename, arrive, cutForward, around, buttonLabel, viewName, distinctName, pageTitle, MAX_VISITS };
 })();

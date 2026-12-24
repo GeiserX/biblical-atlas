@@ -158,7 +158,7 @@ test('the buttons step through what the browser steps through, say where they go
     const { views, names } = await walk(page);
     const n = views.length - 1;
     assert.equal(new Set(views.map((v) => v.hash)).size, views.length, 'two steps gave the same view');
-    assert.equal(names[0], 'El mapa en c. 50 e.c.');
+    assert.equal(names[0], 'El mapa en 50 e.c.');
     assert.deepEqual(names.slice(1, 4), ['Pablo', 'Corinto', 'Samotracia']);
     assert.match(names[5], /^Ahora mismo en /);
     assert.deepEqual(views[5].open, ['#vista-ahora'], '«Ahora mismo» is not open in its own entry');
@@ -288,14 +288,14 @@ test('on the phone the pair sits in the sheet row, left of «Leyenda», also wit
   const box = (sel) => page.locator(sel).boundingBox();
   assert.equal(await page.locator('.be-topbar .atras-adelante').isVisible(), false, 'the top bar pair shows on the phone');
   for (const folded of [false, true]) {
-    if (folded) { await page.locator('#hoja-asa').click(); await settle(page); }
+    if (folded) { await page.evaluate(() => window.BE.plegarFicha(true)); await settle(page); }
     const a = await box('#hoja-atras'), f = await box('#hoja-adelante'), l = await box('#leyenda-boton');
     assert.ok(a && f && l, `folded=${folded}: a button is not visible`);
     assert.ok(a.x + a.width <= f.x && f.x + f.width <= l.x, `folded=${folded}: the order is not ← → «Leyenda»`);
     assert.ok(Math.abs(a.y + a.height / 2 - (l.y + l.height / 2)) < 2, `folded=${folded}: not on Leyenda's row`);
     assert.equal(a.width, 44); assert.equal(a.height, 44);
   }
-  assert.equal(await page.locator('#hoja-atras').getAttribute('aria-label'), 'Atrás: El mapa en c. 50 e.c.');
+  assert.equal(await page.locator('#hoja-atras').getAttribute('aria-label'), 'Atrás: El mapa en 50 e.c.');
   assert.equal(await page.locator('.atras-adelante--hoja').getAttribute('role'), 'group');
   assert.equal(await page.locator('.atras-adelante--hoja').getAttribute('aria-label'), 'Historial de la visita');
 });
@@ -336,7 +336,7 @@ test('with sessionStorage blocked, Back and Forward still know where they go', a
   assert.equal(h.state.step, 1);
   assert.equal(h.forward.off, false, 'Forward stayed off after Back');
   assert.equal(h.forward.label, 'Adelante: Corinto');
-  assert.equal(h.back.label, 'Atrás: El mapa en c. 50 e.c.');
+  assert.equal(h.back.label, 'Atrás: El mapa en 50 e.c.');
   await page.locator('#adelante').click();
   await settle(page);
   assert.equal((await snap(page)).sel, 'lugar:corinto');
@@ -648,14 +648,14 @@ test('entries that would read the same are told apart: a year searched over a ca
   await search(page, '607 a.e.c.');
   let h = await hist(page);
   assert.equal(h.state.step, 1);
-  assert.equal(h.state.name, 'Pedro en c. 607 a.e.c.', 'the year searched kept the card\'s name, or the date before the jump');
-  assert.equal(h.title, 'Pedro en c. 607 a.e.c. · biblical-atlas');
+  assert.equal(h.state.name, 'Pedro en 607 a.e.c.', 'the year searched kept the card\'s name, or the date before the jump');
+  assert.equal(h.title, 'Pedro en 607 a.e.c. · biblical-atlas');
   assert.equal(h.back.label, 'Atrás: Pedro');
   await page.locator('#ahora-boton').click();
   await settle(page);
   h = await hist(page);
-  assert.equal(h.state.name, 'Ahora mismo en c. 607 a.e.c.', '«Ahora mismo» over a card has the card\'s name');
-  assert.equal(h.back.label, 'Atrás: Pedro en c. 607 a.e.c.');
+  assert.equal(h.state.name, 'Ahora mismo en 607 a.e.c.', '«Ahora mismo» over a card has the card\'s name');
+  assert.equal(h.back.label, 'Atrás: Pedro en 607 a.e.c.');
 });
 
 test('a year searched over a reading closes the reading and shows that year, and Back opens it again', async () => {
@@ -957,7 +957,7 @@ test('«Volver al mapa» goes back to the entry the map was on, with its Back; f
   // From the landing, Back would be the landing: the button leads to the map, as a link.
   const land = await openPage(DESKTOP);
   assert.equal((await snap(land)).landing, true);
-  await Promise.all([land.waitForURL(/acerca\.html/, { waitUntil: 'domcontentloaded' }), land.locator('a[href^="acerca.html"]', { hasText: 'Qué es biblical-atlas' }).click()]);
+  await Promise.all([land.waitForURL(/acerca\.html/, { waitUntil: 'domcontentloaded' }), land.locator('.portada-gratis a[href^="acerca.html"]').click()]);
   await volver(land);
   await ready(land);
   assert.equal((await snap(land)).landing, false, 'from the landing «Volver al mapa» went back to the landing');
@@ -992,4 +992,65 @@ test('«Volver al mapa» goes back to the entry the map was on, with its Back; f
   await ready(sinApi);
   assert.match(sinApi.url(), /index\.html#.*sel=lugar:corinto/);
   assert.deepEqual([page.pageErrors, sinApi.pageErrors], [[], []]);
+});
+
+test('Escape in the search closes the list and leaves the card (I-08)', async () => {
+  const page = await openPage(DESKTOP, { hash: 't=50.5&sel=lugar:corinto' });
+  await page.locator('#q').fill('Paul');
+  await page.waitForFunction(() => !document.querySelector('#resultados').hidden);
+  await page.keyboard.press('Escape');
+  await settle(page);
+  assert.deepEqual(await page.evaluate(() => [document.querySelector('#resultados').hidden, BE.E.sel && BE.selTexto(BE.E.sel)]), [true, 'lugar:corinto']);
+});
+
+test('Back shows the card at the row that was pressed, on the desktop and on a phone (I-08)', async () => {
+  for (const screen of [DESKTOP, PHONE]) {
+    const page = await openPage(screen, { hash: 't=50.5&sel=lugar:cesarea' });
+    await page.waitForFunction(() => BE.chunks.loaded.length && !document.querySelector('#panel-cuerpo').hasAttribute('aria-busy'));
+    await settle(page);
+    const last = () => page.locator('#panel-cuerpo .be-list [data-sel^="parada:"]').last();
+    const y = () => last().evaluate((b) => Math.round(b.getBoundingClientRect().top - document.querySelector('#panel-cuerpo').getBoundingClientRect().top));
+    await last().evaluate((b) => b.scrollIntoView({ block: 'center' }));
+    const before = await y();
+    assert.ok(await page.evaluate(() => document.querySelector('#panel-cuerpo').scrollTop) > 200, 'the row is at the top: this proves nothing');
+    await last().evaluate((b) => { b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.click(); });
+    await page.waitForFunction(() => BE.E.sel?.tipo === 'parada');
+    await settle(page);
+    await page.evaluate(() => history.back());
+    await page.waitForFunction(() => BE.E.sel?.id === 'cesarea');
+    await settle(page); await settle(page);
+    assert.ok(Math.abs(await y() - before) <= 2, `the row was at ${before} and is at ${await y()}`);
+    await page.context().close();
+  }
+});
+
+test('a card opened from a tour or a reading writes the way back in words (I-08)', async () => {
+  const page = await openPage(DESKTOP, { hash: 't=33.5' });
+  const tour = await page.evaluate(() => BE.D.recorridos.find((r) => /pedro/.test(r.id) && r.paradas.length >= 7)?.id);
+  await page.evaluate((id) => { location.hash = `#sel=recorrido:${id}&paso=7`; }, tour);
+  await page.waitForFunction(() => BE.E.sel?.tipo === 'recorrido');
+  await settle(page);
+  await page.evaluate(() => { document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); BE.seleccionar({ tipo: 'lugar', id: 'jerusalen' }); });
+  await settle(page);
+  const back = page.locator('#panel-cuerpo .volver-paso');
+  assert.equal((await back.innerText()).replace(/\s+/g, ' ').trim(), '‹ Volver al recorrido, parada 7');
+  await back.click();
+  await page.waitForFunction((id) => BE.E.sel?.tipo === 'recorrido' && BE.E.sel.id === id, tour);
+  await settle(page);
+  assert.equal(await back.count(), 0, 'the tour offers the way back to itself');
+  assert.match(await page.evaluate(() => location.hash), /paso=7/);
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('a choice on the start page has its own address at once, so a quick second choice does not leave Back at the start page (I-08)', async () => {
+  const page = await openPage(PHONE);
+  await page.locator('#portada-q').fill('timoteo y lidia');
+  await page.locator('#portada-op-0').waitFor();
+  const at = await page.evaluate(() => {
+    document.querySelector('#portada-op-0').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    return location.hash;
+  });
+  assert.match(at, /conexion=persona:timoteo~persona:lidia/);
+  assert.doesNotMatch(at, /portada=1/);
+  await page.context().close();
 });

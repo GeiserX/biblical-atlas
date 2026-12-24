@@ -32,7 +32,7 @@ hide:
 
     ---
 
-    El mapa, la línea de tiempo, las fichas, la búsqueda, el grafo, el modo lectura y los recorridos guiados.
+    El mapa, la línea de tiempo, las fichas, la búsqueda, el grafo, «El capítulo en el mapa» y los recorridos guiados.
 
 -   :material-source-branch: **[Cómo funciona](how-it-works.md)**
 
@@ -62,8 +62,8 @@ hide:
 <figcaption>Una ficha</figcaption>
 </figure>
 <figure markdown>
-![El modo lectura de Hechos 16, con el mapa siguiendo el capítulo](images/screenshots/lectura-mobile.png)
-<figcaption>Modo lectura</figcaption>
+![Hechos 16 en «El capítulo en el mapa»: el mapa sigue el capítulo](images/screenshots/lectura-mobile.png)
+<figcaption>El capítulo en el mapa</figcaption>
 </figure>
 <figure markdown>
 ![Una parada del recorrido guiado de Pedro](images/screenshots/recorrido-mobile.png)
@@ -71,7 +71,7 @@ hide:
 </figure>
 </div>
 
-Una fecha lo mueve todo: arrastra el cursor o pulsa reproducir y el mapa enseña dónde estaba cada uno. Un lugar, una persona o un suceso abren su ficha, con los pasajes para leer en jw.org y los vídeos de jw.org que lo nombran. La búsqueda entiende nombres, capítulos («Hch 16») y años. Encima van las vistas de estudio: el [grafo de personas](usage.md#grafo-de-personas-y-conexión-entre-dos), el [modo lectura](usage.md#modo-lectura), los cuatro [recorridos guiados](usage.md#recorridos-guiados), el modo presentación para la tablet o el televisor y la página [El calendario de la Biblia](https://biblical-atlas.geiser.cloud/calendario.html).
+Una fecha lo mueve todo: arrastra el cursor o pulsa reproducir y el mapa enseña dónde estaba cada uno. Un lugar, una persona o un suceso abren su ficha, con los pasajes para leer en jw.org y los vídeos de jw.org que lo nombran. La búsqueda entiende nombres, capítulos («Hch 16») y años. Encima van las vistas de estudio: el [grafo de personas](usage.md#grafo-de-personas-y-conexión-entre-dos), [El capítulo en el mapa](usage.md#el-capítulo-en-el-mapa), los cuatro [recorridos guiados](usage.md#recorridos-guiados), el modo presentación para la tablet o el televisor y la página [El calendario de la Biblia](https://biblical-atlas.geiser.cloud/calendario.html).
 
 ## Qué cubre
 

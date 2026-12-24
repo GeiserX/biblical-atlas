@@ -22,7 +22,9 @@ function filasParadas(v, ps) {
     const paralelo = desde ? `en paralelo desde ${esc(desde)} · ` : '';
     if (s?.lugar.area) return BE.botonSel(`parada:${s.key}`, `${s.vecina && s.i < s.vecina.i ? 'Origen' : 'Destino'}: ${s.lugar.nombre}`, `${esc(s.p.referencia)} · la fuente no dice dónde`);
     const duda = BE.L[p.lugar] ? BE.dudaSitio(BE.L[p.lugar]) : '';
-    if (s) return BE.botonSel(`parada:${s.key}`, `${p.orden}. ${s.lugar.nombre}`, `${paralelo}${esc(s.p.referencia)}${duda ? ` · ${esc(duda)}` : ''}${s.narrativa ? ' · fecha aproximada' : ` · ${esc(s.p.fecha?.texto || '')}`}`);
+    // Una parada sin fecha propia dice el tramo en que cae; «fecha aproximada» sin ninguna fecha al lado no decía nada.
+    const f = p.fecha, fecha = f ? (s?.narrativa ? fechaCorta(f) : f.texto || fechaCorta(f)) : '';
+    if (s) return BE.botonSel(`parada:${s.key}`, `${p.orden}. ${s.lugar.nombre}`, `${paralelo}${esc(s.p.referencia)}${duda ? ` · ${esc(duda)}` : ''}${fecha ? ` · ${esc(fecha)}` : ''}`);
     const l = BE.L[p.lugar];
     return l ? BE.botonSel(`lugar:${l.id}`, `${p.orden}. ${l.nombre}`, `${paralelo}${esc(p.referencia || '')}${duda ? ` · ${esc(duda)}` : ''} · fuera de la línea de tiempo`) : '';
   });
@@ -39,7 +41,7 @@ function fichaViaje(id) {
   const filas = filasParadas(v, ps);
   const comp = BE.acompanantes(v).map((x) => BE.PERS[x]).filter(Boolean);
   const tramo = (p) => { const t = tramosDe(v, p.id); return t ? ` <span class="be-muted">(${esc(t)})</span>` : ''; };
-  return `${BE.migas(BE.nombreDueno(v, true), v.nombre)}${BE.cerrarHtml()}
+  return `${BE.migas()}${BE.cerrarHtml()}
     <section class="be-card"><div class="be-card__pad">
       <div class="be-card__eyebrow">${BE.esGrupo(BE.duenoViaje(v)) ? `Viaje ${esc(/^el /.test(v.grupo) ? `del ${v.grupo.slice(3)}` : `de ${v.grupo}`)}` : 'Viaje'} · ${BE.paradasConLugar(v)} paradas</div>
       <h2 class="be-card__title">${esc(v.nombre)}</h2>
@@ -47,10 +49,10 @@ function fichaViaje(id) {
       ${BE.frasesParalelos(v).map((f) => `<p class="be-card__sub paralelos">${esc(f.texto)}</p>`).join('')}
       ${comp.length ? `<p class="be-card__sub">Con ${comp.map((p) => `<button type="button" class="enlace-titulo" data-sel="persona:${esc(p.id)}">${esc(p.nombre)}</button>${tramo(p)}`).join(', ')}</p>` : ''}
       <div class="fila-chips">${BE.chipsCitas(v.referencia)}<span class="be-chrono be-chrono--tnm">${esc(v.fecha?.texto || fechaCorta(v.fecha))}</span></div>
-    </div></section>
+    </div>${BE.pieHtml(BE.estadoHtml(v.estado))}</section>
     <section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Paradas</h3>
       <ol class="be-list paradas">${filas.map((f) => `<li>${f}</li>`).join('')}</ol></div></section>
-    ${BE.porQueHtml({ razon: v.razon || 'La referencia del viaje enlaza el relato; cada parada lleva su propia fuente.', fuentes: v.fuentes })}`;
+    ${BE.porQueHtml({ ...v, razon: v.razon || 'La referencia del viaje enlaza el relato; cada parada lleva su propia fuente.' }, '', { tipo: 'viaje', id: v.id, nombre: v.nombre })}`;
 }
 
 const buscaViaje = (id) => BE.D.viajes.find((v) => v.id === id);
@@ -66,7 +68,7 @@ BE.tipo('viaje', {
   buscar(q, nq, puntuar) {
     const out = [];
     for (const v of BE.D.viajes) {
-      const pp = puntuar([v.nombre, ...(v.otros_nombres || [])]);
+      const pp = puntuar([v.nombre, ...(v.otros_nombres || [])], () => [BE.nombreDueno(v, true)]);
       if (pp) out.push({ grupo: 'Viajes', sel: { tipo: 'viaje', id: v.id }, titulo: v.nombre, meta: `${v.referencia} · ${fechaCorta(v.fecha)}`, puntos: pp });
     }
     return out;

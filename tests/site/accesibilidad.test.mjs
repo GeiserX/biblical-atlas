@@ -119,7 +119,7 @@ const VIEWS = [
   { name: 'ficha de lugar', open: app('sel=lugar:corinto&t=50.3000') },
   { name: 'línea de tiempo', open: app('sel=viaje:segundo-viaje&t=50.3000&linea=grande') },
   { name: 'grafo', open: app('grafo=pablo&t=50.3000') },
-  { name: 'modo lectura', open: app('leer=hch-16') },
+  { name: 'lectura', open: app('leer=hch-16') },
   // On the phone the tour card is one line, and a tap opens it whole; at 1440 it is always whole.
   { name: 'recorrido', open: app(TOUR) },
   { name: 'recorrido abierto', screens: ['430'], open: app(TOUR, (p) => p.locator('[data-recorrido-abrir]').click()) },
@@ -320,6 +320,12 @@ async function keyboardPage(screen, hash) {
   await app(hash)(page);
   return page;
 }
+/** Whether the control with the focus shows: at the middle of its part inside the window there is itself, or a child. */
+const focusOnScreen = (page) => page.evaluate(() => {
+  const a = document.activeElement, r = a.getBoundingClientRect();
+  const l = Math.max(0, r.left), t = Math.max(0, r.top), right = Math.min(innerWidth, r.right), b = Math.min(innerHeight, r.bottom);
+  return a !== document.body && right - l > 20 && b - t > 20 && a.contains(document.elementFromPoint((l + right) / 2, (t + b) / 2));
+});
 const focused = (page) => page.evaluate(() => {
   const a = document.activeElement;
   return { id: a?.id || '', foco: a?.dataset?.foco || '', salto: a?.dataset?.salto || '', text: (a?.getAttribute('aria-label') || a?.textContent || '').trim().slice(0, 60) };
@@ -327,12 +333,18 @@ const focused = (page) => page.evaluate(() => {
 const outline = (page) => page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
 const where = (page) => page.evaluate(() => ({ t: window.BE.E.t, sel: window.BE.E.sel ? `${window.BE.E.sel.tipo}:${window.BE.E.sel.id}` : null, step: window.BE.recorridos.pasoDe('cartas-y-ciudades') }));
 
-test('the first two Tab stops skip the map: «Ir a la ficha» and «Ir a la línea de tiempo»', async () => {
+test('the first three Tab stops are the jumps: «Ir a la ficha», «Ir al mapa» and «Ir a la línea de tiempo»', async () => {
   const page = await keyboardPage('1440', 'sel=persona:pablo&t=50.3000');
   await page.keyboard.press('Tab');
   assert.equal((await focused(page)).salto, '#panel-cuerpo');
   await page.keyboard.press('Tab');
+  assert.deepEqual([(await focused(page)).salto, (await focused(page)).text], ['.maplibregl-canvas', 'Ir al mapa']);
+  await page.keyboard.press('Tab');
   assert.equal((await focused(page)).salto, '#pista');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  assert.ok(await page.evaluate(() => document.activeElement.matches('.maplibregl-canvas')), '«Ir al mapa» did not move the focus to the map');
+  await page.locator('.salto[data-salto=".maplibregl-canvas"]').focus();
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Enter');
   assert.equal((await focused(page)).id, 'panel-cuerpo', '«Ir a la ficha» did not move the focus to the card');
@@ -341,9 +353,45 @@ test('the first two Tab stops skip the map: «Ir a la ficha» and «Ir a la lín
   await page.context().close();
 });
 
+test('the keyboard in «Estudio»: End, Home, a tick that keeps its row, and Tab that closes it', async () => {
+  const page = await keyboardPage('1440', 't=50.3000');
+  const row = () => page.evaluate(() => document.activeElement.dataset.menu ?? document.activeElement.id);
+  await page.locator('#estudio-boton').press('Enter');
+  const first = await row();
+  await page.keyboard.press('End');
+  assert.ok(await page.evaluate(() => { const r = [...document.querySelectorAll('#estudio-menu [role^="menuitem"]')].filter((x) => x.checkVisibility()); return document.activeElement === r.at(-1); }), 'End');
+  await page.keyboard.press('Home');
+  assert.equal(await row(), first);
+  await page.locator('[data-menu="letra-grande"]').press('Enter');
+  assert.equal(await row(), 'letra-grande');
+  assert.equal(await page.locator('[data-menu="letra-grande"]').getAttribute('aria-checked'), 'true');
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator('#estudio-menu').isVisible(), false);
+  assert.deepEqual(page.errors, []);
+  await page.context().close();
+});
+
+test('the stops of a story are buttons inside a list, and the reading jumps no heading level', async () => {
+  const page = await keyboardPage('1440', 'sel=recorrido:pedro&paso=1');
+  const list = page.getByRole('list', { name: 'Paradas del recorrido' });
+  const n = await page.evaluate(() => BE.D.recorridos.find((r) => r.id === 'pedro').paradas.length);
+  assert.equal(await list.getByRole('listitem').count(), n);
+  assert.equal(await list.getByRole('button').count(), n);
+  await page.context().close();
+  const reading = await keyboardPage('1440', 'leer=hch-16');
+  const levels = await reading.locator('#vista-lectura :is(h1, h2, h3, h4, h5, h6)').evaluateAll((hs) => hs.filter((h) => h.checkVisibility()).map((h) => +h.localName[1]));
+  assert.equal(levels[0], 2);
+  levels.forEach((l, i) => assert.ok(!i || l <= levels[i - 1] + 1, `levels ${levels}`));
+  // The title shows a whole frame when the keyboard is on it.
+  await reading.locator('[data-lectura-elegir]').focus();
+  await reading.keyboard.press('Tab'); await reading.keyboard.press('Shift+Tab');
+  assert.notEqual(await outline(reading), 'none');
+  await reading.context().close();
+});
+
 test('430: with the sheet folded, «Ir a la ficha» unfolds it and moves the focus to the card', async () => {
   const page = await keyboardPage('430', 'sel=persona:pablo&t=50.3000');
-  await page.locator('#hoja-asa').click();
+  await page.evaluate(() => window.BE.plegarFicha(true));
   assert.equal(await page.locator('#hoja-asa').getAttribute('aria-expanded'), 'false', 'the sheet did not fold');
   await page.locator('.salto[data-salto="#panel-cuerpo"]').focus();
   await page.keyboard.press('Enter');
@@ -402,15 +450,16 @@ test('Enter twice on «Parada siguiente» in the card goes two stops on, with th
 for (const screen of ['1440', '430']) {
   test(`${screen}: on the tour card ← and → change the stop, not the date`, async () => {
     const page = await keyboardPage(screen, TOUR);
-    // At 1440 the card shows «Salir y explorar»; on the phone it is one line, with the title button.
-    const button = screen === '1440' ? '[data-recorrido-salir]' : '[data-recorrido-abrir]';
-    await page.locator(`#vista-recorrido ${button}`).focus();
+    // At 1440 the story is only in the card of the panel; on the phone it is also one line over the map.
+    const box = screen === '1440' ? '#panel-cuerpo' : '#vista-recorrido', button = screen === '1440' ? '.recorrido-sig' : '[data-recorrido-abrir]';
+    if (screen === '1440') assert.equal(await page.locator('#vista-recorrido').isVisible(), false, 'the story is on the map too');
+    await page.locator(`${box} ${button}`).focus();
     const a = await where(page);
     await page.keyboard.press('ArrowRight');
     await settle(page);
     const b = await where(page);
     assert.equal(b.step, a.step + 1, 'ArrowRight did not go to the next stop');
-    assert.ok(await page.evaluate(() => document.querySelector('#vista-recorrido').contains(document.activeElement)), 'the focus left the card');
+    assert.ok(await page.evaluate((b) => document.querySelector(b).contains(document.activeElement), box), 'the focus left the card');
     await page.keyboard.press('ArrowLeft');
     await settle(page);
     const c = await where(page);
@@ -421,14 +470,17 @@ for (const screen of ['1440', '430']) {
   });
 }
 
-test('430: ← → from «Salir y explorar» on the open tour card leave the focus on the card\'s title button', async () => {
+test('430: ← → from the title button of the open tour card change the stop and leave the focus on it', async () => {
   const page = await keyboardPage('430', TOUR);
-  await page.locator('#vista-recorrido [data-recorrido-abrir]').click();
-  await settle(page);
-  await page.locator('#vista-recorrido [data-recorrido-salir]').focus();
+  const title = '#vista-recorrido [data-recorrido-abrir]';
+  await page.locator(title).focus();
+  await page.keyboard.press('Enter');
+  await page.locator('#recorrido-flota').waitFor();
+  const { step } = await where(page);
   await page.keyboard.press('ArrowRight');
   await settle(page);
-  assert.ok(await page.evaluate(() => document.activeElement.matches('#vista-recorrido [data-recorrido-abrir]')), 'the focus fell out of the card');
+  assert.equal((await where(page)).step, step + 1);
+  assert.ok(await page.evaluate((q) => document.activeElement.matches(q), title), 'the focus fell out of the card');
   assert.deepEqual(page.errors, []);
   await page.context().close();
 });
@@ -446,27 +498,35 @@ test('the map speaks Spanish to a screen reader: «Mapa: …», «Acercar», «A
   await page.context().close();
 });
 
-for (const [screen, want] of [['1440', 'panel-cuerpo'], ['430', 'estudio-boton']]) {
-  test(`${screen}: Escape closes the connection and leaves the focus on ${want}, never on the page`, async () => {
+// On a phone the view folds the sheet of the card and opens it again when it closes, so the card is there to take the
+// focus. A sheet the person had folded stays folded: then the focus goes to «Estudio», which opens the views.
+for (const [screen, want, folded] of [['1440', 'panel-cuerpo'], ['430', 'panel-cuerpo'], ['430', 'estudio-boton', true]]) {
+  test(`${screen}${folded ? ', with the sheet folded before' : ''}: Escape closes the connection and leaves the focus on ${want}, never on the page`, async () => {
     const page = await keyboardPage(screen, 'sel=persona:pablo&t=50.3000');
+    if (folded) {
+      await page.evaluate(() => window.BE.plegarFicha(true));   // a tap on the handle goes from half to high; folding is a drag down
+      await page.evaluate(() => document.activeElement.blur());   // nothing opened the view: the handle would get the focus back
+    }
     await page.evaluate(() => window.BE.conexion.abrir('persona:pablo', 'persona:pedro'));
     await settle(page);
     await page.locator('#vista-conexion button:not(.casilla)').first().focus();
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => document.querySelector('#vista-conexion').checkVisibility()), false, 'Escape did not close the connection');
-    assert.equal((await focused(page)).id, want, 'the focus fell to the start of the page');
+    assert.equal((await focused(page)).id, want, 'the focus is somewhere else');
+    assert.ok(await focusOnScreen(page), `${want} has the focus and is not on screen`);
     assert.deepEqual(page.errors, []);
     await page.context().close();
   });
 }
 
-for (const [screen, want] of [['1440', 'panel-cuerpo'], ['430', 'estudio-boton']]) {
+for (const [screen, want] of [['1440', 'panel-cuerpo'], ['430', 'panel-cuerpo']]) {
   test(`${screen}: Escape closes the graph and leaves the focus on ${want}, never on the page`, async () => {
     const page = await keyboardPage(screen, 'grafo=pablo&t=50.3000');
     await page.locator('#vista-grafo button').first().focus();
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => document.querySelector('#vista-grafo').checkVisibility()), false, 'Escape did not close the graph');
-    assert.equal((await focused(page)).id, want, 'the focus fell to the start of the page');
+    assert.equal((await focused(page)).id, want, 'the focus is somewhere else');
+    assert.ok(await focusOnScreen(page), `${want} has the focus and is not on screen`);
     assert.deepEqual(page.errors, []);
     await page.context().close();
   });

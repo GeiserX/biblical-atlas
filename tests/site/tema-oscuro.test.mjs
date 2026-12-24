@@ -113,8 +113,8 @@ const SURFACES = [
   { name: 'mapa', open: app(T) },
   { name: 'mapa con la leyenda', open: app(`sel=viaje:segundo-viaje&${T}`, async (p, s) => { if (s === '430') await press(p, s, '#leyenda-boton'); }) },
   { name: 'mapa actual', open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '.modos [data-mapa="actual"]')) },
-  { name: 'capas y filtros', open: app(T, (p, s) => press(p, s, '#capas-boton')) },
-  { name: 'nombres del encuadre', open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '#nombres-boton')) },
+  { name: 'capas y filtros', open: app(T, async (p, s) => { if (s === '430') await press(p, s, '#leyenda-boton'); else if (await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await press(p, s, '#leyenda .leyenda-cabecera'); await press(p, s, '#leyenda [data-leyenda-tab="capas"]'); }) },
+  { name: 'nombres del encuadre', open: app(`sel=lugar:corinto&${T}`, async (p, s) => { if (s === '430') await press(p, s, '#leyenda-boton'); else if (await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await press(p, s, '#leyenda .leyenda-cabecera'); await press(p, s, '#leyenda [data-leyenda-tab="nombres"]'); }) },
   { name: 'menú de la línea', open: app(T, (p, s) => press(p, s, '#linea-menu-boton')) },
   { name: 'fuentes de un dato', open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '#panel-cuerpo details.insignia summary')) },
   { name: 'cortina', screens: ['1440'], open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '.modos [data-mapa="cortina"]')) },
@@ -139,7 +139,7 @@ const SURFACES = [
   { name: 'línea en milenios', open: app('sel=viaje:segundo-viaje&t=50.3000&v=4125&linea=grande') },
   { name: 'línea en décadas', open: app('sel=viaje:segundo-viaje&t=50.3000&v=40&linea=grande') },
   { name: 'línea en meses', open: app('sel=viaje:segundo-viaje&t=50.3000&v=1.5&linea=grande') },
-  { name: 'sobre las fechas', screens: ['1440'], open: app(T, (p) => p.locator('#fechas-boton').click()) },
+  { name: 'sobre las fechas', screens: ['1440'], open: app(T, (p) => p.evaluate(() => window.BE.sobreLasFechas())) },
   { name: 'elegir fecha', open: app(T, (p, s) => press(p, s, '#fecha')) },
   { name: 'modo lectura', open: app('leer=hch-16') },
   { name: 'grafo', open: app(`grafo=pablo&${T}`, async (p) => {
@@ -285,8 +285,12 @@ function audit({ allow }) {
     // earlier siblings that cover the centre, painted below it (the bar under the name of a mark).
     const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
     const covers = (n) => { const b = n.getBoundingClientRect(); return b.width > 0 && x >= b.left && x <= b.right && y >= b.top && y <= b.bottom; };
+    let scrolled = false;
     for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
-      if (n !== el || own) { const done = take(n, own && n === el); if (done) return done; }
+      // An ancestor the element hangs out of (the name under a dot of the small graph) is not under it. A box that scrolls
+      // or clips is: the row below its fold comes into it, and then it stands on that box and on what holds it.
+      scrolled ||= n !== el && getComputedStyle(n).overflowY !== 'visible';
+      if (n === el ? own : scrolled || covers(n)) { const done = take(n, own && n === el); if (done) return done; }
       for (let s = n.previousElementSibling; s; s = s.previousElementSibling) {
         if (!covers(s) || !s.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
         const done = take(s, false);
@@ -624,7 +628,7 @@ test('F-091/F-076c: calendario.html fits 320 px with large text, and detail 500 
     await page.waitForSelector('#contenido [data-cal-reintentar-fuentes]', { timeout: 20000 });
     await page.locator('#letra-boton').tap();
     const fit = await page.evaluate(() => {
-      const volver = document.querySelector('.cal-cab [data-volver]');
+      const volver = document.querySelector('.cal-cab .be-btn[data-volver]')   /* the logo is a way back too */;
       const vr = volver?.getBoundingClientRect();
       const notice = document.querySelector('#fuentes [role="status"]')?.textContent || '';
       return {
@@ -649,10 +653,18 @@ test('calendar: be-letra-grande is set by tema.js before deferred calendario.js 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
     const page = await context.newPage();
-    await page.addInitScript(() => localStorage.setItem('biblical-atlas:pref:letra-grande', '1'));
+    // Nothing is painted before there is a <body>: the class has to be there when the parser adds it, not later.
+    await page.addInitScript(() => {
+      localStorage.setItem('biblical-atlas:pref:letra-grande', '1');
+      new MutationObserver((_, o) => {
+        if (!document.body) return;
+        window.largeAtBody = document.documentElement.classList.contains('be-letra-grande');
+        o.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    });
     await page.route((u) => !u.href.startsWith(base) || /\/js\/calendario\.js$/.test(u.pathname), (r) => r.abort());
     await page.goto(`${base}calendario.html`, { waitUntil: 'domcontentloaded' });
-    const hasClass = await page.evaluate(() => document.documentElement.classList.contains('be-letra-grande'));
+    const hasClass = await page.evaluate(() => window.largeAtBody);
     assert.equal(hasClass, true, 'tema.js must add be-letra-grande before first paint / before calendario.js runs');
   } finally {
     await context.close();
@@ -684,3 +696,59 @@ test('calendar: when the sources belong to a newer version of the data, the retr
     await context.close();
   }
 });
+
+test('calendar: the retry button for the sources keeps the explanations that are open', { timeout: 60000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    let fail = true, release;
+    const held = new Promise((ok) => { release = ok; });
+    await page.route((u) => !u.href.startsWith(base) || /data\.detail\.json$/.test(u.pathname), async (r) => {
+      if (!r.request().url().startsWith(base)) return r.abort();
+      if (fail) return r.fulfill({ status: 500, body: 'boom' });
+      await held;
+      return r.continue();
+    });
+    await page.goto(`${base}calendario.html`, { waitUntil: 'load' });
+    await page.waitForSelector('[data-cal-reintentar-fuentes]', { timeout: 20000 });
+    const open = () => page.evaluate(() => [...document.querySelectorAll('.cal-hecho:has(details[open])')].map((x) => x.id));
+    await page.locator('#mes-anadido .cal-por-que summary').tap();
+    assert.deepEqual(await open(), ['mes-anadido']);
+    fail = false;
+    await page.locator('[data-cal-reintentar-fuentes]').tap();
+    await page.waitForSelector('#fuentes [aria-busy="true"]');
+    assert.deepEqual(await open(), ['mes-anadido'], 'closed while the sources were coming');
+    await page.locator('#dia-hebreo .cal-por-que summary').tap();   // one more, opened meanwhile
+    release();
+    await page.waitForFunction(() => document.querySelectorAll('#fuentes a[href^="https://"]').length > 0, null, { timeout: 20000 });
+    assert.deepEqual((await open()).sort(), ['dia-hebreo', 'mes-anadido'], 'closed when the sources came');
+  } finally {
+    await context.close();
+  }
+});
+
+// The browser may give back a page as it was left (back/forward cache), while the other page changed what is stored.
+for (const [file, large, moon] of [['calendario.html', '#letra-boton', '#reunion-boton'], ['acerca.html', null, '#reunion-boton'], ['index.html', '#portada-letra', '#portada-reunion'], [`index.html#${T}`, null, '#reunion-boton']]) {
+  test(`${file} given back by the back button reads the large text and the dark look again`, { timeout: 60000 }, async () => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      const page = await context.newPage();
+      await page.route((u) => !u.href.startsWith(base), (r) => r.abort());
+      await page.goto(`${base}${file}`, { waitUntil: 'load' });
+      if (file.startsWith('index')) await page.waitForFunction(() => window.BE?.D, null, { timeout: 30000 });
+      // What is stored when the page comes back, and what it shows then: a choice that is not stored stays as it was.
+      const back = (stored) => page.evaluate(async ([stored, large, moon]) => {
+        for (const k of ['letra-grande', 'reunion']) if (stored === null) localStorage.removeItem(`biblical-atlas:pref:${k}`); else localStorage.setItem(`biblical-atlas:pref:${k}`, stored);
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+        await new Promise((ok) => { setTimeout(ok, 50); });
+        const on = (c) => document.documentElement.classList.contains(c), pressed = (sel) => sel && document.querySelector(sel).getAttribute('aria-pressed');
+        return [on('be-letra-grande'), on('be-reunion'), pressed(large), pressed(moon)];
+      }, [stored, large, moon]);
+      assert.deepEqual(await back('1'), [true, true, large && 'true', 'true']);
+      assert.deepEqual(await back(null), [true, true, large && 'true', 'true']);
+      assert.deepEqual(await back('0'), [false, false, large && 'false', 'false']);
+    } finally {
+      await context.close();
+    }
+  });
+}

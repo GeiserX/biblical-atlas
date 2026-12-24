@@ -261,3 +261,68 @@ test('the map of today asks for its images only when shown, and with «Relieve»
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
+
+test('I-07a: map shows loading line when library is slow, and retries loading the map without reloading card or date', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await ctx.newPage();
+  let blockLib = true;
+  await page.route((u) => {
+    if (!u.href.startsWith(base)) return true;
+    return blockLib && /maplibre-init\.js/.test(u.pathname);
+  }, (r) => {
+    if (!r.request().url().startsWith(base)) return r.abort();
+    return r.abort('failed');
+  });
+  await page.goto(`${base}index.html#sel=lugar:nazaret`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#mapa [data-reintentar-mapa]', { timeout: 15000 });
+  const navBefore = await page.evaluate(() => {
+    window.__beKeep = 1;
+    return { sel: window.BE.selTexto(window.BE.E.sel), t: window.BE.E.t };
+  });
+  blockLib = false;
+  await page.locator('#mapa [data-reintentar-mapa]').click();
+  await page.waitForFunction(() => window.__be?.map?.loaded?.(), null, { timeout: 30000 });
+  const navAfter = await page.evaluate(() => ({ keep: window.__beKeep, sel: window.BE.selTexto(window.BE.E.sel), t: window.BE.E.t }));
+  assert.equal(navAfter.keep, 1, 'retry loaded only the map without reloading the page');
+  assert.deepEqual({ sel: navAfter.sel, t: navAfter.t }, navBefore, 'card and date stayed intact');
+  await ctx.close();
+});
+
+test('F-178: zooming past relief detail limit on old map shows a brief notice', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await ctx.newPage();
+  await page.route((u) => !u.href.startsWith(base) && !u.hostname.endsWith('unpkg.com'), (r) => r.abort());
+  await page.goto(`${base}index.html#sel=lugar:filipos&mapa=antiguo`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__be?.map?.loaded?.(), null, { timeout: 60000 });
+  await page.evaluate(() => window.__be.map.jumpTo({ center: [24.28, 41.01], zoom: 12 }));
+  await page.waitForTimeout(400);
+  const notice = await page.evaluate(() => {
+    const el = document.querySelector('#aviso-relieve');
+    return el && !el.hidden ? el.textContent.trim() : '';
+  });
+  assert.match(notice, /mapa antiguo no tiene más detalle/i, `relief limit notice: "${notice}"`);
+  await ctx.close();
+});
+
+test('maplibre-gl-shared failure: after a failed retry, notice offers page reload keeping date and selection', async () => {
+  const ctx = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await ctx.newPage();
+  let failShared = true;
+  await page.route((u) => {
+    if (!u.href.startsWith(base)) return true;
+    return failShared && /maplibre-gl-shared\.mjs/.test(u.pathname);
+  }, (r) => r.abort('failed'));
+  await page.goto(`${base}index.html#sel=lugar:nazaret`, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#mapa [data-reintentar-mapa]', { timeout: 15000 });
+  // Browser caches the failed shared module import, so retry fails too and must offer page reload.
+  await page.locator('#mapa [data-reintentar-mapa]').click();
+  await page.waitForSelector('#mapa [data-recargar-mapa]', { timeout: 15000 });
+  failShared = false;
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+    page.locator('#mapa [data-recargar-mapa]').click(),
+  ]);
+  await page.waitForFunction(() => window.__be?.map?.loaded?.(), null, { timeout: 30000 });
+  assert.equal(await page.evaluate(() => window.BE.selTexto(window.BE.E.sel)), 'lugar:nazaret', 'reload kept selection');
+  await ctx.close();
+});

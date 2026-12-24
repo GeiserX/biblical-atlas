@@ -241,6 +241,26 @@ test('a card waits for the detail, says so, and paints when it arrives; the sear
   assert.deepEqual([...page.pageErrors, ...page.consoleErrors], []);
 });
 
+test('the card of an event says what the text does not say, which comes with the detail', async () => {
+  const said = D.eventos.filter((e) => e.no_afirmamos?.length);
+  assert.ok(said.length > 0, 'no event says what the text does not: this test proves nothing');
+  const core = JSON.parse(fs.readFileSync(path.join(SITE_DIR, 'data.core.json'), 'utf8'));
+  assert.deepEqual(core.eventos.filter((e) => e.no_afirmamos).map((e) => e.id), [], 'a text that only the card reads makes the core heavier');
+  const page = await openPage({ hash: `sel=evento:${said[0].id}` });
+  for (const e of said) {
+    await page.evaluate((id) => BE.seleccionar({ tipo: 'evento', id }), e.id);
+    await page.locator('#panel-cuerpo .be-card__title', { hasText: e.titulo }).waitFor();
+    const block = page.locator('#panel-cuerpo .ficha-sec', { has: page.getByRole('heading', { name: 'Lo que el texto no dice' }) });
+    assert.deepEqual(await block.locator('li').allTextContents(), e.no_afirmamos, `${e.id}: the card hides what we do not know`);
+  }
+  // An event with nothing to say there has no empty block.
+  const plain = D.eventos.find((e) => !e.no_afirmamos?.length);
+  await page.evaluate((id) => BE.seleccionar({ tipo: 'evento', id }), plain.id);
+  await page.locator('#panel-cuerpo .be-card__title', { hasText: plain.titulo }).waitFor();
+  assert.equal(await page.locator('#panel-cuerpo .no-sabemos').count(), 0);
+  assert.deepEqual([...page.pageErrors, ...page.consoleErrors], []);
+});
+
 test('a person chosen before the detail arrives gets the places that only the detail ties to them', async () => {
   let release;
   const held = new Promise((ok) => { release = ok; });
@@ -281,11 +301,51 @@ test('with nothing chosen, «Ahora mismo» paints with the core and again when t
 
 test('a detail that fails is said in the card, with no page error, and the map keeps working', async () => {
   const page = await openPage({ hash: 'sel=lugar:corinto&t=50.3000', detail: 'abort' });
-  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudo cargar la ficha' }).waitFor();
+  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudieron cargar los textos de esta ficha' }).waitFor();
   await page.evaluate(() => window.BE.setT(60));
   await frames(page);
   assert.ok(await page.locator('#linea-filas .m').count() > 0);
   assert.deepEqual(page.pageErrors, []);
+});
+
+test('a detail that fails is said without file names, in the card and in the graph, and the button brings it', async () => {
+  let broken = true;
+  const page = await openPage({ hash: 'sel=persona:pablo&t=50.3000', routes: (p) =>
+    p.route('**/data.detail.json', (r) => (broken ? r.fulfill({ status: 500, body: '' }) : r.continue())) });
+  const card = page.locator('#panel-cuerpo'), graph = page.locator('#vista-grafo');
+  await card.locator('[data-detail-retry]').waitFor();
+  assert.equal((await card.locator('[role="status"]').textContent()).trim(), 'No se pudieron cargar los textos de esta ficha.');
+  await page.evaluate(() => window.BE.grafo.abrir('pablo'));
+  await graph.locator('[data-detail-retry]').waitFor();
+  assert.equal((await graph.locator('[role="status"]').textContent()).trim(), 'No se pudo cargar el grafo.');
+  // Pressed while it still fails, the words and the button come back; then it brings the graph and the card.
+  await graph.locator('[data-detail-retry]').click();
+  await page.waitForFunction(() => window.BE.chunks.failed);
+  await graph.locator('[data-detail-retry]').waitFor();
+  broken = false;
+  await graph.locator('[data-detail-retry]').click();
+  await graph.locator('[data-gnodo-sel], [data-grafo-centro]').first().waitFor();
+  await card.locator('.razon', { hasText: D.personas.pablo.razon.slice(0, 40) }).first().waitFor({ state: 'attached' });
+  assert.deepEqual(page.pageErrors, []);
+});
+
+test('no date says «tiempo narrativo», before and after the detail, and the rest of its bracket stays', async () => {
+  let release;
+  const held = new Promise((ok) => { release = ok; });
+  const page = await openPage({ hash: 't=-606.5', detail: held });
+  const dates = () => page.evaluate(() => {
+    const found = [];
+    const look = (x) => { for (const [k, v] of Object.entries(x || {})) { if (k === 'texto' && typeof v === 'string') found.push(v); else if (v && typeof v === 'object') look(v); } };
+    look(window.BE.D);
+    return { bad: found.filter((x) => /tiempo narrativo|\(\s*\)|\s$/i.test(x)), goliath: window.BE.D.eventos.find((e) => e.id === 'david-mata-a-goliat').fecha.texto };
+  });
+  const raw = D.eventos.find((e) => e.id === 'david-mata-a-goliat').fecha.texto;
+  assert.match(raw, /\(tiempo narrativo: /, 'the event no longer proves anything');
+  const early = await dates();
+  assert.deepEqual(early, { bad: [], goliath: raw.replace('tiempo narrativo: ', '') });
+  release();
+  await page.waitForFunction(() => window.BE.chunks.loaded.length);
+  assert.deepEqual(await dates(), early);
 });
 
 test('after a failed detail, nobody asks again for RETRY_MS (5 s); the next card after that does, and paints', async () => {
@@ -294,7 +354,7 @@ test('after a failed detail, nobody asks again for RETRY_MS (5 s); the next card
     p.route('**/data.detail.json', (r) => (++asked === 1 ? r.abort() : r.continue())) });
   await page.waitForFunction(() => window.BE.chunks.failed, null, { timeout: 30000 });
   await page.evaluate(() => window.BE.seleccionar(window.BE.parseSel('lugar:filipos')));
-  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudo cargar la ficha' }).waitFor();
+  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudieron cargar los textos de esta ficha' }).waitFor();
   assert.equal(count(page, 'data.detail.json'), 1, 'a card asked again before RETRY_MS');
   await page.waitForTimeout(5500);
   await page.evaluate(() => window.BE.seleccionar(window.BE.parseSel('lugar:corinto')));
@@ -411,6 +471,9 @@ for (const [name, screen] of [['desktop', DESKTOP], ['phone', PHONE]]) {
     // core: the detail never arrives. whole: data.json from the start, as before the chunks.
     const core = await openPage({ screen, detail: 'abort' });
     const whole = await openPage({ screen, url: `index.html?datos=${WHOLE}` });
+    // On the phone the sheet is as tall as its card, and it covers the map. Without the texts it is shorter, so more signs are
+    // in sight and the legend rightly names more (Felipe beside Pablo). The same height for both compares only the data.
+    for (const p of [core, whole]) await p.addStyleTag({ content: '@media (max-width: 760px) { .be-app > .be-panel { min-height: var(--hoja-max) !important; } }' });
     await frames(core); await frames(whole);
     assert.equal((await snapshot(core)).landing, (await snapshot(whole)).landing);
     assert.match((await snapshot(core)).landing, /enlazados a [\d.]+ fuentes/);
@@ -435,6 +498,8 @@ for (const [name, screen] of [['desktop', DESKTOP], ['phone', PHONE]]) {
         }, [sel, f == null ? null : t0 + f * (t1 - t0)]);
       }
       await settle(core); await settle(whole);
+      const sheet = (p) => p.evaluate(() => document.querySelector('#panel').offsetHeight);
+      if (name === 'phone') assert.equal(await sheet(core), await sheet(whole), `${sel || f}: the sheets are not equal, so the legends cannot be compared`);
       const a = await snapshot(core), b = await snapshot(whole);
       for (const k of ['timeline', 'leyenda', 'mientras', 'panel']) assert.equal(a[k], b[k], `${sel || f}: ${k} differs`);
       assert.deepEqual(a.markers, b.markers, `${sel || f}: map markers differ`);

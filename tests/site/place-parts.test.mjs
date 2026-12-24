@@ -17,11 +17,12 @@ const base = read('base.js'), buscar = read('buscar.js'), language = read('langu
 const FUNCS = [
   pick(base, /function norm\(s\) \{.*\}/, 'norm'),
   pick(base, /function esc\(s\) \{.*\}/, 'esc'),
-  pick(buscar, /const candidates = new Map\(\);[\s\S]*?\n\}/, 'normalizedCandidate'),
-  pick(buscar, /function puntuador\(nq\) \{[\s\S]*?\n\}/, 'puntuador'),
+  // normalizedCandidate, the index of words and puntuador, one after another in the file.
+  pick(buscar, /const candidates = new Map\(\)[\s\S]*?\nfunction puntuador\([\s\S]*?\n\}/, 'normalizedCandidate and puntuador'),
+  pick(buscar, /const POPULAR_STOP_WORDS = [\s\S]*?function isPopularPhrase\([\s\S]*?\n\}/, 'isPopularPhrase'),
   pick(buscar, /function puntuadorEstricto\(nq\) \{[\s\S]*?\n\}/, 'puntuadorEstricto'),
   pick(buscar, /function resultadosTipos\(q, fabrica = puntuador\) \{[\s\S]*?\n\}/, 'resultadosTipos'),
-  pick(buscar, /function entidad\(texto, tipos = [^)]*\]\) \{[\s\S]*?\n\}/, 'entidad'),
+  pick(buscar, /function entidad\(texto, tipos = [^)]*\) \{[\s\S]*?\n\}/, 'entidad'),
   pick(language, /function merge\(base, over\) \{[\s\S]*?\n\}/, 'merge'),
   pick(language, /function spanishNames\(o, over\) \{[\s\S]*?\n\}/, 'spanishNames'),
   pick(language, /function mergeRecord\(o, over\) \{[\s\S]*?\n\}/, 'mergeRecord'),
@@ -60,7 +61,7 @@ function fixture() {
 
 /** lugar.js and ficha.js loaded as the site loads them, over a BE with only what they read, and the search pipeline
     of buscar.js and the merge of language.js taken out of their files. */
-function load(L = fixture()) {
+function load(L = fixture(), extra = {}) {
   const tipos = new Map();
   const window = { BE: {} };
   const ctx = vm.createContext({ window, document: { addEventListener() {} }, location: { href: 'http://x/' } });
@@ -72,7 +73,7 @@ function load(L = fixture()) {
     fechaCorta: () => '', tramo: () => null, clamp: (x) => x, pintores: [], L, PERS: {}, P: [],
     D: { eventos: [], periodos: [], viajes: [], cartas: [], hallazgos: [] },
     tipos, tipo: (n, def) => (def ? tipos.set(n, def) : tipos.get(n)), selTexto: (s) => (s ? `${s.tipo}:${s.id}` : ''),
-    nombreHoy: () => null, candidatosDe: () => null, sinSitio: () => false,
+    chunks: { loaded: [] }, nombreHoy: () => null, candidatosDe: () => null, sinSitio: () => false, ...extra,
   });
   ctx.BE = window.BE;
   ctx.current = 'en';
@@ -177,10 +178,59 @@ test('a place without parts has no section, and its names stay as they were', ()
 
 test('the card of a place opens with the parts right after its main card', () => {
   const { BE } = load();
-  BE.migas = () => ''; BE.cerrarHtml = () => ''; BE.estadoHtml = () => '';
+  BE.migas = () => ''; BE.cerrarHtml = () => ''; BE.estadoHtml = () => ''; BE.pieHtml = () => '';
   BE.mapa = {}; BE.nombreEn = (l) => l.nombre; BE.noSabemosHtml = () => ''; BE.porQueHtml = () => ''; BE.videosHtml = () => '';
   const html = BE.tipo('lugar').ficha('jerusalen');
   const main = html.indexOf('</section>');
   assert.ok(main > 0 && html.indexOf('Dentro de la ciudad') > main, 'after the main card');
   assert.ok(html.indexOf('Dentro de la ciudad') < html.indexOf('Qué pasaba aquí'), 'before the rest');
+});
+
+/** A place with facts: two stops of one journey, an event with the same words, one without a year, and the chapter link. */
+function withFacts() {
+  const { BE, api } = load({ cesarea: lugar('cesarea', 'Cesarea', 'puerto', { enlaces: [{ tipo: 'biblia', titulo: 'Hechos 25 (TNM)', url: 'https://x/hechos/25/' }, { tipo: 'biblia', titulo: 'Hechos 9 (TNM)', url: 'https://x/hechos/9/' }] }) });
+  const f = { desde: 58, hasta: 58, texto: 'c. 58 e.c.' };
+  Object.assign(BE, { migas: () => '', cerrarHtml: () => '', estadoHtml: () => '', pieHtml: () => '', mapa: {}, nombreEn: (l) => l.nombre, noSabemosHtml: () => '', porQueHtml: () => '', videosHtml: () => '', nivelDe: () => 1,
+    insigniaHtml: () => '', duenoViaje: () => 'festo', nombreDueno: () => 'Festo', ventanaEvento: (e) => (e.fecha ? [58, 59] : null), origenesCarta: () => [], destinosCarta: () => [],
+    citas: (s) => { const m = /^Hch (\d+):(\d+)(?:-(\d+))?/.exec(s); return m ? [{ libro: { slug: 'hechos' }, cap: +m[1], capFin: +m[1], verso: +m[2], versoFin: +(m[3] || m[2]), texto: s }] : []; },
+    urlCapitulo: (b, c) => `https://x/${b.slug}/${c}/`, urlCita: (c) => `https://x/hechos/${c.cap}/#v${c.verso}-${c.versoFin}` });
+  const viaje = { id: 'festo-sube', nombre: 'Festo sube a Jerusalén', persona: null, fecha: f, paradas: [{ orden: 1, lugar: 'cesarea', referencia: 'Hch 25:1' }, { orden: 3, lugar: 'cesarea', referencia: 'Hch 25:6' }] };
+  BE.paradasDe = (v) => v.paradas.map((p) => ({ key: `${v.id}/${p.orden}`, p }));
+  Object.assign(BE.D, { viajes: [viaje], eventos: [{ id: 'festo', titulo: 'Festo sube a Jerusalén', lugares: ['cesarea'], fecha: f, pasajes: ['Hch 25:1-5', 'Hch 24:27'] }, { id: 'sin', titulo: 'Un suceso sin año', lugares: ['cesarea'], pasajes: [] }] });
+  BE.E = Object.assign(BE.E, { t: 58.5 });
+  return { BE, api };
+}
+
+test('a row in the history of a place opens its record and says what it is and its passage; the number is that of the search (I-04, F-071, F-137, F-186)', () => {
+  const { BE, api } = withFacts();
+  const html = BE.tipo('lugar').ficha('cesarea'), history = html.slice(html.indexOf('id="historia-lugar"'));
+  const own = (sel) => [...html.matchAll(/<button[^>]*data-sel="([^"]+)"[^>]*>/g)].some((m) => m[1] === sel);
+  for (const sel of ['evento:festo', 'parada:festo-sube/1', 'parada:festo-sube/3', 'evento:sin']) assert.ok(own(sel), `${sel} does not open`);
+  assert.doesNotMatch(history, /historia-titulo"[^>]*data-ir-t/, 'a row that only moves the date');
+  assert.match(html, /suceso · Hch 25:1-5/);
+  assert.match(html, /viaje, parada 1 · Hch 25:1/);
+  assert.match(html, /viaje, parada 3 · Hch 25:6/);
+  const shown = +/Toda la historia del lugar <b class="cuenta">(\d+)</.exec(html)?.[1] || +/Sin año <b class="cuenta">(\d+)</.exec(html)?.[1];
+  assert.equal(shown, 4);
+  assert.match(rows(api, 'Cesarea')[0].meta, /(^| )4 hechos$/);
+});
+
+test('the chapter link of a place carries the verses that tell something of it, and stays a chapter without them (F-143)', () => {
+  const { BE } = withFacts();
+  const html = BE.tipo('lugar').ficha('cesarea');
+  assert.match(html, /href="https:\/\/x\/hechos\/25\/#v1-5"[^>]*>(?:<[^>]*>)*Hechos 25:1-5</);
+  assert.match(html, /href="https:\/\/x\/hechos\/9\/"/);
+});
+
+test('a find known only by its century does not choose the date of a place that has dated acts', () => {
+  const find = { id: 'pavimento', nombre: 'Pavimento', lugar_hallazgo: 'jope', fecha_objeto: { a: 1, b: 101 } };
+  const act = { id: 'llegada', titulo: 'Llegada', lugares: ['jope'], fecha: { a: 50.8, b: 52.3 } };
+  const range = (f) => (f ? [f.a, f.b] : null);
+  const at = (eventos, t) => load(fixture(), {
+    E: { t, vista: [t - 20, t + 20] }, D: { eventos, periodos: [], viajes: [], cartas: [], hallazgos: [find] },
+    nivelDe: () => 1, tramo: range, ventanaEvento: (e) => range(e.fecha),
+  }).BE.tipo('lugar').momento('jope');
+  assert.equal(at([act], -606), (50.8 + 52.3) / 2, 'from 607 a.e.c. the cursor goes to the act');
+  assert.equal(at([act], 40), (50.8 + 52.3) / 2, 'inside the century of the find too');
+  assert.equal(at([], -606), 1.01, 'with nothing else, the century is all there is');
 });

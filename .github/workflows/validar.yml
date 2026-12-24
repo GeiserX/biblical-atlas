@@ -36,12 +36,13 @@ jobs:
       - run: python3 scripts/bible_coverage.py
       # La portada: sus reglas y sus destinos escritos a mano contra los datos recién compilados. Los enlaces a jw.org:
       # el capítulo de cada fuente, el ancla de cada cita y cada cita de los datos dentro de su libro. Los relatos atados
-      # con un plazo, juntos en la línea de tiempo. Quién está dónde: las cuatro reglas de presencia y de camino. Los enlaces a un pasaje: sus reglas y cada referencia de los datos.
+      # con un plazo, juntos en la línea de tiempo. Quién está dónde: las cuatro reglas de presencia y de camino. La tabla de «Ahora mismo». Los enlaces a un pasaje: sus reglas y cada referencia de los datos.
       # Sin navegador.
       - run: >-
           BE_DATA_FILE=site/data.json node --test tests/site/portada-reglas.test.mjs tests/site/portada-destinos.test.mjs
           tests/site/capitulo-fuente.test.mjs tests/site/enlaces-versiculos.test.mjs tests/site/citas-datos.test.mjs
           tests/site/relato-cadenas.test.mjs tests/site/enlaces-pasaje-reglas.test.mjs tests/site/presence-rules.test.mjs
+          tests/site/now-table.test.mjs
       # Las reglas de «Atrás» y «Adelante»: el número y el nombre de cada entrada. Sin navegador.
       - run: node --test tests/site/visit-history.test.mjs
       # «Volver al mapa», desde el calendario y las demás páginas. Sin navegador.

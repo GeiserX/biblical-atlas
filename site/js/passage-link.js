@@ -235,7 +235,7 @@ function resolve(text) {
 }
 
 // ---------------------------------------------------------------------------
-// The page: the «p» parameter, the list of matches on the card, the notice with no match and «Enlace al pasaje»
+// The page: the «p» parameter, the list of matches on the card, the notice with no match and the link of a card
 // ---------------------------------------------------------------------------
 /** The passage of the link that opened this view, while the view still shows it: what resolve gives. */
 let active = null;
@@ -270,12 +270,19 @@ function listHtml() {
     return BE.botonSel(s, BE.nombreSel(BE.parseSel(s)), meta);
   });
   const read = `<a class="be-wol" href="${BE.urlCita(cita(a.stretch))}" ${BE.EXTERNO}>Leer ${esc(a.readable)} en jw.org</a>`;
-  return `<section class="be-card pasaje-enlace" aria-label="${esc(`Lo que cita ${a.readable}`)}"><div class="be-card__pad">
+  if (n === 1) {
+    return `<section class="be-card pasaje-enlace" aria-label="${esc(`Lo que cita ${a.readable}`)}"><div class="be-card__pad">
     <div class="be-card__eyebrow">Enlace al pasaje · ${esc(a.readable)}</div>
-    <p class="be-card__body">${n === 1 ? 'Lo cita esta ficha del atlas.' : `Lo citan ${n} fichas del atlas. Se abre la primera.`}</p>
-    ${n > 1 ? `<div class="be-list">${rows.slice(0, SHOWN).join('')}</div>` : ''}
-    ${n > SHOWN ? `<details class="pasaje-enlace__mas"${a.found.indexOf(cur) >= SHOWN ? " open" : ""}><summary>Ver las otras ${n - SHOWN}</summary><div class="be-list">${rows.slice(SHOWN).join('')}</div></details>` : ''}
+    <p class="be-card__body">Lo cita esta ficha del atlas.</p>
   </div><div class="be-card__foot"><span class="be-spacer"></span>${read}</div></section>`;
+  }
+  // Which passage it is and how many records cite it stand over the card; the list opens there and stays open and in its
+  // place while one record after another is chosen.
+  return `<section class="be-card pasaje-enlace" aria-label="${esc(`Lo que cita ${a.readable}`)}"><div class="be-card__pad"><details class="historial" data-pasaje-lista${a.open ? ' open' : ''}><summary>${esc(BE.t('{pasaje} · {n} fichas', { pasaje: a.readable, n }))}</summary>
+    ${a.found[0] === cur ? `<p class="be-card__body">${esc(BE.t('Se abre la primera; elige otra para verla.'))}</p>` : ''}
+    <div class="be-list">${rows.slice(0, SHOWN).join('')}</div>
+    ${n > SHOWN ? `<details class="pasaje-enlace__mas"${a.found.indexOf(cur) >= SHOWN ? " open" : ""}><summary>Ver las otras ${n - SHOWN}</summary><div class="be-list">${rows.slice(SHOWN).join('')}</div></details>` : ''}
+  </details></div><div class="be-card__foot"><span class="be-spacer"></span>${read}</div></section>`;
 }
 /** The notice of a link that opens nothing: a book it does not know, a chapter or a verse its book lacks, two stretches. */
 function noticeHtml() {
@@ -304,9 +311,13 @@ function paint() {
   if (old && key === painted) return;
   old?.remove();
   painted = key;
-  // The list goes under the card it opened (and its «Citar» row); the line that nothing cites the passage, inside the
+  // The list goes over the card it opened, and a passage that only this card cites, under it (and its row of actions); the line that nothing cites the passage, inside the
   // chapter card it opened; a book card goes as it is; the notice, with nothing selected, above «Ahora mismo».
-  if (active.found?.length) {
+  if (active.found?.length > 1) {
+    const first = body.querySelector(':scope > .be-card');
+    if (first) first.insertAdjacentHTML('beforebegin', listHtml()); else body.insertAdjacentHTML('beforeend', listHtml());
+    if (active.top != null) { body.scrollTop = active.top; active.top = null; }
+  } else if (active.found?.length) {
     const after = body.querySelector(':scope > .acciones-estudio') || body.querySelector(':scope > .be-card');
     if (after) after.insertAdjacentHTML('afterend', listHtml()); else body.insertAdjacentHTML('afterbegin', listHtml());
   } else if (E.sel?.tipo === 'pasaje') body.querySelector(':scope > .be-card .be-card__pad')?.insertAdjacentHTML('beforeend', noneHtml(active));
@@ -316,7 +327,7 @@ BE.pintores.push(paint);
 
 /** The passage link of a selection: the passage that opened it, or its own first reference. «&sel=» goes with it when
     the passage would open something else first. null when the selection has no reference, and for a book: «#p=Rut»
-    opens its card, but a book is not a passage, so its card has no «Enlace al pasaje» however it was reached. */
+    opens its card, but a book is not a passage. */
 function linkFor(sel) {
   if (!sel || !BE.D || sel.tipo === 'libro') return null;
   const s = BE.selTexto(sel);
@@ -330,30 +341,21 @@ function linkFor(sel) {
   }
   const first = resolve(text).opens?.[0];
   const hash = `p=${encodeURIComponent(text).replace(/%3A/g, ':')}${first && first !== s && sel.tipo !== 'pasaje' ? `&sel=${s}` : ''}`;
-  return { text, url: `${location.origin}${location.pathname}#${hash}` };
+  return { text, url: `${BE.direccionPublica().replace(/#.*$/, '')}#${hash}` };
 }
 
-/** «Enlace al pasaje» next to «Citar», on every card whose selection has a passage. */
-function shareButton() {
-  const row = BE.$('#panel-cuerpo .acciones-estudio');
-  if (!row || row.querySelector('[data-enlace-pasaje]') || !E.sel) return;
-  const l = linkFor(E.sel);
-  if (!l) return;
-  row.insertAdjacentHTML('beforeend', `<button type="button" class="be-btn be-btn--sm be-btn--ghost" data-enlace-pasaje title="${esc(`Copia el enlace que abre ${l.text} en el atlas`)}">Enlace al pasaje</button>`);
-}
-BE.pintores.push(shareButton);
+/** The link of the passage that opened this card, or null: «Copiar enlace» gives it instead of the address of the view. */
+const openedBy = (sel) => (showing() && opens().includes(BE.selTexto(sel)) ? linkFor(sel)?.url : null);
 
-document.addEventListener('click', async (e) => {
-  if (e.target.closest('[data-pasaje-cerrar]')) { active = null; BE.guardarHash(); BE.pintarPanel(true); BE.programar(); return; }
-  if (!e.target.closest('[data-enlace-pasaje]')) return;
-  const l = linkFor(E.sel);
-  if (!l) return;
-  try { await navigator.clipboard.writeText(l.url); BE.avisar(`Enlace al pasaje copiado: abre ${l.text} en el atlas.`); }
-  catch { window.prompt('Copia el enlace al pasaje:', l.url); }
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-pasaje-cerrar]')) { active = null; BE.guardarHash(); BE.pintarPanel(true); BE.programar(); }
 });
+document.addEventListener('toggle', (e) => { if (active && e.target.matches?.('[data-pasaje-lista]')) active.open = e.target.open; }, true);
+// A record chosen from the list: the list stays where it was on the screen.
+document.addEventListener('click', (e) => { if (active && e.target.closest?.('[data-pasaje-lista] [data-sel]')) active.top = BE.$('#panel-cuerpo').scrollTop; }, true);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && active && !E.sel) { active = null; BE.guardarHash(); BE.programar(); }
 });
 
-BE.pasajeEnlace = { parsePassage, parseRefs, overlaps, compact, readable, resolve, matches, linkFor, get active() { return active; } };
+BE.pasajeEnlace = { parsePassage, parseRefs, overlaps, compact, readable, resolve, matches, linkFor, openedBy, get active() { return active; } };
 })();

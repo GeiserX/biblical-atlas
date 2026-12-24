@@ -15,6 +15,7 @@
 .be-play__main .icono-pausa, .be-play__main.en-marcha .icono-play { display: none; }
 .be-play__main.en-marcha .icono-pausa { display: block; }
 .zoom { display: inline-flex; border: 1px solid var(--line); border-radius: var(--r-pill); overflow: hidden; background: var(--paper-2); flex: none; }
+.zoom button:focus-visible { outline-offset: -2px; }   /* .zoom recorta lo que sale de ella */
 .zoom button { border: 0; background: none; padding: 4px 10px; font-size: var(--fs-2xs); font-weight: 600; color: var(--ink-3); cursor: pointer; }
 .zoom button + button { border-left: 1px solid var(--line); }
 /* La escala elegida en tinta invertida: en el modo reunión la tinta es clara y el texto blanco no se leía (be-64b.3). */
@@ -31,10 +32,7 @@
 .menu-velocidad { padding: 2px 8px 4px; }
 .linea-estado { font-size: var(--fs-sm); color: var(--ink-2); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }
 .linea-barra > .be-spacer { flex: 0 1 0; }
-.cronologia { flex: none; }
-/* «Sobre las fechas» (be-64b.6): un botón de texto que dice lo que hace, y su tarjeta. */
-.linea-barra .fechas-boton { border: 1px solid transparent; background: none; padding: 3px 8px; border-radius: var(--r-pill); color: var(--ink-2); font: 600 var(--fs-xs) var(--font-sans); cursor: pointer; white-space: nowrap; }
-.linea-barra .fechas-boton:hover, .linea-barra .fechas-boton[aria-expanded="true"] { background: var(--paper-2); border-color: var(--line); color: var(--ink); }
+/* «Sobre las fechas» (be-64b.6): la tarjeta que abre el panel de la fecha. */
 .fechas-ayuda { position: fixed; z-index: 30; overflow: auto; padding: 12px 14px; box-shadow: var(--shadow-3); display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-sm); color: var(--ink-2); }
 .fechas-ayuda[hidden] { display: none; }
 .fa-cabecera { display: flex; align-items: center; justify-content: space-between; }
@@ -44,7 +42,6 @@
 .fa-lista li { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; }
 .fa-muestra { margin-top: 2px; }
 .fa-c { font: 700 var(--fs-sm) var(--font-sans); color: var(--ink); text-align: center; }
-.fa-casilla { padding: 4px 0; }
 .fa-mas { color: var(--link); font-weight: 600; }
 .linea-botones { display: inline-flex; gap: 2px; flex: none; }
 .linea-boton { width: 32px; height: 32px; cursor: pointer; }
@@ -69,6 +66,10 @@
 .carril-rotulo .be-lane-label { font-size: var(--fs-sm); position: relative; overflow: hidden; }
 .carril-rotulo .be-lane-label > span:not(.edad):not(.be-tier) { overflow: hidden; text-overflow: ellipsis; }
 .carril-nombre { flex: 0 0 auto; max-width: 75%; font-weight: 600; color: var(--ink-2); text-align: left; }   /* la edad cede antes que el nombre */
+.carril-nombre small { display: block; font-weight: 500; line-height: 1.1; color: var(--ink-3); }   /* cuál de los que se llaman igual */
+/* La primera fila de meses se queda arriba al bajar por las filas (linea.js, fijarMeses), con su trozo de la línea del cursor. */
+.linea .meses-fijos { position: sticky; z-index: 5; background: var(--surface); }
+.cursor-meses { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--gold); pointer-events: none; }
 .edad { flex: 0 1 auto; min-width: 0; overflow: hidden; font-weight: 500; color: var(--ink-3); font-size: var(--fs-xs); white-space: nowrap; }
 .carril-pin { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: 0; background: var(--surface-2); padding: 2px; border-radius: var(--r-xs); color: var(--ink-4); line-height: 1; cursor: pointer; opacity: 0; }
 .be-lane-label:hover .carril-pin, .carril-pin:focus-visible { opacity: 1; }
@@ -190,22 +191,20 @@
 /* La flecha se ve siempre: si no cabe todo, se corta el nombre. */
 .linea-ir-sel > span { flex: none; white-space: pre; }
 .linea-ir-sel > .boton-nombre { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* El nombre de un lugar del que no se ve nada, en el teléfono: entero, en dos líneas si hace falta, con la
+   flecha detrás de la última palabra. */
+.linea-ir-sel.entero { display: inline-block; border-radius: 12px; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.linea-ir-sel.entero[hidden] { display: none; }
+.linea-ir-sel.entero > span { white-space: normal; }
 .linea-ir-sel.en-rotulos { max-width: calc(var(--carril-w) - 8px); padding-inline: 6px; }
-/* Aviso de más carriles: siempre dentro de la columna izquierda de nombres, nunca sobre las marcas ni sus textos. */
-.linea-mas-abajo { position: absolute; left: calc(var(--carril-w) - 26px); bottom: 4px; width: 22px; height: 22px; z-index: 8; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-2xs)/1.2 var(--font-sans); box-shadow: var(--shadow-1); cursor: pointer; }
-.linea-mas-abajo::before { content: ""; position: absolute; left: 25px; bottom: -5px; width: 100vw; height: 14px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--surface)); }   /* el velo de abajo; en .linea, axe dejaba de medir el contraste de todos los nombres */
-.linea-mas-abajo::after { content: ""; position: absolute; inset: -8px -4px -4px -8px; }   /* la zona que se pulsa */
+.linea-ir-sel.entero.en-rotulos { padding: 1px 3px; font-size: var(--fs-2xs); line-height: 1.1; }   /* «Región al oeste del río Éufrates», en tres líneas */
+.linea-ir-sel.entero.en-rotulos.tight { padding: 0 1px; line-height: 1; letter-spacing: -.02em; }
+/* Aviso de más filas: en la fila de la regla, al final de la columna de los nombres. */
+.linea-mas-abajo { position: relative; flex: none; margin-left: auto; overflow: hidden; width: 22px; height: 22px; z-index: 8; display: grid; place-items: center; padding: 0; border: 1px solid var(--line-2); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font: 600 var(--fs-2xs)/1.2 var(--font-sans); box-shadow: var(--shadow-1); cursor: pointer; }
 .linea-mas-abajo[hidden] { display: none; }
 .linea-mas-abajo:hover { background: var(--paper-2); border-color: var(--ink-3); }
 :root.be-letra-grande .linea-pista { height: 34px; }
 :root.be-letra-grande .carril-rotulo .be-lane-label { top: 35px; }
-@media (max-height: 500px) {
-  .be-timeline { grid-template-rows: 42px 1fr; }
-  .linea-pista, :root.be-letra-grande .linea-pista { height: 34px; }
-  .carril-rotulo .be-lane-label, :root.be-letra-grande .carril-rotulo .be-lane-label { top: 35px; min-height: 34px; }
-  .linea-mas-abajo { bottom: 2px; }
-  .linea-mas-abajo::before { bottom: -3px; }
-}
 .sel-regla { fill: var(--ink); }
 
 /* ---------- Marcas: un botón por marca, con su dibujo y su nombre entero ---------- */
@@ -229,6 +228,8 @@
 .m--secular .m-barra { background: var(--secular-soft) !important; border: 1.2px dashed var(--secular); }
 .m-nombre { top: 0; height: 100%; display: flex; align-items: center; white-space: nowrap; font: 500 var(--fs-sm) var(--font-sans); letter-spacing: 0; color: var(--ink); }
 .m-nombre i { font-style: italic; font-weight: 400; }
+/* Under the start page nobody sees the time line, and one «aprox.» there brought the 80 KB of the slanted letters. */
+.be-con-portada .m-nombre i { font-style: normal; }
 .m-nombre.en-barra { color: #fff; }
 .m-nombre.en-barra.sobre-claro { color: #18221c; }
 /* Sobre la barra clara de una fecha secular, su nombre va en el color secular, como el contorno. */
@@ -294,11 +295,24 @@
 
 /* ---------- «Ahora mismo» (T-09) ---------- */
 .ahora-kv { grid-template-columns: minmax(70px, auto) 1fr; }
+/* Con ratón, 24 px: el botón de los carriles y, de un nombre al de la línea siguiente, «Ahora mismo». */
+@media (pointer: fine) {
+  .carriles-boton { min-height: 24px; }
+  .ahora-kv { line-height: max(24px, 1.5em); }
+}
 .ahora-kv dt .enlace-titulo { color: var(--ink-3); font-weight: 500; }
 .ahora-kv dd .enlace-titulo { font-weight: 600; }
 .ahora-kv dd .be-ref { margin-left: 6px; }
+@media (max-width: 760px) { .ahora .be-card__eyebrow { display: none; } }   /* las migas ya dicen «Ahora mismo» */
 .vista-ahora { position: absolute; left: 14px; top: 14px; z-index: 3; width: 320px; max-width: calc(100% - 28px); max-height: calc(100% - 28px); overflow: auto; }
 .vista-ahora[hidden] { display: none; }
+/* The table that «Ahora mismo» leads to when the card already has it: its title, for a moment (ahora.js). */
+.now-noted { border-radius: var(--r-sm); background: var(--gold-soft); box-shadow: 0 0 0 6px var(--gold-soft), 0 0 0 8px var(--gold); animation: now-noted 1.8s ease-out both; }
+@keyframes now-noted { 0% { box-shadow: 0 0 0 12px transparent, 0 0 0 16px var(--gold); } 25%, 70% { box-shadow: 0 0 0 6px var(--gold-soft), 0 0 0 8px var(--gold); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent, 0 0 0 8px transparent; } }
+@media (prefers-reduced-motion: reduce) { .now-noted { animation: none; } }
+.be-reunion .now-noted { animation: none; }
+/* On a phone the card is folded under it: down to the row of its handle. */
+@media (max-width: 760px) { .be-app:has(> .panel.plegada) .vista-ahora { max-height: calc(100% - 160px); } }
 .ahora-flotante { padding: 12px 14px; }
 .ahora-cabecera { display: flex; align-items: center; justify-content: space-between; }
 .ahora-cabecera .be-card__eyebrow { display: inline-flex; align-items: center; gap: 6px; }
@@ -310,7 +324,7 @@
 .vista-sincronia[hidden] { display: none; }
 .sinc-cabecera { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .sinc-pregunta { font: 500 var(--fs-xl)/1.3 var(--font-serif); color: var(--ink); }
-.sinc-pregunta select { font: 600 var(--fs-lg) var(--font-serif); color: var(--node-periodo); border: 0; border-bottom: 1.5px solid var(--node-periodo); background: none; padding: 0 2px; max-width: 16em; cursor: pointer; }
+.sinc-pregunta select { font: 600 var(--fs-lg) var(--font-serif); color: var(--ink); border: 0; border-bottom: 1.5px solid var(--node-periodo); background: none; padding: 0 2px; max-width: 16em; cursor: pointer; }
 .sinc-nota { font-size: var(--fs-xs); color: var(--ink-3); }
 .sinc-cuerpo { flex: 1; overflow: auto; }
 .sinc-tabla { position: relative; min-width: 640px; padding-bottom: 12px; }
@@ -329,15 +343,16 @@
 .sinc-periodo { --c: var(--emp-persia); }
 .sinc-barra.aprox { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%); }
 .sinc-barra.abierta { -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent 100%); mask-image: linear-gradient(90deg, #000 60%, transparent 100%); }
-.sinc-barra.estimada, .sinc-barra.narrativa { background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .35) 0 4px, transparent 4px 8px); }
-.sinc-barra.larga { opacity: .72; }
+.sinc-barra.estimada, .sinc-barra.narrativa { background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, .24) 0 4px, transparent 4px 8px); }   /* rayas oscuras: las claras se comían el texto blanco */
+.sinc-barra.larga { background-color: color-mix(in srgb, var(--c, var(--emp-persia)) 24%, var(--surface)); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--c, var(--emp-persia)); }
+.sinc-barra.larga:not(.fuera):is(.estimada, .narrativa) { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c, var(--emp-persia)) 22%, transparent) 0 4px, transparent 4px 8px); }
 .sinc-alt { background: var(--secular-soft); color: var(--secular); border: 1px dashed var(--secular); }
 .sinc-rombo { position: absolute; top: 4px; height: 20px; border: 0; background: none; padding: 0; display: flex; align-items: center; gap: 6px; transform: translateX(-7px); font: 600 var(--fs-2xs) var(--font-sans); color: var(--ink-2); white-space: nowrap; cursor: pointer; }
 .sinc-rombo i { width: 10px; height: 10px; background: var(--gold); transform: rotate(45deg); border: 1.5px solid var(--halo); flex: none; }
 .sinc-rombo.calculo i { background: var(--surface); border-color: var(--unverified); }
 .sinc-rombo.calculo { color: var(--unverified); }
 /* Lo que cae fuera del periodo elegido va hueco y gris, no transparente: con opacidad .3 su nombre bajaba a 1,9:1. */
-.sinc-barra.fuera { background: var(--surface); background-image: none; color: var(--ink-3); box-shadow: inset 0 0 0 1.5px var(--line-2); -webkit-mask-image: none; mask-image: none; }
+.sinc-barra.fuera { background: var(--surface); background-image: none; color: var(--ink-2); box-shadow: inset 0 0 0 1.5px var(--line-2); -webkit-mask-image: none; mask-image: none; }
 .sinc-rombo.fuera { color: var(--ink-3); }
 .sinc-rombo.fuera i { background: var(--surface); border-color: var(--ink-3); }
 .sinc-barra.corta { box-shadow: 0 0 0 2px var(--halo), 0 0 0 3.5px var(--gold); }
@@ -370,18 +385,16 @@
 .linea-barra:not([data-compacta="0"]) ~ .linea-cuerpo .carril-ayuda { display: inline-grid; }
 .linea-barra[data-compacta="2"] .zoom .z-largo, .linea-barra[data-compacta="3"] .zoom .z-largo { display: none; }
 .linea-barra[data-compacta="2"] .zoom .z-corto, .linea-barra[data-compacta="3"] .zoom .z-corto { display: inline; }
-.linea-barra[data-compacta="3"] :is(.velocidad, .cronologia) { display: none; }
 
-/* ---------- Tabletas: la barra no cabe entera. La velocidad y «Sobre las fechas» pasan al menú de la línea (…), como en
-   el móvil, y la frase de contexto se va: así el menú no se sale por la derecha. ---------- */
+/* ---------- Tabletas: la barra no cabe entera, y la frase de contexto se va: así el menú no se sale por la derecha. ---------- */
 @media (max-width: 900px) {
-  .linea-barra .velocidad, .linea-barra .cronologia, .linea-estado { display: none !important; }
+  .linea-estado { display: none !important; }
   .linea-barra > .be-spacer { flex: 1 1 0; min-width: 0; }
 }
 
 /* ---------- Pantallas estrechas ---------- */
 @media (max-width: 760px) {
-  .linea-estado, .linea-barra .velocidad, .cronologia, .minimapa { display: none !important; }
+  .linea-estado, .minimapa { display: none !important; }
   .carril-rotulo .be-lane-label .be-i { display: none; }
   :root { --carril-w: 92px; }
   :root.be-letra-grande { --carril-w: 112px; }

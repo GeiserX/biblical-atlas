@@ -31,7 +31,6 @@ const grupoDe = (sel) => ({ persona: 'Personas', lugar: 'Lugares', carta: 'Carta
 const aSel = (x) => (!x ? null : x.includes(':') ? x : `persona:${x}`);
 const ORDEN_ESTADO = { ahora: 0, siempre: 1, pasado: 2, futuro: 3 };
 const estrecha = () => matchMedia('(max-width: 760px)').matches;
-const reducido = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** Cómo llegó un clic: «teclado» (Intro o espacio: sin puntero y detail 0), «raton», o «toque» (dedo o lápiz). Si el
     navegador no dice el puntero en el clic, vale el del último pointerdown en el grafo. */
 const comoPulsa = (e) => (e.detail === 0 && !e.pointerType ? 'teclado' : (e.pointerType || G.puntero || 'mouse') === 'mouse' ? 'raton' : 'toque');
@@ -176,7 +175,19 @@ function seriesOf(e) {
   return SERIES.get(e?.orden_relato?.serie) || null;
 }
 /** En el móvil la vista ocupa el mapa: la hoja de la ficha se pliega para dejarla a la vista. */
-function plegarHoja() { if (estrecha() && !BE.E.hojaPlegada) document.getElementById('hoja-asa')?.click(); }
+let plegadaPorVista = false;
+$('#hoja-asa')?.addEventListener('pointerdown', () => { plegadaPorVista = false; });   // desde ahí manda quien la toca
+function plegarHoja() {
+  if (!estrecha() || BE.E.hojaPlegada) return;
+  plegadaPorVista = true;
+  BE.plegarFicha(true);
+}
+/** Al cerrar la vista, la hoja que ella plegó vuelve a abrirse: si no, lo siguiente que se elegía quedaba escondido. */
+function desplegarHoja() {
+  if (plegadaPorVista && BE.E.hojaPlegada) BE.plegarFicha(false);
+  plegadaPorVista = false;
+}
+BE.foldSheet = plegarHoja; BE.unfoldSheet = desplegarHoja;   // «Ahora mismo» does the same on a phone (ahora.js)
 const inicial = (sel) => { const n = nombreDe(sel) || '?'; return sel.startsWith('carta:') ? (BE.abrCarta?.(BE.D.cartas.find((c) => `carta:${c.id}` === sel)) || n[0]) : n[0]; };
 
 // ---------------------------------------------------------------------------
@@ -694,7 +705,8 @@ function metaHtml(n) {
   if (fuerteAhora(n)) {
     // Verbo y referencia por separado: en un lienzo estrecho la referencia baja a su propia línea en vez de cortarse.
     const ref = refCorta(n.principal);
-    return `<span class="be-gnode__meta">${esc(n.principal.verbo)}${ref ? `<span class="gnodo-ref"><span class="gnodo-sep"> · </span>${esc(ref)}</span>` : ''}</span>`;
+    // Si el verbo solo ya no cabe en una («de camino desde aquí»), los dos siguen seguidos en dos líneas.
+    return `<span class="be-gnode__meta${n.principal.verbo.length > 17 ? ' gnodo-largo' : ''}">${esc(n.principal.verbo)}${ref ? `<span class="gnodo-ref"><span class="gnodo-sep"> · </span>${esc(ref)}</span>` : ''}</span>`;
   }
   const otra = n.estado === 'pasado' ? 'ya pasó' : n.estado === 'futuro' ? 'aún no' : '';
   // Con un suceso en el centro, o si la línea sale de un suceso o de una parada, dice en una palabra qué es
@@ -719,7 +731,7 @@ function lienzoHtml(id, visibles, todos) {
   // El ancho de un suceso: su título entero en varias líneas, más estrecho cuanto más estrecho es el lienzo.
   const anchoSuceso = Math.round(Math.max(120, Math.min(230, (vg.clientWidth || 800) * 0.22)));
   let nodosHtml = '', burbujas = '', rotulos = '';
-  const nuevos = G.previos.size > 0 && !reducido();
+  const nuevos = G.previos.size > 0 && !BE.reducido();
   for (const s of SECTORES) {
     // Lo fuerte y vigente («está aquí ahora») va primero en su sector y luego los sucesos cercanos: no deben plegarse.
     const todos = visibles.filter((n) => n.grupo === s.grupo);
@@ -756,9 +768,22 @@ function colocarLienzo(v) {
   const W = lz.clientWidth, H = lz.clientHeight, cx = W / 2, cy = H / 2;
   const HOLGURA = 6, BORDE = 4, ROCE = 3;   // ROCE: lo que una arista puede rozar el borde de una caja sin cruzarla
   const puestas = [], lineas = [];
+  // Un nombre en dos líneas deja su caja tan ancha como el máximo: se ciñe a sus letras, y el sitio que suelta es de otro.
+  const cenidos = [...lz.querySelectorAll('.gnodo[data-gnodo]:not(.gnodo--suceso) .be-gnode__label')].map((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    const cs = [...r.getClientRects()], ancho = Math.max(0, ...cs.map((c) => c.width));
+    return new Set(cs.map((c) => Math.round(c.top))).size === 2 ? [el, Math.ceil(ancho) + 1 + parseFloat(getComputedStyle(el).paddingLeft) * 2] : null;
+  }).filter(Boolean);
+  for (const [el, w] of cenidos) el.style.width = `${w}px`;
   // Las medidas, una vez y antes de mover nada: leerlas entre movimientos obligaría a recalcular la página cada vez.
   // dy: del centro de la caja al centro de su círculo, donde acaba la arista.
-  const medida = (el) => { const c = el.querySelector('.be-node'); return { w: el.offsetWidth, h: el.offsetHeight, dy: c ? c.offsetTop + c.offsetHeight / 2 - el.offsetHeight / 2 : 0 }; };
+  // Un rótulo de sector, sin círculo, con sus decimales: redondeado, una arista entraba en él por una décima de píxel.
+  const medida = (el) => {
+    const c = el.querySelector('.be-node');
+    if (!c) { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, dy: 0 }; }
+    return { w: el.offsetWidth, h: el.offsetHeight, dy: c.offsetTop + c.offsetHeight / 2 - el.offsetHeight / 2 };
+  };
   const tam = new Map([...lz.querySelectorAll('.be-gnode, .sector-rotulo')].map((el) => [el, medida(el)]));
   const caja = (x, y, el) => { const m = tam.get(el); return { l: x - m.w / 2, t: y - m.h / 2, r: x + m.w / 2, b: y + m.h / 2 }; };
   const choca = (c, p) => c.l < p.r + HOLGURA && c.r > p.l - HOLGURA && c.t < p.b + HOLGURA && c.b > p.t - HOLGURA;
@@ -989,7 +1014,7 @@ function listaHtml(visibles, todos) {
           ${n.aristas.slice(0, 3).map((a) => `<span class="lista-arista ${claseArista(a, a.estadoT)}"><span class="lista-que"><span class="lista-verbo">${esc(a.word || a.verbo)}</span>${a.word && a.word !== a.verbo ? `&nbsp;· <span class="lista-suceso">${esc(a.verbo)}</span>` : ''}&nbsp;· <span class="lista-fecha">${esc(a.tr ? BE.textoFechaArista(a) : 'sin fecha')}</span>${a.deducido ? '&nbsp;· <span class="etiqueta-deducido">deducido</span>' : ''}</span> ${BE.chipsCitas(a.ref || '')}${sinPasaje(a)}</span>`).join('')}</li>`;
     };
     const mas = lejos.length ? `<details class="lista-mas" data-grafo-lista-mas="${s.grupo}"${G.openFolds.has(s.grupo) ? ' open' : ''}><summary>${lejos.length} ${lejos.length === 1 ? 'suceso' : 'sucesos'} más, de otras fechas</summary>${foldGroupsHtml(lejos, fila, 'lista-mas__filas')}</details>` : '';
-    return `<section class="grafo-lista__sec"><h3 class="be-card__eyebrow"><span class="sector-punto sector-punto--${s.grupo.toLowerCase()}"></span>${s.rotulo} <b class="cuenta">${todos.length}</b></h3>
+    return `<section class="grafo-lista__sec"><h2 class="be-card__eyebrow"><span class="sector-punto sector-punto--${s.grupo.toLowerCase()}"></span>${s.rotulo} <b class="cuenta">${todos.length}</b></h2>
       <ul>${ns.map(fila).join('')}</ul>${mas}</section>`;
   }).join('')}</div></div>`;
 }
@@ -1079,10 +1104,17 @@ function ocultarTarjeta(forzar = true) {
   if (G.fija) { G.ancla?.setAttribute('aria-expanded', 'false'); G.fija = null; G.ancla = null; }
   if (G.hover) { G.hover = null; BE.mapa.resaltar(null); }
 }
+/** Cierra la tarjeta de un nodo, y el foco vuelve al nodo si estaba en ella: antes de cerrarla, porque después el foco
+    la abriría otra vez. */
+function cerrarTarjeta() {
+  if ($('#grafo-tarjeta')?.contains(document.activeElement)) G.ancla?.focus();
+  ocultarTarjeta();
+}
 /** Abre el grafo centrado en `x`: una selección («lugar:creta») o el id de una persona («pablo»). */
 function abrirGrafo(x, { ruta = null, desdeHash = false } = {}) {
   const sel = aSel(x);
   if (!BE.parseSel(sel)) return;
+  if (!abierto() && !conAbierta()) apuntarAbridor();
   estudio.abrirSolo('grafo');
   G.ruta = ruta ? ruta.map(aSel).filter((y) => BE.parseSel(y)) : [sel];
   if (!G.ruta.length) G.ruta = [sel];
@@ -1095,6 +1127,7 @@ function abrirGrafo(x, { ruta = null, desdeHash = false } = {}) {
   if (!desdeHash) { BE.seleccionar(BE.parseSel(centro()), { mover: !BE.E.sel, encuadrar: true }); BE.guardarHash(); }
   else estudio.trasEnlace(() => { if (abierto() && !BE.E.sel) BE.seleccionar(BE.parseSel(centro()), { mover: true, encuadrar: true }); });
   $('#vista-grafo').focus?.();
+  BE.anunciarVista();
 }
 /** Pone `sel` en el centro. Si ya estaba en la ruta, la ruta vuelve hasta él (las migas). Con seleccionar = false es
     que la selección ya cambió fuera del grafo (búsqueda, mapa, ficha) y el grafo solo la sigue. */
@@ -1109,6 +1142,12 @@ function centrarEn(x, { seleccionar = true } = {}) {
   ocultarTarjeta();
   pintarGrafo(true);
   if (seleccionar) BE.seleccionar(s, { mover: false, encuadrar: true });
+  BE.anunciarVista();
+}
+/** «Jerusalén, 14 conexiones»: lo que oye quien no ve el lienzo cuando cambia el centro. */
+function decirCentro() {
+  const n = nodosDe(centro(), E.t).length;
+  return BE.t(n === 1 ? '{nombre}, 1 conexión' : '{nombre}, {n} conexiones', { nombre: nombreDe(centro()), n });
 }
 /** Con el grafo abierto, lo seleccionado en cualquier sitio pasa al centro (be-u66.1). */
 function seguirSeleccion() {
@@ -1118,9 +1157,20 @@ function seguirSeleccion() {
   G.visto = k;
   if (k !== centro()) centrarEn(k, { seleccionar: false });
 }
-/** Al cerrar la vista con el teclado, el foco pasa a la ficha si se ve; si no (en el teléfono, con la hoja plegada), a
-    «Estudio», que abre las vistas. Sin esto caía al principio de la página. */
+/** Quien abrió la vista: el control que tenía el foco, y cómo encontrarlo si la ficha se pintó otra vez entretanto. */
+let abridor = null;
+function apuntarAbridor() {
+  const el = document.activeElement;
+  if (!el || el === document.body || el.closest('#vista-grafo, #vista-conexion')) return;
+  const d = [...el.attributes].filter((a) => a.name.startsWith('data-'));
+  abridor = { el, selector: el.id ? `#${CSS.escape(el.id)}` : d.length ? el.localName + d.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : '' };
+}
+/** Al cerrar la vista, el foco vuelve a lo que la abrió; si ya no está o no se ve, a la ficha, y si tampoco (en el
+    teléfono, con la hoja plegada), a «Estudio», que abre las vistas. Sin esto caía al principio de la página. */
 function focoTrasCerrar() {
+  const a = abridor && (abridor.el.isConnected ? abridor.el : abridor.selector && document.querySelector(abridor.selector));
+  abridor = null;
+  if (a?.checkVisibility?.() && !a.disabled) { a.focus({ preventScroll: true }); return; }
   const ficha = document.getElementById('panel-cuerpo');
   (ficha.checkVisibility() ? ficha : document.getElementById('estudio-boton'))?.focus({ preventScroll: true });
 }
@@ -1129,6 +1179,7 @@ function cerrarGrafo(silencioso) {
   G.ruta = []; G.clave = ''; G.leyenda = null; G.openFolds.clear();
   ocultarTarjeta();
   pintarGrafo(true);
+  desplegarHoja();
   estudio.relleno();
   if (!silencioso) BE.guardarHash();
 }
@@ -1136,7 +1187,7 @@ function cerrarGrafo(silencioso) {
 // ---------------------------------------------------------------------------
 // Conexión entre dos (G-05, pantalla 10)
 // ---------------------------------------------------------------------------
-const C = { a: null, b: null, deducciones: true, lugares: false, camino: 0, caminos: [], recorrer: 0, ultima: 'b' };
+const C = { a: null, b: null, deducciones: true, lugares: false, camino: 0, caminos: [], recorrer: 0, ultima: 'b', luz: false, sinFoco: null };
 const conAbierta = () => !!(C.a || C.b || C.forzada);
 
 /** Grafo de todo: personas, lugares y cartas, con aristas que llevan verbo, tramo y referencia. Los datos no cambian
@@ -1278,14 +1329,30 @@ function textoPaso(p) {
 function fraseCamino(c) {
   return c.pasos.map((p) => `${textoPaso(p)}${p.e.tr ? ` (${p.e.textoFecha})` : ''}`).join('; ') + '.';
 }
+/** El camino a la vista, en una frase y con su enlace, para pegarlo en unas notas. */
+async function copiarFrase() {
+  const cam = C.caminos[C.camino];
+  if (!cam) return;
+  BE.escribirHash();
+  const texto = `${fraseCamino(cam)}\n${BE.direccionPublica()}`;
+  try { await navigator.clipboard.writeText(texto); BE.avisar(BE.t('Copiado: los pasos en una frase y su enlace.')); }
+  catch { window.prompt(BE.t('Copia el texto:'), texto); }
+}
 /** Las opciones de las casillas (personas, y lugares sin tocayo), una vez por carga: los datos no cambian. */
-let OPCIONES = null;
+let OPCIONES = null, opcionesDe = -1;
 function opcionesConexion() {
-  if (OPCIONES) return OPCIONES;
-  const nombres = {};
+  // Lo que distingue a dos que se llaman igual llega con el detalle: la lista de antes no lo tenía.
+  if (OPCIONES && opcionesDe === BE.chunks.loaded.length) return OPCIONES;
+  opcionesDe = BE.chunks.loaded.length;
+  const nombres = {}, lugares = new Set(Object.values(BE.L).map((l) => l.nombre));
   const opciones = [];
   for (const p of Object.values(BE.PERS)) nombres[p.nombre] = (nombres[p.nombre] || 0) + 1;
-  for (const p of Object.values(BE.PERS)) opciones.push({ texto: nombres[p.nombre] > 1 ? `${p.nombre} (${(p.desambiguacion || p.id).split(/[.;,(]/)[0].slice(0, 40).trim()})` : p.nombre, sel: `persona:${p.id}` });
+  for (const p of Object.values(BE.PERS)) {
+    // También la que se llama como un lugar: Adán es el primer hombre y una ciudad.
+    const otra = nombres[p.nombre] > 1 || lugares.has(p.nombre);
+    const linea = otra ? BE.distinguishingLine?.({ tipo: 'persona', id: p.id }) || (nombres[p.nombre] > 1 ? p.id : '') : '';
+    opciones.push({ texto: linea ? `${p.nombre} (${linea.length > 44 ? `${linea.slice(0, 44).replace(/\s+\S*$/, '')}…` : linea})` : p.nombre, sel: `persona:${p.id}`, corto: nombres[p.nombre] === 1 ? BE.norm(p.nombre) : '' });
+  }
   for (const l of Object.values(BE.L)) if (!nombres[l.nombre]) opciones.push({ texto: l.nombre, sel: `lugar:${l.id}` });
   for (const o of opciones) o.norm = BE.norm(o.texto);
   OPCIONES = opciones;
@@ -1293,7 +1360,8 @@ function opcionesConexion() {
 }
 /** La lista de sugerencias de las casillas va fuera de la vista, que se repinta entera: se crea una vez. */
 function ponerListaOpciones() {
-  if (document.getElementById('conexion-opciones')) return;
+  if (document.getElementById('conexion-opciones') && OPCIONES && opcionesDe === BE.chunks.loaded.length) return;
+  document.getElementById('conexion-opciones')?.remove();
   const dl = document.createElement('datalist');
   dl.id = 'conexion-opciones';
   dl.innerHTML = opcionesConexion().map((o) => `<option value="${esc(o.texto)}"></option>`).join('');
@@ -1304,7 +1372,7 @@ function ponerListaOpciones() {
 function selDeTexto(texto) {
   const t = BE.norm(texto).trim();
   if (!t) return null;
-  const o = opcionesConexion().find((x) => x.norm === t);
+  const o = opcionesConexion().find((x) => x.norm === t) || opcionesConexion().find((x) => x.corto === t);
   if (o) return o.sel;
   const rs = BE.buscar(texto).filter((x) => x.sel && !x.accion && !x.parte && ['persona', 'lugar', 'carta'].includes(x.sel.tipo));
   // Un nombre a medio escribir es el que empieza así, no otro que lo lleva dentro: «Corin» es Corinto, no Erasto, el
@@ -1314,13 +1382,32 @@ function selDeTexto(texto) {
 }
 const textoDeSel = (sel) => opcionesConexion().find((x) => x.sel === sel)?.texto || (sel ? nombreDe(sel) : '');
 
+// Cuántos caminos hay, para quien no los ve. Está fuera de la vista, que se escribe entera cada vez: una región viva
+// recién puesta no se lee.
+const conexionEstado = document.createElement('p');
+conexionEstado.id = 'conexion-estado';
+conexionEstado.className = 'sr-only';
+conexionEstado.setAttribute('aria-live', 'polite');
+$('#vista-conexion').after(conexionEstado);
+const decirCaminos = (texto) => { if (texto !== conexionEstado.textContent) conexionEstado.textContent = texto; };
+/** El control de la conexión que tiene el foco, como selector: repintar los cambia todos por otros iguales. El botón que
+    enciende una opción desaparece al usarlo, y sigue en su casilla. Sin foco en la vista, null. */
+function controlConexion(v) {
+  const el = document.activeElement;
+  if (!el || !v.contains(el)) return null;
+  const { conexionActivar: activa } = el.dataset;
+  if (activa) return `[data-conexion-opcion="${activa}"]`;
+  if (el.id) return `#${el.id}`;
+  const d = [...el.attributes].find((x) => x.name.startsWith('data-conexion-'));
+  return d ? `[${d.name}="${d.value}"]` : null;
+}
 function pintarConexion() {
-  const v = $('#vista-conexion');
-  if (!conAbierta()) { if (!v.hidden) { v.hidden = true; v.innerHTML = ''; } return; }
+  const v = $('#vista-conexion'), foco = controlConexion(v);
+  if (!conAbierta()) { if (!v.hidden) { v.hidden = true; v.innerHTML = ''; decirCaminos(''); } return; }
   v.hidden = false;
   if (!BE.chunks.ready(pintarConexion)) { v.innerHTML = BE.chunks.waitingHtml('la conexión'); return; }
   ponerListaOpciones();
-  const listos = C.a && C.b && BE.parseSel(C.a) && BE.parseSel(C.b);
+  const listos = C.a && C.b && C.a !== C.b && BE.parseSel(C.a) && BE.parseSel(C.b);
   const hallado = listos ? caminos(C.a, C.b) : { caminos: [], total: 0, cortado: false };
   C.caminos = hallado.caminos;
   const vistos = C.caminos;
@@ -1328,19 +1415,23 @@ function pintarConexion() {
   const cam = vistos[C.camino];
   const casilla = (lado, sel) => `<input class="casilla" id="conexion-${lado}" list="conexion-opciones" value="${esc(textoDeSel(sel))}" placeholder="persona o lugar" aria-label="${lado === 'a' ? 'Primer extremo' : 'Segundo extremo'}" autocomplete="off">`;
   let cuerpo = '';
-  if (!listos) cuerpo = '<p class="be-muted conexion-pista">Escribe dos nombres: una persona y otra persona o un lugar. Prueba con «Loida» y «Pablo», o «Pedro» y «Babilonia».</p>';
+  if (C.a && C.a === C.b) cuerpo = `<p class="be-muted conexion-pista">${esc(BE.t('Elige dos nombres distintos.'))}</p>`;
+  else if (!listos) cuerpo = '<p class="be-muted conexion-pista">Escribe dos nombres: una persona y otra persona o un lugar. Prueba con «Loida» y «Pablo», o «Pedro» y «Babilonia».</p>';
   else if (!cam) cuerpo = sinCaminoHtml();
   else cuerpo = caminoHtml(cam, vistos);
+  const opciones = `<div class="grafo-filtros">
+      <label class="interruptor"><input type="checkbox" data-conexion-opcion="deducciones" ${C.deducciones ? 'checked' : ''}> Incluir deducciones</label>
+      <label class="interruptor"><input type="checkbox" data-conexion-opcion="lugares" ${C.lugares ? 'checked' : ''}> Incluir lugares compartidos</label>
+      ${listos ? `<span class="be-muted">${cuentaCaminos(hallado)}</span>` : ''}
+    </div>`;
   v.innerHTML = `<header class="vista-cab conexion-cab">
       <div class="pregunta-fija"><span>¿Cómo se relaciona</span>${casilla('a', C.a)}<button type="button" class="be-btn be-btn--icon be-btn--sm be-btn--ghost" data-conexion-cambiar aria-label="Intercambiar los extremos" title="Intercambiar">⇄</button><span>con</span>${casilla('b', C.b)}<span>?</span></div>
       <button type="button" class="be-btn be-btn--sm be-btn--ghost vista-cerrar" data-conexion-cerrar aria-label="Cerrar la conexión">Cerrar <span aria-hidden="true">×</span></button>
     </header>
-    <div class="grafo-filtros">
-      <label class="interruptor"><input type="checkbox" data-conexion-opcion="deducciones" ${C.deducciones ? 'checked' : ''}> Incluir deducciones</label>
-      <label class="interruptor"><input type="checkbox" data-conexion-opcion="lugares" ${C.lugares ? 'checked' : ''}> Incluir lugares compartidos</label>
-      ${listos ? `<span class="be-muted">${cuentaCaminos(hallado)}</span>` : ''}
-    </div>
-    <div class="conexion-cuerpo">${cuerpo}</div>`;
+    ${estrecha() ? `<div class="conexion-cuerpo">${cuerpo}</div>${opciones}` : `${opciones}<div class="conexion-cuerpo">${cuerpo}</div>`}`;
+  if (foco) (v.querySelector(foco) || v.querySelector('#conexion-b')).focus({ preventScroll: true });
+  decirCaminos(listos ? cuentaCaminos(hallado) : '');
+  if (C.sinFoco) setTimeout(enfocarVacia, 0);
 }
 /** Cuántos caminos hay, sin inventar: pasado el tope, «más de 300». */
 function cuentaCaminos({ total, cortado }) {
@@ -1359,6 +1450,14 @@ function sinCaminoHtml() {
   return `<div class="be-card"><div class="be-card__pad"><p><b>No encontramos relación entre ${esc(nombreDe(C.a))} y ${esc(nombreDe(C.b))}${C.deducciones ? '' : ' en lo que dice el texto'}.</b></p>${lejos}
     <div class="fila-chips">${!C.deducciones ? '<button type="button" class="be-chip" data-conexion-activar="deducciones">Incluir deducciones</button>' : ''}${!C.lugares ? '<button type="button" class="be-chip" data-conexion-activar="lugares">Incluir lugares compartidos</button>' : ''}</div></div></div>`;
 }
+/** De dónde sale un paso, en palabras. «Lo dice el texto» solo si el pasaje dice la relación: dos personas de un mismo
+    suceso o viaje están juntas en él, y una relación sin pasaje la dice la publicación que se enlaza. */
+function quienLoDice(p) {
+  const dos = p.de.startsWith('persona:') && p.a.startsWith('persona:');
+  if (p.e.origen === 'evento') return dos ? (p.e.verbo.startsWith('juntos') ? BE.t('los dos están en este suceso') : BE.t('el suceso nombra a los dos')) : BE.t('sale de un suceso');
+  if (p.e.origen === 'viaje') return BE.t('los dos van en este viaje');
+  return p.e.ref ? BE.t('lo dice el texto') : BE.t('lo dice la fuente');
+}
 function caminoHtml(cam, vistos) {
   const soloDeducido = cam.pasos.every((p) => p.e.deducido);
   const pestanas = vistos.map((c, i) => `<button type="button" role="tab" class="be-tab${i === C.camino ? ' be-tab--on' : ''}${c.porLugar || c.deducidos ? ' be-tab--debil' : ''}" aria-selected="${i === C.camino}" data-conexion-camino="${i}">${esc(nombreCamino(c, i, vistos))}</button>`).join('');
@@ -1375,20 +1474,23 @@ function caminoHtml(cam, vistos) {
     return `<button type="button" class="cadena-arista ${clase}${oculto ? ' cadena--plegada' : ''}" style="min-width:84px" data-conexion-paso="${i - 1}"><span class="cadena-num">${i}</span><span class="cadena-verbo">${esc(p.e.verbo)}</span><span class="cadena-fecha">${esc(p.e.textoFecha)}</span></button>${oculto ? '' : nodo}`;
   }).join('');
   const tarjetas = cam.pasos.map((p, i) => `<article class="be-card paso-tarjeta" id="paso-${i}"><div class="be-card__pad">
-      <div class="be-card__eyebrow">Paso ${i + 1} · ${p.e.deducido ? '<span class="etiqueta-deducido">deducido</span>' : p.e.lugar ? '<span class="etiqueta-incierto">lugar compartido</span>' : '<span class="etiqueta-texto">lo dice el texto</span>'}</div>
-      <h3 class="paso-titulo">${esc(textoPaso(p))}</h3>
-      ${p.e.razon ? `<p class="be-card__body">${esc(p.e.razon)}</p>` : ''}
+      <div class="be-card__eyebrow">Paso ${i + 1} · ${p.e.deducido ? '<span class="etiqueta-deducido">deducido</span>' : p.e.lugar ? '<span class="etiqueta-incierto">lugar compartido</span>' : `<span class="etiqueta-texto">${esc(quienLoDice(p))}</span>`}</div>
+      <h2 class="paso-titulo">${esc(textoPaso(p))}</h2>
       <div class="fila-chips"><span class="be-chrono ${p.e.tr ? 'be-chrono--tnm' : 'be-chrono--approx'}">${esc(p.e.textoFecha)}</span>${BE.chipsCitas(p.e.ref || '')}</div>
+      ${p.e.razon ? `<p class="be-card__body">${esc(p.e.razon)}</p>` : ''}
       ${p.otras > 0 ? `<p class="be-muted">Hay ${p.otras} ${p.otras === 1 ? 'otra conexión' : 'otras conexiones'} entre los dos: están en el grafo.</p>` : ''}
     </div><div class="be-card__foot">${BE.fuentesHtml ? BE.fuentesHtml(p.e.fuentes) : ''}</div></article>`).join('');
+  const pasos = `<div class="pasos">${tarjetas}</div>`, tel = estrecha();   // en el teléfono, primero la respuesta: con las pestañas y la cadena delante quedaba bajo la hoja
   return `${soloDeducido ? '<div class="be-note be-note--warn">Este camino depende de una deducción: ninguna fuente lo dice de forma directa.</div>' : ''}
+    ${tel ? pasos : ''}
     <div class="be-tabs pestanas-camino" role="tablist">${pestanas}</div>
     <div class="cadena" style="flex-wrap:wrap;row-gap:12px" aria-label="Camino">${cadena}${largo ? '<button type="button" class="be-chip cadena-desplegar" data-conexion-desplegar>… ver todos los pasos …</button>' : ''}</div>
-    <div class="be-note en-una-frase"><b>En una frase.</b> ${esc(fraseCamino(cam))}</div>
-    <div class="fila-chips acciones-camino"><button type="button" class="be-btn be-btn--sm" data-conexion-recorrer>Recorrer el camino en la línea de tiempo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-grafo>Abrir en el grafo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar>Copiar enlace</button></div>
-    <div class="pasos">${tarjetas}</div>`;
+    ${Number.isFinite(cam.pasos[0].e.tr?.[0]) ? '' : `<p class="be-muted">${esc(BE.t('El primer paso no tiene fecha: la fecha del mapa sigue como estaba.'))}</p>`}
+    <div class="fila-chips acciones-camino"><button type="button" class="be-btn be-btn--sm" data-conexion-recorrer>Recorrer el camino en la línea de tiempo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-grafo>Abrir en el grafo</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar>Copiar enlace</button><button type="button" class="be-btn be-btn--sm be-btn--ghost" data-conexion-copiar-texto>${esc(BE.t('Copiar en una frase'))}</button></div>
+    ${tel ? '' : pasos}`;
 }
 function abrirConexion(a, b, { desdeHash = false } = {}) {
+  if (!abierto() && !conAbierta()) apuntarAbridor();
   estudio.abrirSolo('conexion');
   C.a = a && BE.parseSel(a) ? a : null;
   C.b = b && BE.parseSel(b) ? b : null;
@@ -1396,31 +1498,76 @@ function abrirConexion(a, b, { desdeHash = false } = {}) {
   pintarConexion();
   plegarHoja();
   estudio.relleno();
-  if (!desdeHash) BE.guardarHash();
+  // Una dirección sin fecha ni selección hace lo mismo que abrirla a mano.
+  if (desdeHash) estudio.trasEnlace(irAlPrimerPaso); else { irAlPrimerPaso(); BE.guardarHash(); }
   // Quien ya escribe en una casilla conserva el foco: en un equipo lento, lo tecleado en la primera caía en la segunda.
-  if (!C.b) setTimeout(() => { if (!document.activeElement?.matches('.casilla')) $('#conexion-b')?.focus(); }, 30);
+  if (!C.a || !C.b) { C.sinFoco = document.activeElement; setTimeout(enfocarVacia, 30); }
+}
+/** El foco va a la primera casilla vacía. Si las casillas aún esperan a los textos, va al llegar ellas, salvo que
+    mientras tanto se haya ido a otro sitio. */
+function enfocarVacia() {
+  const vacia = conAbierta() && $(C.a ? '#conexion-b' : '#conexion-a'), ahora = document.activeElement;
+  if (!vacia || C.sinFoco === null) return;
+  if (!ahora || ahora === document.body || ahora === C.sinFoco || !ahora.checkVisibility()) vacia.focus();
+  C.sinFoco = null;
 }
 /** Lo elegido en la búsqueda de arriba entra en la conexión abierta (be-u66.1): en la casilla que se tocó la última
-    vez, o en la vacía; por defecto, en la segunda («con…»). Solo personas, lugares y cartas tienen caminos. */
+    vez, o en la vacía; por defecto, en la segunda («con…»). Solo personas, lugares y cartas tienen caminos: lo demás
+    cierra la conexión, que taparía lo elegido. */
 function rellenarConexion(sel) {
   if (!conAbierta() || !sel || sel === C.a || sel === C.b) return false;
-  if (!['persona', 'lugar', 'carta'].includes(tipoDe(sel))) {
-    BE.avisar('«¿Cómo se relaciona?» une personas, lugares y cartas: elige uno de ellos para cambiar la pregunta.');
-    return false;
-  }
+  if (!CONECTABLES.has(tipoDe(sel))) { cerrarConexion(true); return false; }
   const lado = !C.a ? 'a' : !C.b ? 'b' : C.ultima;
   C[lado] = sel;
   C.camino = 0;
-  pintarConexion();
-  BE.guardarHash();
+  trasElegir();
   return true;
 }
 function cerrarConexion(silencioso) {
   if (!conAbierta()) return;
-  C.a = C.b = null; C.forzada = false; clearTimeout(C.recorrer);
+  C.a = C.b = null; C.forzada = false; C.sinFoco = null; clearTimeout(C.recorrer);
+  apagarPaso();   // los lugares del paso no quedan encendidos sin la pregunta
   pintarConexion();
+  desplegarHoja();
   estudio.relleno();
   if (!silencioso) BE.guardarHash();
+}
+/** Lleva la fecha y el mapa a un paso: a su comienzo, y a los lugares que nombra o donde está cada persona entonces. */
+function ensenarPaso(p) {
+  const tr = p.e.tr;
+  if (tr && Number.isFinite(tr[0])) {
+    BE.setT(Math.min(BE.T_MAX, Math.max(BE.T_MIN, tr[0] + Math.min(0.5, (Math.min(tr[1], tr[0] + 1) - tr[0]) / 2))));
+    BE.asegurarVisible(BE.E.t, true);
+  }
+  const donde = [p.de, p.a].filter((x) => x.startsWith('lugar:')).map((x) => x.slice(6));
+  for (const x of [p.de, p.a]) if (x.startsWith('persona:')) { const w = BE.lugarActual(x.slice(8), BE.E.t); if (w) donde.push(w.id); }
+  const ls = [...new Set(donde)];   // dos personas en el mismo sitio son un lugar
+  BE.mapa.resaltar(ls.length ? ls : null);
+  C.luz = true;
+  if (ls.length) BE.mapa.encuadrar(ls);
+}
+function apagarPaso() { if (C.luz) { C.luz = false; BE.mapa.resaltar(null); } }
+/** Con la respuesta delante, el mapa y la fecha son los de su primer paso. Si ese paso no tiene fecha, caminoHtml dice
+    que se quedan como estaban. Los caminos leen el detalle: si aún no ha llegado, se va al llegar, salvo que mientras
+    tanto se haya pedido otro o haya llegado otra dirección (`pideIr`). */
+let pideIr = 0;
+function irAlPrimerPaso() {
+  const mio = ++pideIr;
+  const ir = () => { if (mio === pideIr && BE.chunks.ready(ir)) alPrimerPaso(); };
+  ir();
+}
+function alPrimerPaso() {
+  const paso = conAbierta() && C.caminos[C.camino]?.pasos[0];
+  if (paso) ensenarPaso(paso);
+  else apagarPaso();   // sin camino entre los dos, el mapa no sigue con el lugar de la pregunta de antes
+}
+/** Quien cambia los nombres, el camino o las opciones con la mano ve lo mismo que quien lo pregunta en la búsqueda: el
+    mapa y la fecha del primer paso. Una dirección con su propia fecha la conserva (abrirConexion). */
+function trasElegir() {
+  clearTimeout(C.recorrer);
+  pintarConexion();
+  irAlPrimerPaso();
+  BE.guardarHash();
 }
 function recorrerCamino() {
   const cam = C.caminos[C.camino];
@@ -1432,14 +1579,9 @@ function recorrerCamino() {
   let k = 0;
   const uno = () => {
     const { p, i } = pasos[k];
-    BE.setT(Math.min(BE.T_MAX, Math.max(BE.T_MIN, p.e.tr[0] + Math.min(0.5, (Math.min(p.e.tr[1], p.e.tr[0] + 1) - p.e.tr[0]) / 2))));
-    BE.asegurarVisible(BE.E.t, true);
-    const ls = [p.de, p.a].filter((x) => x.startsWith('lugar:')).map((x) => x.slice(6));
-    for (const x of [p.de, p.a]) if (x.startsWith('persona:')) { const w = BE.lugarActual(x.slice(8), BE.E.t); if (w) ls.push(w.id); }
-    BE.mapa.resaltar(ls.length ? ls : null);
-    if (ls.length) BE.mapa.encuadrar(ls);
+    ensenarPaso(p);
     document.querySelectorAll('.paso-tarjeta').forEach((el, j) => el.classList.toggle('paso-tarjeta--activo', j === i));
-    document.getElementById(`paso-${i}`)?.scrollIntoView({ block: 'nearest', behavior: reducido() ? 'auto' : 'smooth' });
+    document.getElementById(`paso-${i}`)?.scrollIntoView({ block: 'nearest', behavior: BE.reducido() ? 'auto' : 'smooth' });
     k++;
     C.recorrer = k < pasos.length ? setTimeout(uno, 2600) : setTimeout(() => BE.mapa.resaltar(null), 2600);
   };
@@ -1458,7 +1600,7 @@ function iniciar() {
     if (miga) { centrarEn(G.ruta[+miga.dataset.grafoMiga]); return; }
     const modo = t.closest('[data-grafo-modo]');
     if (modo) { G.modo = modo.dataset.grafoModo; G.modoPedido = true; pintarGrafo(true); BE.guardarHash(); return; }
-    if (t.closest('[data-grafo-cerrar]')) { cerrarGrafo(); return; }
+    if (t.closest('[data-grafo-cerrar]')) { cerrarGrafo(); focoTrasCerrar(); return; }
     const sector = t.closest('[data-grafo-sector]');
     if (sector) { const g = sector.dataset.grafoSector; if (G.ocultos.has(g)) G.ocultos.delete(g); else G.ocultos.add(g); pintarGrafo(true); return; }
     const vig = t.closest('[data-grafo-vigente]');
@@ -1510,20 +1652,18 @@ function iniciar() {
 
   vc.addEventListener('click', (e) => {
     const t = e.target;
-    if (t.closest('[data-conexion-cerrar]')) { cerrarConexion(); return; }
-    if (t.closest('[data-conexion-cambiar]')) { [C.a, C.b] = [C.b, C.a]; C.camino = 0; pintarConexion(); BE.guardarHash(); return; }
+    if (t.closest('[data-conexion-cerrar]')) { cerrarConexion(); focoTrasCerrar(); return; }
+    if (t.closest('[data-conexion-cambiar]')) { [C.a, C.b] = [C.b, C.a]; C.camino = 0; trasElegir(); return; }
     const cam = t.closest('[data-conexion-camino]');
-    if (cam) { C.camino = +cam.dataset.conexionCamino; pintarConexion(); BE.guardarHash(); return; }
+    if (cam) { C.camino = +cam.dataset.conexionCamino; trasElegir(); return; }
     const act = t.closest('[data-conexion-activar]');
-    if (act) { C[act.dataset.conexionActivar] = true; pintarConexion(); BE.guardarHash(); return; }
+    if (act) { C[act.dataset.conexionActivar] = true; trasElegir(); return; }
     if (t.closest('[data-conexion-desplegar]')) { vc.querySelectorAll('.cadena--plegada').forEach((x) => x.classList.remove('cadena--plegada')); t.closest('[data-conexion-desplegar]').remove(); return; }
     const paso = t.closest('[data-conexion-paso]');
     if (paso) {
       const p = C.caminos[C.camino]?.pasos[+paso.dataset.conexionPaso];
       document.getElementById(`paso-${paso.dataset.conexionPaso}`)?.scrollIntoView({ block: 'nearest' });
-      if (p?.e.tr && Number.isFinite(p.e.tr[0])) { BE.setT(p.e.tr[0] + 0.01); BE.asegurarVisible(BE.E.t, true); }
-      const ls = [p.de, p.a].filter((x) => x.startsWith('lugar:')).map((x) => x.slice(6));
-      if (ls.length) { BE.mapa.resaltar(ls); BE.mapa.encuadrar(ls); }
+      if (p) ensenarPaso(p);
       return;
     }
     if (t.closest('[data-conexion-recorrer]')) { recorrerCamino(); return; }
@@ -1533,17 +1673,18 @@ function iniciar() {
       if (ps.length) abrirGrafo(ps[ps.length - 1], { ruta: ps });
       return;
     }
+    if (t.closest('[data-conexion-copiar-texto]')) { copiarFrase(); return; }
     if (t.closest('[data-conexion-copiar]')) BE.copiarEnlace(BE.t('Enlace copiado: abre esta misma conexión.'));
   });
   vc.addEventListener('change', (e) => {
     const t = e.target;
-    if (t.matches('[data-conexion-opcion]')) { C[t.dataset.conexionOpcion] = t.checked; C.camino = 0; pintarConexion(); BE.guardarHash(); return; }
+    if (t.matches('[data-conexion-opcion]')) { C[t.dataset.conexionOpcion] = t.checked; C.camino = 0; trasElegir(); return; }
     if (t.matches('.casilla')) {
       const sel = selDeTexto(t.value);
       if (!sel) { if (t.value.trim()) BE.avisar(`No sé a quién te refieres con «${t.value.trim()}»: elige un nombre de la lista.`); return; }
       if (t.id === 'conexion-a') C.a = sel; else C.b = sel;
-      C.camino = 0; pintarConexion(); BE.guardarHash();
-      if (!C.b) $('#conexion-b')?.focus();
+      C.camino = 0; trasElegir();
+      if (!C.a || !C.b) $(C.a ? '#conexion-b' : '#conexion-a')?.focus();
     }
   });
   vc.addEventListener('focusin', (e) => { if (e.target.matches?.('.casilla')) C.ultima = e.target.id === 'conexion-a' ? 'a' : 'b'; });
@@ -1556,20 +1697,6 @@ function iniciar() {
     const r = e.target.closest('[data-relacionar]');
     if (r) { e.preventDefault(); abrirConexion(r.dataset.relacionar, null); }
   });
-  // Esc cierra la vista abierta cuando el foco está dentro. En el grafo cierra antes la tarjeta, y el foco vuelve al
-  // nodo si estaba en ella.
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    const tarjeta = $('#grafo-tarjeta');
-    const enGrafo = vg.contains(document.activeElement) || document.activeElement === document.body;
-    if (abierto() && tarjeta && !tarjeta.hidden && enGrafo) {
-      e.stopImmediatePropagation();
-      const volver = tarjeta.contains(document.activeElement) ? G.ancla : null;
-      ocultarTarjeta();
-      volver?.focus();
-    } else if (abierto() && vg.contains(document.activeElement)) { e.stopImmediatePropagation(); cerrarGrafo(); focoTrasCerrar(); }
-    else if (conAbierta() && vc.contains(document.activeElement) && !document.activeElement.matches('.casilla')) { e.stopImmediatePropagation(); cerrarConexion(); focoTrasCerrar(); }
-  }, true);
   new ResizeObserver(() => { if (abierto() && G.modo === 'grafo') pintarGrafo(true); }).observe(document.getElementById('mapa'));
   // Las cajas se miden con la letra que haya: cuando llega la definitiva, se vuelven a medir.
   BE.conLetra(() => { if (abierto() && G.modoVisto === 'grafo') pintarGrafo(true); });
@@ -1599,12 +1726,14 @@ BE.parametros.push(
   { nombre: 'compartidos', escribir: () => (conAbierta() && C.lugares ? '1' : null), leer(v) { C.lugares = v === '1'; } },
   { nombre: 'conexion', historia: true, escribir: () => (conAbierta() ? `${C.a || ''}~${C.b || ''}` : null),
     leer(v) {
+      pideIr++;
       if (v) { const [a, b] = v.split('~'); if (a !== C.a || b !== C.b || !conAbierta()) abrirConexion(a, b, { desdeHash: true }); }
       else if (conAbierta()) cerrarConexion(true);
     } },
   { nombre: 'camino', escribir: () => (conAbierta() && C.camino ? String(C.camino) : null), leer(v) { C.camino = +v || 0; if (conAbierta()) pintarConexion(); } },
 );
 
-BE.grafo = { abrir: abrirGrafo, cerrar: cerrarGrafo, centrar: centrarEn, nodos: nodosDe, aristas: aristasSel, get ruta() { return [...G.ruta]; } };
-BE.conexion = { abrir: abrirConexion, cerrar: cerrarConexion, caminos: (a, b) => caminos(a, b).caminos, rellenar: rellenarConexion, get extremos() { return [C.a, C.b]; } };
+// leave: cerrar con Escape (base.js, OPEN); con el foco dentro, vuelve a quien abrió la vista.
+BE.grafo = { abrir: abrirGrafo, leave(inside) { cerrarGrafo(); if (inside) focoTrasCerrar(); }, get resumen() { return abierto() && BE.chunks.loaded.length ? decirCentro() : ''; }, cerrar: cerrarGrafo, cerrarTarjeta, centrar: centrarEn, nodos: nodosDe, aristas: aristasSel, get ruta() { return [...G.ruta]; } };
+BE.conexion = { abrir: abrirConexion, leave(inside) { cerrarConexion(); if (inside) focoTrasCerrar(); }, cerrar: cerrarConexion, caminos: (a, b) => caminos(a, b).caminos, rellenar: rellenarConexion, get extremos() { return [C.a, C.b]; } };
 })();

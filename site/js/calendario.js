@@ -25,8 +25,8 @@
       const on = !raiz.classList.contains('be-letra-grande');
       raiz.classList.toggle('be-letra-grande', on);
       try { localStorage.setItem(CLAVE_LETRA, on ? '1' : '0'); } catch { /* sin almacenamiento */ }
-      pintarLetra();
     });
+    new MutationObserver(pintarLetra).observe(raiz, { attributes: true, attributeFilter: ['class'] });   // también la cambia js/tema.js, de vuelta con Atrás
     pintarLetra();
   }
 
@@ -122,7 +122,9 @@
     }).join('')}</ul>` });
 
     document.getElementById('indice').innerHTML = secciones.map((s) => `<li><a href="#${s.id}">${esc(s.titulo)}</a></li>`).join('');
+    const abiertos = [...document.querySelectorAll('.cal-hecho:has(> .cal-por-que[open])')].map((x) => x.id);
     document.getElementById('contenido').innerHTML = secciones.map((s) => `<section id="${s.id}"><h2>${esc(s.titulo)}</h2>${s.html}</section>`).join('');
+    for (const id of abiertos) document.getElementById(id).querySelector('.cal-por-que').open = true;   // lo que se estaba leyendo sigue abierto
     document.querySelector('[data-cal-reintentar-fuentes]')?.addEventListener('click', () => {
       // Un despliegue cayó entre las dos descargas (js/data-chunks.js): solo sirve pedir también el núcleo.
       if (/versión nueva/.test(fuentes.message)) { location.reload(); return; }

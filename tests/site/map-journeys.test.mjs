@@ -203,6 +203,9 @@ test('a selected person adds no route: the map draws the journey in course, as w
 test('a journey that repeated every year carries «↻ cada año» on its route and a legend row', async () => {
   for (const screen of [DESKTOP, PHONE]) {
     const page = await openMap(screen);
+    // Frame Israel in the free map area so the yearly routes sit in view (not under the phone sheet) when checking the legend.
+    await page.evaluate(() => { window.BE.mapa.encuadrar(['jerusalen', 'silo', 'nazaret'], { duracion: 0 }); });
+    await page.waitForTimeout(200);
     // Each at the middle of the window its stops take on the timeline (4B): Samuel's circuit runs from c. 1173 to
     // c. 1080 a.e.c., but the map draws it only while its stops last.
     for (const viaje of ['elcana-sube-a-silo', 'recorrido-de-samuel', 'pascua-de-jesus-a-los-12']) {
@@ -430,6 +433,43 @@ test('4B: no journey is drawn outside its own date plus the grey year, even when
     assert.deepEqual(fuera, [], `${t}: journeys drawn outside their date: ${fuera}`);
     assert.ok(!d.otros.includes(id), `${t}: ${id} is not drawn`);
   }
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('F-085/F-177: stops keep fill when another place opens, and return legs curve apart', async () => {
+  const page = await openMap();
+  // F-177: primer-viaje has curved return segments (>2 coordinates) so opposing arrows do not collide.
+  await drawnAt(page, 48.0, { tipo: 'viaje', id: 'primer-viaje' });
+  const curved = await page.evaluate(() => {
+    const m = window.__be.map;
+    const feats = [...(m.getSource('be-hecho')?.serialize?.()?.data?.features || []), ...(m.getSource('be-falta')?.serialize?.()?.data?.features || [])];
+    return feats.some((f) => f.geometry.coordinates.length > 2);
+  });
+  assert.equal(curved, true, 'return leg in primer-viaje is curved to separate opposing arrows');
+  // F-085: opening Colosas during primer-viaje keeps visited stop fill instead of wiping it with .atenuado.
+  await drawnAt(page, 48.0, { tipo: 'lugar', id: 'colosas' });
+  const bg = await page.evaluate(() => {
+    const el = document.querySelector('.marca-lugar.visitado.atenuado .punto');
+    return el ? getComputedStyle(el).backgroundColor : null;
+  });
+  assert.ok(bg, 'attenuated visited stop must exist when Colosas opens during primer-viaje');
+  assert.notEqual(bg, 'rgb(255, 255, 255)', 'attenuated visited stop keeps its accent fill');
+  // F-085: Mileto opened from its own card lands at the same stop state (visitado, solid) as from tercer-viaje/14.
+  await page.evaluate(() => { window.__be.setT(50.3); window.__be.seleccionar({ tipo: 'lugar', id: 'mileto' }); });
+  await page.waitForSelector('.marca-lugar.resaltado[data-sel="lugar:mileto"]', { state: 'attached' });   // the choice is painted, and with it the state of the stop
+  const milLugar = await page.evaluate(() => {
+    const el = document.querySelector('.marca-lugar[data-sel="lugar:mileto"]');
+    return { visitado: !!el?.classList.contains('visitado'), futuro: !!el?.classList.contains('futuro') };
+  });
+  await page.evaluate(() => { window.__be.seleccionar({ tipo: 'parada', id: 'tercer-viaje/14' }); });
+  await page.waitForTimeout(300);
+  const milParada = await page.evaluate(() => {
+    const el = document.querySelector('.marca-lugar[data-sel="lugar:mileto"]');
+    return { visitado: !!el?.classList.contains('visitado'), futuro: !!el?.classList.contains('futuro') };
+  });
+  assert.deepEqual(milLugar, milParada, `Mileto state differs between place card (${JSON.stringify(milLugar)}) and stop (${JSON.stringify(milParada)})`);
+  assert.equal(milLugar.visitado, true, 'Mileto is solid (visitado) from its own card');
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });

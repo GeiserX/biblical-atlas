@@ -1,4 +1,4 @@
-/* biblical-atlas · «La lectura de la semana» (js/week.js): its row on the home page, its bar in the reading mode, its
+/* biblical-atlas · «La lectura de la semana» (js/week.js): its row on the home page, its words in the head of the reading, its
    links in the Estudio menu and the page to print. */
 .week-step { flex: none; width: 44px; height: 44px; }
 .week-step[disabled] { opacity: .4; cursor: default; }
@@ -14,11 +14,9 @@
 @media (max-width: 359px) { .portada-semana { --week-row: calc(3.75 * var(--fs-md) + 12px); } }
 .week-out { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 
-/* Reading mode */
-.week-bar { display: flex; align-items: center; gap: 8px; }
+/* Reading mode (its head is in css/estudio.css) */
 .week-label { min-width: 0; font: 600 var(--fs-md)/1.25 var(--font-sans); }
-.week-print { flex: none; height: 44px; margin-inline-start: auto; }
-.week-skipped { margin: -4px 0 0; font-size: var(--fs-sm); }
+.week-skipped { margin: 0; font-size: var(--fs-sm); }
 
 /* A link among the buttons of the Estudio menu, where a row of two lines keeps its height: the menu scrolls */
 .estudio-menu > * { flex-shrink: 0; }
@@ -29,10 +27,13 @@
 /* The page to print. The page itself never scrolls (css/base.css): on paper it must run on to a second sheet. */
 .week-map { position: relative; overflow: hidden; width: 100%; aspect-ratio: 2.8; }
 .week-map img { position: absolute; max-width: none; }
+.week-map__name { position: absolute; top: 50%; transform: translateY(-50%); padding: 0 2pt; border-radius: 2pt; background: rgba(255, 255, 255, .8); font: 600 8pt/1.2 var(--font-sans); white-space: nowrap; }
+.week-map__name--end { left: calc(100% + 2pt); }
+.week-map__name--start { right: calc(100% + 2pt); }
 .week-map span { position: absolute; transform: translate(-50%, -50%); padding: 1pt 4pt; border: 1pt solid #000; border-radius: 9pt; background: #fff; font: 700 9pt/1.2 var(--font-sans); }
 @media print {
   @page week { size: A4; margin: 14mm; }
-  html, body { height: auto; overflow: visible; background: #fff; }
+  html:has(.hoja-impresion.print-ready), body:has(> .hoja-impresion.print-ready) { height: auto; overflow: visible; background: #fff; color-scheme: light; }   /* the browser paints the margins of the page in the colour of the scheme: black in the dark theme */
   .week-sheet { page: week; font-size: 10.5pt; line-height: 1.35; }
   .week-sheet p { margin: 0 0 4pt; }
   .week-sheet ol { margin: 0; padding-inline-start: 16pt; }

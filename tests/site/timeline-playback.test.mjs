@@ -64,7 +64,7 @@ async function open(hash) {
   return p;
 }
 
-/** Records every frame (time, cursor, playing), every bottom message and every play/stop switch of the play button,
+/** Records every frame (time, cursor, playing), every bottom message and every switch of playback,
     then presses play and lets it run `ms`. With `untilStops`, it runs instead until that many stops have ended (playback
     stopped, then went on by itself), however long a slow machine takes: a fixed window sees none when frames are slow,
     because each frame advances playback by at most 0.1 s. */
@@ -75,14 +75,11 @@ async function run(p, ms, { untilStops = 0 } = {}) {
     BE.avisar = (texto, d) => { msgs.push({ now: performance.now(), texto, play: BE.E.play }); return avisar(texto, d); };
     const f = () => { log.push({ now: performance.now(), t: BE.E.t, play: BE.E.play, v: BE.velocidad() }); if (!window.__stop) requestAnimationFrame(f); };
     requestAnimationFrame(f);
-    // The button's class flips in the same call that starts or stops playback, so these times are exact, not sampled.
-    const btn = document.querySelector('#reproducir');
-    let on = btn.classList.contains('en-marcha');
-    window.__obs = new MutationObserver(() => {
-      const now = btn.classList.contains('en-marcha');
-      if (now !== on) { on = now; sw.push({ now: performance.now(), play: now }); }
-    });
-    window.__obs.observe(btn, { attributes: true, attributeFilter: ['class'] });
+    // Playback itself, not the button: at a rest the button still says «Pausar», because playback goes on by itself.
+    // The setter runs in the call that starts or stops playback, so these times are exact, not sampled.
+    let on = BE.E.play;
+    Object.defineProperty(BE.E, 'play', { configurable: true, enumerable: true, get: () => on,
+      set: (v) => { if (!!v !== on) { on = !!v; sw.push({ now: performance.now(), play: on }); } } });
   });
   await p.click('#reproducir');
   if (untilStops) {
@@ -93,7 +90,7 @@ async function run(p, ms, { untilStops = 0 } = {}) {
   }
   return p.evaluate(async () => {
     window.__stop = true;
-    window.__obs.disconnect();
+    Object.defineProperty(window.BE.E, 'play', { configurable: true, enumerable: true, writable: true, value: window.BE.E.play });
     if (window.BE.E.play) document.querySelector('#reproducir').click();
     // Only the marks near the visible rows are in the page: walk the lanes top to bottom to see every highlighted one.
     const cuerpo = document.querySelector('#linea-cuerpo'), dePaso = new Set();
@@ -121,7 +118,7 @@ function stops({ frames }) {
   return out;
 }
 
-/** The stops of a run, read from the play button's switches: how long each stop lasted, from the moment playback
+/** The stops of a run, read from the switches of playback: how long each stop lasted, from the moment playback
     stopped to the moment it went on by itself. */
 function switchStops({ switches }) {
   const out = [];
@@ -406,9 +403,12 @@ test('a frame that ends one day and starts the next tells both events; a slow sc
     const frame = () => new Promise(requestAnimationFrame);
     b.setT(feet - 1e-5); b.E.vista = [feet - 0.004, feet + 0.005]; b.sucio.linea = true; b.programar();
     await frame(); await frame();
+    // Only the marks of the rows in view are on the page: go down until this one is.
+    const rows = document.querySelector('#linea-cuerpo'), its = () => document.querySelector('.m[data-sel="evento:lava-los-pies-a-los-apostoles"]');
+    for (let top = 0; !its() && top < rows.scrollHeight; top += 100) { rows.scrollTop = top; await frame(); await frame(); }
     for (const t of [feet - 1e-5, at('guardia-en-la-tumba') + 1e-5]) { b.E.play = true; b.setT(t); await frame(); }
     await frame();
-    return document.querySelector('.m[data-sel="evento:lava-los-pies-a-los-apostoles"]')?.className ?? null;
+    return its()?.className ?? null;
   });
   await q.context().close();
   assert.ok(mark, 'the mark is not on the page: this proves nothing');
@@ -430,7 +430,8 @@ test('the events of one day are one pause, wherever in the day it starts; the ne
       b.setT(from); b.E.play = false; await frame(); await frame();
       b.E.play = true;   // no loop of its own: the test moves the date, a tenth of a day at a time
       const seen = [];
-      for (let t = from; t < to; t += b.DIA / 10) { b.E.play = true; b.setT(t); await frame(); if (!b.E.play) seen.push(Math.floor((t - b.ventanaFecha(b.D.eventos.find((e) => e.id === 'muerte-de-jesus').fecha)[0]) / b.DIA) + 14); }
+      // After a pause the line starts again by itself, which ends the rest: with the rest still on, a new date stops it.
+      for (let t = from; t < to; t += b.DIA / 10) { b.E.play = true; b.E.rest = false; b.setT(t); await frame(); if (!b.E.play) seen.push(Math.floor((t - b.ventanaFecha(b.D.eventos.find((e) => e.id === 'muerte-de-jesus').fecha)[0]) / b.DIA) + 14); }
       return seen;
     };
     out.push(await play(at('muerte-de-jesus') - 1e-4, at('entierro-de-jesus') + b.DIA / 5));   // the burial comes hours later, the same day
@@ -439,4 +440,63 @@ test('the events of one day are one pause, wherever in the day it starts; the ne
   });
   await p.context().close();
   assert.deepEqual(stops, [[], [15]]);
+});
+
+test('«Ahora mismo» shows the one place that is left, and a button opens the rest, by keyboard too', async () => {
+  const p = await open('t=-605.5&sel=persona:ezequiel&ahora=1');
+  const rows = () => p.evaluate(() => [...document.querySelectorAll('#vista-ahora .ahora-kv dt')].map((x) => x.textContent.trim()));
+  await p.waitForSelector('#vista-ahora .ahora-kv');
+  const goTo = async (from, to) => {
+    const t = await p.evaluate(([a, b]) => { for (let y = 60; y > -1200; y -= 0.5) { const n = BE.resumenAhora(y).lugares.length; if (n >= a && n <= b) return y; } return null; }, [from, to]);
+    assert.notEqual(t, null, `no date has ${from} to ${to} places: this proves nothing`);
+    await p.evaluate((x) => BE.setT(x), t);
+    await frames(p);
+    return p.evaluate(() => BE.resumenAhora(BE.E.t).lugares.map((g) => g.lugar.nombre));
+  };
+  // The box shows four places; with five, the fifth takes the room of saying that it is missing.
+  const five = await goTo(5, 5), all = await rows();
+  assert.deepEqual(five.filter((n) => !all.includes(n)), []);
+  assert.equal(await p.locator('#vista-ahora [data-ahora="lugares"]').count(), 0);
+  const names = await goTo(6, 99), before = await rows();
+  assert.equal(names.filter((n) => before.includes(n)).length, 4);
+  const more = p.locator('#vista-ahora [data-ahora="lugares"]');
+  assert.equal(await more.textContent(), `Ver ${names.length - 4} lugares más con personas`);
+  await more.focus();
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(() => document.querySelector('#vista-ahora [data-ahora="lugares"]')?.getAttribute('aria-expanded') === 'true');
+  await frames(p);
+  const after = await rows();
+  assert.deepEqual(names.filter((n) => !after.includes(n)), []);
+  assert.equal(await p.evaluate(() => document.activeElement.textContent.trim()), names[4], 'the keys go to the first place that was hidden');
+  await p.context().close();
+});
+
+test('at a rest the play button still says «Pausar», and a press there stops for good', async () => {
+  const p = await open('t=50.3');
+  const label = () => p.evaluate(() => { const b = document.querySelector('#reproducir'); return [b.getAttribute('aria-label').split(' ')[0], b.classList.contains('en-marcha'), BE.E.play]; });
+  await p.evaluate(() => BE.reproducir(true));
+  assert.deepEqual(await label(), ['Pausar', true, true]);
+  await p.evaluate(() => { BE.reproducir(false, true); document.activeElement.blur(); });
+  assert.deepEqual(await label(), ['Pausar', true, false], 'the label changed at a rest');
+  await p.keyboard.press('Space');
+  assert.deepEqual([...await label(), await p.evaluate(() => BE.E.rest)], ['Reproducir', false, false, false], 'the press went on playing');
+  await p.keyboard.press('Space');
+  assert.deepEqual(await label(), ['Pausar', true, true]);
+  await p.context().close();
+});
+
+test('Space stops a story that goes on by itself, and does not start the line', async () => {
+  const p = await open('t=50.3');
+  await p.evaluate(() => {
+    let on = true;
+    BE.recorridos = { ...BE.recorridos, stop: () => { on = false; } };
+    Object.defineProperty(BE.recorridos, 'playing', { get: () => on });
+    document.activeElement.blur();
+  });
+  const state = () => p.evaluate(() => [BE.recorridos.playing, BE.E.play]);
+  await p.keyboard.press('Space');
+  assert.deepEqual(await state(), [false, false], 'the press stops the story only');
+  await p.keyboard.press('Space');
+  assert.deepEqual(await state(), [false, true], 'and the next one plays the line');
+  await p.context().close();
 });

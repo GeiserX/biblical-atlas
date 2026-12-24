@@ -79,25 +79,24 @@
 <script defer src="js/umami.js"></script>
 </head>
 <body>
+<noscript><p class="sin-js">Este sitio necesita JavaScript para dibujar el mapa y la línea de tiempo.</p></noscript>
 <div class="be-app app" id="app">
   <header class="be-topbar topbar">
     <h1 class="sr-only">biblical-atlas: la Biblia en el mapa y en el tiempo</h1>
     <!-- Saltos para el teclado: el mapa tiene un botón por lugar, más de cien paradas del tabulador antes de la ficha. Se
          ven al recibir el foco. Botones y no enlaces: un #ancla cambiaría la dirección, que guarda la vista (base.js). -->
-    <div class="saltos" role="group" aria-label="Saltar a"><button type="button" class="salto" data-salto="#panel-cuerpo">Ir a la ficha</button><button type="button" class="salto" data-salto="#pista">Ir a la línea de tiempo</button></div>
-    <a class="be-logo" href="#" id="inicio" aria-label="biblical-atlas, volver al inicio"><span class="be-logo__mark" aria-hidden="true"></span><span class="logo-text">biblical-atlas</span></a>
+    <div class="saltos" role="group" aria-label="Saltar a"><button type="button" class="salto" data-salto="#panel-cuerpo">Ir a la ficha</button><button type="button" class="salto" data-salto=".maplibregl-canvas">Ir al mapa</button><button type="button" class="salto" data-salto="#pista">Ir a la línea de tiempo</button></div>
+    <a class="be-logo" href="#" id="inicio" aria-label="biblical-atlas, volver al inicio"><span class="be-logo__mark" aria-hidden="true"></span><span class="logo-text">biblical-atlas</span><span class="bar-word" aria-hidden="true">Inicio</span></a>
     <!-- Atrás y adelante de la visita (BE.historia, buscar.js). En el teléfono van en la fila de la hoja, más abajo. -->
     <div class="atras-adelante" role="group" aria-label="Historial de la visita"><button class="be-btn be-btn--icon be-btn--ghost" id="atras" type="button" data-historia="atras" aria-label="No hay nada atrás" title="No hay nada atrás" disabled><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="be-btn be-btn--icon be-btn--ghost" id="adelante" type="button" data-historia="adelante" aria-label="No hay nada adelante" title="No hay nada adelante" disabled><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <div class="buscador" id="buscador">
       <label class="be-search" id="caja-busqueda">
         <svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         <span class="sr-only">Buscar</span>
-        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Buscar persona, lugar, capítulo o año" title="Por ejemplo: Pablo, Corinto, Hch 16 o 607 a.e.c." role="combobox" aria-expanded="false" aria-controls="resultados" aria-autocomplete="list">
-        <kbd class="be-kbd" id="q-kbd">/</kbd>
+        <input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="Nombre, lugar, suceso o año" title="Por ejemplo: Pablo, Corinto, Hch 16 o 607 a.e.c." role="combobox" aria-expanded="false" aria-controls="resultados" aria-autocomplete="list">
       </label>
       <div class="be-results resultados" id="resultados" role="listbox" aria-label="Resultados de la búsqueda" hidden></div>
     </div>
-    <button class="filtro" id="filtro" type="button" hidden></button>
     <div class="be-spacer"></div>
     <div class="be-date fecha" id="fecha" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false"><span class="be-date__value" id="fecha-valor" title="Fechas según la cronología de la Traducción del Nuevo Mundo. Pulsa para ir a otra fecha.">c. 50 e.c.</span><span class="sr-only">, pulsa para ir a otra fecha</span><span class="fecha-ir" aria-hidden="true"><svg class="be-i be-i--sm" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="fecha-ir__texto">Ir a otra fecha</span></span></div>
     <div class="be-seg modos" role="radiogroup" aria-label="Mapa base">
@@ -106,7 +105,6 @@
       <button class="be-seg__opt" type="button" role="radio" data-mapa="cortina" title="Cortina: el mapa antiguo y el actual a la vez"><svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 5v14" stroke="currentColor" stroke-width="1.8"/></svg>Cortina</button>
     </div>
     <button class="be-btn be-btn--icon be-btn--ghost" id="reunion-boton" type="button" aria-pressed="false" aria-label="Modo reunión: fondo oscuro, sin animaciones" title="Modo reunión: fondo oscuro, brillo bajo y sin animaciones"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
-    <button class="be-btn be-btn--icon be-btn--ghost" id="compartir" type="button" aria-label="Copiar el enlace a esta vista" title="Copiar el enlace a esta vista"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="18" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m8.2 10.9 7.1-3.8M8.2 13.1l7.1 3.8" stroke="currentColor" stroke-width="1.8"/></svg></button>
     <a class="be-btn be-btn--sm be-btn--ghost acerca-enlace" id="acerca" href="acerca.html" title="Qué es biblical-atlas, cómo se lee y a quién damos las gracias"><svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.2" fill="currentColor"/></svg><span class="acerca-texto">Acerca de</span></a>
   </header>
 
@@ -150,8 +148,7 @@
       </div>
       <span class="linea-estado" id="linea-estado"></span>
       <div class="be-spacer"></div>
-      <button class="be-btn be-btn--icon be-btn--ghost linea-alto" id="linea-alto" type="button" aria-label="Alto de la línea de tiempo: arrastra hacia arriba o hacia abajo; pulsa para ampliarla o volver" title="Arrastra hacia arriba o hacia abajo para ver más o menos carriles; pulsa para ampliar la línea o volver"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <span class="cronologia" role="img" title="Las fechas siguen la cronología de la Traducción del Nuevo Mundo. Si una fecha secular difiere, sale solo como nota." aria-label="Las fechas siguen la cronología de la Traducción del Nuevo Mundo"><svg class="be-i be-i--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.2" fill="currentColor"/></svg><span class="cronologia-texto">Fechas</span></span>
+      <button class="be-btn be-btn--icon be-btn--ghost linea-alto" id="linea-alto" type="button" aria-label="Alto de la línea de tiempo: arrastra hacia arriba o hacia abajo; pulsa para ampliarla o volver" title="Arrastra hacia arriba o hacia abajo para ver más o menos filas; pulsa para ampliar la línea o volver"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <!-- Un solo desplazamiento: la regla queda arriba y los carriles bajan debajo (linea.js, linea-filas.js). -->
     <div class="linea-cuerpo" id="linea-cuerpo">
@@ -169,13 +166,13 @@
     </div>
     <button type="button" class="linea-ir-sel" id="linea-ir-sel" hidden></button>
     <p class="sr-only" id="linea-vivo" aria-live="polite"></p>
-    <section class="vista vista-sincronia" id="vista-sincronia" aria-label="Sincronía" hidden></section>
+    <section class="vista vista-sincronia" id="vista-sincronia" aria-label="Quién había en un lugar" hidden></section>
   </section>
   <!-- Separadores: arrastrar, flechas del teclado o doble clic para volver al tamaño de siempre (base.js, marcos). -->
   <div class="separador separador--panel" id="sep-panel" role="separator" aria-orientation="vertical" aria-controls="panel" aria-label="Ancho de la ficha" tabindex="0" title="Arrastra para cambiar el ancho de la ficha (flechas izquierda y derecha; doble clic, el de siempre)"></div>
-  <div class="separador separador--linea" id="sep-linea" role="separator" aria-orientation="horizontal" aria-controls="linea" aria-label="Alto de la línea de tiempo" tabindex="0" title="Arrastra para subir o bajar la línea de tiempo y ver más carriles (flechas arriba y abajo; doble clic, el de siempre)"></div>
-  <section class="vista vista-lectura" id="vista-lectura" aria-label="Modo lectura" hidden></section>
-  <section class="vista vista-portada" id="vista-portada" aria-label="Portada" tabindex="-1">
+  <div class="separador separador--linea" id="sep-linea" role="separator" aria-orientation="horizontal" aria-controls="linea" aria-label="Alto de la línea de tiempo" tabindex="0" title="Arrastra para subir o bajar la línea de tiempo y ver más filas (flechas arriba y abajo; doble clic, el de siempre)"></div>
+  <section class="vista vista-lectura" id="vista-lectura" aria-label="El capítulo en el mapa" hidden></section>
+  <section class="vista vista-portada" id="vista-portada" role="main" aria-label="Portada" tabindex="-1">
     <!-- Formas de cada tipo, una sola vez: las usan la portada y su lista de sugerencias (<use href="#f-…">). -->
     <svg class="formas-svg" aria-hidden="true" focusable="false">
       <symbol id="f-persona" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" style="fill:var(--node-persona)"/></symbol>
@@ -202,8 +199,7 @@
               <span class="portada-logo__nombre">biblical-atlas</span>
             </span>
             <span class="be-spacer"></span>
-            <a class="portada-abrir" href="#t=50.3000" data-p="abrir">Abrir el mapa (c. 50 e.c.) <span aria-hidden="true">→</span></a>
-            <button type="button" class="portada-icono portada-icono--letra" id="portada-letra" data-p="letra" aria-pressed="false" title="Letra grande"><span aria-hidden="true">Aa</span><span class="sr-only">Letra grande</span></button>
+            <button type="button" class="portada-icono portada-icono--letra" id="portada-letra" data-p="letra" aria-pressed="false" title="Letra grande"><span aria-hidden="true">Aa</span><span class="portada-letra__texto">Letra grande<span class="portada-letra__si" aria-hidden="true">: sí</span></span></button>
             <button type="button" class="portada-icono" id="portada-reunion" data-p="reunion" aria-pressed="false" title="Modo reunión: fondo oscuro y sin movimiento">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
               <span class="sr-only">Modo reunión: fondo oscuro y sin movimiento</span>
@@ -215,13 +211,14 @@
             <p class="portada-lema">La Biblia en el mapa y en el tiempo</p>
             <span class="portada-lema__raya" aria-hidden="true"></span>
             <h1 class="portada-titulo" id="portada-titulo" tabindex="-1">¿Dónde y cuándo pasó lo que estás leyendo?</h1>
-            <p class="portada-sub">Un atlas para estudiar la Biblia en español: escribe una persona, un lugar, un capítulo o un año, y el mapa se pone en su sitio y en su fecha.</p>
+            <p class="portada-sub">Un atlas para estudiar la Biblia en español: escribe una persona, un lugar, un suceso, un capítulo o un año, y el mapa se pone en su sitio y en su fecha.</p>
+            <p class="portada-gratis">Gratis y sin cuenta · <a href="acerca.html">Qué es biblical-atlas</a></p>
             <form class="portada-busca" id="portada-busca" role="search" action="#t=50.3000" autocomplete="off">
-              <label class="sr-only" for="portada-q">Pregunta por una persona, un lugar, un capítulo o un año</label>
+              <label class="sr-only" for="portada-q">Pregunta por una persona, un lugar, un suceso, un capítulo o un año</label>
               <div class="portada-busca__caja">
                 <svg class="portada-busca__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                 <input id="portada-q" name="q" type="text" inputmode="search" enterkeyhint="go" spellcheck="false" autocomplete="off"
-                  placeholder="Pedro, Babilonia, Hechos 16, 607 a.e.c."
+                  placeholder="Nombre, lugar, suceso o año"
                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="portada-lista" aria-describedby="portada-ayuda">
                 <button class="portada-busca__ir" type="submit" data-p="ir">
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20Z M9 4v13.5 M15 6.5V20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
@@ -251,8 +248,15 @@
         <p class="portada-credito">Relieve: Natural Earth, USGS, NOAA, Copernicus, Mapzen · <a href="acerca.html#gracias">Créditos</a></p>
       </header>
 
-      <!-- Un div y no un main: el main de la página es el mapa, y este queda dentro de la sección de la portada. -->
       <div class="portada-cuerpo">
+        <section class="portada-zona" aria-labelledby="portada-recorridos-tit">
+          <div class="portada-wrap">
+            <h2 class="portada-zona__tit" id="portada-recorridos-tit">¿Prefieres que te lo cuenten paso a paso?</h2>
+            <p class="portada-zona__lema">Recorridos guiados: cada parada mueve la fecha, el mapa y la ficha, y el relato se lee en jw.org.</p>
+            <ul class="portada-recorridos" id="portada-recorridos"></ul>
+          </div>
+        </section>
+
         <section class="portada-preguntas" aria-labelledby="portada-preguntas-tit">
           <div class="portada-wrap">
             <div class="portada-preguntas__cab">
@@ -260,7 +264,7 @@
               <p class="portada-preguntas__lema">Cada una abre el sitio en su respuesta: el mapa en una fecha, las relaciones entre personas o un capítulo con el mapa al lado.</p>
             </div>
             <ol class="portada-tarjetas">
-              <li><a class="portada-tarjeta" href="#sel=lugar:jerusalen&amp;t=-518.5000" data-p="tarjeta-1">
+              <li><a class="portada-tarjeta" href="#t=-518.5000&amp;cerca=jerusalen" data-p="tarjeta-1">
                 <span class="portada-mini portada-mini--mapa" aria-hidden="true"><span class="portada-mini__relieve"></span><span class="portada-mini__pin"><svg class="forma"><use href="#f-lugar"/></svg>Jerusalén</span><span class="portada-mini__fecha">c. 520 a.e.c.</span></span>
                 <div class="portada-tarjeta__cuerpo">
                   <span class="portada-tarjeta__fila"><span class="portada-fecha">c. 520 a.e.c.</span><span class="portada-tarjeta__vista">El mapa en una fecha</span></span>
@@ -286,9 +290,9 @@
                 </div></a></li>
             </ol>
             <details class="portada-mas">
-              <summary>Más preguntas (2)</summary>
+              <summary>Dos ejemplos más</summary>
               <ul class="portada-mas__lista">
-                <li><a class="portada-mas__item" href="#sel=lugar:babilonia&amp;t=30.5000" data-p="mas-1"><span class="portada-fecha">c. 30 e.c.</span><span class="portada-mas__q">¿Qué pasaba en Babilonia en tiempos de Jesús?</span><span class="portada-mas__linea">Babilonia en 30 e.c.: allí vive una colonia judía, a unos 870 km de Jerusalén.</span></a></li>
+                <li><a class="portada-mas__item" href="#sel=evento:colonia-judia-en-babilonia&amp;t=30.5000" data-p="mas-1"><span class="portada-fecha">c. 30 e.c.</span><span class="portada-mas__q">¿Qué pasaba en Babilonia en tiempos de Jesús?</span><span class="portada-mas__linea">Babilonia en 30 e.c.: allí vive una colonia judía, a unos 870 km de Jerusalén.</span></a></li>
                 <li><a class="portada-mas__item" href="#sel=carta:1-tesalonicenses&amp;cartas=todas" data-p="mas-2"><span class="portada-fecha">c. 50-65 e.c.</span><span class="portada-mas__q">¿Desde dónde escribió Pablo cada carta?</span><span class="portada-mas__linea">Cada carta como un arco, de la ciudad donde se escribe a la que la recibe.</span></a></li>
               </ul>
             </details>
@@ -301,14 +305,6 @@
             <p class="portada-zona__lema">Nueve épocas, de Adán a la congregación cristiana. Elige una y el mapa se pone en su principio.</p>
             <ol class="portada-epocas" id="portada-epocas"></ol>
             <p class="portada-epocas__todo"><a class="portada-enlace" id="portada-linea-completa" href="#t=50.3000&amp;v=4125" data-p="linea-completa">Ver la línea de tiempo completa</a></p>
-          </div>
-        </section>
-
-        <section class="portada-zona" aria-labelledby="portada-recorridos-tit">
-          <div class="portada-wrap">
-            <h2 class="portada-zona__tit" id="portada-recorridos-tit">¿Prefieres que te lo cuenten paso a paso?</h2>
-            <p class="portada-zona__lema">Recorridos guiados: cada parada mueve la fecha, el mapa y la ficha, y el relato se lee en jw.org.</p>
-            <ul class="portada-recorridos" id="portada-recorridos"></ul>
           </div>
         </section>
 
@@ -336,6 +332,5 @@
     <p class="sr-only" id="portada-estado" aria-live="polite"></p>
   </section>
 </div>
-<noscript><p class="sin-js">Este sitio necesita JavaScript para dibujar el mapa y la línea de tiempo.</p></noscript>
 </body>
 </html>

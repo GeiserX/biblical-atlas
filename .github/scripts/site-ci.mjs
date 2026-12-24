@@ -51,6 +51,7 @@ export const seconds = {
   'migrar-claves': 1,
   'navigation': 67,
   'notes': 319,
+  'now-table': 1,
   'offline': 112,
   'offline-notice': 1,
   'phone-layout': 110,

@@ -2,8 +2,8 @@
 // clicking a mark selects it and puts the cursor at the pointed moment without moving the scale, the view or the lanes
 // (a mark with no date in view brings the view to it and leaves the cursor), and clicking the selected mark again
 // releases it;
-// no label says «cálculo»; dragging moves time, the ruler moves the cursor, the wheel zooms at the pointer and the lanes
-// scroll with the wheel over their names or a vertical drag; person lanes
+// no label says «cálculo»; dragging moves time, the ruler moves the cursor, the wheel over it zooms at the pointer and
+// the lanes scroll with the wheel or a vertical drag; person lanes
 // follow the same rule; selecting a period does not reframe the view; the map follows the cursor.
 //
 // It walks six scales around three dates (50 e.c., the last Passover in 33 e.c., 1513 a.e.c.) at 1440x900 with a mouse
@@ -95,6 +95,12 @@ async function goTo(p, t, span) {
   await frames(p);
 }
 const state = (p) => p.evaluate(() => ({ t: window.BE.E.t, vista: [...window.BE.E.vista], sel: window.BE.selTexto(window.BE.E.sel), scroll: document.querySelector('#linea-cuerpo').scrollTop }));
+
+/** Is the row of this mark between the ruler and the bottom of the lanes? A mark with the focus stays in the page out of sight. */
+const inSight = (p, id) => p.evaluate((id) => {
+  const b = document.querySelector(`#linea-filas .m[data-id="${CSS.escape(id)}"]`)?.getBoundingClientRect(), c = document.querySelector('#linea-cuerpo').getBoundingClientRect();
+  return !!b && b.top >= c.top + document.querySelector('.linea-cabeza').offsetHeight - 1 && b.bottom <= c.bottom + 1;
+}, id);
 
 /** Walks the lanes from top to bottom and checks every mark that the page draws: its whole label, inside the track,
     covering no other mark of its row. Returns what it saw and what was wrong. It walks to the very bottom however tall the
@@ -199,6 +205,32 @@ async function dates(p) {
   return [['50 e.c.', 50.5], ['33 e.c.', pascua], ['1513 a.e.c.', -1512.5]];
 }
 
+test('430: touching a name whose dates are out of view brings the view and its row to it', async () => {
+  // Its row changes with the dates in view: down to twenty rows away, on a list that shows six.
+  const p = await open({ viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true });
+  const start = async () => {
+    await goTo(p, 50.5, 40);
+    await p.evaluate(() => { const BE = window.BE; BE.E.vista = [34.5, 74.5]; BE.sucio.linea = true; BE.programar(); });
+    await frames(p);
+  };
+  await start();
+  const outside = await p.evaluate(() => window.BE.lineaMarcas().filter((x) => x.visible && !x.secular && x.t1 <= 34.5 && x.x + x.w > 20).slice(0, 3));
+  assert.ok(outside.length > 0, 'no name stands at the edge with its dates out of view: this test proves nothing');
+  const lost = [];
+  for (const it of outside) {
+    await start();
+    await p.evaluate((top) => { document.querySelector('#linea-cuerpo').scrollTop = Math.max(0, top - 30); }, it.top);
+    await frames(p);
+    const at = await p.evaluate((id) => { const r = document.querySelector(`#linea-filas .m[data-id="${CSS.escape(id)}"] .m-nombre .t`).getBoundingClientRect(); return { x: Math.max(r.left, 1) + 8, y: (r.top + r.bottom) / 2 }; }, it.id);
+    await p.touchscreen.tap(at.x, at.y);
+    await p.waitForFunction((sel) => window.BE.selTexto(window.BE.E.sel) === sel && !window.BE.sucio.linea, it.sel);
+    await frames(p);
+    if (!await inSight(p, it.id)) lost.push(it.name);
+  }
+  await p.context().close();
+  assert.deepEqual(lost, [], 'the row stayed out of sight');
+});
+
 for (const screen of [DESKTOP, PHONE]) {
   test(`${screen.name}: every mark in view has its whole name, uncovered and uncut; no label says «cálculo»`, async () => {
     const p = await open(screen);
@@ -247,7 +279,9 @@ for (const screen of [DESKTOP, PHONE]) {
         const target = await p.evaluate(([id, top, onLabel]) => {
           const cuerpo = document.querySelector('#linea-cuerpo');
           const head = document.querySelector('.linea-cabeza').offsetHeight;
-          if (top < cuerpo.scrollTop || top + 44 > cuerpo.scrollTop + cuerpo.clientHeight - head) cuerpo.scrollTop = Math.max(0, top - 30);
+          // The rows of the months stay under the ruler, over the others.
+          const months = [...document.querySelectorAll('#linea-filas .carril')].filter((c) => getComputedStyle(c).position === 'sticky').reduce((h, c) => h + c.offsetHeight, 0);
+          if (top < cuerpo.scrollTop + months || top + 44 > cuerpo.scrollTop + cuerpo.clientHeight - head) cuerpo.scrollTop = Math.max(0, top - 30 - months);
           return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => {
             const b = document.querySelector(`#linea-filas .m[data-id="${CSS.escape(id)}"]`);
             if (!b) return r(null);
@@ -278,9 +312,9 @@ for (const screen of [DESKTOP, PHONE]) {
         }
         if (Math.abs(after.vista[0] - want0) > 1e-9 || Math.abs(after.vista[1] - after.vista[0] - span) > 1e-9) bad.push(`${dname} ${s}: «${it.name}» moved the view ${before.vista.map((x) => x.toFixed(3))} → ${after.vista.map((x) => x.toFixed(3))}, expected it to start at ${want0.toFixed(3)}`);
         if (out && isOut(it, after.vista)) bad.push(`${dname} ${s}: «${it.name}» still has no date in view after the click`);
-        if (Math.abs(after.scroll - before.scroll) > 0.5) bad.push(`${dname} ${s}: «${it.name}» scrolled the lanes ${before.scroll} → ${after.scroll}`);
+        if (!out && Math.abs(after.scroll - before.scroll) > 0.5) bad.push(`${dname} ${s}: «${it.name}» scrolled the lanes ${before.scroll} → ${after.scroll}`);
         if (!out && (!rect || rect.some((v, k) => Math.abs(v - target.rect[k]) > 1))) bad.push(`${dname} ${s}: «${it.name}» moved on screen ${JSON.stringify(target.rect)} → ${JSON.stringify(rect)}`);
-        if (out && !rect) bad.push(`${dname} ${s}: «${it.name}» is not drawn after the view came to it`);
+        if (out && !await inSight(p, it.id)) bad.push(`${dname} ${s}: «${it.name}» is not in sight after the view came to it`);
         if (after.sel !== it.sel) bad.push(`${dname} ${s}: «${it.name}» selected ${after.sel || 'nothing'}`);
         // The cursor: the pointed time, clamped into the visible part of [start, end), never at the end; with no part in
         // view, where it was. A pointer lands on whole pixels, so the check allows one and a half pixels of time.
@@ -299,11 +333,11 @@ for (const screen of [DESKTOP, PHONE]) {
 }
 
 test('1440: with a person selected, a click on another of their stays moves the cursor there; a second click on the same stay releases the person', async () => {
-  // Moisés selected by the address, so no mark was clicked yet. His lane goes away when he is released: the click that
-  // releases him must not select him again on its way up the page.
-  const p = await open(DESKTOP, 't=-1480&v=100&sel=persona:moises');
-  const own = (await hookView(p)).visible.filter((x) => x.sel === 'persona:moises' && x.x > 0 && x.x + x.w < 1200);
-  assert.ok(own.length >= 2, `only ${own.length} stays of Moisés in view`);
+  // Áquila selected by the address, so no mark was clicked yet. His lane goes away when he is released: the click that
+  // releases him must not select him again on its way up the page. Two stays with a mark of their own, «Roma» and «Éfeso».
+  const p = await open(DESKTOP, 't=50.7415&v=100&sel=persona:aquila');
+  const own = (await hookView(p)).visible.filter((x) => x.sel === 'persona:aquila' && !/ · \d+$/.test(x.name) && x.x > 0 && x.x + x.w < 1200);
+  assert.ok(own.length >= 2, `only ${own.length} stays of Áquila in view`);
   const [A, B] = own;
   const clickOn = async (m) => {
     await p.evaluate((id) => { const c = document.querySelector('#linea-cuerpo'); const x = window.BE.lineaMarcas().find((q) => q.id === id); c.scrollTop = Math.max(0, x.top - 120); }, m.id);
@@ -313,10 +347,10 @@ test('1440: with a person selected, a click on another of their stays moves the 
     return state(p);
   };
   const a = await clickOn(A);
-  assert.equal(a.sel, 'persona:moises', 'a click on stay A keeps the person');
+  assert.equal(a.sel, 'persona:aquila', 'a click on stay A keeps the person');
   assert.ok(a.t >= A.t0 - 1e-9 && a.t <= A.t1 + 1e-9, 'the cursor is inside stay A');
   const b = await clickOn(B);
-  assert.equal(b.sel, 'persona:moises', 'a click on stay B keeps the person');
+  assert.equal(b.sel, 'persona:aquila', 'a click on stay B keeps the person');
   assert.ok(b.t >= B.t0 - 1e-9 && b.t <= B.t1 + 1e-9, 'the cursor is inside stay B');
   const again = await clickOn(B);
   assert.equal(again.sel, '', 'a second click on stay B releases the person');
@@ -493,13 +527,13 @@ test('1440: dragging moves time, the ruler moves the cursor, the wheel zooms at 
   assert.ok(Math.abs(c.t - expectT) < (c.vista[1] - c.vista[0]) / w * 2);
   assert.deepEqual(c.vista, b.vista);
   assert.equal(await p.getAttribute('#pista', 'role'), 'slider');
-  // The wheel over the lanes zooms at the pointer: the moment under it stays put and the lanes do not scroll.
+  // The wheel over the ruler zooms at the pointer: the moment under it stays put and the lanes do not scroll.
   const x0 = await p.evaluate(() => document.querySelector('#pista').getBoundingClientRect().left);
   const under = (s) => s.vista[0] + ((lane[0] - x0) / w) * (s.vista[1] - s.vista[0]);
-  await p.mouse.move(lane[0], lane[1] + 20);
+  await p.mouse.move(lane[0], ruler[1]);
   await p.mouse.wheel(0, 300); await frames(p);
   const z = await state(p);
-  note(`1440 wheel over the lanes: span ${(c.vista[1] - c.vista[0]).toFixed(3)} → ${(z.vista[1] - z.vista[0]).toFixed(3)}, moment under the pointer ${under(c).toFixed(3)} → ${under(z).toFixed(3)}, scrollTop ${c.scroll} → ${z.scroll}`);
+  note(`1440 wheel over the ruler: span ${(c.vista[1] - c.vista[0]).toFixed(3)} → ${(z.vista[1] - z.vista[0]).toFixed(3)}, moment under the pointer ${under(c).toFixed(3)} → ${under(z).toFixed(3)}, scrollTop ${c.scroll} → ${z.scroll}`);
   assert.ok((z.vista[1] - z.vista[0]) > (c.vista[1] - c.vista[0]) * 1.2, 'the wheel did not zoom out');
   assert.ok(Math.abs(under(z) - under(c)) < (z.vista[1] - z.vista[0]) / w * 2, 'the moment under the pointer moved');
   assert.equal(z.scroll, c.scroll);
@@ -936,7 +970,7 @@ test('1440: with an event selected the other marks keep their shape and their co
   await p.context().close();
 });
 
-test('«Carriles» is a button that looks like one and says what it does; a click, a tap and Enter open the lane chooser', async () => {
+test('«Filas» is a button that looks like one and says what it does; a click, a tap and Enter open the lane chooser', async () => {
   // The owner: nobody knew that «CARRILES» could be pressed. It is a button with a border and an arrow, an accessible
   // name that says what it does and aria-expanded, and it fits the lane column in both themes and with «Letra grande».
   for (const screen of [DESKTOP, PHONE]) {
@@ -948,15 +982,15 @@ test('«Carriles» is a button that looks like one and says what it does; a clic
       return { tag: b.tagName, name: b.getAttribute('aria-label'), title: b.title, expanded: b.getAttribute('aria-expanded'), popup: b.getAttribute('aria-haspopup'),
         border: `${s.borderTopStyle} ${parseFloat(s.borderTopWidth)}`, cursor: s.cursor, icon: !!b.querySelector('svg'),
         fits: r.left >= col.left - 0.5 && r.right <= col.right + 0.5 && r.top >= col.top - 0.5 && r.bottom <= col.bottom + 0.5, cut: b.scrollWidth > b.clientWidth + 1,
-        open: !!menu && !menu.hidden && /Carriles/.test(menu.textContent) && !!menu.querySelector('[data-fijar]') };
+        open: !!menu && !menu.hidden && /Filas/.test(menu.textContent) && !!menu.querySelector('[data-fijar]') };
     });
     for (const cls of ['', 'be-reunion', 'be-letra-grande', 'be-reunion be-letra-grande']) {
       await p.evaluate((c) => { const h = document.documentElement; h.classList.remove('be-reunion', 'be-letra-grande'); if (c) h.classList.add(...c.split(' ')); }, cls);
       await frames(p);
       const l = await look();
-      note(`${screen.name} «Carriles» ${cls || 'claro'}: ${l.tag}, «${l.name}», border ${l.border}, ${l.fits ? 'inside' : 'outside'} its column${l.cut ? ', cut' : ''}`);
+      note(`${screen.name} «Filas» ${cls || 'claro'}: ${l.tag}, «${l.name}», border ${l.border}, ${l.fits ? 'inside' : 'outside'} its column${l.cut ? ', cut' : ''}`);
       assert.equal(l.tag, 'BUTTON');
-      assert.match(l.name, /^Carriles: elegir cuáles se ven/);
+      assert.match(l.name, /^Filas: fijar arriba/);
       assert.ok(l.title, 'no tooltip');
       assert.equal(l.popup, 'dialog');
       assert.equal(l.expanded, 'false');
@@ -973,8 +1007,8 @@ test('«Carriles» is a button that looks like one and says what it does; a clic
     let l = await look();
     assert.ok(l.open, `${screen.name}: a ${screen.hasTouch ? 'tap' : 'click'} did not open the lane chooser`);
     assert.equal(l.expanded, 'true');
-    // The dialog belongs to the «…» button too: it says it is open, whichever button opened it.
-    assert.equal(await p.evaluate(() => document.querySelector('#linea-menu-boton').getAttribute('aria-expanded')), 'true');
+    // Each button says it is open only for its own list.
+    assert.equal(await p.evaluate(() => document.querySelector('#linea-menu-boton').getAttribute('aria-expanded')), 'false');
     if (screen.hasTouch) await b.tap(); else await b.click();
     await frames(p);
     l = await look();
@@ -1076,7 +1110,7 @@ test('1440: the focus never falls out of the strip: a person released with Esc, 
   assert.ok(!['BODY', 'HTML', undefined].includes(esc.focus), `the focus fell to ${esc.focus}`);
   await goTo(p, -1512.5, 4125);
   const first = await p.evaluate(() => { const b = document.querySelector('#linea-filas .m[tabindex="0"]'); b.focus(); return b.dataset.id; });
-  // Over the lane names, where the wheel scrolls the lanes (over the tracks it zooms).
+  // Over the lane names the wheel always scrolls the lanes.
   const r = await p.evaluate(() => { const c = document.querySelector('#linea-cuerpo').getBoundingClientRect(), n = document.querySelector('#linea-filas .carril-rotulo').getBoundingClientRect(); return [n.left + n.width / 2, c.top + c.height / 2]; });
   await p.mouse.move(r[0], r[1]);
   const ids = new Set();
@@ -1273,4 +1307,843 @@ test('a journey that repeated every year says «↻ cada año» after its name',
     assert.equal(found.length, 3);
     await p.context().close();
   }
+});
+
+// ---------------------------------------------------------------------------
+// What a person reads: two lives and the kings, namesakes, saved dates and the ruler
+// ---------------------------------------------------------------------------
+/** Sets the scale around the cursor. */
+async function scaleAt(p, span) {
+  await p.evaluate((s) => { const { E } = window.BE; E.vista = [E.t - 0.4 * s, E.t + 0.6 * s]; window.BE.sucio.linea = window.BE.sucio.cursor = true; window.BE.programar(); }, span);
+  await frames(p);
+}
+
+test('1440: two lives and the kings fit on the screen, with no empty row and no name over another', async () => {
+  const p = await open(DESKTOP, 't=-606.5&v=40&carriles=reyes-jerusalen,jeremias-profeta,daniel');
+  await p.focus('#sep-linea');
+  for (let i = 0; i < 40; i++) await p.keyboard.press('ArrowUp');
+  await frames(p, 6);
+  const look = () => p.evaluate(() => {
+    const body = document.querySelector('#linea-cuerpo').getBoundingClientRect(), head = document.querySelector('.linea-cabeza').getBoundingClientRect();
+    const all = window.BE.lineaMarcas();
+    return ['reyes-jerusalen', 'jeremias-profeta', 'daniel'].map((id) => {
+      const r = document.querySelector(`#linea-filas .carril[data-carril="${id}"]`).getBoundingClientRect(), lane = window.BE.lineaCarriles().find((c) => c.id === id);
+      const seen = all.filter((m) => m.lane === id && m.visible);
+      return { id, shown: Math.round(Math.min(r.bottom, body.bottom) - Math.max(r.top, head.bottom)), height: Math.round(r.height), rows: lane.filas, used: new Set(seen.map((m) => m.row)).size };
+    });
+  });
+  const lanes = await look();
+  note(`1440 two lives and the kings at décadas: ${lanes.map((l) => `${l.id} ${l.rows} rows, ${l.shown} of ${l.height} px in view`).join('; ')}`);
+  for (const l of lanes) assert.ok(l.shown >= Math.min(l.height, 60), `${l.id}: ${l.shown} px of ${l.height} in view`);
+  for (const span of [400, 40, 8]) {
+    await scaleAt(p, span);
+    for (const l of await look()) assert.equal(l.rows, l.used, `${l.id} at ${span}: ${l.rows} rows, ${l.used} with a mark`);
+    assert.deepEqual((await walkLanes(p)).problems, [], `at ${span}`);
+  }
+  // A press on a joined mark opens the stay under the pointer, and the cursor goes into it.
+  await scaleAt(p, 40);
+  const at = await p.evaluate(() => {
+    const m = window.BE.lineaMarcas().find((x) => x.lane === 'jeremias-profeta' && x.visible && x.estancias > 3);
+    const b = document.querySelector(`#linea-filas .carril[data-carril="jeremias-profeta"] .m[data-id="${CSS.escape(m.id)}"]`), r = b.querySelector('.m-barra').getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, t0: m.t0, t1: m.t1, name: b.getAttribute('aria-label') };
+  });
+  assert.match(at.name, /\d+ estancias/);
+  await p.mouse.click(at.x, at.y);
+  await frames(p);
+  const s = await state(p);
+  assert.match(s.sel, /^(evento|persona):/);
+  assert.ok(s.t >= at.t0 && s.t <= at.t1, `the cursor went to ${s.t}`);
+  await p.context().close();
+});
+
+test('«Añadir persona» tells people of one name apart, the best known first, and the row added says which one', async () => {
+  const p = await open(DESKTOP, 't=-606.5&v=40');
+  await p.click('.carriles-boton');
+  await p.waitForFunction(() => /·/.test([...document.querySelectorAll('#linea-menu option')].find((o) => o.value === 'jeremias-profeta')?.textContent || ''));
+  const r = await p.evaluate(() => {
+    const o = [...document.querySelectorAll('#linea-menu select option')].map((x) => ({ id: x.value, text: x.textContent })), seen = new Set();
+    return { same: o.filter((x) => seen.size === seen.add(x.text).size).map((x) => x.text), jer: o.filter((x) => /^Jeremías( |$)/.test(x.text)), dan: o.filter((x) => /^Daniel( |$)/.test(x.text)) };
+  });
+  note(`«Añadir persona»: ${r.jer.map((x) => x.text).join(' / ')}`);
+  assert.deepEqual(r.same, [], 'options that read the same');
+  assert.equal(r.jer[0].id, 'jeremias-profeta');
+  assert.equal(r.dan[0].id, 'daniel');
+  await p.selectOption('#linea-menu select[data-linea="persona"]', 'jeremias-profeta');
+  await frames(p);
+  assert.match(await p.locator('#linea-filas .carril[data-carril="jeremias-profeta"] .carril-nombre').textContent(), /Jeremías.*Hilquías/);
+  await p.context().close();
+});
+
+test('a saved date has the date of the event, with the month or the day only when the source gives them', async () => {
+  const p = await open(DESKTOP, 't=-738.5&v=1.5&sel=evento:caida-de-samaria');
+  const save = async () => { await p.click('#linea-menu-boton'); await p.click('#linea-menu [data-linea="marcar"]'); return p.evaluate(() => [document.querySelector('#aviso').textContent, JSON.parse(localStorage.getItem('biblical-atlas:marcadores')).at(-1).nombre]); };
+  for (const span of [1.5, 3.589, 0.12, 40]) {
+    await scaleAt(p, span);
+    assert.deepEqual(await save(), ['Marcador guardado: 740 a.e.c. · Caída de Samaria', '740 a.e.c. · Caída de Samaria'], `at ${span}`);
+  }
+  await p.evaluate(() => window.BE.seleccionar({ tipo: 'evento', id: 'caida-de-babilonia' }));
+  await scaleAt(p, 40);
+  assert.match((await save())[1], /^16 de \S.* de 539 a\.e\.c\. · /);
+  await p.evaluate(() => window.BE.seleccionar({ tipo: 'evento', id: 'david-mata-a-goliat' }));
+  assert.match((await save())[1], /^c\. 1107-1078 a\.e\.c\. · /, 'an approximate date keeps «c.»');
+  await p.context().close();
+});
+
+/** Draws the ruler with the mouse from a to b and gives its text. */
+async function drawRuler(p, a, b) {
+  await p.evaluate(() => { window.BE.lineaEstado.regla = null; window.BE.sucio.linea = true; window.BE.programar(); });
+  await frames(p);
+  const [x0, x1, y] = await p.evaluate(([a, b]) => { const r = document.querySelector('#pista').getBoundingClientRect(), v = window.BE.E.vista, x = (t) => r.left + ((t - v[0]) / (v[1] - v[0])) * r.width; return [x(a), x(b), r.top + 6]; }, [a, b]);
+  await p.keyboard.down('Alt');
+  await p.mouse.move(x0, y); await p.mouse.down(); await p.mouse.move((x0 + x1) / 2, y); await p.mouse.move(x1, y); await p.mouse.up();
+  await p.keyboard.up('Alt');
+  await frames(p);
+  return p.locator('.regla-texto').textContent();
+}
+test('the ruler names the years its ends lie in and counts from them, from any point of those years', async () => {
+  const p = await open(DESKTOP, 't=-680&v=400');
+  for (const a of [-739 + 0.1, -739 + 0.9]) for (const b of [-606 + 0.1, -606 + 0.9]) {
+    assert.equal(await drawRuler(p, a, b), '740 a.e.c. → 607 a.e.c.: 133 años', `from ${a} to ${b}`);
+  }
+  // Nearer, the years stay years: the ruler does not gain a month nobody pointed at.
+  await p.evaluate(() => { window.BE.E.vista = [-607, -605.5]; window.BE.sucio.linea = true; window.BE.programar(); });
+  await frames(p);
+  assert.equal(await p.locator('.regla-texto').textContent(), '740 a.e.c. → 607 a.e.c.: 133 años');
+  await p.context().close();
+  const q = await open(DESKTOP, 't=1&v=24');
+  assert.equal(await drawRuler(q, 0.2, 1.8), '1 a.e.c. → 1 e.c.: 1 año');
+  await q.context().close();
+});
+
+test('the ruler works with the keyboard as with the mouse, says what it measures, and Escape leaves it', async () => {
+  const p = await open(DESKTOP, 't=-738.5&v=400&sel=evento:caida-de-samaria');
+  const start = async () => { await p.focus('#linea-menu-boton'); await p.keyboard.press('Enter'); await p.focus('#linea-menu [data-linea="regla"]'); await p.keyboard.press('Enter'); };
+  await start();
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'pista');
+  assert.match(await p.locator('#aviso').textContent(), /flechas.*Intro.*Esc/);
+  await p.keyboard.press('Enter');
+  for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('Enter');
+  await frames(p);
+  const text = await p.locator('.regla-texto').textContent();
+  assert.equal(text, '740 a.e.c. → 710 a.e.c.: 30 años');
+  assert.equal(await p.locator('#linea-vivo').textContent(), text);
+  assert.equal(await drawRuler(p, -738.7, -708.7), text, 'the same with the mouse');
+  await p.evaluate(() => { window.BE.lineaEstado.regla = null; window.BE.seleccionar({ tipo: 'evento', id: 'caida-de-samaria' }); });
+  await start();
+  await p.keyboard.press('Enter');
+  await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('Escape');
+  await frames(p);
+  const left = await p.evaluate(() => ({ regla: window.BE.lineaEstado.regla, modo: window.BE.lineaEstado.modoRegla, sel: window.BE.selTexto(window.BE.E.sel) }));
+  assert.deepEqual(left, { regla: null, modo: false, sel: 'evento:caida-de-samaria' });
+  await p.context().close();
+});
+
+test('while a guided story runs, the green button pauses the story and says so', async () => {
+  const p = await open(DESKTOP, 't=50.5&v=8');
+  // The state recorridos.js gives (BE.recorridos.playing and stop), so the button is tested without waiting for a stop.
+  await p.evaluate(() => {
+    window.__stops = 0; window.__on = true;
+    window.BE.recorridos = Object.create(window.BE.recorridos || {}, { playing: { get: () => window.__on }, stop: { value: () => { window.__stops++; window.__on = false; window.BE.programar(); } } });
+    window.BE.programar();
+  });
+  await frames(p);
+  const button = () => p.evaluate(() => { const b = document.querySelector('#reproducir'); return { name: b.getAttribute('aria-label'), on: b.classList.contains('en-marcha'), stops: window.__stops, play: window.BE.E.play }; });
+  assert.deepEqual(await button(), { name: 'Pausar el recorrido guiado', on: true, stops: 0, play: false });
+  await p.click('#reproducir');
+  await frames(p);
+  assert.deepEqual(await button(), { name: 'Reproducir (barra espaciadora)', on: false, stops: 1, play: false });
+  await p.click('#reproducir');
+  await frames(p);
+  // An event lies 3 days on: on a slow machine the line already rests there, and goes on by itself.
+  assert.ok(await p.evaluate(() => window.BE.E.play || window.BE.E.rest), 'without a story it plays the time line');
+  await p.context().close();
+});
+
+// ---------------------------------------------------------------------------
+// The strip and its menus, after the user test
+// ---------------------------------------------------------------------------
+/** Raises the strip to its greatest height with the keys of its edge. */
+async function tallest(p) {
+  await p.focus('#sep-linea');
+  for (let i = 0; i < 40; i++) await p.keyboard.press('ArrowUp');
+  await frames(p, 6);
+}
+test('the label of the cursor is only the date; the arrow for more rows lies on no name and no pin, and scrolling ends on whole rows', async () => {
+  const p = await open(DESKTOP, 'sel=parada:tercer-viaje/14');
+  assert.equal(await p.locator('#linea-cursor .cursor-texto').textContent(), 'c. 56 e.c.');
+  await p.context().close();
+  const q = await open(DESKTOP, 't=-606.5&v=40&carriles=daniel,reyes-jerusalen,jeremias-profeta');
+  // Rows a little scrolled, so that the pin of a row lies at the foot of the column, where the arrow was.
+  const at = await q.evaluate(async () => {
+    const body = document.querySelector('#linea-cuerpo'), raf = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const label = () => document.querySelector('#linea-filas .carril[data-carril="reyes-jerusalen"] .be-lane-label');
+    for (let i = 0; i < 6; i++) { body.scrollTop += Math.round(label().getBoundingClientRect().bottom - body.getBoundingClientRect().bottom); await raf(); }
+    const r = document.querySelector('.carril-pin[data-fijar="reyes-jerusalen"]').getBoundingClientRect(), a = document.querySelector('#linea-mas-abajo');
+    const b = a.getBoundingClientRect(), under = [...document.querySelectorAll('#linea-filas .be-lane-label, #linea-filas .m')].filter((x) => { const c = x.getBoundingClientRect(); return b.left < c.right && b.right > c.left && b.top < c.bottom && b.bottom > c.top && c.top >= document.querySelector('.linea-cabeza').getBoundingClientRect().bottom - 1; });
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, arrow: !a.hidden, under: under.length };
+  });
+  assert.ok(at.arrow, 'no arrow: this test proves nothing');
+  assert.equal(at.under, 0, 'the arrow lies on a name or a mark');
+  await q.mouse.click(at.x, at.y);
+  await frames(q);
+  assert.deepEqual(await q.evaluate(() => [...window.BE.lineaEstado.fijados]), ['daniel', 'jeremias-profeta'], 'the press on the pin did not reach it');
+  // The wheel over the names: the top row in view is whole once it rests.
+  const names = await q.evaluate(() => { const r = document.querySelector('#linea-cuerpo').getBoundingClientRect(); return [r.left + 60, r.top + 90]; });
+  await q.mouse.move(...names);
+  for (const dy of [37, 61, 45]) {
+    const from = await q.evaluate(() => document.querySelector('#linea-cuerpo').scrollTop);
+    await q.mouse.wheel(0, dy);
+    const cutNow = () => q.evaluate(() => {
+      const head = document.querySelector('.linea-cabeza').getBoundingClientRect().bottom, body = document.querySelector('#linea-cuerpo');
+      if (body.scrollTop + body.clientHeight >= body.scrollHeight - 1) return [];
+      return [...document.querySelectorAll('#linea-filas .m')].map((m) => m.getBoundingClientRect()).filter((r) => r.top < head - 1 && r.bottom > head + 1).map((r) => [r.top - head, r.bottom - head]);
+    });
+    // At rest: moved, and in the same place twice. A busy machine takes more than a second to get there.
+    let cut = null, last = null;
+    for (let k = 0; k < 30; k++) {
+      await q.waitForTimeout(300);
+      const top = await q.evaluate(() => document.querySelector('#linea-cuerpo').scrollTop);
+      if (top !== from && top === last && !(cut = await cutNow()).length) break;
+      last = top;
+    }
+    assert.deepEqual(cut, [], `after the wheel moved ${dy} px a row is cut under the ruler`);
+  }
+  await q.context().close();
+});
+
+test('the two menus have different rows, lie between the top bar and the foot, and keep their rows still; the clock has words', async () => {
+  const p = await open(DESKTOP, 't=50.5&v=8');
+  const look = () => p.evaluate(() => {
+    const m = document.querySelector('#linea-menu'), r = m.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, bar: document.querySelector('.be-topbar').getBoundingClientRect().bottom, foot: innerHeight,
+      rows: [...m.querySelectorAll('.menu-fila, .meses-seg, .velocidad')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()),
+      at: Object.fromEntries([...m.querySelectorAll('button[data-linea]')].map((x) => [x.dataset.linea, Math.round(x.getBoundingClientRect().top)])),
+      open: ['#linea-menu-boton', '.carriles-boton'].map((s) => document.querySelector(s).getAttribute('aria-expanded')).join() };
+  });
+  assert.match(await p.locator('#ahora-boton').innerText(), /Ahora mismo/);
+  assert.equal(await p.evaluate(() => document.querySelectorAll('.linea-barra .velocidad, .linea-barra #velocidad, #fechas-boton').length), 0, 'the speed or the help are still in the bar');
+  for (const size of ['as it opens', 'at its greatest height']) {
+    if (size !== 'as it opens') await tallest(p);
+    await p.click('.carriles-boton');
+    const rows = await look();
+    await p.click('#linea-menu-boton');
+    const more = await look();
+    await p.keyboard.press('Escape');
+    for (const [name, m] of [['rows', rows], ['«…»', more]]) assert.ok(m.top >= m.bar && m.bottom <= m.foot, `${size}: the menu of ${name} is at ${m.top}–${m.bottom}, the bar ends at ${m.bar}`);
+    assert.deepEqual([rows.open, more.open], ['false,true', 'true,false']);
+    assert.deepEqual(rows.rows.filter((x) => more.rows.includes(x)), [], 'the two menus repeat rows');
+    assert.ok(rows.rows.length > 5 && more.rows.length > 5);
+  }
+  await p.click('#linea-menu-boton');
+  const before = (await look()).at;
+  await p.keyboard.press('Escape');
+  await p.evaluate(() => { window.BE.lineaEstado.regla = [48, 52]; window.BE.sucio.linea = true; window.BE.programar(); });
+  await frames(p);
+  await p.click('#linea-menu-boton');
+  assert.deepEqual((await look()).at, before, 'the rows moved after a measure was drawn');
+  await p.context().close();
+});
+
+test('a rest at an event is not the end: the button says «Pausar», one press or Space stops for good, and the message counts the events of one year', async () => {
+  const p = await open(DESKTOP, 't=-842.95&v=8&sel=persona:jonas-profeta');   // 844 a.e.c. is -843 to -842
+  const watch = () => p.evaluate(() => { const b = document.querySelector('#reproducir'); return { name: b.getAttribute('aria-label'), on: b.classList.contains('en-marcha'), play: window.BE.E.play, t: window.BE.E.t, said: document.querySelector('#aviso')?.textContent || '' }; });
+  const toRest = async () => {
+    for (let i = 0; i < 1500; i++) {
+      const s = await watch();
+      assert.deepEqual([s.name, s.on], ['Pausar (barra espaciadora)', true], `at ${s.t} the button does not say that it plays`);
+      if (!s.play) return s;
+      await p.waitForTimeout(20);
+    }
+    throw new Error('it never rested');
+  };
+  await p.click('#reproducir');
+  const said = [(await toRest()).said];
+  await p.waitForFunction(() => window.BE.E.play);
+  said.push((await toRest()).said);
+  assert.ok(said.every((x) => /\(\d+(–\d+)? de \d+ en 844 a\.e\.c\.\)$/.test(x)), said.join(' | '));
+  assert.notEqual(said[0], said[1]);
+  for (const stop of ['button', 'Space']) {
+    if (stop === 'button') await p.click('#reproducir'); else { await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press(' '); }
+    const a = await watch();
+    await p.waitForTimeout(2800);
+    const b = await watch();
+    assert.deepEqual([b.t, b.play, b.on, b.name], [a.t, false, false, 'Reproducir (barra espaciadora)'], `${stop}: it went on after the rest`);
+    if (stop === 'button') { await p.click('#reproducir'); await toRest(); }
+  }
+  await p.context().close();
+});
+
+test('the rows are called «Filas», the kings say whose they are, and the date at the top gives both names of a month', async () => {
+  const p = await open(DESKTOP, 'v=1.5&sel=evento:caida-de-babilonia');
+  assert.match(await p.locator('#fecha-valor').textContent(), /^16 de tisri \(etanim\) de 539 a\.e\.c\.$|^tisri \(etanim\) de 539 a\.e\.c\.$/);
+  assert.doesNotMatch(await p.locator('#linea-cursor .cursor-texto').textContent(), /\(/, 'the label of the cursor is not the short date');
+  await p.click('.carriles-boton');
+  const rows = await p.evaluate(() => [...document.querySelectorAll('#linea-menu .menu-carril span')].map((x) => x.textContent));
+  assert.ok(rows.includes('Reyes · Jerusalén (Judá)'), rows.join(' | '));
+  assert.ok(rows.some((x) => /^Reyes · Samaria.*\(Israel\)$/.test(x)), rows.join(' | '));
+  assert.ok(rows.includes('Reyes · Tibní (Israel)') && !rows.includes('Reyes'), rows.join(' | '));
+  const words = () => p.evaluate(() => [...document.querySelectorAll('#linea, #linea *, #linea-menu, #linea-menu *')].filter((x) => !x.closest('[hidden]')).flatMap((x) => [x.title, x.getAttribute('aria-label'), ...[...x.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data)]).filter((x) => /\bcarril|sincron/i.test(x || '')));
+  const bad = await words();
+  await p.click('#linea-menu-boton');
+  bad.push(...await words());
+  // The title of «Alto de la línea» is written in index.html.
+  assert.deepEqual(bad.filter((x) => !/^Arrastra hacia arriba/.test(x)), []);
+  await p.context().close();
+});
+
+test('at the scale of months a change of power falls on its day, and a bar known only to the year fades over that year', async () => {
+  const p = await open(DESKTOP, 'v=1.5&sel=evento:caida-de-babilonia');
+  const bars = () => p.evaluate(() => {
+    const E = window.BE.E, w = document.querySelector('#pista').getBoundingClientRect(), x = (id) => w.left + ((window.BE.momentoEvento(window.BE.D.eventos.find((e) => e.id === id)) - E.vista[0]) / (E.vista[1] - E.vista[0])) * w.width;
+    return { fall: x('caida-de-babilonia'), marks: Object.fromEntries(window.BE.lineaMarcas().filter((m) => m.lane === 'imperios').map((m) => [m.sel.slice(8), [m.t0, m.t1, m.cert]])),
+      look: Object.fromEntries([...document.querySelectorAll('.carril[data-carril="imperios"] .m')].map((m) => { const r = m.querySelector('.m-barra').getBoundingClientRect(); return [m.dataset.sel.slice(8), { left: r.left, right: r.right, mask: m.querySelector('.m-barra').style.maskImage, text: m.textContent, name: m.getAttribute('aria-label') }]; })) };
+  });
+  let b = await bars();
+  assert.ok(Math.abs(b.look['potencia-babilonica'].right - b.fall) < 2, `Babylon ends ${b.look['potencia-babilonica'].right - b.fall} px from its fall`);
+  assert.ok(Math.abs(b.look['potencia-medopersa'].left - b.fall) < 2, `Medo-Persia starts ${b.look['potencia-medopersa'].left - b.fall} px from the fall`);
+  await goTo(p, -330.5, 1.5);
+  b = await bars();
+  const mp = b.look['potencia-medopersa'];
+  assert.match(mp.text, /aprox\./);
+  assert.match(mp.mask, /transparent/);
+  assert.match(mp.name, /sabemos el año, no el día/);
+  await goTo(p, -330.5, 40);
+  b = await bars();
+  assert.doesNotMatch(b.look['potencia-medopersa'].text, /aprox\./, 'at the scale of decades the year is exact');
+  assert.doesNotMatch(b.look['potencia-medopersa'].name, /no el día/);
+  assert.doesNotMatch(b.look['potencia-medopersa'].mask, /transparent|rgba\(0, 0, 0, 0\)/);
+  await p.context().close();
+  // Nehemías in 455: he left Susa and came to Jerusalem in that year. A stay known to the month keeps its ends.
+  const q = await open(DESKTOP, 't=-453.5&v=1.5&sel=persona:nehemias');
+  const stays = await q.evaluate(() => [...document.querySelectorAll('.carril[data-carril="nehemias"] .m')].filter((m) => m.dataset.sel === 'persona:nehemias' && m.querySelector('.m-barra')).map((m) => [m.textContent, m.querySelector('.m-barra').style.maskImage]));
+  assert.ok(stays.length >= 2, JSON.stringify(stays));
+  for (const [name, mask] of stays) assert.ok(/aprox\./.test(name) && /transparent/.test(mask), `${name} has hard ends`);
+  await q.context().close();
+});
+
+test('an upright tablet opens with a time line of normal height, a wide screen of 1100 px with the tall one', async () => {
+  const at = async (width, height) => {
+    const p = await open({ name: `${width}`, viewport: { width, height } }, 'p=Hch13:1-14:28');
+    const r = await p.evaluate(() => ({ tall: document.querySelector('#app').classList.contains('linea-grande'), map: document.querySelector('.mapa').getBoundingClientRect().height / innerHeight }));
+    await p.context().close();
+    return r;
+  };
+  const tablet = await at(820, 1180), desk = await at(1440, 1100);
+  note(`820x1180: map ${(tablet.map * 100).toFixed(0)} % of the height; 1440x1100: tall ${desk.tall}`);
+  assert.ok(!tablet.tall && tablet.map > 1 / 3, JSON.stringify(tablet));
+  assert.equal(desk.tall, true);
+});
+
+/** Is the mark of `sel` inside the panel, below the ruler and the month rows that stay under it? */
+const seen = (p, sel) => p.evaluate((s) => {
+  const m = document.querySelector(`#linea-filas .m[data-sel="${CSS.escape(s)}"]`), body = document.querySelector('#linea-cuerpo').getBoundingClientRect();
+  const months = document.querySelector('.carril--meses:not([hidden])'), top = Math.max(document.querySelector('.linea-cabeza').getBoundingClientRect().bottom, months && getComputedStyle(months).position === 'sticky' ? months.getBoundingClientRect().bottom : 0);
+  const r = m?.getBoundingClientRect();
+  return !!r && r.top >= top - 1 && r.bottom <= body.bottom + 1;
+}, sel);
+
+test('what was chosen has its rows in view: the months at «Meses», the event of each stop of a story, the facts of a place', async () => {
+  // The names of the rows are measured after the first paint and push down the ones below: the event stays in view.
+  const e = await open(DESKTOP, 'sel=evento:destruccion-de-jerusalen-607&v=40');
+  await frames(e, 10);
+  const at = await e.evaluate(() => { const b = document.querySelector('#linea-cuerpo').getBoundingClientRect(), m = [...document.querySelectorAll('#linea-filas .m[aria-pressed="true"]')].map((x) => x.getBoundingClientRect())[0]; return m && { top: m.top - b.top, over: m.bottom - b.bottom }; });
+  assert.ok(at && at.top > 0 && at.over <= 1, `the event opened by its address is out of view: ${JSON.stringify(at)}`);
+  await e.context().close();
+  const p = await open(DESKTOP, 'v=1.5&sel=evento:caida-de-babilonia');
+  await tallest(p);
+  assert.ok(await seen(p, 'evento:caida-de-babilonia'), 'the event is not in view');
+  await p.evaluate(() => { const c = document.querySelector('#linea-cuerpo'); c.scrollTop = c.scrollHeight; });
+  await frames(p);
+  const months = await p.evaluate(() => { const m = document.querySelector('.carril--meses'), h = document.querySelector('.linea-cabeza').getBoundingClientRect(), r = m.getBoundingClientRect(); return { rows: m.querySelectorAll('.be-lane-label').length, below: Math.round(r.top - h.bottom), inside: r.bottom <= document.querySelector('#linea-cuerpo').getBoundingClientRect().bottom, scrolled: document.querySelector('#linea-cuerpo').scrollTop }; });
+  assert.ok(months.rows >= 2 && Math.abs(months.below) <= 1 && months.inside, JSON.stringify(months));
+  await p.context().close();
+
+  const q = await open(DESKTOP, 'sel=recorrido:pedro');
+  const stops = await q.evaluate(() => window.BE.D.recorridos.find((r) => r.id === 'pedro').paradas.map((x) => x.sel));
+  for (let i = 6; i <= 10; i++) {
+    await q.evaluate((k) => window.BE.recorridos.irA(k), i);
+    await frames(q, 5);
+    assert.equal(await q.evaluate(() => window.BE.recorridos.pasoDe('pedro')), i, 'the story did not reach the stop: this test proves nothing');
+    // The view travels to the date first: on a busy machine that takes seconds. Then the row must stay in view.
+    for (let k = 0; k < 40 && !(await seen(q, stops[i])); k++) await q.waitForTimeout(200);
+    await frames(q, 10);
+    assert.ok(await seen(q, stops[i]), `stop ${i + 1}: ${stops[i]} is not in view`);
+  }
+  await q.context().close();
+
+  const r = await open(DESKTOP, 't=-1500.5&v=40&sel=lugar:cesarea');
+  const said = await r.evaluate(() => { const b = document.querySelector('#linea-ir-sel'); return b.hidden ? '' : b.textContent.trim(); });
+  assert.match(said, /^Nada de Cesarea.* a la vista →$/);
+  await r.click('#linea-ir-sel');
+  await frames(r, 6);
+  assert.ok(await r.evaluate(() => document.querySelector('#linea-ir-sel').hidden && [...document.querySelectorAll('#linea-filas .m.resaltado')].length > 0), 'the button did not lead to a fact of the place');
+  await r.context().close();
+});
+
+test('a stay says its event: on hover, for each stay of a joined mark, and on a tap', async () => {
+  const p = await open(DESKTOP, 't=-575.5&v=400&carriles=daniel');
+  const box = await p.evaluate(() => { const m = [...document.querySelectorAll('.carril[data-carril="daniel"] .m')].filter((x) => /^Babilonia · \d+/.test(x.textContent)); const r = m[0]?.getBoundingClientRect(); return { n: m.length, x: r?.left, w: r?.width, y: r && r.top + r.height / 2 }; });
+  assert.equal(box.n, 1, '«Babilonia» is not one mark with a number');
+  const said = new Set();
+  for (let i = 1; i < 20; i++) { await p.mouse.move(box.x + (box.w * i) / 20, box.y); said.add(await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('.m')?.title || '', [box.x + (box.w * i) / 20, box.y])); }
+  said.delete('');
+  assert.ok(said.size >= 2, `the joined mark says only ${[...said].join(' | ')}`);
+  await p.context().close();
+  const q = await open(PHONE, 't=-604.5&v=8&carriles=daniel');
+  // At this scale his stays are one mark, «Babilonia · 16»: a tap on it says the event of the stay under the finger.
+  const stay = await q.evaluate(() => {
+    const track = document.querySelector('.carril[data-carril="daniel"] .carril-pista').getBoundingClientRect(), r = document.querySelector('.carril[data-carril="daniel"] .m').getBoundingClientRect();
+    const [v0, v1] = window.BE.E.vista, x = (e) => track.left + ((window.BE.momentoEvento(e) - v0) / (v1 - v0)) * track.width;
+    const e = window.BE.D.eventos.find((q) => JSON.stringify(q.lugares || []).includes('"babilonia') && JSON.stringify(q.personas || []).includes('"daniel"') && x(q) > track.left + 20 && x(q) < track.right - 20);
+    return e && { x: x(e), y: r.top + r.height / 2, titles: window.BE.D.eventos.map((q) => q.titulo) };
+  });
+  assert.ok(stay, 'no event of Daniel in Babylon in view');
+  await q.touchscreen.tap(stay.x, stay.y);
+  await frames(q);
+  const told = await q.locator('#aviso').textContent();
+  assert.ok(stay.titles.some((x) => told.includes(x)), `the tap says no event: «${told}»`);
+  await q.context().close();
+});
+
+test('pinned rows look pinned and can be moved with the keyboard, and a tablet shows every pin', async () => {
+  const p = await open(DESKTOP, 't=-606.5&v=40&carriles=reyes-jerusalen,jeremias-profeta,daniel');
+  const order = () => p.evaluate(() => [[...window.BE.lineaEstado.fijados], window.BE.lineaCarriles().slice(0, 3).map((c) => c.id), [...document.querySelectorAll('#linea-menu .menu-fija [data-fijar]')].map((x) => x.dataset.fijar)]);
+  await p.focus('.carriles-boton');
+  await p.keyboard.press('Enter');
+  await p.focus('#linea-menu [data-mover="-1:daniel"]');
+  await p.keyboard.press('Enter');
+  await frames(p);
+  let want = ['reyes-jerusalen', 'daniel', 'jeremias-profeta'];
+  assert.deepEqual(await order(), [want, want, want]);
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.mover), '-1:daniel', 'the focus left the button');
+  await p.keyboard.press('Enter');
+  await frames(p);
+  want = ['daniel', 'reyes-jerusalen', 'jeremias-profeta'];
+  assert.deepEqual(await order(), [want, want, want]);
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.mover), '1:daniel', 'at the top the focus does not go to «Bajar»');
+  assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('.carril-pin.on path')).fill !== 'none'), true, 'the pin of a pinned row is not filled');
+  await p.context().close();
+  const q = await open({ name: '820', viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true }, 't=50.5&v=40');
+  const hidden = await q.evaluate(() => [...document.querySelectorAll('#linea-filas .carril:not([hidden]) .carril-pin')].filter((x) => +getComputedStyle(x).opacity < 1 || !x.offsetWidth).map((x) => x.dataset.fijar));
+  assert.deepEqual(hidden, []);
+  await q.context().close();
+});
+
+test('«Viajes de Pablo»: the stops go down in their order, and the frame of a journey ends where the journey ends', async () => {
+  const p = await open(DESKTOP, 'sel=viaje:viaje-a-roma&v=1.5');
+  const rows = await p.evaluate(() => { const ms = window.BE.lineaMarcas().filter((m) => m.lane === 'pablo'), of = (n) => ms.find((m) => m.name.startsWith(n) && m.group === 1 && m.t0 > 57)?.rowWorld; return ['Mira', 'Cnido', 'Salmone', 'Bellos Puertos'].map(of); });
+  note(`rows of Mira, Cnido, Salmone, Bellos Puertos: ${rows}`);
+  assert.ok(rows.every((r, i) => r != null && (!i || r > rows[i - 1])), String(rows));
+  await p.context().close();
+  const q = await open(DESKTOP, 'sel=viaje:primer-viaje&v=8');
+  const f = await q.evaluate(() => { const m = document.querySelector('#linea-filas .m[data-sel="viaje:primer-viaje"]'), s = getComputedStyle(m, '::after'), r = m.getBoundingClientRect(), b = m.querySelector('.m-barra').getBoundingClientRect(); return { left: r.left + parseFloat(s.left) - b.left, right: r.right - parseFloat(s.right) - b.right, pressed: m.getAttribute('aria-pressed') }; });
+  assert.equal(f.pressed, 'true');
+  assert.ok(Math.abs(f.left + 3) < 1.5 && Math.abs(f.right - 3) < 1.5, `the frame leaves the bar: ${JSON.stringify(f)}`);
+  await q.context().close();
+});
+
+test('the wheel over the rows moves the rows, with Ctrl it changes the scale, and one scale button is always marked', async () => {
+  const p = await open(DESKTOP, 'v=1.5&sel=evento:caida-de-samaria');
+  const at = () => p.evaluate(() => ({ v: window.BE.E.vista[1] - window.BE.E.vista[0], y: document.querySelector('#linea-cuerpo').scrollTop, more: document.querySelector('#linea-cuerpo').scrollHeight - document.querySelector('#linea-cuerpo').clientHeight, on: [...document.querySelectorAll('.zoom [data-zoom]')].filter((b) => b.classList.contains('on') && b.getAttribute('aria-pressed') === 'true').length }));
+  await p.evaluate(() => { document.querySelector('#linea-cuerpo').scrollTop = 0; });
+  await frames(p);
+  const box = await p.evaluate(() => { const r = document.querySelector('#linea-cuerpo').getBoundingClientRect(); return [r.left + r.width * 0.7, r.top + r.height * 0.7]; });
+  await p.mouse.move(...box);
+  const a = await at();
+  assert.ok(a.more > 60, 'all the rows fit: this test proves nothing');
+  await p.mouse.wheel(0, 90);
+  await p.waitForTimeout(600);
+  const b = await at();
+  assert.ok(b.y > 0 && Math.abs(b.v - a.v) < 1e-9, `rows ${a.y} -> ${b.y}, scale ${a.v} -> ${b.v}`);
+  for (let i = 0; i < 7; i++) {
+    await p.keyboard.down('Control'); await p.mouse.wheel(0, 60); await p.keyboard.up('Control');
+    await frames(p);
+    const c = await at();
+    assert.equal(c.on, 1, `${c.on} scale buttons marked at ${c.v.toFixed(2)} years`);
+    if (i === 6) assert.ok(c.v > b.v * 3, `Ctrl and the wheel left the scale at ${c.v}`);
+  }
+  await p.context().close();
+});
+
+test('with a person open, «Suceso siguiente» goes through their events in the order of the card, one press each', async () => {
+  const p = await open(DESKTOP, 't=-455.5&v=8&sel=persona:nehemias');
+  const list = await p.evaluate(() => window.BE.eventsForPerson('nehemias').filter((e) => window.BE.momentoEvento(e) != null).map((e) => ({ id: e.id, n: e.orden_relato.orden, w: window.BE.ventanaEvento(e) })).sort((a, b) => a.n - b.n));
+  assert.ok(list.findIndex((e) => e.id === 'nehemias-entrega-las-cartas-a-los-gobernadores') < 4, 'Ne 2:9, 10 is not among the first four');
+  const eps = 0.02;
+  let last = -Infinity;
+  for (const e of list) {
+    await p.click('#siguiente');
+    const t = await p.evaluate(() => window.BE.E.t);
+    assert.ok(t > last, `${e.id}: the cursor did not move`);
+    assert.ok(t >= e.w[0] - eps && t <= e.w[1] + eps, `${e.id}: the cursor is at ${t}, the event at ${e.w}`);
+    last = t;
+  }
+  await p.click('#anterior');
+  assert.ok(await p.evaluate((x) => window.BE.E.t < x, last), '«Suceso anterior» does not go back');
+  await p.context().close();
+});
+
+test('at 607 the event stands out at 607: its secular note is neither pressed nor the only bright mark', async () => {
+  const p = await open(DESKTOP, 'v=400&sel=evento:destruccion-de-jerusalen-607');
+  const sel = 'evento:destruccion-de-jerusalen-607';
+  assert.ok(await seen(p, sel) || await p.evaluate((s) => [...document.querySelectorAll(`#linea-filas .m[data-sel="${s}"]:not(.m--secular)`)].some((m) => { const r = m.getBoundingClientRect(), b = document.querySelector('#linea-cuerpo').getBoundingClientRect(); return r.top >= b.top + 26 && r.bottom <= b.bottom + 1; }), sel), 'the mark at 607 is not in view');
+  const marks = await p.evaluate((s) => [...document.querySelectorAll('#linea-filas .m')].filter((m) => m.dataset.sel === s || m.getAttribute('aria-pressed') === 'true').map((m) => [m.classList.contains('m--secular'), m.getAttribute('aria-pressed')]), sel);
+  assert.ok(marks.some(([sec, on]) => !sec && on === 'true'), JSON.stringify(marks));
+  assert.ok(marks.every(([sec, on]) => !sec || on === 'false'), `the secular note is pressed: ${JSON.stringify(marks)}`);
+  assert.equal(await p.evaluate(() => document.querySelectorAll('#linea-svg .sel-regla').length), 1, 'the ruler marks the secular date too');
+  await p.context().close();
+});
+
+test('a deleted date mark leaves «Deshacer» in its place, and it comes back also after a reload', async () => {
+  const p = await open(DESKTOP, 't=33.2480&v=8');
+  await p.click('#linea-menu-boton');
+  await p.click('#linea-menu [data-linea="marcar"]');
+  const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('biblical-atlas:marcadores') || JSON.stringify(Object.entries(localStorage).filter(([k]) => /marca/i.test(k)).flatMap(([, v]) => JSON.parse(v)))));
+  const before = await saved();
+  assert.equal(before.length, 1);
+  await p.click('#linea-menu-boton');
+  await p.click('#linea-menu [data-borrar-marcador]');
+  assert.deepEqual(await saved(), []);
+  assert.match(await p.locator('#aviso').textContent(), /^Marcador borrado/);
+  assert.equal(await p.evaluate(() => document.activeElement.textContent), 'Deshacer', 'the focus is not on «Deshacer»');
+  await p.keyboard.press('Enter');
+  assert.deepEqual(await saved(), before);
+  await p.reload();
+  await p.waitForSelector('#linea-menu-boton');
+  assert.deepEqual(await saved(), before);
+  await p.context().close();
+});
+
+test('the time line by keyboard and screen reader: a pin keeps the focus, the ruler has the keys of a slider, Tab goes to the chosen mark, and playback says little', async () => {
+  const p = await open(DESKTOP, 't=50.5&v=40');
+  await p.focus('.carril-pin[data-fijar="eras"]');
+  const pinned = [];
+  for (let i = 0; i < 2; i++) {
+    await p.keyboard.press('Enter');
+    await frames(p);
+    pinned.push(await p.evaluate(() => [document.activeElement.dataset.fijar, window.BE.lineaEstado.fijados.includes('eras')]));
+  }
+  assert.deepEqual(pinned, [['eras', true], ['eras', false]]);
+  await p.focus('#pista');
+  const t = () => p.evaluate(() => { const E = window.BE.E; return { t: E.t, seen: E.t >= E.vista[0] && E.t <= E.vista[1] }; });
+  await p.keyboard.press('PageDown');
+  await frames(p);
+  assert.ok(Math.abs((await t()).t - 40.5) < 0.01, JSON.stringify(await t()));
+  for (const [key, want] of [['Home', 'T_MIN'], ['End', 'T_MAX']]) {
+    await p.keyboard.press(key);
+    await frames(p);
+    const at = await t();
+    assert.ok(Math.abs(at.t - await p.evaluate((k) => window.BE[k], want)) < 1e-6 && at.seen, `${key}: ${JSON.stringify(at)}`);
+  }
+  const nameless = await p.evaluate(() => [...document.querySelectorAll('#linea-filas svg, #linea-filas [role="img"], #carriles svg')].filter((x) => x.getAttribute('aria-hidden') !== 'true' && !x.closest('[aria-hidden="true"]') && !x.getAttribute('aria-label')).map((x) => x.outerHTML.slice(0, 80)));
+  assert.deepEqual(nameless, []);
+  await p.context().close();
+
+  const q = await open(DESKTOP, 'sel=evento:dioses-en-listra');
+  await q.focus('#pista');
+  await q.keyboard.press('Tab');
+  assert.equal(await q.evaluate(() => document.activeElement.dataset.sel), 'evento:dioses-en-listra');
+  await q.context().close();
+
+  const r = await open(DESKTOP, 't=29.5&v=40');
+  const said = await r.evaluate(async () => {
+    const a = document.querySelector('#aviso'), out = [];
+    a.textContent = '';
+    new MutationObserver(() => out.push([a.textContent, a.getAttribute('aria-live'), window.BE.E.play])).observe(a, { childList: true, characterData: true, subtree: true });
+    document.querySelector('#reproducir').click();
+    await new Promise((ok) => setTimeout(ok, 5000));
+    return out;
+  });
+  note(`5 s of playback: ${JSON.stringify(said)}`);
+  assert.ok(said.length >= 1 && said.length <= 3, `${said.length} messages in 5 s`);
+  assert.ok(said.every(([, live, playing]) => !playing || live === 'off'), 'a passing event is announced');
+  await r.context().close();
+});
+
+test('Escape in a menu closes it from a checkbox and from the list of people, gives the focus back and keeps what is chosen', async () => {
+  const p = await open(DESKTOP, 't=-606.5&v=40&sel=evento:destruccion-de-jerusalen-607');
+  const look = () => p.evaluate(() => ({ open: !document.querySelector('#linea-menu').hidden, focus: document.activeElement.id || document.activeElement.className, sel: window.BE.selTexto(window.BE.E.sel) }));
+  for (const [opener, control, focus] of [['#linea-menu-boton', '[data-linea="pausa"]', 'linea-menu-boton'], ['.carriles-boton', '[data-linea="secular"]', 'carriles-boton'], ['.carriles-boton', 'select', 'carriles-boton']]) {
+    await p.click(opener);
+    await p.focus(`#linea-menu ${control}`);
+    await p.keyboard.press('Escape');
+    assert.deepEqual(await look(), { open: false, focus, sel: 'evento:destruccion-de-jerusalen-607' }, `${opener} ${control}`);
+  }
+  await p.keyboard.press('Escape');
+  assert.equal((await look()).sel, '', 'with no menu open, Escape lets go of what is chosen');
+  await p.context().close();
+});
+
+test('a measure left half done, with Escape from elsewhere or with «Quitar la medida», leaves no date behind for the next one', async () => {
+  const p = await open(DESKTOP, 't=-606.5&v=40&sel=evento:destruccion-de-jerusalen-607');
+  const at = (t) => p.evaluate((x) => window.BE.setT(x), t);
+  const look = () => p.evaluate(() => { const L = window.BE.lineaEstado; return { mode: L.modoRegla, cursor: document.querySelector('#pista').classList.contains('modo-regla'), span: L.regla, sel: window.BE.selTexto(window.BE.E.sel) }; });
+  const measure = async () => { await p.click('#linea-menu-boton'); await p.click('#linea-menu [data-linea="regla"]'); };
+  const ways = {
+    'Escape from the play button': async () => { await p.focus('#reproducir'); await p.keyboard.press('Escape'); },
+    'Quitar la medida': measure,
+  };
+  for (const [name, leave] of Object.entries(ways)) {
+    await at(-606.5);
+    await measure();
+    await p.keyboard.press('Enter');
+    await leave();
+    assert.deepEqual(await look(), { mode: false, cursor: false, span: null, sel: 'evento:destruccion-de-jerusalen-607' }, name);
+    await at(-586.5);
+    await measure();
+    await p.keyboard.press('Enter');
+    const s = await look();
+    assert.ok(s.mode && s.span[0] === s.span[1], `${name}: the first Enter of the next measure closed one from the old date: ${JSON.stringify(s)}`);
+    await p.keyboard.press('Escape');
+  }
+  await p.context().close();
+});
+
+test('opening the menu «Estudio», a reading or a story ends the ruler, so the first Escape is for what is open', async () => {
+  const p = await open(DESKTOP, 't=-606.5&v=40');
+  const ruler = () => p.evaluate(() => ({ mode: window.BE.lineaEstado.modoRegla, cursor: document.querySelector('#pista').classList.contains('modo-regla'), span: window.BE.lineaEstado.regla }));
+  const start = async () => {
+    await p.click('#linea-menu-boton');
+    await p.click('#linea-menu [data-linea="regla"]');
+    await p.keyboard.press('Enter');
+    assert.equal((await ruler()).mode, true);
+  };
+  const closed = { mode: false, cursor: false, span: null };
+  await start();
+  await p.click('#estudio-boton');
+  assert.deepEqual(await ruler(), closed, 'the menu «Estudio»');
+  await p.keyboard.press('Escape');
+  assert.equal(await p.evaluate(() => document.querySelector('#estudio-menu').hidden), true, 'the first Escape did not close the menu');
+  for (const [name, view, go] of [['a reading', '#vista-lectura', () => window.BE.lectura.abrir('hch-1')], ['a story', '#vista-recorrido', () => window.BE.seleccionar(window.BE.parseSel(`recorrido:${window.BE.D.recorridos[0].id}`))]]) {
+    await start();
+    await p.evaluate(go);
+    await p.waitForFunction((v) => !document.querySelector(v).hidden, view);
+    await frames(p);
+    assert.deepEqual(await ruler(), closed, name);
+  }
+  await p.context().close();
+});
+
+test('the mouse over a mark measures the page once when it enters a joined mark, never over another, and a joined mark still names the stay under it', async () => {
+  const p = await open(DESKTOP, 't=-575.5&v=400&carriles=daniel');
+  const s = await p.evaluate(() => {
+    const track = document.querySelector('#pista'), read = Element.prototype.getBoundingClientRect;
+    const marks = window.BE.lineaMarcas().filter((m) => m.visible).map((m) => ({ stays: m.estancias, b: document.querySelector(`#linea-filas .m[data-id="${CSS.escape(m.id)}"]`) })).filter((m) => m.b);
+    let reads = 0;
+    Element.prototype.getBoundingClientRect = function () { if (this === track) reads++; return read.call(this); };
+    const over = (b, n) => { const r = read.call(b), titles = new Set(); reads = 0; const t0 = performance.now(); for (let k = 0; k < n; k++) { b.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: r.left + ((k + 0.5) / n) * r.width, clientY: r.top + 5 })); titles.add(b.title); } return { reads, titles: titles.size, usPerMove: Math.round((performance.now() - t0) / n * 1000) }; };
+    const joined = marks.filter((m) => m.stays > 1).sort((a, b) => read.call(b.b).width - read.call(a.b).width)[0], plain = marks.find((m) => m.stays === 1);
+    const out = { joined: over(joined.b, 400), plain: over(plain.b, 400) };
+    Element.prototype.getBoundingClientRect = read;
+    return out;
+  });
+  note(`mouse over marks: ${JSON.stringify(s)}`);
+  assert.equal(s.plain.reads, 0);
+  assert.equal(s.joined.reads, 1);
+  assert.ok(s.joined.titles > 1, 'the joined mark always says the same stay');
+  await p.context().close();
+});
+
+test('with a journey chosen, playback rests at its stops, also when it is not one of Paul: Jonah at Jope and at Nineveh', async () => {
+  const p = await open(DESKTOP, 't=-842.95&v=8&sel=viaje:viaje-de-jonas');
+  const stops = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => [s.lugar.nombre, s.a]));
+  assert.deepEqual(stops.map(([name]) => name), ['Jope', 'Nínive']);
+  for (const [name, a] of stops) {
+    await p.evaluate((t) => window.BE.setT(t), a - 0.03);
+    await frames(p);
+    await p.click('#reproducir');
+    await p.waitForFunction(() => !window.BE.E.play, null, { timeout: 15000 }).catch(() => { throw new Error(`it went past ${name} without a rest`); });
+    const s = await p.evaluate(() => ({ t: window.BE.E.t, said: document.querySelector('#aviso').textContent, button: document.querySelector('#reproducir').getAttribute('aria-label') }));
+    assert.ok(s.t >= a && s.t < a + 0.03, `it rested at ${s.t}, ${name} is at ${a}`);
+    assert.ok(s.said.startsWith(name), s.said);
+    assert.equal(s.button, 'Pausar (barra espaciadora)');
+    await p.click('#reproducir');
+  }
+  await p.context().close();
+});
+
+test('the button to what lies out of view is measured when it changes place, not on each frame of a drag, and never covers the date', async () => {
+  const p = await open(DESKTOP, 't=-1500.5&v=40&sel=lugar:cesarea');
+  // The texts of the detail and the letters paint the rows once more when they come, and the button with them. On a slow
+  // machine they came during the drag.
+  await p.waitForFunction(() => window.BE.chunks.ready() && document.fonts.status === 'loaded', null, { timeout: 60000 });
+  await frames(p, 20);
+  const r = await p.evaluate(async () => {
+    const b = document.querySelector('#linea-ir-sel'), read = b.getBoundingClientRect, BE = window.BE, [v0, v1] = BE.E.vista;
+    let reads = 0, covered = 0, moved = 0;
+    b.getBoundingClientRect = function () { reads++; return read.call(this); };
+    const go = async (from, to, n) => {
+      reads = 0;
+      const places = new Set();
+      for (let k = 0; k < n; k++) {
+        BE.setT(from + ((to - from) * k) / (n - 1));
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+        const a = read.call(b), f = document.querySelector('#linea-cursor .cursor-bandera').getBoundingClientRect();
+        if (a.left < f.right && a.right > f.left && a.top < f.bottom && a.bottom > f.top) covered++;
+        places.add(Math.round(a.left));
+      }
+      moved += places.size - 1;
+      return reads;
+    };
+    const far = await go(v0 + 8, v0 + 20, 25), across = await go(v0 + 20, v1 - 0.5, 40);
+    return { shown: !b.hidden, far, across, covered, moved, still: BE.E.vista[0] === v0 };
+  });
+  note(`measures of the button in a drag: ${JSON.stringify(r)}`);
+  assert.ok(r.shown && r.still && r.moved >= 1, `this drag proves nothing: ${JSON.stringify(r)}`);
+  assert.equal(r.far, 0, 'it was measured while the date was far from it');
+  assert.ok(r.across <= 3, `measured ${r.across} times`);
+  assert.equal(r.covered, 0, 'it covered the date');
+  await p.context().close();
+});
+
+test('on a phone, the button of a place with nothing in view shows its whole name, also in large text, and does not cover the date', async () => {
+  for (const [place, large] of [['cesarea', false], ['cesarea', true], ['antioquia-de-pisidia', false], ['antioquia-de-pisidia', true], ['tesalonica', true]]) {
+    const p = await open({ name: '390', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, `t=-1500.5&v=40&sel=lugar:${place}`);
+    if (large) await p.evaluate(() => window.BE.ponerPreferencia('letra-grande', true));
+    await frames(p, 20);
+    const s = await p.evaluate(() => {
+      const b = document.querySelector('#linea-ir-sel'), n = b.querySelector('.boton-nombre'), r = b.getBoundingClientRect(), f = document.querySelector('#linea-cursor .cursor-bandera').getBoundingClientRect(), box = document.querySelector('#linea').getBoundingClientRect();
+      const range = document.createRange(); range.selectNodeContents(n);
+      const words = [...range.getClientRects()];
+      return { hidden: b.hidden, name: n.textContent, want: window.BE.nombreSel(window.BE.E.sel), label: b.getAttribute('aria-label'), arrow: /[←→]/.test(b.textContent),
+        cut: words.some((w) => w.left < r.left || w.right > r.right || w.top < r.top - 1 || w.bottom > r.bottom + 1) || n.scrollWidth > n.clientWidth + 1 || r.bottom > box.bottom + 1,
+        onDate: r.left < f.right && r.right > f.left && r.top < f.bottom && r.bottom > f.top };
+    });
+    const why = `${place}${large ? ', large text' : ''}: ${JSON.stringify(s)}`;
+    assert.ok(!s.hidden && s.arrow && !s.cut && !s.onDate, why);
+    assert.ok(s.name.includes(s.want), why);
+    assert.match(s.label, /^Nada de .+ a la vista\. /, why);
+    await p.context().close();
+  }
+});
+
+test('on a phone, the longest names of a place with nothing in view stay on the screen and off the names of rows and marks', async () => {
+  for (const width of [360, 390]) {
+    const p = await open({ name: String(width), viewport: { width, height: width === 360 ? 740 : 844 }, isMobile: true, hasTouch: true }, 't=-1500.5&v=40');
+    // Wider: on Linux the letters take some more, and the name of Betania one line more.
+    for (const [large, wider] of [[false, false], [true, false], [false, true]]) {
+      await p.evaluate((on) => window.BE.ponerPreferencia('letra-grande', on), large);
+      if (wider) await p.addStyleTag({ content: '#linea-ir-sel .boton-nombre { font-stretch: 100%; word-spacing: 1px; padding-inline: 1px; font-size: 1.03em; }' });
+      for (const place of ['region-al-oeste-del-eufrates', 'betania-del-otro-lado-del-jordan', 'llanuras-deserticas-de-jerico']) {
+        await p.evaluate((id) => { const B = window.BE; B.seleccionar(null); B.seleccionar(B.parseSel(`lugar:${id}`)); }, place);
+        await frames(p, 8);
+        await p.evaluate(() => { const B = window.BE; B.setT(-1500.5); B.E.vista = [-1516.5, -1476.5]; B.sucio.linea = true; B.programar(); });
+        await frames(p, 8);
+        const s = await p.evaluate(() => {
+          const b = document.querySelector('#linea-ir-sel'), r = b.getBoundingClientRect(), foot = document.querySelector('#linea').getBoundingClientRect().bottom;
+          const over = [...document.querySelectorAll('#linea-filas .m-nombre .t, #linea-filas .be-lane-label > :is(.carril-nombre, span)')].filter((x) => { const a = x.getBoundingClientRect(); return a.width && a.left < r.right - 1 && a.right > r.left + 1 && a.top < r.bottom - 1 && a.bottom > r.top + 1; }).map((x) => x.textContent);
+          return { shown: !b.hidden, below: Math.round(r.bottom - foot), over };
+        });
+        const why = `${width}${large ? ' large' : wider ? ' wider' : ''} ${place}: ${JSON.stringify(s)}`;
+        assert.ok(s.shown && s.below <= 0, why);
+        assert.deepEqual(s.over, [], why);
+      }
+    }
+    await p.context().close();
+  }
+});
+
+test('no line of the ruler crosses a date, in normal and large text, and the years keep their dates as the view moves', async () => {
+  for (const [screen, large] of [[DESKTOP, false], [DESKTOP, true], [PHONE, false], [PHONE, true]]) {
+    const p = await open(screen);
+    if (large) await p.evaluate(() => window.BE.ponerPreferencia('letra-grande', true));
+    const r = await p.evaluate(async () => {
+      const BE = window.BE, crossed = [], blank = [];
+      let seen = 0;
+      for (const t of [-1500.5, 50.5]) for (const v of [4125, 1000, 400, 150, 40, 20, 8, 4, 1.5, 0.6, 0.12]) for (const step of [0, 0.13]) {
+        BE.setT(t);
+        const v0 = Math.max(BE.T_MIN, Math.min(BE.T_MAX - v, t - (0.4 - step) * v));
+        BE.E.vista = [v0, v0 + v]; BE.sucio.linea = true; BE.programar();
+        await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+        const lines = [...document.querySelectorAll('#pista .tick-mayor')].map((l) => l.getBoundingClientRect()), dates = [...document.querySelectorAll('#pista .tick-texto')].map((x) => [x.textContent, x.getBoundingClientRect()]);
+        seen += dates.length;
+        for (const [name, d] of dates) for (const l of lines) if (l.left > d.left - 1 && l.left < d.right + 1 && l.top < d.bottom - 2) crossed.push(`${v}: ${name}`);
+        if (v <= 1000 && v >= 20 && dates.length < lines.length) blank.push(`${v}: ${lines.length - dates.length}`);
+      }
+      return { crossed, blank, seen };
+    });
+    note(`${screen.name}${large ? ' large' : ''}: ${r.seen} dates on the ruler, ${r.crossed.length} crossed, blank ${r.blank.join(', ') || 'none'}`);
+    assert.ok(r.seen > 40, `only ${r.seen} dates`);
+    assert.deepEqual(r.crossed, [], `${screen.name}${large ? ' large' : ''}`);
+    assert.deepEqual(r.blank, [], `${screen.name}${large ? ' large' : ''}: years without their date`);
+    await p.context().close();
+  }
+});
+
+test('the page calls the rows «filas», as their menu does, and no title or name says «carriles» or «Sincronía»', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'site/index.html'), 'utf8');
+  const said = [...html.matchAll(/(?:title|aria-label|placeholder)="([^"]*)"/g)].map((m) => m[1]);
+  assert.ok(said.some((s) => /más filas/.test(s)));
+  assert.deepEqual(said.filter((s) => /carril|sincron/i.test(s)), []);
+});
+
+test('no rule is left for the speed, «Sobre las fechas» or the chronology in the bar, which are not there any more', () => {
+  const css = ['linea.css', 'base.css', 'tactil.css'].map((f) => fs.readFileSync(path.join(ROOT, 'site/css', f), 'utf8')).join('\n');
+  assert.deepEqual(css.match(/fechas-boton|cronologia|\.linea-barra (?:\.velocidad|\.fechas)|data-compacta="3"\] :is\(\.velocidad/g), null);
+  assert.match(css, /\.velocidad\.manual/, 'the speed of the menu «…» lost its rules');
+});
+
+test('moving the date ends a rest: the button says «Reproducir» and the first Space plays', async () => {
+  const p = await open(DESKTOP, 't=-842.95&v=8&sel=viaje:viaje-de-jonas');
+  const [stop] = await p.evaluate(() => window.BE.paradasDe(window.BE.D.viajes.find((v) => v.id === 'viaje-de-jonas')).map((s) => s.a));
+  const look = () => p.evaluate(() => { const b = document.querySelector('#reproducir'); return { play: window.BE.E.play, green: b.classList.contains('en-marcha'), label: b.getAttribute('aria-label') }; });
+  await p.evaluate((t) => window.BE.setT(t), stop - 0.03);
+  await frames(p);
+  await p.click('#reproducir');
+  // In the frame of the rest itself: a rest lasts a second and a half, less than a slow machine may take to come back.
+  const s = await p.evaluate(() => new Promise((ok, no) => {
+    const end = performance.now() + 15000, b = document.querySelector('#reproducir');
+    const wait = () => {
+      if (performance.now() > end) { no(new Error('it never rested')); return; }
+      if (window.BE.E.play || !b.classList.contains('en-marcha')) { requestAnimationFrame(wait); return; }
+      const rest = b.getAttribute('aria-label');
+      window.BE.setT(window.BE.E.t + 0.5);
+      requestAnimationFrame(() => requestAnimationFrame(() => ok({ rest, after: b.getAttribute('aria-label'), green: b.classList.contains('en-marcha') })));
+    };
+    requestAnimationFrame(wait);
+  }));
+  assert.deepEqual(s, { rest: 'Pausar (barra espaciadora)', after: 'Reproducir (barra espaciadora)', green: false });
+  await p.evaluate(() => document.activeElement?.blur());
+  await p.waitForTimeout(2800);   // longer than any rest: it does not go on by itself from the new date
+  assert.equal((await look()).play, false, 'the old rest started playback again');
+  await p.keyboard.press('Space');
+  await frames(p);
+  assert.equal((await look()).play, true, 'the first Space did not play');
+  await p.context().close();
+});
+
+test('a place opened has a stay in it in view, by its address and from another date, and no row is cut at the foot', async () => {
+  for (const screen of [DESKTOP, PHONE]) {
+    const p = await open(screen, 'sel=lugar:corinto');
+    const look = () => p.evaluate(() => {
+      const body = document.querySelector('#linea-cuerpo').getBoundingClientRect(), head = document.querySelector('.linea-cabeza').getBoundingClientRect().bottom;
+      const names = [...document.querySelectorAll('#linea-filas .m')].map((m) => ({ name: m.textContent, r: m.querySelector('.m-nombre .t').getBoundingClientRect() }));
+      return { place: names.filter((x) => /^Corinto/.test(x.name) && x.r.top >= head - 1 && x.r.bottom <= body.bottom + 1).length, cut: names.filter((x) => x.r.top < body.bottom - 4 && x.r.bottom > body.bottom + 1 && x.r.right > body.left).map((x) => x.name) };
+    });
+    const settled = async () => { for (let k = 0; k < 40 && !(await look()).place; k++) await p.waitForTimeout(200); await frames(p, 10); return look(); };
+    let s = await settled();
+    assert.ok(s.place, `${screen.name}: opened by its address, Corinto is not in view`);
+    if (screen === DESKTOP) assert.deepEqual(s.cut, [], 'opened by its address, a row is cut');
+    await p.evaluate(() => { const B = window.BE; B.seleccionar(null); B.setT(-606.5); B.seleccionar(B.parseSel('evento:destruccion-de-jerusalen-607')); });
+    await frames(p, 20);
+    await p.evaluate(() => window.BE.seleccionar(window.BE.parseSel('lugar:corinto')));
+    // The date goes to a date in which Corinto has something (e9e62614), so there is nothing to lead to.
+    s = await settled();
+    assert.ok(s.place, `${screen.name}: opened from another date, Corinto is not in view`);
+    assert.equal(await p.locator('#linea-ir-sel').isVisible(), false, `${screen.name}: the line says that nothing of Corinto is in view`);
+    await p.context().close();
+  }
+});
+
+test('a row pinned above the months lets them go from the top', async () => {
+  const p = await open(DESKTOP, 'v=1.5&sel=evento:caida-de-babilonia');
+  await tallest(p);
+  const months = () => p.evaluate(() => { const m = document.querySelector('.carril--meses'); return [m.classList.contains('meses-fijos'), m.style.top !== '']; });
+  assert.deepEqual(await months(), [true, true]);
+  await p.evaluate(() => document.querySelector('.carril-pin[data-fijar="imperios"]').click());
+  await frames(p);
+  assert.deepEqual(await months(), [false, false]);
+  await p.context().close();
 });

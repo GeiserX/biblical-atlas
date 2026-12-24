@@ -70,17 +70,21 @@ async function open(query, hash, { locale = 'en-US', launched = false, width = 1
   await p.waitForFunction(() => window.__be?.D && document.querySelector('#panel-cuerpo .be-card__title'), null, { timeout: 30000 });
   return p;
 }
-const card = (p) => p.evaluate(() => ({
-  title: document.querySelector('#panel-cuerpo .be-card__title')?.textContent.trim(),
-  body: document.querySelector('#panel-cuerpo .be-card__body')?.textContent.trim(),
-  eyebrow: document.querySelector('#panel-cuerpo .be-card__eyebrow')?.textContent.trim(),
-  text: document.getElementById('panel-cuerpo').textContent,
-  lang: document.documentElement.lang,
-  search: location.search,
-  hash: location.hash,
-  button: document.getElementById('idioma-boton') && getComputedStyle(document.getElementById('idioma-boton')).display !== 'none'
-    ? document.getElementById('idioma-boton').textContent.trim() : null,
-}));
+// The card paints its header in one frame and the rest in the next, with aria-busy in between: wait for the whole card.
+const card = async (p) => {
+  await p.waitForFunction(() => !document.getElementById('panel-cuerpo')?.hasAttribute('aria-busy'));
+  return p.evaluate(() => ({
+    title: document.querySelector('#panel-cuerpo .be-card__title')?.textContent.trim(),
+    body: document.querySelector('#panel-cuerpo .be-card__body')?.textContent.trim(),
+    eyebrow: document.querySelector('#panel-cuerpo .be-card__eyebrow')?.textContent.trim(),
+    text: document.getElementById('panel-cuerpo').textContent,
+    lang: document.documentElement.lang,
+    search: location.search,
+    hash: location.hash,
+    button: document.getElementById('idioma-boton') && getComputedStyle(document.getElementById('idioma-boton')).display !== 'none'
+      ? document.getElementById('idioma-boton').textContent.trim() : null,
+  }));
+};
 
 before(async () => {
   tmp = fixtureData(ROOT);
@@ -108,6 +112,75 @@ test('every key of the English catalog still appears in the site code', () => {
   const all = code.join('\n');
   const dead = keys.filter((k) => !all.includes(`'${k}'`));
   assert.deepEqual(dead, [], 'keys of site/i18n/en.js that no longer appear in site/js');
+});
+
+test('every text that the time line and the date panel hand to the translator has its English', () => {
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(SITE, 'i18n/en.js'), 'utf8'), ctx);
+  const en = ctx.window.BE_I18N.en;
+  for (const file of ['linea.js', 'datepicker.js']) {
+    const used = [...fs.readFileSync(path.join(SITE, 'js', file), 'utf8').matchAll(/\btr\('((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]);
+    assert.ok(used.length >= 4, `${file}: only ${used.length} texts found`);
+    assert.deepEqual(used.filter((k) => !(k in en)), [], `${file}: no English for these`);
+    assert.deepEqual(used.map((k) => en[k]).filter((s) => /[«»]/.test(s)), [], `${file}: English with Spanish quotes`);
+  }
+});
+
+test('in English, the clock, «Nada de … a la vista», the year field and the help of the dates are in English', async () => {
+  const p = await open('?lang=en', 'sel=lugar:cesarea&t=-1500.5&v=40');
+  await p.waitForFunction(() => !document.querySelector('#linea-ir-sel').hidden, null, { timeout: 25000 });
+  const shown = await p.evaluate(() => ({ clock: document.querySelector('#ahora-boton .reloj-texto')?.textContent, out: document.querySelector('#linea-ir-sel .boton-nombre').textContent }));
+  assert.equal(shown.clock, 'Right now');
+  assert.match(shown.out, /^Nothing of .+ in view$/);
+  await p.click('#fecha');
+  const year = p.locator('[data-dp-year-input]');
+  await year.fill('0');
+  await year.press('Enter');
+  assert.match(await p.locator('#date-picker-year-note').textContent(), /^There was no year 0/);
+  assert.match(await p.locator('#date-picker-choice').textContent(), /^Chosen: /);
+  await p.evaluate(() => window.BE.sobreLasFechas());
+  const help = await p.evaluate(() => [...document.querySelectorAll('#fechas-ayuda :is(h2, h3, dt, dd, p, li > span, a)')].map((x) => x.textContent.trim()));
+  assert.ok(help.length > 30, `only ${help.length} texts`);
+  assert.deepEqual(help.filter((x) => /\b(la|el|los|las|una?|fecha|con|del?)\b/i.test(x)), [], 'still in Spanish');
+  assert.deepEqual(help.filter((x) => /[«»]/.test(x)), [], 'Spanish quotes in English');
+  await p.context().close();
+});
+
+/** The keys that a script asks with BE.t, tr or t: the text itself, or the two of a choice (`many ? 'a' : 'b'`). A key in
+    a variable cannot be read here. */
+function askedKeys(code) {
+  const text = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/y, keys = [];
+  for (const call of code.matchAll(/(?:\bBE\??\.t|(?<![\w.$])tr?|\bBE_T)\(\s*/g)) {
+    if (/function\s+$/.test(code.slice(0, call.index))) continue;
+    let i = call.index + call[0].length, depth = 0, before = '';
+    while (i < code.length) {
+      text.lastIndex = i;
+      const s = text.exec(code);
+      if (s) {
+        if (!depth && (before === '' || before === '?' || before === ':')) keys.push(vm.runInNewContext(s[0]));
+        i += s[0].length; before = 'text'; continue;
+      }
+      const c = code[i++];
+      if ('([{'.includes(c)) depth++;
+      else if (')]}'.includes(c)) { if (!depth--) break; } else if (c === ',' && !depth) break;
+      if (/\S/.test(c)) before = c;
+    }
+  }
+  return keys;
+}
+test('every text that the site asks in the language of the reader has its English', () => {
+  assert.deepEqual(askedKeys("BE.t('a', 'b') tr(n === 1 ? 'c' : 'd', { n }) BE.t(x['no'] ? 'e' : y) at('f') BE.t('it\\'s')"), ['a', 'c', 'd', 'e', "it's"]);
+  const ctx = { window: {} };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(SITE, 'i18n/en.js'), 'utf8'), ctx);
+  const asked = new Map();
+  for (const f of fs.readdirSync(path.join(SITE, 'js'), { recursive: true }).map(String).filter((x) => x.endsWith('.js'))) {
+    for (const k of askedKeys(fs.readFileSync(path.join(SITE, 'js', f), 'utf8'))) if (!asked.has(k)) asked.set(k, f);
+  }
+  assert.ok(asked.size > 250, `only ${asked.size} keys`);
+  const missing = [...asked].filter(([k]) => !Object.hasOwn(ctx.window.BE_I18N.en, k)).map(([k, f]) => `${f}: ${k}`);
+  assert.deepEqual(missing, [], 'texts of site/js without English in site/i18n/en.js');
 });
 
 test('without lang and before launch, an English browser gets the Spanish site of always', async () => {
@@ -254,4 +327,88 @@ test('once launched, the browser language decides and the address carries it', a
     assert.ok(c.button, `${locale}: the switch shows once launched`);
     await p.context().close();
   }
+});
+
+test('without the English texts the site says so in plain words, with a button that loses nothing (F-076)', async () => {
+  const ctx = await browser.newContext({ locale: 'en-US', viewport: { width: 1440, height: 900 } });
+  const p = await ctx.newPage();
+  p.setDefaultTimeout(40000);   // the map starts at the same time and a slow machine takes the click late
+  await p.route((url) => !url.href.startsWith(origin), (route) => route.abort());
+  let fails = true;
+  await p.route('**/data.en.json*', (route) => (fails ? route.fulfill({ status: 500, body: '' }) : route.continue()));
+  await p.goto(`${origin}/index.html?lang=en#t=50.5&sel=lugar:filipos`);
+  const box = p.locator('#idioma-fallo');
+  await box.waitFor();
+  assert.match(await box.innerText(), /The English texts could not be loaded; showing Spanish\./);
+  assert.doesNotMatch(await box.innerText(), /json|500/);
+  await box.locator('[data-idioma-reintentar]').click();
+  await p.waitForFunction(() => !document.querySelector('[data-idioma-reintentar]').disabled);
+  assert.equal(await p.evaluate(() => BE.E.sel?.id), 'filipos', 'a second failure lost the view');
+  fails = false;
+  await box.locator('[data-idioma-reintentar]').click();
+  await p.waitForFunction(() => document.querySelector('#panel-cuerpo .be-card__title')?.textContent.trim() === 'Philippi', null, { timeout: 30000 });
+  await ctx.close();
+});
+
+test('in English the copies of notes set aside are told in English, one or several', async () => {
+  const p = await open('?lang=en', 'sel=lugar:filipos&t=50.5');
+  const copy = (n, body) => p.evaluate(([n, body]) => localStorage.setItem(`biblical-atlas:notes:unreadable:2026-01-0${n}T10:00:00.000Z`, body), [n, body]);
+  const older = JSON.stringify({ format: 'biblical-atlas-notes', version: 1, notes: { 'persona:bernabe': { text: 'x', label: 'Bernabé', created: '2026-01-01T00:00:00.000Z', updated: '2026-01-01T00:00:00.000Z' } } });
+  const says = async () => {
+    await p.locator('#estudio-boton').click();
+    await p.locator('[data-menu="notas"]').click();
+    const text = (await p.locator('#notes-list .notes-unreadable').textContent()).replace(/\s+/g, ' ').trim();
+    await p.locator('#notes-list [data-notes-close]').click();
+    return text;
+  };
+  await copy(1, older);
+  assert.match(await says(), /^Another version of some notes was set aside\. Download it if you want to keep it\. Download the copy of Jan 1, 2026/);
+  await copy(2, older);
+  assert.match(await says(), /^2 copies with other versions of some notes were set aside\. Download them if you want to keep them\./);
+  await copy(3, 'not json');
+  assert.match(await says(), /^3 copies of notes saved earlier could not be read\. They were set aside untouched: download them so you do not lose them\./);
+  await p.context().close();
+});
+
+test('without the English texts the start page says so too, within reach, and the page says it is in Spanish (F-076)', async () => {
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    const ctx = await browser.newContext({ locale: 'en-US', viewport });
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(15000);
+    await p.route((url) => !url.href.startsWith(origin), (route) => route.abort());
+    await p.route('**/data.en.json*', (route) => route.fulfill({ status: 500, body: '' }));
+    await p.goto(`${origin}/index.html?lang=en`);
+    const box = p.locator('#idioma-fallo');
+    await box.waitFor();
+    assert.equal(await p.evaluate(() => document.documentElement.lang), 'es');
+    const state = () => box.evaluate((b) => { const k = b.querySelector('[data-idioma-cerrar]').getBoundingClientRect(); return { inert: !!b.closest('[inert]'), hit: b.contains(document.elementFromPoint(k.x + k.width / 2, k.y + k.height / 2)) }; });
+    assert.deepEqual(await state(), { inert: false, hit: true }, `${viewport.width}: the notice is covered on the start page`);
+    assert.ok((await box.boundingBox()).height < 140, `${viewport.width}: the notice takes the screen`);
+    await p.locator('#portada-q').fill('Filipos');
+    await p.locator('#portada-op-0').click();
+    await p.waitForFunction(() => !document.documentElement.classList.contains('be-con-portada'));
+    await p.waitForTimeout(300);
+    assert.deepEqual(await state(), { inert: false, hit: true }, `${viewport.width}: the notice is covered on the map`);
+    await box.locator('[data-idioma-cerrar]').click();
+    assert.equal(await box.count(), 0);
+    await ctx.close();
+  }
+});
+
+test('in English the results name their groups and kinds, and the box says what it finds (I-19)', async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const p = await context.newPage();
+  p.setDefaultTimeout(15000);
+  await p.goto(`${origin}/index.html?lang=en#t=50.3`, { waitUntil: 'domcontentloaded' });
+  await p.waitForFunction(() => window.BE?.D && window.__be);
+  // The hint is measured again when the letter of the site and the width of the box are there.
+  await p.waitForFunction(() => document.querySelector('#q').placeholder !== 'Search', null, { timeout: 10000 }).catch(() => {});
+  assert.deepEqual(await p.evaluate(() => { const q = document.querySelector('#q'); return [q.placeholder, q.getAttribute('aria-description')]; }), ['Name, place, event or year', 'Name, place, event or year']);
+  await p.locator('#q').fill('Filipos');
+  await p.locator('#resultados .be-result').first().waitFor();
+  const groups = await p.locator('#resultados .be-results__group').allTextContents();
+  assert.ok(groups.includes('Places'), groups.join());
+  assert.ok(!groups.some((g) => /^(Personas|Lugares|Libros|Cartas|Viajes|Sucesos|Periodos|Hallazgos|Recorridos)$/.test(g)), groups.join());
+  assert.match(await p.locator('#resultados .be-result .be-row__meta').first().textContent(), /^place\b/);
+  await context.close();
 });

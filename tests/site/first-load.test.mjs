@@ -211,7 +211,7 @@ const card = async (page) => {
 async function paint(page, sel) {
   await page.goto('about:blank');
   await page.goto(`${base}#sel=${sel}`);
-  await page.locator('#panel-cuerpo .acciones-estudio').waitFor({ state: 'attached' });   // «Citar» comes with the next frame
+  await page.locator('#panel-cuerpo .acciones-estudio').waitFor({ state: 'attached' });   // the row of actions comes with the next frame
   return card(page);
 }
 test('a card painted from its own file is the one the whole detail paints', { timeout: 240000 }, async () => {
@@ -220,7 +220,8 @@ test('a card painted from its own file is the one the whole detail paints', { ti
   const spread = (ids, n) => ids.filter((_, i) => i % Math.ceil(ids.length / n) === 0);
   const sels = ['persona:pablo', 'persona:david', 'persona:jesus', 'persona:ezequiel', 'lugar:jerusalen', 'lugar:corinto', 'lugar:sodoma',
     ...spread(Object.keys(D.personas), 5).map((x) => `persona:${x}`), ...spread(Object.keys(D.lugares), 4).map((x) => `lugar:${x}`),
-    ...spread(D.eventos.map((e) => e.id), 6).map((x) => `evento:${x}`)];
+    ...spread(D.eventos.map((e) => e.id), 6).map((x) => `evento:${x}`),
+    `evento:${D.eventos.find((e) => e.no_afirmamos?.length).id}`];   // «Lo que el texto no dice» comes in the file of the card too
   const [alone, whole] = [await open(), await open()];
   // alone: the detail never comes. whole: no small files, as before them.
   await alone.route('**/data.detail.json', (r) => r.abort());
@@ -328,6 +329,29 @@ for (const [when, rel] of [['the application', () => APP], ['the data', () => 'd
     assert.deepEqual(page.errors, []);
   });
 }
+
+/** Writes down every notice that was in sight, because it goes away by itself: on a slow machine, before the test looks. */
+function watchNotices() {
+  window.__notices = [];
+  const look = () => {
+    const a = document.getElementById('aviso'), r = a?.getBoundingClientRect();
+    if (r?.width && a.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth) window.__notices.push(a.textContent);
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+}
+test('a link to something the atlas does not have says so and keeps the rest', { timeout: 240000 }, async () => {
+  const wrong = { 'sel=persona:noexiste': 'persona:noexiste', 'sel=persona:constructor': 'persona:constructor', 'sel=nada:pablo': 'nada:pablo', 'sel=evento:toString': 'evento:toString',
+    'leer=hch-99': 'hch-99', 'grafo=persona:nadie': 'persona:nadie', 'grafo=nadie': 'persona:nadie', 'conexion=persona:rut~persona:nadie': 'persona:nadie' };
+  for (const [link, what] of [...Object.entries(wrong).map(([k, v]) => [`t=30.0000&${k}`, v]), ['t=abc', 'abc'], ['t=abc&sel=lugar:corinto', 'abc']]) {
+    const page = await open(link, { init: watchNotices });
+    await started(page);
+    await page.waitForFunction((text) => window.__notices.includes(text), `El atlas no tiene «${what}».`);
+    if (link.startsWith('t=30')) assert.ok(Math.abs(await page.evaluate(() => window.BE.E.t) - 30) < 1e-6, `${link}: the date was lost`);
+    assert.equal(await page.locator('#panel-cuerpo [aria-busy="true"]').count(), 0, `${link}: it waits for ever`);
+    await page.context().close();
+  }
+});
 
 test('the link to the reading of the week, in a week without one, opens the landing, which says why', async () => {
   const page = await open('leer=semana', { now: '2027-03-24T10:00:00Z' });
@@ -468,14 +492,15 @@ test('a link to a stop of another traveller shows the videos of its place, and a
   await started(page);
   await page.locator('#panel-cuerpo a[href*="jw.org"][href*="video"], #panel-cuerpo .videos a').first().waitFor({ state: 'attached' });
   // The first download fails; the card opened some seconds later asks again.
+  // Refused by the server from before the page opens: at this date the card is a stop of Paul, which asks for the list at once.
+  broken.add('videos.json');
+  const before = sent.length, asked = () => sent.slice(before).filter((x) => x.rel === 'videos.json').length;
   const again = await open('t=50.3000');
-  let refused = 0;
-  await again.route('**/videos.json', (r) => { refused++; r.abort(); });
   await started(again);
   await again.evaluate(() => { window.location.hash = 'sel=parada:abrahan-de-ur-a-haran/1'; });
   await again.waitForTimeout(6500);
-  assert.equal(refused, 1, 'the first download did not fail once: this test proves nothing');
-  await again.unroute('**/videos.json');
+  assert.equal(asked(), 1, 'the first download did not fail once: this test proves nothing');
+  broken.clear();
   await again.evaluate(() => { window.location.hash = 'sel=lugar:ur'; });
   await again.waitForFunction(() => Object.keys(window.BE.VIDEOS || {}).length > 0);
 });
@@ -488,7 +513,7 @@ test('a card file that never comes leaves the map and a notice; if the detail fa
   await page.locator('#panel-cuerpo', { hasText: 'Cargando' }).waitFor({ state: 'attached' });
   await page.waitForFunction(() => document.querySelectorAll('#mapa-gl .maplibregl-marker').length > 0);
   // The card is given up and the detail answers 503: the panel says so.
-  await page.locator('#panel-cuerpo', { hasText: 'No se pudo cargar la ficha' }).waitFor({ state: 'attached' });
+  await page.locator('#panel-cuerpo', { hasText: 'No se pudieron cargar los textos de esta ficha' }).waitFor({ state: 'attached' });
   broken.clear();
   await page.waitForTimeout(9000);   // past the limit of the card and the wait after a failure
   await page.evaluate(() => { window.BE.seleccionar(null); window.BE.seleccionar({ tipo: 'persona', id: 'pedro' }); });
@@ -521,7 +546,7 @@ test('a card opened from the landing, and the next one from it, do not wait for 
   await page.locator('[data-p="ej-pedro"]').click();
   await page.locator('#panel-cuerpo [aria-busy="true"]').waitFor();
   const loading = await page.locator('#panel').boundingBox();
-  await page.locator('#hoja-asa').click();
+  await page.evaluate(() => window.BE.plegarFicha(true));
   assert.ok((await page.locator('#panel').boundingBox()).height < 120, 'folded, it still takes its whole height');
   await page.locator('#hoja-asa').click();
   come();
@@ -542,11 +567,11 @@ for (const [sel, file, slot] of [['persona:pedro', 'videos-personas.json', 'data
     broken.add('vendor/maplibre-gl/maplibre-gl.mjs');   // the frames of the map would put them back
     const page = await open(`sel=${sel}&t=33.3000`);
     const buttons = () => page.evaluate(() => [...document.querySelectorAll('#panel-cuerpo .acciones-estudio button')].map((b) => b.textContent.trim()));
-    await page.locator('#panel-cuerpo [data-citar]').waitFor({ state: 'attached' });
+    await page.locator('#panel-cuerpo [data-compartir-ficha]').waitFor({ state: 'attached' });
     await page.waitForFunction(() => window.BE.chunks.loaded.length);
     await page.waitForTimeout(500);
     const all = await buttons();
-    assert.ok(all.includes('Citar') && (all.length > 1 || sel.startsWith('persona:')), all.join(', '));   // the person has its graph button higher in the card
+    assert.ok(all.includes('Compartir') && all.length > 1, all.join(', '));
     assert.equal(await page.locator(`#panel-cuerpo [${slot}]`).count(), 1, 'the list was there before: this test proves nothing');
     await page.evaluate(() => { document.querySelector('#panel-cuerpo').firstElementChild.dataset.before = '1'; });
     release();
@@ -556,7 +581,7 @@ for (const [sel, file, slot] of [['persona:pedro', 'videos-personas.json', 'data
     // Painted again by itself, with nobody asking for a frame: a card whose texts come late, a language.
     await page.evaluate(() => window.BE.pintarPanel(true));
     assert.equal(await page.locator('#panel-cuerpo > [data-before]').count(), 0);
-    await page.locator('#panel-cuerpo [data-citar]').waitFor({ state: 'attached', timeout: 3000 });
+    await page.locator('#panel-cuerpo [data-compartir-ficha]').waitFor({ state: 'attached', timeout: 3000 });
     assert.deepEqual(await buttons(), all);
   });
 }
@@ -569,11 +594,11 @@ for (const how of ['fails', 'never comes']) {
     else go = keep(LIB);
     // The half minute the library has, in half a second.
     const page = await open('t=50.3000', { init: () => { const real = window.setTimeout; window.setTimeout = (f, ms, ...a) => real(f, ms === 30000 ? 500 : ms, ...a); } });
-    const button = page.locator('.sin-mapa [data-atlas-reload]');
+    const button = page.locator('.sin-mapa [data-reintentar-mapa]');
     await button.waitFor();
     await page.waitForFunction(() => window.BE.chunks.loaded.length);
     broken.clear(); go();
-    await Promise.all([page.waitForEvent('load'), button.click()]);
+    await button.click();
     await page.waitForFunction(() => document.querySelectorAll('#mapa-gl .maplibregl-marker').length > 0);
   });
 }
@@ -587,7 +612,7 @@ test('a detail of another version is never merged: the page loads again once, an
   hold.set('cards/persona-pablo.json', Promise.resolve());
   swap.set('cards/persona-pablo.json', '{}');
   const page = await open('sel=persona:pablo&t=50.3000');
-  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudo cargar la ficha' }).waitFor();
+  await page.locator('#panel-cuerpo [role="status"]', { hasText: 'No se pudieron cargar los textos de esta ficha' }).waitFor();
   await page.waitForTimeout(6000);
   assert.equal(sent.filter((x) => x.rel === 'index.html').length, 2, 'one reload, never a loop');
   assert.ok(!(await page.locator('#panel-cuerpo').textContent()).includes('otra versión.'), 'two versions were merged');
@@ -610,6 +635,12 @@ test('without the application, after one reload, the button stays whatever is do
   await page.locator(PEDRO).tap();
   assert.equal(await button.isVisible(), true, 'the only way out went away');
   assert.deepEqual([await page.locator('#vista-portada [aria-busy]').count(), await page.locator('#portada-aviso', { hasText: 'Abriendo' }).count()], [0, 0]);
+  // With the line cut, the press does not trade the page for the browser's own error.
+  await page.context().setOffline(true);
+  await button.click();
+  await page.locator('#portada-aviso [data-atlas-offline]', { hasText: 'Sigue sin conexión.' }).waitFor();
+  assert.equal(await button.isVisible(), true, 'the button went away without a connection');
+  await page.context().setOffline(false);
   swap.clear();
   await button.click();
   await selected(page, 'persona:pedro');
