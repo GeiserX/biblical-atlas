@@ -988,3 +988,6 @@ details.grafo-leyenda[open] { padding-bottom: 8px; }
   .vista-lectura .be-chrono { grid-column: 2; max-inline-size: 100%; justify-self: start; white-space: normal; block-size: auto; min-block-size: 24px; }
   .pasaje-tit, .pasaje-ref { overflow-wrap: anywhere; }
 }
+
+/* El verbo y la referencia de la arista fuerte, con el fondo de los demás: su propia línea los cruzaba. El margen quita al reparto lo que suma el relleno. */
+.gnodo .be-gnode__meta:has(.gnodo-ref) { background: color-mix(in srgb, var(--glass) 92%, transparent); padding: 0 6px; margin-inline: -6px; border-radius: var(--r-sm); }
