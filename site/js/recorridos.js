@@ -175,7 +175,8 @@ function irA(i, { historia = true, encuadrar = true, fecha = true, entrada = fal
   const rc = busca(R.id);
   if (!rc) return;
   i = Math.max(0, Math.min(rc.paradas.length - 1, i));
-  if (historia && i !== R.paso) BE.historia?.marcar();
+  // The step the playback has just made may not have its address yet: it is written before leaving it, and Back returns to it.
+  if (historia && i !== R.paso) { BE.escribirHash(); BE.historia?.marcar(); }
   R.paso = i;
   guardar();
   const p = rc.paradas[i];

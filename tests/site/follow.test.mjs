@@ -213,3 +213,36 @@ test('a chapter with one passage says «1 pasaje», in English too', async () =>
     assert.equal(await page.locator('.follow__at').textContent(), text);
   }
 });
+
+test('a stop pressed in the card or on the map right after a step of the playback leaves that step for Back', async () => {
+  const page = await openPage(DESKTOP, 'sel=recorrido:pedro&paso=15');
+  // The card lists the stops only on the last one.
+  for (const target of ['[data-recorrido-ir]', '.marca-num']) {
+    await page.locator('body').press('Shift');
+    const played = await page.evaluate((css) => {
+      BE.follow.go(css === '.marca-num' ? 14 : 15, true);
+      const at = BE.follow.now.at;
+      if (css === '.marca-num') [...document.querySelectorAll(css)].find((b) => !b.classList.contains('marca-num--activa')).click();
+      else document.querySelector(css).click();
+      return BE.follow.now.at === at ? null : at + 1;
+    }, target);
+    assert.ok(played, `${target}: the press went nowhere`);
+    await frames(page);
+    await page.goBack();
+    await page.waitForFunction((n) => document.querySelector('.follow__at').textContent.startsWith(`${n} de `), played, { timeout: 5000 });
+  }
+  assert.deepEqual(page.errors, []);
+});
+
+test('«Volver al viaje» goes back to the journey also after another step of the history on the same card', async () => {
+  const page = await openPage(DESKTOP, 'sel=parada:viaje-a-roma/8');
+  await page.locator('body').press('Shift');
+  await page.evaluate(() => BE.seleccionar({ tipo: 'lugar', id: 'malta' }));
+  await frames(page);
+  await page.locator('body').press('Shift');
+  await page.evaluate(() => { BE.historia.marcar(); BE.setT(40); });   // a year searched with the card open
+  await frames(page);
+  await part(page, 'list').click();
+  await page.waitForFunction(() => BE.selTexto(BE.E.sel) === 'parada:viaje-a-roma/8', null, { timeout: 5000 });
+  assert.deepEqual(page.errors, []);
+});

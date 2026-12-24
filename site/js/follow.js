@@ -55,7 +55,7 @@ let cached = { key: null };
 /** look(), once per view: the frames of a playback ask for it over and over. */
 function current() {
   const from = BE.historia.from;
-  const key = [BE.selTexto(E.sel), E.sel?.tipo === 'recorrido' && BE.recorridos.pasoDe(E.sel.id), BE.lectura.place, from?.kind, from?.id, from?.stop, BE.portada?.abierta, covered()].join('|');
+  const key = [BE.selTexto(E.sel), E.sel?.tipo === 'recorrido' && BE.recorridos.pasoDe(E.sel.id), BE.lectura.place, from?.kind, from?.id, from?.stop, from?.back, BE.portada?.abierta, covered()].join('|');
   if (cached.key !== key || cached.D !== BE.D) cached = { key, D: BE.D, f: look() };
   return cached.f;
 }
