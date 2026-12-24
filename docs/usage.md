@@ -27,7 +27,7 @@ Todo lo que hace la aplicación, vista a vista. Para verlo paso a paso están lo
 
 Un lugar, una persona, un suceso, una carta, un viaje, un periodo, un hallazgo o un libro abren su ficha. Un capítulo abre [su lectura](#el-capítulo-en-el-mapa).
 
-![La ficha de Filipos: qué fue, sus pasajes, su fuente con su marca y qué pasaba allí en el año 50](images/screenshots/ficha.png)
+![La ficha de Filipos: qué fue, sus enlaces a jw.org, de dónde sale su coordenada y qué pasaba allí en el año 50, con la marca de su fuente](images/screenshots/ficha.png)
 
 - **Pasajes.** Cada cita lleva a su capítulo en jw.org, con los versículos citados resaltados.
 - **Por qué lo decimos.** Qué pasaje o qué párrafo sostiene cada dato. La marca dice de qué fuente es: punto lleno, la Biblia o una publicación que la explica; aro, otra fuente, como un hallazgo arqueológico, que acompaña y nunca corrige a la primera.
@@ -51,7 +51,7 @@ También entiende:
 
 Se abren desde «¿Cómo se relacionan dos?», en «Estudio», en la barra de arriba, o desde «Relacionar con…», en la ficha de una persona, un lugar o una carta. Allí, «Ver el grafo» abre el grafo. El grafo enseña quién viaja con quién, quién es pariente de quién y quién escribe a quién, siempre en la fecha del cursor. Cada arista lleva su verbo y el pasaje que la sostiene: una relación sin pasaje no se dibuja. Lo seleccionado pasa al centro; en el móvil el grafo sale en lista, o en círculo si lo pides.
 
-![El grafo de Pablo en el año 50: compañeros de viaje, cartas y lugares, cada arista con su verbo](images/screenshots/grafo.png)
+![El grafo de Pablo en el año 50: compañeros de viaje, cartas, lugares y sucesos, junto al mapa y a su ficha](images/screenshots/grafo.png)
 
 La conexión entre dos encuentra hasta tres caminos entre dos personas, por ejemplo de Loida a Pablo, y los dibuja sobre el mapa.
 
@@ -70,6 +70,8 @@ En la lectura, «En esos mismos años» enseña hasta cinco personas o sucesos d
 ## La barra de lo que sigues
 
 Un viaje, un capítulo y un recorrido se siguen igual, con la misma barra y en el mismo sitio: al principio de la línea de tiempo y, en el teléfono, justo encima de ella. Tiene el paso anterior, el nombre con la posición («4 de 16»), el paso siguiente y el botón de avanzar solo. Al pulsar el nombre sale la lista de pasos para ir a cualquiera. Si abres la ficha de un lugar, de una persona o de un suceso de lo que sigues, el nombre pasa a ser el camino de vuelta: «Volver al viaje». Mientras está la barra, la línea de tiempo no tiene sus botones de reproducir, «anterior» y «siguiente».
+
+![El segundo viaje misional con su barra, «8 de 21», al principio de la línea de tiempo, y la ficha de Samotracia](images/screenshots/viaje.png)
 
 Para ir paso a paso están los dos botones y las flechas ← →, con el foco en la barra o en su lista. El avance solo se para si eliges otra cosa, buscas una fecha o vuelves atrás. La barra espaciadora lo pone en marcha o lo para; la tabla del [teclado](#teclado) dice dónde ha de estar el foco.
 
@@ -149,6 +151,17 @@ Si nada lo cita, se abre la lectura del capítulo, y al principio una línea dic
 En una pantalla de hasta 760 px de ancho, como la de un teléfono de pie, la línea de tiempo empieza plegada en una sola línea al pie: reproducir, unos puntos y la fecha. Los puntos son los sitios a los que van «anterior» y «siguiente»: los sucesos de quien has elegido o las paradas de lo que sigues. Toca los puntos o arrastra el dedo por ellos y la fecha se mueve. Toca la fecha, o tira de la línea hacia arriba, y se abre entera, en la fila de lo elegido; la flecha, o tirar de su barra hacia abajo, la pliega. El teléfono recuerda cómo la dejaste. Con ella abierta, la ficha se queda baja: al subirla, la línea se pliega.
 
 Mientras sigues un viaje, un capítulo o un recorrido, el botón de reproducir está en su barra, y la línea se queda con los puntos y la fecha.
+
+<div class="ba-phone-gallery" markdown>
+<figure markdown>
+![El mapa en el móvil con la línea de tiempo plegada al pie: reproducir, los puntos y la fecha](images/screenshots/mapa-mobile.png)
+<figcaption>La línea plegada</figcaption>
+</figure>
+<figure markdown>
+![La línea de tiempo abierta en el móvil, con las eras, el imperio y los emperadores en el año 50](images/screenshots/linea-mobile.png)
+<figcaption>La línea abierta</figcaption>
+</figure>
+</div>
 
 La ficha es una hoja inferior sobre el mapa, con su asa arriba; las seis escalas de la línea abierta van en un desplegable; el grafo y la conexión tapan el mapa entero. Cada control ofrece una diana de al menos 44 × 44 px. Se prueba a 390 × 844 y 430 × 932 (móvil) y a 768 × 1024 y 1024 × 768 (tablet).
 

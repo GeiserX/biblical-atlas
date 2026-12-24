@@ -50,11 +50,11 @@ hide:
 
 ## La aplicación
 
-![El mapa en el año 50: el segundo viaje misional de Pablo, la ficha de Samotracia con su pasaje, y la línea de tiempo con las eras, los emperadores, los gobernadores, los sumos sacerdotes y los viajes de Pablo, cada nombre entero](images/screenshots/mapa.png)
+![El mapa en el año 50: el segundo viaje misional de Pablo, la ficha de Samotracia con su pasaje, y la línea de tiempo con las eras, el imperio, los emperadores y los reyes](images/screenshots/mapa.png)
 
 <div class="ba-phone-gallery" markdown>
 <figure markdown>
-![El mapa en el móvil, con la ficha plegada en una hoja inferior](images/screenshots/mapa-mobile.png)
+![El mapa en el móvil, con la ficha en una hoja inferior y la línea de tiempo plegada en una sola línea al pie](images/screenshots/mapa-mobile.png)
 <figcaption>En el móvil</figcaption>
 </figure>
 <figure markdown>
@@ -62,11 +62,11 @@ hide:
 <figcaption>Una ficha</figcaption>
 </figure>
 <figure markdown>
-![Hechos 16 en «El capítulo en el mapa»: el mapa sigue el capítulo](images/screenshots/lectura-mobile.png)
+![Hechos 16 en «El capítulo en el mapa»: el pasaje que se lee, su lugar en el mapa y la barra para pasar al siguiente](images/screenshots/lectura-mobile.png)
 <figcaption>El capítulo en el mapa</figcaption>
 </figure>
 <figure markdown>
-![Una parada del recorrido guiado de Pedro](images/screenshots/recorrido-mobile.png)
+![La tercera parada del recorrido guiado de Pedro, con su barra encima de la línea de tiempo](images/screenshots/recorrido-mobile.png)
 <figcaption>Recorrido guiado</figcaption>
 </figure>
 </div>
