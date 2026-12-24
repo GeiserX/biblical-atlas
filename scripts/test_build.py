@@ -664,6 +664,25 @@ class FormasEnLaSalida(unittest.TestCase):
         self.assertIn("**Llano**: caja. Caja de prueba.", texto)
 
 
+class RegistroPendientes(unittest.TestCase):
+    def test_lista_lo_pendiente_de_los_demas_registros_con_su_enlace(self):
+        import re
+        datos, _ = build.cargar(HERE.parent / "data")
+        salida, legado, _ = build.componer(datos, "2026-10-03")
+        textos = build.registros(salida, legado, datos)
+        pendientes = [f for f in textos["pendientes"].splitlines() if f.endswith("| pendiente |")]
+        demas = [f for n, t in textos.items() if n != "pendientes" for f in t.splitlines() if f.endswith("| pendiente |")]
+        self.assertEqual([re.sub(r"\[(\*\*.+?\*\*)\]\(https://biblical-atlas[^)]+\)", r"\1", f, count=1) for f in pendientes], demas)
+        self.assertTrue(demas)
+        for f in pendientes:
+            self.assertRegex(f, r"^\| .*?\[\*\*.+?\*\*\]\(https://biblical-atlas\.geiser\.cloud/#sel=[a-z]+:[^)]+\)")
+        for tipo, sel in build.ABRE.items():
+            fichas = salida[tipo].keys() if isinstance(salida[tipo], dict) else {o["id"] for o in salida[tipo]}
+            for i in re.findall(rf"#sel={sel}:([^)]+)\)", textos["pendientes"]):
+                self.assertIn(i, fichas)
+        self.assertIn(f"[Pendiente de verificar](pendientes.md) | {len(demas)} |", textos["index"])
+
+
 class CapaIngles(unittest.TestCase):
     """site/data.en.json (docs/ideas/ingles.md): los textos en inglés con las claves y la forma de data.json, y
     data.json sin un solo bloque de idioma."""

@@ -1830,7 +1830,12 @@ REGISTROS = [  # (fichero, título)
     ("lugares", "Lugares"), ("personas", "Personas"), ("viajes", "Viajes y paradas"), ("cartas", "Cartas"),
     ("eventos", "Eventos"), ("periodos", "Periodos"), ("hallazgos", "Hallazgos"), ("recorridos", "Recorridos"),
     ("libros", "Libros y calendario"), ("cobertura", "Cobertura de la Biblia"), ("fuentes", "Fuentes"),
+    ("pendientes", "Pendiente de verificar"),
 ]
+ATLAS = "https://biblical-atlas.geiser.cloud/"
+# Con qué palabra abre el atlas cada tipo de ficha: https://…/#sel=lugar:betel
+ABRE = {"lugares": "lugar", "personas": "persona", "viajes": "viaje", "cartas": "carta", "eventos": "evento",
+        "periodos": "periodo", "hallazgos": "hallazgo", "recorridos": "recorrido"}
 ESTADOS_LEGADO = {"verified": "verificado", "pending": "pendiente"}
 FORMAS_ES = {"circle": "círculo", "ellipse": "elipse", "box": "caja", "polygon": "polígono"}
 
@@ -1876,6 +1881,26 @@ def _alternativas(o, fich, F):
 def _anio_era(y):
     """Año astronómico a texto con era: -164 → «165 a.e.c.»."""
     return f"{1 - y} a.e.c." if isinstance(y, int) and y <= 0 else f"{y} e.c."
+
+
+def _pendientes(docs, fich):
+    """La lista de lo pendiente: las filas de los demás registros cuyo estado es «pendiente», cada una con su nombre
+    enlazado a su ficha en el atlas. Sale de esos registros, así que no puede decir otra cosa. Devuelve (líneas, cuántas)."""
+    ficha = {f"]({GITHUB}{f})": f"{ATLAS}#sel={ABRE[t]}:{i}" for (t, i), f in fich.items()}
+    out, n = _cabeza("Pendiente de verificar"), 0
+    out.extend(["Lo que lleva la marca «Pendiente de verificar» en el atlas: un dato que nadie ha comprobado todavía en su "
+                "fuente, o una fecha que calculamos nosotros y que ninguna publicación da. El nombre abre la ficha; en una "
+                "parada, la de su viaje.", ""])
+    for nombre, titulo in REGISTROS:
+        filas = []
+        for fila in docs.get(nombre, []):
+            if fila.endswith("| pendiente |"):
+                url = next((u for f, u in ficha.items() if f in fila), None)
+                filas.append(re.sub(r"\*\*(.+?)\*\*", lambda m: f"[**{m[1]}**]({url})", fila, count=1) if url else fila)
+        if filas:
+            _seccion(out, titulo, filas)
+        n += len(filas)
+    return out, n
 
 
 def registros(salida, legado, datos):
@@ -2070,6 +2095,7 @@ def registros(salida, legado, datos):
                                                           f.get("publicado") or "sin dato", consultado)) + " |")
     out.append("")
     docs["fuentes"] = out
+    docs["pendientes"], n_pendientes = _pendientes(docs, fich)
 
     n_paradas = sum(len(v.get("paradas") or []) for v in salida["viajes"])
     cuentas = {"lugares": len(L), "personas": len(P), "viajes": f"{len(salida['viajes'])} ({n_paradas} paradas)",
@@ -2077,7 +2103,7 @@ def registros(salida, legado, datos):
                "hallazgos": len(salida["hallazgos"]), "recorridos": len(salida["recorridos"]),
                "libros": f"{len(salida['libros'])} libros, {len(salida['calendario'].get('meses') or [])} meses",
                "cobertura": f"{tot_cob['completos']} de {tot_cob['capitulos']} capítulos completos",
-               "fuentes": _cuenta_fuentes(salida)}
+               "fuentes": _cuenta_fuentes(salida), "pendientes": n_pendientes}
     indice = ["<!-- Generado por scripts/build.py a partir de data/. No editar a mano. -->", "",
               "# Registro de investigación", "",
               "> Lo genera `scripts/build.py` a partir de `data/`, un fichero por tipo. No se edita a mano.",
