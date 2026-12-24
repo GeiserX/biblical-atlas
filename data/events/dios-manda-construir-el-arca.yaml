@@ -2,7 +2,6 @@
 id: dios-manda-construir-el-arca
 title: Dios manda a Noé construir el arca
 other_names:
-- el arca de Noé
 - Noé construye el arca
 date:
   from: -2419
@@ -41,5 +40,6 @@ links:
 - title: Génesis 6 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/G%C3%A9nesis/6/
   type: bible
+search: '| el arca de Noé'
 checked_on: '2026-10-14'
 status: verified

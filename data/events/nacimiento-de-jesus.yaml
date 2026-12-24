@@ -3,7 +3,6 @@ id: nacimiento-de-jesus
 title: Nacimiento de Jesús
 other_names:
 - Jesús nació en Belén
-- el pesebre
 date:
   from: -1
   to: -1
@@ -29,6 +28,7 @@ people:
 type: birth
 roles:
   jesus: born
+search: '| el pesebre'
 present:
 - jesus
 - maria-madre-de-jesus

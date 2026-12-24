@@ -130,7 +130,7 @@ Un objeto fecha vive bajo tres claves, que el mapa lista en `date_keys`: `fecha`
 | `versiculos`, `omitidos` | `verses`, `omitted` | El último versículo de cada capítulo y los que la TNM no incluye. |
 | `abarca` | `covers` | El tiempo que abarca el libro. |
 | `meses` | `months` | Los 13 meses. |
-| `otros_nombres` | `other_names` | Los demás nombres del mes. En un suceso, un periodo, un recorrido, un lugar o una persona, otros nombres que jw.org mismo podría darle («salida de Egipto»). Sirven para la búsqueda y la ficha no los da como nombre suyo. Cualquier otra palabra que la gente escribe, popular o inexacta, va en `search` detrás de la barra. No son un hecho: no llevan fuente ni entrada en `history`. |
+| `otros_nombres` | `other_names` | Los demás nombres del mes. En un suceso, un periodo, un recorrido, un lugar o una persona, otros nombres que jw.org mismo podría darle («salida de Egipto»). Nombran lo mismo que la ficha: ni la serie entera de la que es una parte («las diez plagas» en la primera), ni una cosa, una persona o un sitio que sale en ella («la tumba vacía»); eso va en `search`. Sirven para la búsqueda y la ficha no los da como nombre suyo. Cualquier otra palabra que la gente escribe, popular o inexacta, va en `search` detrás de la barra. No son un hecho: no llevan fuente ni entrada en `history`. |
 | `equivale` | `equivalent` | Los meses de nuestro calendario. |
 | `fiestas`, `instituida` | `festivals`, `instituted_in` | Las fiestas del mes y el año en que se instituyó cada una. |
 | `clima`, `campo` | `weather`, `harvest` | El tiempo y las cosechas del mes. |
