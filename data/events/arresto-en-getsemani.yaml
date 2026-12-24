@@ -2,7 +2,6 @@
 id: arresto-en-getsemani
 title: Agonía en Getsemaní; traición y arresto
 other_names:
-- el huerto de Getsemaní
 - arresto de Jesús
 - el beso de Judas
 date:
@@ -53,7 +52,7 @@ sources:
 narrative_order:
   series: a7
   order: 116
-search: Agonía en Getsemaní
+search: 'Agonía en Getsemaní | el huerto de Getsemaní'
 history:
 - date: '2026-09-29'
   change: 'El resumen añade dos hechos que solo cuenta Lucas: el ángel que lo fortalece (Lu 22:43) y la curación del esclavo

@@ -48,6 +48,8 @@ jobs:
       - run: node --test tests/site/return-link.test.mjs
       # Los otros nombres de un suceso, un periodo, un lugar o una persona lo encuentran en la búsqueda. Sin navegador.
       - run: node --test tests/site/search-other-names.test.mjs
+      # Las palabras populares llevan a su ficha en la lista que se ve, detrás de las seis primeras. Sin navegador.
+      - run: node --test tests/site/search-popular-words.test.mjs
       # Las partes de un lugar (puertas, torres...): su sección de la ficha y sus filas en la búsqueda. Sin navegador.
       - run: node --test tests/site/place-parts.test.mjs
       # Los textos para quien lee dicen que cada dato enlaza a su fuente, y nada más sobre su origen.
