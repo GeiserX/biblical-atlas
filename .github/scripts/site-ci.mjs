@@ -63,6 +63,7 @@ export const seconds = {
   'return-link': 1,
   'search-namesakes': 118,
   'search-other-names': 1,
+  'search-popular-words': 2,
   'shell': 60,
   'sw-teselas': 1,
   'tema-oscuro': 440,
