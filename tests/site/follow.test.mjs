@@ -180,3 +180,21 @@ test('each step by hand of a journey is one step back; playing adds none, and a 
   await page.waitForFunction((n) => document.querySelector('.follow__at').textContent === `${n} de 14`, next - 1);
   assert.deepEqual(page.errors, []);
 });
+
+test('the graph and «¿Cómo se relacionan dos?» stop the playback and take the bar away; closing them brings it back, stopped', async () => {
+  const page = await openPage(DESKTOP, KINDS.journey);
+  const state = () => page.evaluate(() => ({ playing: BE.follow.playing, bar: !document.querySelector('#follow').hidden }));
+  for (const view of ['conexion', 'grafo']) {
+    await part(page, 'play').click();
+    await frames(page);
+    assert.deepEqual(await state(), { playing: true, bar: true }, view);
+    // As «Estudio» opens them: the question with no names; the graph with the card that is open.
+    await page.evaluate((v) => (v === 'grafo' ? BE.grafo.abrir(BE.selTexto(BE.E.sel)) : BE.conexion.abrir(null, null)), view);
+    await frames(page);
+    assert.deepEqual(await state(), { playing: false, bar: false }, `${view}: it still plays behind`);
+    await page.evaluate((v) => BE[v].cerrar(), view);
+    await frames(page);
+    assert.deepEqual(await state(), { playing: false, bar: true }, `${view}: closed`);
+  }
+  assert.deepEqual(page.errors, []);
+});

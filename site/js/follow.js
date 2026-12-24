@@ -40,9 +40,11 @@ function belongs(f, sel) {
   if (related.claves.has(BE.selTexto(sel))) return true;
   return sel.tipo === 'persona' && (f.people || BE.D.eventos.filter((e) => related.claves.has(`evento:${e.id}`)).flatMap((e) => e.personas || [])).includes(sel.id);
 }
+/** The graph and «¿Cómo se relacionan dos?» lie over the map: nothing is followed behind them. */
+const covered = () => !!(BE.estudio?.vistas.grafo?.abierta() || BE.estudio?.vistas.conexion?.abierta());
 /** What is followed now, or null. `away`: the open card is one of its own, not one of its steps. */
 function look() {
-  if (!BE.D || BE.portada?.abierta) return null;
+  if (!BE.D || BE.portada?.abierta || covered()) return null;
   const own = E.sel?.tipo === 'recorrido' ? SOURCES.tour() : BE.lectura.abierta ? SOURCES.reading() : ['viaje', 'parada'].includes(E.sel?.tipo) ? SOURCES.journey() : null;
   if (own) return own.items.length ? own : null;
   const from = !BE.lectura.abierta && E.sel ? BE.historia.from : null;
@@ -53,7 +55,7 @@ let cached = { key: null };
 /** look(), once per view: the frames of a playback ask for it over and over. */
 function current() {
   const from = BE.historia.from;
-  const key = [BE.selTexto(E.sel), E.sel?.tipo === 'recorrido' && BE.recorridos.pasoDe(E.sel.id), BE.lectura.place, from?.kind, from?.id, from?.stop, BE.portada?.abierta].join('|');
+  const key = [BE.selTexto(E.sel), E.sel?.tipo === 'recorrido' && BE.recorridos.pasoDe(E.sel.id), BE.lectura.place, from?.kind, from?.id, from?.stop, BE.portada?.abierta, covered()].join('|');
   if (cached.key !== key || cached.D !== BE.D) cached = { key, D: BE.D, f: look() };
   return cached.f;
 }
