@@ -457,7 +457,7 @@ test('F-085/F-177: stops keep fill when another place opens, and return legs cur
   assert.notEqual(bg, 'rgb(255, 255, 255)', 'attenuated visited stop keeps its accent fill');
   // F-085: Mileto opened from its own card lands at the same stop state (visitado, solid) as from tercer-viaje/14.
   await page.evaluate(() => { window.__be.setT(50.3); window.__be.seleccionar({ tipo: 'lugar', id: 'mileto' }); });
-  await page.waitForTimeout(300);
+  await page.waitForSelector('.marca-lugar.resaltado[data-sel="lugar:mileto"]', { state: 'attached' });   // the choice is painted, and with it the state of the stop
   const milLugar = await page.evaluate(() => {
     const el = document.querySelector('.marca-lugar[data-sel="lugar:mileto"]');
     return { visitado: !!el?.classList.contains('visitado'), futuro: !!el?.classList.contains('futuro') };
