@@ -585,3 +585,30 @@ test('a first visit cut short is completed by the next one', async () => {
   await next.goto(`${base}acerca.html`);
   await waitFilled(next);
 });
+
+test('a visit that asks for the rest while the one before is still bringing it gets what that one could not', async () => {
+  // Reload after a cut: the fill of the first visit goes on in the worker, and it already left behind what was refused.
+  const context = await newContext();
+  const cut = /\/(data\.detail\.json|maps\/.*)$/;
+  let release;
+  const held = new Promise((ok) => { release = ok; });
+  await context.route(cut, (r) => r.abort());
+  await context.route(/\/icon-512\.png$/, async (r) => { await held; await r.continue().catch(() => {}); });   // one file that takes long keeps it going
+  await context.addInitScript(() => {
+    const post = ServiceWorker.prototype.postMessage;
+    ServiceWorker.prototype.postMessage = function (m, ...rest) { if (m?.type === 'fill') window.__asked = true; return post.call(this, m, ...rest); };
+  });
+  const page = await newPage(context);
+  await page.goto(`${base}index.html`);
+  await started(page);
+  await waitCached(page, 'videos-pasajes.json');   // the last of the list: all but the held file has been tried
+  const left = await notKept(page);
+  assert.ok(left.includes('data.detail.json') && left.includes('icon-512.png'), `this test proves nothing: ${left}`);
+  await page.close();
+  await context.unroute(cut);
+  const next = await newPage(context);
+  await next.goto(`${base}acerca.html`);
+  await next.waitForFunction(() => window.__asked, null, { timeout: 60000 });
+  release();
+  await waitFilled(next);
+});
