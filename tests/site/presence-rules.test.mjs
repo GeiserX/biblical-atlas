@@ -283,8 +283,9 @@ test('Sara and Lot reach Harán with Abrahán, and Rebeca reaches Guerar with Is
   }
 });
 test('a companion has no stop where the text does not have them together', () => {
-  // Gé 13:11, 18; 1Sa 13:2, 16; 14:1-3, 17; Jn 21:2; 1Te 3:2. Silas did go back to Jerusalén (Hch 15:33), but the dates of
-  // Pablo's stops leave eight days until he sets out with Silas from Antioquía, and the way there and back takes a month.
+  // Gé 13:11, 18; 1Sa 13:2, 16; 14:1-3, 17; Jn 21:2; 1Te 3:2. Silas did go back to Jerusalén (Hch 15:33). The sources give
+  // only the year: it is our own placing of Pablo's stops that leaves eight days until he sets out with Silas from Antioquía, and
+  // the way there and back takes a month.
   for (const [who, key] of [['lot', 'abrahan-en-egipto/5'], ['jonatan-hijo-de-saul', 'saul-contra-los-filisteos-en-micmash/1'], ['jonatan-hijo-de-saul', 'saul-contra-los-filisteos-en-micmash/4'], ['andres', 'los-apostoles-en-galilea/2'], ['silas', 'timoteo-de-berea-a-corinto/2'],
     ['silas', 'judas-y-silas-llevan-la-carta/3'], ['lucas', 'segundo-viaje/13'], ['juan-marcos', 'primer-viaje/6']]) assert.ok(!BE.estancias(who).some((s) => s.key === key), `${who} is not at ${key}`);
   const extra = Object.keys(D.personas).filter((who) => who !== 'pablo').flatMap((who) => BE.estancias(who).filter((s) => s.viaje && BE.duenoViaje(s.viaje) !== who && !BE.acompanantes(s.viaje, s.p.orden).includes(who)).map((s) => `${who} at ${s.key}`));

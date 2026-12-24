@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: daniel-sale-ileso-del-foso-de-los-leones
 title: Daniel sale ileso del foso de los leones
+other_names:
+- Daniel en el foso de los leones
+- Daniel y los leones
 date:
   from: -538
   to: -537

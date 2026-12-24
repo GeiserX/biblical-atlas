@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: division-del-reino
 title: División del reino
+other_names:
+- el reino se divide en dos
+- división de Israel
 date:
   from: -996
   to: -996

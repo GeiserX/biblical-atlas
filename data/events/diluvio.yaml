@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: diluvio
 title: El Diluvio
+other_names:
+- diluvio universal
 date:
   from: -2369
   to: -2369
@@ -43,7 +45,7 @@ links:
 - title: 'Perspicacia: «Diluvio»'
   url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Diluvio/
   type: perspicacia
-search: Diluvio de Noé
+search: 'Diluvio de Noé | arca'
 present: []
 history:
 - date: '2026-09-29'

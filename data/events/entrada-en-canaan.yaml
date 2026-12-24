@@ -1,6 +1,10 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: entrada-en-canaan
 title: Israel entra en Canaán
+other_names:
+- cruce del Jordán
+- paso del Jordán
+- entrada en la Tierra Prometida
 date:
   from: -1472
   to: -1472

@@ -132,7 +132,7 @@ function parteDelTexto(f, tr) {
   const texto = norm(f.texto || '');
   let [a, b] = tr;
   for (const [, parte, n, aec] of texto.matchAll(RE_PARTE)) {
-    const y = aec || tr[1] <= 0 ? 1 - n : +n;
+    const y = aec || tr[1] <= 1 ? 1 - n : +n;   // sin era escrita, la del último año: tr[1] ya no es suyo, y en 1 a.e.c. es 1
     const abre = !parte.startsWith('final');
     if (abre && y + 1 === tr[1]) b = y + TRAMO_ESTACION.invierno[1] - 1;
     if (!abre && y === tr[0]) a = y + TRAMO_ESTACION.otono[0];
@@ -714,7 +714,7 @@ function colocarEnParadas(P, persona, quien) {
   if (!P.length) return m;
   const cosas = [];
   (BE.D.eventos || []).forEach((e, i) => { if (quien.get(e) === persona) cosas.push({ x: e, i, lugares: e.lugares, tr: ventanaFecha(e.fecha), o: e.orden_relato, vs: versiculosDe(e) }); });
-  (BE.D.cartas || []).forEach((c, i) => { if (escritorDe(c) === persona) cosas.push({ x: c, i: 1e9 + i, lugares: c.escrita_en, tr: tramo(c.fecha) }); });
+  (BE.D.cartas || []).forEach((c, i) => { if (escritorDe(c) === persona) cosas.push({ x: c, i: 1e9 + i, lugares: c.escrita_en, tr: ventanaFecha(c.fecha) }); });
   const vsParada = P.map((s) => versiculos(s.referencia));
   // En el orden del relato; con el mismo número, el destino de un «tras» va antes.
   cosas.sort((p, q) => {
@@ -874,7 +874,7 @@ function viajeActual(w) {
     Una estancia sin duración cuenta desde que sale de la anterior hasta que llega a la siguiente.
     Si ninguna encaja, se queda la parte de la fecha que cae fuera de la lista, donde no sabemos dónde estaba. */
 function ventanaEnLista(P, f, lugares) {
-  const tr = tramo(f);
+  const tr = ventanaFecha(f);
   if (!tr) return null;
   for (const id of lugares || []) {
     let mejor = null;
@@ -1407,7 +1407,7 @@ const ventanaCarta = (c) => {
   if (!ventanas.has(c)) {
     const quien = escritorDe(c);
     const it = SUCESOS_EN_PARADAS.has(quien) && viajeros().has(quien) ? itinerario(quien) : null;
-    ventanas.set(c, it?.P.length ? (it.m.get(c) || tramo(c.fecha)) : (ventana(quien, c.fecha, c.escrita_en) || tramo(c.fecha)));
+    ventanas.set(c, it?.P.length ? (it.m.get(c) || ventanaFecha(c.fecha)) : (ventana(quien, c.fecha, c.escrita_en) || ventanaFecha(c.fecha)));
   }
   return ventanas.get(c);
 };

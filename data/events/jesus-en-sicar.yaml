@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: jesus-en-sicar
 title: Jesús habla con una samaritana en Sicar
+other_names:
+- la mujer samaritana en el pozo
 date:
   from: 30
   to: 30

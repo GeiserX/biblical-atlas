@@ -5,7 +5,7 @@
    (scripts/bundle-maplibre.mjs). */
 'use strict';
 {
-  let asked = null;
+  let asked = null, intento = 0;
   const classic = () => new Promise((done) => {
     const s = document.createElement('script');
     s.src = 'vendor/maplibre-gl/maplibre-gl-file.js';
@@ -13,6 +13,17 @@
     document.head.appendChild(s);
   });
   const late = () => new Promise((done) => { setTimeout(done, 30000); });
-  window.loadMapLibre = () => (asked ??= Promise.race([late(), location.protocol === 'file:' ? classic()
-    : import(new URL('js/maplibre-init.js', document.baseURI)).catch((e) => { console.warn('MapLibre:', e.message); })]));
+  window.loadMapLibre = () => {
+    if (window.maplibregl) return Promise.resolve();
+    if (!asked) {
+      const n = intento++;
+      const mod = () => (n === 0
+        ? import(new URL('js/maplibre-init.js', document.baseURI))
+        : import(new URL(`vendor/maplibre-gl/maplibre-gl.mjs?r=${n}`, document.baseURI)).then((m) => { window.maplibregl = m; }))
+        .catch((e) => { console.warn('MapLibre:', e.message); });
+      asked = Promise.race([late(), location.protocol === 'file:' ? classic() : mod()])
+        .finally(() => { if (!window.maplibregl) asked = null; });
+    }
+    return asked;
+  };
 }
