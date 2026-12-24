@@ -1293,3 +1293,99 @@ test('review3 point 6: when another tab adds the same note as a pending added ke
     assert.match(msg, /1 ya estaba igual/);
   } finally { await context.close(); }
 });
+
+/** Presses in the page itself: these tests are about what is stored, and a loaded machine paints too few frames for a mouse. */
+const press = (page, q) => page.evaluate((s) => document.querySelector(s).click(), q);
+const openNotes = async (page) => { await press(page, '#estudio-boton'); await press(page, '[data-menu="notas"]'); await page.locator('#notes-list').waitFor({ state: 'visible' }); };
+/** Deletes the note through the editor; returns what the editor says. */
+async function deleteInEditor(page) {
+  await press(page, '#panel-cuerpo .note-pencil');
+  await press(page, '#note-editor [data-note-delete]');
+  return page.evaluate(() => ({ undo: !document.querySelector('[data-note-undo-box]').hidden, text: document.getElementById('note-text').value }));
+}
+
+test('a deletion whose mark cannot be saved is not said to be done, and the note stays', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    const text = `Bernabé ${token()}`;
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, store({ 'persona:bernabe': note(text) })]);
+    const before = await page.evaluate((k) => localStorage.getItem(k), KEY);
+    await page.evaluate(() => {
+      const set = window.__set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) { if (k === 'biblical-atlas:notes:deleted') throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); };
+    });
+    assert.deepEqual(await deleteInEditor(page), { undo: false, text });
+    assert.equal(await page.evaluate((k) => localStorage.getItem(k), KEY), before);
+    // The list says the same, and once there is room the deletion is done with its mark.
+    await page.keyboard.press('Escape');
+    await page.locator('#note-editor').waitFor({ state: 'hidden' });
+    await openNotes(page);
+    await press(page, '#notes-list [data-notes-delete="persona:bernabe"]');
+    assert.equal(await page.locator('#notes-list [data-notes-undo]').count(), 0);
+    assert.match(await page.locator('#notes-list .notes-message').textContent(), /No se pudo borrar/);
+    await page.evaluate(() => { Storage.prototype.setItem = window.__set; });
+    await press(page, '#notes-list [data-notes-delete="persona:bernabe"]');
+    await page.locator('#notes-list [data-notes-undo]').waitFor({ state: 'visible' });
+    assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('biblical-atlas:notes:deleted'))['persona:bernabe']));
+  } finally { await context.close(); }
+});
+
+test('with the storage full, deleting a note makes the room for its own mark', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, store({ 'persona:bernabe': note('Bernabé') })]);
+    await page.evaluate((k) => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, v) { if (key === `${k}:deleted` && localStorage.getItem(k) !== null) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, key, v); };
+    }, KEY);
+    assert.equal((await deleteInEditor(page)).undo, true);
+    assert.equal(await stored(page), null);
+    assert.ok(await page.evaluate((k) => JSON.parse(localStorage.getItem(`${k}:deleted`))['persona:bernabe'], KEY));
+  } finally { await context.close(); }
+});
+
+test('«both» for a note that another tab deleted goes back to the list, and the reader chooses again', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    const local = `Local ${token()}`;
+    for (const choice of ['both', 'local', 'file']) {
+      await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, store({ 'persona:bernabe': note(local, '2026-03-01T00:00:00.000Z', 'Bernabé') })]);
+      if (!await page.locator('#notes-list').isVisible()) await openNotes(page);
+      await importFile(page, 'both.json', store({ 'persona:bernabe': note('Del fichero', '2020-01-01T00:00:00.000Z', 'Bernabé') }));
+      await press(page, '#notes-list input[name="notes-clash-0"][value="both"]');
+      await page.evaluate((k) => localStorage.removeItem(k), KEY);   // another tab deletes it
+      await press(page, '#notes-list [data-notes-apply]');
+      assert.equal(await stored(page), null, 'something was imported without asking again');
+      assert.match(await page.locator('#notes-list .note-clash').textContent(), /borrada en otra pestaña/i);
+      await press(page, `#notes-list input[name="notes-clash-0"][value="${choice}"]`);
+      await press(page, '#notes-list [data-notes-apply]');
+      await page.locator('#notes-list .note-clash').waitFor({ state: 'detached' });
+      const text = (await stored(page))?.['persona:bernabe']?.text;
+      if (choice === 'both') assert.ok(text.startsWith(local) && text.endsWith('Del fichero'), text);
+      else assert.equal(text, choice === 'file' ? 'Del fichero' : undefined);
+    }
+  } finally { await context.close(); }
+});
+
+test('an unreadable store that had no room for its copy is tried again once there is room', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:pablo');
+    await page.evaluate((k) => {
+      const set = window.__set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, v) { if (String(key).startsWith(`${k}:unreadable`)) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, key, v); };
+      localStorage.setItem(k, 'ROTO {');
+    }, KEY);
+    await openNotes(page);
+    assert.equal(await page.locator('#notes-list [data-notes-import]').isDisabled(), true);
+    await press(page, '#notes-list [data-notes-close]');
+    await page.evaluate(() => { Storage.prototype.setItem = window.__set; });
+    await page.waitForTimeout(2100);   // what a failed copy waits before the next try
+    await openNotes(page);
+    assert.equal(await page.locator('#notes-list [data-notes-import]').isDisabled(), false);
+    assert.equal(await page.evaluate((k) => Object.keys(localStorage).filter((x) => x.startsWith(`${k}:unreadable`) && localStorage.getItem(x) === 'ROTO {').length, KEY), 1);
+  } finally { await context.close(); }
+});

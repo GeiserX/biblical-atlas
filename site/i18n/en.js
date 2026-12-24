@@ -245,6 +245,8 @@ window.BE_I18N.en = {
   'notes.fileTooLarge': 'The file is too large to keep in this browser. Nothing has changed.',
   'notes.storageBlocked': 'This browser does not allow notes to be saved here. To use them, turn on local storage or leave private mode.',
   'notes.importChangedMeanwhile': 'A note changed in another tab while you were choosing. Check the conflicts before you apply.',
+  'notes.clashDeleted': 'Deleted in another tab',
+  'notes.clashKeepDeleted': 'Leave it deleted',
   // Search (js/buscar.js)
   'Buscar': 'Search',
   'Nombre, lugar, suceso o año': 'Name, place, event or year',

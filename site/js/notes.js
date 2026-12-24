@@ -131,7 +131,7 @@ function read() {
     blockedRaw = null; kept = {};
     return {};
   }
-  if (cachedState && raw === cachedRaw) {
+  if (cachedState && raw === cachedRaw && !(cachedState.retryAt <= Date.now())) {
     blocked = cachedState.blocked;
     blockedRaw = cachedState.blockedRaw;
     kept = cachedState.kept;
@@ -161,7 +161,8 @@ function read() {
       blocked = 'No se pudieron leer tus notas guardadas y este navegador no tiene sitio para apartar una copia. No se cambian, para no perderlas: descárgalas desde «Mis notas».';
       blockedRaw = raw;
       cachedRaw = raw;
-      cachedState = { notes: {}, blocked, blockedRaw, kept: {} };
+      // Not for ever: with room again, the next read keeps the copy. Two seconds, so painting does not try at every frame.
+      cachedState = { notes: {}, blocked, blockedRaw, kept: {}, retryAt: Date.now() + 2000 };
       return {};
     }
     try { localStorage.removeItem(STORAGE_KEY); } catch { /* the copy is already safe */ }
@@ -237,26 +238,38 @@ function changed() {
   persistAsked = true;
   try { navigator.storage?.persist?.().catch?.(() => {}); } catch { /* not supported */ }
 }
+/** Writes or takes away the deletion mark of key. False when it could not be saved: saving a note goes on without it,
+    deleting one does not (remove). */
 function markDeleted(key, on) {
   try {
-    const raw = localStorage.getItem(DELETED_KEY);
-    const map = raw ? JSON.parse(raw) : {};
-    if (!map || typeof map !== 'object' || Array.isArray(map)) return;
+    let map = null;
+    try { map = JSON.parse(localStorage.getItem(DELETED_KEY)); } catch { /* marks that cannot be read start again */ }
+    if (!map || typeof map !== 'object' || Array.isArray(map)) map = {};
     if (on) map[key] = new Date().toISOString();
     else if (Object.prototype.hasOwnProperty.call(map, key)) delete map[key];
-    else return;
+    else return true;
     if (Object.keys(map).length) localStorage.setItem(DELETED_KEY, JSON.stringify(map));
     else localStorage.removeItem(DELETED_KEY);
-  } catch { /* deletion marks must never block saving or deleting */ }
+    return true;
+  } catch { return false; }
 }
-/** Deletes the note of key. */
+/** Deletes the note of key, with a mark so that the store of the old prefix (migrar-claves.js) never brings it back. It is
+    done only when both are saved; if not, both stay as they were and the answer is false. */
 function remove(key) {
   const notes = read();
   if (blocked) return false;
   delete notes[key];
+  const before = cachedRaw;
+  if (markDeleted(key, true)) {
+    if (write(notes)) return true;
+    markDeleted(key, false);
+    return false;
+  }
+  // No room for the mark: the note goes first and leaves its own.
   if (!write(notes)) return false;
-  markDeleted(key, true);
-  return true;
+  if (markDeleted(key, true)) return true;
+  cachedRaw = undefined; cachedState = null;
+  try { if (before != null) localStorage.setItem(STORAGE_KEY, before); return false; } catch { return true; }   // taken meanwhile: it is deleted, and «Deshacer» has its text
 }
 /** The copies of unreadable stores kept aside: [{ key, when }], oldest first. */
 function unreadableCopies() {
@@ -729,12 +742,14 @@ function clashesHtml(p) {
       const localNewer = Date.parse(c.local.updated) >= Date.parse(c.incoming.updated);
       const chosen = p.choices?.get(c.key) || (localNewer ? 'local' : 'file');
       const opt = (v, txt, on) => `<label class="notes-choice"><input type="radio" name="notes-clash-${i}" value="${v}"${on ? ' checked' : ''}> ${txt}</label>`;
+      // Deleted in another tab while the reader chose: its text is still here to be joined, or to stay deleted.
+      const here = c.deleted ? t('notes.clashDeleted', 'Borrada en otra pestaña') : 'En este navegador';
       return `<fieldset class="note-clash" data-clash="${i}"><legend>${esc(title)} <span class="be-muted">(${esc(tg.kind)})</span></legend>
         <div class="clash-versions">
-          <div class="clash-version"><b>En este navegador</b> <span class="be-muted">${esc(fmtWhen(c.local.updated))}${localNewer ? ' · la más reciente' : ''}</span><p>${esc(c.local.text)}</p></div>
+          <div class="clash-version"><b>${esc(here)}</b> <span class="be-muted">${esc(fmtWhen(c.local.updated))}${localNewer ? ' · la más reciente' : ''}</span><p>${esc(c.local.text)}</p></div>
           <div class="clash-version"><b>En el fichero</b> <span class="be-muted">${esc(fmtWhen(c.incoming.updated))}${localNewer ? '' : ' · la más reciente'}</span><p>${esc(c.incoming.text)}</p></div>
         </div>
-        ${opt('local', 'Quedarme con la de este navegador', chosen === 'local')}
+        ${opt('local', c.deleted ? esc(t('notes.clashKeepDeleted', 'Dejarla borrada')) : 'Quedarme con la de este navegador', chosen === 'local')}
         ${opt('file', 'Usar la del fichero', chosen === 'file')}
         ${opt('both', 'Juntar las dos en una', chosen === 'both')}
       </fieldset>`;
@@ -913,10 +928,13 @@ function applyImport() {
   for (const c of p.clashes) {
     const cur = notes[c.key];
     if (!cur) {
-      if (prevChoices.get(c.key) === 'local') { skippedLocal++; continue; }
-      changedMeanwhile = true;
-      nextAdded.push([c.key, c.incoming]);
-    } else if (cur.text !== c.local.text || cur.updated !== c.local.updated) {
+      const choice = prevChoices.get(c.key);
+      if (choice === 'local') { skippedLocal++; continue; }
+      // «Both» with a note that is no longer here: the reader sees that it was deleted and chooses again.
+      if (!c.deleted) changedMeanwhile = true;
+      if (choice === 'both') nextClashes.push({ ...c, deleted: true });
+      else nextAdded.push([c.key, c.incoming]);
+    } else if (c.deleted || cur.text !== c.local.text || cur.updated !== c.local.updated) {
       changedMeanwhile = true;
       if (cur.text === c.incoming.text) { p.same++; (p.sameKeys || (p.sameKeys = [])).push(c.key); }
       else nextClashes.push({ key: c.key, local: cur, incoming: c.incoming });
