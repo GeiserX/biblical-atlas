@@ -453,13 +453,14 @@ function onClick(e) {
 /** A control of «Elegir una fecha»: changes the choice and draws the part again with the focus on the same control. */
 function choose(b) {
   const [lo, hi] = yearRange();
-  const s = state;
+  const s = state, asked = s.ask;
   s.ask = s.problem = null;
   if (b.dataset.dpEra) {
     // The number read is kept when the era changes. If the data clamps it, it is kept aside, so switching back gives it
     // again (608 a.e.c. → 100 e.c. → 608 a.e.c.).
     let n = s.year <= 0 ? 1 - s.year : s.year;
     if (s.carry && s.carry.year === s.year) n = s.carry.n;
+    if (asked != null) n = asked <= 0 ? 1 - asked : asked;   // the number in the field, which waits for its era
     const want = b.dataset.dpEra === 'bce' ? 1 - n : n;
     s.year = clamp(want, lo, hi);
     s.carry = s.year !== want ? { n, year: s.year } : null;
@@ -505,10 +506,12 @@ function applyTypedYear(raw, done = false) {
     dialog.querySelector('#date-picker-status').textContent = dialog.querySelector('#date-picker-year-note').textContent;
     return false;
   }
+  const drawn = s.year;
   s.year = clamp(want, lo, hi);
   s.carry = s.year !== want ? { n: y.n, year: s.year } : null;
-  s.run = 0;
-  renderAroundYear();
+  // Leaving the field with the year already drawn: drawing again would take away the button that is being pressed.
+  if (done && s.year === drawn) renderNote();
+  else { s.run = 0; renderAroundYear(); }
   dialog.querySelector('#date-picker-status').textContent = `${tr('Elegido')}: ${choiceText(s)}`;
   return true;
 }

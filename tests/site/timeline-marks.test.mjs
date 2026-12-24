@@ -2195,3 +2195,14 @@ test('a name above that is measured late moves the rows a story brought, and cut
   assert.equal(after.top, before.top + 9);
   await p.context().close();
 });
+
+test('a row pinned above the months lets them go from the top', async () => {
+  const p = await open(DESKTOP, 'v=1.5&sel=evento:caida-de-babilonia');
+  await tallest(p);
+  const months = () => p.evaluate(() => { const m = document.querySelector('.carril--meses'); return [m.classList.contains('meses-fijos'), m.style.top !== '']; });
+  assert.deepEqual(await months(), [true, true]);
+  await p.evaluate(() => document.querySelector('.carril-pin[data-fijar="imperios"]').click());
+  await frames(p);
+  assert.deepEqual(await months(), [false, false]);
+  await p.context().close();
+});

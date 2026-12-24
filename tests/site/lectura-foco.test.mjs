@@ -590,3 +590,11 @@ test('the legend stands at the side of the reading, whole and never behind it; w
     assert.deepEqual(page.pageErrors, []);
   }
 });
+
+test('«¿Qué capítulo?» asked with a reading open closes that reading, also in the address', async () => {
+  const page = await openPage(DESKTOP, 'leer=hch-27');
+  await page.evaluate(() => BE.lectura.ask());
+  assert.match(await page.locator('.lectura-titulo').textContent(), /¿Qué capítulo/);
+  await page.waitForFunction(() => !new URLSearchParams(location.hash.slice(1)).has('leer'));   // the address is written a moment later
+  assert.deepEqual(page.pageErrors, []);
+});

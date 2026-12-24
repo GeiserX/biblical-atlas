@@ -580,6 +580,16 @@ test('BE.shareMenu renders only the options given, supports keyboard/touch/scree
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'test-share-anchor');
   assert.equal(await page.evaluate(() => window.BE.selTexto(window.BE.E.sel)), 'lugar:filipos', 'Escape cleared the card underneath');
 
+  // Tab leaves the menu and goes on from the button that opened it.
+  await page.locator('#test-share-anchor').click();
+  await menu.waitFor({ state: 'visible' });
+  await page.keyboard.press('Tab');
+  await menu.waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => {
+    const a = document.activeElement;
+    return a !== document.body && !!(document.getElementById('test-share-anchor').compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING);
+  }), true, 'Tab lost its place');
+
   // All 4 lines and activating an item.
   await page.evaluate(() => {
     const btn = document.getElementById('test-share-anchor');

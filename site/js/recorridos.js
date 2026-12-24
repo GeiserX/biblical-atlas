@@ -343,7 +343,8 @@ function reframe() {
   }));
 }
 /** The menu or the dialog that is open («Estudio», «Compartir o imprimir», «Ayuda», a note): the keys are for it (base.js, OPEN). */
-const openOnTop = () => document.querySelector('dialog[open]') || BE.openPopup();
+// Of two dialogs, one over the other («Mis notas» and the editor of a note), the upper one covers the page.
+const openOnTop = () => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('dialog[open]') || BE.openPopup();
 let escapeLeft = -Infinity;   // when Escape was left to that menu
 document.addEventListener('fullscreenchange', () => {
   if (!raiz.classList.contains('be-presentando')) return;
@@ -351,7 +352,9 @@ document.addEventListener('fullscreenchange', () => {
   if (document.fullscreenElement) return;
   // With the whole screen, the browser takes Escape for itself and the page only sees this. An open menu still goes first.
   const top = openOnTop();
-  if (top) (top.contains(document.activeElement) ? document.activeElement : top).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  // A dialog does not close with a key that a script sends: it gets the «cancel» that Escape gives it, which it can refuse.
+  if (top?.matches('dialog')) { if (top.dispatchEvent(new Event('cancel', { cancelable: true }))) top.close(); }
+  else if (top) (top.contains(document.activeElement) ? document.activeElement : top).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
   else if (performance.now() - escapeLeft > 500) presentar(false);
 });
 window.addEventListener('keydown', (e) => {

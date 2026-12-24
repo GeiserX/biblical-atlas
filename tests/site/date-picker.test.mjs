@@ -780,3 +780,23 @@ test('the year field is in view at the top, follows «607 a.e.c.», asks about t
     await page.context().close();
   }
 });
+
+test('a typed year goes on with the next press: the era keeps its number, and a month or a step pressed at once counts', async () => {
+  const page = await openSite(DESKTOP, 't=50.3&v=40');
+  await openPanel(page, DESKTOP);
+  const input = page.locator('#date-picker [data-dp-year-input]');
+  // 607 is only in the other era: its button answers the question like «¿607 a.e.c.?».
+  await input.fill('607');
+  await page.click('#date-picker [data-dp-era="bce"]');
+  assert.equal((await panel(page)).year, '607 a.e.c.');
+  // Leaving the field must not take away the button that is being pressed.
+  await input.fill('600');
+  await page.click('#date-picker [data-dp-step="1"]');
+  assert.equal((await panel(page)).year, '599 a.e.c.');
+  await input.fill('587');
+  const month = page.locator('#date-picker [data-dp-month]:not([data-dp-month=""])').first(), id = await month.getAttribute('data-dp-month');
+  await month.click();
+  assert.equal(await page.getAttribute(`#date-picker [data-dp-month="${id}"]`, 'aria-checked'), 'true');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});

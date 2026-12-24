@@ -146,7 +146,7 @@ const buscaEvento = (id) => BE.D.eventos.find((e) => e.id === id);
     Se juntan una vez, y otra si llega el detalle o cambia el idioma. */
 let searchIndex = null;
 function searchableEvents() {
-  const source = BE.D.eventos || [], language = BE.idioma?.current, detail = BE.chunks.loaded.length;
+  const source = BE.D.eventos || [], language = BE.idioma?.current, detail = `${BE.chunks.loaded.length}|${BE.chunks.stamp}`;   // a card of its own also brings names
   if (searchIndex?.source !== source || searchIndex.language !== language || searchIndex.detail !== detail) {
     searchIndex = { source, language, detail, events: source.map((e) => ({ e, names: [e.titulo, e.buscar, ...(e.otros_nombres || []), ...(e._es || [])].filter(Boolean),
       when: () => [e.fecha, ...(e.alternativas || []).map((a) => a.fecha)].map((f) => f?.texto).filter(Boolean) })) };

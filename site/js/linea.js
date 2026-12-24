@@ -602,8 +602,8 @@ function medirNombres() {
     Solo si son el primer carril y quedan 100 px o más para lo demás. `mesesFijos`: cuánto tapan, en px. */
 let mesesFijos = 0;
 function fijarMeses(vh) {
-  const c = carrilesVista.find((x) => x.alto), x = c?.tipo === 'meses' ? carrilEls.get(c.id) : null;
-  mesesFijos = x && vh - cabAlto - c.alto >= 100 ? c.alto : 0;
+  const c = carrilesVista.find((k) => k.tipo === 'meses'), x = c && carrilEls.get(c.id);
+  mesesFijos = x && c === carrilesVista.find((k) => k.alto) && vh - cabAlto - c.alto >= 100 ? c.alto : 0;
   if (x) {
     x.el.classList.toggle('meses-fijos', !!mesesFijos);
     x.el.style.top = mesesFijos ? `${cabAlto}px` : '';

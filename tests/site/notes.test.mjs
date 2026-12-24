@@ -156,7 +156,8 @@ const note = (text, when = '2026-01-01T00:00:00.000Z', label = '') => ({ text, l
 const store = (notes, version = 1) => JSON.stringify({ format: 'biblical-atlas-notes', version, notes });
 /** Puts a store in localStorage and reloads, so the site reads it as it would on a later visit. */
 async function setStore(page, raw) { await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, raw]); await reload(page); }
-const stored = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null')?.notes || null, KEY);
+/** The notes in the storage, without the dates that deleted notes leave there. */
+const stored = (page) => page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k) || 'null')?.notes; return s ? Object.fromEntries(Object.entries(s).filter(([, n]) => !n.deleted)) : null; }, KEY);
 /** What has the keyboard focus. */
 const active = (page) => page.evaluate(() => {
   const a = document.activeElement;
@@ -1250,7 +1251,7 @@ test('review3 point 4: choosing local on a conflict skips that key if deleted in
   } finally { await context.close(); }
 });
 
-test('review3 point 5: older clashing version in Mis notas says versión anterior, not no se pudieron leer', { timeout: 180000 }, async () => {
+test('review3 point 5: older clashing version in Mis notas says otra versión, not no se pudieron leer', { timeout: 180000 }, async () => {
   const context = await newContext(DESKTOP);
   try {
     const page = await openSite(context, 'sel=persona:bernabe');
@@ -1262,7 +1263,7 @@ test('review3 point 5: older clashing version in Mis notas says versión anterio
     });
     await openMyNotes(page);
     const txt = await page.locator('#notes-list .notes-unreadable').textContent();
-    assert.match(txt, /versión anterior/i, `review3 point 5 gave misleading message: ${txt}`);
+    assert.match(txt, /otra versión/i, `review3 point 5 gave misleading message: ${txt}`);
     assert.doesNotMatch(txt, /no se pudieron leer/i);
   } finally { await context.close(); }
 });
@@ -1289,5 +1290,155 @@ test('review3 point 6: when another tab adds the same note as a pending added ke
     const msg = await page.locator('#notes-list .notes-message').textContent();
     assert.doesNotMatch(msg, /1 nota nueva/, `review3 point 6 counted Pablo as new AND same: ${msg}`);
     assert.match(msg, /1 ya estaba igual/);
+  } finally { await context.close(); }
+});
+
+/** Presses in the page itself: these tests are about what is stored, and a loaded machine paints too few frames for a mouse. */
+const press = (page, q) => page.evaluate((s) => document.querySelector(s).click(), q);
+const openNotes = async (page) => { await press(page, '#estudio-boton'); await press(page, '[data-menu="notas"]'); await page.locator('#notes-list').waitFor({ state: 'visible' }); };
+/** Deletes the note through the editor; returns what the editor says. */
+async function deleteInEditor(page) {
+  await press(page, '#panel-cuerpo .note-pencil');
+  await press(page, '#note-editor [data-note-delete]');
+  return page.evaluate(() => ({ undo: !document.querySelector('[data-note-undo-box]').hidden, text: document.getElementById('note-text').value }));
+}
+
+const OLD_KEY = 'biblical-earth:notes';   // nombre-fijo
+test('«Deshacer» undoes its own deletion only, not a later one made in another tab', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe'), A = 'persona:bernabe';
+    const other = () => page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, store({ [A]: { deleted: '2099-01-01T00:00:00.000Z' } })]);
+    const write = () => page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, store({ [A]: note('Primera') })]);
+    await write();
+    assert.equal((await deleteInEditor(page)).undo, true);
+    await other();   // another tab wrote the note again and deleted it
+    await press(page, '#note-editor [data-note-undo]');
+    assert.deepEqual(await stored(page), {});
+    assert.match(await page.locator('#note-status').textContent(), /ya no se puede deshacer/);
+    await page.keyboard.press('Escape');
+    await page.locator('#note-editor').waitFor({ state: 'hidden' });
+    await write();
+    await openNotes(page);
+    await press(page, `#notes-list [data-notes-delete="${A}"]`);
+    await other();
+    await press(page, '#notes-list [data-notes-undo]');
+    assert.deepEqual(await stored(page), {});
+    assert.match(await page.locator('#notes-list .notes-message').textContent(), /ya no se puede deshacer/);
+  } finally { await context.close(); }
+});
+
+test('a deletion is one write: done or not done, without losing the note of another tab, also with the storage full', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    const A = 'persona:bernabe', text = `Bernabé ${token()}`, two = { [A]: note(text), 'lugar:roma': note('Roma') };
+    const set = (old, now) => page.evaluate(([o, k, a, b]) => { Storage.prototype.setItem = window.__set ||= Storage.prototype.setItem; localStorage.setItem(o, a); localStorage.setItem(k, b); }, [OLD_KEY, KEY, old, now]);
+    const close = async () => { await page.keyboard.press('Escape'); await page.locator('#note-editor').waitFor({ state: 'hidden' }); };
+
+    // Nothing can be written: the note is still there, and the page does not say that it was deleted.
+    await set(store({ [A]: note(text) }), store({ [A]: note(text) }));
+    await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; });
+    assert.deepEqual(await deleteInEditor(page), { undo: false, text });
+    assert.equal((await stored(page))[A].text, text);
+    await close();
+    await openNotes(page);
+    await press(page, `#notes-list [data-notes-delete="${A}"]`);
+    assert.equal(await page.locator('#notes-list [data-notes-undo]').count(), 0);
+    assert.match(await page.locator('#notes-list .notes-message').textContent(), /No se pudo borrar/);
+    await press(page, '#notes-list [data-notes-close]');
+
+    // Another tab saves a note while this one deletes its own and a mark apart does not fit.
+    await set(store(two), store(two));
+    await page.evaluate((k) => {
+      let tries = 0;
+      window.__other = () => { const s = JSON.parse(localStorage.getItem(k)); s.notes['lugar:corinto'] = { text: 'De la otra pestaña' }; window.__set.call(localStorage, k, JSON.stringify(s)); window.__other = () => {}; };
+      Storage.prototype.setItem = function (key, v) { if (key === `${k}:deleted`) { if (++tries === 2) window.__other(); throw new DOMException('full', 'QuotaExceededError'); } return window.__set.call(this, key, v); };
+    }, KEY);
+    await deleteInEditor(page);
+    await page.evaluate(() => window.__other());
+    assert.equal((await stored(page))['lugar:corinto']?.text, 'De la otra pestaña');
+    await close();
+
+    // Full: only what takes no more room than before can be written. The note goes, and does not come back from the old key.
+    await set(store(two), store(two));
+    await page.evaluate(() => { Storage.prototype.setItem = function (key, v) { if (v.length > (localStorage.getItem(key) ?? '').length) throw new DOMException('full', 'QuotaExceededError'); return window.__set.call(this, key, v); }; });
+    assert.equal((await deleteInEditor(page)).undo, true);
+    await close();
+    await page.evaluate(() => localStorage.removeItem('biblical-atlas:migrado'));
+    await reload(page);
+    assert.deepEqual(await page.evaluate((k) => Object.entries(JSON.parse(localStorage.getItem(k)).notes).filter(([, n]) => n.text).map(([key]) => key), KEY), ['lugar:roma']);
+    await openNotes(page);
+    assert.equal(await page.locator('#notes-list [data-notes-delete]').count(), 1);
+    assert.deepEqual(page.pageErrors, []);
+  } finally { await context.close(); }
+});
+
+test('two copies set aside in the same millisecond are both kept, and notes of a newer version with another shape are not touched', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    const newer = '{"format":"biblical-atlas-notes","version":2,"entries":{"persona:pablo":"v2"}}';
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, newer]);
+    await openNotes(page);
+    assert.equal(await page.evaluate((k) => localStorage.getItem(k), KEY), newer, 'the newer notes were taken away');
+    assert.equal(await page.locator('#notes-list [data-notes-import]').isDisabled(), true);
+    assert.match(await page.locator('#notes-list .notes-message').textContent(), /versión más nueva/);
+
+    const old = store({ 'persona:pablo': note('Pablo') });
+    await page.addInitScript(() => {
+      const Real = Date, at = Real.now();
+      window.Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(at); } static now() { return at; } };
+    });
+    await page.evaluate(([k, o, v]) => { localStorage.setItem(k, 'ROTO {'); localStorage.setItem(o, v); }, [KEY, OLD_KEY, old]);
+    await page.reload({ waitUntil: 'commit' });
+    await page.waitForFunction((k) => localStorage.getItem(k) === null, KEY, { timeout: START });
+    assert.deepEqual(await page.evaluate((k) => Object.keys(localStorage).filter((x) => x.startsWith(`${k}:unreadable`)).map((x) => localStorage.getItem(x)).sort(), KEY), ['ROTO {', old].sort());
+  } finally { await context.close(); }
+});
+
+test('«both» for a note that another tab deleted goes back to the list, and the reader chooses again', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe');
+    const local = `Local ${token()}`;
+    for (const choice of ['both', 'local', 'file']) {
+      await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, store({ 'persona:bernabe': note(local, '2026-03-01T00:00:00.000Z', 'Bernabé') })]);
+      if (!await page.locator('#notes-list').isVisible()) await openNotes(page);
+      await importFile(page, 'both.json', store({ 'persona:bernabe': note('Del fichero', '2020-01-01T00:00:00.000Z', 'Bernabé') }));
+      await press(page, '#notes-list input[name="notes-clash-0"][value="both"]');
+      await page.evaluate((k) => localStorage.removeItem(k), KEY);   // another tab deletes it
+      await press(page, '#notes-list [data-notes-apply]');
+      assert.equal(await stored(page), null, 'something was imported without asking again');
+      assert.match(await page.locator('#notes-list .note-clash').textContent(), /borrada en otra pestaña/i);
+      await press(page, `#notes-list input[name="notes-clash-0"][value="${choice}"]`);
+      await press(page, '#notes-list [data-notes-apply]');
+      await page.locator('#notes-list .note-clash').waitFor({ state: 'detached' });
+      const text = (await stored(page))?.['persona:bernabe']?.text;
+      if (choice === 'both') assert.ok(text.startsWith(local) && text.endsWith('Del fichero'), text);
+      else assert.equal(text, choice === 'file' ? 'Del fichero' : undefined);
+    }
+  } finally { await context.close(); }
+});
+
+test('an unreadable store that had no room for its copy is tried again once there is room', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:pablo');
+    await page.evaluate((k) => {
+      const set = window.__set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, v) { if (String(key).startsWith(`${k}:unreadable`)) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, key, v); };
+      localStorage.setItem(k, 'ROTO {');
+    }, KEY);
+    await openNotes(page);
+    assert.equal(await page.locator('#notes-list [data-notes-import]').isDisabled(), true);
+    await press(page, '#notes-list [data-notes-close]');
+    await page.evaluate(() => { Storage.prototype.setItem = window.__set; });
+    // A failed copy is tried again after 2 s: wait until the clock of the page has passed them.
+    const from = await page.evaluate(() => Date.now());
+    await page.waitForFunction((t) => Date.now() - t > 2100, from);
+    await openNotes(page);
+    assert.equal(await page.locator('#notes-list [data-notes-import]').isDisabled(), false);
+    assert.equal(await page.evaluate((k) => Object.keys(localStorage).filter((x) => x.startsWith(`${k}:unreadable`) && localStorage.getItem(x) === 'ROTO {').length, KEY), 1);
   } finally { await context.close(); }
 });

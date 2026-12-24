@@ -565,7 +565,7 @@ function momentoPersona(id, related) {
 
 let searchIndex;
 function searchablePeople() {
-  const language = BE.idioma?.current, detail = BE.chunks.loaded.length;
+  const language = BE.idioma?.current, detail = `${BE.chunks.loaded.length}|${BE.chunks.stamp}`;   // a card of its own also brings names
   if (searchIndex?.source !== BE.PERS || searchIndex.language !== language || searchIndex.detail !== detail) {
     const counts = new Map();
     const people = Object.values(BE.PERS).map(person => {

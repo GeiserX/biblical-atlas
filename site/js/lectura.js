@@ -206,10 +206,13 @@ function showChapter() {
 }
 /** «¿Qué capítulo?», desde el menú y sin nada abierto que cite uno: el libro y sus capítulos. La fecha y el mapa no cambian. */
 function ask(lib = BE.pasajeDeId(ultimaLectura())?.libro || BE.LIBROS[0]) {
+  const reading = abierta();
+  if (reading) cerrar(true);
   BE.estudio.abrirSolo('lectura');
   L.ask = lib;
   pintar();
   BE.estudio.relleno?.();
+  if (reading) BE.guardarHash();
   focusTitle();
 }
 function paintQuestion(v) {
