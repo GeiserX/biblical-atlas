@@ -512,6 +512,7 @@ describe('navigation', { concurrency: 4 }, () => {
   });
   test('on a phone the box of «Ahora mismo» folds the card and gives it back, and choosing something closes the box', () => on({ ...PHONE, viewport: { width: 390, height: 844 } }, 'sel=evento:destruccion-de-jerusalen-607', async (page) => {
     const state = () => page.evaluate(() => { const v = document.getElementById('vista-ahora'); return { open: v.checkVisibility(), folded: !!window.BE.E.hojaPlegada, rows: [...v.querySelectorAll('.ahora-kv > *')].filter((x) => { const r = x.getBoundingClientRect(), b = v.getBoundingClientRect(); return r.height && r.top >= b.top && r.bottom <= Math.min(b.bottom, document.getElementById('panel').getBoundingClientRect().top); }).length, sel: window.BE.selTexto(window.BE.E.sel) }; });
+    await page.locator('#linea-fecha').click();
     const card = await state();
     assert.deepEqual([card.open, card.folded], [false, false]);
     await page.locator('#ahora-boton').click();
@@ -519,9 +520,11 @@ describe('navigation', { concurrency: 4 }, () => {
     const box = await state();
     assert.deepEqual([box.open, box.folded, box.sel], [true, true, card.sel]);
     assert.ok(box.rows >= 4, `${box.rows} cells of the table in view`);
-    await page.locator('#ahora-boton').click();
+    // The whole time line folded too, to make room, and comes back with the card.
+    await page.keyboard.press('Escape');
     await page.waitForTimeout(500);
     assert.deepEqual(await state(), card);
+    assert.equal(await page.evaluate(() => window.BE.lineaAbierta()), true);
     await page.locator('#ahora-boton').click();
     await frames(page);
     await page.evaluate(() => window.BE.seleccionar({ tipo: 'persona', id: 'ezequiel' }));
@@ -848,6 +851,7 @@ describe('navigation', { concurrency: 4 }, () => {
     assert.equal(covered, 0, 'something covers a corner of it');
     const over = await button.evaluate((b) => { const r = b.getBoundingClientRect(); return [...document.querySelectorAll('.modos, #reunion-boton, .maplibregl-ctrl')].filter((x) => { const q = x.getBoundingClientRect(); return q.width && q.left < r.right && r.left < q.right && q.top < r.bottom && r.top < q.bottom; }).map((x) => x.className || x.id); });
     assert.deepEqual(over, []);
+    await page.locator('#linea-fecha').click();
     await page.locator('#ahora-boton').click();
     await frames(page);
     assert.equal(await button.isVisible(), false, 'it lies on the table of «Ahora mismo»');

@@ -158,6 +158,8 @@ const store = (notes, version = 1) => JSON.stringify({ format: 'biblical-atlas-n
 async function setStore(page, raw) { await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, raw]); await reload(page); }
 /** The notes in the storage, without the dates that deleted notes leave there. */
 const stored = (page) => page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k) || 'null')?.notes; return s ? Object.fromEntries(Object.entries(s).filter(([, n]) => !n.deleted)) : null; }, KEY);
+/** The texts of key in the copies set aside to download. */
+const setAside = (page, key) => page.evaluate(([k, n]) => Object.keys(localStorage).filter((x) => x.startsWith(`${k}:unreadable:`)).map((x) => JSON.parse(localStorage.getItem(x)).notes[n].text), [KEY, key]);
 /** What has the keyboard focus. */
 const active = (page) => page.evaluate(() => {
   const a = document.activeElement;
@@ -838,7 +840,7 @@ test('I-14: editor says less, deletion offers Deshacer without a clock, and undo
     await reload(page);
     assert.equal((await stored(page))?.['persona:bernabe']?.text, text, 'list undo did not survive reload');
 
-    // Two tabs: Tab A deletes, Tab B writes a new note, Tab A clicks Deshacer -> both texts kept.
+    // Two tabs: Tab A deletes, Tab B writes a new note, Tab A clicks Deshacer -> the new note stays, the old text goes aside.
     await page.locator('#panel-cuerpo .note-pencil').first().click();
     await page.locator('#note-editor [data-note-delete]').click();
     await page.locator('#note-editor [data-note-undo]').waitFor({ state: 'visible' });
@@ -847,13 +849,14 @@ test('I-14: editor says less, deletion offers Deshacer without a clock, and undo
     await writeNote(tabB, '#panel-cuerpo .note-pencil', fromB);
     await page.bringToFront();
     await page.locator('#note-editor [data-note-undo]').click();
-    const merged = (await stored(page))?.['persona:bernabe']?.text || '';
-    assert.ok(merged.includes(text) && merged.includes(fromB), `two-tab undo lost a version: ${merged}`);
+    const live = (await stored(page))?.['persona:bernabe']?.text || '';
+    assert.equal(live, fromB, 'the undo changed the note of the other tab');
+    assert.deepEqual(await setAside(page, 'persona:bernabe'), [text]);
     // Close window immediately after undo -> reopening in a fresh page still has it.
     await page.close();
     await tabB.close();
     const fresh = await openSite(context, 'sel=persona:bernabe');
-    assert.equal((await stored(fresh))?.['persona:bernabe']?.text, merged, 'note lost after closing window');
+    assert.equal((await stored(fresh))?.['persona:bernabe']?.text, live, 'note lost after closing window');
 
     // Closing editor without clicking Deshacer finalizes deletion.
     await fresh.locator('#panel-cuerpo .note-pencil').first().click();
@@ -938,7 +941,7 @@ test('F-084e and F-188b: pencil shows visible Nota label on phone and reading, a
   } finally { await context.close(); }
 });
 
-test('point 1: undo row stays beside a replacement written in another tab and merges on restore', { timeout: 180000 }, async () => {
+test('point 1: undo row stays beside a replacement written in another tab, and the deleted text can then be downloaded', { timeout: 180000 }, async () => {
   const context = await newContext(DESKTOP);
   try {
     const page = await openSite(context, 'sel=persona:bernabe');
@@ -953,8 +956,11 @@ test('point 1: undo row stays beside a replacement written in another tab and me
     await page.bringToFront();
     await page.locator('#notes-list [data-notes-undo]').first().waitFor({ state: 'visible' });
     await page.locator('#notes-list [data-notes-undo]').first().click();
-    const merged = (await stored(page))?.['persona:bernabe']?.text || '';
-    assert.ok(merged.includes(orig) && merged.includes(fromB), `point 1 lost text: ${merged}`);
+    // The note of the other tab does not change. The deleted text is a copy, and the list says so and gives it.
+    assert.equal((await stored(page))?.['persona:bernabe']?.text, fromB);
+    assert.match(await page.locator('#notes-list .notes-message').textContent(), /El texto borrado está en una copia que puedes descargar/);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#notes-list [data-notes-raw]').click()]);
+    assert.equal(JSON.parse(fs.readFileSync(await download.path(), 'utf8')).notes['persona:bernabe'].text, orig, 'point 1 lost the deleted text');
     await tabB.close();
   } finally { await context.close(); }
 });
@@ -1192,8 +1198,8 @@ test('point f: a second deletion of the same key keeps both undo rows', { timeou
     assert.equal(await page.locator('#notes-list [data-notes-undo]').count(), 2, 'point f replaced the first undo row');
     await page.locator('#notes-list [data-notes-undo]').first().click();
     await page.locator('#notes-list [data-notes-undo]').first().click();
-    const both = (await stored(page))?.['persona:bernabe']?.text || '';
-    assert.ok(both.includes(first) && both.includes(second), `point f lost one deleted version: ${both}`);
+    assert.equal((await stored(page))?.['persona:bernabe']?.text, second);
+    assert.deepEqual(await setAside(page, 'persona:bernabe'), [first], 'point f lost one deleted version');
     await tabB.close();
   } finally { await context.close(); }
 });
@@ -1325,6 +1331,38 @@ test('«Deshacer» undoes its own deletion only, not a later one made in another
     await press(page, '#notes-list [data-notes-undo]');
     assert.deepEqual(await stored(page), {});
     assert.match(await page.locator('#notes-list .notes-message').textContent(), /ya no se puede deshacer/);
+    assert.deepEqual(await setAside(page, A), ['Primera', 'Primera'], 'the deleted text is not among the copies');
+  } finally { await context.close(); }
+});
+
+test('an undo never loses what another tab saved while the note was being deleted', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe'), A = 'persona:bernabe';
+    // The other tab saves just before the second time that this one reads the notes.
+    const arm = () => page.evaluate(([k, first, newer]) => {
+      localStorage.setItem(k, first);
+      const get = window.__get ||= Storage.prototype.getItem;
+      let reads = 0;
+      Storage.prototype.getItem = function (key) { if (key === k && ++reads === 2) localStorage.setItem(k, newer); return get.call(this, key); };
+    }, [KEY, store({ [A]: note('Primera') }), store({ [A]: note('Más nueva', '2026-02-01T00:00:00.000Z') })]);
+    const disarm = () => page.evaluate(() => { Storage.prototype.getItem = window.__get; });
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, store({ [A]: note('Primera') })]);
+    await press(page, '#panel-cuerpo .note-pencil');
+    await arm();
+    await press(page, '#note-editor [data-note-delete]');
+    await disarm();
+    await press(page, '#note-editor [data-note-undo]');
+    assert.equal((await stored(page))[A]?.text, 'Más nueva', 'in the editor');
+    assert.equal(await page.locator('#note-text').inputValue(), 'Más nueva');
+    await page.keyboard.press('Escape');
+    await page.locator('#note-editor').waitFor({ state: 'hidden' });
+    await openNotes(page);
+    await arm();
+    await press(page, `#notes-list [data-notes-delete="${A}"]`);
+    await disarm();
+    await press(page, '#notes-list [data-notes-undo]');
+    assert.equal((await stored(page))[A]?.text, 'Más nueva', 'in the list');
   } finally { await context.close(); }
 });
 
@@ -1440,5 +1478,99 @@ test('an unreadable store that had no room for its copy is tried again once ther
     await openNotes(page);
     assert.equal(await page.locator('#notes-list [data-notes-import]').isDisabled(), false);
     assert.equal(await page.evaluate((k) => Object.keys(localStorage).filter((x) => x.startsWith(`${k}:unreadable`) && localStorage.getItem(x) === 'ROTO {').length, KEY), 1);
+  } finally { await context.close(); }
+});
+
+test('without migrar-claves.js an unreadable store stays where it is, and the reader can take it away', { timeout: 180000 }, async () => {
+  // The published page has the script inside it (scripts/publish.py), under a hash of its CSP: there the name is changed.
+  const context = await newContext({ ...DESKTOP, bypassCSP: true });
+  try {
+    await context.route(/migrar-claves\.js/, (route) => route.abort());
+    await context.route(/index\.html/, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replace(/\bclaveLibre\b/g, 'claveAusente') });
+    });
+    await context.addInitScript((k) => { if (!sessionStorage.once) { sessionStorage.once = '1'; localStorage.setItem(k, 'ROTO {'); } }, KEY);
+    const page = await openSite(context, 'sel=persona:pablo');
+    assert.equal(await page.evaluate(() => typeof window.claveLibre), 'undefined');
+    await openNotes(page);
+    assert.match(await page.locator('#notes-list .notes-message').textContent(), /No se cambian, para no perderlas: descárgalas/);
+    const [download] = await Promise.all([page.waitForEvent('download'), press(page, '#notes-list [data-notes-export]')]);
+    assert.equal(fs.readFileSync(await download.path(), 'utf8'), 'ROTO {');
+    assert.equal(await page.evaluate((k) => localStorage.getItem(k), KEY), 'ROTO {');
+  } finally { await context.close(); }
+});
+
+test('two tabs that set a copy aside in the same instant keep both, in order with the copies of older names', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe'), A = 'persona:bernabe', B = 'lugar:roma';
+    const set = (v) => page.evaluate(([k, x]) => localStorage.setItem(k, x), [KEY, v]);
+    const older = ['2020-01-01T00:00:00.000Z', '2090-01-01T00:00:00.000Z'];
+    await page.evaluate(([k, days, v]) => { for (const d of days) localStorage.setItem(`${k}:unreadable:${d}`, v); }, [KEY, older, store({ [A]: note('Antigua') })]);
+    await set(store({ [A]: note('Bernabé'), [B]: note('Roma') }));
+    await openNotes(page);
+    for (const key of [A, B]) await press(page, `#notes-list [data-notes-delete="${key}"]`);
+    await set(store({ [A]: note('Otra'), [B]: note('Otra') }));
+    // The clock stands still, and neither tab sees yet the copy of the other.
+    await page.evaluate((k) => {
+      const now = Date.now(), get = Storage.prototype.getItem;
+      Date.now = () => now;
+      Storage.prototype.getItem = function (key) { return key.startsWith(`${k}:unreadable`) ? null : get.call(this, key); };
+      window.__see = () => { Storage.prototype.getItem = get; };
+    }, KEY);
+    for (const key of [A, B]) await press(page, `#notes-list [data-notes-undo-key="${key}"]`);
+    await page.evaluate(() => window.__see());
+    await openNotes(page);
+    const buttons = await page.locator('#notes-list [data-notes-raw]').evaluateAll((all) => all.map((b) => ({ key: b.dataset.notesRaw, name: b.textContent, notes: JSON.parse(localStorage.getItem(b.dataset.notesRaw)).notes })));
+    assert.deepEqual(buttons.slice(1, -1).map((b) => Object.values(b.notes)[0].text).sort(), ['Bernabé', 'Roma']);
+    assert.deepEqual([buttons[0], buttons.at(-1)].map((b) => b.key), older.map((d) => `${KEY}:unreadable:${d}`));
+    for (const b of buttons) assert.match(b.name, /Descargar la copia del \d/);
+    const [download] = await Promise.all([page.waitForEvent('download'), press(page, '#notes-list [data-notes-raw]')]);
+    assert.equal(JSON.parse(fs.readFileSync(await download.path(), 'utf8')).notes[A].text, 'Antigua');
+  } finally { await context.close(); }
+});
+
+test('deleting a note that another tab already deleted leaves the mark of that deletion, and shows no error', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe'), A = 'persona:bernabe';
+    const set = (v) => page.evaluate(([k, x]) => localStorage.setItem(k, x), [KEY, v]);
+    const raw = () => page.evaluate((k) => localStorage.getItem(k), KEY);
+    const there = store({ [A]: note('Bernabé') }), deleted = store({ [A]: { deleted: '2026-02-01T00:00:00.000Z' } });
+    // The list has not been painted again yet when the reader deletes.
+    await set(there);
+    await openNotes(page);
+    await set(deleted);
+    await press(page, `#notes-list [data-notes-delete="${A}"]`);
+    assert.equal(await raw(), deleted, 'in the list');
+    assert.equal(await page.locator('#notes-list .notes-message').textContent(), '');
+    assert.equal(await page.locator(`#notes-list [data-notes-undo], #notes-list [data-notes-delete="${A}"]`).count(), 0);
+    await press(page, '#notes-list [data-notes-close]');
+    // The editor still has the text: its undo brings it back.
+    await set(there);
+    await press(page, '#panel-cuerpo .note-pencil');
+    await set(deleted);
+    await press(page, '#note-editor [data-note-delete]');
+    assert.equal(await raw(), deleted, 'in the editor');
+    assert.equal(await page.locator('#note-status').textContent(), '');
+    await press(page, '#note-editor [data-note-undo]');
+    assert.equal((await stored(page))[A].text, 'Bernabé');
+  } finally { await context.close(); }
+});
+
+test('a copy that an undo makes appears in «Mis notas» open in another tab', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe'), other = await openSite(context, 'sel=persona:bernabe'), A = 'persona:bernabe';
+    const set = (v) => page.evaluate(([k, x]) => localStorage.setItem(k, x), [KEY, v]);
+    await set(store({ [A]: note('Primera') }));
+    await openNotes(page);
+    await openNotes(other);
+    await press(page, `#notes-list [data-notes-delete="${A}"]`);
+    await set(store({ [A]: note('Más nueva') }));
+    await other.locator('#notes-list', { hasText: 'Más nueva' }).waitFor({ state: 'visible' });
+    await press(page, '#notes-list [data-notes-undo]');
+    await other.locator('#notes-list [data-notes-raw]').waitFor({ state: 'visible' });
   } finally { await context.close(); }
 });

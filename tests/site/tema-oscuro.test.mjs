@@ -115,7 +115,7 @@ const SURFACES = [
   { name: 'mapa actual', open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '.modos [data-mapa="actual"]')) },
   { name: 'capas y filtros', open: app(T, async (p, s) => { if (s === '430') await press(p, s, '#leyenda-boton'); else if (await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await press(p, s, '#leyenda .leyenda-cabecera'); await press(p, s, '#leyenda [data-leyenda-tab="capas"]'); }) },
   { name: 'nombres del encuadre', open: app(`sel=lugar:corinto&${T}`, async (p, s) => { if (s === '430') await press(p, s, '#leyenda-boton'); else if (await p.getAttribute('#leyenda .leyenda-cabecera', 'aria-expanded') !== 'true') await press(p, s, '#leyenda .leyenda-cabecera'); await press(p, s, '#leyenda [data-leyenda-tab="nombres"]'); }) },
-  { name: 'menú de la línea', open: app(T, (p, s) => press(p, s, '#linea-menu-boton')) },
+  { name: 'menú de la línea', open: app(T, async (p, s) => { if (s === '430') await press(p, s, '#linea-fecha'); await press(p, s, '#linea-menu-boton'); }) },
   { name: 'fuentes de un dato', open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '#panel-cuerpo details.insignia summary')) },
   { name: 'cortina', screens: ['1440'], open: app(`sel=lugar:corinto&${T}`, (p, s) => press(p, s, '.modos [data-mapa="cortina"]')) },
   { name: 'ficha de lugar', open: app(`sel=lugar:corinto&${T}`) },

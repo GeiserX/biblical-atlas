@@ -150,11 +150,14 @@ const waitCached = async (page, rel) => {
   for (let i = 0; i < 100 && !(await cached(page, rel)); i++) await page.waitForTimeout(200);
   assert.ok(await cached(page, rel), `${rel} never reached the cache`);
 };
-/** The notice `id` at the bottom covers no control, at any width: only what scrolls (the rows of the timeline). The arrow
-    for more lanes sits at the bottom of the column of names; at 430 the notice covered it. */
+/** The notice `id` at the bottom covers no control, at any width: only the rows of the timeline, which scroll. On a phone that
+    counts the controls of the card, but not those of the map behind the card. The arrow for more lanes sits at the bottom of the
+    column of names; at 430 the notice covered it. */
 async function coversNoControl(page, id) {
-  for (const width of [360, 430, 768, 1024, 1440]) {
+  // On a phone, with the line folded and with the whole of it open.
+  for (const [width, open] of [[360, false], [360, true], [430, false], [430, true], [768], [1024], [1440]]) {
     await page.setViewportSize({ width, height: 900 });
+    if (open != null) await page.evaluate((o) => { if ((window.BE.lineaAbierta?.() ?? o) !== o) document.querySelector(o ? '#linea-fecha' : '#linea-alto').click(); }, open);
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const r = await page.evaluate((id) => {
       const box = document.getElementById(id), r = box.getBoundingClientRect(), hit = new Set();
@@ -163,14 +166,16 @@ async function coversNoControl(page, id) {
           for (const el of document.elementsFromPoint(x, y)) {
             const c = el.closest('button:not(#linea-filas *), a, input, select, h1');
             if (c && !box.contains(c)) hit.add(c.id || c.className || c.textContent.trim().slice(0, 30));
+            // On a phone the card hides the map: what lies under it was covered already.
+            if (el.closest('#panel-cuerpo') && innerWidth <= 760) break;
           }
         }
       }
       return { covered: [...hit], inside: r.left >= 0 && r.right <= innerWidth, arrow: !document.getElementById('linea-mas-abajo').hidden };
     }, id);
-    assert.deepEqual(r.covered, [], `at ${width} px the notice covers: ${r.covered.join(', ')}`);
+    assert.deepEqual(r.covered, [], `at ${width} px${open ? ', line open,' : ''} the notice covers: ${r.covered.join(', ')}`);
     assert.ok(r.inside, `at ${width} px the notice leaves the screen`);
-    if (width === 430) assert.ok(r.arrow, 'the arrow for more lanes is on screen');
+    if (width === 430 && open) assert.ok(r.arrow, 'the arrow for more lanes is on screen');
   }
 }
 /** The map, the timeline and a person's card with its texts from the detail. */

@@ -4,7 +4,7 @@
 
    What is followed comes from the view, never from a state of its own, so Back, a shared link and a reload are right:
    the guided story that is open (recorridos.js), the reading (lectura.js), or the journey of the open card
-   (tipos/viaje.js). Each gives { kind, id, name, items: [{ name, meta, n }], total, at, go(k, auto) }, where `at` is -1
+   (tipos/viaje.js). Each gives { kind, id, name, items: [{ name, meta, n, t }], total, at, go(k, auto) }, where `at` is -1
    before the first step. A place, a person or an event of what you were following keeps the bar, which then offers the
    way back: BE.historia.from says where the card was opened from (buscar.js). */
 'use strict';
@@ -12,7 +12,8 @@
 const BE = window.BE;
 const { E, esc, $ } = BE;
 
-// timer: the next step of the playback. at: the step it is on; any other move of the reader stops it.
+// timer: the next step of the playback. at: the step it is on. Any other step stops it, and so does whatever the reader does
+// that has an entry in the history (BE.historia, buscar.js).
 const S = { timer: 0, kind: null, id: null, at: null, open: false, key: '', now: null };
 const SOURCES = { tour: (id) => BE.recorridos.followed(id), reading: (id) => BE.lectura.followed(id), journey: (id) => BE.followedJourney(id) };
 
@@ -190,7 +191,7 @@ BE.inicios.push(() => {
     const rows = [...bar.querySelectorAll('[data-follow-go]')], i = rows.indexOf(document.activeElement);
     const to = i < 0 ? null : { ArrowDown: Math.min(i + 1, rows.length - 1), ArrowUp: Math.max(i - 1, 0), Home: 0, End: rows.length - 1 }[e.key];
     if (to != null) rows[to].focus();
-    else if (i < 0 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) step(e.key === 'ArrowRight' ? 1 : -1);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') step(e.key === 'ArrowRight' ? 1 : -1);
     else return;
     e.preventDefault(); e.stopPropagation();
   });

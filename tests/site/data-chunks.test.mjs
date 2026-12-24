@@ -480,6 +480,7 @@ for (const [name, screen] of [['desktop', DESKTOP], ['phone', PHONE]]) {
     for (const p of [core, whole]) {
       await p.evaluate(() => { window.location.hash = 't=50.3000'; });
       await p.waitForFunction(() => !window.BE.portada?.abierta);
+      if (screen === PHONE) await p.evaluate(() => document.querySelector('#linea-fecha').click());   // folded, it draws no lanes to compare
       await p.waitForFunction(() => window.__be.map?.loaded?.() && window.__be.map.getSource('be-rastro'), null, { timeout: 60000 });
     }
     const [t0, t1] = await core.evaluate(() => [window.BE.T_MIN, window.BE.T_MAX]);

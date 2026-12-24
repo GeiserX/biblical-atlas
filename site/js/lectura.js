@@ -421,7 +421,7 @@ function followed(id = idTramo()) {
   if (!x) return null;
   const mine = abierta() && id === idTramo(), ps = mine ? L.ps || [] : pasajesTramo(x);
   return { kind: 'reading', id, sel: selTramo(x), name: nombreTramo(x), at: mine ? L.pas : -1, total: ps.length, people: ps.flatMap((p) => p.personas),
-    items: ps.map((p, k) => ({ n: k + 1, name: p.titulo, meta: p.ref })),
+    items: ps.map((p, k) => ({ n: k + 1, name: p.titulo, meta: p.ref, t: BE.momentoDe(BE.parseSel(p.sel)) })),
     go(k) {
       if (id !== idTramo()) { abrir(id); abrirPasaje(k); } else BE.historia.seguir(() => abrirPasaje(k));
     } };

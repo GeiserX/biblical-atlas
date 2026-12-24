@@ -75,6 +75,10 @@ async function open(screen, hash = 't=50.5&v=8') {
   p.on('requestfailed', (r) => (r.url().startsWith(base.replace(/index\.html$/, '')) ? failed : external).push(`${r.url()} ${r.failure()?.errorText}`));
   p.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(base.replace(/index\.html$/, ''))) failed.push(`${r.url()} ${r.status()}`); });
   await p.goto(`${base}#${hash}`);
+  // On a phone the line starts folded, without its lanes: the date on it opens the whole of it.
+  await p.waitForFunction(() => window.BE?.lineaMarcas && window.__be, null, { timeout: 25000 });
+  // A checkout from before that (BE_ROOT) has no lineaAbierta and always shows it whole.
+  await p.evaluate(() => { if (matchMedia('(max-width: 760px)').matches && window.BE.lineaAbierta?.() === false) document.querySelector('#linea-fecha').click(); });
   await p.waitForFunction(() => window.BE?.lineaMarcas && document.querySelector('#linea-filas .m'), null, { timeout: 25000 });
   await frames(p);
   return p;

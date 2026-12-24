@@ -6,7 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Seconds of test bodies in run 51035346243, rounded up (before removing
-// tracing); `follow` is from run 51501709307. Keep all axe scans and their
+// tracing); `follow` is from run 51501709307, and `phone-layout` from run 51602180118
+// (213) with about 27 more for the eight tests added after it. Keep all axe scans and their
 // aggregate allowlist check together.
 // Each split has one automatic complement so even a new test runs exactly once.
 export const seconds = {
@@ -56,7 +57,7 @@ export const seconds = {
   'now-table': 1,
   'offline': 112,
   'offline-notice': 1,
-  'phone-layout': 110,
+  'phone-layout': 240,
   'pruned-controls': 25,
   'place-parts': 1,
   'playback-companions': 88,

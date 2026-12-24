@@ -72,7 +72,7 @@ Al final de la lectura están los vídeos de jw.org que citan el capítulo y «A
 
 *Quieres ver a Ezequiel y a Daniel, y nada más.*
 
-1. En la línea de tiempo, pulsa «Filas».
+1. En la línea de tiempo, pulsa «Filas». En el teléfono, toca antes la fecha de abajo para abrir la línea entera.
 2. En «Añadir persona», elige a Ezequiel. Después, elige a Daniel.
 3. Marca «Solo lo fijado». Las demás filas se esconden.
 4. Mueve la línea o cambia la escala para ver en qué años coinciden.

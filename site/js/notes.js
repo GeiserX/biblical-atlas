@@ -124,6 +124,10 @@ function validate(obj) {
   // Older versions would be migrated here, one step at a time, before reading them. Version 1 is the first.
   return readEntries(obj.notes);
 }
+/** Keeps a copy under a key of its own (claveLibre, in migrar-claves.js). False when it could not be kept. */
+function setAside(raw) {
+  try { localStorage.setItem(window.claveLibre(`${UNREADABLE_PREFIX}:`, Date.now()), raw); return true; } catch { return false; }
+}
 function read() {
   let raw = null;
   try { raw = localStorage.getItem(STORAGE_KEY); } catch {
@@ -158,8 +162,8 @@ function read() {
   if (v.error) {
     // Unreadable: a copy goes aside under its own date (never over an older copy), and only then does the store start
     // again empty. With no room for the copy, nothing is written until the person takes the notes away.
-    try { localStorage.setItem(window.claveLibre(localStorage, `${UNREADABLE_PREFIX}:`, Date.now()), raw); } catch {
-      blocked = 'No se pudieron leer tus notas guardadas y este navegador no tiene sitio para apartar una copia. No se cambian, para no perderlas: descárgalas desde «Mis notas».';
+    if (!setAside(raw)) {
+      blocked = 'No se pudieron leer tus notas guardadas ni apartar una copia en este navegador. No se cambian, para no perderlas: descárgalas desde «Mis notas».';
       blockedRaw = raw;
       cachedRaw = raw;
       // Not for ever: with room again, the next read keeps the copy. Two seconds, so painting does not try at every frame.
@@ -214,24 +218,16 @@ function put(key, text, label) {
   changed();
   return notes[key];
 }
-/** Restores a deleted note, if the last deletion of its key is the one of `snap` (its `mark`, from remove), merging with any newer version written in another tab so nothing is ever lost. */
-function restoreNote(key, snap) {
-  if (!key || !snap) return null;
+/** Undoes the deletion `gone` (from remove): 'restored'. If the note was written or deleted again since then, what is there
+    does not change and the deleted text goes aside, to be downloaded: 'later'. '' when nothing could be saved. */
+function restoreNote(key, { mark, ...note }) {
   const notes = read();
-  if (blocked) return null;
-  const cur = notes[key];
-  if (!cur && kept[key]?.deleted !== snap.mark) return { later: true };
-  let text = snap.text;
-  let merged = false;
-  if (cur && cur.text !== snap.text) {
-    text = `${snap.text}\n\n[Versión de otra pestaña, ${fmtWhen(cur.updated)}]\n${cur.text}`;
-    merged = true;
-  }
-  const now = new Date().toISOString();
-  notes[key] = { text, label: snap.label || cur?.label || '', created: snap.created || cur?.created || now, updated: now };
-  if (!write(notes)) return null;
+  if (blocked || !note.text) return '';
+  if (kept[key]?.deleted !== mark) return setAside(JSON.stringify({ format: FORMAT, version: VERSION, notes: { [key]: note } })) ? 'later' : '';
+  notes[key] = { ...note, updated: new Date().toISOString() };
+  if (!write(notes)) return '';
   changed();
-  return { saved: notes[key], merged };
+  return 'restored';
 }
 /** After notes were written or imported: the backup is behind, and the browser is asked once to keep the storage. */
 function changed() {
@@ -240,25 +236,27 @@ function changed() {
   persistAsked = true;
   try { navigator.storage?.persist?.().catch?.(() => {}); } catch { /* not supported */ }
 }
-/** Deletes the note of key and returns the mark of this deletion, or '' when it could not be saved. The mark, its date,
-    takes the place of the note, so that the note does not come back from the store of the old prefix (migrar-claves.js)
-    and an undo knows its own deletion. One single write, shorter than the note: it fits in a full storage. */
+/** Deletes the note of key and returns it as it was, with the mark of this deletion, or null when it could not be saved. The
+    mark, its date, takes the place of the note, so that the note does not come back from the store of the old prefix
+    (migrar-claves.js) and an undo knows its own deletion. One single write, shorter than the note: it fits in a full storage.
+    If another tab had already deleted it, nothing is written and only the mark of that deletion comes back. */
 function remove(key) {
   const notes = read();
-  if (blocked) return '';
-  const deleted = new Date().toISOString();
+  if (blocked) return null;
+  if (!notes[key]) return { mark: kept[key]?.deleted };
+  const gone = { ...notes[key], mark: new Date().toISOString() };
   delete notes[key];
-  kept = { ...kept, [key]: { deleted } };
-  return write(notes) ? deleted : '';
+  kept = { ...kept, [key]: { deleted: gone.mark } };
+  return write(notes) ? gone : null;
 }
-const laterDeletion = () => t('notes.laterDeletion', 'Esta nota se volvió a borrar después: este borrado ya no se puede deshacer.');
-/** The copies of unreadable stores kept aside: [{ key, when }], oldest first. */
+const laterDeletion = () => t('notes.laterDeletion', 'Esta nota cambió después: este borrado ya no se puede deshacer. El texto borrado está en una copia que puedes descargar en «Mis notas».');
+/** The copies of unreadable stores kept aside: [{ key, when }], oldest first. The date is the start of the name; older copies have nothing after it. */
 function unreadableCopies() {
   const out = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k?.startsWith(UNREADABLE_PREFIX)) out.push({ key: k, when: k.slice(UNREADABLE_PREFIX.length + 1) });
+      if (k?.startsWith(UNREADABLE_PREFIX)) out.push({ key: k, when: k.slice(UNREADABLE_PREFIX.length + 1).slice(0, 24) });
     }
   } catch { /* no storage: no copies */ }
   return out.sort((a, b) => a.key.localeCompare(b.key));
@@ -431,12 +429,12 @@ function editor() {
       const hasDraft = !!text.value.trim();
       if (ED.dirty && hasDraft) flush();
       if (blocked || (hasDraft && (ED.failed || ED.dirty))) return;   // if a non-empty draft could not be saved, stop deletion and keep the draft
-      const snap = get(ED.key) || (hasDraft ? { text: text.value, label: ED.label, created: new Date().toISOString(), updated: new Date().toISOString() } : null);
       clearTimeout(ED.timer); ED.dirty = false; ED.failed = false; ED.warned = false;
       d.querySelector('[data-note-copy]').hidden = true;
-      const mark = remove(ED.key);
-      if (!mark) { status(blocked || 'No se pudo borrar: este navegador no deja guardar aquí.'); return; }
-      ED.deleted = { ...snap, mark };
+      const gone = remove(ED.key);
+      if (!gone) { status(blocked || 'No se pudo borrar: este navegador no deja guardar aquí.'); return; }
+      const now = new Date().toISOString();
+      ED.deleted = { text: text.value, label: ED.label, created: now, updated: now, ...gone };   // the text of the box, if another tab had already deleted the note
       if (ED.fromList) IMP.message = '';
       text.value = '';
       text.hidden = true;
@@ -448,19 +446,12 @@ function editor() {
     });
     d.querySelector('[data-note-undo]').addEventListener('click', () => {
       if (!ED.deleted || !ED.key) return;
-      const res = restoreNote(ED.key, ED.deleted);
-      if (!res?.saved) { status(blocked || (res ? laterDeletion() : 'No se pudo recuperar: este navegador no deja guardar aquí.')); return; }
-      ED.deleted = null;
-      ED.base = res.saved.updated;
-      ED.dirty = false;
+      const done = restoreNote(ED.key, ED.deleted);
+      if (!done) { status(blocked || 'No se pudo recuperar: este navegador no deja guardar aquí.'); return; }
+      openEditor(ED.key, ED.label);   // what is stored now
       if (ED.fromList) IMP.message = '';
-      text.value = res.saved.text;
-      text.hidden = false;
-      d.querySelector('[data-note-undo-box]').hidden = true;
-      chrome();
       refreshPencils(ED.key);
-      status(res.merged ? 'Esta nota cambió en otra pestaña: se han juntado las dos versiones. Revisa el texto.' : t('notes.restored', 'Nota recuperada.'));
-      text.focus();
+      status(done === 'later' ? laterDeletion() : t('notes.restored', 'Nota recuperada.'));
     });
     d.querySelector('[data-note-copy]').addEventListener('click', copyText);
     // «Listo» and Escape save at once: the close event comes later, and a reload could arrive before it. When the save
@@ -635,13 +626,10 @@ function list() {
       const del = el.closest('[data-notes-delete]');
       if (del) {
         const key = del.dataset.notesDelete;
-        const snap = get(key);
-        if (!snap) return;
-        const mark = remove(key);
-        if (!mark) { IMP.message = blocked || 'No se pudo borrar: este navegador no deja guardar aquí.'; paintList(); return; }
-        const tg = target(key);
+        const gone = remove(key);
+        if (!gone) { IMP.message = blocked || 'No se pudo borrar: este navegador no deja guardar aquí.'; paintList(); return; }
         const id = String(++undoSeq);
-        LIST_UNDO.set(id, { id, key, note: { ...snap, mark }, title: tg.title || snap.label || key });
+        if (gone.text) LIST_UNDO.set(id, { id, key, note: gone, title: target(key).title || gone.label || key });   // not if another tab had already deleted it
         IMP.message = '';
         paintList();
         refreshPencils(key);
@@ -653,10 +641,10 @@ function list() {
         const id = undo.dataset.notesUndo;
         const entry = LIST_UNDO.get(id);
         if (!entry) return;
-        const res = restoreNote(entry.key, entry.note);
-        if (!res?.saved) { IMP.message = blocked || (res ? laterDeletion() : 'No se pudo recuperar la nota.'); paintList(); return; }
+        const done = restoreNote(entry.key, entry.note);
+        if (!done) { IMP.message = blocked || 'No se pudo recuperar la nota.'; paintList(); return; }
         LIST_UNDO.delete(id);
-        IMP.message = res.merged ? 'Esta nota cambió en otra pestaña: se han juntado las dos versiones.' : '';
+        IMP.message = done === 'later' ? laterDeletion() : '';
         paintList();
         refreshPencils(entry.key);
         (d.querySelector(`[data-notes-edit="${CSS.escape(entry.key)}"]`) || d.querySelector('[data-notes-close]'))?.focus();
@@ -1014,6 +1002,8 @@ function start() {
   });
   // Another tab saved notes: the pencils follow, and an editor with nothing typed yet shows the new text.
   window.addEventListener('storage', (e) => {
+    const paintOpenList = () => { if (document.getElementById('notes-list')?.open && !IMP.pending) paintList(); };
+    if (e.key?.startsWith(UNREADABLE_PREFIX)) paintOpenList();   // a copy set aside there can be downloaded here
     if (e.key !== STORAGE_KEY && e.key !== null) return;
     refreshPencils(null);
     const d = document.getElementById('note-editor');
@@ -1023,8 +1013,7 @@ function start() {
       ED.base = n?.updated ?? null;
       chrome();
     }
-    const listD = document.getElementById('notes-list');
-    if (listD?.open && !IMP.pending) paintList();
+    paintOpenList();
   });
   // Back and forward change the card underneath: the editor saves and closes instead of staying over another card.
   const closeEditor = () => {

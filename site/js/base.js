@@ -629,6 +629,7 @@ const OPEN = [
   { q: '#vista-grafo', close: (inside) => BE.grafo.leave(inside) },
   { q: '#vista-sincronia', close: () => BE.sincronia.alternar(false) },
   { q: '#vista-ahora', beside: true, close: () => BE.cerrarAhora() },
+  { q: '#linea', beside: true, open: () => BE.lineaAbierta() && !BE.lineaEstado.modoRegla && !BE.sincronia.abierta(), close: () => BE.ponerGrande(false, true) },   // en el teléfono; con la regla puesta, Escape es suyo, y la sincronía la tapa
 ];
 const openNow = () => OPEN.filter((x) => $(x.q)?.checkVisibility() && (!x.open || x.open()));
 const hasFocus = (x) => $(x.q).contains(document.activeElement);
@@ -724,10 +725,11 @@ function iniciarEventos() {
   // Tres alturas: plegada, media y alta. Un toque despliega la plegada y pasa de media a alta y de alta a media.
   $('#hoja-asa').addEventListener('click', () => {
     if (E.hojaPlegada) plegarFicha(false);
-    else ponerMarco('hoja', hojaAlta() ? null : MARCOS.hoja.max());
+    else if (!cederLinea()) ponerMarco('hoja', hojaAlta() ? null : MARCOS.hoja.max());
   });
   $('#hoja-asa').addEventListener('keydown', (e) => {
     if (E.hojaPlegada && e.key === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); plegarFicha(false); }
+    else if (e.key === 'ArrowUp' && cederLinea()) { e.preventDefault(); e.stopPropagation(); }
     else if (!E.hojaPlegada && e.key === 'ArrowDown' && (leerMarco('hoja') ?? Infinity) <= MARCOS.hoja.min()) { e.preventDefault(); e.stopPropagation(); plegarFicha(true); }
     else if (!E.hojaPlegada) teclaMarco(e, 'hoja', false);
   });
@@ -757,6 +759,14 @@ const MARCOS = {
     // En una ventana baja la barra mide menos y el mapa cede más (css/base.css, --hoja-max).
     max: () => Math.max(96, innerHeight - altoLinea() - (ventanaBaja() ? 48 + 16 : 56 + 40)), propio: () => false },
 };
+/** En el teléfono, con la línea abierta la ficha enseña solo su nombre: subirla pliega la línea y le devuelve su sitio.
+    Devuelve los píxeles que deja libres, o 0 si no estaba abierta. */
+function cederLinea() {
+  if (!BE.lineaAbierta()) return 0;
+  const antes = altoLinea();
+  BE.ponerGrande(false, true);
+  return antes - altoLinea();
+}
 const CLAVE_MARCO = 'biblical-atlas:marco:';
 // Con la línea y la ficha muy grandes, el mapa se queda sin sitio para la tarjeta del suceso y la leyenda a la vez: ni
 // una encima de la otra (unos 400 px de alto) ni una al lado de la otra (unos 720 de ancho). Entonces la tarjeta se quita
@@ -813,7 +823,7 @@ function plegarFicha(on) {
 /** Lo que hará pulsar el asa. */
 function nombrarAsa() {
   $('#hoja-asa').setAttribute('aria-expanded', String(!E.hojaPlegada));
-  $('#hoja-asa').setAttribute('aria-label', E.hojaPlegada ? BE.t('sheet.open', 'Desplegar la ficha') : hojaAlta() ? BE.t('sheet.half', 'Bajar la ficha a media altura') : BE.t('sheet.high', 'Subir la ficha'));
+  $('#hoja-asa').setAttribute('aria-label', E.hojaPlegada ? BE.t('sheet.open', 'Desplegar la ficha') : hojaAlta() && !BE.lineaAbierta() ? BE.t('sheet.half', 'Bajar la ficha a media altura') : BE.t('sheet.high', 'Subir la ficha'));
 }
 /** Tamaño elegido a mano (arrastre o teclado); null vuelve al de siempre. */
 function ponerMarco(k, v) {
@@ -828,7 +838,7 @@ function arrastrarMarco(asa, k) {
   const m = MARCOS[k];
   let inicio = null;
   asa.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || (asa.id === 'linea-alto' && estrechaMarco())) return;   // en el teléfono solo abre y pliega (linea.js)
     inicio = { x: e.clientX, y: e.clientY, v: m.medir(), movido: false };
     try { asa.setPointerCapture(e.pointerId); } catch { /* puntero sintético */ }
   });
@@ -836,7 +846,7 @@ function arrastrarMarco(asa, k) {
     if (!inicio) return;
     const dx = e.clientX - inicio.x, dy = e.clientY - inicio.y;
     if (!inicio.movido && Math.hypot(dx, dy) < 4) return;
-    if (!inicio.movido) { inicio.movido = true; asa.classList.add('arrastrando'); document.documentElement.classList.add('marco-arrastrando'); }
+    if (!inicio.movido) { inicio.movido = true; asa.classList.add('arrastrando'); document.documentElement.classList.add('marco-arrastrando'); if (k === 'hoja' && dy < 0) inicio.v += cederLinea(); }
     e.preventDefault();
     const v = inicio.v - (k === 'panel' ? dx : dy);   // hacia la izquierda, ficha más ancha; hacia arriba, más alto
     // Se despliega al tirar de ella, y la hoja se pliega al bajarla del todo.
@@ -883,7 +893,7 @@ function iniciarMarcos() {
   if (alto) {
     arrastrarMarco(alto, 'linea');
     alto.addEventListener('click', () => BE.alternarGrande?.());
-    alto.addEventListener('keydown', (e) => teclaMarco(e, 'linea', false));
+    alto.addEventListener('keydown', (e) => { if (!estrechaMarco()) teclaMarco(e, 'linea', false); });
   }
   const recalcular = () => { for (const k of Object.keys(MARCOS)) aplicarMarco(k); };
   recalcular();
@@ -942,6 +952,8 @@ async function iniciar() {
   if (box?.id === 'q') typed();   // la caja de arriba contesta desde que hay datos
 }
 async function arrancar() {
+  // La clase de ficha que pide el enlace, ya: de ella sale el alto de la hoja en el teléfono, y no cambia al llegar los datos.
+  $('#app').dataset.card = /[#&]sel=([a-z]+):/.exec(location.hash)?.[1] || '';
   iniciarMarcos();
   try {
     const datos = await BE.chunks.start();
@@ -1063,7 +1075,7 @@ Object.assign(BE, {
   libro, citas, mercY, latDeY, interpolar, duenoViaje, esGrupo, nombreDueno, nombreDeDueno, acompanantes,
   conRamas, anterioresParada, destinosParalelos, frasesParalelos,
   // estado, registro y selección
-  E, tipo, tipos: TIPOS, existe, parseSel, selTexto, implicados, momentoDe, nombreSel, seleccionar, limpiarSeleccion, plegarFicha, fichaPlegada,
+  E, tipo, tipos: TIPOS, existe, parseSel, selTexto, implicados, momentoDe, nombreSel, seleccionar, limpiarSeleccion, plegarFicha, fichaPlegada, cederLinea,
   // cursor, reproducción, dirección y pintado
   openPopup, sucio, programar, setT, span, asegurarVisible, reproducir, alternarReproduccion, saltar, guardarHash, escribirHash, copiarEnlace, direccionPublica, textoHash, aplicarHash, parametros,
   pintarPanel, otraVezVideos, pintores, inicios, avisar, ponerPreferencia,

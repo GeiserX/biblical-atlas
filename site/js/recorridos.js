@@ -235,7 +235,7 @@ function enfocar() {
 function followed(id = E.sel.id) {
   const rc = busca(id);
   return rc && { kind: 'tour', id, sel: { tipo: 'recorrido', id }, name: rc.titulo, at: Math.min(pasoDe(id), rc.paradas.length - 1), total: rc.paradas.length,
-    items: rc.paradas.map((p, k) => ({ n: k + 1, name: stopName(p), meta: fmtAnio(Math.floor(p.t)) })),
+    items: rc.paradas.map((p, k) => ({ n: k + 1, name: stopName(p), meta: fmtAnio(Math.floor(p.t)), t: p.t })),
     go(k, auto) {
       if (R.id === id && E.sel?.id === id) { irA(k, { historia: !auto }); return; }
       R.pasoHash = k;

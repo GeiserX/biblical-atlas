@@ -7,7 +7,7 @@
 .app.linea-grande, .app.con-sincronia { --timeline-h: min(62vh, 600px); }
 /* La línea abre alta en la pantalla ancha; con el grafo o la conexión encima del mapa les deja su sitio (alto de siempre),
    salvo que se haya pedido alta con la T, el botón o el menú (linea-pedida). */
-.app.linea-grande:not(.con-sincronia):not(.linea-pedida)[data-graph] { --timeline-h: inherit; }
+@media (min-width: 761px) { .app.linea-grande:not(.con-sincronia):not(.linea-pedida)[data-graph] { --timeline-h: inherit; } }
 .linea-barra { gap: 12px; }
 .be-play__main, .be-play__btn { border: 0; cursor: pointer; }
 .be-play__btn { background: none; }
@@ -465,21 +465,66 @@
   .sinc-pregunta select { font-size: var(--fs-md); }
   .sinc-nota { display: none; }
   .sinc-tabla { --etiq: 96px !important; }
-  .app.linea-grande, .app.con-sincronia { --timeline-h: 50vh; }
   /* Lo que sigues tiene su propia fila, entre la ficha y la línea: al alcance del pulgar y en el mismo sitio aunque la hoja
-     cambie de alto. La línea crece lo que mide la fila, así que nada de lo suyo se pierde. */
+     cambie de alto. Lleva el botón de reproducir; la línea plegada, debajo, se queda con los puntos y la fecha. */
   .app.following { --hoja-cede: 24px; }   /* y la hoja cede parte: el mapa casi no lo nota */
   .app.following:has(.be-card.recorrido) { --hoja-cede: 16px; }   /* con menos, la barra cortaba la fecha de la primera parada de «Pedro» */
-  .app.following:not(.linea-grande, .con-sincronia) { --timeline-h: calc(184px + var(--follow-h)); }
   .following .be-timeline { grid-template-rows: var(--follow-h) var(--bar-h, 44px) 1fr; }   /* --bar-h: css/tactil.css */
   .follow { position: relative; inset: auto; grid-column: 1 / -1; width: auto; height: auto; gap: 0; padding-inline: 4px 10px; border-block-end: 1px solid var(--line); }
   .following .linea-barra { padding-inline-start: 6px; }
   .follow__list { inset-inline: 8px; width: auto; }
 }
-/* La lectura cede lo que medían sus propios botones, que ya no están. Más baja, la lectura ocupa la pantalla entera (estudio.css). */
-@media (max-width: 760px) and (min-height: 351px) {
-  .following .vista-lectura { max-height: min(46vh - var(--follow-h), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 8px)); }
+
+/* ---------- La línea en el teléfono: una raya de 48 px al pie, o abierta ---------- */
+/* be-linea-plegada (js/pref-init.js y js/linea.js) dice que está plegada: reproducir, la regla con sus puntos y la fecha,
+   que la abre. Los 136 px que cede van a lo que se lee (--hoja-mas en css/base.css, --lectura-mas) o, sin nada elegido, al
+   mapa. Abierta, la línea y el mapa se reparten el alto y la ficha enseña su nombre. */
+.linea-fecha, .linea-alto__cerrar { display: none; }
+@media (max-width: 760px) {
+  .app, .app.linea-grande, .app.con-sincronia { --timeline-h: 50vh; --pie: env(safe-area-inset-bottom, 0px); }
+  .app.following { --lectura-mas: calc(0px - var(--follow-h)); }
+  /* La barra de lo que se sigue sale al pulsar una marca: la línea crece lo que ella mide, y la marca no se mueve bajo el dedo.
+     No crece si al mapa no le quedan 120 px. */
+  .app.following:not(.con-sincronia) { --timeline-h: max(50vh, min(50vh + var(--follow-h), 100dvh - var(--topbar-h) - 204px)); }
+  :where(:root:not(.be-linea-plegada)) .be-app { --hoja-max: max(84px, min(126px, calc(100dvh - var(--topbar-h) - var(--timeline-h) - 120px))); }
+  .linea { padding-block-end: var(--pie); }
+  .linea-barra, .linea-fecha { touch-action: none; }   /* se tira de ellas para abrirla y plegarla (linea.js) */
+  /* Plegar, en la esquina donde estaba la fecha que la abrió. */
+  .linea-barra .linea-alto { display: inline-flex; flex: none; order: 9; cursor: pointer; }
+  .linea-alto > .be-i { display: none; }
+  .linea-alto > .linea-alto__cerrar { display: block; }
+
+  .be-linea-plegada .app { --timeline-h: calc(48px + var(--pie)) !important; --lectura-mas: 136px; }   /* también con un alto arrastrado antes */
+  .be-linea-plegada .app.following { --timeline-h: calc(48px + var(--follow-h) + var(--pie)) !important; --lectura-mas: calc(136px - var(--follow-h)); }
+  .be-linea-plegada .linea { grid-template: 47px / 60px minmax(0, 1fr) auto; }
+  .be-linea-plegada .following .linea { grid-template-rows: var(--follow-h) 47px; }
+  .be-linea-plegada :is(.linea-barra, .linea-cuerpo, .linea-fecha) { grid-row: -2; }
+  .be-linea-plegada .linea-barra { grid-column: 1; padding-inline: 8px 0; border: 0; }
+  .be-linea-plegada .linea-barra .be-play__main { width: 44px; height: 44px; }
+  .be-linea-plegada .linea-barra > :not(.be-play), .be-linea-plegada .linea-barra .be-play__btn, .be-linea-plegada .following .linea-barra { display: none; }
+  .be-linea-plegada .linea-cuerpo { grid-column: 2; overflow: hidden; }
+  .be-linea-plegada .following .linea-cuerpo { grid-column: 1 / 3; }
+  .be-linea-plegada .linea-cabeza { grid-template-columns: minmax(0, 1fr); border: 0; }
+  .be-linea-plegada .linea-pista { height: 47px !important; }   /* gana a los altos del dedo y de la letra grande (css/tactil.css) */
+  .be-linea-plegada :is(.linea-cuerpo > :not(.linea-cabeza), #carriles, .linea-ir-sel, .vista-sincronia, .separador--linea, .tick-menor) { display: none; }
+  .punto { fill: var(--ink-3); }
+  .punto--ya { fill: var(--ink); }
+  .punto--aqui { fill: var(--gold); stroke: var(--surface); stroke-width: 2; }
+  /* Ancho fijo: si cambiara con la fecha, los puntos se moverían bajo el dedo. El ancho es para «1513 a.e.c.» y los meses. */
+  .be-linea-plegada .linea-fecha { grid-column: 3; display: flex; align-items: center; gap: 4px; box-sizing: border-box; width: 106px; padding: 0 10px 0 8px; border: 0; border-inline-start: 1px solid var(--line); background: none; color: var(--ink); font: 600 17px/1.1 var(--font-serif); text-align: end; cursor: pointer; }
+  .be-linea-plegada .linea-fecha--ancha { width: 130px; }
+  .be-linea-plegada.be-letra-grande .linea-fecha { width: 120px; font-size: 20px; }
+  .be-linea-plegada.be-letra-grande .linea-fecha--ancha { width: 148px; }
+  .linea-fecha:focus-visible { outline-offset: -3px; }
+  .linea-fecha > span { flex: 1; min-width: 0; }
+  .linea-fecha > .be-i { width: 20px; height: 20px; color: var(--ink-2); }
 }
+/* Tumbado, la lectura crece lo que la línea cede ahí. */
 @media (max-width: 760px) and (max-height: 500px) {
-  .app.following:not(.linea-grande, .con-sincronia) { --timeline-h: calc(132px + var(--follow-h)); }
+  .be-linea-plegada .app { --lectura-mas: 84px; }
+  .be-linea-plegada .app.following { --lectura-mas: calc(84px - var(--follow-h)); }
+}
+/* Con la línea abierta la lectura enseña su título y deja ver el mapa. Más baja, ocupa la pantalla entera (css/estudio.css). */
+@media (max-width: 760px) and (min-height: 351px) {
+  :where(:root:not(.be-linea-plegada)) .app .vista-lectura { max-height: max(150px, calc(100dvh - var(--topbar-h) - var(--timeline-h) - 200px)); overflow: hidden auto; }
 }

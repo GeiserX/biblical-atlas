@@ -243,7 +243,7 @@ window.BE_I18N.en = {
   'notes.fileTooLarge': 'The file is too large to keep in this browser. Nothing has changed.',
   'notes.storageBlocked': 'This browser does not allow notes to be saved here. To use them, turn on local storage or leave private mode.',
   'notes.importChangedMeanwhile': 'A note changed in another tab while you were choosing. Check the conflicts before you apply.',
-  'notes.laterDeletion': 'This note was deleted again later: this deletion can no longer be undone.',
+  'notes.laterDeletion': 'This note changed later: this deletion can no longer be undone. The deleted text is in a copy that you can download in “My notes”.',
   'notes.clashDeleted': 'Deleted in another tab',
   'notes.clashKeepDeleted': 'Leave it deleted',
   // Search (js/buscar.js)
@@ -405,6 +405,9 @@ window.BE_I18N.en = {
   'speed.faster': 'Playback speed: {speed}. Faster than normal at this scale.',
   'speed.slower': 'Playback speed: {speed}. Slower than normal at this scale.',
 
+  // The time line of a phone, one line until it is opened (js/linea.js)
+  'line.openDate': '{date}: open the time line',
+  'line.close': 'Close the time line',
   // The bar of whatever you follow (js/follow.js)
   'follow.label': 'What you are following',
   'follow.play': 'Play',
