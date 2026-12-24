@@ -1111,3 +1111,13 @@ test('390: with a second finger on the folded line, the first one still opens it
     await page.context().close();
   }
 });
+
+test('390: a date with nothing chosen opens the map near its places, not at the whole Mediterranean', async () => {
+  const zooms = await Promise.all([['t=50.3000', 4.2], ['t=33.2', 5], ['t=-520', 5], ['t=-1000', 4.5]].map(async ([hash, least]) => {
+    const page = await openApp(PHONE_390, hash, { touch: true });
+    await page.waitForFunction(() => window.__be?.map?.loaded(), null, { timeout: 30000 });
+    await page.waitForTimeout(1200);
+    return [hash, least, await page.evaluate(() => window.__be.map.getZoom())];
+  }));
+  assert.deepEqual(zooms.filter(([, least, zoom]) => zoom < least - 0.01), []);
+});

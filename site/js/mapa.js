@@ -2716,10 +2716,12 @@ function encuadrarEpoca(t, { siVisible = false } = {}) {
 function mostrarPablo() {
   if (E.sel || !map || nearNow()) return;   // #cerca= has its own frame, and a style that loads late must not undo it
   const w = BE.dondeEsta(E.t);
-  if (!w?.pos) { encuadrarEpoca(E.t, { siVisible: true }); return; }
+  if (!w?.pos) { encuadrarEpoca(E.t, { siVisible: !estrecha() }); return; }   // en el teléfono, siempre: de lejos se ve, pero no se lee
   const hoja = altoHoja();
   const z = zonaLibre(), q = map.project(w.pos), m = 40;
-  if (q.x > z.x0 + m && q.x < z.x1 - m && q.y > z.y0 + m && q.y < z.y1 - m) return;
+  // En el teléfono, con la línea plegada, Pablo ya se ve en el encuadre de inicio, pero de tan lejos no caben ni los nombres.
+  const deLejos = estrecha() && map.getZoom() < ZOOM_MOVIL;
+  if (!deLejos && q.x > z.x0 + m && q.x < z.x1 - m && q.y > z.y0 + m && q.y < z.y1 - m) return;
   map.jumpTo({ center: w.pos, zoom: estrecha() ? Math.max(map.getZoom(), ZOOM_MOVIL) : map.getZoom() });
   const cq = map.project(w.pos);
   map.jumpTo({ center: map.unproject([cq.x, cq.y + hoja / 2]) });
