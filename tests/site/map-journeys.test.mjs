@@ -437,7 +437,7 @@ test('4B: no journey is drawn outside its own date plus the grey year, even when
   await page.context().close();
 });
 
-test('F-085/F-177/F-187: stops keep fill when another place opens, return legs curve apart, and Timoteo is named with Pablo at Filipos', async () => {
+test('F-085/F-177: stops keep fill when another place opens, and return legs curve apart', async () => {
   const page = await openMap();
   // F-177: primer-viaje has curved return segments (>2 coordinates) so opposing arrows do not collide.
   await drawnAt(page, 48.0, { tipo: 'viaje', id: 'primer-viaje' });
@@ -455,13 +455,9 @@ test('F-085/F-177/F-187: stops keep fill when another place opens, return legs c
   });
   assert.ok(bg, 'attenuated visited stop must exist when Colosas opens during primer-viaje');
   assert.notEqual(bg, 'rgb(255, 255, 255)', 'attenuated visited stop keeps its accent fill');
-  // F-187: #sel=evento:lidia-se-bautiza names Timoteo with Pablo at Filipos.
-  await drawnAt(page, 50.0, { tipo: 'evento', id: 'lidia-se-bautiza' });
-  const pabloText = await page.evaluate(() => document.querySelector('.pablo')?.title || document.querySelector('.pablo-rotulo')?.textContent || '');
-  assert.match(pabloText, /Timoteo/i, `Timoteo appears with Pablo at Filipos: "${pabloText}"`);
   // F-085: Mileto opened from its own card lands at the same stop state (visitado, solid) as from tercer-viaje/14.
   await page.evaluate(() => { window.__be.setT(50.3); window.__be.seleccionar({ tipo: 'lugar', id: 'mileto' }); });
-  await page.waitForTimeout(300);
+  await page.waitForSelector('.marca-lugar.resaltado[data-sel="lugar:mileto"]', { state: 'attached' });   // the choice is painted, and with it the state of the stop
   const milLugar = await page.evaluate(() => {
     const el = document.querySelector('.marca-lugar[data-sel="lugar:mileto"]');
     return { visitado: !!el?.classList.contains('visitado'), futuro: !!el?.classList.contains('futuro') };

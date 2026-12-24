@@ -1,6 +1,6 @@
 # Uso
 
-Todo lo que hace la aplicación, vista a vista. La regla de la casa: **una fecha lo mueve todo**. La fecha de arriba manda; el mapa, la ficha y la línea de tiempo la siguen.
+Todo lo que hace la aplicación, vista a vista. Para verlo paso a paso están los [recorridos de uso](user-journeys.md). La regla de la casa: **una fecha lo mueve todo**. La fecha de arriba manda; el mapa, la ficha y la línea de tiempo la siguen.
 
 ## La fecha
 
@@ -24,14 +24,14 @@ Todo lo que hace la aplicación, vista a vista. La regla de la casa: **una fecha
 
 ## La ficha
 
-Un lugar, una persona, un suceso, una carta, un viaje, un periodo, un hallazgo o un capítulo abren su ficha.
+Un lugar, una persona, un suceso, una carta, un viaje, un periodo, un hallazgo o un libro abren su ficha. Un capítulo abre [su lectura](#el-capítulo-en-el-mapa).
 
 ![La ficha de Filipos: qué fue, sus pasajes, su fuente con su marca y qué pasaba allí en el año 50](images/screenshots/ficha.png)
 
 - **Pasajes.** Cada cita lleva a su capítulo en jw.org, con los versículos citados resaltados.
 - **Por qué lo decimos.** Qué pasaje o qué párrafo sostiene cada dato. La marca dice de qué fuente es: punto lleno, la Biblia o una publicación que la explica; aro, otra fuente, como un hallazgo arqueológico, que acompaña y nunca corrige a la primera.
-- **Pendiente de verificar.** Un dato que aún no hemos comprobado lo dice.
-- **Vídeos.** Los vídeos públicos de jw.org que nombran ese lugar, esa persona o ese capítulo, con enlace a cada uno.
+- **Pendiente de verificar.** Es la única marca de certeza. La lleva un dato que nadie ha comprobado todavía en su fuente. Una ficha sin ella está comprobada.
+- **Vídeos.** Los vídeos públicos de jw.org que nombran ese lugar o esa persona, con enlace a cada uno. Los de un capítulo están en su lectura.
 - **Proponer una corrección.** Abre una incidencia en GitHub con el fichero del dato ya puesto.
 
 ## La búsqueda
@@ -124,7 +124,7 @@ El atlas busca lo que cita ese pasaje: primero los sucesos y después las parada
 
 Si nada lo cita, se abre la lectura del capítulo, y al principio una línea dice que nada del atlas cita ese pasaje. Dos tramos separados (`#p=Hch16:1,5`), un libro que no existe o un versículo que su libro no tiene no abren nada: un aviso dice por qué.
 
-«Compartir o imprimir», al pie de cada ficha, abre un menú con el enlace a esa ficha, su cita y, en un recorrido, la hoja para imprimir. Si la ficha se abrió con un enlace a un pasaje, el enlace que se copia es ese mismo.
+«Compartir», al pie de cada ficha, abre un menú con el enlace a esa ficha y su cita. En un recorrido y en la lectura de un capítulo se llama «Compartir o imprimir» y prepara también la hoja. Si la ficha se abrió con un enlace a un pasaje, el enlace que se copia es ese mismo.
 
 ## Teclado
 
@@ -150,4 +150,4 @@ La ficha es una hoja inferior sobre el mapa, con su asa arriba; las seis escalas
 
 ### Lectura sin paneles de contexto
 
-En «El capítulo en el mapa», «Solo lectura y mapa» oculta la barra de arriba, los botones del mapa, la línea de tiempo, la ficha, «Mientras tanto» y la leyenda. El navegador recuerda la elección para la próxima lectura. Se puede desmarcar para recuperar los paneles. No filtra los lugares ni las rutas del mapa y no cambia los datos o el cursor. El enlace de la vista conserva esta opción con `foco=1`; cerrar la lectura devuelve los paneles.
+En «El capítulo en el mapa», «Solo lectura y mapa» oculta la barra de arriba, los botones del mapa, la línea de tiempo, la ficha, «Mientras tanto» y la leyenda. El navegador recuerda la elección para la próxima lectura. La barra de lo que sigues no se oculta. «Volver al atlas entero», arriba, recupera los paneles. No filtra los lugares ni las rutas del mapa y no cambia los datos o el cursor. El enlace de la vista conserva esta opción con `foco=1`; cerrar la lectura devuelve los paneles.

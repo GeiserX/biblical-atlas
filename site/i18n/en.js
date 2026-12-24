@@ -492,7 +492,6 @@ window.BE_I18N.en = {
   'map.credits': 'Credits',
   'map.candOffset': 'Mark moved so that it can be read; it shares its coordinates with another proposal.',
   'map.estimatedPosShort': 'estimated position',
-  'map.andMore': 'and {n} more',
   'map.layerEmpty': 'None in view',
   'map.names.noModern': 'no modern name',
   'map.legend.title': 'Legend',

@@ -589,3 +589,57 @@ test('a first visit cut short is completed by the next one', async () => {
   await next.goto(`${base}acerca.html`);
   await waitFilled(next);
 });
+
+test('a visit that asks for the rest while the one before is still bringing it gets what that one could not', async () => {
+  // Reload after a cut: the fill of the first visit goes on in the worker, and it already left behind what was refused.
+  const context = await newContext();
+  const cut = /\/(data\.detail\.json|maps\/.*)$/;
+  let release;
+  const held = new Promise((ok) => { release = ok; });
+  await context.route(cut, (r) => r.abort());
+  await context.route(/\/icon-512\.png$/, async (r) => { await held; await r.continue().catch(() => {}); });   // one file that takes long keeps it going
+  const page = await newPage(context);
+  await page.goto(`${base}index.html`);
+  await started(page);
+  await waitCached(page, 'videos-pasajes.json');   // the last of the list: all but the held file has been tried
+  const left = await notKept(page);
+  assert.ok(left.includes('data.detail.json') && left.includes('icon-512.png'), `this test proves nothing: ${left}`);
+  // Counted in the worker, after its own listener: a page that has sent the message does not say that it has arrived.
+  const worker = context.serviceWorkers().find((w) => w.url().endsWith('/sw.js'));
+  await worker.evaluate(() => { self.fillsAsked = 0; self.addEventListener('message', (e) => { if (e.data?.type === 'fill') self.fillsAsked++; }); });
+  await page.close();
+  await context.unroute(cut);
+  const next = await newPage(context);
+  await next.goto(`${base}acerca.html`);
+  for (let i = 0; i < 300 && !(await worker.evaluate(() => self.fillsAsked)); i++) await next.waitForTimeout(200);
+  assert.equal(await worker.evaluate(() => self.fillsAsked), 1, 'the second visit never asked the worker');
+  assert.ok((await notKept(next)).includes('icon-512.png'), 'the first fill ended before the second visit asked');
+  release();
+  await waitFilled(next);
+});
+
+test('a fill that fails while another visit has asked still gives that visit its own round', async () => {
+  // sw.js alone, in node:vm: the cache cannot be opened the first time (no room, a closed profile), and then it can.
+  const listeners = {}, opened = [];
+  const self = { location: 'http://x/sw.js', addEventListener: (type, f) => { listeners[type] = f; } };
+  const box = { self, URL, Response, console, importScripts() { vm.runInContext(fs.readFileSync(path.join(SITE_DIR, 'sw-manifest.js'), 'utf8'), box); },
+    caches: { open: () => new Promise((ok, fail) => { opened.push({ ok, fail }); }) } };
+  vm.createContext(box);
+  vm.runInContext(fs.readFileSync(path.join(SITE_DIR, 'sw.js'), 'utf8'), box);
+  const ask = () => { let done; listeners.message({ data: { type: 'fill' }, waitUntil: (p) => { done = p; } }); return done.then(() => 'done', (err) => err.message); };
+  const turn = () => new Promise((ok) => { setTimeout(ok); });
+  const whole = { match: async (url) => (String(url).endsWith('.late') ? undefined : new Response('')) };
+  const first = ask(), second = ask();
+  opened[0].fail(new Error('no room'));
+  await turn();
+  assert.equal(opened.length, 2, 'the round of the second visit never began');
+  opened[1].ok(whole);
+  assert.deepEqual([await first, await second], ['done', 'done']);
+  // With nobody else asking, the failure is said, and the next visit begins again.
+  const third = ask();
+  opened[2].fail(new Error('no room'));
+  assert.equal(await third, 'no room');
+  const fourth = ask();
+  opened[3].ok(whole);
+  assert.equal(await fourth, 'done');
+});

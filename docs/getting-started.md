@@ -20,7 +20,7 @@ Tres marcos gobernados por una sola fecha:
 
 Prueba esto en el primer minuto:
 
-1. Escribe «Hch 16» en la búsqueda (o pulsa `/`). El cursor va al año 50, el mapa encuadra los lugares del capítulo y la ficha lo abre, con el enlace para leerlo en jw.org.
+1. Escribe «Hch 16» en la búsqueda (o pulsa `/`). El cursor va al año 50, el mapa encuadra los lugares del capítulo y se abre su lectura, con el enlace a jw.org.
 2. Arrastra el cursor de la línea de tiempo. Pablo se mueve por su ruta y la ficha de la fecha dice qué pasa.
 3. En la barra de arriba, pulsa el mapa actual (el globo) y luego la cortina. Los mismos lugares sobre el mapa de hoy.
 
@@ -46,6 +46,7 @@ MapLibre GL JS 6.11.2 está alojado en `site/vendor/maplibre-gl/`, así que el m
 
 ## Qué hacer después
 
+- [Recorridos de uso](user-journeys.md): doce cosas que puedes hacer, paso a paso.
 - [Uso](usage.md): cada vista, la dirección de la página y el teclado.
 - [Cómo funciona](how-it-works.md): cómo tratamos las fuentes y cómo está montada la aplicación.
 - [Desarrollo](development.md): compilar, validar y proponer un cambio.

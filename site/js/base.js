@@ -924,6 +924,16 @@ function iniciarReunion() {
   });
   new MutationObserver(pintarBoton).observe(raiz, { attributes: true, attributeFilter: ['class'] });
   pintarBoton();
+  // De vuelta con Atrás, el navegador puede dar el mapa tal como se dejó, y en el calendario o en «Acerca de» se cambió la
+  // elección (js/tema.js hace lo mismo allí). Lo que no está guardado se queda como está.
+  window.addEventListener('pageshow', (e) => {
+    if (!e.persisted) return;
+    for (const nombre of ['letra-grande', 'reunion']) {
+      let v = null;
+      try { v = localStorage.getItem(`biblical-atlas:pref:${nombre}`); } catch { /* sin almacenamiento */ }
+      if (v !== null && (v === '1') !== document.documentElement.classList.contains(`be-${nombre}`)) ponerPreferencia(nombre, v === '1');
+    }
+  });
 }
 
 // ---------------------------------------------------------------------------

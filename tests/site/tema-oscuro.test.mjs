@@ -140,7 +140,7 @@ const SURFACES = [
   { name: 'línea en meses', open: app('sel=viaje:segundo-viaje&t=50.3000&v=1.5&linea=grande') },
   { name: 'sobre las fechas', screens: ['1440'], open: app(T, (p) => p.evaluate(() => window.BE.sobreLasFechas())) },
   { name: 'elegir fecha', open: app(T, (p, s) => press(p, s, '#fecha')) },
-  { name: 'modo lectura', open: app('leer=hch-16') },
+  { name: 'El capítulo en el mapa', open: app('leer=hch-16') },
   { name: 'grafo', open: app(`grafo=pablo&${T}`, async (p) => {
     await p.locator('#vista-grafo .gnodo').nth(1).hover().catch(() => {});
   }) },
@@ -627,7 +627,7 @@ test('F-091/F-076c: calendario.html fits 320 px with large text, and detail 500 
     await page.waitForSelector('#contenido [data-cal-reintentar-fuentes]', { timeout: 20000 });
     await page.locator('#letra-boton').tap();
     const fit = await page.evaluate(() => {
-      const volver = document.querySelector('.cal-cab [data-volver]');
+      const volver = document.querySelector('.cal-cab .be-btn[data-volver]')   /* the logo is a way back too */;
       const vr = volver?.getBoundingClientRect();
       const notice = document.querySelector('#fuentes [role="status"]')?.textContent || '';
       return {
@@ -652,12 +652,102 @@ test('calendar: be-letra-grande is set by tema.js before deferred calendario.js 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   try {
     const page = await context.newPage();
-    await page.addInitScript(() => localStorage.setItem('biblical-atlas:pref:letra-grande', '1'));
+    // Nothing is painted before there is a <body>: the class has to be there when the parser adds it, not later.
+    await page.addInitScript(() => {
+      localStorage.setItem('biblical-atlas:pref:letra-grande', '1');
+      new MutationObserver((_, o) => {
+        if (!document.body) return;
+        window.largeAtBody = document.documentElement.classList.contains('be-letra-grande');
+        o.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    });
     await page.route((u) => !u.href.startsWith(base) || /\/js\/calendario\.js$/.test(u.pathname), (r) => r.abort());
     await page.goto(`${base}calendario.html`, { waitUntil: 'domcontentloaded' });
-    const hasClass = await page.evaluate(() => document.documentElement.classList.contains('be-letra-grande'));
+    const hasClass = await page.evaluate(() => window.largeAtBody);
     assert.equal(hasClass, true, 'tema.js must add be-letra-grande before first paint / before calendario.js runs');
   } finally {
     await context.close();
   }
 });
+
+test('calendar: when the sources belong to a newer version of the data, the retry button loads the page again', { timeout: 60000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    // A deploy between the two downloads: the page keeps the old core, so asking only for the detail fails every time.
+    let deployed = false, cores = 0;
+    await page.route((u) => !u.href.startsWith(base) || /data\.(core|detail)\.json$/.test(u.pathname), async (r) => {
+      const url = r.request().url();
+      if (!url.startsWith(base)) return r.abort();
+      const core = url.includes('data.core');
+      if (core) cores++;
+      const data = JSON.parse(fs.readFileSync(path.join(SITE_DIR, core ? 'data.core.json' : 'data.detail.json'), 'utf8'));
+      if (core && !deployed) data.version = 'old';
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
+    });
+    await page.goto(`${base}calendario.html`, { waitUntil: 'load' });
+    await page.waitForSelector('[data-cal-reintentar-fuentes]', { timeout: 20000 });
+    deployed = true;
+    await page.locator('[data-cal-reintentar-fuentes]').tap();
+    await page.waitForFunction(() => !document.querySelector('[data-cal-reintentar-fuentes]') && document.querySelectorAll('#fuentes a[href^="https://"]').length > 0, null, { timeout: 15000 });
+    assert.equal(cores, 2, 'the page was loaded again');
+  } finally {
+    await context.close();
+  }
+});
+
+test('calendar: the retry button for the sources keeps the explanations that are open', { timeout: 60000 }, async () => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    let fail = true, release;
+    const held = new Promise((ok) => { release = ok; });
+    await page.route((u) => !u.href.startsWith(base) || /data\.detail\.json$/.test(u.pathname), async (r) => {
+      if (!r.request().url().startsWith(base)) return r.abort();
+      if (fail) return r.fulfill({ status: 500, body: 'boom' });
+      await held;
+      return r.continue();
+    });
+    await page.goto(`${base}calendario.html`, { waitUntil: 'load' });
+    await page.waitForSelector('[data-cal-reintentar-fuentes]', { timeout: 20000 });
+    const open = () => page.evaluate(() => [...document.querySelectorAll('.cal-hecho:has(details[open])')].map((x) => x.id));
+    await page.locator('#mes-anadido .cal-por-que summary').tap();
+    assert.deepEqual(await open(), ['mes-anadido']);
+    fail = false;
+    await page.locator('[data-cal-reintentar-fuentes]').tap();
+    await page.waitForSelector('#fuentes [aria-busy="true"]');
+    assert.deepEqual(await open(), ['mes-anadido'], 'closed while the sources were coming');
+    await page.locator('#dia-hebreo .cal-por-que summary').tap();   // one more, opened meanwhile
+    release();
+    await page.waitForFunction(() => document.querySelectorAll('#fuentes a[href^="https://"]').length > 0, null, { timeout: 20000 });
+    assert.deepEqual((await open()).sort(), ['dia-hebreo', 'mes-anadido'], 'closed when the sources came');
+  } finally {
+    await context.close();
+  }
+});
+
+// The browser may give back a page as it was left (back/forward cache), while the other page changed what is stored.
+for (const [file, large, moon] of [['calendario.html', '#letra-boton', '#reunion-boton'], ['acerca.html', null, '#reunion-boton'], ['index.html', '#portada-letra', '#portada-reunion'], [`index.html#${T}`, null, '#reunion-boton']]) {
+  test(`${file} given back by the back button reads the large text and the dark look again`, { timeout: 60000 }, async () => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    try {
+      const page = await context.newPage();
+      await page.route((u) => !u.href.startsWith(base), (r) => r.abort());
+      await page.goto(`${base}${file}`, { waitUntil: 'load' });
+      if (file.startsWith('index')) await page.waitForFunction(() => window.BE?.D, null, { timeout: 30000 });
+      // What is stored when the page comes back, and what it shows then: a choice that is not stored stays as it was.
+      const back = (stored) => page.evaluate(async ([stored, large, moon]) => {
+        for (const k of ['letra-grande', 'reunion']) if (stored === null) localStorage.removeItem(`biblical-atlas:pref:${k}`); else localStorage.setItem(`biblical-atlas:pref:${k}`, stored);
+        window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+        await new Promise((ok) => { setTimeout(ok, 50); });
+        const on = (c) => document.documentElement.classList.contains(c), pressed = (sel) => sel && document.querySelector(sel).getAttribute('aria-pressed');
+        return [on('be-letra-grande'), on('be-reunion'), pressed(large), pressed(moon)];
+      }, [stored, large, moon]);
+      assert.deepEqual(await back('1'), [true, true, large && 'true', 'true']);
+      assert.deepEqual(await back(null), [true, true, large && 'true', 'true']);
+      assert.deepEqual(await back('0'), [false, false, large && 'false', 'false']);
+    } finally {
+      await context.close();
+    }
+  });
+}

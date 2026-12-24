@@ -575,25 +575,26 @@ test('phone: year 50 keeps Pablo on one line, Troas, and the 1Te·2Te letter pil
   assert.equal(y50.troasVisible, true, 'Troas label stays visible on phone in year 50');
   assert.equal(y50.cartaVisible, true, '1Te·2Te letter pill stays visible on phone in year 50');
   await phone.context().close();
-  // Desktop: when Pablo's long label is shortened to «Pablo» near stops, stepping dates must not flicker the long text.
-  const desk = await open(DESKTOP);
-  await desk.evaluate(() => { window.__be.setT(50.3); window.__be.map.jumpTo({ center: [24.5, 40.5], zoom: 4.2 }); });
-  await still(desk);
-  const flickers = await desk.evaluate(async () => {
-    const rot = document.querySelector('.pablo-rotulo');
-    if (!rot || rot.textContent.includes(',')) return ['not-shortened'];
-    const seen = [];
-    const mo = new MutationObserver(() => { if (rot.textContent.includes(',')) seen.push(rot.textContent); });
-    mo.observe(rot, { childList: true, subtree: true, characterData: true });
-    for (const dt of [0.005, 0.01, 0.015]) {
-      window.__be.setT(50.3 + dt);
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+});
+
+test('the marker of Pablo is named only «Pablo», also where others travel with him, on a phone and on a computer', async () => {
+  const wrong = [];
+  for (const [name, screen] of [['phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }], ['desktop', DESKTOP]]) {
+    const page = await open(screen);
+    // Filipos, in 50: Silas, Timoteo and Lucas are with him. His name gives way to a stop beside him; on the computer, in 50.3, it has room and shows.
+    for (const [t, center, sel, zoom = 6] of [[50.0, [24.3, 41], null], [50.0, [24.3, 41], { tipo: 'evento', id: 'lidia-se-bautiza' }], [50.3, [24.5, 40.5], null], [50.3, [24.5, 40.5], null, 8]]) {
+      await page.evaluate(([t, center, sel, zoom]) => { if (sel) window.__be.seleccionar(sel); window.__be.setT(t); window.__be.map.jumpTo({ center, zoom }); }, [t, center, sel, zoom]);
+      await still(page);
+      const label = await page.evaluate(() => {
+        const el = document.querySelector('.pablo'), rot = el?.querySelector('.pablo-rotulo');
+        const stop = window.BE.dondeEsta(window.BE.E.t).en;
+        return { together: window.BE.acompanantes(stop.viaje, stop.p.orden).length > 1, shown: !el.classList.contains('sin-etiqueta') || window.BE.E.t < 50.2 || innerWidth < 500, name: rot?.firstChild.textContent, all: `${el?.title}|${el?.getAttribute('aria-label') || ''}` };
+      });
+      if (!label.together || !label.shown || label.name !== 'Pablo' || label.all !== '|') wrong.push([name, t, sel?.id, label]);
     }
-    mo.disconnect();
-    return seen;
-  });
-  assert.deepEqual(flickers, [], `Pablo label flickered with long text on desktop: ${flickers.join(' | ')}`);
-  await desk.context().close();
+    await page.context().close();
+  }
+  assert.deepEqual(wrong, []);
 });
 
 test('1513 a.e.c.: Moisés keeps his label at the exodus', async () => {
@@ -626,26 +627,5 @@ test('actual map: dragging the date and the map calls neither setFilter nor setL
     return log;
   });
   assert.deepEqual(calls, [], `unexpected style mutations while moving map/date in Actual: ${calls.join(', ')}`);
-  // Pablo label width cache: width 0 (while hidden) is never stored, and once visible it caches a positive width.
-  await page.evaluate(() => { window.__be.setT(50.3); });
-  await still(page);
-  const cacheCheck = await page.evaluate(async () => {
-    const pablo = document.querySelector('.pablo'), rot = pablo?.querySelector('.pablo-rotulo');
-    if (!pablo || !rot) return null;
-    rot._anchoTexto = ''; rot._anchoW = 0;
-    pablo.style.display = 'none';
-    window.__be.map.jumpTo({ center: window.__be.map.getCenter(), zoom: window.__be.map.getZoom() });
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const whileHidden = { cached: rot._anchoTexto === rot.dataset.full, w: rot._anchoW || 0 };
-    pablo.style.display = '';
-    window.__be.map.jumpTo({ center: window.__be.map.getCenter(), zoom: window.__be.map.getZoom() });
-    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const whileShown = { cached: rot._anchoTexto === rot.dataset.full, w: rot._anchoW || 0 };
-    return { full: rot.dataset.full, whileHidden, whileShown };
-  });
-  assert.ok(cacheCheck && cacheCheck.full !== 'Pablo', 'Pablo has companion text on desktop at year 50.3');
-  assert.equal(cacheCheck.whileHidden.cached, false, 'zero-width measurement must not be cached');
-  assert.equal(cacheCheck.whileShown.cached, true, 'positive width is cached once visible');
-  assert.ok(cacheCheck.whileShown.w > 20, `cached Pablo width too small: ${cacheCheck.whileShown.w}`);
   await page.context().close();
 });

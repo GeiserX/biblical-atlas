@@ -148,17 +148,26 @@ async function collect(cache) {
 }
 
 /** Guarda lo que falte de REST, dos a la vez para dejar sitio a lo que pida quien lee. Lo que falle se intenta en la
-    próxima visita; la página lo pide cada vez que abre. */
-let filling = null;
+    próxima visita; la página lo pide cada vez que abre. Si lo pide mientras la visita anterior aún lo está trayendo, al
+    acabar se da otra vuelta: lo que falló antes ya quedó atrás, y esperaba a una tercera visita. */
+let filling = null, askedAgain = false;
 function fill() {
+  askedAgain = true;
   return (filling ??= (async () => {
-    const cache = await caches.open(CACHE);
-    const late = await readLate(cache);
-    await each([...late, ...REST], 2, async (rel) => {
-      try { if (!(await cache.match(BASE + rel))) await fetchOwn(cache, rel); } catch { /* sin red: la próxima vez */ }
-    });
-    if (late.length) await writeLate(cache, late);
+    while (askedAgain) {
+      askedAgain = false;
+      // Si esta vuelta falla y otra visita ya pidió la suya, se le da; si no la espera nadie, el fallo se dice.
+      try { await fillOnce(); } catch (err) { if (!askedAgain) throw err; }
+    }
   })().finally(() => { filling = null; }));
+}
+async function fillOnce() {
+  const cache = await caches.open(CACHE);
+  const late = await readLate(cache);
+  await each([...late, ...REST], 2, async (rel) => {
+    try { if (!(await cache.match(BASE + rel))) await fetchOwn(cache, rel); } catch { /* sin red: la próxima vez */ }
+  });
+  if (late.length) await writeLate(cache, late);
 }
 
 self.addEventListener('install', (e) => e.waitUntil(install()));
