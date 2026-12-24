@@ -2170,3 +2170,25 @@ test('a place opened has a stay in it in view, by its address and from another d
     await p.context().close();
   }
 });
+
+test('a name above that is measured late moves the rows a story brought, and cuts none of them', async () => {
+  const p = await open(DESKTOP, 'sel=recorrido:pedro&paso=4');
+  const rows = () => p.evaluate(() => {
+    const body = document.querySelector('#linea-cuerpo'), r = body.getBoundingClientRect(), end = r.top + body.clientHeight;
+    const marks = [...document.querySelectorAll('#linea-filas .carril[data-carril="sucesos"] .m')].map((e) => e.getBoundingClientRect());
+    return { top: body.scrollTop, cut: marks.filter((m) => m.top < end - 3 && m.bottom > end + 3).length };
+  });
+  await p.waitForTimeout(1300);   // the row of the stop is brought again for one second only
+  await p.evaluate(() => { window.BE.sucio.linea = true; window.BE.programar(); });
+  await frames(p, 4);
+  const before = await rows();
+  assert.ok(before.top > 0 && before.cut === 0, JSON.stringify(before));
+  // The names are measured again when the width changes: one of them now needs 9 px more.
+  await p.evaluate(() => { const name = document.querySelector('.carril[data-carril="reyes-iturea"] .carril-rotulo').firstElementChild; name.style.minHeight = `${name.closest('.carril').offsetHeight + 9}px`; });
+  await p.setViewportSize({ width: 1439, height: 900 });
+  await frames(p, 6);
+  const after = await rows();
+  assert.equal(after.cut, 0, JSON.stringify({ before, after }));
+  assert.equal(after.top, before.top + 9);
+  await p.context().close();
+});

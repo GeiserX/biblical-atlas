@@ -629,9 +629,11 @@ function pintarFilas(V, med) {
   const selT = BE.selTexto(E.sel);
   // Al cambiar de escala, el carril que se lee arriba del panel se queda donde estaba aunque cambie lo de encima: al pasar
   // a «Meses» las filas de los meses aparecen arriba y empujaban hacia abajo lo que se leía. Arriba del todo no se ancla:
-  // lo nuevo se ve. Sin cambio de escala (un clic que trae la vista, la reproducción) los carriles no se mueven.
+  // lo nuevo se ve. Sin cambio de escala (un clic que trae la vista, la reproducción) los carriles no se mueven, salvo que
+  // sigan donde los dejó el sitio (pararEn) y un nombre de más arriba, medido más tarde, haya partido la fila de abajo.
   const otraEscala = pintadoSpan && Math.abs(view.span / pintadoSpan - 1) > 1e-6;
-  const anclas = otraEscala && med?.top > 0 ? carrilesAntes.filter((a) => a.top + a.alto > med.top) : [];
+  const puestas = !otraEscala && !hold && med?.top === puestaEn;
+  const anclas = (otraEscala || puestas) && med?.top > 0 ? carrilesAntes.filter((a) => a.top + a.alto > med.top) : [];
   for (const c of carrilesVista) {
     const x = carrilEls.get(c.id);
     c.top = top;
@@ -664,10 +666,11 @@ function pintarFilas(V, med) {
   // El primero de los que se leían que sigue en la línea (uno sin nada a la nueva escala se esconde).
   let ancla = null, anclado = null;
   for (const a of anclas) { anclado = carrilesVista.find((c) => c.id === a.id && c.alto); if (anclado) { ancla = a; break; } }
-  if (anclado && anclado.top !== ancla.top) {
+  if (anclado && anclado.top !== ancla.top && (otraEscala || filaPartida(med.top + med.vh - cabAlto) > 0)) {
     const cuerpo = $('#linea-cuerpo');
     cuerpo.scrollTop = Math.max(0, med.top + anclado.top - ancla.top);
     med = { ...med, top: cuerpo.scrollTop };
+    if (puestas) puestaEn = med.top;
   }
   fijarMeses(med?.vh ?? $('#linea-cuerpo').clientHeight);
   if (otraVez) { sucio.linea = true; programar(); }
