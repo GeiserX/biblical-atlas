@@ -210,9 +210,9 @@ test('following Hechos 27 keeps the current passage and pause together through f
     });
     assert.deepEqual(bounds, [...bounds].sort((a, b) => a - b), `heading and pause at passage ${i + 1}`);
     if (i === 1) {
-      const before = await page.locator('.lectura-cuerpo').evaluate((e) => e.scrollTop += 15);
-      await page.evaluate(() => BE.lectura.repintar());
-      assert.equal(await page.locator('.lectura-cuerpo').evaluate((e) => e.scrollTop), before);
+      // In one call: between two, a slow machine lets the playback reach the next passage, which scrolls.
+      const [before, after] = await page.evaluate(() => { const top = () => document.querySelector('.lectura-cuerpo').scrollTop; document.querySelector('.lectura-cuerpo').scrollTop += 15; const was = top(); BE.lectura.repintar(); return [was, top()]; });
+      assert.equal(after, before);
     }
   }
   await play.tap();
