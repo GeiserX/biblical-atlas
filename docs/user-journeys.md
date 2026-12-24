@@ -139,6 +139,6 @@ Lo mejor para saber si el atlas se entiende es ver a otra persona usarlo. Bastan
 
 Apunta qué escribió en la búsqueda, dónde se paró y qué palabra no entendió, sin nombres ni datos personales. Si algo no se entiende, [abre una incidencia](https://github.com/GeiserX/biblical-atlas/issues).
 
-## Cómo se han comprobado
+## Lo que falta por probar
 
-Estos recorridos salen de una prueba de uso de diciembre de 2026, en la que programas de inteligencia artificial hicieron de visitantes. Después se cambió el atlas y se repitieron los pasos en la versión nueva, con un navegador automático basado en Chromium. No se han probado con personas, en teléfonos reales, en Safari, en Firefox ni con un lector de pantalla.
+Nadie ha probado todavía estos recorridos con personas reales ni en teléfonos reales.
