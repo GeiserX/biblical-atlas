@@ -2204,7 +2204,15 @@ const VELOCIDADES = [
 const velocidadAuto = () => { const v = span() / 160; return VELOCIDADES.reduce((m, x) => (Math.abs(Math.log(x[0] / v)) < Math.abs(Math.log(m[0] / v)) ? x : m)); };
 const velocidadActual = () => VELOCIDADES[L.vel ?? clamp(VELOCIDADES.indexOf(velocidadAuto()) + L.ritmo, 0, VELOCIDADES.length - 1)];
 BE.velocidad = () => velocidadActual()[0];
-BE.textoVelocidad = () => `${velocidadActual()[1]} por segundo`;
+BE.textoVelocidad = () => {
+  const [n, unit] = velocidadActual()[1].split(' ');
+  const say = { hora: () => BE.t('speed.hour', '{n} hora por segundo', { n }), horas: () => BE.t('speed.hours', '{n} horas por segundo', { n }),
+    día: () => BE.t('speed.day', '{n} día por segundo', { n }), días: () => BE.t('speed.days', '{n} días por segundo', { n }),
+    semana: () => BE.t('speed.week', '{n} semana por segundo', { n }), semanas: () => BE.t('speed.weeks', '{n} semanas por segundo', { n }),
+    mes: () => BE.t('speed.month', '{n} mes por segundo', { n }), meses: () => BE.t('speed.months', '{n} meses por segundo', { n }),
+    año: () => BE.t('speed.year', '{n} año por segundo', { n }), años: () => BE.t('speed.years', '{n} años por segundo', { n }) };
+  return say[unit]();
+};
 const claveVel = (x) => norm(x[1].replace('ñ', 'ni')).replace(' ', '-');   // «vel=3-meses», «vel=1-anio», «vel=2-dias»: sin tildes en la dirección
 function cambiarVelocidad(d) {
   L.ritmo = clamp(VELOCIDADES.indexOf(velocidadActual()) + d, 0, VELOCIDADES.length - 1) - VELOCIDADES.indexOf(velocidadAuto());
@@ -2213,7 +2221,9 @@ function cambiarVelocidad(d) {
 function pintarVelocidad() {
   if (L.vel != null) { L.ritmo = L.vel - VELOCIDADES.indexOf(velocidadAuto()); L.vel = null; }
   const i = VELOCIDADES.indexOf(velocidadActual()), texto = BE.textoVelocidad();
-  const ayuda = `Velocidad al reproducir: ${texto}. ${L.ritmo ? `Más ${L.ritmo > 0 ? 'deprisa' : 'despacio'} de lo normal en esta escala.` : 'Sigue a la escala de la línea.'}`;
+  const ayuda = L.ritmo > 0 ? BE.t('speed.faster', 'Velocidad al reproducir: {speed}. Más deprisa de lo normal en esta escala.', { speed: texto })
+    : L.ritmo < 0 ? BE.t('speed.slower', 'Velocidad al reproducir: {speed}. Más despacio de lo normal en esta escala.', { speed: texto })
+      : BE.t('speed.normal', 'Velocidad al reproducir: {speed}. Sigue a la escala de la línea.', { speed: texto });
   for (const el of document.querySelectorAll('[data-vel-texto]')) { if (el.textContent !== texto) el.textContent = texto; el.title = ayuda; }
   for (const b of document.querySelectorAll('[data-vel]')) b.disabled = +b.dataset.vel < 0 ? i <= 0 : i >= VELOCIDADES.length - 1;
   document.querySelectorAll('.velocidad').forEach((g) => g.classList.toggle('manual', !!L.ritmo));

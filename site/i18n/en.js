@@ -385,6 +385,23 @@ window.BE_I18N.en = {
   'Origen': 'Origin',
   'Destino': 'Destination',
 
+  'person.morePlaces': 'And {n} more: they are all in “Relate to…”, “See the graph”.',
+
+  // The speed of the playback, in the menu of the time line (js/linea.js)
+  'speed.hour': '{n} hour per second',
+  'speed.hours': '{n} hours per second',
+  'speed.day': '{n} day per second',
+  'speed.days': '{n} days per second',
+  'speed.week': '{n} week per second',
+  'speed.weeks': '{n} weeks per second',
+  'speed.month': '{n} month per second',
+  'speed.months': '{n} months per second',
+  'speed.year': '{n} year per second',
+  'speed.years': '{n} years per second',
+  'speed.normal': 'Playback speed: {speed}. It follows the scale of the time line.',
+  'speed.faster': 'Playback speed: {speed}. Faster than normal at this scale.',
+  'speed.slower': 'Playback speed: {speed}. Slower than normal at this scale.',
+
   // The bar of whatever you follow (js/follow.js)
   'follow.label': 'What you are following',
   'follow.play': 'Play',

@@ -419,7 +419,7 @@ function personDetails(id) {
       ${gruposRelacion(filas).map((gr) => grupoRelacionHtml(id, gr, relacionLi)).join('')}${avisoSinPasaje}</div></section>` : ''}
     ${lugares.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Lugares de su vida')} <b class="cuenta">${lugares.length}</b></h3>
       <div class="be-list">${lugares.slice(0, 14).map((a) => BE.botonSel(a.sel, nombreDe(a.sel), esc([a.tr ? textoFecha(a) : '', a.verbo].filter(Boolean).join(' · ')))).join('')}</div>
-      ${lugares.length > 14 ? `<p class="be-muted">Y ${lugares.length - 14} más: están todos en «Relacionar con…», «Ver el grafo».</p>` : ''}</div></section>` : ''}
+      ${lugares.length > 14 ? `<p class="be-muted">${esc(BE.t('person.morePlaces', 'Y {n} más: están todos en «Relacionar con…», «Ver el grafo».', { n: lugares.length - 14 }))}</p>` : ''}</div></section>` : ''}
     ${eventos.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Sucesos')} <b class="cuenta">${eventos.length}</b></h3>
       <div class="be-list">${eventos.map((a) => BE.botonSel(a.sel, nombreDe(a.sel), esc([textoFecha(a), lugarDe(a.sel), a.ref].filter(Boolean).join(' · ')))).join('')}</div></div></section>` : ''}
     ${viajes.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${viajes.some((a) => a.verbo === 'su viaje') ? 'Sus viajes' : 'Viajes'}</h3>
