@@ -229,6 +229,7 @@ test('a stop pressed in the card or on the map right after a step of the playbac
   // The card lists the stops only on the last one.
   for (const target of ['[data-recorrido-ir]', '.marca-num']) {
     await page.locator('body').press('Shift');
+    if (target === '.marca-num') await page.waitForFunction(() => BE.mapa.gl, null, { timeout: 5000 });   // go() draws the markers only on a map
     const played = await page.evaluate((css) => {
       BE.follow.go(css === '.marca-num' ? 14 : 15, true);
       const at = BE.follow.now.at;
@@ -240,6 +241,36 @@ test('a stop pressed in the card or on the map right after a step of the playbac
     await frames(page);
     await page.goBack();
     await page.waitForFunction((n) => document.querySelector('.follow__at').textContent.startsWith(`${n} de `), played, { timeout: 5000 });
+  }
+  assert.deepEqual(page.errors, []);
+});
+
+test('a stop chosen by hand just before the playback moves on, with no frame between the two, stops it and is not skipped', async () => {
+  const page = await openPage(DESKTOP, 'sel=recorrido:pedro&paso=3');
+  const [before, after, playing] = await page.evaluate(() => {
+    // The next step of the playback is held, to run it right after the press and before anything is painted.
+    const real = window.setTimeout;
+    let next = null;
+    window.setTimeout = (fn, ms, ...rest) => { if (ms === 9000) next = fn; return real(fn, ms, ...rest); };
+    BE.follow.toggle();
+    window.setTimeout = real;
+    const at = BE.follow.now.at;
+    document.querySelector('#panel-cuerpo .recorrido').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    next();
+    return [at, BE.follow.now.at, BE.follow.playing];
+  });
+  assert.deepEqual([after, playing], [before + 1, false]);
+  assert.deepEqual(page.errors, []);
+});
+
+test('the keyboard stays on its row of the open list while the playback goes on', async () => {
+  const page = await openPage(DESKTOP, KINDS.tour);
+  await part(page, 'list').click();
+  await page.locator('[data-follow-go="4"]').focus();
+  for (const step of [1, 2]) {
+    await page.evaluate((k) => BE.follow.go(k, true), step);
+    await frames(page);
+    assert.deepEqual(await page.evaluate(() => [document.querySelector('#follow-list [aria-current]').dataset.followGo, document.activeElement.dataset.followGo]), [String(step), '4']);
   }
   assert.deepEqual(page.errors, []);
 });
