@@ -66,9 +66,10 @@ after(async () => { await browser?.close(); server?.close(); if (tmp) fs.rmSync(
 
 /** Two painted frames: every painter has seen the last change. */
 const frames = (page) => page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
-async function openPage(screen, hash) {
+async function openPage({ map = true, ...screen }, hash) {
   const context = await browser.newContext({ deviceScaleFactor: 1, locale: 'es-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block', ...screen });
   await context.route((url) => url.hostname !== '127.0.0.1', (route) => route.abort());
+  if (!map) await context.route('**/vendor/maplibre-gl/**', (route) => route.abort());
   const page = await context.newPage();
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(String(e)));
@@ -181,23 +182,32 @@ test('each step by hand of a journey is one step back; playing adds none, and a 
   assert.deepEqual(page.errors, []);
 });
 
-test('the graph and «¿Cómo se relacionan dos?» stop the playback and take the bar away; closing them brings it back, stopped', async () => {
-  const page = await openPage(DESKTOP, KINDS.journey);
-  const state = () => page.evaluate(() => ({ playing: BE.follow.playing, bar: !document.querySelector('#follow').hidden }));
-  for (const view of ['conexion', 'grafo']) {
-    await part(page, 'play').click();
-    await frames(page);
-    assert.deepEqual(await state(), { playing: true, bar: true }, view);
-    // As «Estudio» opens them: the question with no names; the graph with the card that is open.
-    await page.evaluate((v) => (v === 'grafo' ? BE.grafo.abrir(BE.selTexto(BE.E.sel)) : BE.conexion.abrir(null, null)), view);
-    await frames(page);
-    assert.deepEqual(await state(), { playing: false, bar: false }, `${view}: it still plays behind`);
-    await page.evaluate((v) => BE[v].cerrar(), view);
-    await frames(page);
-    assert.deepEqual(await state(), { playing: false, bar: true }, `${view}: closed`);
-  }
-  assert.deepEqual(page.errors, []);
-});
+// A map that is there moves when a view opens, and asks for a frame. While it loads, or in a browser without it, only the view does.
+for (const [name, screen, folded] of [['1440x900', DESKTOP], ['1280x700, no map', { viewport: { width: 1280, height: 700 }, map: false }], ['390, the sheet folded', PHONE, true], ['390, the sheet folded, no map', { ...PHONE, map: false }, true]]) {
+  test(`${name}: the graph and «¿Cómo se relacionan dos?» stop the playback and take the bar away; closing them brings it back, stopped`, async () => {
+    const page = await openPage(screen, KINDS.journey);
+    const state = () => page.evaluate(() => ({ playing: BE.follow.playing, bar: !document.querySelector('#follow').hidden }));
+    // No frame painted for half a second: from here on, only what the view itself asks for is painted.
+    await page.evaluate(() => { BE.pintores.push(() => { window.paintedAt = performance.now(); }); });
+    const rest = () => page.waitForFunction(() => performance.now() - (window.paintedAt || 0) > 500, null, { polling: 50 });
+    for (const view of ['conexion', 'grafo']) {
+      await part(page, 'play').click();
+      await frames(page);
+      if (folded) await page.evaluate(() => BE.plegarFicha(true));   // the first stop opens the sheet
+      await rest();
+      assert.deepEqual(await state(), { playing: true, bar: true }, view);
+      // As «Estudio» opens them: the question with no names; the graph with the card that is open.
+      await page.evaluate((v) => (v === 'grafo' ? BE.grafo.abrir(BE.selTexto(BE.E.sel)) : BE.conexion.abrir(null, null)), view);
+      await frames(page);
+      assert.deepEqual(await state(), { playing: false, bar: false }, `${view}: it still plays behind`);
+      await rest();
+      await page.evaluate((v) => BE[v].cerrar(), view);
+      await frames(page);
+      assert.deepEqual(await state(), { playing: false, bar: true }, `${view}: closed`);
+    }
+    assert.deepEqual(page.errors, []);
+  });
+}
 
 test('a chapter with one passage says «1 pasaje», in English too', async () => {
   const page = await openPage(DESKTOP, KINDS.reading);

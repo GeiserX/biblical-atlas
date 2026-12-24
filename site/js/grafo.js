@@ -204,6 +204,7 @@ let rellenoPuesto = -1;
 estudio.relleno = () => {
   // A :has() on the app root made every moving SVG invalidate the whole page.
   $('#app').toggleAttribute('data-graph', abierto() || conAbierta());
+  BE.programar();   // the bar of what you follow comes and goes with these views (follow.js), also when nothing changes size
   const map = BE.mapa?.gl;
   if (!map?.setPadding) return;
   const caja = map.getContainer().getBoundingClientRect();
