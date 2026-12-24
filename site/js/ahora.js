@@ -297,10 +297,8 @@ function devolverFoco(vista) {
   (volverA?.isConnected && volverA.checkVisibility() ? volverA : $('#ahora-boton') || $('#panel-cuerpo')).focus({ preventScroll: true });
 }
 /** On a phone the box does not fit over the map with the card, nor with the whole time line: while it is open it folds both. */
-let lineBack = false;
 function ponerAhora(on) {
-  if (on && BE.lineaAbierta()) { lineBack = true; BE.ponerGrande(false); }
-  if (!on && lineBack) { lineBack = false; BE.ponerGrande(true); }
+  BE.prestarLinea(on);
   if (!on) devolverFoco($('#vista-ahora'));
   ahoraAbierta = on;
   if (on && !tablaEnLaFicha()) BE.foldSheet(); else if (!on) BE.unfoldSheet();

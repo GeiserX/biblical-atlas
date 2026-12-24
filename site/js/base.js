@@ -629,7 +629,7 @@ const OPEN = [
   { q: '#vista-grafo', close: (inside) => BE.grafo.leave(inside) },
   { q: '#vista-sincronia', close: () => BE.sincronia.alternar(false) },
   { q: '#vista-ahora', beside: true, close: () => BE.cerrarAhora() },
-  { q: '#linea', beside: true, open: () => BE.lineaAbierta() && !BE.lineaEstado.modoRegla, close: () => BE.ponerGrande(false, true) },   // en el teléfono; con la regla puesta, Escape es suyo
+  { q: '#linea', beside: true, open: () => BE.lineaAbierta() && !BE.lineaEstado.modoRegla && !BE.sincronia.abierta(), close: () => BE.ponerGrande(false, true) },   // en el teléfono; con la regla puesta, Escape es suyo, y la sincronía la tapa
 ];
 const openNow = () => OPEN.filter((x) => $(x.q)?.checkVisibility() && (!x.open || x.open()));
 const hasFocus = (x) => $(x.q).contains(document.activeElement);
@@ -838,13 +838,12 @@ function arrastrarMarco(asa, k) {
   const m = MARCOS[k];
   let inicio = null;
   asa.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || (asa.id === 'linea-alto' && estrechaMarco())) return;   // en el teléfono solo abre y pliega (linea.js)
     inicio = { x: e.clientX, y: e.clientY, v: m.medir(), movido: false };
     try { asa.setPointerCapture(e.pointerId); } catch { /* puntero sintético */ }
   });
   asa.addEventListener('pointermove', (e) => {
     if (!inicio) return;
-    if (k === 'linea' && estrechaMarco() && !BE.lineaAbierta()) { soltar(); return; }   // al tirar hacia abajo se ha plegado (linea.js)
     const dx = e.clientX - inicio.x, dy = e.clientY - inicio.y;
     if (!inicio.movido && Math.hypot(dx, dy) < 4) return;
     if (!inicio.movido) { inicio.movido = true; asa.classList.add('arrastrando'); document.documentElement.classList.add('marco-arrastrando'); if (k === 'hoja' && dy < 0) inicio.v += cederLinea(); }
@@ -894,7 +893,7 @@ function iniciarMarcos() {
   if (alto) {
     arrastrarMarco(alto, 'linea');
     alto.addEventListener('click', () => BE.alternarGrande?.());
-    alto.addEventListener('keydown', (e) => teclaMarco(e, 'linea', false));
+    alto.addEventListener('keydown', (e) => { if (!estrechaMarco()) teclaMarco(e, 'linea', false); });
   }
   const recalcular = () => { for (const k of Object.keys(MARCOS)) aplicarMarco(k); };
   recalcular();

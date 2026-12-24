@@ -960,12 +960,12 @@ test('390: a tap and a drag on the dots move the date; pulling the line up opens
 });
 
 test('390: the date opens the timeline on the row of what is chosen, the arrow and Escape close it, and the phone remembers', async () => {
-  for (const hash of ['sel=persona:moises&t=-1512.2', 'sel=parada:segundo-viaje/8']) {
+  for (const [hash, height] of [['sel=persona:moises&t=-1512.2', 422], ['sel=parada:segundo-viaje/8', 470]]) {
     const page = await openApp(PHONE_390, hash, { touch: true });
     await page.locator('#linea-fecha').tap();
     await page.waitForTimeout(700);
     const s = await lineState(page);
-    assert.deepEqual([s.open, s.line, s.focus], [true, 422, 'linea-alto'], hash);
+    assert.deepEqual([s.open, s.line, s.focus], [true, height, 'linea-alto'], hash);
     assert.match(await page.locator('#linea-alto').getAttribute('aria-label'), /^Plegar la línea de tiempo$/);
     const row = await page.evaluate(() => {
       const body = document.querySelector('#linea-cuerpo').getBoundingClientRect(), head = document.querySelector('.linea-cabeza').getBoundingClientRect();
@@ -1036,6 +1036,78 @@ test('390: the dots stand out from the line, in the light and in the dark', asyn
       return ['.punto:not(.punto--ya)', '.punto--ya', '.punto--aqui'].map((q) => { const l = lum(getComputedStyle(document.querySelector(`#linea-cursor ${q}`)).fill); return (Math.max(l, under) + 0.05) / (Math.min(l, under) + 0.05); }).filter((k) => k < 3);
     });
     assert.deepEqual(low, [], String(extraClass));
+    await page.context().close();
+  }
+});
+
+const savedLine = (page) => page.evaluate(() => [localStorage.getItem('biblical-atlas:pref:linea-abierta'), sessionStorage.getItem('biblical-atlas:marco:linea')]);
+
+test('390: Escape closes «¿Quién había en un lugar?» first, and leaves the timeline under it open', async () => {
+  const page = await openApp(PHONE_390, 'sel=persona:pablo&t=50.3000', { touch: true, line: true });
+  await page.locator('#linea-menu-boton').tap();
+  await page.locator('#linea-menu [data-linea="sincronia"]').tap();
+  await page.locator('#vista-sincronia').waitFor();
+  // The keyboard is still in the timeline, outside of the window over it.
+  assert.equal(await page.evaluate(() => document.querySelector('#linea').contains(document.activeElement) && !document.querySelector('#vista-sincronia').contains(document.activeElement)), true);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  assert.deepEqual([await page.locator('#vista-sincronia').isVisible(), (await lineState(page)).open, (await savedLine(page))[0]], [false, true, '1']);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+  assert.deepEqual([(await lineState(page)).open, (await savedLine(page))[0]], [false, '0'], 'the second Escape folds the line');
+});
+
+test('390: the arrow keys on the arrow of the timeline do not change its height', async () => {
+  const page = await openApp(PHONE_390, 'sel=persona:pablo&t=50.3000', { touch: true, line: true });
+  await page.locator('#linea-alto').focus();
+  for (const key of ['ArrowDown', 'ArrowUp', 'Home']) await page.keyboard.press(key);
+  await page.waitForTimeout(400);
+  const keys = await lineState(page);
+  assert.deepEqual([keys.open, keys.line, await savedLine(page)], [true, 422, ['1', null]]);
+});
+
+test('390: pulling the arrow of the timeline down folds it, and saves no height for the wide screen', async () => {
+  const page = await openApp(PHONE_390, 'sel=persona:pablo&t=50.3000', { touch: true, line: true });
+  const [x, y] = await middle(page, '#linea-alto');
+  await swipe(page, [x, y], [x, y + 90]);
+  const pulled = await lineState(page);
+  assert.deepEqual([pulled.open, pulled.line, await savedLine(page)], [false, 48, ['0', null]], 'pulled down');
+  await openLine(page);
+  assert.equal((await lineState(page)).line, 422, 'opened again');
+});
+
+for (const [what, between, want] of [
+  ['gives the timeline back', async () => {}, { open: true, line: 422 }],
+  ['leaves the timeline as the reader put it meanwhile', async (page) => { await openLine(page); await page.locator('#linea-alto').tap(); await page.waitForTimeout(500); }, { open: false, line: 48 }],
+  ['does not enlarge the timeline of a phone turned meanwhile', async (page) => { await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(500); }, { open: false, line: 132 }],
+]) test(`390: closing «Ahora mismo» ${what}`, async () => {
+  const page = await openApp(PHONE_390, 't=50.3000', { touch: true, line: true });
+  await page.locator('#ahora-boton').tap();
+  await page.waitForTimeout(500);
+  assert.equal((await lineState(page)).open, false, '«Ahora mismo» did not fold the line');
+  await between(page);
+  await page.locator('#vista-ahora [data-ahora="cerrar"]').tap();
+  await page.waitForTimeout(500);
+  const s = await lineState(page);
+  assert.deepEqual({ open: s.open, line: s.line }, want);
+});
+
+test('390: with a second finger on the folded line, the first one still opens it and the date goes back', async () => {
+  for (const lifted of [false, true]) {
+    const page = await openApp(PHONE_390, 'sel=persona:pablo&t=50.3000', { touch: true });
+    const b = await page.locator('#pista').boundingBox(), y = b.y + b.height / 2, start = await lineState(page);
+    const first = { x: b.x + b.width * 0.3, y, id: 1 }, second = { x: b.x + b.width * 0.8, y, id: 2 };
+    const cdp = await page.context().newCDPSession(page);
+    const send = async (type, touchPoints) => { await cdp.send('Input.dispatchTouchEvent', { type, touchPoints }); await page.waitForTimeout(40); };
+    await send('touchStart', [first]);
+    await send('touchStart', [first, second]);
+    const rest = lifted ? [] : [second];
+    if (lifted) await send('touchEnd', [second]);   // the finger that goes
+    for (let dy = 15; dy <= 90; dy += 15) await send('touchMove', [{ ...first, y: y - dy }, ...rest]);
+    await send('touchEnd', []);
+    await page.waitForTimeout(600);
+    const s = await lineState(page);
+    assert.deepEqual([s.open, s.t], [true, start.t], lifted ? 'the second finger was lifted before' : 'the second finger stayed');
     await page.context().close();
   }
 });

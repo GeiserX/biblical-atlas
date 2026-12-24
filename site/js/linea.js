@@ -1311,21 +1311,23 @@ function ponerIrSelDeLado(b) {
   if (!b._tapado) return;
   b.classList.add('en-rotulos');
   b.style.left = '4px'; b.style.right = '';
-  // Debajo del nombre del primer carril, si ese carril tiene sitio; si no, sobre su pista, debajo de la regla: encima del
-  // nombre lo tapaba.
-  let y = cab + cabAlto + 4;
+  // Debajo del nombre del primer carril a la vista que tenga sitio; si no lo tiene ninguno, sobre la pista del primero,
+  // debajo de la regla: encima del nombre lo tapaba.
+  const y = cab + cabAlto + 4;
   const linea = $('#linea').getBoundingClientRect(), height = () => b.getBoundingClientRect().height;   // aquí es más estrecho: un nombre largo pide más líneas
   for (const el of document.querySelectorAll('#linea-filas .carril:not([hidden])')) {
     const c = el.getBoundingClientRect();
     if (c.bottom <= linea.top + y) continue;
     const n = el.querySelector('.be-lane-label > :is(.carril-nombre, span)')?.getBoundingClientRect();
+    if (!n) continue;
     const fits = () => n.bottom + 2 + height() <= Math.min(c.bottom, linea.bottom);
     // One line more, with the letters of another system, and the button went over the names of the events: closer lines first.
-    if (n && !fits()) b.classList.add('tight');
-    if (n && fits()) y = Math.max(y, n.bottom + 2 - linea.top);
-    else if (n) { b.classList.remove('en-rotulos', 'tight'); b.style.left = lado === 'izq' ? `${+b.dataset.car + 4}px` : ''; b.style.right = lado === 'der' ? '6px' : ''; }
-    break;
+    b.classList.remove('tight');
+    if (!fits()) b.classList.add('tight');
+    if (fits()) { b.style.top = `${Math.max(y, n.bottom + 2 - linea.top)}px`; return; }
   }
+  b.classList.remove('en-rotulos', 'tight');
+  b.style.left = lado === 'izq' ? `${+b.dataset.car + 4}px` : ''; b.style.right = lado === 'der' ? '6px' : '';
   b.style.top = `${y}px`;
 }
 function irASel(b) {
@@ -2018,7 +2020,9 @@ function nombrarAlto() {
     el botón o el menú, se ve alta también con ellos. */
 const grafoEncima = () => !!document.querySelector('.mapa > :is(.vista-grafo, .vista-conexion):not([hidden])');
 const grandeVista = () => L.grande && (telefono.matches || L.pedida || !grafoEncima());
+let prestada = false;
 function ponerGrande(on, pedida = false) {
+  prestada = false;
   const foco = document.activeElement, cambia = on !== L.grande;
   if (telefono.matches && pedida) {
     abierta = on;
@@ -2042,6 +2046,13 @@ function ponerGrande(on, pedida = false) {
   const b = $('[data-linea="grande"]');
   if (b) b.setAttribute('aria-pressed', String(grandeVista()));
   BE.guardarHash();
+}
+/** «Ahora mismo» pliega la línea del teléfono y al cerrarse la devuelve, salvo que entretanto otra cosa la haya abierto o
+    plegado: quien lee, o el teléfono al girar (ponerGrande lo olvida). */
+function prestarLinea(on) {
+  if (on ? !lineaAbierta() : !prestada) return;
+  ponerGrande(!on);
+  prestada = on;
 }
 /** La tecla T, el botón de alto y el menú cambian lo que se ve: alta si se ve normal, normal si se ve alta. */
 const alternarGrande = () => ponerGrande(!grandeVista(), true);
@@ -2924,8 +2935,10 @@ function iniciarLinea() {
   document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => ponerEscala(+b.dataset.zoom)));
   $('#linea-fecha').addEventListener('click', () => ponerGrande(true, true));
   // En el teléfono, tirar hacia arriba de la línea plegada la abre, y tirar hacia abajo de la barra de la abierta la pliega.
+  // Cuenta solo el dedo que empezó: otro que se pose o se levante no cambia nada.
   let tiron = null;
   $('#linea').addEventListener('pointerdown', (e) => {
+    if (tiron && tiron.id !== e.pointerId) return;
     const deRaya = plegada();
     tiron = !estrecha() || e.button > 0 || e.target.closest('#follow, #vista-sincronia') || !(deRaya || e.target.closest('.linea-barra')) ? null
       : { id: e.pointerId, x: e.clientX, y: e.clientY, deRaya, t: e.target.closest('#pista') ? E.t : null };
@@ -2945,7 +2958,7 @@ function iniciarLinea() {
     }
     ponerGrande(deRaya, true);
   }, true);
-  for (const tipo of ['pointerup', 'pointercancel']) window.addEventListener(tipo, () => { tiron = null; }, true);
+  for (const tipo of ['pointerup', 'pointercancel']) window.addEventListener(tipo, (e) => { if (tiron?.id === e.pointerId) tiron = null; }, true);
   nombrarAlto();
   // Al girar el teléfono o cambiar el ancho de la ventana, cada forma de la página abre como siempre.
   telefono.addEventListener('change', () => { nombrarAlto(); ponerGrande(altaDeInicio()); });
@@ -3030,7 +3043,7 @@ function ponerMarcaPulsada(id, persona = null) {
 }
 
 Object.assign(BE, {
-  pintarLineaFija, pintarCursor, fechaVisible, iniciarLinea, irA, encuadrarTiempo, duracion, ponerGrande, alternarGrande, lineaAbierta, plegarLinea, colorPotencia, fmtMes,
+  pintarLineaFija, pintarCursor, fechaVisible, iniciarLinea, irA, encuadrarTiempo, duracion, ponerGrande, prestarLinea, alternarGrande, lineaAbierta, plegarLinea, colorPotencia, fmtMes,
   marcaPulsada, carrilPulsado, ponerMarcaPulsada, lineaEstado: L, SPAN_MIN,
 });
 })();

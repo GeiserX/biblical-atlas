@@ -483,6 +483,9 @@
 @media (max-width: 760px) {
   .app, .app.linea-grande, .app.con-sincronia { --timeline-h: 50vh; --pie: env(safe-area-inset-bottom, 0px); }
   .app.following { --lectura-mas: calc(0px - var(--follow-h)); }
+  /* La barra de lo que se sigue sale al pulsar una marca: la línea crece lo que ella mide, y la marca no se mueve bajo el dedo.
+     No crece si al mapa no le quedan 120 px. */
+  .app.following:not(.con-sincronia) { --timeline-h: max(50vh, min(50vh + var(--follow-h), 100dvh - var(--topbar-h) - 204px)); }
   :where(:root:not(.be-linea-plegada)) .be-app { --hoja-max: max(84px, min(126px, calc(100dvh - var(--topbar-h) - var(--timeline-h) - 120px))); }
   .linea { padding-block-end: var(--pie); }
   .linea-barra, .linea-fecha { touch-action: none; }   /* se tira de ellas para abrirla y plegarla (linea.js) */
