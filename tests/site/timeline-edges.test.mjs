@@ -68,7 +68,7 @@ async function open(screen, theme, hash) {
   await p.goto(hash ? `${base}#${hash}` : base);
   // On a phone the line starts folded, without its lanes: the date on it opens the whole of it.
   await p.waitForFunction(() => window.BE?.lineaMarcas && window.__be, null, { timeout: 60000 });
-  if (SCREENS[screen].isMobile) await p.evaluate(() => { if (!window.BE.lineaAbierta()) document.querySelector('#linea-fecha').click(); });
+  if (SCREENS[screen].isMobile) await p.evaluate(() => { if (window.BE.lineaAbierta?.() === false) document.querySelector('#linea-fecha').click(); });
   await p.waitForFunction(() => window.BE?.lineaMarcas && document.querySelector('#linea-filas .m'), null, { timeout: 60000 });
   if (theme === 'reunión') assert.ok(await p.evaluate(() => document.documentElement.classList.contains('be-reunion')), 'meeting mode is on');
   await frames(p);
