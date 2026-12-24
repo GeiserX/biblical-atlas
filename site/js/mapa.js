@@ -1457,23 +1457,13 @@ function pintarMapa() {
   pintarHallazgos();
   pintarRepite(g);
   pintarFundidos(g.dibujados);
-  // Pablo (y quienes están con él en esta parada o en «Ahora mismo», F-187)
+  // Pablo, solo con su nombre: quién va con él lo dice la ficha, y tantos nombres taparían el mapa.
   if (w?.pos && verViajes && (!soloViaje || soloViaje === V?.id)) {
     moveMarker(marcaPablo, w.pos);
     if (!marcaPablo.puesta) { marcaPablo.addTo(map); marcaPablo.puesta = true; }
     // Misma regla de «estimada» en una parada venga de donde venga (F-085).
     const stopEst = w.parada ? !!(w.en?.p?.fecha?.aprox || w.en?.p?.estado === 'pendiente' || w.incierto) : !!(w.estimada || w.incierto);
     marcaPablo.getElement().classList.toggle('estimada', stopEst);
-    const compIds = new Set(conPablo(t));
-    const compNombres = [...compIds].map((id) => nombrePersona(id)).filter(Boolean);
-    const pabloRot = marcaPablo.getElement().querySelector('.pablo-rotulo');
-    if (pabloRot) {
-      const largo = compNombres.length === 0 ? 'Pablo'
-        : compNombres.length <= 2 ? `Pablo, ${compNombres.join(', ')}`
-          : `Pablo, ${compNombres.slice(0, 2).join(', ')} ${BE.t('map.andMore', 'y {n} más', { n: compNombres.length - 2 })}`;
-      if (pabloRot.dataset.full !== largo) { pabloRot.dataset.full = largo; sucio.etiquetas = true; }
-      marcaPablo.getElement().title = compNombres.length ? `Pablo, ${compNombres.join(', ')}` : 'Pablo';
-    }
   } else {
     if (marcaPablo.puesta) { marcaPablo.remove(); marcaPablo.puesta = false; }
   }
@@ -1946,34 +1936,8 @@ function pintarEtiquetas() {
   // paradas (89) se guarda el orden de fuera de una ruta: Pablo empata con un número y un viajero va detrás de los dos.
   if (marcaPablo?.puesta) {
     const pEl = marcaPablo.getElement();
-    const pRot = pEl.querySelector('.pablo-rotulo');
     const pPos = marcaPablo.getLngLat().toArray();
-    const pPx = map.project(pPos);
-    const marcoP = map.getContainer().getBoundingClientRect();
-    const full = pRot?.dataset.full || 'Pablo';
-    const der = pPx.x < (estrecha() ? 80 : 180);
-    pEl.classList.toggle('pablo--der', der);
-    let texto = estrecha() ? 'Pablo' : full;
-    // En escritorio, medimos el ancho del texto largo una sola vez por texto (sin escribir ni medir el DOM en cada arrastre).
-    if (!estrecha() && pRot && full !== 'Pablo') {
-      if (pRot._anchoTexto !== full) {
-        const prev = pRot.innerHTML;
-        pRot.innerHTML = `${esc(full)}<small>${esc(BE.t('map.estimatedPosShort', 'posición estimada'))}</small>`;
-        const r = pRot.getBoundingClientRect();
-        if (r.width > 0) { pRot._anchoTexto = full; pRot._anchoW = r.width; pRot._anchoH = r.height; }
-        pRot.innerHTML = prev;
-      }
-      const w = pRot._anchoW || 0, h = pRot._anchoH || 14;
-      const left = marcoP.left + (der ? pPx.x + 22 : pPx.x - 22 - w), right = left + w;
-      const top = marcoP.top + pPx.y - 18, bottom = top + h;
-      const chocaParada = marcas.some(({ m }) => !m.region && m.clase !== 'agua' && (m.el.classList.contains('visitado') || m.el.classList.contains('futuro'))
-        && (() => { const q = map.project(m.pos); return Math.hypot(q.x - pPx.x, q.y - pPx.y) > 4 && q.x + marcoP.left >= left - 4 && q.x + marcoP.left <= right + 4 && q.y + marcoP.top >= top - 4 && q.y + marcoP.top <= bottom + 4; })());
-      if (chocaParada || left < marcoP.left + 4 || right > marcoP.right - 4) texto = 'Pablo';
-    }
-    if (pRot) {
-      const html = `${esc(texto)}<small>${esc(BE.t('map.estimatedPosShort', 'posición estimada'))}</small>`;
-      if (pRot.dataset.html !== html) { pRot.innerHTML = html; pRot.dataset.html = html; }
-    }
+    pEl.classList.toggle('pablo--der', map.project(pPos).x < 80);   // junto al borde izquierdo, el nombre va a su derecha
     extra(pEl, '.pablo-rotulo', vecinos ? 89 : 99, pPos);
   }
   // El nombre de la persona elegida no cede ante nadie, tampoco ante el de Pablo cuando va con él.
@@ -3080,11 +3044,6 @@ function iniciar() {
   BE.pintores.push(() => { if (candFoco && !(E.sel?.tipo === 'lugar' && E.sel.id === candFoco.lugar)) { candFoco = null; sucio.mapa = true; } });
   // Al cambiar entre tema claro y modo reunión, se repintan los nombres del mapa actual.
   new MutationObserver(() => aplicarTemaActual()).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-  // Cuando cargan las fuentes web, olvidamos el ancho guardado del rótulo de Pablo para medirlo con la fuente real.
-  BE.conLetra?.(() => {
-    const pRot = marcaPablo?.getElement?.()?.querySelector('.pablo-rotulo');
-    if (pRot) { pRot._anchoTexto = ''; sucio.etiquetas = true; programar(); }
-  });
   // Las flechas dentro de .modos cambian el modo de mapa sin mover la fecha en base.js (F-171a).
   $('.modos')?.addEventListener('keydown', (e) => {
     const dir = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
