@@ -1479,7 +1479,8 @@ test('an unreadable store that had no room for its copy is tried again once ther
 });
 
 test('without migrar-claves.js an unreadable store still goes aside, and the page does not say that there is no room', { timeout: 180000 }, async () => {
-  const context = await newContext(DESKTOP);
+  // No service worker: it has the script in its store, and a route does not see what a worker gives.
+  const context = await newContext({ ...DESKTOP, serviceWorkers: 'block' });
   try {
     await context.route(/migrar-claves\.js/, (route) => route.abort());
     await context.addInitScript((k) => { if (!sessionStorage.once) { sessionStorage.once = '1'; localStorage.setItem(k, 'ROTO {'); } }, KEY);
