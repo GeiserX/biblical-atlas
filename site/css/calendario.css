@@ -1,4 +1,5 @@
 /* biblical-atlas · página «El calendario»: una columna de lectura con los tokens del kit, como «Acerca de». */
+:root.be-letra-grande { --fs-2xs: 15px; --fs-xs: 15.5px; --fs-sm: 17px; --fs-md: 19px; --fs-lg: 21px; --fs-xl: 24px; --fs-2xl: 29px; --fs-3xl: 36px; }
 html { background: var(--paper); }
 body { margin: 0; font: 400 var(--fs-lg)/1.6 var(--font-sans); color: var(--ink); background: var(--paper); }
 a { color: var(--link); }
@@ -6,13 +7,15 @@ a { color: var(--link); }
 
 .cal-cab { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 20px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .cal-cab .be-logo, .cal-cab .be-btn { text-decoration: none; }
+#letra-boton { cursor: pointer; flex: none; font-family: var(--font-serif); font-size: 16px; font-weight: 700; }
+#letra-boton[aria-pressed="true"] { background: var(--gold-soft); color: var(--gold-ink); border-color: var(--gold-line); }
 
 .cal { max-width: 960px; margin: 0 auto; padding: 36px 24px 48px; }
 .cal-eyebrow { color: var(--tier1); }
 .cal h1 { font: 600 clamp(34px, 6vw, 52px)/1.05 var(--font-serif); margin: 8px 0 12px; letter-spacing: -.01em; }
 .cal-entrada { font: 400 var(--fs-xl)/1.55 var(--font-serif); color: var(--ink-2); margin: 0 0 22px; max-width: 760px; }
 .cal-indice { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
-.cal-indice a { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
+.cal-indice a { display: inline-flex; align-items: center; min-height: 30px; padding: 4px 12px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
 .cal-indice a:hover { border-color: var(--line-2); color: var(--ink); }
 .cal-cargando { color: var(--ink-3); }
 
@@ -22,8 +25,8 @@ a { color: var(--link); }
 .cal section > p { max-width: 760px; margin: 0 0 12px; color: var(--ink-2); }
 
 /* Hechos: una tarjeta por hecho, con sus fuentes y «Por qué lo decimos». */
-.cal-hechos { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
-.cal-hecho { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px; box-shadow: var(--shadow-1); scroll-margin-top: 76px; }
+.cal-hechos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 12px; }
+.cal-hecho { min-width: 0; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 16px; box-shadow: var(--shadow-1); scroll-margin-top: 76px; }
 .cal-hecho h3 { font: 600 var(--fs-xl)/1.25 var(--font-serif); margin: 0 0 6px; }
 .cal-hecho p { margin: 0 0 8px; font-size: var(--fs-md); color: var(--ink-2); }
 .cal-fuentes { font-size: var(--fs-sm); }
@@ -66,7 +69,11 @@ a { color: var(--link); }
 /* Pantallas estrechas: la tabla pasa a una tarjeta por mes. */
 @media (max-width: 760px) {
   body { font-size: var(--fs-md); }
-  .cal-cab { padding: 0 12px; height: 56px; }
+  .cal-cab { padding: 0 10px; gap: 6px; height: 56px; }
+  .cal-cab .be-logo { min-width: 0; font-size: 18px; gap: 6px; }
+  .cal-logo-texto { overflow: hidden; text-overflow: ellipsis; }
+  .cal-cab .be-btn--sm { padding: 0 8px; font-size: var(--fs-xs); }
+  .be-letra-grande .cal-cab .be-btn--sm { font-size: 13px; }
   .cal { padding: 24px 16px 36px; }
   .cal-entrada { font-size: var(--fs-lg); }
   .cal h2 { font-size: var(--fs-2xl); }
@@ -77,13 +84,18 @@ a { color: var(--link); }
   .cal-tabla, .cal-tabla tbody, .cal-tabla tbody tr, .cal-tabla td { display: block; width: auto; }
   .cal-tabla tbody tr { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); margin-bottom: 10px; padding: 8px 12px; box-shadow: var(--shadow-1); display: grid; grid-template-columns: auto auto 1fr; column-gap: 12px; }
   .cal-tabla tbody tr:nth-child(even) td { background: none; }
-  .cal-tabla td { border: 0; padding: 4px 0; }
-  .cal-tabla td::before { content: attr(data-t); display: block; font-size: 9.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }   /* ink-3: con ink-4 el rótulo quedaba en 2,6:1 */
+  .cal-tabla td { border: 0; padding: 4px 0; min-width: 0; overflow-wrap: anywhere; }
+  .cal-nombres { min-width: 0; }
+  .cal-epoca { white-space: normal; }
+  .cal-tabla .cal-fuentes { min-width: 0; }
+  .cal-lista-fuentes li { overflow-wrap: anywhere; }
+  .cal-tabla td::before { content: attr(data-t); display: block; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }   /* ink-3: con ink-4 el rótulo quedaba en 2,6:1 */
   /* En la tarjeta, un dato que falta no deja su rótulo solo con un punto o con nada debajo (Veadar: sin año civil ni
      fiestas). */
   .cal-tabla td:empty, .cal-tabla td:has(> .cal-nada:only-child) { display: none; }
   .cal-tabla td:nth-child(n+3) { grid-column: 1 / -1; }
   .cal-tabla td.cal-nombres { grid-column: 3; grid-row: 1; }
+  .be-letra-grande .cal-tabla td.cal-nombres { grid-column: 1 / -1; grid-row: 2; }
   .cal-num { text-align: left; }
   .cal-anadido { border-style: dashed !important; }
   .cal-anadido td { border-top: 0; }
@@ -93,9 +105,9 @@ a { color: var(--link); }
 @media (pointer: coarse) {
   .cal-cab .be-logo { min-height: 44px; }
   .cal-cab .be-btn { height: 44px; }
-  #reunion-boton { width: 44px; }
+  #letra-boton, #reunion-boton { width: 44px; }
   .cal-indice { row-gap: 10px; }
-  .cal-indice a { height: 44px; }
+  .cal-indice a { min-height: 44px; }
   .cal-por-que summary { min-height: 44px; display: flex; align-items: center; }
   .cal-por-que { margin-top: 14px; }
   .cal-fuentes a { position: relative; display: inline-block; padding: 12px 0; margin: -12px 0; }
