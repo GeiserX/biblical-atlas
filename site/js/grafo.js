@@ -203,8 +203,10 @@ estudio.abrirSolo = (nombre) => { for (const [k, v] of Object.entries(estudio.vi
 let rellenoPuesto = -1;
 estudio.relleno = () => {
   // A :has() on the app root made every moving SVG invalidate the whole page.
-  $('#app').toggleAttribute('data-graph', abierto() || conAbierta());
-  BE.programar();   // the bar of what you follow comes and goes with these views (follow.js), also when nothing changes size
+  const app = $('#app'), open = abierto() || conAbierta();
+  // The bar of what you follow comes and goes with these views (follow.js), also when nothing changes size. Only then: a
+  // resize also comes here, before there is any data to paint.
+  if (app.hasAttribute('data-graph') !== open) { app.toggleAttribute('data-graph', open); BE.programar(); }
   const map = BE.mapa?.gl;
   if (!map?.setPadding) return;
   const caja = map.getContainer().getBoundingClientRect();
