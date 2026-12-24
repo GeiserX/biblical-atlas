@@ -913,7 +913,11 @@ function elegirResultado(r) {
   // Lo que no se lee cierra el modo lectura: en el teléfono taparía la respuesta. Con `fuera` se sale de la página, y la
   // vista de ahora se queda como está para volver a ella.
   if (!r.fuera && (r.accion || !['libro', 'pasaje'].includes(r.sel?.tipo))) BE.lectura?.cerrar(true);
-  if (r.accion) r.accion();
+  if (r.accion) {
+    r.accion();
+    // The chapter whose reading has just closed is not chosen any more: it has no card, and Forward opened its reading again.
+    if (E.sel?.tipo === 'pasaje' && !BE.lectura?.abierta && !vistas.grafo?.abierta() && !vistas.conexion?.abierta()) seleccionar(null, { mover: false, encuadrar: false });
+  }
   // Un libro o un capítulo abren el modo lectura, salvo con el grafo o la conexión abiertos, que siguen a lo elegido.
   else if (!vistas.grafo?.abierta() && !vistas.conexion?.abierta() && BE.lectura?.leerSel(r.sel, r.tramo)) return;
   else {
