@@ -41,7 +41,7 @@ Cada clave vale lo mismo en cualquier fichero de `data/` donde aparezca. La list
 | `enlaces`, `url` | `links`, `url` | Enlaces de la ficha, cada uno con `title`, `url` y `type`. |
 | `nota` | `note` | Aclaración breve. |
 | `tipo` | `type` | La clase, de una lista cerrada que depende de dónde está (sección 3). |
-| `buscar` | `search` | Texto de la búsqueda en wol.jw.org para la revisión anual. |
+| `buscar` | `search` | Texto de la búsqueda en wol.jw.org para la revisión anual. Detrás de una barra (`Muerte de Jesús \| cruz`) van palabras sueltas que la gente escribe: solo las lee la búsqueda del sitio, no se enseñan en ninguna parte. Ahí va lo que muchos dicen y jw.org no enseña, nunca en `other_names`. |
 | `alternativas` | `alternatives` | Otras fechas, de la cronología secular, con su fuente. |
 | `no_afirmamos` | `not_claimed` | Frases con lo que no decimos. |
 
@@ -130,7 +130,7 @@ Un objeto fecha vive bajo tres claves, que el mapa lista en `date_keys`: `fecha`
 | `versiculos`, `omitidos` | `verses`, `omitted` | El último versículo de cada capítulo y los que la TNM no incluye. |
 | `abarca` | `covers` | El tiempo que abarca el libro. |
 | `meses` | `months` | Los 13 meses. |
-| `otros_nombres` | `other_names` | Los demás nombres del mes. |
+| `otros_nombres` | `other_names` | Los demás nombres del mes. En un suceso, un periodo, un recorrido, un lugar o una persona, otros nombres que jw.org mismo podría darle («salida de Egipto»). Sirven para la búsqueda y la ficha no los da como nombre suyo. Cualquier otra palabra que la gente escribe, popular o inexacta, va en `search` detrás de la barra. No son un hecho: no llevan fuente ni entrada en `history`. |
 | `equivale` | `equivalent` | Los meses de nuestro calendario. |
 | `fiestas`, `instituida` | `festivals`, `instituted_in` | Las fiestas del mes y el año en que se instituyó cada una. |
 | `clima`, `campo` | `weather`, `harvest` | El tiempo y las cosechas del mes. |
@@ -489,6 +489,7 @@ Sale con código 1, siempre:
 - Una referencia `relation:` de la cobertura que no casa con ninguna relación, que casa con más de una o que no está en su forma canónica.
 - Un suceso con un `type` o un papel que no existen, o con un papel para alguien que no está en `people`.
 - Un aviso de un código de `PROMOTED` (ver «De aviso a error»): hoy `outside_pending`, `no_office`, `no_certainty`, `same_as_owner` y `title_type`. Escribe `ERROR [código]`.
+- Unos `other_names` que no son una lista de textos, están vacíos, se repiten, son el nombre principal o están en un tipo que la búsqueda no mira con ellos.
 - Todo lo que ya rechazaba: fechas, fuentes, textos de más de 40 palabras, cobertura.
 
 ### Avisa

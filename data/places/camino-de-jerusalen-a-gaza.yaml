@@ -1,0 +1,44 @@
+# biblical-atlas: un fichero por lugar. Esquema en docs/investigacion/README.md.
+id: camino-de-jerusalen-a-gaza
+name: Camino de Jerusalén a Gaza
+names:
+- name: Camino de Jerusalén a Gaza
+type: region
+lat: null
+lon: null
+precision: uncertain
+coord_source: null
+coord_url: null
+candidates:
+- name: Entre Jerusalén y Gaza
+  geometry:
+    type: strip
+    lat: 31.776667
+    lon: 35.234167
+    to:
+      lat: 31.504
+      lon: 34.4644
+  checked_on: '2026-12-23'
+  status: favored_level_1
+  sources:
+  - hechos-8
+  - bt-7
+  reason: 'Hch 8:26 da los dos extremos del camino y dice que va por el desierto. No nombra ningún punto intermedio.'
+  note: 'Extremos: los puntos de jerusalen y gaza de este atlas. La franja es orientativa, no el trazado del camino.'
+  coord_source: calculation
+coord_note: 'Sin punto: el texto no dice en qué parte del camino estaban.'
+summary: Bajaba de Jerusalén a Gaza y cruzaba una zona de desierto. En algún punto de él, Felipe subió al carro del funcionario etíope y después lo bautizó.
+reason: 'Hch 8:26, 36 y capítulo 7 de «Testimonio completo», párr. 14 a 16: el encuentro es en el camino, no en la ciudad.'
+sources:
+- hechos-8
+- bt-7
+- it-gaza
+links:
+- title: 'Perspicacia: «Gaza»'
+  url: https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Gaza/
+  type: perspicacia
+- title: Hechos 8 (TNM)
+  url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/hechos/8/
+  type: bible
+checked_on: '2026-12-23'
+status: verified

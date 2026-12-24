@@ -12,7 +12,7 @@ date:
   approx: true
   type: anchored
   chronology: tnm
-  text: c. 56 e.c.
+  text: principios de 56 e.c.
 recipients:
   text: Congregación de Roma
   places:
@@ -80,5 +80,9 @@ links:
 - title: Romanos 16 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/romanos/16/
   type: bible
-checked_on: '2026-09-29'
+history:
+- date: '2026-12-23'
+  change: 'La fecha se dice como en su suceso, pablo-escribe-romanos: principios de 56 e.c.'
+  source: si-3
+checked_on: '2026-12-23'
 status: verified

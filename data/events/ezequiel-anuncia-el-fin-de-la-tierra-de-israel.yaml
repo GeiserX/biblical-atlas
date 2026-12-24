@@ -20,8 +20,8 @@ people:
 present: []
 passages:
 - Eze 7:1-27
-summary: 'Jehová manda a Ezequiel proclamar que el fin cae sobre la tierra de Israel: espada fuera de la ciudad, hambre y
-  peste dentro. Ni la plata ni el oro librarán a nadie y el santuario será profanado.'
+summary: 'Jehová manda a Ezequiel, que vive con los desterrados junto al río Kebar, proclamar que el fin cae sobre la
+  tierra de Israel: espada fuera de la ciudad, hambre y peste dentro. Ni plata ni oro librarán a nadie.'
 reason: «Toda Escritura», libro 26, párr. 10 y 11, cierra con Eze 7 la representación del sitio (4:1-7:27). Cae entre la comisión
   de tamuz de 613 y la visión de elul de 612 del capítulo siguiente; no dice dónde habló.
 sources:
@@ -36,5 +36,9 @@ links:
 - title: Ezequiel 7 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/ezequiel/7/
   type: bible
-checked_on: '2026-10-13'
+history:
+- date: '2026-12-23'
+  change: El resumen dice con quién vivía Ezequiel, porque el mensaje es sobre Israel y él estaba en Babilonia.
+  source: it-ezequiel-libro
+checked_on: '2026-12-23'
 status: verified

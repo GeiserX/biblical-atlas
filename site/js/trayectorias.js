@@ -19,6 +19,8 @@ const ESTACIONES = {
   verano: [0.55, 0.65], otono: [0.8, 0.85], invierno: [0.9, 0.15], pascua: [0.28, 0.28], pentecostes: [0.42, 0.42],
 };
 const RE_ESTACION = /finales del verano|principios del otono|primavera|verano|otono|invierno|pascua|pentecostes/g;
+// Parte del año que nombra el texto de la fecha: «principios de 56 e.c.» o «finales de 32 e.c.».
+const RE_PARTE = /\b(principios|comienzos|final(?:es)?) de (\d+)( a\. ?e\. ?c)?/g;
 // Tramo del año de cada estación de fecha.detalle.estacion (invierno pasa al año siguiente).
 const TRAMO_ESTACION = { primavera: [0.22, 0.47], verano: [0.47, 0.72], 'otoño': [0.72, 0.97], otono: [0.72, 0.97], invierno: [0.97, 1.22] };
 
@@ -120,9 +122,22 @@ function ventanaFecha(f) {
     const [x, y] = TRAMO_ESTACION[d.estacion];
     return [tr[0] + x, tr[0] + y];
   }
-  // «49 o principios de 50 e.c.»: del último año solo cuenta el principio, hasta que acaba el invierno.
-  if (!d && f.desde < f.hasta && f.texto?.includes('principios de ') && f.texto.includes(`principios de ${BE.fmtAnio(f.hasta)}`)) return [tr[0], f.hasta + TRAMO_ESTACION.invierno[1] - 1];
-  return tr;
+  return parteDelTexto(f, tr) || tr;
+}
+/** La fecha recortada a la parte del año que dice su texto, o null si no dice ninguna. «Principios de» (o «comienzos de»)
+    el año en que acaba la fecha la acaba con el invierno: «49 o principios de 50 e.c.» no llega a la primavera de 50.
+    «Finales de» el año en que empieza la empieza con el otoño. */
+function parteDelTexto(f, tr) {
+  if (!/principios|comienzos|final/i.test(f.texto || '')) return null;   // casi ninguna fecha lo dice, y se pregunta miles de veces
+  const texto = norm(f.texto || '');
+  let [a, b] = tr;
+  for (const [, parte, n, aec] of texto.matchAll(RE_PARTE)) {
+    const y = aec || tr[1] <= 0 ? 1 - n : +n;
+    const abre = !parte.startsWith('final');
+    if (abre && y + 1 === tr[1]) b = y + TRAMO_ESTACION.invierno[1] - 1;
+    if (!abre && y === tr[0]) a = y + TRAMO_ESTACION.otono[0];
+  }
+  return b > a && (a > tr[0] || b < tr[1]) ? [a, b] : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -137,6 +152,8 @@ function momentos(f) {
     const w = ventanaFecha(f);
     if (w && w !== tramo(f) && w[1] - w[0] < 1) return [w[0], w[0]];
   }
+  const parte = parteDelTexto(f, tramo(f));
+  if (parte) return parte[1] - parte[0] < 1 ? [(parte[0] + parte[1]) / 2, (parte[0] + parte[1]) / 2] : parte;
   const hits = [...norm(f.texto).matchAll(RE_ESTACION)].map((m) => ESTACIONES[m[0]]);
   if (d === h) {
     if (hits.length >= 2) return [d + hits[0][0], d + hits[hits.length - 1][1]];
@@ -1540,11 +1557,12 @@ function cuentaDe(dueno, e) {
 }
 /** Las paradas que cuenta un suceso: las suyas y las de quien lo lleva. Las de otro se miran solo si alguien pregunta: casi ningún suceso choca. */
 const juntas = (suya, duenos, e) => (duenos.length ? { has: (k) => !!suya?.has(k) || duenos.some((q) => !!cuentaDe(q, e)?.has(k)) } : suya || SIN_CUENTA);
+const SUCESO_LARGO = 0.5;
 /** Un suceso cuya fecha es una duda de años no retiene a quien ya ha salido de viaje desde allí: Pablo escribe a los
     colosenses en 60 o 61, y Tíquico y Onésimo están en Roma hasta que se van con la carta. Si el viaje vuelve allí
     mientras dura el suceso, o el suceso cuenta la parada siguiente, no se toca. */
 function acabarAlSalir(persona, lista, ajenos) {
-  const largos = lista.filter((x) => x.origen === 'evento' && x.b - x.a > 0.5);
+  const largos = lista.filter((x) => x.origen === 'evento' && x.b - x.a > SUCESO_LARGO);
   if (!largos.length) return;
   const viajes = [...new Set(lista.filter((s) => s.viaje).map((s) => s.viaje))].map((v) => lista.filter((s) => s.viaje === v));
   for (const v of ajenos) { const dueno = duenoViaje(v); viajes.push((dueno === 'pablo' ? BE.P : itinerario(dueno).P).filter((s) => s.viaje === v && BE.acompanantes(v, s.p.orden).includes(persona))); }
@@ -1582,17 +1600,30 @@ function estancias(persona) {
   return lista;
 }
 /** Lo mismo para contestar solo por el momento t: sin los viajes de otro que caen lejos. Quien pregunta por el año 50 no
-    espera a que se coloquen los viajes de Jesús porque Pedro fuera con él. Las estancias de alrededor de t son iguales. */
+    espera a que se coloquen los viajes de Jesús porque Pedro fuera con él. Las estancias de alrededor de t son iguales: si
+    en t dura un suceso de años, cuentan también los viajes de todos esos años, que pueden acabarlo antes (acabarAlSalir). */
 const cacheCerca = new Map();
 function estanciasCerca(persona, t) {
   const todos = acompana().get(persona);
   if (persona === 'pablo' || !todos || cacheEst.get(persona)?.D === BE.D) return estancias(persona);
-  const vs = todos.filter((v) => viajeCerca(v, t, t));
+  let vs = todos.filter((v) => viajeCerca(v, t, t));
+  if (vs.length < todos.length) { const [a, b] = aniosAlrededor(persona, t); if (a < b) vs = todos.filter((v) => viajeCerca(v, a, b)); }
   if (vs.length === todos.length) return estancias(persona);
   const k = [persona, ...vs.map((v) => v.id)].join('|');
   if (cacheCerca.get(k)?.D !== BE.D) cacheCerca.set(k, { D: BE.D, lista: estanciasCon(persona, vs) });
   return cacheCerca.get(k).lista;
 }
+/** [t, t], o lo que duran los sucesos largos de la persona que tocan t y los que se pisan con ellos. */
+function aniosAlrededor(persona, t) {
+  let a = t, b = t;
+  if (sucesosLargos.get(persona)?.D !== BE.D) sucesosLargos.set(persona, { D: BE.D, ws: BE.eventsForPerson(persona).filter((e) => !e.presentes || e.presentes.includes(persona)).map(ventanaEvento).filter((v) => v && v[1] - v[0] > SUCESO_LARGO) });
+  for (let quedan = sucesosLargos.get(persona).ws, n = -1; n !== quedan.length;) {
+    n = quedan.length;
+    quedan = quedan.filter((v) => { const toca = v[0] - HUECO_MISMO <= b && a <= v[1] + HUECO_MISMO; if (toca) { a = Math.min(a, v[0]); b = Math.max(b, v[1]); } return !toca; });
+  }
+  return [a, b];
+}
+const sucesosLargos = new Map();
 /** ¿Hay paradas de un viaje a menos de un año de [a, b]? Se miran las ventanas en que quedan, no sus fechas: Jesús sigue en
     Nazaret años después de la Pascua de sus doce. Solo se coloca el viaje si quien lo hace puede estar por esos años. */
 const ventanasViaje = new WeakMap();
@@ -1843,6 +1874,6 @@ function inicioPeriodo(p) {
 
 Object.assign(BE, {
   prepararParadas: () => itinerario('pablo').P, dondeEsta, puntoLugar, viajeActual, ventanaPablo, ventanaCarta, ventanaEvento, momentoCarta, momentoEvento, sucesoVecino,
-  bloquesSinSitio: () => (repartoRelato(), [...sinSitio]), relatoEn, donde, sucesoEn, ventana, eventsForPerson, estancias, presentes, personasConEstancias, personasCerca, haMuerto, edad, tramoPotencia, tramoPeriodo, inicioPeriodo, ventanaFecha, inicioMes, diaHebreo, anioHebreo, nombreMes, eventoEstimado, calendario, DIA, MES_LUNAR,
+  bloquesSinSitio: () => (repartoRelato(), [...sinSitio]), relatoEn, donde, sucesoEn, ventana, eventsForPerson, estancias, presentes, personasConEstancias, personasCerca, haMuerto, finDeVida: (persona) => finDeVida(muerteDe(persona), persona), edad, tramoPotencia, tramoPeriodo, inicioPeriodo, ventanaFecha, inicioMes, diaHebreo, anioHebreo, nombreMes, eventoEstimado, calendario, DIA, MES_LUNAR,
 });
 })();

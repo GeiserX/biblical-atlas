@@ -28,7 +28,7 @@ sources:
 - it-ezion-gueber
 - it-salomon
 - tnm-b7
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
 stops:
 - order: 1
@@ -73,7 +73,7 @@ stops:
   status: verified
 - order: 3
   place: elat
-  reference: 2Cr 8:17
+  reference: 1Re 9:26; 2Cr 8:17
   date:
     from: -1036
     to: -997
@@ -83,9 +83,13 @@ stops:
     chronology: tnm
     text: 1037-998 a.e.c., en el reinado de Salomón
   note: Elot, otro nombre que ya recoge la ficha de Elat.
-  reason: 2Cr 8:17 nombra Elot tras Ezión-Guéber. Fecha del suceso flota-de-salomon-a-ofir.
+  reason: 1Re 9:26 y 2Cr 8:17 nombran Elot junto a Ezión-Guéber. Fecha del suceso flota-de-salomon-a-ofir.
   sources:
   - 2-cronicas-8
   - tnm-b7
-  checked_on: '2026-09-30'
+  checked_on: '2026-12-23'
   status: verified
+history:
+- date: '2026-12-23'
+  change: 'La parada de Elat cita también 1Re 9:26, como la de Ezión-Guéber: con 2Cr 8:17 a solas, el sitio la dejaba años después, en 998 a.e.c.'
+  source: 1-reyes-9

@@ -84,9 +84,6 @@ function check(rule, found, allowed) {
 
 // The event is named after the place where it ends, or after the whole province.
 const STARTS_ELSEWHERE = {
-  'pablo tormenta-y-naufragio': 'Hch 27:13-44: the storm begins at sea, near Creta, and ends in Malta',
-  'lucas tormenta-y-naufragio': 'Hch 27:16: he is on the ship with Pablo, and they pass Cauda first',
-  'aristarco tormenta-y-naufragio': 'Hch 27:2, 16: he is on the ship with Pablo, and they pass Cauda first',
   'pablo pablo-en-peligro-de-muerte-en-asia': '2Co 1:8: the province of Asia, and he lives in its capital, Éfeso',
 };
 // The event lasts all the doubt on its date, and they leave Roma with the letters inside it.
@@ -221,7 +218,6 @@ const SAME_DAYS = {
   'campana-central-de-josue/3': 'Jos 4:19: they come up from the Jordan on the tenth, and that day they camp in Guilgal',
   'evento:barzilai-se-despide-de-david-en-el-jordan evento:juda-e-israel-discuten-por-el-rey-en-guilgal': '2Sa 19:39, 40: they cross the Jordan and go on to Guilgal',
   'evento:camino-de-emaus evento:aparicion-a-los-discipulos-sin-tomas': 'Lu 24:29-36: that same evening he is with the disciples in Jerusalén',
-  'evento:pablo-advierte-en-bellos-puertos evento:tormenta-y-naufragio': 'Hch 27:13-44: the event is told in Malta, where the storm ends, and it starts at sea',
   'viaje-a-emaus/2 evento:aparicion-a-los-discipulos-sin-tomas': 'Lu 24:33: they go back to Jerusalén that same hour',
 };
 // Legs by sea: a ship may go faster than somebody on foot, but not faster than this, in km a day.
@@ -287,11 +283,19 @@ test('Sara and Lot reach Harán with Abrahán, and Rebeca reaches Guerar with Is
   }
 });
 test('a companion has no stop where the text does not have them together', () => {
-  // Gé 13:11, 18; 1Sa 13:2, 16; 14:1-3, 17; Jn 21:2; 1Te 3:2; Hch 15:33, 40 (nobody knows whether Silas went back).
+  // Gé 13:11, 18; 1Sa 13:2, 16; 14:1-3, 17; Jn 21:2; 1Te 3:2. Silas did go back to Jerusalén (Hch 15:33), but the dates of
+  // Pablo's stops leave eight days until he sets out with Silas from Antioquía, and the way there and back takes a month.
   for (const [who, key] of [['lot', 'abrahan-en-egipto/5'], ['jonatan-hijo-de-saul', 'saul-contra-los-filisteos-en-micmash/1'], ['jonatan-hijo-de-saul', 'saul-contra-los-filisteos-en-micmash/4'], ['andres', 'los-apostoles-en-galilea/2'], ['silas', 'timoteo-de-berea-a-corinto/2'],
     ['silas', 'judas-y-silas-llevan-la-carta/3'], ['lucas', 'segundo-viaje/13'], ['juan-marcos', 'primer-viaje/6']]) assert.ok(!BE.estancias(who).some((s) => s.key === key), `${who} is not at ${key}`);
   const extra = Object.keys(D.personas).filter((who) => who !== 'pablo').flatMap((who) => BE.estancias(who).filter((s) => s.viaje && BE.duenoViaje(s.viaje) !== who && !BE.acompanantes(s.viaje, s.p.orden).includes(who)).map((s) => `${who} at ${s.key}`));
   assert.deepEqual(extra, []);
+});
+test('the event of the letter and the journey of Judas say the same: Silas went back to Jerusalén too', () => {
+  const e = D.eventos.find((x) => x.id === 'la-carta-de-jerusalen-llega-a-antioquia'), j = D.viajes.find((x) => x.id === 'judas-y-silas-llevan-la-carta');
+  assert.match(e.resumen, /Judas y Silas.* vuelven a Jerusalén/);
+  assert.match(j.resumen, /los dos vuelven a Jerusalén/);
+  assert.match(j.paradas[2].nota, /Silas también vuelve/);
+  for (const x of [e, j, j.paradas[2]]) assert.ok(x.fuentes.includes('bt-14'), 'the newest publication settles it');
 });
 
 // Counted, and not timed: the clock of a loaded machine says nothing.
@@ -321,6 +325,33 @@ test('the answer for one date is the same whether or not the journeys of other y
     for (const who of BE.personasCerca(t)) { const at = BE.donde(who, t), full = at?.parada && at.en.lugar.id ? say(at) : undefined; if (full !== now.get(who)) wrong.push(`${who} at ${t}: ${full} / ${now.get(who)}`); }
   }
   assert.deepEqual(wrong, []);
+});
+test('who is where does not depend on what was asked before, even when a journey of years ago cuts an event short', () => {
+  /** The people whose answer changes if all their stays were worked out before. */
+  const differ = (data, asked) => {
+    const fresh = load(data), later = load(data), wrong = [];
+    for (const who of new Set(asked.map((x) => x.who))) later.estancias(who);
+    const say = (site, t) => new Map(site.presentes(t).map(({ persona, w }) => [persona, `${w.en.key} ${show(w.en.a)}..${show(w.en.b)}`]));
+    for (const t of new Set(asked.flatMap((x) => x.dates))) {
+      const one = say(fresh, t), two = say(later, t);
+      for (const who of new Set([...one.keys(), ...two.keys()])) if (one.get(who) !== two.get(who)) wrong.push(`${who} at ${t}: ${one.get(who)} / ${two.get(who)}`);
+    }
+    return wrong;
+  };
+  const companions = [...new Set(together().map((x) => x.who))].filter((who) => who !== 'pablo');
+  const long = companions.map((who) => ({ who, dates: BE.estancias(who).filter((s) => s.origen === 'evento' && s.b - s.a > 0.5).flatMap((s) => [s.a, (s.a + s.b) / 2, s.b]).map((t) => +t.toFixed(4)) }));
+  assert.ok(long.filter((x) => x.dates.length).length > 40, 'few companions have an event of years');
+  assert.deepEqual(differ(D, long), []);
+  // No event of today lasts long enough to show it. So one companion of each journey gets one of eight years where it starts.
+  const data = structuredClone(D), asked = [];
+  for (const { j, s, who } of together()) {
+    if (s.p.orden !== 1 || who === 'pablo' || asked.some((x) => x.who === who || x.j === j)) continue;
+    const y = Math.floor(s.a);
+    asked.push({ who, j, dates: [2, 3.5, 5, 6.5, 8].map((n) => y + n) });
+    data.eventos.push({ id: `long-${who}`, titulo: 'Long', lugares: [s.lugar.id], personas: [who], pasajes: [], fecha: { desde: y, hasta: y + 8, precision: 'rango', aprox: true, tipo: 'anclada', texto: 'long' } });
+  }
+  assert.ok(asked.length > 40, `only ${asked.length} companions to tell by`);
+  assert.deepEqual(differ(data, asked), []);
 });
 test('to say who is where in 50 nobody places the journeys of Jesús because Pedro went with him', () => {
   const reads = (alone) => {
