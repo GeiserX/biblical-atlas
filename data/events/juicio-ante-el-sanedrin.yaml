@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: juicio-ante-el-sanedrin
 title: Ante Anás y Caifás; el Sanedrín lo condena; Pedro lo niega
+other_names:
+- la negación de Pedro
+- Pedro niega a Jesús
 date:
   from: 33
   to: 33

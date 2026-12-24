@@ -160,5 +160,6 @@ history:
 - date: '2026-12-23'
   change: La primera parada toma la hora nueva de su suceso, que deja tiempo para subir de Jericó a Betania.
   source: tnm-b12-a
+search: '| santa pasión'
 checked_on: '2026-12-23'
 status: verified

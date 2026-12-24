@@ -1,6 +1,10 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: arresto-en-getsemani
 title: Agonía en Getsemaní; traición y arresto
+other_names:
+- el huerto de Getsemaní
+- arresto de Jesús
+- el beso de Judas
 date:
   from: 33
   to: 33

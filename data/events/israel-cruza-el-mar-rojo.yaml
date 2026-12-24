@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: israel-cruza-el-mar-rojo
 title: Israel cruza el mar Rojo en seco
+other_names:
+- paso del mar Rojo
 date:
   from: -1512
   to: -1512
@@ -59,5 +61,6 @@ links:
 - title: Éxodo 14 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/%C3%89xodo/14/
   type: bible
+search: '| Moisés abre cruce'
 checked_on: '2026-10-14'
 status: verified

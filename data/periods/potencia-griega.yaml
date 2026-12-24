@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por periodo. Esquema en docs/investigacion/README.md.
 id: potencia-griega
 name: Grecia, quinta potencia mundial
+other_names:
+- Imperio griego
+- Imperio de Alejandro Magno
 type: power
 date:
   from: -331

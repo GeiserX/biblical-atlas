@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: templo-de-salomon-empieza
 title: Empieza la construcción del templo
+other_names:
+- Salomón construye el templo
 date:
   from: -1033
   to: -1033

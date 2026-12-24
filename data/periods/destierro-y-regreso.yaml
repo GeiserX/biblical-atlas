@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por periodo. Esquema en docs/investigacion/README.md.
 id: destierro-y-regreso
 name: Destierro y regreso
+other_names:
+- cautiverio en Babilonia
+- exilio en Babilonia
 type: era
 date:
   from: -606
@@ -16,7 +19,7 @@ reason: El estudio 3 fecha en 607 a.e.c. el comienzo de la desolación (párr. 6
   Nehemías y de Malaquías (cuadro).
 sources:
 - si-3
-search: setenta años desolación regreso
+search: 'setenta años desolación regreso | 70'
 checked_on: '2026-09-28'
 status: verified
 note: 'El año frontera se repite a propósito: es el último de una época y el primero de la siguiente.'

@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: muerte-de-moises
 title: Muere Moisés en el monte Nebo
+other_names:
+- Moisés murió
 date:
   from: -1472
   to: -1472

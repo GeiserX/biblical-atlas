@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: el-arca-entra-en-el-templo
 title: Los sacerdotes llevan el Arca al templo de Salomón
+other_names:
+- el arca del pacto en el templo
 date:
   from: -1025
   to: -1025
@@ -40,5 +42,6 @@ links:
 - title: 1 Reyes 8 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/1-reyes/8/
   type: bible
+search: '| alianza'
 checked_on: '2026-10-13'
 status: verified

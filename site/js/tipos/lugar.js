@@ -453,13 +453,16 @@ BE.tipo('lugar', {
         const pp = puntuar([parte.nombre, ...(parte._es || [])]);
         if (pp) out.push({ grupo: 'Lugares', sel: { tipo: 'lugar', id: l.id }, parte: parte.nombre, titulo: parte.nombre, meta: BE.t(parte.cerca ? 'junto a {lugar}' : 'en {lugar}', { lugar: l.nombre }), puntos: pp });
       }
-      const p = puntuar([l.nombre, ...(l.nombres || []).map((n) => n.nombre), ...(BE.candidatosDe(l) || []).map((c) => c.nombre), ...(l._es || [])]);
+      // `otros_nombres` no son nombres suyos sino cómo lo busca la gente («frente a Mosul»): si se encuentra por uno, la
+      // fila lo dice, para que no parezca que Nínive se llama Mosul.
+      const nombre = puntuar([l.nombre, ...(l.nombres || []).map((n) => n.nombre), ...(BE.candidatosDe(l) || []).map((c) => c.nombre), ...(l._es || [])]), otro = !nombre && l.otros_nombres ? l.otros_nombres.find((n) => puntuar([n])) : null;
+      const p = otro ? puntuar([otro]) : nombre;
       if (!p) continue;
       const hoy = BE.nombreHoy(l);
       // Cuántos hechos fechados tiene; sin ninguno no se dice «0» (be-u66.3), y uno es «1 hecho», no «1 paradas».
       const n = hechosDe(l.id).length;
       const cuantos = n ? `${n} ${n === 1 ? 'hecho' : 'hechos'}` : '';
-      out.push({ grupo: 'Lugares', sel: { tipo: 'lugar', id: l.id }, titulo: l.nombre, meta: [hoy ? `hoy ${hoy}` : '', BE.sinSitio(l) || l.precision === 'incierto' ? 'ubicación incierta' : '', cuantos].filter(Boolean).join(' · '), puntos: p });
+      out.push({ grupo: 'Lugares', sel: { tipo: 'lugar', id: l.id }, titulo: l.nombre, meta: [otro || (hoy ? `hoy ${hoy}` : ''), BE.sinSitio(l) || l.precision === 'incierto' ? 'ubicación incierta' : '', cuantos].filter(Boolean).join(' · '), puntos: p });
     }
     return out;
   },

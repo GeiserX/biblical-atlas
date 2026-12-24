@@ -44,6 +44,10 @@ jobs:
           tests/site/relato-cadenas.test.mjs tests/site/enlaces-pasaje-reglas.test.mjs tests/site/presence-rules.test.mjs
       # Las reglas de «Atrás» y «Adelante»: el número y el nombre de cada entrada. Sin navegador.
       - run: node --test tests/site/visit-history.test.mjs
+      # «Volver al mapa», desde el calendario y las demás páginas. Sin navegador.
+      - run: node --test tests/site/return-link.test.mjs
+      # Los otros nombres de un suceso, un periodo, un lugar o una persona lo encuentran en la búsqueda. Sin navegador.
+      - run: node --test tests/site/search-other-names.test.mjs
       # Las partes de un lugar (puertas, torres...): su sección de la ficha y sus filas en la búsqueda. Sin navegador.
       - run: node --test tests/site/place-parts.test.mjs
       # Los textos para quien lee dicen que cada dato enlaza a su fuente, y nada más sobre su origen.

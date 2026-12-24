@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: moises-ante-la-zarza-ardiente
 title: Jehová llama a Moisés desde la zarza ardiente
+other_names:
+- la zarza que no se consume
 date:
   from: -1513
   to: -1513

@@ -1,6 +1,10 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: diez-mandamientos
 title: Dios da los Diez Mandamientos en el Sinaí
+other_names:
+- los 10 mandamientos
+- las tablas de la Ley
+- Moisés recibe la Ley
 date:
   from: -1512
   to: -1512

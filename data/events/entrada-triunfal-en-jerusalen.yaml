@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: entrada-triunfal-en-jerusalen
 title: Entra en Jerusalén montado en un burro
+other_names:
+- la entrada triunfal
+- Jesús entra en Jerusalén
 date:
   from: 33
   to: 33
@@ -45,7 +48,7 @@ sources:
 narrative_order:
   series: a7
   order: 94
-search: Entra en Jerusalén montado en un burro
+search: 'Entra en Jerusalén montado en un burro | domingo ramos'
 history:
 - date: '2026-09-29'
   change: 'Jerusalén pasa a primer lugar: es donde ocurre lo principal (Mt 21:10), y el mapa situaba a Jesús en Betania.'

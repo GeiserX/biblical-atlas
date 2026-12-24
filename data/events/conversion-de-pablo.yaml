@@ -1,6 +1,9 @@
 # biblical-atlas: un fichero por evento. Esquema en docs/investigacion/README.md.
 id: conversion-de-pablo
 title: 'Conversión de Pablo: Jesús se le aparece camino de Damasco'
+other_names:
+- Saulo se convierte
+- camino a Damasco
 date:
   from: 34
   to: 34
