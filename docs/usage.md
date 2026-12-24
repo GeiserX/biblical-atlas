@@ -137,10 +137,14 @@ Si nada lo cita, se abre la lectura del capítulo, y al principio una línea dic
 | Mayúsculas + ← → | Saltar a la parada o carta anterior o siguiente |
 | ← → en la barra de lo que sigues, o en la parada de un recorrido | El paso anterior o el siguiente, sin mover la fecha a mano. Con el foco fuera de ellas, mueven la fecha |
 | Esc | Borrar la búsqueda y la selección |
-| `T` | Ampliar o reducir la línea de tiempo |
+| `T` | Ampliar o reducir la línea de tiempo; en el teléfono, abrirla o plegarla |
 | Alt + arrastrar sobre la línea | Regla entre dos fechas |
 
 ## En el móvil y con el dedo
+
+La línea de tiempo empieza plegada en una sola línea al pie: reproducir, unos puntos y la fecha. Los puntos son los sitios a los que van «anterior» y «siguiente»: los sucesos de quien has elegido o las paradas de lo que sigues. Toca los puntos o arrastra el dedo por ellos y la fecha se mueve. Toca la fecha, o tira de la línea hacia arriba, y se abre entera, en la fila de lo elegido; la flecha, o tirar de su barra hacia abajo, la pliega. El teléfono recuerda cómo la dejaste. Con ella abierta, la ficha se queda baja: al subirla, la línea se pliega.
+
+Mientras sigues un viaje, un capítulo o un recorrido, el botón de reproducir está en su barra, y la línea se queda con los puntos y la fecha.
 
 La ficha es una hoja inferior sobre el mapa, con su asa arriba; las seis escalas de la línea van en un desplegable; el grafo y la conexión tapan el mapa entero. Cada control ofrece una diana de al menos 44 × 44 px. Se prueba a 390 × 844 y 430 × 932 (móvil) y a 768 × 1024 y 1024 × 768 (tablet).
 

@@ -1645,6 +1645,17 @@ function zonaLibre() {
   const c = map.getContainer(), pad = map.getPadding();
   return { x0: pad.left, x1: c.clientWidth - pad.right, y0: pad.top, y1: c.clientHeight - Math.max(pad.bottom, altoHoja()) };
 }
+/** Hace `cambio` (abrir o plegar la línea en el teléfono), que da o quita alto al mapa y a la hoja, y deja en medio de la
+    parte libre lo que ya estaba en medio. */
+function sinPerderElCentro(cambio) {
+  if (!map) { cambio(); return; }
+  const medio = () => { const z = zonaLibre(); return [(z.x0 + z.x1) / 2, (z.y0 + z.y1) / 2]; };
+  const centro = map.unproject(medio());
+  cambio();
+  map.resize();
+  const c = map.getContainer(), [x, y] = medio();
+  map.easeTo({ center: centro, offset: [x - c.clientWidth / 2, y - c.clientHeight / 2], duration: BE.reducido() ? 0 : 300 });
+}
 /** Si Pablo se acerca al borde (12 %) de la parte libre (zonaLibre), el mapa lo recentra en ella. */
 function seguir(pos, forzar = false) {
   if (!mapaListo || (!forzar && map.isMoving())) return;
@@ -3133,7 +3144,7 @@ function ponerMarco({ lon, lat, zoom }) {
   tSalto = E.t;
   clearTimeout(saltoTimer);
 }
-BE.mapa = { alLlegarTextos, resaltar, ventanaViaje, encuadrar: encuadrarLugares, volverAlInicio, iniciar, montar, conMapa, ponerMarco, enfocarCandidato, get candidatoFoco() { return candFoco; }, get gl() { return map; },
+BE.mapa = { alLlegarTextos, resaltar, ventanaViaje, encuadrar: encuadrarLugares, volverAlInicio, iniciar, montar, conMapa, ponerMarco, sinPerderElCentro, enfocarCandidato, get candidatoFoco() { return candFoco; }, get gl() { return map; },
   get conFoco() { return conFoco; }, set conFoco(v) { conFoco = !!v; sucio.etiquetas = sucio.mapa = true; programar(); } };
 Object.assign(BE, {
   ponerMapa, pintarMapa, pintarEtiquetas, seguirPablo, cartaVisible, cartaEnMapa, estadoCarta, colorViaje, colorEscritor, colorPersona,

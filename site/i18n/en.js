@@ -402,6 +402,9 @@ window.BE_I18N.en = {
   'speed.faster': 'Playback speed: {speed}. Faster than normal at this scale.',
   'speed.slower': 'Playback speed: {speed}. Slower than normal at this scale.',
 
+  // The time line of a phone, one line until it is opened (js/linea.js)
+  'line.openDate': '{date}: open the time line',
+  'line.close': 'Close the time line',
   // The bar of whatever you follow (js/follow.js)
   'follow.label': 'What you are following',
   'follow.play': 'Play',

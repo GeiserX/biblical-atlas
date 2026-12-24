@@ -530,25 +530,38 @@ function updateLayer(layer, html) {
 
 function pintarLineaFija() {
   const svg = $('#linea-svg');
-  const pista = $('#pista'), cuerpo = $('#linea-cuerpo');
+  const pista = $('#pista'), cuerpo = $('#linea-cuerpo'), plegado = plegada();
+  // El ancho del botón de la fecha sale de los años a la vista, no de la fecha: al arrastrar, los puntos no se mueven.
+  if (plegado) $('#linea-fecha').classList.toggle('linea-fecha--ancha', span() < 4 || E.vista[0] < 1);
   anchoLinea = pista.clientWidth || 800;
   cabAlto = pista.offsetHeight || EJE;
   // Todo lo que el pintado necesita medir del panel se lee aquí, antes de escribir nada: leerlo después de poner los
   // altos de los carriles obligaría al navegador a recolocar la página otra vez.
-  const med = medidasPanel(cuerpo);
+  const med = plegado ? null : medidasPanel(cuerpo);
   const focoAntes = document.activeElement?.closest?.('#linea-filas .m') || null;
   const s = span(), pxAnio = anchoLinea / s;
   svg.setAttribute('width', anchoLinea); svg.setAttribute('height', cabAlto);
   svg.setAttribute('viewBox', `0 0 ${anchoLinea} ${cabAlto}`);
-  prepararLetra();
-  elegirCarriles();
-  pintarCarriles();
+  if (!plegado) {
+    prepararLetra();
+    elegirCarriles();
+    pintarCarriles();
+  }
   const V = BE.viajeActual(BE.dondeEsta(E.t));
   rejilla = [];
   if (!svg.firstElementChild) svg.innerHTML = defsRegla() + '<g class="eje"></g><g class="overlays"></g><g id="linea-cursor"></g>';
   const ticks = svg.querySelector('.eje');
   updateLayer(ticks, marcasEje(pxAnio));
   ticks.setAttribute('transform', axisTransform);
+  // Plegada no hay filas que repartir ni que pintar: la regla y, con el cursor, sus puntos (pintarPuntos).
+  if (plegado) {
+    updateLayer(svg.querySelector('.overlays'), '');
+    esconderAniosCortados(ticks);
+    sucio.cursor = true;
+    pintarVelocidad();
+    pintarLineaFija.claveV = V?.id;
+    return;
+  }
   const bottom = Math.max(EJE, cabAlto);
   updateLayer(svg.querySelector('.overlays'), `<line x1="0" x2="${anchoLinea}" y1="${bottom}" y2="${bottom}" class="linea-eje"/>` +
     selEnRegla() + reglaEnRegla() + bucleEnRegla() + pintarMarcadores());
@@ -569,6 +582,15 @@ function pintarLineaFija() {
   pintarSelectorMeses();
   ajustarBarra();
   pintarLineaFija.claveV = V?.id;
+}
+/** Un año que el borde de la línea plegada corta por la mitad no se escribe. El ancho se calcula, sin medir la página: esto
+    corre en cada fotograma al reproducir. */
+function esconderAniosCortados(ticks) {
+  const x0 = parseFloat(axisTransform.slice(10)) || 0, fs = fsAxis();
+  for (const e of ticks.querySelectorAll('.tick-texto')) {
+    const x = x0 + +e.getAttribute('x');
+    e.style.visibility = x < 0 || x + e.textContent.length * fs * 0.56 > anchoLinea ? 'hidden' : '';
+  }
 }
 function defsRegla() {
   return '<defs><pattern id="p-rayas" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(135)"><rect width="3" height="8" fill="rgba(122,92,142,.13)"/></pattern></defs>';
@@ -1781,7 +1803,8 @@ function pintarMarcadores() {
 // ---------------------------------------------------------------------------
 // Cursor
 // ---------------------------------------------------------------------------
-const estrecha = () => matchMedia('(max-width: 760px)').matches;
+const telefono = matchMedia('(max-width: 760px)');
+const estrecha = () => telefono.matches;
 const CURSIVA_CHIP = 'En cursiva: nombre de después del exilio; la Biblia de esa época no llama así a ese mes.';
 /** Un año entero: el sitio lo pone siempre a mitad («Ir a 1 a.e.c.», un suceso con solo el año). Ese medio año no es una
     fecha: ni el mes ni el día en que cae se dicen. */
@@ -1847,6 +1870,33 @@ function nombresDelMes(h, corto = false) {
   return corto || !h.nombre || norm(h.nombre) === norm(siempre) ? siempre : `${siempre} (${h.nombre.toLowerCase()})`;
 }
 BE.nombresDelMes = nombresDelMes;
+/** Los momentos de los puntos de la línea plegada: a los que llevan «anterior» y «siguiente». De lo que sigues, sus pasos; de
+    un suceso, los demás sucesos (sucesoVecino); de lo demás, BE.hitos. Los que caen a menos de 7 px del anterior no se
+    dibujan, y se deciden por su fecha, no por su sitio: al deslizarse la vista son siempre los mismos. */
+let puntos = { de: [], ts: [] };
+function momentosDePuntos() {
+  const f = BE.follow.now, de = [BE.D, BE.chunks.loaded.length, f ? f.items : BE.selTexto(E.sel), E.resaltado, span(), anchoLinea];
+  if (de.some((x, i) => x !== puntos.de[i])) {
+    const ts = (f ? f.items.map((x) => x.t) : E.sel?.tipo === 'evento' ? BE.D.eventos.map(BE.momentoEvento) : BE.hitos()).filter((t) => t != null).sort((a, b) => a - b);
+    const hueco = (7 / anchoLinea) * span();
+    let fin = -Infinity;
+    puntos = { de, ts: ts.filter((t) => t - fin >= hueco && ((fin = t), true)) };
+  }
+  return puntos.ts;
+}
+function pintarPuntos(g, x, rotulo) {
+  const y = cabAlto - 13;
+  let html = '';
+  for (const t of momentosDePuntos()) {
+    const px = xDe(t);
+    if (px >= 4 && px <= anchoLinea - 4) html += `<circle cx="${px.toFixed(1)}" cy="${y}" r="3.2" class="punto${t <= E.t + 1e-3 ? ' punto--ya' : ''}"/>`;
+  }
+  g.innerHTML = `${html}<line x1="${x}" x2="${x}" y1="${y - 7}" y2="${cabAlto}" class="cursor-linea"/><circle cx="${x}" cy="${y}" r="6.5" class="punto--aqui"/>`;
+  const b = $('#linea-fecha');
+  if (b.firstElementChild.textContent === rotulo) return;
+  b.firstElementChild.textContent = rotulo;
+  b.setAttribute('aria-label', BE.t('line.openDate', '{date}: abrir la línea de tiempo', { date: rotulo }));
+}
 function pintarCursor() {
   const g = $('#linea-cursor');
   if (!g) return;
@@ -1860,19 +1910,22 @@ function pintarCursor() {
   const anchoB = Math.min(anchoLinea - 4, anchoTexto(rotulo, fs) + 14);
   const bx = clamp(x - anchoB / 2, 0, Math.max(0, anchoLinea - anchoB));
   bandera = { x: bx, w: anchoB };
-  const altoB = Math.max(20, Math.min(cabAlto - 2, Math.ceil(fs * 1.55)));
-  const by = Math.max(1, Math.round((cabAlto - altoB) / 2));
-  const ty = Math.round(by + altoB / 2 + fs * 0.36);
-  let banda = '';
-  if (w?.estimada && w.banda) {
-    const b0 = xDe(w.banda[0]), b1 = xDe(w.banda[1]);
-    banda = `<rect x="${b0}" y="0" width="${Math.max(0, b1 - b0)}" height="${Math.max(1, altoFilas)}" fill="url(#p-rayas)" class="banda-incierta"><title>Orden cierto, fecha aproximada</title></rect>`;
+  if (plegada()) pintarPuntos(g, x, rotulo);
+  else {
+    const altoB = Math.max(20, Math.min(cabAlto - 2, Math.ceil(fs * 1.55)));
+    const by = Math.max(1, Math.round((cabAlto - altoB) / 2));
+    const ty = Math.round(by + altoB / 2 + fs * 0.36);
+    let banda = '';
+    if (w?.estimada && w.banda) {
+      const b0 = xDe(w.banda[0]), b1 = xDe(w.banda[1]);
+      banda = `<rect x="${b0}" y="0" width="${Math.max(0, b1 - b0)}" height="${Math.max(1, altoFilas)}" fill="url(#p-rayas)" class="banda-incierta"><title>Orden cierto, fecha aproximada</title></rect>`;
+    }
+    // En el fondo, la línea del cursor de arriba abajo de los carriles (detrás de las marcas); en la regla, su bandera.
+    const gf = $('#fondo-cursor');
+    if (gf) gf.innerHTML = `${banda}<line x1="${x}" x2="${x}" y1="0" y2="${Math.max(1, altoFilas)}" class="cursor-linea"/>`;
+    g.innerHTML = `<line x1="${x}" x2="${x}" y1="0" y2="${cabAlto}" class="cursor-linea"/>
+      <rect x="${bx}" y="${by}" width="${anchoB}" height="${altoB}" rx="5" class="cursor-bandera"/><text x="${bx + anchoB / 2}" y="${ty}" text-anchor="middle" class="cursor-texto${tonos('var(--gold)').texto}">${esc(rotulo)}</text>`;
   }
-  // En el fondo, la línea del cursor de arriba abajo de los carriles (detrás de las marcas); en la regla, su bandera.
-  const gf = $('#fondo-cursor');
-  if (gf) gf.innerHTML = `${banda}<line x1="${x}" x2="${x}" y1="0" y2="${Math.max(1, altoFilas)}" class="cursor-linea"/>`;
-  g.innerHTML = `<line x1="${x}" x2="${x}" y1="0" y2="${cabAlto}" class="cursor-linea"/>
-    <rect x="${bx}" y="${by}" width="${anchoB}" height="${altoB}" rx="5" class="cursor-bandera"/><text x="${bx + anchoB / 2}" y="${ty}" text-anchor="middle" class="cursor-texto${tonos('var(--gold)').texto}">${esc(rotulo)}</text>`;
   for (const k of carrilesVista) { const s = k.tipo === 'meses' && carrilEls.get(k.id)?.cursor; if (s) { s.style.left = `${x}px`; s.hidden = x < 0 || x > anchoLinea; } }
   const pista = $('#pista');
   pista.setAttribute('aria-valuenow', E.t.toFixed(2));
@@ -1937,16 +1990,55 @@ function encuadrarTiempo(a, b, ocupa = 1 / 1.08) {
 /** La línea abre alta en la pantalla ancha de 1000 px de alto o más; en una más baja abre normal. A 1440 × 900 la línea
     alta dejaba al mapa 282 px, casi todos bajo la leyenda y «Mientras tanto»: un recorrido abierto desde la portada no
     enseñaba mapa. En una tableta de pie, tampoco: el mapa y la ficha ya se reparten el alto. */
-const altaDeInicio = () => !estrecha() && innerHeight >= 1000 && innerWidth > innerHeight;
+const altaDeInicio = () => (telefono.matches ? abierta : innerHeight >= 1000 && innerWidth > innerHeight);
+/** En el teléfono la línea no tiene un alto normal y otro grande: está plegada, en una raya al pie, o abierta (L.grande), y se
+    abre y se pliega a mano. El teléfono lo recuerda en `abierta`; un enlace con linea=grande la abre sin cambiarlo. La clase
+    be-linea-plegada la pone antes de pintar pref-init.js, y solo cuenta en la pantalla estrecha (linea.css). */
+const CLAVE_ABIERTA = 'biblical-atlas:pref:linea-abierta';
+let abierta = false;
+try { abierta = localStorage.getItem(CLAVE_ABIERTA) === '1'; } catch { /* sin almacenamiento */ }
+const plegada = () => telefono.matches && document.documentElement.classList.contains('be-linea-plegada');
+const lineaAbierta = () => telefono.matches && L.grande;
+/** Quién había en un lugar (la sincronía) ocupa la línea: mientras se ve, no está plegada. Plegada, las filas se olvidan: al
+    abrirla se reparten y enseñan la de lo elegido, como si se acabara de elegir (pintarFilas). */
+function plegarLinea() {
+  document.documentElement.classList.toggle('be-linea-plegada', !L.grande && !$('#app').classList.contains('con-sincronia'));
+  if (plegada()) { carrilesVista = []; ultimaSel = paradaVista = ''; }
+}
+/** El botón de alto: en la pantalla ancha sube y baja la línea; en el teléfono, donde solo se ve con ella abierta, la pliega. */
+let altoDeSiempre = null;
+function nombrarAlto() {
+  const b = $('#linea-alto');
+  altoDeSiempre ??= { 'aria-label': b.getAttribute('aria-label'), title: b.title };
+  const cerrar = BE.t('line.close', 'Plegar la línea de tiempo');
+  for (const [k, v] of Object.entries(altoDeSiempre)) b.setAttribute(k, telefono.matches ? cerrar : v);
+  if (telefono.matches) b.setAttribute('aria-expanded', 'true'); else b.removeAttribute('aria-expanded');
+}
 /** Con el grafo o la conexión encima del mapa, la línea alta de inicio les deja su sitio (linea.css); pedida con la T,
     el botón o el menú, se ve alta también con ellos. */
 const grafoEncima = () => !!document.querySelector('.mapa > :is(.vista-grafo, .vista-conexion):not([hidden])');
-const grandeVista = () => L.grande && (L.pedida || !grafoEncima());
+const grandeVista = () => L.grande && (telefono.matches || L.pedida || !grafoEncima());
 function ponerGrande(on, pedida = false) {
-  L.grande = on;
-  L.pedida = on && pedida;
-  $('#app').classList.toggle('linea-grande', on);
-  $('#app').classList.toggle('linea-pedida', L.pedida);
+  const foco = document.activeElement, cambia = on !== L.grande;
+  if (telefono.matches && pedida) {
+    abierta = on;
+    try { localStorage.setItem(CLAVE_ABIERTA, on ? '1' : '0'); } catch { /* sin almacenamiento */ }
+  }
+  if (telefono.matches && !on) { cerrarMenu(); if (L.modoRegla) salirDeRegla(); }
+  const poner = () => {
+    L.grande = on;
+    L.pedida = on && pedida;
+    $('#app').classList.toggle('linea-grande', on);
+    $('#app').classList.toggle('linea-pedida', L.pedida);
+    plegarLinea();
+  };
+  if (telefono.matches && cambia) {
+    BE.mapa.sinPerderElCentro(poner);
+    if (on) { hold = null; BE.asegurarVisible(E.t, false); }
+    sucio.linea = sucio.etiquetas = true; programar();
+    // El botón que se ha pulsado ya no se ve: el foco pasa al que hace lo contrario.
+    if (foco !== document.body && $('#linea').contains(foco) && !foco.checkVisibility()) $(on ? '#linea-alto' : '#linea-fecha').focus({ preventScroll: true });
+  } else poner();
   const b = $('[data-linea="grande"]');
   if (b) b.setAttribute('aria-pressed', String(grandeVista()));
   BE.guardarHash();
@@ -2808,6 +2900,7 @@ function iniciarLinea() {
         document.documentElement.classList.add('marco-arrastrando');
         try { sobreHoja.setPointerCapture(e.pointerId); } catch { /* puntero sintético */ }
         if (E.hojaPlegada && dy < 0) $('#hoja-asa')?.click();
+        if (dy < 0) arr.h += BE.cederLinea();
       }
       e.preventDefault();
       const maxH = Math.max(96, innerHeight - 56 - ($('#linea').offsetHeight || 184) - 40);
@@ -2829,6 +2922,33 @@ function iniciarLinea() {
   }
 
   document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => ponerEscala(+b.dataset.zoom)));
+  $('#linea-fecha').addEventListener('click', () => ponerGrande(true, true));
+  // En el teléfono, tirar hacia arriba de la línea plegada la abre, y tirar hacia abajo de la barra de la abierta la pliega.
+  let tiron = null;
+  $('#linea').addEventListener('pointerdown', (e) => {
+    const deRaya = plegada();
+    tiron = !estrecha() || e.button > 0 || e.target.closest('#follow, #vista-sincronia') || !(deRaya || e.target.closest('.linea-barra')) ? null
+      : { id: e.pointerId, x: e.clientX, y: e.clientY, deRaya, t: e.target.closest('#pista') ? E.t : null };
+  }, true);
+  window.addEventListener('pointermove', (e) => {
+    if (tiron?.id !== e.pointerId) return;
+    const dx = Math.abs(e.clientX - tiron.x), dy = (e.clientY - tiron.y) * (tiron.deRaya ? -1 : 1);
+    if (dx > 10 && dx > Math.abs(dy)) { tiron = null; return; }   // de lado: es la fecha lo que se mueve
+    if (dy < 24) return;
+    const { deRaya, t } = tiron;
+    tiron = null;
+    e.stopImmediatePropagation();
+    if (t != null) {   // el dedo había movido la fecha al posarse: vuelve a la que era
+      enRegla = null;
+      settle();
+      setT(t);
+    }
+    ponerGrande(deRaya, true);
+  }, true);
+  for (const tipo of ['pointerup', 'pointercancel']) window.addEventListener(tipo, () => { tiron = null; }, true);
+  nombrarAlto();
+  // Al girar el teléfono o cambiar el ancho de la ventana, cada forma de la página abre como siempre.
+  telefono.addEventListener('change', () => { nombrarAlto(); ponerGrande(altaDeInicio()); });
   $('#reproducir').addEventListener('click', () => BE.alternarReproduccion());
   $('#anterior').addEventListener('click', () => saltar(-1));
   $('#siguiente').addEventListener('click', () => saltar(1));
@@ -2890,9 +3010,10 @@ BE.parametros.push(
   { nombre: 'regla', escribir: () => rango(L.regla), leer: (v) => { L.regla = leerRango(v); } },
   { nombre: 'bucle', escribir: () => rango(L.bucle), leer: (v) => { L.bucle = leerRango(v); } },
   // La línea alta es como abre en la pantalla ancha y alta: la dirección solo lo dice cuando no es lo de siempre
-  // («linea=normal» en esa pantalla, «linea=grande» en el móvil o en una pantalla baja).
-  { nombre: 'linea', escribir: () => (L.grande === altaDeInicio() ? null : L.grande ? 'grande' : 'normal'),
-    leer: (v) => { const on = v === 'grande' ? true : v === 'normal' ? false : altaDeInicio(); if (on !== $('#app').classList.contains('linea-grande')) ponerGrande(on); else L.grande = on; } },
+  // («linea=normal» en esa pantalla, «linea=grande» en el móvil o en una pantalla baja). El móvil no escribe «normal»: su
+  // línea plegada no dice nada de cómo ha de verla en una pantalla ancha quien abra el enlace.
+  { nombre: 'linea', escribir: () => (L.grande === altaDeInicio() || (estrecha() && !L.grande) ? null : L.grande ? 'grande' : 'normal'),
+    leer: (v) => { const on = v === 'grande' ? true : v === 'normal' && !estrecha() ? false : altaDeInicio(); if (on !== $('#app').classList.contains('linea-grande')) ponerGrande(on); else { L.grande = on; plegarLinea(); } } },
   // Sin «meses» en la dirección vale lo de siempre: ambos, también en el móvil.
   { nombre: 'meses', escribir: () => L.meses, leer: (v) => { L.meses = MODOS_MESES.some(([k]) => k === v) ? v : null; } },
 );
@@ -2909,7 +3030,7 @@ function ponerMarcaPulsada(id, persona = null) {
 }
 
 Object.assign(BE, {
-  pintarLineaFija, pintarCursor, fechaVisible, iniciarLinea, irA, encuadrarTiempo, duracion, ponerGrande, alternarGrande, colorPotencia, fmtMes,
+  pintarLineaFija, pintarCursor, fechaVisible, iniciarLinea, irA, encuadrarTiempo, duracion, ponerGrande, alternarGrande, lineaAbierta, plegarLinea, colorPotencia, fmtMes,
   marcaPulsada, carrilPulsado, ponerMarcaPulsada, lineaEstado: L, SPAN_MIN,
 });
 })();

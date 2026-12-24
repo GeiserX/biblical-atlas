@@ -112,6 +112,8 @@ async function fromSearch(screen, text) {
   await page.locator('#q').fill(text);
   await page.waitForFunction((t) => { const r = document.querySelector('#resultados'); return !r.hidden && r.innerText.includes(t); }, text);
   await page.keyboard.press('Enter');
+  // The map frames what is chosen once its card is drawn: before that, still() sees the frame of before.
+  await page.waitForFunction(() => window.BE.E.sel && !document.querySelector('#panel-cuerpo[aria-busy="true"]'), null, { timeout: 60000 });
   await still(page);
   return page;
 }
@@ -241,6 +243,7 @@ test('the tour with the strip raised at 1440, and an event chosen on the timelin
   await tall.context().close();
   // On the phone, «Babilonia destruye Jerusalén» pressed on the timeline put Babilonia under the map's buttons.
   const page = await open(PHONE, 't=-605.4422&v=40');
+  await page.locator('#linea-fecha').tap();
   await still(page);
   const id = await page.evaluate(() => { const m = window.BE.lineaMarcas().find((q) => q.name === 'Babilonia destruye Jerusalén'); document.querySelector('#linea-cuerpo').scrollTop = Math.max(0, m.top - 60); return m.id; });
   // The lanes draw only the marks near what is in view: wait for this one after scrolling to it.

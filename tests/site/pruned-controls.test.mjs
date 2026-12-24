@@ -46,6 +46,7 @@ test('the line, the map, the layers and the reading keep only what was used, on 
   for (const screen of [DESKTOP, PHONE]) {
     const page = await open(screen, 't=33.2&v=8&sel=lugar:jerusalen');
     assert.equal(await page.locator('#situacion, #minimapa, #linea-estado, .densidad').count(), 0);
+    if (screen === PHONE) await page.locator('#linea-fecha').tap();   // folded, the line shows only play, its dots and the date
     // The scale bar and the clock with «Ahora mismo» stay.
     assert.equal(await page.locator('.maplibregl-ctrl-scale').count(), 1);
     assert.equal(await page.locator('#ahora-boton').isVisible(), true);

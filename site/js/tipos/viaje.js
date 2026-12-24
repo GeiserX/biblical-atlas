@@ -82,7 +82,7 @@ BE.followedJourney = (id = E.sel.id.split('/')[0]) => {
   const ps = paradasDe(v).sort((a, b) => a.p.orden - b.p.orden);
   return { kind: 'journey', id, sel: { tipo: 'viaje', id }, name: v.nombre, total: BE.paradasConLugar(v), people: [BE.duenoViaje(v), ...BE.acompanantes(v)],
     at: E.sel?.tipo === 'parada' ? ps.findIndex((s) => s.key === E.sel.id) : -1,
-    items: ps.map((s) => ({ n: s.lugar.area ? null : s.p.orden, label: s.vecina && s.i < s.vecina.i ? BE.t('Origen') : BE.t('Destino'), name: s.lugar.nombre, meta: s.p.referencia || '' })),
+    items: ps.map((s) => ({ n: s.lugar.area ? null : s.p.orden, label: s.vecina && s.i < s.vecina.i ? BE.t('Origen') : BE.t('Destino'), name: s.lugar.nombre, meta: s.p.referencia || '', t: s.a })),
     go(k) { BE.seleccionar({ tipo: 'parada', id: ps[k].key }); } };
 };
 BE.paradasDe = paradasDe;

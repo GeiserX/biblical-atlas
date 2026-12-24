@@ -18,6 +18,11 @@ body:not(:has(> .app)) .estado-sin-conexion { position: sticky; bottom: 0; }
 body:has(#nueva-version) #estado-sin-conexion { display: none; }
 .nueva-version span { flex: 1 1 auto; }
 .nueva-version .be-btn--icon { width: 28px; }
+/* En el teléfono, encima de la línea plegada y de la barra de lo que sigues: tapaba sus botones. */
+@media (max-width: 760px) {
+  .be-linea-plegada:not(.be-con-portada) .nueva-version { left: 12px; bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+  .be-linea-plegada:not(.be-con-portada):has(.following) .nueva-version { bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+}
 /* En la portada del teléfono la búsqueda va fija abajo (css/estudio.css): el aviso, encima de ella. */
 @media (max-width: 760px) { .be-con-portada .nueva-version { bottom: calc(var(--teclado, 0px) + 84px + env(safe-area-inset-bottom, 0px)); } }
 

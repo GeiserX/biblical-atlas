@@ -296,8 +296,11 @@ function devolverFoco(vista) {
   if (!vista.contains(document.activeElement)) return;
   (volverA?.isConnected && volverA.checkVisibility() ? volverA : $('#ahora-boton') || $('#panel-cuerpo')).focus({ preventScroll: true });
 }
-/** On a phone the box and the card do not fit over the map together: the box folds the card while it is open. */
+/** On a phone the box does not fit over the map with the card, nor with the whole time line: while it is open it folds both. */
+let lineBack = false;
 function ponerAhora(on) {
+  if (on && BE.lineaAbierta()) { lineBack = true; BE.ponerGrande(false); }
+  if (!on && lineBack) { lineBack = false; BE.ponerGrande(true); }
   if (!on) devolverFoco($('#vista-ahora'));
   ahoraAbierta = on;
   if (on && !tablaEnLaFicha()) BE.foldSheet(); else if (!on) BE.unfoldSheet();
@@ -371,6 +374,7 @@ function alternar(on = !S.abierta, opciones = {}) {
   $('#vista-sincronia').hidden = !on;
   for (const tapado of ['#linea-cuerpo', '#linea-ir-sel']) $(tapado).inert = on;   // lo que tapa no toma el foco
   $('#app').classList.toggle('con-sincronia', on);
+  BE.plegarLinea();
   if (on) pintarSincronia(); else $('#vista-sincronia').innerHTML = '';
   BE.guardarHash();
 }

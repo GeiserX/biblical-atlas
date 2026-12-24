@@ -149,7 +149,7 @@
         <button type="button" data-zoom="40">Décadas</button><button type="button" data-zoom="8">Años</button><button type="button" data-zoom="1.5">Meses</button>
       </div>
       <div class="be-spacer"></div>
-      <button class="be-btn be-btn--icon be-btn--ghost linea-alto" id="linea-alto" type="button" aria-label="Alto de la línea de tiempo: arrastra hacia arriba o hacia abajo; pulsa para ampliarla o volver" title="Arrastra hacia arriba o hacia abajo para ver más o menos filas; pulsa para ampliar la línea o volver"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="be-btn be-btn--icon be-btn--ghost linea-alto" id="linea-alto" type="button" aria-label="Alto de la línea de tiempo: arrastra hacia arriba o hacia abajo; pulsa para ampliarla o volver" title="Arrastra hacia arriba o hacia abajo para ver más o menos filas; pulsa para ampliar la línea o volver"><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="be-i linea-alto__cerrar" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
     <!-- Un solo desplazamiento: la regla queda arriba y los carriles bajan debajo (linea.js, linea-filas.js). -->
     <div class="linea-cuerpo" id="linea-cuerpo">
@@ -165,6 +165,8 @@
       </div>
       <p class="linea-vacios" id="linea-vacios" hidden></p>
     </div>
+    <!-- En el teléfono, la línea plegada: el botón de reproducir, la regla con sus puntos y la fecha, que la abre (linea.js). -->
+    <button type="button" class="linea-fecha" id="linea-fecha" aria-expanded="false" aria-controls="linea-cuerpo"><span></span><svg class="be-i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button type="button" class="linea-ir-sel" id="linea-ir-sel" hidden></button>
     <p class="sr-only" id="linea-vivo" aria-live="polite"></p>
     <section class="vista vista-sincronia" id="vista-sincronia" aria-label="Quién había en un lugar" hidden></section>

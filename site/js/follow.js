@@ -4,7 +4,7 @@
 
    What is followed comes from the view, never from a state of its own, so Back, a shared link and a reload are right:
    the guided story that is open (recorridos.js), the reading (lectura.js), or the journey of the open card
-   (tipos/viaje.js). Each gives { kind, id, name, items: [{ name, meta, n }], total, at, go(k, auto) }, where `at` is -1
+   (tipos/viaje.js). Each gives { kind, id, name, items: [{ name, meta, n, t }], total, at, go(k, auto) }, where `at` is -1
    before the first step. A place, a person or an event of what you were following keeps the bar, which then offers the
    way back: BE.historia.from says where the card was opened from (buscar.js). */
 'use strict';

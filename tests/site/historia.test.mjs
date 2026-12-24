@@ -142,6 +142,7 @@ async function walk(page) {
   await rel.click();
   await settle(page);
   views.push(await snap(page)); names.push(await name(page));
+  if (await page.locator('#linea-fecha').isVisible()) await page.locator('#linea-fecha').click();   // on a phone it is in the whole timeline
   await page.locator('#ahora-boton').click();
   await settle(page);
   views.push(await snap(page)); names.push(await name(page));
@@ -513,6 +514,7 @@ test('only a link that unloads the page in this tab cuts what is ahead: mailto, 
 test('a second click on a timeline mark releases it in its own entry; Back brings the mark back, once, with the right labels', async () => {
   for (const [screen, pre] of [[DESKTOP, ''], [PHONE, 'hoja-']]) {
     const page = await openPage(screen, { hash: 't=50.5000&v=8' });
+    if (screen === PHONE) await page.locator('#linea-fecha').tap();
     await page.waitForFunction(() => document.querySelector('#linea-filas .m[data-id]'), null, { timeout: 25000 });
     await settle(page);
     // A mark whose name is in view and not covered: the point a person would press.

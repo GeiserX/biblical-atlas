@@ -63,7 +63,14 @@ after(async () => {
   server?.close();
 });
 
-async function openApp(viewport, hash, { touch = false, extraClass = [] } = {}) {
+/** On a phone the timeline starts folded to one line: the date on it opens the whole of it. */
+async function openLine(page) {
+  await page.locator('#linea-fecha').click();
+  await page.waitForFunction(() => !document.documentElement.classList.contains('be-linea-plegada') && document.querySelector('#linea-filas .carril:not([hidden])'));
+  await page.waitForTimeout(500);
+}
+
+async function openApp(viewport, hash, { touch = false, extraClass = [], line = false } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: touch, hasTouch: touch });
   const page = await ctx.newPage();
   page.setDefaultTimeout(10000);
@@ -78,6 +85,7 @@ async function openApp(viewport, hash, { touch = false, extraClass = [] } = {}) 
     }, extraClass);
   }
   await page.waitForTimeout(500);
+  if (line && viewport.width <= 760) await openLine(page);
   await page.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
   return page;
 }
@@ -113,16 +121,18 @@ test('360x740 portrait phone: Pablo summary is visible, map and timeline are usa
     const summary = document.querySelector('#panel-cuerpo .be-card__body');
     const summaryRect = summary ? summary.getBoundingClientRect() : null;
     const visibleSummaryPx = summaryRect ? Math.min(summaryRect.bottom, cuerpo.bottom) - Math.max(summaryRect.top, cuerpo.top) : 0;
-    const marks = [...document.querySelectorAll('#linea-filas .m')];
-    const lineBody = document.getElementById('linea-cuerpo').getBoundingClientRect();
-    const completeMarks = marks.filter((el) => {
-      const r = el.getBoundingClientRect();
-      return r.height > 0 && r.top >= lineBody.top && r.bottom <= lineBody.bottom + 2;
-    }).length;
     const mapVisibleH = panel.top - mapa.top;
     const overflowX = document.documentElement.scrollWidth > window.innerWidth + 1 ||
       document.getElementById('panel-cuerpo').scrollWidth > document.getElementById('panel-cuerpo').clientWidth + 2;
-    return { lineaH: linea.height, mapVisibleH, visibleSummaryPx, completeMarks, overflowX };
+    return { lineaH: linea.height, mapVisibleH, visibleSummaryPx, overflowX };
+  });
+  await openLine(page);
+  m.completeMarks = await page.evaluate(() => {
+    const lineBody = document.getElementById('linea-cuerpo').getBoundingClientRect();
+    return [...document.querySelectorAll('#linea-filas .m')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.height > 0 && r.top >= lineBody.top && r.bottom <= lineBody.bottom + 2;
+    }).length;
   });
   assert.ok(m.lineaH <= 200, `timeline height ${m.lineaH}px should be <= 200px`);
   assert.ok(m.mapVisibleH >= 180, `visible map height ${m.mapVisibleH}px should be >= 180px`);
@@ -168,6 +178,7 @@ test('touch text defaults and Letra grande scale body, timeline axis/flag, and -
   assert.ok(touchSizes.bodyFs >= 16, `touch body font size ${touchSizes.bodyFs}px should be >= 16px`);
   assert.ok(touchSizes.mapScale > 1, `--map-label-scale on touch (${touchSizes.mapScale}) should be > 1`);
 
+  await openLine(page);
   await page.evaluate(() => {
     document.documentElement.classList.add('be-letra-grande');
     BE.sucio.linea = BE.sucio.panel = BE.sucio.etiquetas = true; BE.programar();
@@ -287,7 +298,7 @@ test('meeting mode: toast is dark, map is dimmed below 0.55, and map labels have
 });
 
 test('scale menu does not clip at 360px and map mode labels stay visible at 1440px', async () => {
-  const phone = await openApp({ width: 360, height: 740 }, 't=50.3000&v=8', { touch: true });
+  const phone = await openApp({ width: 360, height: 740 }, 't=50.3000&v=8', { touch: true, line: true });
   const sel = await phone.evaluate(() => {
     const el = document.getElementById('zoom-select');
     const cs = getComputedStyle(el);
@@ -402,7 +413,7 @@ test('selected person own lane stays in view for Pablo, Pedro, David, Isaias and
     { name: 'isaias-1440x900', vp: { width: 1440, height: 900 }, touch: false, cls: [], hash: 'sel=persona:isaias', lane: /Isaías/i, expectKings: true },
   ];
   for (const c of cases) {
-    const page = await openApp(c.vp, c.hash, { touch: c.touch, extraClass: c.cls });
+    const page = await openApp(c.vp, c.hash, { touch: c.touch, extraClass: c.cls, line: true });
     if (c.name === 'isaias-1440x900' || c.name === 'david-360x740') await shot(page, c.name);
     const info = await page.evaluate((laneReStr) => {
       const re = new RegExp(laneReStr, 'i');
@@ -433,7 +444,7 @@ test('scroll cue never covers timeline marks or names, and >= 1 complete row is 
     { name: '844x390', vp: { width: 844, height: 390 }, touch: true, hash: 'sel=persona:pablo&t=50.3000' },
     { name: '640x400', vp: { width: 640, height: 400 }, touch: false, hash: 'leer=hch-16' },
   ]) {
-    const page = await openApp(c.vp, c.hash, { touch: c.touch });
+    const page = await openApp(c.vp, c.hash, { touch: c.touch, line: true });
     const res = await page.evaluate(() => {
       const cue = document.getElementById('linea-mas-abajo');
       const cueRect = cue && !cue.hidden && getComputedStyle(cue).display !== 'none' ? cue.getBoundingClientRect() : null;
@@ -464,7 +475,7 @@ test('scroll cue never covers timeline marks or names, and >= 1 complete row is 
 
 test('360 px: the button to a mark out of view leaves the date readable, and both timeline buttons keep their arrow', async () => {
   for (const large of [false, true]) {
-    const page = await openApp({ width: 360, height: 740 }, 'sel=persona:david', { touch: true, extraClass: large ? ['be-letra-grande'] : [] });
+    const page = await openApp({ width: 360, height: 740 }, 'sel=persona:david', { touch: true, line: true, extraClass: large ? ['be-letra-grande'] : [] });
     const at = (what) => `${large ? 'large text' : 'normal text'}: ${what}`;
     const m = await page.evaluate(() => {
       const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
@@ -488,7 +499,9 @@ test('360 px: the button to a mark out of view leaves the date readable, and bot
 
 test('360 px at the scale of days: no lane name falls on the next one', async () => {
   for (const large of [false, true]) {
-    const page = await openApp({ width: 360, height: 740 }, 'sel=recorrido:la-ultima-semana&paso=3', { touch: true, extraClass: large ? ['be-letra-grande'] : [] });
+    const page = await openApp({ width: 360, height: 740 }, 'sel=recorrido:la-ultima-semana&paso=3', { touch: true, line: true, extraClass: large ? ['be-letra-grande'] : [] });
+    // Opening goes to the event of the stop, under the rows of the months: this looks at the rows from the first one.
+    await page.evaluate(() => { document.querySelector('#linea-cuerpo').scrollTop = 0; return new Promise((ok) => setTimeout(ok, 300)); });
     const names = await page.evaluate(() => [...document.querySelectorAll('#linea-filas .carril:not([hidden]) .be-lane-label')].map((el) => {
       const r = el.getBoundingClientRect(); return { text: el.textContent.trim(), top: r.top, bottom: r.bottom };
     }));
@@ -603,7 +616,7 @@ test('in a guided tour «12 paradas» reads whole', async () => {
 
 test('narrow touch screens keep the timeline menu and layers reachable', async () => {
   for (const width of [300, 320, 344, 345, 360]) {
-    const page = await openApp({ width, height: 650 }, 'leer=hch-16', { touch: true });
+    const page = await openApp({ width, height: 650 }, 'leer=hch-16', { touch: true, line: true });
     const menu = page.locator('#linea-menu-boton'), r = await menu.boundingBox();
     assert.ok(r.x + r.width <= width, `menu ends at ${r.x + r.width} of ${width}`);
     if (width > 344) assert.ok(r.width >= 36, `regular menu width at ${width}`);
@@ -823,9 +836,196 @@ test('the scale buttons show a whole frame, the bars of a place read at 4.5:1, a
     assert.deepEqual(low, [], String(extraClass));
     await p.context().close();
   }
-  const touch = await openApp({ width: 390, height: 844 }, 't=50.3000', { touch: true });
+  const touch = await openApp({ width: 390, height: 844 }, 't=50.3000', { touch: true, line: true });
   const lanes = await touch.evaluate(() => { const b = document.querySelector('.carriles-boton'), r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2; let n = 0; for (let d = -40; d <= 40; d++) if (b.contains(document.elementFromPoint(x, y + d))) n++; return n; });
   assert.ok(lanes >= 44, `«Carriles» can be tapped over ${lanes} px`);
   const first = await touch.evaluate(() => { const r = document.querySelector('.carril-rotulo').getBoundingClientRect(), z = document.querySelector('.carriles-boton').getBoundingClientRect(); return !!document.elementFromPoint(z.x + z.width / 2, r.y + 2)?.closest('.carriles-boton'); });
   assert.equal(first, false, 'the zone of «Carriles» covers the first row');
+});
+
+// ---------------------------------------------------------------------------
+// The timeline folded to one line on a phone (js/linea.js, «La línea en el teléfono» in css/linea.css)
+// ---------------------------------------------------------------------------
+const PHONE_390 = { width: 390, height: 844 };
+const lineState = (page) => page.evaluate(() => {
+  const h = (q) => { const e = document.querySelector(q); return e?.checkVisibility() ? Math.round(e.getBoundingClientRect().height) : 0; };
+  const top = (q) => { const e = document.querySelector(q); return e?.checkVisibility() ? e.getBoundingClientRect().top : Infinity; };
+  return { line: h('#linea'), text: h('#panel-cuerpo'), map: Math.round(Math.min(top('#panel'), top('#vista-lectura')) - top('#mapa')), reading: h('#vista-lectura'),
+    open: BE.lineaAbierta?.() ?? true, t: BE.E.t, focus: document.activeElement.id };
+});
+/** One finger, in steps, as a phone sends it: the browser decides what is a scroll and what reaches the page. */
+async function swipe(page, from, to, steps = 8) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await send('touchStart', ...from);
+  for (let i = 1; i <= steps; i++) { await send('touchMove', from[0] + ((to[0] - from[0]) * i) / steps, from[1] + ((to[1] - from[1]) * i) / steps); await page.waitForTimeout(20); }
+  await send('touchEnd');
+  await page.waitForTimeout(600);
+}
+const middle = async (page, q) => { const b = await page.locator(q).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+
+test('390: the timeline is one line of 48 px, and what it gives up goes to the card, the reading or the map', async () => {
+  for (const [hash, want] of [
+    ['t=50.3000', { line: 48, map: 430 }],
+    ['sel=persona:pablo&t=50.3000', { line: 48, text: 355, map: 295 }],
+    ['sel=parada:segundo-viaje/8', { line: 96, text: 330, map: 270 }],
+    ['leer=hch-16', { line: 96, reading: 470 }],
+  ]) {
+    const page = await openApp(PHONE_390, hash, { touch: true });
+    const s = await lineState(page);
+    assert.equal(s.line, want.line, `${hash}: height of the line and the bar of what is followed`);
+    for (const k of ['text', 'map', 'reading']) if (want[k]) assert.ok(s[k] >= want[k], `${hash}: ${k} is ${s[k]} px, less than ${want[k]}`);
+    const c = await page.evaluate(() => {
+      const box = (e) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, bottom: r.bottom }; };
+      const seen = (q) => [...document.querySelectorAll(q)].filter((e) => e.checkVisibility());
+      return { plays: seen('#reproducir, #follow [aria-pressed], #follow .be-play__main').map(box), date: box(document.querySelector('#linea-fecha')), name: document.querySelector('#linea-fecha').getAttribute('aria-label'),
+        dots: document.querySelectorAll('#linea-cursor .punto').length, lanes: seen('#linea-filas .m').length, text: document.querySelector('#linea-fecha').textContent.trim() };
+    });
+    assert.equal(c.plays.length, 1, `${hash}: ${c.plays.length} buttons to play`);
+    for (const b of [...c.plays, c.date]) assert.ok(b.w >= 44 && b.h >= 44, `${hash}: a target of ${b.w} x ${b.h}`);
+    assert.equal(Math.round(c.date.bottom), 844, 'the line is not at the foot of the screen');
+    assert.equal(c.name, `${c.text}: abrir la línea de tiempo`);
+    assert.ok(c.dots >= 1, `${hash}: no dots`);
+    assert.equal(c.lanes, 0, `${hash}: lanes under the line`);
+    await page.context().close();
+  }
+});
+
+test('390: the line has its height from the first paint, folded or left open last time', async () => {
+  for (const saved of [null, '1']) {
+    const ctx = await browser.newContext({ viewport: PHONE_390, isMobile: true, hasTouch: true });
+    await ctx.addInitScript((v) => {
+      if (v) localStorage.setItem('biblical-atlas:pref:linea-abierta', v);
+      window.__heights = new Set();
+      const look = () => { const e = document.querySelector('#linea'), h = e && Math.round(e.getBoundingClientRect().height); if (h) window.__heights.add(h); requestAnimationFrame(look); };
+      look();
+    }, saved);
+    const page = await ctx.newPage();
+    await page.route((url) => !url.href.startsWith(base.slice(0, base.lastIndexOf('/'))), (r) => r.abort());
+    await page.goto(`${base}#sel=persona:pablo&t=50.3000`);
+    await page.waitForFunction(() => window.__be && document.querySelector('#fecha-valor')?.textContent, null, { timeout: 30000 });
+    await page.waitForTimeout(800);
+    assert.deepEqual(await page.evaluate(() => [...window.__heights]), [saved ? 422 : 48], saved ? 'left open' : 'folded');
+    await ctx.close();
+  }
+});
+
+test('390: the dots are where «siguiente» goes, for a person and for a journey', async () => {
+  for (const [hash, next] of [
+    ['sel=persona:pablo&t=50.3000', (page) => page.keyboard.press('Shift+ArrowRight')],
+    ['sel=parada:segundo-viaje/8', (page) => page.locator('#follow button').nth(2).tap()],
+  ]) {
+    const page = await openApp(PHONE_390, hash, { touch: true });
+    for (let i = 0; i < 3; i++) {
+      const before = await page.evaluate(() => ({ t: BE.E.t, v: [...BE.E.vista], w: document.querySelector('#pista').clientWidth, dots: [...document.querySelectorAll('#linea-cursor .punto')].map((c) => +c.getAttribute('cx')) }));
+      await next(page);
+      await page.waitForFunction((t) => BE.E.t > t, before.t, { timeout: 4000 });
+      await page.waitForTimeout(400);
+      const x = ((await page.evaluate(() => BE.E.t)) - before.v[0]) / (before.v[1] - before.v[0]) * before.w;
+      if (x > before.w - 5) break;   // the next one was out of the view
+      assert.ok(before.dots.some((d) => Math.abs(d - x) <= 7.5), `${hash}, step ${i + 1}: it went to ${x.toFixed(1)} px, and the dots are at ${before.dots}`);
+    }
+    await page.context().close();
+  }
+});
+
+test('390: a tap and a drag on the dots move the date; pulling the line up opens it and leaves the date', async () => {
+  const page = await openApp(PHONE_390, 'sel=persona:pablo&t=50.3000', { touch: true });
+  const b = await page.locator('#pista').boundingBox(), y = b.y + b.height / 2, start = await lineState(page);
+  await page.touchscreen.tap(b.x + b.width * 0.75, y);
+  await page.waitForTimeout(600);
+  const tapped = await lineState(page);
+  assert.ok(tapped.t > start.t, 'the tap did not move the date');
+  await swipe(page, [b.x + b.width * 0.7, y], [b.x + b.width * 0.3, y]);
+  const dragged = await lineState(page);
+  assert.notEqual(dragged.t, tapped.t, 'the drag did not move the date');
+  assert.equal(dragged.open, false, 'a drag along the line opened it');
+  await swipe(page, [b.x + b.width * 0.2, y], [b.x + b.width * 0.2 + 3, y - 90]);
+  const pulled = await lineState(page);
+  assert.deepEqual([pulled.open, pulled.t], [true, dragged.t], 'pulled up: open, with the same date');
+  const bar = await page.locator('.linea-barra').boundingBox();
+  await swipe(page, [bar.x + bar.width * 0.55, bar.y + 24], [bar.x + bar.width * 0.55 + 3, bar.y + 120]);
+  const back = await lineState(page);
+  assert.deepEqual([back.open, back.line, back.t], [false, 48, dragged.t], 'pulled down: one line again');
+});
+
+test('390: the date opens the timeline on the row of what is chosen, the arrow and Escape close it, and the phone remembers', async () => {
+  for (const hash of ['sel=persona:moises&t=-1512.2', 'sel=parada:segundo-viaje/8']) {
+    const page = await openApp(PHONE_390, hash, { touch: true });
+    await page.locator('#linea-fecha').tap();
+    await page.waitForTimeout(700);
+    const s = await lineState(page);
+    assert.deepEqual([s.open, s.line, s.focus], [true, 422, 'linea-alto'], hash);
+    assert.match(await page.locator('#linea-alto').getAttribute('aria-label'), /^Plegar la línea de tiempo$/);
+    const row = await page.evaluate(() => {
+      const body = document.querySelector('#linea-cuerpo').getBoundingClientRect(), head = document.querySelector('.linea-cabeza').getBoundingClientRect();
+      const sel = BE.selTexto(BE.E.sel), flag = document.querySelector('#linea-cursor .cursor-bandera').getBoundingClientRect();
+      const own = [...document.querySelectorAll('#linea-filas .carril:not([hidden])')].filter((c) => c.querySelector(`.m[data-sel="${CSS.escape(sel)}"]`) || (/^persona:/.test(sel) && c.textContent.includes(BE.nombreSel(BE.E.sel))));
+      return { rows: own.map((c) => { const r = (c.querySelector(`.m[data-sel="${CSS.escape(sel)}"]`) || c).getBoundingClientRect(); return r.bottom > head.bottom + 8 && r.top < body.bottom - 8; }), date: flag.left >= 0 && flag.right <= innerWidth };
+    });
+    assert.ok(row.rows.includes(true), `${hash}: the row of what is chosen is not in view`);
+    assert.equal(row.date, true, `${hash}: the date is not in view`);
+    await page.reload();
+    await page.waitForFunction(() => window.__be && BE.lineaAbierta(), null, { timeout: 30000 });
+    await page.waitForTimeout(500);
+    await page.locator('#linea-alto').tap();
+    await page.waitForTimeout(500);
+    const closed = await lineState(page);
+    assert.deepEqual([closed.open, closed.focus], [false, 'linea-fecha'], hash);
+    await page.locator('#linea-fecha').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => BE.lineaAbierta());
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !BE.lineaAbierta());
+    assert.equal((await lineState(page)).focus, 'linea-fecha');
+    assert.ok(await page.evaluate(() => BE.E.sel), 'Escape also let go of what was chosen');
+    await page.context().close();
+  }
+});
+
+test('390: with the timeline open, raising the card folds it: by its handle and by its whole top row', async () => {
+  for (const how of ['tap', 'handle', 'row']) {
+    const page = await openApp(PHONE_390, 'sel=persona:pablo&t=50.3000', { touch: true, line: true });
+    const low = (await lineState(page)).text;
+    if (how === 'tap') { await page.locator('#hoja-asa').tap(); await page.waitForTimeout(600); }
+    else {
+      const [x, y] = how === 'handle' ? await middle(page, '#hoja-asa') : await page.locator('.sobre-hoja').boundingBox().then((b) => [b.x + b.width * 0.45, b.y + b.height * 0.7]);
+      await swipe(page, [x, y], [x, y - 60]);
+    }
+    const s = await lineState(page);
+    assert.equal(s.open, false, `${how}: the timeline stayed open`);
+    assert.ok(s.text >= low + 200, `${how}: the text went from ${low} to ${s.text} px`);
+    await page.context().close();
+  }
+});
+
+test('turning the phone, a desktop and a tablet keep the timeline they had', async () => {
+  const page = await openApp({ width: 667, height: 375 }, 'sel=persona:pablo&t=50.3000', { touch: true });
+  assert.equal((await lineState(page)).line, 48);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForFunction(() => document.querySelector('#linea-filas .m'));
+  assert.deepEqual([(await lineState(page)).line, await page.locator('#linea-fecha').isVisible(), await page.locator('.linea-barra').isVisible()], [132, false, true]);
+  await page.setViewportSize(PHONE_390);
+  await page.waitForTimeout(500);
+  assert.equal((await lineState(page)).line, 48);
+  for (const [w, h, touch] of [[1440, 900, false], [768, 1024, true]]) {
+    const wide = await openApp({ width: w, height: h }, 'sel=persona:pablo&t=50.3000', { touch });
+    assert.equal(await wide.locator('#linea-fecha').isVisible(), false, `${w}`);
+    assert.ok(await wide.locator('#linea-filas .m').count() > 0 && await wide.locator('#linea-menu-boton').isVisible(), `${w}: the full timeline`);
+    await wide.context().close();
+  }
+});
+
+test('390: the dots stand out from the line, in the light and in the dark', async () => {
+  for (const extraClass of [[], ['be-reunion']]) {
+    const page = await openApp(PHONE_390, 'sel=persona:pablo&t=50.3000', { touch: true, extraClass });
+    const low = await page.evaluate(() => {
+      const c = document.createElement('canvas').getContext('2d');
+      const lum = (s) => { c.fillStyle = s; c.fillRect(0, 0, 1, 1); const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].map((x) => { const y = x / 255; return y <= 0.03928 ? y / 12.92 : ((y + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const under = lum(getComputedStyle(document.querySelector('#linea')).backgroundColor);
+      return ['.punto:not(.punto--ya)', '.punto--ya', '.punto--aqui'].map((q) => { const l = lum(getComputedStyle(document.querySelector(`#linea-cursor ${q}`)).fill); return (Math.max(l, under) + 0.05) / (Math.min(l, under) + 0.05); }).filter((k) => k < 3);
+    });
+    assert.deepEqual(low, [], String(extraClass));
+    await page.context().close();
+  }
 });
