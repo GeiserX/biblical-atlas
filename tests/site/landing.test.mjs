@@ -288,7 +288,7 @@ test('every kind of control lands where it says, adds one entry, and one Back re
     assert.equal(b.focus, p, `${p}: focus on ${b.focus}`);
     assert.equal(b.q, typed, p);
     assert.equal(b.inert, before.inert, p);
-    if (p === 'rec-pedro') await (await openPage(DESKTOP, { hash: 'sel=recorrido:pedro&paso=1' })).waitForFunction(() => /parada 1 de \d+/i.test(document.body.innerText));
+    if (p === 'rec-pedro') await (await openPage(DESKTOP, { hash: 'sel=recorrido:pedro&paso=1' })).locator('.follow__at', { hasText: /^1 de \d+$/ }).waitFor();
     assert.deepEqual(page.pageErrors, [], p);
   }
 });
