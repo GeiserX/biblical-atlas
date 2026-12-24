@@ -65,7 +65,8 @@ jobs:
     name: pruebas (${{ matrix.parte }})
     needs: preparar
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The packages of the browser took 17 and 19 minutes on a slow mirror, and that cut two parts off at 30.
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
