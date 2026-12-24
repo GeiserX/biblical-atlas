@@ -162,7 +162,7 @@ function marcasCartas() {
   return BE.cartasOrdenadas().map((c) => {
     const win = BE.ventanaCarta(c);
     return win && momentoMarca({ id: `carta:${c.id}`, sel: `carta:${c.id}`, name: c.libro, cert: FIL.certainty(c.fecha), tipo: 'Carta', fechaTipo: c.fecha?.tipo,
-      fecha: textoFechaDe(c.fecha), color: 'var(--tier2)' }, win, tramo(c.fecha));
+      fecha: textoFechaDe(c.fecha), color: 'var(--tier2)' }, win, BE.ventanaFecha(c.fecha) || tramo(c.fecha));
   }).filter(Boolean);
 }
 /** Una parada de un viaje o una estancia de una persona: tramo si dura, momento si no. La que sale del orden del relato

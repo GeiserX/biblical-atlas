@@ -554,3 +554,26 @@ test('an «after» that goes round in a circle is not followed for ever', () => 
   const again = load(structuredClone(data));
   for (const id of [b.id, c.id]) assert.ok(again.ventanaEvento(again.D.eventos.find((e) => e.id === id)));
 });
+/** The window of a date with this text, rounded to the hundredth of a year. */
+const said = (desde, hasta, texto) => [...BE.ventanaFecha({ desde, hasta, tipo: 'anclada', texto })].map((x) => +x.toFixed(2));
+test('«finales de» and «principios de» read the era of the last year of the date, also when it is 1 a.e.c.', () => {
+  // The years are astronomical: 1 a.e.c. is 0 and the window ends where the next year begins, which is already 1 e.c.
+  assert.deepEqual(said(-1, 0, 'finales de 2 y principios de 1 a.e.c.'), [-0.28, 0.22]);
+  assert.deepEqual(said(0, 0, 'principios de 1 a.e.c.'), [0, 0.22]);
+  assert.deepEqual(said(1, 1, 'principios de 1 e.c.'), [1, 1.22]);
+  assert.deepEqual(said(0, 1, 'finales de 1 a.e.c. o principios de 1 e.c.'), [0.72, 1.22]);
+  assert.deepEqual(said(-1, 1, 'de finales de 2 a.e.c. a 1 e.c.'), [-0.28, 2]);
+});
+test('a letter dated «principios de» or «finales de» a year keeps to that part of it, as the events do, and so does its mark', () => {
+  const data = structuredClone(D), letter = (id) => data.cartas.find((c) => c.id === id);
+  const date = (id, y, texto) => { letter(id).fecha = { desde: y, hasta: y, tipo: 'anclada', texto }; };
+  date('judas', 65, 'finales de 65 e.c.'); date('1-pedro', 63, 'principios de 63 e.c.'); date('colosenses', 60, 'finales de 60 e.c.');
+  const at = load(data), inside = (id, a, b) => { const w = at.ventanaCarta(letter(id)); assert.ok(w[0] >= a - 1e-9 && w[1] <= b + 1e-9, `${id} is ${w}, not in ${a}..${b}`); };
+  inside('judas', 65.72, 66); inside('1-pedro', 63, 63.22); inside('colosenses', 60.72, 61);
+  // The line round the dot of a letter is drawn by linea.js, from the window and from what the date says.
+  const src = fs.readFileSync(path.join(ROOT, 'site/js/linea.js'), 'utf8'), pick = (rx) => src.match(rx)[0];
+  const marks = new Function('BE', 'FIL', 'tramo', 'textoFechaDe', `${pick(/function momentoMarca\([\s\S]*?\n\}/)}\n${pick(/function marcasCartas\([\s\S]*?\n\}/)}\nreturn marcasCartas();`)(
+    Object.assign(at, { cartasOrdenadas: () => data.cartas }), { certainty: () => '' }, at.tramo, () => '');
+  const romans = marks.find((m) => m.id === 'carta:romanos');
+  assert.ok(romans.w0 >= 56 && romans.w1 <= 56.22 + 1e-9, `Romanos goes from ${romans.w0} to ${romans.w1}`);
+});
