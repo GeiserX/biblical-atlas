@@ -49,20 +49,15 @@ const VIEJO = {
   'otra-cosa': 'x',
 };
 
-test('copia cada clave del prefijo anterior con el mismo valor, quita la de notas tras verificarla y deja las demás', () => {
+test('copia cada clave del prefijo anterior con el mismo valor y no quita ninguna', () => {
   const a = almacen(VIEJO);
   cargar(a);
   const t = a.todo();
   for (const [k, v] of Object.entries(VIEJO)) {
-    if (k === 'biblical-earth:notes') {
-      assert.equal(t[k], undefined, 'biblical-earth:notes se retira tras verificar la copia');
-      assert.equal(t['biblical-atlas:notes'], v, `${k} copiada`);
-      continue;
-    }
     assert.equal(t[k], v, `la clave ${k} sigue igual`);
     if (k.startsWith('biblical-earth:')) assert.equal(t['biblical-atlas:' + k.slice(15)], v, `${k} copiada`);
   }
-  assert.deepEqual(Object.keys(marca(a)).sort(), ['leidos', 'marcadores', 'notes', 'notes:unreadable:2026-09-01T00:00:00.000Z', 'pref:reunion']);
+  assert.deepEqual(Object.keys(marca(a)).sort(), ['leidos', 'marcadores', 'notes', 'notes:each', 'notes:unreadable:2026-09-01T00:00:00.000Z', 'pref:reunion']);
   assert.equal(Object.keys(t).filter((k) => !k.startsWith('biblical-')).join(), 'otra-cosa');
 });
 
@@ -70,17 +65,14 @@ test('una clave nueva que ya existe conserva su valor', () => {
   const a = almacen({ ...VIEJO, 'biblical-atlas:notes': 'NUEVAS' });
   cargar(a);
   assert.equal(a.todo()['biblical-atlas:notes'], 'NUEVAS');
-  assert.equal(a.todo()['biblical-earth:notes'], undefined);
+  assert.equal(a.todo()['biblical-earth:notes'], NOTAS);
   assert.ok(Object.entries(a.todo()).some(([k, v]) => k.startsWith('biblical-atlas:notes:unreadable:') && v === NOTAS));
 });
 
-test('ninguna clave antigua que no sea notas se borra', () => {
+test('ninguna clave antigua se borra', () => {
   const a = almacen(VIEJO);
   cargar(a);
-  for (const k of Object.keys(VIEJO)) {
-    if (k === 'biblical-earth:notes') continue;
-    assert.ok(k in a.todo(), `${k} sigue ahí`);
-  }
+  for (const k of Object.keys(VIEJO)) assert.ok(k in a.todo(), `${k} sigue ahí`);
 });
 
 test('una clave quitada después de migrar no vuelve en la carga siguiente', () => {
@@ -212,7 +204,7 @@ test('a: A, B, C migrated, A deleted on released version (no mark), B deleted wi
   a.setItem('biblical-atlas:notes:deleted', JSON.stringify({ 'persona:b': '2026-02-01T00:00:00.000Z' }));
   cargar(a);
   assert.deepEqual(notas(a), ['persona:c']);
-  assert.equal(a.todo()['biblical-earth:notes'], undefined);
+  assert.equal(a.todo()['biblical-earth:notes'], oldRaw);
   // Even if an older tab later rewrites biblical-earth:notes with B still older than the deletion mark, B does not return.
   a.setItem('biblical-earth:notes', mkStore({ 'persona:b': mkNote('Nota B', '2026-01-01T00:00:00.000Z'), 'persona:d': mkNote('Nota D', '2026-03-01T00:00:00.000Z') }));
   cargar(a);
@@ -233,7 +225,6 @@ test('b: older tab writes a newer version of a note -> arrives on next load with
   vm.runInContext(CODE, ctx);
   const txt = JSON.parse(a.todo()['biblical-atlas:notes']).notes['persona:pablo'].text;
   assert.ok(txt.includes('Versión nueva en pestaña vieja') && txt.includes('Versión vieja'), `lost text: ${txt}`);
-  assert.equal(a.todo()['biblical-earth:notes'], undefined);
   assert.equal(listeners.some(([ev]) => ev === 'storage'), false, 'points 1+2: migrar-claves.js must not attach a storage listener');
 });
 
@@ -253,7 +244,7 @@ test('c: edit a migrated note and delete another -> reload creates zero false un
   const unreadable = Object.keys(a.todo()).filter((k) => k.startsWith('biblical-atlas:notes:unreadable:'));
   assert.deepEqual(unreadable, [], `false unreadable copies: ${unreadable.join(', ')}`);
   assert.equal(JSON.parse(a.todo()['biblical-atlas:notes']).notes['persona:pablo'].text, 'Pablo editado');
-  assert.equal(a.todo()['biblical-earth:notes'], undefined);
+  assert.equal(a.todo()['biblical-earth:notes'], oldRaw);
 });
 
 test('unreadable old store is kept aside once and not copied again, and two reloads in a row write nothing', () => {
@@ -262,7 +253,7 @@ test('unreadable old store is kept aside once and not copied again, and two relo
   const copies1 = Object.keys(a.todo()).filter((k) => k.startsWith('biblical-atlas:notes:unreadable:'));
   assert.equal(copies1.length, 1);
   assert.equal(a.todo()[copies1[0]], 'ROTO {');
-  assert.equal(a.todo()['biblical-earth:notes'], undefined);
+  assert.equal(a.todo()['biblical-earth:notes'], 'ROTO {');
   // Same unreadable string reappears -> not copied a second time.
   a.setItem('biblical-earth:notes', 'ROTO {');
   cargar(a);
@@ -289,4 +280,92 @@ test('point 5: older clashing note sets aside only clashing notes, never a note 
   assert.ok(asideKey, 'clashing older version was not set aside');
   const aside = JSON.parse(a.todo()[asideKey]);
   assert.deepEqual(Object.keys(aside.notes), ['persona:pablo'], 'set aside non-clashing or deleted notes');
+});
+
+// ---------------------------------------------------------------------------
+// The old key stays: what was moved is known note by note
+// ---------------------------------------------------------------------------
+const DAY = (n) => `2026-0${n}-01T00:00:00.000Z`;
+const asides = (a) => Object.entries(a.todo()).filter(([k]) => k.startsWith('biblical-atlas:notes:unreadable:')).map(([, v]) => v);
+
+test('notes of a newer version of the site stay untouched, and the old ones go aside whole', () => {
+  const newer = JSON.stringify({ format: 'biblical-atlas-notes', version: 2, notes: { 'persona:pablo': { body: ['v2'] } }, more: 1 });
+  const old = mkStore({ 'persona:pablo': mkNote('Pablo', DAY(5)), 'lugar:corinto': mkNote('Corinto', DAY(5)) });
+  const a = almacen({ 'biblical-atlas:notes': newer, 'biblical-earth:notes': old });
+  cargar(a);
+  assert.equal(a.todo()['biblical-atlas:notes'], newer, 'the newer store was rewritten');
+  assert.deepEqual(asides(a), [old]);
+  const before = a.todo();
+  cargar(a);
+  assert.deepEqual(a.todo(), before, 'the second load wrote something');
+});
+
+test('old notes of a version or a format this site does not know go aside whole and are not mixed in', () => {
+  for (const old of [JSON.stringify({ format: 'biblical-earth-notes', version: 2, notes: { 'lugar:roma': { body: 'v2' } } }), JSON.stringify({ format: 'otra-cosa', version: 1, notes: { 'lugar:roma': mkNote('Roma', DAY(1)) } })]) {
+    const now = mkStore({ 'persona:pablo': mkNote('Pablo', DAY(1)) }, 'biblical-atlas-notes');
+    const a = almacen({ 'biblical-atlas:notes': now, 'biblical-earth:notes': old });
+    cargar(a);
+    assert.equal(a.todo()['biblical-atlas:notes'], now);
+    assert.deepEqual(asides(a), [old]);
+  }
+});
+
+test('what a tab with the old code saves while the notes are being moved arrives on the next load', () => {
+  const first = mkStore({ 'persona:pablo': mkNote('Pablo', DAY(1)) });
+  const later = mkStore({ 'persona:pablo': mkNote('Pablo', DAY(1)), 'lugar:corinto': mkNote('Corinto, de la otra pestaña', DAY(2)) });
+  const a = almacen({ 'biblical-earth:notes': first });
+  const { setItem } = a;
+  a.setItem = (k, v) => { setItem(k, v); if (k === 'biblical-atlas:notes') setItem('biblical-earth:notes', later); };
+  cargar(a);
+  a.setItem = setItem;
+  assert.equal(a.todo()['biblical-earth:notes'], later, 'the note saved meanwhile was removed with its key');
+  cargar(a);
+  assert.deepEqual(notas(a), ['lugar:corinto', 'persona:pablo']);
+});
+
+test('what another tab saves in the new key just before ours is written is not lost', () => {
+  const a = almacen({ 'biblical-earth:notes': mkStore({ 'persona:pablo': mkNote('Pablo', DAY(1)) }) });
+  const { getItem } = a;
+  const other = mkStore({ 'lugar:roma': mkNote('Roma', DAY(2)) }, 'biblical-atlas-notes');
+  // The other tab saves after this one has read the whole storage.
+  a.getItem = (k) => { const v = getItem(k); if (k === 'biblical-earth:notes' && getItem('biblical-atlas:notes') === null) a.setItem('biblical-atlas:notes', other); return v; };
+  cargar(a);
+  a.getItem = getItem;
+  cargar(a);
+  assert.deepEqual(notas(a), ['lugar:roma', 'persona:pablo']);
+});
+
+test('a note deleted here does not come back when the old store changes in another note, with or without its mark', () => {
+  const old = { 'persona:pablo': mkNote('Pablo', DAY(1)), 'lugar:roma': mkNote('Roma', DAY(1)) };
+  const a = almacen({ 'biblical-earth:notes': mkStore(old) });
+  cargar(a);
+  a.setItem('biblical-atlas:notes', mkStore({ 'lugar:roma': old['lugar:roma'] }, 'biblical-atlas-notes'));   // Pablo deleted; the mark could not be saved
+  a.setItem('biblical-earth:notes', mkStore({ ...old, 'lugar:corinto': mkNote('Corinto', DAY(3)) }));
+  cargar(a);
+  assert.deepEqual(notas(a), ['lugar:corinto', 'lugar:roma']);
+  // Written again in the old tab, it is a new note: it comes.
+  a.setItem('biblical-earth:notes', mkStore({ ...old, 'persona:pablo': mkNote('Pablo otra vez', DAY(4)) }));
+  cargar(a);
+  assert.deepEqual(notas(a), ['lugar:corinto', 'lugar:roma', 'persona:pablo']);
+});
+
+test('the notes already moved stay known when another key does not fit', () => {
+  let full = true;
+  const a = almacen(VIEJO, { falla: (k) => full && k === 'biblical-atlas:marcadores' });
+  cargar(a);
+  a.removeItem('biblical-atlas:notes');   // the reader deletes the only note
+  cargar(a);
+  assert.ok(!('biblical-atlas:notes' in a.todo()), 'the deleted note came back');
+  full = false;
+  cargar(a);
+  assert.ok('biblical-atlas:marcadores' in a.todo());
+  assert.ok(!('biblical-atlas:notes' in a.todo()));
+});
+
+test('two sets of notes set aside at the same moment are both kept', () => {
+  const at = '2026-10-01T00:00:00.000Z';
+  const a = almacen({ ['biblical-atlas:notes:unreadable:' + at]: 'OTRA', 'biblical-earth:notes': 'ROTO {' });
+  const ctx = cargar(almacen({}));
+  ctx.migrarClaves(a, ctx.fundirClaves, at);
+  assert.deepEqual(asides(a).sort(), ['OTRA', 'ROTO {']);
 });
