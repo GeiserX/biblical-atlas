@@ -20,6 +20,7 @@ env:
 jobs:
   preparar:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
       actions: read
@@ -119,5 +120,6 @@ jobs:
     if: always()
     needs: [preparar, navegador]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - run: test "${{ needs.preparar.result }}" = success && test "${{ needs.navegador.result }}" = success

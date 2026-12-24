@@ -23,6 +23,8 @@ jobs:
       group: pages
       cancel-in-progress: false
     runs-on: ubuntu-latest
+    # deploy-pages espera hasta 10 minutos, y puede correr dos veces.
+    timeout-minutes: 45
     environment:
       name: github-pages
       url: ${{ steps.retry.outputs.page_url || steps.deploy.outputs.page_url }}
