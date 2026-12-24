@@ -772,7 +772,7 @@ test('a tour opened from the search or from a card link is one entry, and one Ba
   assert.equal((await snap(page)).sel, 'recorrido:pedro', 'one Back did not leave the tour opened from the card');
   // A shared link with paso=4 opens at stop 4, in one entry.
   const four = await openPage(DESKTOP, { hash: 'sel=recorrido:cartas-y-ciudades&paso=4' });
-  assert.match(await four.locator('#panel-cuerpo .recorrido .be-card__eyebrow').textContent(), /parada 4 de 14/);
+  assert.equal(await four.locator('.follow__at').textContent(), '4 de 14');   // the bar says it, not the card (I-02)
   assert.match((await snap(four)).hash, /paso=4/);
   assert.equal((await hist(four)).state.step, 0);
   assert.equal((await hist(four)).state.name, `${TOUR}, parada 4`);

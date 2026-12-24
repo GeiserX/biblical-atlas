@@ -565,6 +565,7 @@ test('the keyboard stays on reading controls through changes and when the last p
   await press('[data-lectura-libro]', 'r');
   await press('[data-lectura-foco]', 'Space');
   await page.evaluate(() => BE.lectura.abrir('hch-27'));
+  await page.locator('#follow').waitFor();   // the book before has no passages, so its bar was not there
   await press('#follow [data-follow="play"]', 'Enter');
   await press('#follow [data-follow="play"]', 'Enter');
   await page.locator('[data-lectura-pasaje]').nth(-2).press('Enter');

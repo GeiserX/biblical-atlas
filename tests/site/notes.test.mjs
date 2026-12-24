@@ -743,9 +743,9 @@ test('layout: with «Letra grande» neither the crumbs nor the head of a story r
           BE.seleccionar(y, { mover: false, encuadrar: false });
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
           const pc = document.getElementById('panel-cuerpo'), crumbs = pc.querySelector('.be-crumbs');
-          // A story has no crumbs: its pencil stands in one row with two buttons, over the card.
+          // A story has no crumbs: its pencil stands in one row with the way out, over the card (next and previous are in the bar, I-02).
           const tools = pc.querySelector(crumbs ? '.card-tools' : '.card-tools .note-pencil').getBoundingClientRect(), near = crumbs ? [] : [...pc.querySelectorAll('.card-tools > :not(.note-pencil), .be-card.recorrido')];
-          if (!crumbs && near.length !== 3) return `no head ${x}`;
+          if (!crumbs && near.length !== 2) return `no head ${x}`;
           const rg = document.createRange(); if (crumbs) rg.selectNodeContents(crumbs);
           return [...(crumbs ? rg.getClientRects() : near.map((e) => e.getBoundingClientRect()))].some((r) => Math.min(r.right, tools.right) - Math.max(r.left, tools.left) > 0.5 && Math.min(r.bottom, tools.bottom) - Math.max(r.top, tools.top) > 0.5) ? `overlap ${x}` : '';
         }, s);

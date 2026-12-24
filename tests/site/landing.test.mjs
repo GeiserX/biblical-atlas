@@ -727,7 +727,8 @@ test('review questions are counted on each tour and announced at the first stop'
     else assert.doesNotMatch(label, /repaso/i);
   }
   await page.locator('[data-p="rec-la-ultima-semana"]').click();
-  assert.match(await page.locator('.recorrido .be-card__eyebrow').innerText(), /parada 1 de \d+.*4 preguntas de repaso/i);
+  assert.match(await page.locator('.recorrido .be-card__eyebrow').innerText(), /4 preguntas de repaso/i);
+  assert.match(await page.locator('.follow__at').innerText(), /^1 de \d+$/);   // the bar says the stop (I-02)
   await page.locator('#estudio-boton').click();
   assert.doesNotMatch(await page.locator('#estudio-menu').innerText(), /preguntas? de repaso/i);
 });

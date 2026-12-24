@@ -364,15 +364,16 @@ test('closing the graph gives the focus back to what opened it, and a new centre
   // The card has settled and what was said about it is over: opening the graph says its centre by itself.
   await page.waitForFunction(() => /Jerusalén/.test(document.getElementById('anuncio-estudio')?.textContent || ''), null, { timeout: 5000 });
   await page.waitForTimeout(1200);
-  const opener = page.locator('#panel-cuerpo [data-grafo]').first();
-  await opener.focus();
+  // The card has one door to the relations, and the graph is behind it (I-15).
+  await page.locator('#panel-cuerpo [data-relacionar]').focus();
   await page.keyboard.press('Enter');
+  await page.locator('#vista-conexion [data-conexion-grafo]').first().press('Enter');
   await page.waitForFunction(() => document.querySelector('#vista-grafo:not([hidden])'));
   await page.waitForFunction(() => /^Jerusalén, \d+ conexiones/.test(document.getElementById('anuncio-estudio')?.textContent || ''), null, { timeout: 5000 });
   await page.locator('[data-grafo-cerrar]').focus();
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('#vista-grafo').hidden);
-  assert.equal(await page.evaluate(() => document.activeElement.hasAttribute('data-grafo')), true, 'the focus is not on the button that opened the graph');
+  assert.equal(await page.evaluate(() => document.activeElement.hasAttribute('data-relacionar')), true, 'the focus is not on the button that led to the graph');
   assert.deepEqual(page.pageErrors, []);
   await page.context().close();
 });
