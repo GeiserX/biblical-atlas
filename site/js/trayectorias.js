@@ -1540,11 +1540,12 @@ function cuentaDe(dueno, e) {
 }
 /** Las paradas que cuenta un suceso: las suyas y las de quien lo lleva. Las de otro se miran solo si alguien pregunta: casi ningún suceso choca. */
 const juntas = (suya, duenos, e) => (duenos.length ? { has: (k) => !!suya?.has(k) || duenos.some((q) => !!cuentaDe(q, e)?.has(k)) } : suya || SIN_CUENTA);
+const SUCESO_LARGO = 0.5;
 /** Un suceso cuya fecha es una duda de años no retiene a quien ya ha salido de viaje desde allí: Pablo escribe a los
     colosenses en 60 o 61, y Tíquico y Onésimo están en Roma hasta que se van con la carta. Si el viaje vuelve allí
     mientras dura el suceso, o el suceso cuenta la parada siguiente, no se toca. */
 function acabarAlSalir(persona, lista, ajenos) {
-  const largos = lista.filter((x) => x.origen === 'evento' && x.b - x.a > 0.5);
+  const largos = lista.filter((x) => x.origen === 'evento' && x.b - x.a > SUCESO_LARGO);
   if (!largos.length) return;
   const viajes = [...new Set(lista.filter((s) => s.viaje).map((s) => s.viaje))].map((v) => lista.filter((s) => s.viaje === v));
   for (const v of ajenos) { const dueno = duenoViaje(v); viajes.push((dueno === 'pablo' ? BE.P : itinerario(dueno).P).filter((s) => s.viaje === v && BE.acompanantes(v, s.p.orden).includes(persona))); }
@@ -1582,17 +1583,30 @@ function estancias(persona) {
   return lista;
 }
 /** Lo mismo para contestar solo por el momento t: sin los viajes de otro que caen lejos. Quien pregunta por el año 50 no
-    espera a que se coloquen los viajes de Jesús porque Pedro fuera con él. Las estancias de alrededor de t son iguales. */
+    espera a que se coloquen los viajes de Jesús porque Pedro fuera con él. Las estancias de alrededor de t son iguales: si
+    en t dura un suceso de años, cuentan también los viajes de todos esos años, que pueden acabarlo antes (acabarAlSalir). */
 const cacheCerca = new Map();
 function estanciasCerca(persona, t) {
   const todos = acompana().get(persona);
   if (persona === 'pablo' || !todos || cacheEst.get(persona)?.D === BE.D) return estancias(persona);
-  const vs = todos.filter((v) => viajeCerca(v, t, t));
+  let vs = todos.filter((v) => viajeCerca(v, t, t));
+  if (vs.length < todos.length) { const [a, b] = aniosAlrededor(persona, t); if (a < b) vs = todos.filter((v) => viajeCerca(v, a, b)); }
   if (vs.length === todos.length) return estancias(persona);
   const k = [persona, ...vs.map((v) => v.id)].join('|');
   if (cacheCerca.get(k)?.D !== BE.D) cacheCerca.set(k, { D: BE.D, lista: estanciasCon(persona, vs) });
   return cacheCerca.get(k).lista;
 }
+/** [t, t], o lo que duran los sucesos largos de la persona que tocan t y los que se pisan con ellos. */
+function aniosAlrededor(persona, t) {
+  let a = t, b = t;
+  if (sucesosLargos.get(persona)?.D !== BE.D) sucesosLargos.set(persona, { D: BE.D, ws: BE.eventsForPerson(persona).filter((e) => !e.presentes || e.presentes.includes(persona)).map(ventanaEvento).filter((v) => v && v[1] - v[0] > SUCESO_LARGO) });
+  for (let quedan = sucesosLargos.get(persona).ws, n = -1; n !== quedan.length;) {
+    n = quedan.length;
+    quedan = quedan.filter((v) => { const toca = v[0] - HUECO_MISMO <= b && a <= v[1] + HUECO_MISMO; if (toca) { a = Math.min(a, v[0]); b = Math.max(b, v[1]); } return !toca; });
+  }
+  return [a, b];
+}
+const sucesosLargos = new Map();
 /** ¿Hay paradas de un viaje a menos de un año de [a, b]? Se miran las ventanas en que quedan, no sus fechas: Jesús sigue en
     Nazaret años después de la Pascua de sus doce. Solo se coloca el viaje si quien lo hace puede estar por esos años. */
 const ventanasViaje = new WeakMap();
