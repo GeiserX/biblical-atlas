@@ -582,9 +582,17 @@ test('in a presentation the arrows and Escape are for the menu or the help that 
   assert.equal(await page.locator('#estudio-menu').isVisible(), false);
   assert.deepEqual(await state(), same);
   // A dialog does not hear a key that a script sends: it is asked to close, as Escape asks it.
-  await page.evaluate(() => { document.querySelector('[data-menu="notas"]').click(); });
+  await page.evaluate(() => {
+    localStorage.setItem('biblical-atlas:notes', JSON.stringify({ format: 'biblical-atlas-notes', version: 1, notes: { 'persona:pablo': { text: 'Pablo' } } }));
+    document.querySelector('[data-menu="notas"]').click();
+  });
   assert.equal(await page.locator('#notes-list').isVisible(), true);
+  // With the editor of a note over the list, the editor goes first and the list stays.
+  await page.evaluate(() => { document.querySelector('#notes-list [data-notes-edit]').click(); });
+  assert.equal(await page.locator('#note-editor').isVisible(), true);
   await page.waitForTimeout(600);
+  await page.evaluate(() => document.dispatchEvent(new Event('fullscreenchange')));
+  assert.deepEqual([await page.locator('#note-editor').isVisible(), await page.locator('#notes-list').isVisible()], [false, true]);
   await page.evaluate(() => document.dispatchEvent(new Event('fullscreenchange')));
   assert.equal(await page.locator('#notes-list').isVisible(), false);
   assert.deepEqual(await state(), same);

@@ -403,7 +403,8 @@ function reframe() {
   }));
 }
 /** The menu or the dialog that is open («Estudio», «Compartir o imprimir», «Ayuda», a note): the keys are for it (base.js, OPEN). */
-const openOnTop = () => document.querySelector('dialog[open]') || BE.openPopup();
+// Of two dialogs, one over the other («Mis notas» and the editor of a note), the upper one covers the page.
+const openOnTop = () => document.elementFromPoint(innerWidth / 2, innerHeight / 2)?.closest('dialog[open]') || BE.openPopup();
 let escapeLeft = -Infinity;   // when Escape was left to that menu
 document.addEventListener('fullscreenchange', () => {
   if (!raiz.classList.contains('be-presentando')) return;
