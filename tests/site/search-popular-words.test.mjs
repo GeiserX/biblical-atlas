@@ -1,0 +1,75 @@
+// The words people write, after the bar of `search` in the YAML («| magos estrella oriente reyes»), bring up their record in
+// the list the visitor sees: BE.buscar shows six rows of each kind and has no way to see the rest, and «reyes» left the
+// astrologers in seventh place. The record comes after the six, so no better match loses its place.
+//
+// buscar.js and the type modules run in node:vm over the built data, without a browser:
+//   BE_DATA_FILE=site/data.json node --test tests/site/search-popular-words.test.mjs
+//
+// Without BE_DATA_FILE it uses site/data.json, or builds the data into a temporary directory (needs requirements.txt).
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+let BE, D, tmp;
+before(() => {
+  let file = process.env.BE_DATA_FILE || path.join(ROOT, 'site/data.json');
+  if (!fs.existsSync(file)) {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'be-words-'));
+    execFileSync('python3', [path.join(ROOT, 'scripts/build.py'), '--out', tmp], { cwd: ROOT, stdio: 'pipe' });
+    file = path.join(tmp, 'data.json');
+  }
+  D = JSON.parse(fs.readFileSync(file, 'utf8'));
+  // A page where every element answers with nothing: the search only needs the data.
+  const none = () => null, blank = () => new Proxy(function () {}, { get: (o, k) => (k === Symbol.toPrimitive ? () => '' : k === 'getContext' ? none : k in o ? o[k] : (o[k] = blank())), set: (o, k, v) => { o[k] = v; return true; }, apply: () => null });
+  const document = Object.assign(blank(), { querySelector: blank, querySelectorAll: () => [], getElementById: none, addEventListener: none, createElement: blank, documentElement: blank(), body: blank(), head: blank() });
+  const window = { addEventListener: none, document, location: { protocol: 'http:', hash: '', search: '', pathname: '/', href: 'http://x/' }, history: { state: null, pushState: none, replaceState: none, back: none, forward: none } };
+  const store = { getItem: none, setItem: none, removeItem: none };
+  const ctx = vm.createContext({ window, document, location: window.location, history: window.history, matchMedia: () => ({ matches: false, addEventListener: none }), addEventListener: none,
+    navigator: {}, localStorage: store, sessionStorage: store, setTimeout, clearTimeout, console, URL, URLSearchParams, requestAnimationFrame: none,
+    ResizeObserver: class { observe() {} }, MutationObserver: class { observe() {} } });
+  const run = (f) => vm.runInContext(fs.readFileSync(path.join(ROOT, 'site/js', f), 'utf8'), ctx, { filename: f });
+  run('base.js');
+  BE = Object.assign(window.BE, { D, L: D.lugares, PERS: D.personas, P: [], avisar: none, candidatosDe: none, nombreHoy: none, sinSitio: none, ventanaDeCarta: none, t: (s, v = {}) => s.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m), chunks: { loaded: [], ready: () => true } });
+  for (const f of ['ficha.js', 'trayectorias.js', 'visit-history.js', 'buscar.js', ...['lugar', 'carta', 'hallazgo', 'viaje', 'parada', 'evento', 'periodo', 'persona', 'pasaje', 'libro', 'recorrido'].map((t) => `tipos/${t}.js`)]) run(f);
+  BE.P = BE.prepararParadas();
+});
+after(() => { if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); });
+
+/** The rows of a search, as `type:id`, in the order of the list. */
+const rows = (q) => BE.buscar(q).filter((r) => r.sel && !r.accion).map((r) => `${r.sel.tipo}:${r.sel.id}`);
+/** The words of a record that only the search reads. */
+const popular = (x) => ((x.buscar || '').split('|')[1] || '').split(/\s+/).filter((w) => w.length > 3 || /\d/.test(w));
+
+test('«reyes» brings up the astrologers and «arca» the Flood, after the six rows that were there', () => {
+  for (const [q, want] of [['reyes', 'evento:astrologos-en-belen'], ['arca', 'evento:diluvio']]) {
+    const events = rows(q).filter((k) => k.startsWith('evento:'));
+    assert.ok(events.includes(want), `${q}: ${events}`);
+    assert.ok(events.indexOf(want) >= 6, `${q} puts it before better matches: ${events}`);
+  }
+  // Only the whole word points to the record: half of it, while it is being written, adds no row.
+  assert.ok(!rows('reye').includes('evento:astrologos-en-belen'));
+  assert.equal(rows('Jesús').filter((k) => k.startsWith('evento:')).length, 6, 'a word that is nobody\'s popular word still shows six');
+});
+test('«pasión» and «santa» lead to the guided story of the last week of Jesús', () => {
+  for (const q of ['pasión', 'santa']) assert.ok(rows(q).includes('recorrido:la-ultima-semana'), `${q}: ${rows(q)}`);
+});
+test('every popular word shows its record, in every kind of record that has them', () => {
+  const lost = [['evento', D.eventos], ['periodo', D.periodos], ['recorrido', D.recorridos], ['viaje', D.viajes], ['carta', D.cartas], ['hallazgo', D.hallazgos], ['lugar', Object.values(D.lugares)], ['persona', Object.values(D.personas)]]
+    .flatMap(([type, list]) => list.flatMap((x) => popular(x).filter((w) => !rows(w).includes(`${type}:${x.id}`)).map((w) => `${type}:${x.id} «${w}»`)));
+  assert.deepEqual(lost, []);
+});
+test('the name of a whole series, or of a thing in the event, is a popular word and not another name of the event', () => {
+  // `otros_nombres` says how jw.org could call the same event. The ten plagues are not the first one, nor a tomb the resurrection.
+  const wrong = { 'las diez plagas': 'primera-plaga-el-agua-se-convierte-en-sangre', 'las 10 plagas': 'primera-plaga-el-agua-se-convierte-en-sangre', 'José y sus hermanos': 'sus-hermanos-venden-a-jose', 'la túnica de José': 'sus-hermanos-venden-a-jose',
+    'el árbol del conocimiento': 'pecado-de-adan-y-eva', 'el arca de Noé': 'dios-manda-construir-el-arca', 'la zarza que no se consume': 'moises-ante-la-zarza-ardiente', 'las tablas de la Ley': 'diez-mandamientos',
+    'los muros de Jericó': 'caida-de-jerico', 'el pesebre': 'nacimiento-de-jesus', 'el huerto de Getsemaní': 'arresto-en-getsemani', 'la tumba vacía': 'resurreccion-de-jesus' };
+  const names = Object.entries(wrong).filter(([n, id]) => (D.eventos.find((e) => e.id === id).otros_nombres || []).some((o) => o.startsWith(n)));
+  assert.deepEqual(names.map(([n]) => n), []);
+  for (const [n, id] of Object.entries(wrong)) assert.ok(rows(n).includes(`evento:${id}`), `${n}: ${rows(n)}`);
+});

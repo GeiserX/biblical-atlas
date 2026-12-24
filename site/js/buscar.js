@@ -419,6 +419,14 @@ function fechaSel(sel) {
 
 /** Un resultado se llama exactamente como lo escrito: su título, o su título hasta la primera coma («Juan, el apóstol»). */
 const esExacta = (r, nq) => !!r.sel && (norm(r.titulo) === nq || norm(r.titulo.split(',')[0]).trim() === nq);
+/** ¿Lo escrito son palabras populares de esa ficha, enteras? Van en `search`, detrás de la barra («| magos estrella oriente
+    reyes»), y alguien las puso allí para que lleven a ella. */
+function esPalabraPopular(r, nq) {
+  const sueltas = r.sel && norm(objetoSel(r.sel)?.buscar || '').split('|')[1];
+  if (!sueltas || nq.length < 2 || /^(?:de|del|el|en|la|las|los|no|que|se|sus|y)$/.test(nq)) return false;
+  const palabras = sueltas.split(/\s+/);
+  return nq.split(/\s+/).every((w) => palabras.includes(w));
+}
 /** Cuántos hechos implica una selección, para desempatar entre los que se llaman igual. Se calcula solo al desempatar. */
 function pesador() {
   const hechos = new Map();
@@ -569,8 +577,10 @@ function buscar(q) {
   const puesto = new Map();
   for (const r of out) if (!puesto.has(r.grupo)) puesto.set(r.grupo, puesto.size);
   out.sort((a, b) => puesto.get(a.grupo) - puesto.get(b.grupo));
-  const cuenta = {};   // máximo 6 por grupo
-  return conFecha(out.filter((r) => (cuenta[r.grupo] = (cuenta[r.grupo] || 0) + 1) <= 6));
+  // Máximo 6 por grupo. Detrás van también las fichas a las que lleva esa palabra popular: con «reyes», los astrólogos eran
+  // la séptima, y la lista no tiene cómo ver el resto.
+  const cuenta = {};
+  return conFecha(out.filter((r) => (cuenta[r.grupo] = (cuenta[r.grupo] || 0) + 1) <= 6 || esPalabraPopular(r, nq)));
 }
 /** Quien no lleva lo escrito en su nombre de siempre, sino dentro de otro («Barjonás», «Belén de Judá»), sale en un grupo
     al final y con ese otro nombre: con «jonas», el viaje de Jonás va antes que Pedro. Solo si algo sí lo lleva en el
