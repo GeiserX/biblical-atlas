@@ -616,7 +616,7 @@ test('the page itself: free and without an account above the fold, one main area
 
 test('a reader with no Spanish in the browser gets one line in English, decided before the first paint; nobody else does', async () => {
   for (const [languages, drawn] of [[['en-GB', 'en'], true], [['fr-FR', 'est'], true], [['es-ES', 'es'], false], [['en-US', 'es-MX'], false], [['ca-ES', 'ES'], false], [[], false]]) {
-    for (const screen of [DESKTOP, PHONE]) {
+    for (const screen of [DESKTOP, ...[360, 390].map((width) => ({ ...PHONE, viewport: { width, height: 844 } }))]) {
       const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
       await context.addInitScript((l) => {
         Object.defineProperty(navigator, 'languages', { get: () => l });
