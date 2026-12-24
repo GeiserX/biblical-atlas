@@ -1,6 +1,8 @@
 # biblical-atlas: un fichero por periodo. Esquema en docs/investigacion/README.md.
 id: potencia-babilonica
 name: Babilonia, tercera potencia mundial
+other_names:
+- Imperio babilónico
 type: power
 date:
   from: -631
@@ -23,8 +25,8 @@ events:
 - sedequias-huye-y-lo-capturan-cerca-de-jerico
 - nabucodonosor-ejecuta-en-ribla-a-los-principales-de-jerusalen
 - nabucodonosor-pone-a-guedalias-al-mando
-summary: La dinastía de Nabopolasar y Nabucodonosor vence a Asiria, domina Siria y Judá y destruye Jerusalén en 607 a.e.c.
-  Es la cabeza de oro de la imagen de Daniel 2.
+summary: La dinastía de Nabopolasar y Nabucodonosor, con capital en Babilonia, vence a Asiria, domina Siria y Judá y
+  destruye Jerusalén en 607 a.e.c. Es la cabeza de oro de la imagen de Daniel 2.
 reason: 'Cuadro del estudio 3: al caer Nínive en 632, Babilonia va camino de ser la tercera potencia. Perspicacia «Babilonia»
   fecha su caída ante Ciro en octubre de 539 a.e.c.'
 sources:
@@ -32,5 +34,9 @@ sources:
 - it-babilonia
 - tnm-b9
 search: Babilonia tercera potencia mundial
-checked_on: '2026-09-30'
+history:
+- date: '2026-12-23'
+  change: El resumen dice dónde tenía la capital.
+  source: it-babilonia
+checked_on: '2026-12-23'
 status: verified

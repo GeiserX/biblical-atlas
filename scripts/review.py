@@ -77,7 +77,7 @@ def main(argv=None):
             mirar(oldest(e, []), "calendario", e["id"], "data/calendar.yaml", e.get("title") or e["id"])
     for tipo in build.TYPES:
         for o in datos[tipo]:
-            mirar(oldest(o, NESTED.get(tipo, [])), tipo, o["id"], o["_fichero"], build.termino(tipo, o))
+            mirar(oldest(o, NESTED.get(tipo, [])), tipo, o["id"], o["_fichero"], build.termino(o))
 
     if not pendientes:
         print(f"nada que revisar (nada consultado el {limite.isoformat()} o antes)")

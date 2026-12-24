@@ -9,14 +9,14 @@ Cada fila es una afirmación con su fichero, su fuente, el día en que se leyó,
 
 | Registro | Cuántos |
 |---|---|
-| [Lugares](lugares.md) | 1028 |
+| [Lugares](lugares.md) | 1029 |
 | [Personas](personas.md) | 3062 |
 | [Viajes y paradas](viajes.md) | 239 (1005 paradas) |
 | [Cartas](cartas.md) | 22 |
-| [Eventos](eventos.md) | 1781 |
+| [Eventos](eventos.md) | 1782 |
 | [Periodos](periodos.md) | 96 |
 | [Hallazgos](hallazgos.md) | 7 |
 | [Recorridos](recorridos.md) | 4 |
 | [Libros y calendario](libros.md) | 66 libros, 13 meses |
 | [Cobertura de la Biblia](cobertura.md) | 1189 de 1189 capítulos completos |
-| [Fuentes](fuentes.md) | 4463: 3420 enlazadas por algún dato, 1011 capítulos de la Biblia y 32 sin citar |
+| [Fuentes](fuentes.md) | 4464: 3421 enlazadas por algún dato, 1011 capítulos de la Biblia y 32 sin citar |

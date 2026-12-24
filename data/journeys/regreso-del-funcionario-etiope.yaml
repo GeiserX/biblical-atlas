@@ -21,7 +21,7 @@ sources:
 - it-eunuco
 - it-etiopia
 - bt-7
-checked_on: '2026-09-30'
+checked_on: '2026-12-23'
 status: verified
 stops:
 - order: 1
@@ -43,7 +43,7 @@ stops:
   checked_on: '2026-09-30'
   status: verified
 - order: 2
-  place: gaza
+  place: camino-de-jerusalen-a-gaza
   reference: Hch 8:26-39
   date:
     from: 33
@@ -54,11 +54,14 @@ stops:
     chronology: tnm
     text: 'entre 33 y 36 e.c. (tiempo narrativo: después de la muerte de Esteban y antes de la visita a Cornelio)'
   note: Lo bautizan en el camino a Gaza. Después sigue hacia su tierra, Etiopía, que el texto no narra.
-  reason: Hch 8:26-28 sitúa el encuentro en el camino de Jerusalén a Gaza; el punto de la ciudad solo marca la dirección.
-    Fecha del suceso felipe-y-el-funcionario-etiope.
+  reason: Hch 8:26 lo sitúa en el camino entre Jerusalén y Gaza, sin decir en qué punto. Fecha del suceso felipe-y-el-funcionario-etiope.
   sources:
   - hechos-8
   - it-gaza
   - it-etiopia
-  checked_on: '2026-09-30'
-  status: pending
+  checked_on: '2026-12-23'
+  status: verified
+history:
+- date: '2026-12-23'
+  change: 'La parada del encuentro pasa de la ciudad de Gaza al camino de Jerusalén a Gaza, un lugar sin punto seguro: el punto de la ciudad solo marcaba la dirección.'
+  source: hechos-8
