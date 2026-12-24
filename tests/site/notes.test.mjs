@@ -1481,7 +1481,7 @@ test('an unreadable store that had no room for its copy is tried again once ther
   } finally { await context.close(); }
 });
 
-test('without migrar-claves.js an unreadable store still goes aside, and the page does not say that there is no room', { timeout: 180000 }, async () => {
+test('without migrar-claves.js an unreadable store stays where it is, and the reader can take it away', { timeout: 180000 }, async () => {
   // The published page has the script inside it (scripts/publish.py), under a hash of its CSP: there the name is changed.
   const context = await newContext({ ...DESKTOP, bypassCSP: true });
   try {
@@ -1494,7 +1494,83 @@ test('without migrar-claves.js an unreadable store still goes aside, and the pag
     const page = await openSite(context, 'sel=persona:pablo');
     assert.equal(await page.evaluate(() => typeof window.claveLibre), 'undefined');
     await openNotes(page);
-    assert.doesNotMatch(await page.locator('#notes-list').textContent(), /no tiene sitio/);
-    assert.deepEqual(await page.evaluate((k) => Object.keys(localStorage).filter((x) => x.startsWith(`${k}:unreadable:`)).map((x) => localStorage.getItem(x)), KEY), ['ROTO {']);
+    assert.match(await page.locator('#notes-list .notes-message').textContent(), /No se cambian, para no perderlas: descárgalas/);
+    const [download] = await Promise.all([page.waitForEvent('download'), press(page, '#notes-list [data-notes-export]')]);
+    assert.equal(fs.readFileSync(await download.path(), 'utf8'), 'ROTO {');
+    assert.equal(await page.evaluate((k) => localStorage.getItem(k), KEY), 'ROTO {');
+  } finally { await context.close(); }
+});
+
+test('two tabs that set a copy aside in the same instant keep both, in order with the copies of older names', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe'), A = 'persona:bernabe', B = 'lugar:roma';
+    const set = (v) => page.evaluate(([k, x]) => localStorage.setItem(k, x), [KEY, v]);
+    const older = ['2020-01-01T00:00:00.000Z', '2090-01-01T00:00:00.000Z'];
+    await page.evaluate(([k, days, v]) => { for (const d of days) localStorage.setItem(`${k}:unreadable:${d}`, v); }, [KEY, older, store({ [A]: note('Antigua') })]);
+    await set(store({ [A]: note('Bernabé'), [B]: note('Roma') }));
+    await openNotes(page);
+    for (const key of [A, B]) await press(page, `#notes-list [data-notes-delete="${key}"]`);
+    await set(store({ [A]: note('Otra'), [B]: note('Otra') }));
+    // The clock stands still, and neither tab sees yet the copy of the other.
+    await page.evaluate((k) => {
+      const now = Date.now(), get = Storage.prototype.getItem;
+      Date.now = () => now;
+      Storage.prototype.getItem = function (key) { return key.startsWith(`${k}:unreadable`) ? null : get.call(this, key); };
+      window.__see = () => { Storage.prototype.getItem = get; };
+    }, KEY);
+    for (const key of [A, B]) await press(page, `#notes-list [data-notes-undo-key="${key}"]`);
+    await page.evaluate(() => window.__see());
+    await openNotes(page);
+    const buttons = await page.locator('#notes-list [data-notes-raw]').evaluateAll((all) => all.map((b) => ({ key: b.dataset.notesRaw, name: b.textContent, notes: JSON.parse(localStorage.getItem(b.dataset.notesRaw)).notes })));
+    assert.deepEqual(buttons.slice(1, -1).map((b) => Object.values(b.notes)[0].text).sort(), ['Bernabé', 'Roma']);
+    assert.deepEqual([buttons[0], buttons.at(-1)].map((b) => b.key), older.map((d) => `${KEY}:unreadable:${d}`));
+    for (const b of buttons) assert.match(b.name, /Descargar la copia del \d/);
+    const [download] = await Promise.all([page.waitForEvent('download'), press(page, '#notes-list [data-notes-raw]')]);
+    assert.equal(JSON.parse(fs.readFileSync(await download.path(), 'utf8')).notes[A].text, 'Antigua');
+  } finally { await context.close(); }
+});
+
+test('deleting a note that another tab already deleted leaves the mark of that deletion, and shows no error', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe'), A = 'persona:bernabe';
+    const set = (v) => page.evaluate(([k, x]) => localStorage.setItem(k, x), [KEY, v]);
+    const raw = () => page.evaluate((k) => localStorage.getItem(k), KEY);
+    const there = store({ [A]: note('Bernabé') }), deleted = store({ [A]: { deleted: '2026-02-01T00:00:00.000Z' } });
+    // The list has not been painted again yet when the reader deletes.
+    await set(there);
+    await openNotes(page);
+    await set(deleted);
+    await press(page, `#notes-list [data-notes-delete="${A}"]`);
+    assert.equal(await raw(), deleted, 'in the list');
+    assert.equal(await page.locator('#notes-list .notes-message').textContent(), '');
+    assert.equal(await page.locator(`#notes-list [data-notes-undo], #notes-list [data-notes-delete="${A}"]`).count(), 0);
+    await press(page, '#notes-list [data-notes-close]');
+    // The editor still has the text: its undo brings it back.
+    await set(there);
+    await press(page, '#panel-cuerpo .note-pencil');
+    await set(deleted);
+    await press(page, '#note-editor [data-note-delete]');
+    assert.equal(await raw(), deleted, 'in the editor');
+    assert.equal(await page.locator('#note-status').textContent(), '');
+    await press(page, '#note-editor [data-note-undo]');
+    assert.equal((await stored(page))[A].text, 'Bernabé');
+  } finally { await context.close(); }
+});
+
+test('a copy that an undo makes appears in «Mis notas» open in another tab', { timeout: 180000 }, async () => {
+  const context = await newContext(DESKTOP);
+  try {
+    const page = await openSite(context, 'sel=persona:bernabe'), other = await openSite(context, 'sel=persona:bernabe'), A = 'persona:bernabe';
+    const set = (v) => page.evaluate(([k, x]) => localStorage.setItem(k, x), [KEY, v]);
+    await set(store({ [A]: note('Primera') }));
+    await openNotes(page);
+    await openNotes(other);
+    await press(page, `#notes-list [data-notes-delete="${A}"]`);
+    await set(store({ [A]: note('Más nueva') }));
+    await other.locator('#notes-list', { hasText: 'Más nueva' }).waitFor({ state: 'visible' });
+    await press(page, '#notes-list [data-notes-undo]');
+    await other.locator('#notes-list [data-notes-raw]').waitFor({ state: 'visible' });
   } finally { await context.close(); }
 });

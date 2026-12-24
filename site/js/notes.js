@@ -124,10 +124,9 @@ function validate(obj) {
   // Older versions would be migrated here, one step at a time, before reading them. Version 1 is the first.
   return readEntries(obj.notes);
 }
-/** Keeps a copy under its own date, never over another one. False when there is no room. */
+/** Keeps a copy under a key of its own (claveLibre, in migrar-claves.js). False when it could not be kept. */
 function setAside(raw) {
-  // Without migrar-claves.js, which gives a free key, nothing else set a copy aside in this instant.
-  try { localStorage.setItem(window.claveLibre?.(localStorage, `${UNREADABLE_PREFIX}:`, Date.now()) ?? `${UNREADABLE_PREFIX}:${new Date().toISOString()}`, raw); return true; } catch { return false; }
+  try { localStorage.setItem(window.claveLibre(`${UNREADABLE_PREFIX}:`, Date.now()), raw); return true; } catch { return false; }
 }
 function read() {
   let raw = null;
@@ -164,7 +163,7 @@ function read() {
     // Unreadable: a copy goes aside under its own date (never over an older copy), and only then does the store start
     // again empty. With no room for the copy, nothing is written until the person takes the notes away.
     if (!setAside(raw)) {
-      blocked = 'No se pudieron leer tus notas guardadas y este navegador no tiene sitio para apartar una copia. No se cambian, para no perderlas: descárgalas desde «Mis notas».';
+      blocked = 'No se pudieron leer tus notas guardadas ni apartar una copia en este navegador. No se cambian, para no perderlas: descárgalas desde «Mis notas».';
       blockedRaw = raw;
       cachedRaw = raw;
       // Not for ever: with room again, the next read keeps the copy. Two seconds, so painting does not try at every frame.
@@ -239,23 +238,25 @@ function changed() {
 }
 /** Deletes the note of key and returns it as it was, with the mark of this deletion, or null when it could not be saved. The
     mark, its date, takes the place of the note, so that the note does not come back from the store of the old prefix
-    (migrar-claves.js) and an undo knows its own deletion. One single write, shorter than the note: it fits in a full storage. */
+    (migrar-claves.js) and an undo knows its own deletion. One single write, shorter than the note: it fits in a full storage.
+    If another tab had already deleted it, nothing is written and only the mark of that deletion comes back. */
 function remove(key) {
   const notes = read();
   if (blocked) return null;
+  if (!notes[key]) return { mark: kept[key]?.deleted };
   const gone = { ...notes[key], mark: new Date().toISOString() };
   delete notes[key];
   kept = { ...kept, [key]: { deleted: gone.mark } };
   return write(notes) ? gone : null;
 }
 const laterDeletion = () => t('notes.laterDeletion', 'Esta nota cambió después: este borrado ya no se puede deshacer. El texto borrado está en una copia que puedes descargar en «Mis notas».');
-/** The copies of unreadable stores kept aside: [{ key, when }], oldest first. */
+/** The copies of unreadable stores kept aside: [{ key, when }], oldest first. The date is the start of the name; older copies have nothing after it. */
 function unreadableCopies() {
   const out = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k?.startsWith(UNREADABLE_PREFIX)) out.push({ key: k, when: k.slice(UNREADABLE_PREFIX.length + 1) });
+      if (k?.startsWith(UNREADABLE_PREFIX)) out.push({ key: k, when: k.slice(UNREADABLE_PREFIX.length + 1).slice(0, 24) });
     }
   } catch { /* no storage: no copies */ }
   return out.sort((a, b) => a.key.localeCompare(b.key));
@@ -1001,6 +1002,8 @@ function start() {
   });
   // Another tab saved notes: the pencils follow, and an editor with nothing typed yet shows the new text.
   window.addEventListener('storage', (e) => {
+    const paintOpenList = () => { if (document.getElementById('notes-list')?.open && !IMP.pending) paintList(); };
+    if (e.key?.startsWith(UNREADABLE_PREFIX)) paintOpenList();   // a copy set aside there can be downloaded here
     if (e.key !== STORAGE_KEY && e.key !== null) return;
     refreshPencils(null);
     const d = document.getElementById('note-editor');
@@ -1010,8 +1013,7 @@ function start() {
       ED.base = n?.updated ?? null;
       chrome();
     }
-    const listD = document.getElementById('notes-list');
-    if (listD?.open && !IMP.pending) paintList();
+    paintOpenList();
   });
   // Back and forward change the card underneath: the editor saves and closes instead of staying over another card.
   const closeEditor = () => {

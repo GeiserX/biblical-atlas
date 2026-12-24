@@ -10,12 +10,10 @@
    las antiguas se apartan enteras. Si una escritura falla (sin sitio), su marca no cambia y la carga siguiente lo
    reintenta; juntar dos veces lo mismo no escribe nada. Un almacenamiento bloqueado no para la página. */
 'use strict';
-/** Una clave libre para apartar una copia, con la fecha de ahora: la de otra copia del mismo instante no se pisa. La usa
-    también notes.js. */
-function claveLibre(almacen, prefijo, ms) {
-  let k = prefijo + new Date(ms).toISOString();
-  while (almacen.getItem(k) !== null) k = prefijo + new Date(++ms).toISOString();
-  return k;
+/** Una clave propia para apartar una copia: la fecha y una parte al azar. Mirar si está libre no basta: otra pestaña puede
+    elegir la misma en el mismo instante. La usa también notes.js. */
+function claveLibre(prefijo, ms) {
+  return `${prefijo}${new Date(ms).toISOString()}-${Math.random().toString(36).slice(2, 12)}`;
 }
 window.claveLibre = claveLibre;
 function migrarClaves(almacen, fundir, ahora) {
@@ -74,7 +72,7 @@ function migrarClaves(almacen, fundir, ahora) {
       const apartarUnaVez = (raw) => {
         const ya = Object.keys(actual).some((k) => k.startsWith(APARTE) && actual[k] === raw);
         if (ya) return true;
-        const k = claveLibre(almacen, AHORA + APARTE, Date.parse(ahora || '') || Date.now());
+        const k = claveLibre(AHORA + APARTE, Date.parse(ahora || '') || Date.now());
         try {
           almacen.setItem(k, raw);
           if (almacen.getItem(k) !== raw) return false;

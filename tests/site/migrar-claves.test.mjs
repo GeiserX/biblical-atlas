@@ -369,6 +369,19 @@ test('two sets of notes set aside at the same moment are both kept', () => {
   assert.deepEqual(asides(a).sort(), ['OTRA', 'ROTO {']);
 });
 
+test('two tabs that set notes aside in the same instant keep both copies', () => {
+  const at = '2026-10-01T00:00:00.000Z', a = almacen({ 'biblical-earth:notes': 'ROTO-1 {' });
+  const one = cargar(almacen({})), two = cargar(almacen({})), { setItem } = a;
+  a.setItem = (k, v) => {   // the other tab does all its work between the name that this one chose and its write
+    a.setItem = setItem;
+    a.setItem('biblical-earth:notes', 'ROTO-2 {');
+    two.migrarClaves(a, two.fundirClaves, at);
+    a.setItem(k, v);
+  };
+  one.migrarClaves(a, one.fundirClaves, at);
+  assert.deepEqual(asides(a).sort(), ['ROTO-1 {', 'ROTO-2 {']);
+});
+
 test('a tab that began before another one does not write its older record over the newer', () => {
   const A = mkNote('Pablo', DAY(1)), both = { 'persona:pablo': A, 'lugar:roma': mkNote('Roma', DAY(2)) };
   const a = almacen({ 'biblical-atlas:notes': mkStore({ 'persona:pablo': A }, 'biblical-atlas-notes'), 'biblical-earth:notes': mkStore({ 'persona:pablo': A }) });
