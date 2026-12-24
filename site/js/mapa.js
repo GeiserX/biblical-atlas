@@ -797,7 +797,7 @@ function cartaVisible(c, t) {
   const tr = tramo(c.fecha);
   return !!tr && t >= tr[0] - 1 && t < tr[1] + 1;
 }
-const ventanaDeCarta = (c) => ((c.escritor || 'pablo') === 'pablo' ? BE.ventanaCarta(c) : (BE.ventana(c.escritor, c.fecha, c.escrita_en) || tramo(c.fecha)));
+const ventanaDeCarta = (c) => ((c.escritor || 'pablo') === 'pablo' ? BE.ventanaCarta(c) : (BE.ventana(c.escritor, c.fecha, c.escrita_en) || BE.ventanaFecha(c.fecha)));
 function estadoCarta(c, t) {
   if (E.sel?.tipo === 'carta' && E.sel.id === c.id) return 'sel';
   const v = ventanaDeCarta(c);
