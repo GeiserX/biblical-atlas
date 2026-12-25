@@ -119,6 +119,7 @@ function abrir({ desdeHash = false } = {}) {
   mostrar(true);
   pintarDatos();
   pintarSeguir();
+  if (BE.D) BE.programar();   // a presentation behind it ends (recorridos.js)
   if (!desdeHash) BE.guardarHash();
   cerrarLista();
   let f = vuelta.p && hoja.querySelector(`[data-p="${CSS.escape(vuelta.p)}"]`);

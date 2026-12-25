@@ -996,3 +996,21 @@ details.grafo-leyenda[open] { padding-bottom: 8px; }
 
 /* El verbo y la referencia de la arista fuerte, con el fondo de los demás: su propia línea los cruzaba. El margen quita al reparto lo que suma el relleno. */
 .gnodo .be-gnode__meta:has(.gnodo-ref) { background: color-mix(in srgb, var(--glass) 92%, transparent); padding: 0 6px; margin-inline: -6px; border-radius: var(--r-sm); }
+
+/* A room: only the story. The tools go; the date is smaller than the title of the stop and, on a phone, than its text. */
+.be-presentando :is([data-share-view], .note-pencil, .recorrido-tools, #estudio-boton, .por-que) { display: none !important; }
+.be-presentando .recorrido .parada-cab .be-chrono { font-size: 19px; font-weight: 600; height: auto; padding: 3px 12px; line-height: 1.3; margin-block-start: 4px; white-space: normal; border-radius: 14px; }
+.be-presentando .be-date__value { font-size: 26px; }
+@media (max-width: 760px) {
+  .be-presentando .recorrido .parada-cab .be-chrono { font-size: 17px; padding-inline: 10px; }
+  .be-presentando .be-date__value { font-size: 22px; }
+}
+/* The time line, folded to its thin line; on a phone, BE.prestarLinea folds it. */
+@media (min-width: 761px) {
+  .be-presentando .app { --timeline-h: 74px !important; }
+  .be-presentando .linea { grid-template: 74px / calc(clamp(280px, 27vw, 380px) + 22px) minmax(0, 1fr); }
+  .be-presentando .linea > .follow { grid-area: 1 / 1; position: static; width: auto; }
+  .be-presentando .linea-cuerpo { grid-area: 1 / 2; overflow: hidden; }
+  .be-presentando .linea-cabeza { grid-template-columns: minmax(0, 1fr); }
+  .be-presentando :is(.linea-barra, .linea-cuerpo > :not(.linea-cabeza), #carriles, .linea-ir-sel) { display: none; }
+}

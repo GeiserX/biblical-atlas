@@ -381,6 +381,32 @@ test('F-171a/F-172a/F-173c: arrows switch map mode without moving date, #app has
   await ctx.close();
 });
 
+test('the scale after a zoom stands in the bottom corner of the map, clear of what lies on it, and the next notice is in its own place', async () => {
+  for (const [width, height] of [[390, 844], [768, 1024], [1440, 900], [1920, 1080]]) {
+    const ctx = await browser.newContext({ deviceScaleFactor: 1, viewport: { width, height }, ...(width === 390 ? { isMobile: true, hasTouch: true } : {}) });
+    const page = await open(ctx, 't=30.3000&sel=lugar:nazaret');
+    const place = () => page.evaluate(() => {
+      const a = document.querySelector('#aviso').getBoundingClientRect(), map = document.querySelector('#mapa').getBoundingClientRect(), sheet = document.querySelector('#panel').getBoundingClientRect();
+      const under = ['.maplibregl-ctrl-scale', '.maplibregl-ctrl-attrib', '.maplibregl-ctrl-top-right > *', '#leyenda', '.modos', '#panel', '#linea'].filter((q) => [...document.querySelectorAll(q)].some((e) => {
+        const r = e.getBoundingClientRect();
+        return e.checkVisibility() && r.width && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top;
+      }));
+      return { middle: a.left + a.width / 2, top: a.top, right: map.right - a.right, foot: (innerWidth <= 760 ? sheet.top : map.bottom) - a.bottom, under };
+    });
+    const say = () => page.evaluate(() => BE.avisar('Marcador guardado'));
+    await say();
+    const before = await place();
+    await page.click('.maplibregl-ctrl-zoom-in');
+    await page.waitForFunction(() => /^\d+\s*k?m$/.test(document.querySelector('#aviso').textContent) && !document.querySelector('#aviso').hidden, null, { timeout: 10000 });
+    const scale = await place();
+    assert.deepEqual(scale.under, [], `${width}: the scale covers`);
+    assert.ok(scale.right >= 0 && scale.right <= 16 && scale.foot > 0 && scale.foot <= 90, `${width}: not in the corner: ${JSON.stringify(scale)}`);
+    await say();
+    assert.deepEqual(await place(), before, `${width}: the next notice`);
+    await ctx.close();
+  }
+});
+
 test('phone: «Créditos» button matches dark map buttons (44 px, centered, not inverted)', async () => {
   const pCtx = await browser.newContext({ deviceScaleFactor: 1, ...PHONE });
   const p = await pCtx.newPage();

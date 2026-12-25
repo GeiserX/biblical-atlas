@@ -428,7 +428,7 @@ function crearMapa() {
     if (z !== zoomAnunciado && zoomManual) {
       zoomManual = false;
       const sc = contMapa.querySelector('.maplibregl-ctrl-scale')?.textContent?.trim();
-      if (sc) avisar(sc);
+      if (sc) avisar(sc, 3500, true);
     }
     zoomAnunciado = z;
   });

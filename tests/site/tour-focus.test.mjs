@@ -503,10 +503,8 @@ test('in a presentation the arrows and Escape are for the menu or the help that 
   const state = () => page.evaluate(() => ({ stop: BE.recorridos.pasoDe('pedro') + 1, showing: document.documentElement.classList.contains('be-presentando') }));
   const same = { stop: 5, showing: true };
   const cases = [
-    ['Estudio', '#estudio-menu', () => page.locator('#estudio-boton').click()],
-    ['Compartir o imprimir', '#be-share-menu', () => page.locator('#panel-cuerpo [data-share-view]').click()],
+    ['the list of stops', '#follow-list', () => page.locator('#follow [data-follow="list"]').click()],
     ['Ayuda', '#fechas-ayuda', () => page.evaluate(() => BE.openHelp())],
-    ['the options of the timeline', '#linea-menu', () => page.locator('#linea-menu-boton').click()],
   ];
   for (const [name, box, show] of cases) {
     await show();
@@ -515,17 +513,17 @@ test('in a presentation the arrows and Escape are for the menu or the help that 
     const focus = () => page.evaluate(() => document.activeElement.textContent.trim());
     const first = await focus();
     await page.keyboard.press('ArrowDown');
-    if (box.endsWith('-menu') && box !== '#linea-menu') assert.notEqual(await focus(), first, `${name}: the arrow goes to the next row`);
+    if (name === 'the list of stops') assert.notEqual(await focus(), first, `${name}: the arrow goes to the next row`);
     assert.deepEqual(await state(), same, `${name}: the arrow moves the story`);
     await page.keyboard.press('Escape');
     assert.equal(await page.locator(box).isVisible(), false, `${name}: Escape leaves it open`);
     assert.deepEqual(await state(), same, `${name}: Escape ends the presentation too`);
   }
   // With the whole screen, the browser keeps Escape and only says that the page is small again.
-  await page.locator('#estudio-boton').click();
+  await page.locator('#follow [data-follow="list"]').click();
   await page.waitForTimeout(600);
   await page.evaluate(() => document.dispatchEvent(new Event('fullscreenchange')));
-  assert.equal(await page.locator('#estudio-menu').isVisible(), false);
+  assert.equal(await page.locator('#follow-list').isVisible(), false);
   assert.deepEqual(await state(), same);
   // A dialog does not hear a key that a script sends: it is asked to close, as Escape asks it.
   await page.evaluate(() => {
@@ -588,6 +586,90 @@ test('with the keyboard, the end of a presentation goes to «Estudio» and the e
     await still(page);
     // On a phone a closed card gives its room to the map: what is left of it is its handle.
     assert.equal(await focus(), screen.isMobile ? 'hoja-asa' : 'panel-cuerpo', `${screen.viewport.width}: «Salir y explorar»`);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
+const SMALL = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+const present = async (page) => { await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; BE.recorridos.presentar(true); }); await still(page); };
+const TOOLS = ['#panel-cuerpo [data-share-view]', '#panel-cuerpo .note-pencil', '#panel-cuerpo .recorrido-tools', '#estudio-boton', '#panel-cuerpo .por-que'];
+
+test('a presentation hides the tools and folds the time line, and «Salir» and Escape give back both as they were', async () => {
+  for (const [name, screen, opened] of [['1440', DESKTOP, false], ['390 folded', SMALL, false], ['390 open', SMALL, true]]) {
+    const page = await open(screen, 'sel=recorrido:pedro&paso=5');
+    if (opened) { await page.locator('#linea-fecha').click(); await still(page); }
+    const seen = () => page.evaluate((tools) => ({ tools: tools.filter((q) => [...document.querySelectorAll(q)].some((e) => e.checkVisibility())), line: Math.round(document.querySelector('#linea').getBoundingClientRect().height),
+      lanes: document.querySelector('#carriles').checkVisibility(), kept: localStorage.getItem('biblical-atlas:pref:linea-abierta') }), TOOLS);
+    const before = await seen();
+    assert.equal(before.tools.length > 3, true, `${name}: ${before.tools}`);
+    assert.equal(before.lanes, name !== '390 folded', name);
+    for (const leave of [() => page.locator('.presentar-salir').click(), () => page.keyboard.press('Escape')]) {
+      await present(page);
+      const showing = await seen();
+      assert.deepEqual([showing.tools, showing.lanes, showing.kept], [[], false, before.kept], name);
+      assert.ok(showing.line <= 100, `${name}: the time line is ${showing.line} px high`);
+      await leave();
+      await still(page);
+      assert.deepEqual(await seen(), before, name);
+    }
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
+test('in a presentation the date is smaller than the title of the stop and, on a phone, than its text; its card is whole at 390 × 844', async () => {
+  for (const screen of [DESKTOP, { viewport: { width: 1920, height: 1080 } }, SMALL]) {
+    const page = await open(screen, 'sel=recorrido:de-babilonia-a-jerusalen&paso=2'), width = screen.viewport.width;
+    await present(page);
+    const s = await page.evaluate(() => {
+      const size = (q) => parseFloat(getComputedStyle(document.querySelector(q)).fontSize), body = document.querySelector('#panel-cuerpo'), foot = (e) => e.getBoundingClientRect().bottom;
+      return { date: size('.parada-cab .be-chrono'), text: size('.recorrido-texto'), title: size('.parada-cab .be-card__title'), header: size('.be-date__value'), top: body.scrollTop, over: foot(document.querySelector('.recorrido .fila-chips')) - foot(body) };
+    });
+    assert.ok(s.date < s.text && s.text < s.title && s.header <= s.title, `${width}: ${JSON.stringify(s)}`);
+    assert.equal(s.top, 0);
+    assert.ok(s.over <= 0, `${width}: «Lee el relato» is ${s.over} px under the edge`);
+    await page.context().close();
+  }
+});
+
+test('in a presentation the keys, the buttons, play and the list of stops go from stop to stop, and a long stop scrolls', async () => {
+  for (const screen of [DESKTOP, { ...SMALL, viewport: { width: 360, height: 740 } }]) {
+    const page = await open(screen, 'sel=recorrido:pedro&paso=5'), width = screen.viewport.width;
+    await present(page);
+    const stop = () => page.evaluate(() => BE.recorridos.pasoDe('pedro') + 1), bar = (name) => page.locator(`#follow [data-follow="${name}"]`);
+    await page.keyboard.press('ArrowRight'); assert.equal(await stop(), 6, `${width}: →`);
+    await page.keyboard.press('ArrowLeft'); assert.equal(await stop(), 5, `${width}: ←`);
+    await bar('1').click(); assert.equal(await stop(), 6, `${width}: next`);
+    await bar('-1').click(); assert.equal(await stop(), 5, `${width}: previous`);
+    await bar('play').click(); assert.equal(await page.evaluate(() => BE.follow.playing), true, `${width}: play`);
+    await bar('play').click(); assert.equal(await page.evaluate(() => BE.follow.playing), false, `${width}: pause`);
+    await bar('list').click();
+    const list = await page.locator('#follow-list').boundingBox();
+    assert.ok(list.x >= 0 && list.y >= 0 && list.x + list.width <= width && list.y + list.height <= screen.viewport.height, `${width}: the list leaves the screen: ${JSON.stringify(list)}`);
+    await page.locator('#follow-list').locator('button').nth(1).click(); assert.equal(await stop(), 2, `${width}: the list`);
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('be-presentando')), true);
+    if (width === 360) {
+      const reach = await page.evaluate(() => { const b = document.querySelector('#panel-cuerpo'); b.scrollTop = 1e6; return { long: b.scrollHeight > b.clientHeight, left: document.querySelector('.recorrido').getBoundingClientRect().bottom - b.getBoundingClientRect().bottom }; });
+      assert.ok(reach.long && reach.left <= 0, JSON.stringify(reach));
+    }
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
+test('a presentation goes on in the card of a place of its story, and ends when the story is left', async () => {
+  for (const [screen, leave] of [[DESKTOP, () => BE.seleccionar(null)], [SMALL, () => document.querySelector('#inicio').click()]]) {
+    const page = await open(screen, 'sel=recorrido:pedro&paso=5'), width = screen.viewport.width;
+    await present(page);
+    const showing = () => page.evaluate(() => document.documentElement.classList.contains('be-presentando'));
+    await page.locator('.parada-cab [data-sel]').click();
+    await still(page);
+    assert.equal(await showing(), true, `${width}: the card of the stop`);
+    await page.evaluate(`(${leave})()`);
+    await page.waitForFunction(() => !document.documentElement.classList.contains('be-presentando'));
+    assert.equal(await page.locator('.presentar-salir').isVisible(), false);
+    assert.equal(await page.locator('#estudio-boton').evaluate((e) => e.checkVisibility()), true, `${width}: «Estudio»`);
     assert.deepEqual(page.pageErrors, []);
     await page.context().close();
   }
