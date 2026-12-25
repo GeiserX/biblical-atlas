@@ -602,11 +602,12 @@ test('the page itself: free and without an account above the fold, one main area
     const box = await line.boundingBox();
     assert.ok(box.y + box.height <= page.viewportSize().height, `${width}: the line ends at ${box.y + box.height}`);
     assert.equal(await page.getByRole('main').count(), 1, `${width}: main areas`);
-    hints.add(await page.locator('#portada-q').getAttribute('placeholder'));
+    const hint = await page.locator('#portada-q').getAttribute('placeholder');   // closed, that box has no width and no hint
+    hints.add(hint);
     await page.evaluate(() => { location.hash = 't=50.3'; });
     await page.waitForFunction(() => !BE.portada.abierta);
     await page.locator('#q').click();   // on a phone the box of the map grows when it is used
-    await page.waitForTimeout(100);
+    await page.waitForFunction((h) => document.querySelector('#q').placeholder === h, hint);
     hints.add(await page.locator('#q').getAttribute('placeholder'));
     assert.equal(await page.getByRole('main').count(), 1, `${width}: main areas in the map`);
     await page.context().close();
