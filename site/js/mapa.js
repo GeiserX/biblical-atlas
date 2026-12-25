@@ -2095,7 +2095,9 @@ function pintarEtiquetas() {
   // Un nombre de lugar va a la derecha de su punto. El que ahí se saldría del mapa o caería bajo una tarjeta se pone a
   // la izquierda, si allí cabe sin tocar nada de lo que ya se dibuja: el punto de una parada junto al borde derecho
   // conserva su nombre (docs/ideas/rotulos-movil.md). Se decide siempre desde la derecha, así que no baila.
-  const centro = (x) => marco.left + map.project(x.pos).x;
+  // El centro es el del punto dibujado: en reposo MapLibre lo lleva a un píxel entero, y con el de map.project un nombre
+  // puesto a la izquierda se medía hasta 1 px fuera de su sitio y salía y se iba cada vez que se pintaba.
+  const centro = (x) => { const r = x.el.getBoundingClientRect(); return (r.left + r.right) / 2; };
   const espejo = (r, cx) => ({ left: 2 * cx - r.right, right: 2 * cx - r.left, top: r.top, bottom: r.bottom });
   const enArco = (x) => { const p = map.project(x.pos), c = x.caja; return { left: marco.left + p.x + c.x0, right: marco.left + p.x + c.x1, top: marco.top + p.y + c.y0, bottom: marco.top + p.y + c.y1 }; };
   const rects = items.map((x) => (x.caja && x.d <= zoom && zoom < x.h ? (x.letter ? enArco(x) : x.medir.getBoundingClientRect()) : null));

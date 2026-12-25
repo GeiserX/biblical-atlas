@@ -366,6 +366,22 @@ test('430 and 1440: every tour opens with all its known places in view', async (
   }
 });
 
+// At the fifth stop of «Las cartas de Pablo y las ciudades» the scale bar ends less than 1 px from the left side of the
+// name of Cos: measured around a centre MapLibre does not draw, the name came and went with every painting.
+test('1440: the same view painted again names the same places on the same sides', async () => {
+  const page = await open(DESKTOP);
+  await choose(page, 'recorrido:cartas-y-ciudades');
+  await still(page);
+  for (let i = 1; i <= 4; i++) { await page.evaluate((k) => window.BE.recorridos.irA(k), i); await still(page); }
+  const paintings = await page.evaluate(() => [0, 1, 2, 3].map(() => {
+    window.BE.pintarEtiquetas();
+    return [...document.querySelectorAll('.marca-lugar:not(.sin-etiqueta, .agrupado)')].map((e) => e.dataset.sel + (e.classList.contains('rotulo-izq') ? ' (left)' : '')).sort();
+  }));
+  await page.context().close();
+  assert.ok(paintings[0].length > 5, 'the stop names its places');
+  for (const again of paintings.slice(1)) assert.deepEqual(again, paintings[0], 'names after painting the same view again');
+});
+
 test('1440: a region next on the route (Cilicia after Antioquía de Siria) does not push Pablo\'s name aside', async () => {
   const page = await open(DESKTOP);
   await choose(page, 'viaje:segundo-viaje');
