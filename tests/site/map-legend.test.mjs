@@ -585,6 +585,46 @@ test('another tab of the legend asks for the names of the map again, because it 
   await ctx.close();
 });
 
+// On a phone the sheet of the chapter covers the edge of the legend that moves: the wide page is the one that flickered.
+test('1440: the legend and the numbered disc that only its last row covers do not take turns when the map is still', async () => {
+  const context = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await context.newPage();
+  await page.route((u) => !u.href.startsWith(base), (r) => r.abort());
+  await page.goto(`${base}index.html#leer=hch-16`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__be?.map && document.querySelector('.marca-num') && document.querySelector('#leyenda .leyenda-cabecera'), null, { timeout: 60000 });
+  const seen = await page.evaluate(async () => {
+    const frames = async (n) => { while (n--) await new Promise((ok) => requestAnimationFrame(ok)); };
+    const map = window.BE.mapa.gl, legend = document.querySelector('#leyenda');
+    const disc = () => [...document.querySelectorAll('.marca-num')].find((x) => x.title.includes('Samotracia'));   // the chapter may draw its discs again
+    if (legend.querySelector('.leyenda-cabecera').getAttribute('aria-expanded') !== 'true') legend.querySelector('.leyenda-cabecera').click();
+    /** Until the map stands still, with the names and the legend of the place where it stopped. */
+    const still = async () => { for (let quiet = 0, n = 0; quiet < 12 && n < 400; n++) { await frames(1); quiet = map.isMoving() ? 0 : quiet + 1; } };
+    await still();   // the chapter frames its places when it opens
+    map.jumpTo({ zoom: 11 });
+    await still();
+    /** The disc with its lower edge at `y`, over the right half of the legend, whose upper edge moves with the rows. */
+    const put = async (y) => {
+      const d = disc().getBoundingClientRect(), l = legend.getBoundingClientRect();
+      map.panBy([d.left + d.width / 2 - l.left - l.width * 0.6, d.bottom - y], { duration: 0 });
+      await still();
+    };
+    for (let i = 0; i < 3; i++) await put(legend.getBoundingClientRect().top - 12);
+    const start = legend.getBoundingClientRect().top, look = () => `${disc().classList.contains('sin-etiqueta') ? 'hidden' : 'drawn'}, ${legend.querySelector('.leyenda-pasaje') ? 'row' : 'no row'}`;
+    const at = () => [disc(), legend].map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round).join(); }).join(' | ');
+    const out = [['beside', look()]], where = [at()];
+    for (const inside of [6, 14, 22]) {
+      await put(start + inside);
+      const views = [];
+      for (let i = 0; i < 8; i++) { await frames(1); views.push(look()); }
+      out.push([inside, [...new Set(views)].join(' / ')]);
+      where.push(at());
+    }
+    return { out, where };
+  });
+  assert.deepEqual(seen.out, [['beside', 'drawn, row'], [6, 'hidden, row'], [14, 'hidden, row'], [22, 'hidden, row']], `disc | legend: ${seen.where.join(' ; ')}`);
+  await context.close();
+});
+
 test('a chapter explains its numbered discs in the legend while they are on the map, and nothing else does', async () => {
   const context = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
   const page = await open(context, 'leer=eze-7-8');
