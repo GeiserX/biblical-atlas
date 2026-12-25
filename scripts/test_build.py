@@ -664,12 +664,21 @@ class FormasEnLaSalida(unittest.TestCase):
         self.assertIn("**Llano**: caja. Caja de prueba.", texto)
 
 
-class RegistroPendientes(unittest.TestCase):
-    def test_lista_lo_pendiente_de_los_demas_registros_con_su_enlace(self):
-        import re
+class CapaIngles(unittest.TestCase):
+    """site/data.en.json (docs/ideas/ingles.md): los textos en inglés con las claves y la forma de data.json, y
+    data.json sin un solo bloque de idioma."""
+
+    @classmethod
+    def setUpClass(cls):
         datos, _ = build.cargar(HERE.parent / "data")
-        salida, legado, _ = build.componer(datos, "2026-10-03")
-        textos = build.registros(salida, legado, datos)
+        cls.datos = datos
+        cls.salida, cls.legado, cls.errores = build.componer(datos, "2026-10-03")
+        cls.capa = build.capas_idioma(datos)["en"]
+
+    def test_el_registro_lista_lo_pendiente_de_los_demas_con_su_enlace(self):
+        import re
+        salida = self.salida
+        textos = build.registros(salida, self.legado, self.datos)
         pendientes = [f for f in textos["pendientes"].splitlines() if f.endswith("| pendiente |")]
         demas = [f for n, t in textos.items() if n != "pendientes" for f in t.splitlines() if f.endswith("| pendiente |")]
         self.assertEqual([re.sub(r"\[(\*\*.+?\*\*)\]\(https://biblical-atlas[^)]+\)", r"\1", f, count=1) for f in pendientes], demas)
@@ -681,18 +690,6 @@ class RegistroPendientes(unittest.TestCase):
             for i in re.findall(rf"#sel={sel}:([^)]+)\)", textos["pendientes"]):
                 self.assertIn(i, fichas)
         self.assertIn(f"[Pendiente de verificar](pendientes.md) | {len(demas)} |", textos["index"])
-
-
-class CapaIngles(unittest.TestCase):
-    """site/data.en.json (docs/ideas/ingles.md): los textos en inglés con las claves y la forma de data.json, y
-    data.json sin un solo bloque de idioma."""
-
-    @classmethod
-    def setUpClass(cls):
-        datos, _ = build.cargar(HERE.parent / "data")
-        cls.datos = datos
-        cls.salida, _, cls.errores = build.componer(datos, "2026-10-03")
-        cls.capa = build.capas_idioma(datos)["en"]
 
     def test_data_json_sigue_en_espanol(self):
         self.assertEqual(self.errores, [])
