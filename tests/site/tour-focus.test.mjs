@@ -67,7 +67,9 @@ before(async () => {
   }
   server = await serve(site, data);
   base = `http://127.0.0.1:${server.address().port}/`;
-  browser = await (await loadChromium()).launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  // Without a screen, Chromium on Linux fits the letters to whole pixels (full hinting), which no phone does: a line was 4 %
+  // wider and a text took one line more.
+  browser = await (await loadChromium()).launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined, args: ['--font-render-hinting=none', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 });
 after(async () => {
   await browser?.close();
@@ -622,6 +624,7 @@ test('in a presentation the date is smaller than the title of the stop and, on a
   for (const screen of [DESKTOP, { viewport: { width: 1920, height: 1080 } }, SMALL]) {
     const page = await open(screen, 'sel=recorrido:de-babilonia-a-jerusalen&paso=2'), width = screen.viewport.width;
     await present(page);
+    await page.evaluate(() => document.fonts.ready);
     const s = await page.evaluate(() => {
       const size = (q) => parseFloat(getComputedStyle(document.querySelector(q)).fontSize), body = document.querySelector('#panel-cuerpo'), foot = (e) => e.getBoundingClientRect().bottom;
       return { date: size('.parada-cab .be-chrono'), text: size('.recorrido-texto'), title: size('.parada-cab .be-card__title'), header: size('.be-date__value'), top: body.scrollTop, over: foot(document.querySelector('.recorrido .fila-chips')) - foot(body) };
