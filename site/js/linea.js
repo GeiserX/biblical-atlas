@@ -2069,7 +2069,7 @@ function foldLine() {
   abierta = false;
   if (prestada != null) prestada = false; else if (L.grande) ponerGrande(false);
 }
-/** The same for an address of the landing page, when it leads to a story or to a chapter. */
+/** The same for an address just arrived at, when it leads to a story or to a chapter. */
 const foldLineFor = (href) => { if (/[#&](?:sel=recorrido:|leer=)/.test(href)) foldLine(); };
 /** La tecla T, el botón de alto y el menú cambian lo que se ve: alta si se ve normal, normal si se ve alta. */
 const alternarGrande = () => ponerGrande(!grandeVista(), true);
@@ -2964,8 +2964,9 @@ function iniciarLinea() {
 
   document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => ponerEscala(+b.dataset.zoom)));
   $('#linea-fecha').addEventListener('click', () => ponerGrande(true, true));
-  // Left before the data were there: the landing page is still up, and base.js is about to open the address it leads to.
-  if (document.documentElement.classList.contains('be-con-portada')) foldLineFor(location.hash);
+  // base.js is about to open the address: a shared link starts folded, at whatever stop it says. A reload, and Back or
+  // Forward from another page, leave it as the reader had it, unless they left the landing page before the data were there.
+  if (document.documentElement.classList.contains('be-con-portada') || performance.getEntriesByType?.('navigation')[0]?.type === 'navigate') foldLineFor(location.hash);
   // En el teléfono, tirar hacia arriba de la línea plegada la abre, y tirar hacia abajo de la barra de la abierta la pliega.
   // Cuenta solo el dedo que empezó: otro que se pose o se levante no cambia nada.
   let tiron = null;

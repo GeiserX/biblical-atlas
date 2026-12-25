@@ -1299,6 +1299,38 @@ test('390: left open last time, a story or the week opened from the start page s
     await ctx.close();
   }
 });
+test('390: left open last time, a shared link to a stop of a story or to a chapter starts folded; a reload, Back and Forward keep what the reader has', async () => {
+  for (const [first, second] of [['sel=recorrido:pedro&paso=2', 'leer=hch-16'], ['leer=hch-16', 'sel=recorrido:pedro&paso=1']]) {
+    const ctx = await browser.newContext({ viewport: PHONE_390, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    await ctx.addInitScript(() => localStorage.setItem('biblical-atlas:pref:linea-abierta', '1'));
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(30000);
+    await page.route((url) => !url.href.startsWith(base.slice(0, base.lastIndexOf('/'))), (r) => r.abort());
+    const at = (hash) => page.waitForFunction((h) => window.__be && location.hash.includes(h) && (h.startsWith('leer') ? !document.querySelector('#vista-lectura').hidden : BE.recorridos.pasoDe('pedro') === +h.at(-1) - 1 && !document.querySelector('#follow').hidden), hash);
+    const open = () => page.evaluate(() => BE.lineaAbierta());
+    await page.goto(`${base}#${first}`, { waitUntil: 'domcontentloaded' });
+    await at(first);
+    await openIs(page, false);
+    assert.ok(await cardHeight(page) > 300, `${first}: the card has ${await cardHeight(page)} px`);
+    assert.equal(await savedOpen(page), '1', 'folding for a link is not a choice of the reader');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await at(first);
+    await openIs(page, true);
+    // Another link opened in the same tab.
+    await page.evaluate((h) => { location.hash = h; }, second);
+    await at(second);
+    await openIs(page, false);
+    await page.locator('#linea-fecha').tap();
+    await openIs(page, true);
+    await page.goBack();
+    await at(first);
+    assert.equal(await open(), true, `Back to ${first} folded it`);
+    await page.goForward();
+    await at(second);
+    assert.equal(await open(), true, `Forward to ${second} folded it`);
+    await ctx.close();
+  }
+});
 test('390: choosing a person or a place with the timeline open leaves it open', async () => {
   const page = await withLineOpen('sel=persona:pablo&t=50.3000');
   for (const sel of ['persona:pedro', 'lugar:corinto']) {
