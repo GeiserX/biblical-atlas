@@ -561,9 +561,9 @@ test('in presentation mode the arrows and page keys inside «Mis notas» do not 
   try {
     const page = await openSite(context, 'sel=persona:pablo');
     await setStore(page, store({ 'persona:pablo': note('Nota de Pablo') }));
+    await openMyNotes(page);   // before it: a presentation hides «Estudio»
     await page.evaluate(() => document.documentElement.classList.add('be-presentando'));
     const t0 = await page.evaluate(() => window.BE.E.t);
-    await openMyNotes(page);
     for (const k of ['ArrowDown', 'PageDown', 'ArrowRight', 'ArrowUp']) await page.keyboard.press(k);
     await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
     assert.equal(await page.evaluate(() => window.BE.E.t), t0, 'a key inside the dialog moved the presentation');
