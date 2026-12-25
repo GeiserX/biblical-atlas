@@ -1840,16 +1840,22 @@ ESTADOS_LEGADO = {"verified": "verificado", "pending": "pendiente"}
 FORMAS_ES = {"circle": "círculo", "ellipse": "elipse", "box": "caja", "polygon": "polígono"}
 
 
-def _cabeza(titulo):
+def _titulo(titulo):
     # El bloque de cabecera saca la página del buscador del sitio: las tablas suman varios MB.
     return ["---", "search:", "  exclude: true", "---", "",
             "<!-- Generado por scripts/build.py a partir de data/. No editar a mano. -->", "",
-            f"# {titulo}", "",
-            "> Este fichero lo genera `scripts/build.py` a partir de `data/`. No lo edites a mano: cambia el YAML y "
+            f"# {titulo}", ""]
+
+
+def _cabeza(titulo):
+    return [*_titulo(titulo), *_nota_generado(), NOTA_PUBLICADO, ""]
+
+
+def _nota_generado():
+    return ["> Este fichero lo genera `scripts/build.py` a partir de `data/`. No lo edites a mano: cambia el YAML y "
             "vuelve a generarlo.",
             f"> Registro de investigación. El método está en [docs/investigacion/README.md]({METODO}) y el índice "
-            "del registro en [index.md](index.md).", "",
-            NOTA_PUBLICADO, ""]
+            "del registro en [index.md](index.md).", ""]
 
 
 def _seccion(out, titulo, filas):
@@ -1909,10 +1915,11 @@ def _pendientes(docs, fich, salida):
     marca = _con_marca(salida)
     ficha = {f"]({GITHUB}{f})": f"{ABRE[t]}:{i}" for (t, i), f in fich.items()}
     enlazar = lambda fila, sel: re.sub(r"\*\*(.+?)\*\*", lambda m: f"[**{m[1]}**]({ATLAS}#sel={sel})", fila, count=1) if sel else fila
-    out, n, resto = _cabeza("Pendiente de verificar"), 0, []
+    # A esta página llega quien lee el atlas: primero qué es, y al final la nota para quien edita los datos.
+    out, n, resto = _titulo("Pendiente de verificar"), 0, []
     out.extend(["Lo que lleva la marca «Pendiente de verificar» en el atlas: un dato que nadie ha comprobado todavía en su "
                 "fuente, o una fecha que calculamos nosotros y que ninguna publicación da. El nombre abre la ficha que "
-                "lleva la marca, también en cada parada de un viaje.", ""])
+                "lleva la marca, también en cada parada de un viaje.", "", NOTA_PUBLICADO, ""])
     for nombre, titulo in REGISTROS:
         filas, seccion, vistas = [], None, {}
         for linea in docs.get(nombre, []):
@@ -1935,6 +1942,7 @@ def _pendientes(docs, fich, salida):
             " Un nombre sin enlace no tiene ficha: es un dato del calendario o de la lectura de la semana."
         out[k:k] = [f"También están pendientes en los datos, pero la ficha que abre el nombre no pone la marca en ellos.{sin_ficha}", ""]
     return out, n, len(resto)
+    out.extend(["---", "", *_nota_generado()])
 
 
 def registros(salida, legado, datos):

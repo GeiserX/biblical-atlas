@@ -695,6 +695,17 @@ class CapaIngles(unittest.TestCase):
             marcadas, sin_marca = textos["pendientes"].split(ultima)
             self.assertEqual(sorted(enlaces(marcadas)), sorted(self.con_marca(salida)))
             # Entre las dos partes está cada fila pendiente de los demás registros, y solo una vez.
+    def test_la_pagina_de_lo_pendiente_empieza_por_lo_que_es_y_acaba_en_la_nota_para_quien_edita(self):
+        textos = build.registros(self.salida, self.legado, self.datos)
+        nota = "> Este fichero lo genera `scripts/build.py`"
+        pagina = textos["pendientes"]
+        self.assertTrue(pagina.split("# Pendiente de verificar\n\n")[1].startswith("Lo que lleva la marca"))
+        self.assertEqual(pagina.count(nota), 1)
+        self.assertGreater(pagina.index(nota), pagina.rindex("\n| "))
+        # Las demás páginas del registro siguen con la nota arriba.
+        for nombre in set(textos) - {"pendientes", "index"}:
+            self.assertLess(textos[nombre].index(nota), textos[nombre].index("\n| "), nombre)
+
             filas = lambda t: [re.sub(r"\[(\*\*.+?\*\*)\]\(https://biblical-atlas[^)]+\)", r"\1", f, count=1)
                                for f in t.splitlines() if f.endswith("| pendiente |")]
             demas = [f for n, t in textos.items() if n != "pendientes" for f in filas(t)]

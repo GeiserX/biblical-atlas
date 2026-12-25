@@ -7,12 +7,9 @@ search:
 
 # Pendiente de verificar
 
-> Este fichero lo genera `scripts/build.py` a partir de `data/`. No lo edites a mano: cambia el YAML y vuelve a generarlo.
-> Registro de investigación. El método está en [docs/investigacion/README.md](https://github.com/GeiserX/biblical-atlas/blob/main/docs/investigacion/README.md) y el índice del registro en [index.md](index.md).
+Lo que lleva la marca «Pendiente de verificar» en el atlas: un dato que nadie ha comprobado todavía en su fuente, o una fecha que calculamos nosotros y que ninguna publicación da. El nombre abre la ficha que lleva la marca, también en cada parada de un viaje.
 
 «Publicado» es el año de la publicación cuando la página de wol.jw.org lo muestra; si no lo muestra, pone «sin dato».
-
-Lo que lleva la marca «Pendiente de verificar» en el atlas: un dato que nadie ha comprobado todavía en su fuente, o una fecha que calculamos nosotros y que ninguna publicación da. El nombre abre la ficha que lleva la marca, también en cada parada de un viaje.
 
 ## Lugares
 
@@ -265,3 +262,8 @@ También están pendientes en los datos, pero la ficha que abre el nombre no pon
 | [**Trifena**](https://biblical-atlas.geiser.cloud/#sel=persona:trifena) → **Trifosa**: su hermana, deducido | [people/trifena.yaml](https://github.com/GeiserX/biblical-atlas/blob/main/data/people/trifena.yaml) | [it-trifena](https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Trifena/), [romanos-16](https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/romanos/16/) | sin dato | 2026-09-29 | Perspicacia «Trifena»: quizá eran hermanas, porque en una familia solían usarse nombres de la misma raíz. Ro 16:12 solo las nombra juntas. | pendiente |
 | [**Uriel**](https://biblical-atlas.geiser.cloud/#sel=persona:uriel-padre-de-micaya) → **Tamar**: su esposa, deducido | [people/uriel-padre-de-micaya.yaml](https://github.com/GeiserX/biblical-atlas/blob/main/data/people/uriel-padre-de-micaya.yaml) | [it-uriel](https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Uriel/), [it-tamar](https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Tamar/), [2-cronicas-13](https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/2-Cr%C3%B3nicas/13/) | sin dato | 2026-10-13 | Perspicacia «Uriel», núm. 3, deduce que Maacá (2Cr 13:2) era hija de Uriel y de Tamar, la hija de Absalón; «Tamar», núm. 3, solo lo ve posible. | pendiente |
 | [**Uriya**](https://biblical-atlas.geiser.cloud/#sel=persona:uriya-hijo-de-semaya) → **Jerusalén**: murió aquí, deducido | [people/uriya-hijo-de-semaya.yaml](https://github.com/GeiserX/biblical-atlas/blob/main/data/people/uriya-hijo-de-semaya.yaml) | [jeremias-26](https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/Jerem%C3%ADas/26/), [tnm-a6-b](https://www.jw.org/es/biblioteca/biblia/biblia-estudio/apendice-a/reyes-de-israel/) | sin dato | 2026-10-12 | Jer 26:23: lo llevan ante Jehoiaquim, que lo mata. El texto no nombra la ciudad; el rey reinaba en Jerusalén (tabla A6-B «Los profetas y los reyes de Judá e Israel», periodo «Reinado de Jehoiaquim en Judá»). | pendiente |
+
+---
+
+> Este fichero lo genera `scripts/build.py` a partir de `data/`. No lo edites a mano: cambia el YAML y vuelve a generarlo.
+> Registro de investigación. El método está en [docs/investigacion/README.md](https://github.com/GeiserX/biblical-atlas/blob/main/docs/investigacion/README.md) y el índice del registro en [index.md](index.md).
