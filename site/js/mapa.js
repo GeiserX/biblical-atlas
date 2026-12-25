@@ -2093,7 +2093,7 @@ function pintarEtiquetas() {
   // En pantalla: el tramo de zoom manda; además, lo que no es el lugar seleccionado no puede salirse del mapa ni quedar
   // bajo las tarjetas y los controles. Esconderlo no deja el sitio a otro, así que el reparto no cambia al moverse.
   const caja = (el) => el.getBoundingClientRect();
-  const tapas = loQueTapa().map(caja).filter((r) => r.width > 0);
+  const covers = loQueTapa(), tapas = covers.map(caja).filter((r) => r.width > 0);
   // En «Actual», los países de hoy (p. ej. Macedonia del Norte) no comparten sitio con nuestra región antigua (MACEDONIA).
   const paisesActual = E.mapa === 'actual'
     ? (() => {
@@ -2236,7 +2236,11 @@ function pintarEtiquetas() {
   hayParadaVisitada = marcas.some(({ m }) => !m.region && m.clase !== 'agua' && m.el.classList.contains('visitado') && enZonaLibre(m.pos) && !m.el.classList.contains('agrupado'));
   hayLugar = marcas.some(({ m }) => !m.region && m.clase !== 'agua' && m.clase !== 'incierto' && m.clase !== 'monte' && !m.el.classList.contains('visitado') && !m.el.classList.contains('futuro') && !m.el.classList.contains('agrupado') && enZonaLibre(m.pos));
   hayGrupos = marcasGrupo.some((g) => enZonaLibre(g.marker.getLngLat()));
-  hayPasajes = !!BE.lectura?.abierta && [...map.getContainer().querySelectorAll('.marca-num:not(.sin-etiqueta)')].some(inFreeZone);
+  // A disc that only the legend covers keeps its row: without it the legend shrinks, the disc is drawn, the row comes back
+  // and covers it, and so on in every frame.
+  const beside = covers.filter((el) => el.id !== 'leyenda').map(caja).filter((r) => r.width > 0);
+  const underLegend = (r) => !!r && dentro(r) && !libre(r) && !beside.some((c) => choca(r, c));
+  hayPasajes = !!BE.lectura?.abierta && items.some((x, i) => x.num && (ver[i] || underLegend(rects[i])) && inFreeZone(x.el));
   if (pintarLeyenda.args) { pintarLeyenda(...pintarLeyenda.args); if (sucio.etiquetas) programar(); }   // la leyenda ocupa otro sitio
 }
 /** ¿Se ve esta marca, medida en la pantalla, en la parte libre del mapa (zonaLibre)? */

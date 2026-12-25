@@ -2301,21 +2301,32 @@ def _tramo(o):
     return None if a is None or b is None else (a, b + 1)
 
 
-def _verses(texto):
-    """The verses of a reference («Hch 27:13-38»): [(book, first, last)], a verse as chapter * 1000 + verse, as in
-    versiculos() of trayectorias.js."""
+def _verses(texto, por_forma):
+    """The verses of a reference, in the forms check_passages allows («Hch 27:13-38», «Hechos 27», «Flm 10-12»): [(slug,
+    first, last)], a verse as chapter * 1000 + verse and a whole chapter up to its 999, as in coveredVerses() of
+    trayectorias.js. `por_forma` is the one of bible_coverage.Citas."""
     out, book = [], None
-    for trozo in str(texto or "").split(";"):
-        m = re.match(r"\s*((?:[123]\s?)?[^\W\d_]+\.?)?\s*(\d+):(.+)$", trozo)
+    for trozo in str(texto or "").replace("–", "-").split(";"):
+        m = re.match(r"\s*((?:[123]\s?)?[^\W\d_][^\d]*?)?\.?\s*(\d.*)$", trozo)
         if not m:
             continue
-        book = re.sub(r"[\s.]", "", m.group(1)).lower() if m.group(1) else book
-        for parte in m.group(3).split(","):
-            r = re.match(r"\s*(\d+)(?:\s*[-–]\s*(?:(\d+):)?(\d+))?", parte)
-            if book and r:
-                first = int(m.group(2)) * 1000 + int(r.group(1))
-                last = int(r.group(2) or m.group(2)) * 1000 + int(r.group(3)) if r.group(3) else first
-                out.append((book, first, last))
+        book = por_forma.get(bible_coverage._norm(m.group(1))) if m.group(1) else book
+        if not book:
+            continue
+        cap = 1 if book.get("chapters") == 1 else None   # with no chapter yet, a bare number is a whole one
+        for r in filter(None, map(RE_TRAMO.match, m.group(2).split(","))):
+            a, v, c, b = (int(x) if x else None for x in r.groups())
+            if v is not None:
+                cap = a
+            first = a * 1000 if cap is None else cap * 1000 + (a if v is None else v)
+            if b is not None:
+                last = c * 1000 + b
+            elif cap is None:
+                last = (c or a) * 1000 + 999
+            else:
+                last = cap * 1000 + c if c else first
+            out.append((book["slug"], first, last))
+            cap = c if b is not None else cap
     return out
 
 
@@ -2323,10 +2334,11 @@ def check_passes(datos, err):
     """Nobody is at a place that their journey only passes (`pass_by`). An event that tells the same verses and has that
     place as its first one may not say otherwise: neither `present` with names nor a role that takes the place from there.
     A role of an event that tells those verses may not name the place itself either, first or not."""
-    passes = [(p.get("place"), _verses(p.get("reference")), v.get("id"), p.get("order")) for v in datos.get("journeys") or []
+    por_forma = bible_coverage.Citas(datos.get("books") or []).por_forma
+    passes = [(p.get("place"), _verses(p.get("reference"), por_forma), v.get("id"), p.get("order")) for v in datos.get("journeys") or []
               for p in v.get("stops") or [] if isinstance(p, dict) and p.get("pass_by")]
     for o in datos.get("events") or []:
-        first, told = (o.get("places") or [None])[0], _verses("; ".join(str(x) for x in o.get("passages") or []))
+        first, told = (o.get("places") or [None])[0], _verses("; ".join(str(x) for x in o.get("passages") or []), por_forma)
         for place, verses, journey, order in passes:
             if not any(b == c and x <= z and w <= y for b, x, y in told for c, w, z in verses):
                 continue

@@ -1002,6 +1002,7 @@ async function arrancar() {
   for (const f of inicios) f();
   if (matchMedia('(max-width: 760px)').matches) E.vista = [E.t - 5, E.t + 7];
   aplicarHash(true);
+  if (BE.lineaEstado.arrival) BE.foldLineFor(BE.lineaEstado.arrival);   // «linea=grande» in a shared link opened it again
   BE.historia?.llegar();   // una recarga o la vuelta desde otra página: la marca pulsada de esta entrada
   if (!BE.portada?.abierta) BE.mapa.montar();   // con la portada puesta, el mapa espera a que se quite (portada.js)
   setTimeout(() => { for (const st of Object.values(marco)) st.arranque = false; }, 0);

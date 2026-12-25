@@ -1299,8 +1299,9 @@ const historia = (() => {
     pintarBotones();
     quedarse();
     if (BE.D) {
-      if (r.fresh && !recorrido) BE.foldLineFor(location.hash);   // an address typed or pasted, not Back or Forward
+      const address = location.hash;
       BE.aplicarHash(false);
+      if (r.fresh && !recorrido) BE.foldLineFor(address);   // typed or pasted, not Back or Forward; also with «linea=grande»
       llegar();
       // Una entrada que llega sin nombre (un enlace compartido, una pestaña de antes) lo recibe ya, y el título de la
       // pestaña con él.

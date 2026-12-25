@@ -156,6 +156,10 @@ test('nobody is at a place that their journey only passes, with the stop and wit
     }
   }
   assert.ok(BE.passedIn(D.eventos.find((e) => e.id === 'tormenta-y-naufragio')), 'the storm goes past Cauda');
+  // The passages of an event in any form that validate.py allows.
+  const goesPast = (pasaje) => BE.passedIn({ lugares: ['cauda'], pasajes: [pasaje] });
+  assert.deepEqual(['Hch 27:13-38', 'Hechos 27:13-38', 'Hch 27', 'Hechos 26-28', 'Hch 26:32; 27:16', 'Hch 27:1, 13-38', 'Hch 26:30–27:20'].filter((x) => !goesPast(x)), []);
+  assert.deepEqual(['Hechos 27:17-38', 'Hch 28', 'Hechos 1-26', 'Hch 27:1, 17', 'Hch 2:27, 16', 'Flm 16', 'Sl 27'].filter(goesPast), []);
   const real = BE.P.find((x) => x.lugar.id === 'cnido');
   assert.equal(BE.dondeEsta((real.a + real.b) / 2).passBy, false, 'the ship reaches Cnido');
 });
