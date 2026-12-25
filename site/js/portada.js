@@ -114,10 +114,12 @@ function mostrar(on) {
 function abrir({ desdeHash = false } = {}) {
   if (abierta) return;
   abierta = true;
+  BE.foldLine();
   if ($('#q').value !== vuelta.mapBox) input.value = '';   // después de otra búsqueda en el mapa, la de antes ya no dice nada
   mostrar(true);
   pintarDatos();
   pintarSeguir();
+  if (BE.D) BE.programar();   // a presentation behind it ends (recorridos.js)
   if (!desdeHash) BE.guardarHash();
   cerrarLista();
   let f = vuelta.p && hoja.querySelector(`[data-p="${CSS.escape(vuelta.p)}"]`);
@@ -150,6 +152,7 @@ function entrarEn(href, desde) {
   if (BE.D) {
     BE.historia.entrar(() => {
       cerrarHoja({ foco: false });
+      BE.foldLineFor(href);
       history.replaceState(history.state, '', href);
       BE.aplicarHash(false);
       focusOpenedView(desde === input);

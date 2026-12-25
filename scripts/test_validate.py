@@ -778,6 +778,15 @@ class DestinosEnParalelo(unittest.TestCase):
         self.assertTrue(any("destierro-de-israel-en-740" in e and "stop 3: campos desconocidos ['branches_form']" in e
                             for e in errores), errores)
 
+    def test_pass_by_solo_puede_ser_true_y_en_un_lugar(self):
+        area = {"unknown_area": {"words": "Oriente"}}
+        for parada, malo in (({}, False), ({"pass_by": True}, False), ({"pass_by": False}, True), ({"pass_by": "yes"}, True),
+                             ({"pass_by": True, **area}, True)):
+            with self.subTest(parada=parada):
+                out = []
+                validate.validar_paso(parada, "viaje stop 5", out.append)
+                self.assertEqual(any("pass_by solo puede ser true" in x for x in out), malo, out)
+
     def test_un_area_desconocida_no_es_salida_ni_destino_en_paralelo(self):
         for ramas, area in (({2: 1, 3: 1}, 1), ({2: 1, 3: 1}, 3)):
             with self.subTest(area=area):
@@ -1219,6 +1228,45 @@ class Presence(unittest.TestCase):
         self.assertEqual(self.errors((-1036, -1017), **fleet), [], "twenty years, the longest the site takes for one act")
         self.assertIn("21 años", self.errors((-1036, -1016), **fleet)[0])
         self.assertEqual(self.errors((-1036, -997), date={"from": -1036, "to": -997, "type": "narrative"}, **fleet), [])
+
+
+class Passes(unittest.TestCase):
+    """pass_by: no event puts anybody at a place that the journey only passes."""
+    BOOKS = [{"slug": s, "abbr": a, "name": n, "chapters": c} for s, a, n, c in (("hch", "Hch", "Hechos", 28), ("flm", "Flm", "Filemón", 1), ("sl", "Sl", "Salmos", 150), ("tit", "Tit", "Tito", 3))]
+    FORMS = validate.bible_coverage.Citas(BOOKS).por_forma
+
+    def errors(self, passages=("Hch 27:13-38",), places=("cauda", "creta"), pass_by=True, **fields):
+        stop = {"order": 7, "place": "cauda", "reference": "Hch 27:16", **({"pass_by": True} if pass_by else {})}
+        event = {"id": "e", "_fichero": "e", "places": list(places), "people": ["pablo"], "passages": list(passages), **fields}
+        out = []
+        validate.check_passes({"books": self.BOOKS, "journeys": [{"id": "v", "stops": [stop]}], "events": [event]}, out.append)
+        return out
+
+    def test_an_event_that_tells_the_pass_places_nobody_there(self):
+        self.assertEqual(self.errors(), [], "the site knows that it is only a pass")
+        self.assertIn("solo pasa junto a ese lugar", self.errors(present=["pablo"])[0])
+        self.assertEqual(len(self.errors(roles={"pablo": "spoke"})), 1, "a role with no place takes the first one of the event")
+        self.assertEqual(self.errors(roles={"pablo": {"role": "spoke", "place": "malta"}}), [])
+
+    def test_no_role_names_the_place_that_is_only_passed(self):
+        there = {"pablo": {"role": "spoke", "place": "cauda"}}
+        self.assertEqual(len(self.errors(roles=there)), 1)
+        self.assertEqual(len(self.errors(roles=there, places=("creta", "cauda"))), 1, "also when it is not the first place of the event")
+        self.assertEqual(self.errors(roles=there, passages=("Hch 28:1-6",)), [], "an event that tells something else")
+        self.assertEqual(self.errors(roles=there, pass_by=False), [])
+
+    def test_a_passage_in_any_form_that_check_passages_allows(self):
+        for told in ("Hechos 27:13-38", "Hch 27", "Hechos 26-28", "hch. 27:16", "Hch 26:32; 27:16", "Hch 27:1, 13-38", "Hch 26:30-27:20"):
+            self.assertEqual(len(self.errors(passages=(told,), present=["pablo"])), 1, told)
+        for told in ("Hechos 27:17-38", "Hch 28", "Hechos 1-26", "Hch 27:1, 17", "Hch 2:27, 16", "Flm 16", "Sl 27"):
+            self.assertEqual(self.errors(passages=(told,), present=["pablo"]), [], told)
+        self.assertEqual(validate._verses("Flm 10-12, 18; Sl 34", self.FORMS), [("flm", 1010, 1012), ("flm", 1018, 1018), ("sl", 34000, 34999)])
+
+    def test_another_event_or_a_real_stop_may(self):
+        for other in ({"passages": ("Hch 28:1-6",)}, {"passages": ("Hch 27:1-15; 28:1",)}, {"passages": ("Tit 27:16",)},
+                      {"places": ("creta", "cauda")}, {"pass_by": False}):
+            self.assertEqual(self.errors(present=["pablo"], **other), [], other)
+        self.assertEqual(len(self.errors(passages=("Hch 26:30–27:20",), present=["pablo"])), 1, "a range over two chapters")
 
 
 class Transcurrido(unittest.TestCase):

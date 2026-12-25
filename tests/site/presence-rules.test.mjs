@@ -144,6 +144,26 @@ test('the walk between two events does not cut what Paul lives at sea', () => {
   assert.ok((before[1] - before[0]) * DAYS > 5, `Hch 27:9 says that much time had passed there, and it lasts ${((before[1] - before[0]) * DAYS).toFixed(1)} days`);
 });
 
+test('nobody is at a place that their journey only passes, with the stop and with the event that tells it', () => {
+  const passes = D.viajes.flatMap((v) => v.paradas.filter((p) => p.pass_by).map((p) => ({ v, p })));
+  assert.deepEqual(passes.map(({ p }) => p.lugar), ['salmone', 'cauda']);
+  for (const { v, p } of passes) {
+    const s = BE.P.find((x) => x.key === `${v.id}/${p.orden}`), told = D.eventos.filter((e) => e.lugares?.[0] === p.lugar && BE.passedIn(e));
+    const who = new Set([BE.duenoViaje(v), ...BE.acompanantes(v, p.orden), ...told.flatMap((e) => e.personas)]);
+    for (const t of [s.a, (s.a + s.b) / 2, s.b]) {
+      for (const x of who) { const w = BE.donde(x, t); if (w?.parada && w.en.lugar.id === p.lugar) assert.equal(w.passBy, true, `${x} is in ${p.lugar} at ${t}`); }
+      assert.deepEqual([...BE.presentes(t)].filter((x) => x.w.en.lugar.id === p.lugar).map((x) => x.persona), [], `at ${p.lugar}, ${t}`);
+    }
+  }
+  assert.ok(BE.passedIn(D.eventos.find((e) => e.id === 'tormenta-y-naufragio')), 'the storm goes past Cauda');
+  // The passages of an event in any form that validate.py allows.
+  const goesPast = (pasaje) => BE.passedIn({ lugares: ['cauda'], pasajes: [pasaje] });
+  assert.deepEqual(['Hch 27:13-38', 'Hechos 27:13-38', 'Hch 27', 'Hechos 26-28', 'Hch 26:32; 27:16', 'Hch 27:1, 13-38', 'Hch 26:30–27:20'].filter((x) => !goesPast(x)), []);
+  assert.deepEqual(['Hechos 27:17-38', 'Hch 28', 'Hechos 1-26', 'Hch 27:1, 17', 'Hch 2:27, 16', 'Flm 16', 'Sl 27'].filter(goesPast), []);
+  const real = BE.P.find((x) => x.lugar.id === 'cnido');
+  assert.equal(BE.dondeEsta((real.a + real.b) / 2).passBy, false, 'the ship reaches Cnido');
+});
+
 test('(b) the stops of a journey keep their order and never overlap, and a stop is there when its event happens', () => {
   const found = new Map(), all = events();
   for (const j of journeys()) {
@@ -323,7 +343,7 @@ test('the answer for one date is the same whether or not the journeys of other y
   const dates = [...new Set([...together().flatMap(({ s }) => [s.a + 1e-4, (s.a + s.b) / 2, s.b - 1e-4]), ...events().map(({ w }) => (w[0] + w[1]) / 2)].map((t) => +t.toFixed(4)))];
   for (const t of dates) {
     const now = new Map(quick.presentes(t).map(({ persona, w }) => [persona, say(w)]));
-    for (const who of BE.personasCerca(t)) { const at = BE.donde(who, t), full = at?.parada && at.en.lugar.id ? say(at) : undefined; if (full !== now.get(who)) wrong.push(`${who} at ${t}: ${full} / ${now.get(who)}`); }
+    for (const who of BE.personasCerca(t)) { const at = BE.donde(who, t), full = at?.parada && !at.passBy && at.en.lugar.id ? say(at) : undefined; if (full !== now.get(who)) wrong.push(`${who} at ${t}: ${full} / ${now.get(who)}`); }
   }
   assert.deepEqual(wrong, []);
 });

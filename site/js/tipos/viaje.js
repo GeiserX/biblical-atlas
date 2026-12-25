@@ -19,14 +19,14 @@ function filasParadas(v, ps) {
     const s = conPunto.get(p);
     // Un destino en paralelo lo dice en su fila: no es la etapa que sigue a la de encima.
     const desde = p.branches_from != null ? BE.L[(v.paradas || []).find((x) => x.orden === p.branches_from)?.lugar]?.nombre : null;
-    const paralelo = desde ? `en paralelo desde ${esc(desde)} · ` : '';
+    const antes = `${p.pass_by ? `${esc(BE.t('stop.passByType', 'De paso'))} · ` : ''}${desde ? `en paralelo desde ${esc(desde)} · ` : ''}`;
     if (s?.lugar.area) return BE.botonSel(`parada:${s.key}`, `${s.vecina && s.i < s.vecina.i ? 'Origen' : 'Destino'}: ${s.lugar.nombre}`, `${esc(s.p.referencia)} · la fuente no dice dónde`);
     const duda = BE.L[p.lugar] ? BE.dudaSitio(BE.L[p.lugar]) : '';
     // Una parada sin fecha propia dice el tramo en que cae; «fecha aproximada» sin ninguna fecha al lado no decía nada.
     const f = p.fecha, fecha = f ? (s?.narrativa ? fechaCorta(f) : f.texto || fechaCorta(f)) : '';
-    if (s) return BE.botonSel(`parada:${s.key}`, `${p.orden}. ${s.lugar.nombre}`, `${paralelo}${esc(s.p.referencia)}${duda ? ` · ${esc(duda)}` : ''}${fecha ? ` · ${esc(fecha)}` : ''}`);
+    if (s) return BE.botonSel(`parada:${s.key}`, `${p.orden}. ${s.lugar.nombre}`, `${antes}${esc(s.p.referencia)}${duda ? ` · ${esc(duda)}` : ''}${fecha ? ` · ${esc(fecha)}` : ''}`);
     const l = BE.L[p.lugar];
-    return l ? BE.botonSel(`lugar:${l.id}`, `${p.orden}. ${l.nombre}`, `${paralelo}${esc(p.referencia || '')}${duda ? ` · ${esc(duda)}` : ''} · fuera de la línea de tiempo`) : '';
+    return l ? BE.botonSel(`lugar:${l.id}`, `${p.orden}. ${l.nombre}`, `${antes}${esc(p.referencia || '')}${duda ? ` · ${esc(duda)}` : ''} · fuera de la línea de tiempo`) : '';
   });
 }
 /** Dónde va un acompañante que no hace todo el viaje: «de Listra a Berea y en Corinto». Vacío si va en todo. */
@@ -82,7 +82,7 @@ BE.followedJourney = (id = E.sel.id.split('/')[0]) => {
   const ps = paradasDe(v).sort((a, b) => a.p.orden - b.p.orden);
   return { kind: 'journey', id, sel: { tipo: 'viaje', id }, name: v.nombre, total: BE.paradasConLugar(v), people: [BE.duenoViaje(v), ...BE.acompanantes(v)],
     at: E.sel?.tipo === 'parada' ? ps.findIndex((s) => s.key === E.sel.id) : -1,
-    items: ps.map((s) => ({ n: s.lugar.area ? null : s.p.orden, label: s.vecina && s.i < s.vecina.i ? BE.t('Origen') : BE.t('Destino'), name: s.lugar.nombre, meta: s.p.referencia || '', t: BE.momentoDe({ tipo: 'parada', id: s.key }) })),
+    items: ps.map((s) => ({ n: s.lugar.area ? null : s.p.orden, passBy: !!s.p.pass_by, label: s.vecina && s.i < s.vecina.i ? BE.t('Origen') : BE.t('Destino'), name: s.lugar.nombre, meta: s.p.referencia || '', t: BE.momentoDe({ tipo: 'parada', id: s.key }) })),
     go(k) { BE.seleccionar({ tipo: 'parada', id: ps[k].key }); } };
 };
 BE.paradasDe = paradasDe;

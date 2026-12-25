@@ -7,7 +7,7 @@
 'use strict';
 (() => {
 const BE = window.BE;
-const { E, sucio, programar, esc, $, clamp, tramo, fechaCorta, fmtAnio, citas, span, setT, reproducir, saltar, MESES, norm } = BE;
+const { E, sucio, programar, esc, $, clamp, tramo, fechaCorta, fmtAnio, citas, span, setT, EXTERNO, reproducir, saltar, MESES, norm } = BE;
 const tr = (s, v) => (BE.t ? BE.t(s, v) : s);
 const fsAxis = () => parseFloat(getComputedStyle($('#pista') || document.documentElement).getPropertyValue('--fs-axis')) || 10.5;
 
@@ -187,7 +187,7 @@ function marcasViajes(P, colorDe) {
     const color = colorDe(v);
     out.push(tramoMarca({ id: `viaje:${v.id}`, sel: `viaje:${v.id}`, name: v.nombre, cert: FIL.certainty(v.fecha), tipo: 'Viaje',
       fecha: textoFechaDe(v.fecha), color, repite: v.repeats === 'yearly' }, [Math.min(...ps.map((s) => s.a)), Math.max(...ps.map((s) => s.b))]));
-    for (const s of ps) out.push(marcaEstancia(s, color, 1, 'Parada de un viaje'));
+    for (const s of ps) out.push(marcaEstancia(s, color, 1, s.p?.pass_by ? BE.t('timeline.passBy', 'De paso en un viaje') : 'Parada de un viaje'));
   }
   return out;
 }
@@ -315,7 +315,7 @@ function carrilPersona(id) {
   const enViaje = est.filter((s) => s.origen === 'viaje');
   const marcas = () => {
     const color = BE.colorPersona(id), resto = est.filter((s) => s.origen !== 'viaje');
-    return [...marcasViajes(enViaje, () => color), ...resto.map((s) => marcaEstancia(s, color, enViaje.length ? 2 : 0, 'Estancia'))];
+    return [...marcasViajes(enViaje, () => color), ...resto.map((s) => marcaEstancia(s, color, enViaje.length ? 2 : 0, BE.passesBy(s) ? BE.t('timeline.passBy', 'De paso en un viaje') : 'Estancia'))];
   };
   const c = !est.length && !act ? null : { id, nombre: p.nombre, icono: 'persona', tipo: 'persona', persona: id, orden: 19, est, act, marcas };
   cachePersona.set(id, { D: BE.D, c });
@@ -533,7 +533,7 @@ function pintarLineaFija() {
   const svg = $('#linea-svg');
   const pista = $('#pista'), cuerpo = $('#linea-cuerpo'), plegado = plegada();
   // El ancho del botón de la fecha sale de los años a la vista, no de la fecha: al arrastrar, los puntos no se mueven.
-  if (plegado) $('#linea-fecha').classList.toggle('linea-fecha--ancha', span() < 4 || E.vista[0] < 1);
+  if (plegado) for (const b of document.querySelectorAll('.linea-fecha')) b.classList.toggle('linea-fecha--ancha', span() < 4 || E.vista[0] < 1);
   anchoLinea = pista.clientWidth || 800;
   cabAlto = pista.offsetHeight || EJE;
   // Todo lo que el pintado necesita medir del panel se lee aquí, antes de escribir nada: leerlo después de poner los
@@ -1386,7 +1386,7 @@ function pintarJuntos() {
       const t0 = Math.max(a.a, b.a), t1 = Math.min(a.b, b.b);
       if (t1 <= t0 || t1 < E.vista[0] || t0 > E.vista[1]) continue;
       const x0 = xDe(t0), x1 = Math.max(xDe(t1), x0 + 3);
-      out.push(`<rect x="${x0}" y="${A.top}" width="${x1 - x0}" height="${A.alto + B.alto}" class="banda-juntos"><title>Juntos en ${esc(a.lugar.nombre)}</title></rect>`);
+      out.push(`<rect x="${x0}" y="${A.top}" width="${x1 - x0}" height="${A.alto + B.alto}" class="banda-juntos"><title>${esc(BE.passesBy(a) || BE.passesBy(b) ? BE.t('timeline.togetherPassing', 'Juntos, de paso junto a {place}', { place: a.lugar.nombre }) : `Juntos en ${a.lugar.nombre}`)}</title></rect>`);
     }
   }
   return out.join('');
@@ -1898,7 +1898,7 @@ function pintarPuntos(g, x, rotulo) {
   g.innerHTML = `${html}<line x1="${x}" x2="${x}" y1="${y - 7}" y2="${cabAlto}" class="cursor-linea"/><circle cx="${x}" cy="${y}" r="6.5" class="punto--aqui"/>`;
   const b = $('#linea-fecha');
   if (b.firstElementChild.textContent === rotulo) return;
-  b.firstElementChild.textContent = rotulo;
+  b.firstElementChild.textContent = $('#linea-fecha-fija').textContent = rotulo;
   b.setAttribute('aria-label', BE.t('line.openDate', '{date}: abrir la línea de tiempo', { date: rotulo }));
 }
 function pintarCursor() {
@@ -1936,7 +1936,7 @@ function pintarCursor() {
   // Un lector de pantalla sí oye quién está dónde: ahí no tapa nada. «Juan, el apóstol en Patmos» se lee mal: la aclaración
   // va entre paréntesis. Con algo sin fecha elegido (E.sinFecha) el lugar sería de otro suceso.
   const nombre = (BE.PERS[quien]?.nombre || 'Pablo').replace(/^([^,]+), (.+)$/, '$1 ($2)');
-  const lugar = w && !E.sinFecha ? ` · ${nombre} ${w.parada ? 'en' : 'hacia'} ${(w.parada ? w.en : w.sig).lugar.nombre}` : '';
+  const lugar = w && !E.sinFecha ? ` · ${w.passBy ? BE.t('stop.personPasses', '{person} pasa junto a {place}', { person: nombre, place: w.en.lugar.nombre }) : `${nombre} ${w.parada ? 'en' : 'hacia'} ${(w.parada ? w.en : w.sig).lugar.nombre}`}` : '';
   pista.setAttribute('aria-valuetext', entera + lugar);
   const pw = BE.dondeEsta(E.t);
   const valor = `${fc.c}${fc.anacronico ? `<i>${esc(fc.primera)}</i>` : esc(fc.primera)}`;
@@ -2003,7 +2003,8 @@ let abierta = false;
 try { abierta = localStorage.getItem(CLAVE_ABIERTA) === '1'; } catch { /* sin almacenamiento */ }
 const plegada = () => telefono.matches && document.documentElement.classList.contains('be-linea-plegada');
 const lineaAbierta = () => telefono.matches && L.grande;
-/** Lo que «Ahora mismo» devolverá al cerrarse mientras tiene la línea plegada (prestarLinea): si estaba abierta. Si no, null. */
+/** Lo que «Ahora mismo» o la presentación devolverán al cerrarse mientras tienen la línea plegada (prestarLinea): si estaba
+    abierta. Si no, null. */
 let prestada = null;
 /** Quién había en un lugar (la sincronía) ocupa la línea: mientras se ve, no está plegada, y lo que tapa no toma el foco.
     «Ahora mismo» la pliega con ella. Plegada, las filas se olvidan: al abrirla se reparten y enseñan la de lo elegido, como si
@@ -2053,15 +2054,29 @@ function ponerGrande(on, pedida = false, presta = null) {
   if (b) b.setAttribute('aria-pressed', String(grandeVista()));
   BE.guardarHash();
 }
-/** «Ahora mismo» pliega la línea del teléfono, también con la sincronía encima, y al cerrarse la devuelve
-    como estaba, salvo que entretanto otra cosa la haya abierto o plegado: quien lee, o el teléfono al girar (ponerGrande lo
+const presenting = () => document.documentElement.classList.contains('be-presentando');
+/** «Ahora mismo» y la presentación pliegan la línea del teléfono, también con la sincronía encima, y al cerrarse la última
+    la devuelve como estaba, salvo que entretanto otra cosa la haya abierto o plegado: quien lee, o el teléfono al girar (ponerGrande lo
     olvida). */
 function prestarLinea(on) {
-  if (on) { if (telefono.matches && !plegada()) ponerGrande(false, false, L.grande); }
-  else if (prestada != null) ponerGrande(prestada);
+  // A presentation borrows it folded too: whatever would open it meanwhile is only noted.
+  if (on) { if (telefono.matches && (presenting() || !plegada())) ponerGrande(false, false, prestada ?? L.grande); }
+  else if (prestada != null && !presenting()) ponerGrande(prestada);
 }
+/** On a phone, a guided story, a chapter and the landing page start with the time line folded: open, it leaves the card 49 px,
+    and neither the text nor the quiz of a story can be read. It stays folded for the rest of the visit until somebody opens it.
+    The choice the phone keeps (CLAVE_ABIERTA) is not touched, so a reload opens as before. «Ahora mismo» gives back what is
+    left here. */
+function foldLine() {
+  if (!telefono.matches) return;
+  abierta = false;
+  if (prestada != null) prestada = false; else if (L.grande) ponerGrande(false);
+}
+/** The same for an address just arrived at, when it leads to a story or to a chapter. Messengers write the colon «%3A»;
+    nothing is decoded, so a broken «%» cannot throw. */
+const foldLineFor = (href) => { if (/[#&](?:sel=recorrido(?::|%3a)|leer=)/i.test(href)) foldLine(); };
 /** La tecla T, el botón de alto y el menú cambian lo que se ve: alta si se ve normal, normal si se ve alta. */
-const alternarGrande = () => ponerGrande(!grandeVista(), true);
+const alternarGrande = () => { if (!presenting()) ponerGrande(!grandeVista(), true); };
 function fijar(id) {
   const i = L.fijados.indexOf(id);
   if (i >= 0) L.fijados.splice(i, 1); else L.fijados.push(id);
@@ -2216,7 +2231,7 @@ function clicMenu(e) {
   cerrarMenu();
   if (que === 'grande') alternarGrande();
   else if (que === 'sincronia') BE.sincronia.alternar();
-  else if (que === 'regla') { if (L.regla) salirDeRegla(); else { L.modoRegla = true; $('#pista').classList.add('modo-regla'); vigilarVistas(); $('#pista').focus({ preventScroll: true }); BE.avisar('Arrastra sobre la línea entre las dos fechas. Con el teclado: ve a cada fecha con las flechas y pulsa Intro. Esc, salir.', 9000); } }
+  else if (que === 'regla') { if (L.regla) salirDeRegla(); else { L.modoRegla = true; $('#pista').classList.add('modo-regla'); vigilarVistas(); $('#pista').focus({ preventScroll: true }); BE.avisar(RULER_HINT, 9000); } }
   else if (que === 'bucle') ponerBucle();
   else if (que === 'marcar') nuevoMarcador();
 }
@@ -2230,13 +2245,17 @@ function ponerSecular(on) {
 // ---------------------------------------------------------------------------
 let ayudaFechas = null, origenAyuda = null;
 const muestra = (cuerpo) => `<svg class="fa-muestra" viewBox="0 0 34 14" width="34" height="14" aria-hidden="true">${cuerpo}</svg>`;
-const palabras = (filas) => filas.map(([a, b]) => `<div><dt>${esc(tr(a))}</dt><dd>${esc(tr(b))}</dd></div>`).join('');
+/** The list of what is still to be verified, on the published pages: the same link as in «Acerca de». */
+const PENDING_PAGE = 'https://biblical-atlas.geiser.cloud/docs/investigacion/registro/pendientes/';
+const palabras = (filas) => filas.map(([a, b, url]) => `<div><dt>${url ? `<a href="${url}" ${EXTERNO}>${esc(tr(a))}</a>` : esc(tr(a))}</dt><dd>${esc(tr(b))}</dd></div>`).join('');
 /** La abre el panel de la fecha (datepicker.js) y sale debajo de la fecha de arriba. `help`: la misma tarjeta desde el menú
-    «Estudio», con el nombre de su fila («Ayuda: signos, fechas y teclas») y dónde están los signos del mapa. */
-function abrirAyudaFechas(origen = $('#fecha'), help = false) {
+    «Estudio», con el nombre de su fila («Ayuda: signos, fechas y teclas») y dónde están los signos del mapa. `back`: lo que
+    tenía el foco al pulsar «?», que lo recupera al cerrarla. */
+function abrirAyudaFechas(origen = $('#fecha'), help = false, back = null) {
   if (!ayudaFechas) {
     ayudaFechas = document.createElement('div');
     ayudaFechas.id = 'fechas-ayuda';
+    ayudaFechas.hidden = true;   // until it is filled: whoever watches for a window sees it open
     ayudaFechas.className = 'fechas-ayuda be-card';
     ayudaFechas.setAttribute('role', 'dialog');
     ayudaFechas.setAttribute('aria-labelledby', 'fechas-ayuda-titulo');
@@ -2257,7 +2276,7 @@ function abrirAyudaFechas(origen = $('#fecha'), help = false) {
     ['a.e.c.', 'Antes de la era común. Los años se cuentan hacia atrás: 607 a.e.c. es antes que 537 a.e.c.'],
     ['e.c.', 'Era común: del año 1 en adelante. No hubo año cero.'],
     ['Fecha exacta', 'La fuente da ese año, ese mes o ese día, sin decir «hacia».'],
-    ['Pendiente de verificar', 'Todavía nadie lo ha comprobado en la fuente.'],
+    ['Pendiente de verificar', 'Todavía nadie lo ha comprobado en la fuente.', PENDING_PAGE],
   ])}</dl>
     <ul class="fa-lista">
       <li><span class="fa-c">c.</span><span>${esc(tr('Junto a la fecha de arriba: fecha aproximada. La fuente da el año más o menos, la sacamos del orden del relato, o es un mes o un día de un calendario que solo podemos aproximar.'))}</span></li>
@@ -2276,6 +2295,7 @@ function abrirAyudaFechas(origen = $('#fecha'), help = false) {
     ['Mayús + ← →', 'Suceso anterior o siguiente.'],
     ['T', 'Ampliar la línea o volver.'],
     ['/', 'Buscar.'],
+    ['?', BE.t('help.openKey', 'Abrir esta ayuda.')],
     ['Esc', 'Quitar lo elegido o cerrar lo que esté abierto.'],
     ['Alt + arrastrar', 'Medir entre dos fechas en la línea.'],
     ['Rueda', 'Sobre las filas, recorrerlas.'],
@@ -2286,12 +2306,12 @@ function abrirAyudaFechas(origen = $('#fecha'), help = false) {
   ayudaFechas.hidden = false;
   const r = origen.getBoundingClientRect(), w = Math.min(360, innerWidth - 16), top = r.bottom + 8;
   Object.assign(ayudaFechas.style, { width: `${w}px`, left: `${clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8)}px`, top: `${top}px`, bottom: 'auto', maxHeight: `${Math.max(160, innerHeight - top - 8)}px` });
-  origenAyuda = help ? $('#estudio-boton') : origen;   // la ayuda se pidió en el menú, que ya está cerrado
+  origenAyuda = back || (help ? $('#estudio-boton') : origen);   // la ayuda se pidió en el menú, que ya está cerrado
   ayudaFechas.scrollTop = 0;
   ayudaFechas.querySelector('[data-fa="cerrar"]').focus();
 }
 BE.sobreLasFechas = () => abrirAyudaFechas();
-BE.openHelp = () => abrirAyudaFechas(undefined, true);
+BE.openHelp = (back) => abrirAyudaFechas(undefined, true, back);
 BE.closeHelp = cerrarAyudaFechas;
 function cerrarAyudaFechas() {
   if (!ayudaFechas || ayudaFechas.hidden) return;
@@ -2558,7 +2578,8 @@ function montarBarra() {
   // Esc cierra la regla y no suelta además lo elegido (base.js, que cierra también el menú). Un diálogo o un campo tienen
   // su propio Esc.
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || BE.portada?.abierta || menuAbierto() || !L.modoRegla) return;
+    if (e.key !== 'Escape' || BE.portada?.abierta || menuAbierto()) return;
+    if (!escapeForRuler()) return;
     if (e.target.closest?.('input, textarea, select, dialog, [role="dialog"]')) return;
     e.preventDefault(); e.stopPropagation();
     salirDeRegla(); vivo('Regla cerrada.');
@@ -2633,18 +2654,25 @@ function acabarDescanso() {
 }
 /** La medida en curso: el arrastre ({ a, el }) o, con el teclado, el primer extremo, puesto con Intro. */
 let regla = null, reglaTecla = null;
+const RULER_HINT = 'Arrastra sobre la línea entre las dos fechas. Con el teclado: ve a cada fecha con las flechas y pulsa Intro. Esc, salir.';
+/** Is Escape for the ruler? While measuring, and after the second Enter too: the measure stays and so does the focus. */
+const escapeForRuler = () => L.modoRegla || !!L.regla && document.activeElement === $('#pista');
+BE.escapeForRuler = escapeForRuler;   // base.js
 /** Sale de la regla y no deja nada de ella: sin esto, la medida siguiente empezaba en la fecha de la anterior. */
 function salirDeRegla(medida = null) {
   regla = reglaTecla = null;
   L.regla = medida; L.modoRegla = false; $('#pista').classList.remove('modo-regla');
   alAbrirVista.disconnect();
+  BE.dismissNotice(RULER_HINT);   // it stayed over whatever was opened next
   sucio.linea = true; programar(); BE.guardarHash();
 }
-/** Mientras se mide, abrir un recorrido, la lectura, el menú «Estudio» u otra vista acaba la regla: el Esc siguiente es
-    de lo que se acaba de abrir, no de una regla que ya no se mira. Cada vista se abre quitándose `hidden`. */
-const alAbrirVista = new MutationObserver((cambios) => { if (cambios.some((c) => (c.target.id === 'app' ? c.target.dataset.card === 'recorrido' : !c.target.hidden))) salirDeRegla(); });
+/** Mientras se mide, abrir un recorrido, la lectura, un menú, un diálogo u otra vista acaba la regla: el Esc siguiente es
+    de lo que se acaba de abrir, no de una regla que ya no se mira. Cada vista se abre quitándose `hidden`, y un diálogo, con
+    `open`. El menú de la línea no la acaba: lleva «Quitar la medida». */
+const WINDOWS = '.vista, #estudio-menu, #be-share-menu, #fechas-ayuda, #resultados, #lectura-elegir, #grafo-tarjeta, #follow-list, dialog[open]';
+const alAbrirVista = new MutationObserver((cambios) => { if (cambios.some((c) => (c.target.id === 'app' ? c.target.dataset.card === 'recorrido' : c.target.matches(WINDOWS) && !c.target.hidden))) salirDeRegla(); });
 function vigilarVistas() {
-  for (const v of document.querySelectorAll('.vista, #estudio-menu')) alAbrirVista.observe(v, { attributes: true, attributeFilter: ['hidden'] });
+  alAbrirVista.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });   // some are made when first opened
   alAbrirVista.observe($('#app'), { attributes: true, attributeFilter: ['data-card'] });   // un recorrido es una ficha
 }
 function iniciarLinea() {
@@ -2940,13 +2968,16 @@ function iniciarLinea() {
 
   document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => ponerEscala(+b.dataset.zoom)));
   $('#linea-fecha').addEventListener('click', () => ponerGrande(true, true));
+  // base.js is about to open the address: a shared link starts folded, at whatever stop it says. A reload, and Back or
+  // Forward from another page, leave it as the reader had it, unless they left the landing page before the data were there.
+  if (document.documentElement.classList.contains('be-con-portada') || performance.getEntriesByType?.('navigation')[0]?.type === 'navigate') { L.arrival = location.hash; foldLineFor(L.arrival); }
   // En el teléfono, tirar hacia arriba de la línea plegada la abre, y tirar hacia abajo de la barra de la abierta la pliega.
   // Cuenta solo el dedo que empezó: otro que se pose o se levante no cambia nada.
   let tiron = null;
   $('#linea').addEventListener('pointerdown', (e) => {
     if (tiron && tiron.id !== e.pointerId) return;
     const deRaya = plegada();
-    tiron = !estrecha() || e.button > 0 || e.target.closest('#follow, #vista-sincronia') || !(deRaya || e.target.closest('.linea-barra')) ? null
+    tiron = !estrecha() || presenting() || e.button > 0 || e.target.closest('#follow, #vista-sincronia') || !(deRaya || e.target.closest('.linea-barra')) ? null
       : { id: e.pointerId, x: e.clientX, y: e.clientY, deRaya, t: e.target.closest('#pista') ? E.t : null };
   }, true);
   window.addEventListener('pointermove', (e) => {
@@ -2967,7 +2998,7 @@ function iniciarLinea() {
   for (const tipo of ['pointerup', 'pointercancel']) window.addEventListener(tipo, (e) => { if (tiron?.id === e.pointerId) tiron = null; }, true);
   nombrarAlto();
   // Al girar el teléfono o cambiar el ancho de la ventana, cada forma de la página abre como siempre.
-  telefono.addEventListener('change', () => { tiron = null; nombrarAlto(); ponerGrande(altaDeInicio()); });
+  telefono.addEventListener('change', () => { tiron = null; nombrarAlto(); if (telefono.matches && presenting()) ponerGrande(false, false, abierta); else ponerGrande(altaDeInicio()); });
   $('#reproducir').addEventListener('click', () => BE.alternarReproduccion());
   $('#anterior').addEventListener('click', () => saltar(-1));
   $('#siguiente').addEventListener('click', () => saltar(1));
@@ -3030,8 +3061,8 @@ BE.parametros.push(
   { nombre: 'bucle', escribir: () => rango(L.bucle), leer: (v) => { L.bucle = leerRango(v); } },
   // La línea alta es como abre en la pantalla ancha y alta: la dirección solo lo dice cuando no es lo de siempre
   // («linea=normal» en esa pantalla, «linea=grande» en el móvil o en una pantalla baja). El móvil no escribe «normal»: su
-  // línea plegada no dice nada de cómo ha de verla en una pantalla ancha quien abra el enlace. Mientras «Ahora mismo» la
-  // tiene plegada, la dirección dice y pone lo que devolverá al cerrarse.
+  // línea plegada no dice nada de cómo ha de verla en una pantalla ancha quien abra el enlace. Mientras «Ahora mismo» o la
+  // presentación la tienen plegada, la dirección dice y pone lo que devolverá al cerrarse.
   { nombre: 'linea', escribir: () => { const on = prestada ?? L.grande; return on === altaDeInicio() || (estrecha() && !on) ? null : on ? 'grande' : 'normal'; },
     leer: (v) => { const on = v === 'grande' ? true : v === 'normal' && !estrecha() ? false : altaDeInicio(); if (prestada != null) { prestada = on; return; } if (on !== $('#app').classList.contains('linea-grande')) ponerGrande(on); else { L.grande = on; plegarLinea(); } } },
   // Sin «meses» en la dirección vale lo de siempre: ambos, también en el móvil.
@@ -3050,7 +3081,7 @@ function ponerMarcaPulsada(id, persona = null) {
 }
 
 Object.assign(BE, {
-  pintarLineaFija, pintarCursor, fechaVisible, iniciarLinea, irA, encuadrarTiempo, duracion, ponerGrande, prestarLinea, alternarGrande, lineaAbierta, plegarLinea, colorPotencia, fmtMes,
+  pintarLineaFija, pintarCursor, fechaVisible, iniciarLinea, irA, encuadrarTiempo, duracion, ponerGrande, prestarLinea, presenting, foldLine, foldLineFor, alternarGrande, lineaAbierta, plegarLinea, colorPotencia, fmtMes,
   marcaPulsada, carrilPulsado, ponerMarcaPulsada, lineaEstado: L, SPAN_MIN,
 });
 })();

@@ -20,7 +20,8 @@ const SOURCES = { tour: (id) => BE.recorridos.followed(id), reading: (id) => BE.
 /** The words of each kind, as whole sentences for BE.t. */
 const words = {
   tour: {
-    before: (v) => BE.t('follow.stopBefore', 'Parada anterior, {n}: {name}', v), after: (v) => BE.t('follow.stopAfter', 'Parada siguiente, {n}: {name}', v),
+    before: (v) => (v.passBy ? BE.t('follow.passByBefore', 'Anterior, de paso, {n}: {name}', v) : BE.t('follow.stopBefore', 'Parada anterior, {n}: {name}', v)),
+    after: (v) => (v.passBy ? BE.t('follow.passByAfter', 'Siguiente, de paso, {n}: {name}', v) : BE.t('follow.stopAfter', 'Parada siguiente, {n}: {name}', v)),
     first: () => BE.t('follow.firstStop', 'Es la primera parada'), last: () => BE.t('follow.lastStop', 'Es la última parada'),
     count: (v) => (v.n === 1 ? BE.t('follow.oneStop', '1 parada') : BE.t('follow.stops', '{n} paradas', v)), list: (v) => BE.t('follow.stopList', 'Ver la lista de paradas', v),
     back: () => BE.t('follow.backToTour', 'Volver al recorrido'),
@@ -61,7 +62,11 @@ function current() {
   return cached.f;
 }
 
-const position = (f, k = f.at) => (k < 0 ? words[f.kind].count({ n: f.total }) : f.items[k].n == null ? f.items[k].label : BE.t('follow.position', '{n} de {total}', { n: f.items[k].n, total: f.total }));
+const position = (f, k = f.at) => {
+  if (k < 0) return words[f.kind].count({ n: f.total });
+  const { n, label, passBy } = f.items[k], v = { n, total: f.total };
+  return n == null ? label : passBy ? BE.t('stop.passBy', 'De paso · {n} de {total}', v) : BE.t('follow.position', '{n} de {total}', v);
+};
 
 /** Goes to a step. By hand it stops the playback; `auto`: the playback itself, which adds nothing to the history. */
 function go(k, auto = false) {
@@ -130,7 +135,7 @@ function paint() {
     BE.programar();
   }
   if (!f) { if (had) $('#reproducir').focus(); return; }
-  const w = words[f.kind], n = f.items.length, at = (k) => ({ n: f.items[k].n ?? f.items[k].label, name: f.items[k].name });
+  const w = words[f.kind], n = f.items.length, at = (k) => ({ n: f.items[k].n ?? f.items[k].label, name: f.items[k].name, passBy: f.items[k].passBy });
   for (const [d, word, end] of [[-1, w.before, w.first], [1, w.after, w.last]]) {
     const b = part(d), k = f.at + d, can = k >= 0 && k < n, label = can ? word(at(k)) : end();
     b.disabled = !can;

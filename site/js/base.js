@@ -604,11 +604,22 @@ function pintarEtiquetasDiferido() {
 }
 
 let avisoTimer = 0;
-function avisar(texto, ms = 3500) {
+/** `corner`: in the bottom corner of the map, over what lies at its foot: the card or the reading on a phone, else the scale. */
+function avisar(texto, ms = 3500, corner = false) {
   const a = $('#aviso');
+  a.classList.toggle('aviso--corner', corner);
+  if (corner) {
+    const foot = a.parentElement.getBoundingClientRect().bottom, over = document.querySelectorAll(estrechaMarco() ? '#panel, #vista-lectura' : '.maplibregl-ctrl-bottom-right');
+    a.style.setProperty('--foot', `${Math.max(0, ...[...over].filter((e) => e.offsetHeight).map((e) => foot - e.getBoundingClientRect().top))}px`);
+  }
   a.textContent = texto; a.hidden = false;
   clearTimeout(avisoTimer);
   avisoTimer = setTimeout(() => { a.hidden = true; }, ms);
+}
+/** Takes a notice away before its time, when what it tells to do is over; not another one shown after it. */
+function dismissNotice(text) {
+  const a = $('#aviso');
+  if (a.textContent === text) { clearTimeout(avisoTimer); a.hidden = true; }
 }
 
 // ---------------------------------------------------------------------------
@@ -647,6 +658,7 @@ const teclasDelMapa = (t) => !document.querySelector('dialog[open]') && !openNow
 function closeTop(e) {
   if (e.key !== 'Escape' || BE.portada?.abierta || document.querySelector('dialog[open]')) return;
   const open = openNow(), showing = document.documentElement.classList.contains('be-presentando');
+  if (BE.escapeForRuler() && !open.some((x) => x.popup)) return;   // measuring: Escape leaves the ruler first (linea.js), not a view that was open before it
   const top = open.find((x) => x.popup) || (showing ? null : open.find(hasFocus) || open[0]);
   if (!top) return;
   e.preventDefault(); e.stopImmediatePropagation();
@@ -696,6 +708,10 @@ function iniciarEventos() {
     if (e.key === 'Escape') { if (!$('#pista.modo-regla')) limpiarSeleccion(); return; }
     if (enCampo) return;
     if (e.key === '/' ) { e.preventDefault(); $('#q').focus(); return; }
+    if (e.key === '?' && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      if (openPopup() || $('dialog[open]')) return;   // the keys are for that menu or that dialog
+      e.preventDefault(); BE.openHelp(t === document.body ? null : t); return;
+    }
     if (t.closest?.('.maplibregl-map') && !t.closest('.maplibregl-marker')) return;   // el mapa usa sus flechas
     // También desde la ficha: el foco está en ella después de elegir algo.
     if ((e.key === '+' || e.key === '-') && !e.altKey && !e.metaKey && !e.ctrlKey && !t.closest?.('.maplibregl-map') && BE.mapa.gl && teclasDelMapa(t)) {
@@ -986,6 +1002,7 @@ async function arrancar() {
   for (const f of inicios) f();
   if (matchMedia('(max-width: 760px)').matches) E.vista = [E.t - 5, E.t + 7];
   aplicarHash(true);
+  if (BE.lineaEstado.arrival) BE.foldLineFor(BE.lineaEstado.arrival);   // «linea=grande» in a shared link opened it again
   BE.historia?.llegar();   // una recarga o la vuelta desde otra página: la marca pulsada de esta entrada
   if (!BE.portada?.abierta) BE.mapa.montar();   // con la portada puesta, el mapa espera a que se quite (portada.js)
   setTimeout(() => { for (const st of Object.values(marco)) st.arranque = false; }, 0);
@@ -1083,7 +1100,7 @@ Object.assign(BE, {
   E, tipo, tipos: TIPOS, existe, parseSel, selTexto, implicados, momentoDe, nombreSel, seleccionar, limpiarSeleccion, plegarFicha, fichaPlegada, cederLinea,
   // cursor, reproducción, dirección y pintado
   openPopup, sucio, programar, setT, span, asegurarVisible, reproducir, alternarReproduccion, saltar, guardarHash, escribirHash, copiarEnlace, direccionPublica, textoHash, aplicarHash, parametros,
-  pintarPanel, otraVezVideos, pintores, inicios, avisar, ponerPreferencia,
+  pintarPanel, otraVezVideos, pintores, inicios, avisar, dismissNotice, ponerPreferencia,
 });
 // Con defer, DOMContentLoaded llega cuando ya se han ejecutado todos los scripts de site/js/: todos los tipos están registrados.
 document.addEventListener('DOMContentLoaded', iniciar);

@@ -162,7 +162,7 @@ test('each step by hand of a journey is one step back; playing adds none, and a 
   const length = () => page.evaluate(() => history.length), start = await length();
   await part(page, 'play').click();
   // The clock of the page goes on by itself too: on a loaded machine a step may come sooner, never a second in the history.
-  const at = async () => Number((await bar(page)).text.at(-1).split(' ')[0]);
+  const at = async () => Number(/(\d+) de 14$/.exec((await bar(page)).text.at(-1))[1]);   // «De paso · 5 de 14» where the ship only goes by
   await frames(page);
   for (let i = 0, before = 0; i < 3; i++) {
     const now = await at();
@@ -178,7 +178,7 @@ test('each step by hand of a journey is one step back; playing adds none, and a 
   const next = await at();
   assert.deepEqual([(await bar(page)).playing, await length()], [false, played + 1]);
   await page.goBack();
-  await page.waitForFunction((n) => document.querySelector('.follow__at').textContent === `${n} de 14`, next - 1);
+  await page.waitForFunction((n) => new RegExp(`(^| )${n} de 14$`).test(document.querySelector('.follow__at').textContent), next - 1);
   assert.deepEqual(page.errors, []);
 });
 
@@ -275,8 +275,8 @@ test('a date the reader goes to with the search or with Back stops the playback 
   });
   const state = () => page.evaluate(() => [BE.selTexto(BE.E.sel), Math.floor(BE.E.t), BE.follow.playing]);
   const stop = 'parada:viaje-a-roma/8', [, year] = await state();
-  assert.notEqual(year, 45);
-  for (const [name, move, date] of [['the search', async () => { await page.locator('#q').fill('45 e.c.'); await page.locator('#q').press('Enter'); }, 45], ['Back', () => page.goBack(), year]]) {
+  assert.equal(year, 59);   // the stop began in 58: a year outside its dates closes its card
+  for (const [name, move, date] of [['the search', async () => { await page.locator('#q').fill('58 e.c.'); await page.locator('#q').press('Enter'); }, 58], ['Back', () => page.goBack(), year]]) {
     await part(page, 'play').click();
     await frames(page);
     assert.equal((await state())[2], true, `${name}: nothing plays, so this is no test`);
@@ -328,4 +328,112 @@ test('«Volver al viaje» goes back to the journey also after another step of th
   await part(page, 'list').click();
   await page.waitForFunction(() => BE.selTexto(BE.E.sel) === 'parada:viaje-a-roma/8', null, { timeout: 5000 });
   assert.deepEqual(page.errors, []);
+});
+
+test('where the data say that the ship only goes by, the card, the bar and what is read aloud say «De paso», not «Parada» (F-149)', async () => {
+  const page = await openPage({ ...DESKTOP, map: false }, 'sel=parada:viaje-a-roma/4');
+  const look = () => page.evaluate(() => ({ card: document.querySelector('#panel .be-card__eyebrow').textContent.trim(), bar: document.querySelector('.follow__at').textContent, said: document.querySelector('#follow-said').textContent,
+    name: document.querySelector('[data-follow="list"]').getAttribute('aria-label'), before: document.querySelector('[data-follow="-1"]').getAttribute('aria-label'), after: document.querySelector('[data-follow="1"]').getAttribute('aria-label') }));
+  const next = async () => { await part(page, 1).click(); await frames(page); return look(); };
+  assert.equal((await look()).after, 'Siguiente, de paso, 5: Salmone');
+  let s = await next();
+  assert.match(s.card, /^De paso · 5 de 14/);
+  assert.equal(s.bar, 'De paso · 5 de 14');
+  assert.equal(s.said, 'De paso · 5 de 14. Salmone');
+  assert.equal(s.name, 'Viaje a Roma, De paso · 5 de 14. Ver la lista de paradas');
+  assert.equal(s.after, 'Parada siguiente, 6: Bellos Puertos');
+  s = await next();
+  assert.match(s.card, /^Parada 6 de 14/);
+  assert.equal(s.bar, '6 de 14');
+  assert.equal(s.before, 'Anterior, de paso, 5: Salmone');
+  assert.match((await next()).card, /^De paso · 7 de 14/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('the card of the journey says «De paso» in the rows of the two places it only passes', async () => {
+  const page = await openPage({ ...DESKTOP, map: false }, 'sel=viaje:viaje-a-roma');
+  const rows = await page.evaluate(() => {
+    const box = document.createElement('div');
+    box.innerHTML = window.BE.tipo('viaje').ficha('viaje-a-roma');
+    return [...box.querySelectorAll('.paradas > li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim());
+  });
+  assert.equal(rows.length, 14);
+  assert.deepEqual(rows.filter((r) => r.includes('De paso · ')).map((r) => /\d+\. (Salmone|Cauda)/.exec(r)?.[0]), ['5. Salmone', '7. Cauda'], rows.join('\n'));
+});
+test('what is read aloud of the journey names Pablo as his card does', async () => {
+  const page = await openPage({ ...DESKTOP, map: false }, 'sel=viaje:viaje-a-roma');
+  await page.evaluate(() => { const BE = window.BE, s = BE.P.find((x) => x.key === 'viaje-a-roma/5'); BE.PERS.pablo.nombre = 'Paulo'; BE.seleccionar(null); BE.setT((s.a + s.b) / 2); });
+  await page.waitForFunction(() => /junto a Salmone/.test(document.querySelector('#anuncio-estudio')?.textContent));
+  assert.match(await page.locator('#anuncio-estudio').textContent(), /Paulo pasa junto a Salmone\./);
+});
+test('what somebody does at another place of an event is not said of the place that the ship only passes', async () => {
+  const page = await openPage({ ...DESKTOP, map: false }, 'sel=viaje:viaje-a-roma');
+  const words = await page.evaluate(() => {
+    const BE = window.BE, e = BE.D.eventos.find((x) => x.id === 'tormenta-y-naufragio'), t = BE.momentoEvento(e);
+    const said = (from, to) => [...new Set(BE.grafo.nodos(from, t).filter((x) => x.sel === to).flatMap((x) => x.aristas.map((a) => a.word || a.verbo)))];
+    const both = () => [said('persona:pablo', 'lugar:cauda'), said('lugar:cauda', 'persona:pablo')];
+    e.roles = { pablo: { role: 'spoke', verb: 'habla a la tripulación', place: 'creta' } };
+    return both();
+  });
+  for (const list of words) { assert.ok(list.length); assert.deepEqual(list.filter((w) => !/^pasa (ahora, )?sin detenerse$/.test(w)), []); }
+});
+for (const [place, n, passage] of [['Salmone', 5, 'Hch27:7'], ['Cauda', 7, 'Hch27:16']]) {
+  test(`nothing says that somebody was in ${place}, which the ship only passes`, async () => {
+    const id = place.toLowerCase(), page = await openPage({ ...DESKTOP, map: false }, `sel=parada:viaje-a-roma/${n}`);
+    const card = await page.evaluate(async (k) => { window.BE.seleccionar({ tipo: 'lugar', id: k }); await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); return document.querySelector('#panel').innerText; }, id);
+    assert.match(card, /Pablo pasó junto a este lugar\s+1/i);
+    assert.doesNotMatch(card, /Pablo estuvo aquí/i);
+    const said = await page.evaluate(({ id, n }) => {
+      const BE = window.BE, s = BE.P.find((x) => x.key === `viaje-a-roma/${n}`), t = (s.a + s.b) / 2, out = {};
+      const plain = (html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), people = ['pablo', 'lucas', 'aristarco', 'julio'];
+      BE.seleccionar(null); BE.setT(t);
+      out.stop = plain(BE.fichaAhora());
+      out.rows = BE.filasAhora(BE.resumenAhora(t), { max: 99 }).map((r) => plain(`${r[0]}: ${r[1]}`));
+      out.words = [...new Set(people.flatMap((p) => BE.grafo.nodos(`persona:${p}`, t).filter((x) => x.sel === `lugar:${id}`).flatMap((x) => x.aristas.map((a) => a.word || a.verbo))))];
+      out.back = [...new Set(BE.grafo.nodos(`lugar:${id}`, t).filter((x) => /^(persona|parada):/.test(x.sel)).flatMap((x) => x.aristas.map((a) => a.word || a.verbo)))];
+      out.journey = BE.grafo.nodos('viaje:viaje-a-roma', t).find((x) => x.sel === `lugar:${id}`).aristas.map((a) => a.verbo);
+      out.chapter = BE.lectura.pasajes(BE.libro('Hechos'), 27).find((x) => x.sel === `parada:viaje-a-roma/${n}`).titulo;
+      return out;
+    }, { id, n });
+    assert.match(said.stop, new RegExp(`De paso · ${n} de 14 · Por dónde pasa Pablo`));
+    assert.deepEqual(said.rows.filter((r) => r.includes(place) && /^De camino/.test(r)).map((r) => r.includes(`Pablo pasa junto a ${place}`)), [true]);
+    assert.deepEqual(said.rows.filter((r) => r.startsWith(`${place}:`)), [], 'nobody is listed at the place');
+    assert.deepEqual(said.words.sort(), ['pasa ahora, sin detenerse', 'pasa sin detenerse']);
+    assert.deepEqual(said.back, ['pasa sin detenerse']);
+    assert.deepEqual(said.journey, ['pasa sin detenerse']);
+    assert.equal(said.chapter, `Pablo pasa junto a ${place}`);
+    await frames(page);
+    assert.match(await page.locator('#pista').getAttribute('aria-valuetext'), new RegExp(` · Pablo pasa junto a ${place}$`));
+    await page.waitForFunction((text) => document.querySelector('#anuncio-estudio')?.textContent.includes(text), `Pablo pasa junto a ${place}.`);
+
+    // The table over the map, the graph with Pablo in the centre, the relation of the two and who was in a place.
+    await page.evaluate(() => { window.BE.seleccionar({ tipo: 'persona', id: 'pablo' }, { mover: false }); document.querySelector('#ahora-boton').click(); });
+    await page.locator('#vista-ahora').getByText(`pasa junto a ${place}`).first().waitFor();
+    await page.evaluate(() => window.BE.grafo.abrir('pablo'));
+    await page.locator('#vista-grafo .gnodo-centro').waitFor();
+    assert.match(await page.locator('#vista-grafo .gnodo-centro').innerText(), new RegExp(`junto a ${place}`));
+    await page.evaluate((sel) => window.BE.conexion.abrir('persona:pablo', sel), `lugar:${id}`);
+    await page.locator('#vista-conexion').getByText('pasa sin detenerse').first().waitFor();
+    await page.evaluate(() => window.BE.sincronia.alternar(true, { periodo: 'potencia-romana' }));
+    const places = await page.locator('#vista-sincronia [data-sinc="lugar"] option').allTextContents();
+    assert.ok(places.includes('Roma') && !places.includes(place), `«¿Quién había en ${place}?» is not a question`);
+  });
+  test(`the correction, the list of a passage and a note call ${place} «De paso», not «parada»`, async () => {
+    const page = await openPage({ ...DESKTOP, map: false }, `sel=parada:viaje-a-roma/${n}`);
+    const link = decodeURIComponent(await page.locator('#panel a.proponer').getAttribute('href'));
+    assert.match(link, new RegExp(`Corrección: ${place}, de paso, ${n} de «Viaje a Roma»`));
+    assert.doesNotMatch(link, /, parada \d/);
+    assert.equal(await page.evaluate((key) => window.BE.notes.target(key).kind, `parada:viaje-a-roma/${n}`), 'De paso');
+    assert.equal(await page.evaluate(() => window.BE.notes.target('parada:viaje-a-roma/4').kind), 'Parada');
+    await page.evaluate((p) => { location.hash = `p=${p}`; }, passage);
+    const row = page.locator('.pasaje-enlace .be-row', { hasText: `${place} (Hch` });
+    await row.first().waitFor({ state: 'attached' });
+    assert.match(await row.first().textContent(), /De paso · /);
+    assert.deepEqual(page.errors, []);
+  });
+}
+
+test('the card of the journey of Jonah says that its line only joins two places (F-086)', async () => {
+  const page = await openPage({ ...DESKTOP, map: false }, 'sel=viaje:viaje-de-jonas');
+  assert.match(await page.locator('#panel').innerText(), /huye en barco desde Jope[\s\S]*La línea solo une los dos lugares: el relato no dice dónde tocó tierra\./);
 });

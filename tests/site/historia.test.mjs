@@ -647,17 +647,17 @@ test('Alt, ⌘ and Ctrl with an arrow are the browser\'s on the panel separator,
 test('entries that would read the same are told apart: a year searched over a card, then «Ahora mismo»', async () => {
   const page = await openPage(DESKTOP, { hash: 'sel=persona:pedro&t=33.4000' });
   assert.equal(await name(page), 'Pedro');
-  await search(page, '607 a.e.c.');
+  await search(page, '49 e.c.');
   let h = await hist(page);
   assert.equal(h.state.step, 1);
-  assert.equal(h.state.name, 'Pedro en 607 a.e.c.', 'the year searched kept the card\'s name, or the date before the jump');
-  assert.equal(h.title, 'Pedro en 607 a.e.c. · biblical-atlas');
+  assert.equal(h.state.name, 'Pedro en 49 e.c.', 'the year searched kept the card\'s name, or the date before the jump');
+  assert.equal(h.title, 'Pedro en 49 e.c. · biblical-atlas');
   assert.equal(h.back.label, 'Atrás: Pedro');
   await page.locator('#ahora-boton').click();
   await settle(page);
   h = await hist(page);
-  assert.equal(h.state.name, 'Ahora mismo en 607 a.e.c.', '«Ahora mismo» over a card has the card\'s name');
-  assert.equal(h.back.label, 'Atrás: Pedro en 607 a.e.c.');
+  assert.equal(h.state.name, 'Ahora mismo en 49 e.c.', '«Ahora mismo» over a card has the card\'s name');
+  assert.equal(h.back.label, 'Atrás: Pedro en 49 e.c.');
 });
 
 test('a year searched over a reading closes the reading and shows that year, and Back opens it again', async () => {

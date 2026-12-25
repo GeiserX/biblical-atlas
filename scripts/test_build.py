@@ -554,6 +554,30 @@ class JourneysForTheSite(unittest.TestCase):
         self.assertEqual(filas, [(1, None), (2, 1), (3, 1), (4, 1), (5, 1)])
         self.assertEqual(nulas, (0,))
 
+    def test_pass_by_reaches_data_json_and_sqlite_only_where_the_ship_goes_by(self):
+        import sqlite3
+        con = [(v["id"], p["orden"], p["pass_by"]) for v in self.salida()["viajes"] for p in v["paradas"] if "pass_by" in p]
+        self.assertEqual(con, [("viaje-a-roma", 5, True), ("viaje-a-roma", 7, True)])
+        with tempfile.TemporaryDirectory() as d:
+            ruta = Path(d) / "atlas.sqlite"
+            build.escribir_sqlite(self.salida(), ruta)
+            con = sqlite3.connect(ruta)
+            filas = con.execute("SELECT viaje_id, orden, pass_by FROM paradas WHERE pass_by IS NOT NULL ORDER BY orden").fetchall()
+            con.close()
+        self.assertEqual(filas, [("viaje-a-roma", 5, 1), ("viaje-a-roma", 7, 1)])
+
+    def test_a_pass_by_stop_never_yields_presence(self):
+        s = self.salida()
+        pasa = {p["lugar"]: (v, p) for v in s["viajes"] for p in v["paradas"] if p.get("pass_by")}
+        self.assertEqual(sorted(pasa), ["cauda", "salmone"])
+        papeles = [(e["id"], quien) for e in s["eventos"] for quien, r in (e.get("roles") or {}).items() if r.get("place") in pasa]
+        lazos = [(p["id"], r["tipo"]) for p in s["personas"].values() for r in p.get("relaciones") or [] if r.get("lugar") in pasa]
+        self.assertEqual((papeles, lazos), ([], []), "nobody is born, lives, speaks or dies there")
+        viajes = (HERE.parent / "docs/investigacion/registro/viajes.md").read_text(encoding="utf-8")
+        for n, lugar in ((5, "Salmone"), (7, "Cauda")):
+            self.assertIn(f"| Viaje a Roma, de paso {n}: **{lugar}**", viajes)
+            self.assertNotIn(f"parada {n}: **{lugar}**", viajes)
+
     _salida = None
 
     @classmethod
@@ -682,6 +706,17 @@ class CapaIngles(unittest.TestCase):
         out |= {f"libro:{l['slug']}" for l in salida["libros"] if l.get("estado") != "verificado"
                 and any(l.get(k) is not None for k in ("escritor", "lugar", "fecha", "abarca"))}
         return out | {f"parada:{v['id']}/{p['orden']}" for v in salida["viajes"] for p in v.get("paradas") or [] if p["estado"] != "verificado"}
+
+    def test_la_pagina_de_lo_pendiente_empieza_por_lo_que_es_y_acaba_en_la_nota_para_quien_edita(self):
+        textos = build.registros(self.salida, self.legado, self.datos)
+        nota = "> Este fichero lo genera `scripts/build.py`"
+        pagina = textos["pendientes"]
+        self.assertTrue(pagina.split("# Pendiente de verificar\n\n")[1].startswith("Lo que lleva la marca"))
+        self.assertEqual(pagina.count(nota), 1)
+        self.assertGreater(pagina.index(nota), pagina.rindex("\n| "))
+        # Las demás páginas del registro siguen con la nota arriba.
+        for nombre in set(textos) - {"pendientes", "index"}:
+            self.assertLess(textos[nombre].index(nota), textos[nombre].index("\n| "), nombre)
 
     def test_el_registro_separa_lo_que_lleva_la_marca_de_lo_que_no(self):
         import copy

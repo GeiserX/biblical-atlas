@@ -138,6 +138,7 @@ Si nada lo cita, se abre la lectura del capítulo, y al principio una línea dic
 |---|---|
 | Tabulador, al entrar | «Ir a la ficha», «Ir al mapa» e «Ir a la línea de tiempo», que saltan los puntos del mapa. Se ven al recibir el foco |
 | `/` | Ir a la búsqueda |
+| `?` | Abrir «Ayuda: signos, fechas y teclas» |
 | Espacio | Reproducir o pausar, con el foco en la línea de tiempo o en ningún sitio. Sobre un botón, lo pulsa. En el texto de la ficha, baja la página |
 | ← → | Mover el cursor un paso (depende de la escala de la línea) |
 | Mayúsculas + ← → | Saltar al suceso, la parada o la carta anterior o siguiente |
@@ -148,7 +149,7 @@ Si nada lo cita, se abre la lectura del capítulo, y al principio una línea dic
 
 ## En el móvil y con el dedo
 
-En una pantalla de hasta 760 px de ancho, como la de un teléfono de pie, la línea de tiempo empieza plegada en una sola línea al pie: reproducir, unos puntos y la fecha. Los puntos son los sitios a los que van «anterior» y «siguiente»: los sucesos de quien has elegido o las paradas de lo que sigues. Toca los puntos o arrastra el dedo por ellos y la fecha se mueve. Toca la fecha, o tira de la línea hacia arriba, y se abre entera, en la fila de lo elegido; la flecha, o tirar de su barra hacia abajo, la pliega. El teléfono recuerda cómo la dejaste. Con ella abierta, la ficha se queda baja: al subirla, la línea se pliega.
+En una pantalla de hasta 760 px de ancho, como la de un teléfono de pie, la línea de tiempo empieza plegada en una sola línea al pie: reproducir, unos puntos y la fecha. Los puntos son los sitios a los que van «anterior» y «siguiente»: los sucesos de quien has elegido o las paradas de lo que sigues. Toca los puntos o arrastra el dedo por ellos y la fecha se mueve. Toca la fecha, o tira de la línea hacia arriba, y se abre entera, en la fila de lo elegido; la flecha, o tirar de su barra hacia abajo, la pliega. El teléfono recuerda cómo la dejaste. Con ella abierta, la ficha se queda baja: al subirla, la línea se pliega. También se pliega sola al empezar un recorrido, un capítulo o la lectura de la semana y al ir a «Inicio», para que se lea el texto; si la abres dentro, sigue abierta de una parada a otra.
 
 Mientras sigues un viaje, un capítulo o un recorrido, el botón de reproducir está en su barra, y la línea se queda con los puntos y la fecha.
 

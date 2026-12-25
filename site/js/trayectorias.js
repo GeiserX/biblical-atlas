@@ -846,6 +846,43 @@ function camino(a, b, f) {
   return { pos: x && y ? interpolar({ lon: x.c[0], lat: x.c[1] }, { lon: y.c[0], lat: y.c[1] }, f) : null, incierto: !x || !y || x.incierto || y.incierto };
 }
 
+/** Is a stay only a pass: a stop with `pass_by` (the ship goes by Salmone, Hch 27:7), or an event that tells one and has that
+    place as its first (the storm drives the ship past Cauda)? There the person is never «here»: BE.donde says it in
+    `passBy`, and whoever writes the place says that they pass by it. */
+const passesBy = (s) => !!(s?.p?.pass_by || s?.passBy);
+let passesCache = null;
+/** The verses of a reference in every form validate.py allows for a passage («Hch 27:13-38», «Hechos 27», «Flm 10-12»), as
+    versiculos() gives them, a whole chapter up to its 999. versiculos() reads fewer forms and stays so: it also places
+    people in time, and more matches would move their stays. */
+function coveredVerses(texto) {
+  const plain = (x) => norm(x).replace(/[\s.]/g, ''), out = [];
+  let book = null;
+  for (const piece of String(texto || '').split(';')) {
+    const m = piece.trim().match(/^((?:[123]\s?)?\p{L}[^\d]*?)?\.?\s*(\d.*)$/u);
+    if (!m) continue;
+    if (m[1]) { const form = plain(m[1]); book = (BE.D.libros || []).find((l) => [l.abr, l.nombre, ...(l.formas || [])].some((x) => plain(x) === form)) || null; }
+    if (!book) continue;
+    let chapter = book.capitulos === 1 ? 1 : null;   // with no chapter yet, a bare number is a whole one
+    for (const part of m[2].split(',')) {
+      const r = part.trim().match(/^(\d+)(?::(\d+))?(?:\s*[-–]\s*(\d+)(?::(\d+))?)?$/);
+      if (!r) continue;
+      const [a, v, c, b] = r.slice(1).map((x) => (x ? +x : null));
+      if (v != null) chapter = a;
+      const first = chapter == null ? a * 1000 : chapter * 1000 + (v ?? a);
+      out.push([book.slug, first, b != null ? c * 1000 + b : chapter == null ? (c ?? a) * 1000 + 999 : c != null ? chapter * 1000 + c : first]);
+      if (b != null) chapter = c;
+    }
+  }
+  return out;
+}
+const eventVerses = new WeakMap();
+function passedIn(e) {
+  if (passesCache?.D !== BE.D) passesCache = { D: BE.D, list: (BE.D.viajes || []).flatMap((v) => (v.paradas || []).filter((p) => p.pass_by).map((p) => ({ place: p.lugar, verses: coveredVerses(p.referencia) }))) };
+  const at = passesCache.list.filter((x) => x.place === e.lugares?.[0]);
+  if (!at.length) return false;
+  if (!eventVerses.has(e)) eventVerses.set(e, coveredVerses((e.pasajes || []).join('; ')));
+  return at.some((x) => seCruzan(eventVerses.get(e), x.verses));
+}
 /** Dónde está alguien en t según una lista de paradas ordenadas (el modelo de Pablo). null si ninguna lo cubre. */
 function dondeEnParadas(P, t) {
   if (!P.length || t < P[0].a || t > P[P.length - 1].b) return null;
@@ -855,7 +892,7 @@ function dondeEnParadas(P, t) {
   if (t <= s.b || lo === P.length - 1) {
     // Fuera de [a0, b0] la parada está alargada para acoger sus sucesos: esa parte de la estancia es nuestra, estimada.
     const alargada = !s.narrativa && (t < (s.a0 ?? s.a) || t > (s.b0 ?? s.b));
-    return { en: s, sig: P[lo + 1] || null, parada: true, estimada: s.narrativa || alargada, ...sitio(s.lugar), banda: s.banda || (alargada ? [s.a, s.b] : null) };
+    return { en: s, sig: P[lo + 1] || null, parada: true, passBy: passesBy(s), estimada: s.narrativa || alargada, ...sitio(s.lugar), banda: s.banda || (alargada ? [s.a, s.b] : null) };
   }
   const n = P[lo + 1];
   const f = (t - s.b) / Math.max(1e-6, n.a - s.b);
@@ -1650,7 +1687,7 @@ function estanciasCon(persona, ajenos) {
     const lugar = BE.L[(e.lugares || [])[0]];
     const v = ventanaEvento(e);
     if (!lugar || !v) continue;
-    lista.push({ key: `evento:${e.id}`, sel: `evento:${e.id}`, lugar, a: v[0], b: v[1], momento: momentoEvento(e), narrativa: eventoEstimado(e), titulo: e.titulo, cuenta: juntas(cuenta.get(e), duenos, e),
+    lista.push({ key: `evento:${e.id}`, sel: `evento:${e.id}`, lugar, a: v[0], b: v[1], momento: momentoEvento(e), narrativa: eventoEstimado(e), titulo: e.titulo, passBy: passedIn(e), cuenta: juntas(cuenta.get(e), duenos, e),
       referencia: (e.pasajes || []).join('; '), origen: 'evento', fecha: e.fecha });
   }
   acabarAlSalir(persona, lista, ajenos);
@@ -1717,7 +1754,7 @@ function dondeGeneral(persona, t, L = estancias(persona)) {
   if (!mejor && !enCamino) mejor = cubre(() => true);
   if (mejor) {
     const sig = L.find((s) => s.a > mejor.b) || null;
-    return { persona, en: mejor, sig, parada: true, estimada: mejor.narrativa, ...sitio(mejor.lugar), banda: mejor.narrativa ? [mejor.a, mejor.b] : null };
+    return { persona, en: mejor, sig, parada: true, passBy: passesBy(mejor), estimada: mejor.narrativa, ...sitio(mejor.lugar), banda: mejor.narrativa ? [mejor.a, mejor.b] : null };
   }
   let [prev, sig] = enCamino || [null, null];
   if (!prev) for (const s of L) { if (s.b < t && (!prev || s.b > prev.b)) prev = s; if (s.a > t && (!sig || s.a < sig.a)) sig = s; }
@@ -1725,7 +1762,7 @@ function dondeGeneral(persona, t, L = estancias(persona)) {
   const hueco = sig.a - prev.b;
   if (prev.lugar.id === sig.lugar.id) {
     if (hueco > HUECO_MISMO) return null;
-    return { persona, en: prev, sig, parada: true, entre: true, estimada: true, ...sitio(prev.lugar), banda: [prev.b, sig.a] };
+    return { persona, en: prev, sig, parada: true, passBy: passesBy(prev), entre: true, estimada: true, ...sitio(prev.lugar), banda: [prev.b, sig.a] };
   }
   if (hueco > HUECO_CAMINO) return null;
   const f = (t - prev.b) / Math.max(1e-6, sig.a - prev.b);
@@ -1788,7 +1825,8 @@ function presentes(t) {
   for (const id of personasCerca(t)) {
     const w = id === 'pablo' ? dondeEsta(t) : dondeGeneral(id, t, estanciasCerca(id, t));
     // En un área desconocida la persona está de viaje, pero en ningún lugar que se pueda nombrar.
-    if (w && w.parada && w.en.lugar.id) out.push({ persona: id, w });
+    // Quien solo pasa junto a un lugar tampoco está en él.
+    if (w && w.parada && !w.passBy && w.en.lugar.id) out.push({ persona: id, w });
   }
   return out;
 }
@@ -1873,7 +1911,7 @@ function inicioPeriodo(p) {
 }
 
 Object.assign(BE, {
-  prepararParadas: () => itinerario('pablo').P, dondeEsta, puntoLugar, viajeActual, ventanaPablo, ventanaCarta, ventanaEvento, momentoCarta, momentoEvento, sucesoVecino,
+  prepararParadas: () => itinerario('pablo').P, passesBy, passedIn, dondeEsta, puntoLugar, viajeActual, ventanaPablo, ventanaCarta, ventanaEvento, momentoCarta, momentoEvento, sucesoVecino,
   bloquesSinSitio: () => (repartoRelato(), [...sinSitio]), relatoEn, donde, sucesoEn, ventana, eventsForPerson, estancias, presentes, personasConEstancias, personasCerca, haMuerto, finDeVida: (persona) => finDeVida(muerteDe(persona), persona), edad, tramoPotencia, tramoPeriodo, inicioPeriodo, ventanaFecha, inicioMes, diaHebreo, anioHebreo, nombreMes, eventoEstimado, calendario, DIA, MES_LUNAR,
 });
 })();

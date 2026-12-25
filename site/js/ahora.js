@@ -85,7 +85,7 @@ function resumen(t) {
   const camino = [];
   for (const id of BE.personasCerca(t)) {
     const w = BE.donde(id, t);
-    if (w && !w.parada) camino.push({ persona: id, w });
+    if (w && (!w.parada || w.passBy)) camino.push({ persona: id, w });
   }
   const evs = (BE.D.eventos || []).map((e) => ({ e, v: BE.ventanaEvento(e) })).filter((x) => x.v);
   const ahora = evs.filter((x) => t >= x.v[0] && t < x.v[1]).map((x) => x.e);
@@ -161,7 +161,7 @@ function claveFecha(r) {
   return [fechaTabla(r), distancia(E.t, r.antes?.e.fecha), distancia(E.t, r.despues?.e.fecha, { falta: true })].join('|');
 }
 function claveResumen(r) {
-  return [todosLosLugares, r.era?.id, r.potencias.map((p) => p.id), r.gobierno.map((p) => `${p.id}${r.cambios.get(p) || ''}`), r.lugares.map((g) => `${g.lugar.id}:${g.xs.map((x) => x.persona)}`), r.camino.map((x) => x.persona), r.ahora.map((e) => e.id), r.antes?.e.id, r.despues?.e.id, r.seculares.map((e) => e.id)].join('|');
+  return [todosLosLugares, r.era?.id, r.potencias.map((p) => p.id), r.gobierno.map((p) => `${p.id}${r.cambios.get(p) || ''}`), r.lugares.map((g) => `${g.lugar.id}:${g.xs.map((x) => x.persona)}`), r.camino.map((x) => `${x.persona}${x.w.passBy ? x.w.en.key : ''}`), r.ahora.map((e) => e.id), r.antes?.e.id, r.despues?.e.id, r.seculares.map((e) => e.id)].join('|');
 }
 /** El margen de un suceso que cae en un tramo de años y no en este: «entre 647 y 607 a.e.c.». Lo de entre paréntesis, que
     explica el tramo, queda para su ficha. */
@@ -172,6 +172,8 @@ const margen = (e) => {
 const boton = (sel, texto, clase = '') => `<button type="button" class="enlace-titulo ${clase}" data-sel="${esc(sel)}">${esc(texto)}</button>`;
 /** Junto a quien empieza o acaba de mandar un año sin fecha de relevo: así dos reyes de un mismo trono no parecen a la vez. */
 const cambioHtml = (c) => (c ? ` <span class="be-muted">(${esc(c === 'ambos' ? BE.t('now.reignBoth', 'empieza y acaba este año') : c === 'empieza' ? BE.t('now.reignStarts', 'empieza este año') : BE.t('now.reignEnds', 'acaba este año'))})</span>` : '');
+/** What somebody does at a place that the journey only passes. */
+const passing = (place) => BE.t('now.passing', 'pasa junto a {place}', { place });
 /** ¿Se enseñan todos los lugares con personas? Lo pide el botón de la última fila. */
 let todosLosLugares = false;
 /** Filas de «Ahora mismo»: imperio, gobierno, quién está dónde, qué pasa, qué pasó y qué viene, de quién no sabemos. */
@@ -196,7 +198,7 @@ function filasResumen(r, { max = 5 } = {}) {
     })), `lugar:${g.lugar.id}`]);
   }
   if (sobran > 1) filas.push(['', `<button type="button" class="enlace-titulo" data-ahora="lugares" aria-expanded="${todosLosLugares}">${esc(todosLosLugares ? BE.t('now.fewerPlaces', 'Ver menos lugares') : BE.t('now.morePlaces', 'Ver {n} lugares más con personas', { n: sobran }))}</button>`]);
-  if (r.camino.length) filas.push(['De camino', r.camino.slice(0, 4).map((x) => `${nombreEnTabla(x.persona, ids, r.t)} <span class="be-muted">de ${esc(x.w.en.lugar.nombre)} a ${esc(x.w.sig.lugar.nombre)} (c.)</span>`).join('<br>')]);
+  if (r.camino.length) filas.push(['De camino', r.camino.slice(0, 4).map((x) => `${nombreEnTabla(x.persona, ids, r.t)} <span class="be-muted">${x.w.passBy ? `${esc(passing(x.w.en.lugar.nombre))}${x.w.estimada ? ' (c.)' : ''}` : `de ${esc(x.w.en.lugar.nombre)} a ${esc(x.w.sig.lugar.nombre)} (c.)`}</span>`).join('<br>')]);
   if (r.ahora.length) filas.push(['Qué pasa', r.ahora.slice(0, 3).map((e) => `${boton(`evento:${e.id}`, e.titulo)}${margen(e)}${BE.chipsCitas((e.pasajes || []).slice(0, 1).join('; '))}`).join('<br>')]);
   if (r.antes && !r.ahora.includes(r.antes.e)) filas.push(['Antes', `${boton(`evento:${r.antes.e.id}`, r.antes.e.titulo)} <span class="be-muted">· ${conDistancia(r.antes.e, r.t)}</span>`]);
   if (r.despues) filas.push(['Qué viene', `${boton(`evento:${r.despues.e.id}`, r.despues.e.titulo)} <span class="be-muted">· ${conDistancia(r.despues.e, r.t, { falta: true })}</span>`]);
@@ -328,7 +330,8 @@ function pintarVistaAhora() {
   if (clave === claveVista) return;
   claveVista = clave;
   const filas = filasResumen(r, { max: 4 });
-  if (w) filas.splice(r.gobierno.length ? 2 : 1, 0, ['Pablo', `${w.parada ? 'en' : 'hacia'} ${boton(`lugar:${(w.parada ? w.en : w.sig).lugar.id}`, (w.parada ? w.en : w.sig).lugar.nombre)}${w.estimada ? ' <span class="be-muted">(c.)</span>' : ''}`]);
+  const place = w && (w.parada ? w.en : w.sig).lugar, link = w && boton(`lugar:${place.id}`, place.nombre);
+  if (w) filas.splice(r.gobierno.length ? 2 : 1, 0, ['Pablo', `${w.passBy ? esc(passing('\u0001')).replace('\u0001', () => link) : `${w.parada ? 'en' : 'hacia'} ${link}`}${w.estimada ? ' <span class="be-muted">(c.)</span>' : ''}`]);
   const conFoco = $('#vista-ahora').contains(document.activeElement);
   const { ahora, sel } = conFoco ? document.activeElement.dataset : {};
   $('#vista-ahora').innerHTML = `<div class="be-float ahora-flotante">
@@ -358,7 +361,7 @@ function estanciasEn(a, b) {
     for (const s of BE.estancias(id)) {
       if (s.b <= a || s.a >= b) continue;
       const l = s.lugar.id;
-      if (!l) continue;   // un área desconocida no es un lugar de la sincronía
+      if (!l || BE.passesBy(s)) continue;   // un área desconocida no es un lugar de la sincronía, y quien solo pasa junto a uno no estaba en él
       if (!m.has(l)) m.set(l, new Map());
       const pm = m.get(l);
       if (!pm.has(id)) pm.set(id, []);

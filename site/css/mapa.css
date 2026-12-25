@@ -98,7 +98,7 @@
 .mientras-titulo { font-size: var(--fs-lg) !important; }
 /* La cabecera de la tarjeta: de quién es el suceso y la flecha que la pliega en su título. */
 .mientras-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.mientras-cab .be-card__eyebrow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mientras-cab .be-card__eyebrow { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mientras-plegar { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: -6px -8px -6px 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-3); cursor: pointer; }
 .mientras-plegar:hover { background: var(--paper-2); }
 .mientras-plegar .leyenda-chevron { transform: rotate(180deg); }
@@ -247,6 +247,7 @@ ol.paradas li:first-child .be-row { border-top: 0; }
 .leyenda-parada { width: 10px; height: 10px; margin: 0 8px; flex: none; border-radius: 50%; background: var(--surface); border: 2px dashed var(--leyenda-accent, var(--accent)); }
 .leyenda-lugar { width: 10px; height: 10px; margin: 0 8px; flex: none; border-radius: 50%; background: var(--surface); border: 2px solid var(--ink-2); }
 .leyenda-persona { width: 14px; height: 14px; margin: 0 6px; flex: none; border-radius: 50%; background: var(--leyenda-accent, var(--accent)); border: 2.5px solid var(--halo); box-shadow: 0 0 0 1.5px var(--leyenda-accent, var(--accent)), 0 0 0 4px color-mix(in srgb, var(--leyenda-accent, var(--accent)) 28%, transparent); }
+.leyenda-pasaje { min-width: 20px; height: 20px; margin: 0 3px; flex: none; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: var(--surface); border: 1.5px solid var(--ink-3); color: var(--ink); font: 700 10.5px/1 var(--font-sans); }
 .leyenda-grupo { min-width: 20px; height: 20px; margin: 0 3px; padding: 0 5px; flex: none; display: inline-grid; place-items: center; border-radius: var(--r-pill); background: var(--ink-2); color: var(--on-ink); font: 700 10.5px/1 var(--font-sans); }
 .be-reunion .leyenda-estimada { border-color: var(--leyenda-accent, var(--accent)); }
 

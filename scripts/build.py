@@ -1684,7 +1684,7 @@ def escribir_sqlite(salida, ruta):
         referencia TEXT, {fecha}, companeros TEXT, tramos_companeros TEXT, resumen TEXT, razon TEXT, consultado TEXT, estado TEXT,
         repeats TEXT);
     CREATE TABLE paradas (viaje_id TEXT REFERENCES viajes(id), orden INTEGER, lugar_id TEXT REFERENCES lugares(id),
-        referencia TEXT, {fecha}, nota TEXT, razon TEXT, estado TEXT, checked_on TEXT, branches_from INTEGER, unknown_area TEXT,
+        referencia TEXT, {fecha}, nota TEXT, razon TEXT, estado TEXT, checked_on TEXT, branches_from INTEGER, unknown_area TEXT, pass_by INTEGER,
         PRIMARY KEY (viaje_id, orden));
     CREATE TABLE cartas (id TEXT PRIMARY KEY, libro TEXT, escritor TEXT, referencia TEXT, escrita_en TEXT, {fecha},
         destinatarios_texto TEXT, destinatarios_lugares TEXT, destinatarios_personas TEXT, portadores TEXT,
@@ -1754,7 +1754,8 @@ def escribir_sqlite(salida, ruta):
         for p in o.get("paradas") or []:
             ins("paradas", (o["id"], p["orden"], p["lugar"], p["referencia"], *_fecha_cols(p.get("fecha")),
                             p.get("nota"), p["razon"], p["estado"], p.get("checked_on"), p.get("branches_from"),
-                            json.dumps(p["unknown_area"], ensure_ascii=False) if p.get("unknown_area") else None))
+                            json.dumps(p["unknown_area"], ensure_ascii=False) if p.get("unknown_area") else None,
+                            1 if p.get("pass_by") else None))
             fuentes_hecho("parada", f"{o['id']}#{p['orden']}", p)
     for o in salida["cartas"]:
         d = o.get("destinatarios") or {}
@@ -1840,16 +1841,22 @@ ESTADOS_LEGADO = {"verified": "verificado", "pending": "pendiente"}
 FORMAS_ES = {"circle": "círculo", "ellipse": "elipse", "box": "caja", "polygon": "polígono"}
 
 
-def _cabeza(titulo):
+def _titulo(titulo):
     # El bloque de cabecera saca la página del buscador del sitio: las tablas suman varios MB.
     return ["---", "search:", "  exclude: true", "---", "",
             "<!-- Generado por scripts/build.py a partir de data/. No editar a mano. -->", "",
-            f"# {titulo}", "",
-            "> Este fichero lo genera `scripts/build.py` a partir de `data/`. No lo edites a mano: cambia el YAML y "
+            f"# {titulo}", ""]
+
+
+def _cabeza(titulo):
+    return [*_titulo(titulo), *_nota_generado(), NOTA_PUBLICADO, ""]
+
+
+def _nota_generado():
+    return ["> Este fichero lo genera `scripts/build.py` a partir de `data/`. No lo edites a mano: cambia el YAML y "
             "vuelve a generarlo.",
             f"> Registro de investigación. El método está en [docs/investigacion/README.md]({METODO}) y el índice "
-            "del registro en [index.md](index.md).", "",
-            NOTA_PUBLICADO, ""]
+            "del registro en [index.md](index.md).", ""]
 
 
 def _seccion(out, titulo, filas):
@@ -1909,10 +1916,11 @@ def _pendientes(docs, fich, salida):
     marca = _con_marca(salida)
     ficha = {f"]({GITHUB}{f})": f"{ABRE[t]}:{i}" for (t, i), f in fich.items()}
     enlazar = lambda fila, sel: re.sub(r"\*\*(.+?)\*\*", lambda m: f"[**{m[1]}**]({ATLAS}#sel={sel})", fila, count=1) if sel else fila
-    out, n, resto = _cabeza("Pendiente de verificar"), 0, []
+    # A esta página llega quien lee el atlas: primero qué es, y al final la nota para quien edita los datos.
+    out, n, resto = _titulo("Pendiente de verificar"), 0, []
     out.extend(["Lo que lleva la marca «Pendiente de verificar» en el atlas: un dato que nadie ha comprobado todavía en su "
                 "fuente, o una fecha que calculamos nosotros y que ninguna publicación da. El nombre abre la ficha que "
-                "lleva la marca, también en cada parada de un viaje.", ""])
+                "lleva la marca, también en cada parada de un viaje.", "", NOTA_PUBLICADO, ""])
     for nombre, titulo in REGISTROS:
         filas, seccion, vistas = [], None, {}
         for linea in docs.get(nombre, []):
@@ -1934,6 +1942,7 @@ def _pendientes(docs, fich, salida):
         sin_ficha = "" if all(f"]({ATLAS}#sel=" in f for f in resto) else \
             " Un nombre sin enlace no tiene ficha: es un dato del calendario o de la lectura de la semana."
         out[k:k] = [f"También están pendientes en los datos, pero la ficha que abre el nombre no pone la marca en ellos.{sin_ficha}", ""]
+    out.extend(["---", "", *_nota_generado()])
     return out, n, len(resto)
 
 
@@ -2012,7 +2021,8 @@ def registros(salida, legado, datos):
             # Un área desconocida no tiene lugar: va con las palabras de la fuente.
             area = p.get("unknown_area")
             lug = f"«{area['words']}» (área desconocida)" if area else L.get(p["lugar"], {}).get("nombre", p["lugar"])
-            filas.append(_fila(f"{v['nombre']}, parada {p['orden']}: **{lug}** ({p['referencia']}), {_texto_fecha(p.get('fecha'))}",
+            como = "de paso" if p.get("pass_by") else "parada"
+            filas.append(_fila(f"{v['nombre']}, {como} {p['orden']}: **{lug}** ({p['referencia']}), {_texto_fecha(p.get('fecha'))}",
                                fich[("viajes", v["id"])], p["fuentes"], F, p.get("checked_on") or v.get("consultado"),
                                p["razon"], p["estado"]))
     _seccion(out, "Paradas", filas)

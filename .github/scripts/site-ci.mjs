@@ -6,8 +6,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Seconds of test bodies in run 51035346243, rounded up (before removing
-// tracing); `follow` is from run 51501709307, and `phone-layout` from run 51602180118
-// (213) with about 27 more for the eight tests added after it. Keep all axe scans and their
+// tracing); `follow` is from run 51501709307 (97)
+// with about 18 more for the four tests of a place that is only passed, and `phone-layout` from run 51602180118
+// (213) with about 49 more for the thirteen tests added after it. Keep all axe scans and their
 // aggregate allowlist check together.
 // Each split has one automatic complement so even a new test runs exactly once.
 export const seconds = {
@@ -30,14 +31,14 @@ export const seconds = {
   'failure-traces': 2,
   'ficha-persona': 28,
   'first-load': 240,
-  'follow': 91,
+  'follow': 115,
   'fondos': 60,
   'fundir-claves': 1,
   'graph-cards': 214,
   'graph-edges': 33,
   'graph-events': 109,
   'graph-overlap': 81,
-  'graph-paths': 22,
+  'graph-paths': 26,
   'graph-shapes': 42,
   'graph-touch': 115,
   'historia': 271,
@@ -48,16 +49,16 @@ export const seconds = {
   'map-frame': 152,
   'map-journeys': 145,
   'map-labels': 91,
-  'map-legend': 30,
+  'map-legend': 42,
   'map-modern-names': 1,
   'map-shapes': 83,
   'migrar-claves': 1,
-  'navigation': 67,
+  'navigation': 73,
   'notes': 319,
   'now-table': 1,
   'offline': 112,
   'offline-notice': 1,
-  'phone-layout': 240,
+  'phone-layout': 262,
   'pruned-controls': 25,
   'place-parts': 1,
   'playback-companions': 88,

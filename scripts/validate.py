@@ -99,7 +99,7 @@ REQUERIDOS = {
 REQ_PARADA = ["order", "place", "reference", "date", "note", "reason", "sources", "checked_on", "status"]
 # Claves opcionales de una parada. Una que no esté aquí ni en REQ_PARADA es una errata: `branches_form` dejaría en
 # silencio un destino en paralelo como una etapa más de la línea.
-OPCIONALES_PARADA = {"branches_from", "unknown_area"}
+OPCIONALES_PARADA = {"branches_from", "pass_by", "unknown_area"}
 # Valores cerrados de `repeats` en un viaje: el texto dice que el viaje se hacía cada año (1Sa 1:3, Lu 2:41).
 REPITE = {"yearly"}
 # Un área desconocida (`unknown_area` de una parada sin `place`): las palabras de la fuente y, si la fuente lo da, el
@@ -1366,6 +1366,12 @@ def camino_paradas(ant, a, b):
     return None
 
 
+def validar_paso(p, donde, err):
+    """`pass_by` en una parada: el texto o Perspicacia dicen que solo se pasa junto al lugar (Hch 27:7, Salmone)."""
+    if "pass_by" in p and (p["pass_by"] is not True or p.get("unknown_area")):
+        err(f"{donde}: pass_by solo puede ser true, en una parada con lugar; si se detienen allí, se quita la clave")
+
+
 def validar_ramas(v, donde, err):
     """`branches_from` en una parada: un destino al que se llega en paralelo desde una parada anterior del mismo viaje
     (2Re 17:6: Halá, Habor junto al río Gozán y las ciudades de los medos). Solo en un viaje de grupo; nombra una parada anterior
@@ -2201,6 +2207,7 @@ def validar(datos):
                     if sobran:
                         err(f"{pd}: campos desconocidos {sorted(sobran)}; una parada lleva "
                             f"{', '.join(REQ_PARADA)} y, si hace falta, {', '.join(sorted(OPCIONALES_PARADA))}")
+                    validar_paso(p, pd, err)
                     validar_comun(p, pd, err, fuentes)
                     validar_hecho(p, pd, err)
                     if "date" in p:
@@ -2255,6 +2262,7 @@ def validar(datos):
     validar_tras(datos, err)
     validar_transcurrido(datos, err)
     check_presence(datos, err)
+    check_passes(datos, err)
     validar_consta_desde(datos, err)
     puntos_compartidos(datos, warn)
     validar_claves_perspicacia(datos, err)
@@ -2291,6 +2299,54 @@ def _tramo(o):
     f = o.get("date") or {}
     a, b = f.get("from", f.get("to")), f.get("to", f.get("from"))
     return None if a is None or b is None else (a, b + 1)
+
+
+def _verses(texto, por_forma):
+    """The verses of a reference, in the forms check_passages allows («Hch 27:13-38», «Hechos 27», «Flm 10-12»): [(slug,
+    first, last)], a verse as chapter * 1000 + verse and a whole chapter up to its 999, as in coveredVerses() of
+    trayectorias.js. `por_forma` is the one of bible_coverage.Citas."""
+    out, book = [], None
+    for trozo in str(texto or "").replace("–", "-").split(";"):
+        m = re.match(r"\s*((?:[123]\s?)?[^\W\d_][^\d]*?)?\.?\s*(\d.*)$", trozo)
+        if not m:
+            continue
+        book = por_forma.get(bible_coverage._norm(m.group(1))) if m.group(1) else book
+        if not book:
+            continue
+        cap = 1 if book.get("chapters") == 1 else None   # with no chapter yet, a bare number is a whole one
+        for r in filter(None, map(RE_TRAMO.match, m.group(2).split(","))):
+            a, v, c, b = (int(x) if x else None for x in r.groups())
+            if v is not None:
+                cap = a
+            first = a * 1000 if cap is None else cap * 1000 + (a if v is None else v)
+            if b is not None:
+                last = c * 1000 + b
+            elif cap is None:
+                last = (c or a) * 1000 + 999
+            else:
+                last = cap * 1000 + c if c else first
+            out.append((book["slug"], first, last))
+            cap = c if b is not None else cap
+    return out
+
+
+def check_passes(datos, err):
+    """Nobody is at a place that their journey only passes (`pass_by`). An event that tells the same verses and has that
+    place as its first one may not say otherwise: neither `present` with names nor a role that takes the place from there.
+    A role of an event that tells those verses may not name the place itself either, first or not."""
+    por_forma = bible_coverage.Citas(datos.get("books") or []).por_forma
+    passes = [(p.get("place"), _verses(p.get("reference"), por_forma), v.get("id"), p.get("order")) for v in datos.get("journeys") or []
+              for p in v.get("stops") or [] if isinstance(p, dict) and p.get("pass_by")]
+    for o in datos.get("events") or []:
+        first, told = (o.get("places") or [None])[0], _verses("; ".join(str(x) for x in o.get("passages") or []), por_forma)
+        for place, verses, journey, order in passes:
+            if not any(b == c and x <= z and w <= y for b, x, y in told for c, w, z in verses):
+                continue
+            roles = o.get("roles") if isinstance(o.get("roles"), dict) else {}
+            at = [(isinstance(r, dict) and r.get("place")) or first for r in roles.values()]
+            if place in at or (place == first and o.get("present")):
+                err(f"{o.get('_fichero')}: sitúa a alguien en {place}, pero {journey} solo pasa junto a ese lugar (parada {order}, "
+                    "pass_by); quita present, y di en cada papel otro place")
 
 
 LONG_ACT = 20   # an act of more years than these, first and last counted; trayectorias.js, SUELTO

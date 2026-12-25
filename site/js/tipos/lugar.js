@@ -32,13 +32,13 @@ function indexarHechos() {
     for (const id of new Set(e.lugares)) add(id, o);
   }
   for (const p of D.periodos || []) for (const id of new Set(p.lugares || [])) add(id, { sel: `periodo:${p.id}`, titulo: p.nombre, tr: tramo(p.fecha), fecha: p.fecha, fuentes: p.fuentes, estado: p.estado, tipo: 'periodo', pasajes: p.pasajes });
-  for (const s of BE.P) add(s.lugar.id, { sel: `parada:${s.key}`, titulo: `Pablo · ${s.viaje.nombre}`, tr: [s.a, Math.max(s.b, s.a + 0.05)], fecha: s.p.fecha, fuentes: s.p.fuentes, estado: s.p.estado, tipo: 'parada', orden: s.p.orden, pasajes: [s.p.referencia] });
+  for (const s of BE.P) add(s.lugar.id, { sel: `parada:${s.key}`, titulo: `Pablo · ${s.viaje.nombre}`, tr: [s.a, Math.max(s.b, s.a + 0.05)], fecha: s.p.fecha, fuentes: s.p.fuentes, estado: s.p.estado, tipo: 'parada', orden: s.p.orden, passBy: s.p.pass_by, pasajes: [s.p.referencia] });
   for (const v of D.viajes) {
     if (BE.duenoViaje(v) === 'pablo') continue;
     const conParada = new Set(BE.paradasDe(v).map((s) => s.key));
     for (const p of v.paradas || []) {
       const key = `${v.id}/${p.orden}`;
-      add(p.lugar, { sel: conParada.has(key) ? `parada:${key}` : `viaje:${v.id}`, titulo: `${v.persona ? persona(v.persona) : BE.nombreDueno(v, true)} · ${v.nombre}`, tr: tramo(p.fecha) || tramo(v.fecha), fecha: p.fecha || v.fecha, fuentes: p.fuentes || v.fuentes, estado: p.estado || v.estado, tipo: 'parada', orden: p.orden, pasajes: [p.referencia] });
+      add(p.lugar, { sel: conParada.has(key) ? `parada:${key}` : `viaje:${v.id}`, titulo: `${v.persona ? persona(v.persona) : BE.nombreDueno(v, true)} · ${v.nombre}`, tr: tramo(p.fecha) || tramo(v.fecha), fecha: p.fecha || v.fecha, fuentes: p.fuentes || v.fuentes, estado: p.estado || v.estado, tipo: 'parada', orden: p.orden, passBy: p.pass_by, pasajes: [p.referencia] });
     }
   }
   for (const c of D.cartas) {
@@ -62,7 +62,7 @@ const hechosVisibles = (id) => visibles(hechosDe(id));
 const pasajeDe = (h) => (h.pasajes || []).find(Boolean) || '';
 const TIPO_HECHO = { evento: 'suceso', periodo: 'periodo', parada: 'parada de un viaje', carta: 'carta', hallazgo: 'hallazgo', persona: 'persona', nombre: 'nombre del lugar' };
 /** Qué es, en palabras. Un viaje que sale de aquí y vuelve tiene dos paradas iguales: las distingue su número. */
-const tipoTexto = (h) => (h.tipo === 'parada' && h.orden != null ? BE.t('viaje, parada {n}', { n: h.orden }) : BE.t(TIPO_HECHO[h.tipo] || 'hecho'));
+const tipoTexto = (h) => (h.passBy ? BE.t('place.passBy', 'viaje, de paso, {n}', { n: h.orden }) : h.tipo === 'parada' && h.orden != null ? BE.t('viaje, parada {n}', { n: h.orden }) : BE.t(TIPO_HECHO[h.tipo] || 'hecho'));
 const fechaTexto = (h) => (h.fecha?.texto || fechaCorta(h.fecha) || 'sin fecha');
 /** «3 años antes», «12 años después»; a partir de un siglo, en siglos redondos («unos 41 siglos después»). */
 function distancia(n, antes) {
@@ -313,7 +313,7 @@ function congregacionHtml(id) {
   const l = BE.L[id];
   const recibidas = BE.D.cartas.filter((c) => BE.destinosCarta(c).includes(id));
   if (!recibidas.length) return '';
-  const visitas = BE.P.filter((s) => s.lugar.id === id);
+  const visitas = BE.P.filter((s) => s.lugar.id === id && !s.p.pass_by);
   const personas = new Map();
   for (const c of recibidas) for (const p of c.destinatarios?.personas || []) personas.set(p, `destinatario de ${c.libro}`);
   for (const p of Object.values(BE.PERS)) for (const r of p.relaciones || []) if (r.lugar === id && VERBO[r.tipo]) personas.set(p.id, VERBO[r.tipo]);
@@ -397,6 +397,8 @@ function placeDetails(id) {
   if (cands && incierta) noSabemos.unshift(`No sabemos con seguridad dónde estaba ${l.nombre}.`);
   else if (l.precision === 'incierto') noSabemos.unshift(BE.t('No se conoce el sitio exacto de {lugar}: el punto del mapa es aproximado.', { lugar: l.nombre }));
   const tira = historiaHtml(id);
+  const pablo = (title, list) => (list.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${esc(title)} <b class="cuenta">${list.length}</b></h3>
+      <div class="be-list">${list.map((s) => BE.botonSel(`parada:${s.key}`, s.viaje.nombre, `${esc(s.p.referencia)} · ${esc(cuandoParada(s))}`)).join('')}</div></div></section>` : '');
   return `
     ${vieneDePersona(id) ? BE.lazoHtml(desdePersona.persona, id) : ''}
     ${partesHtml(l)}
@@ -404,8 +406,8 @@ function placeDetails(id) {
     ${candidatosHtml(l)}
     <div id="lugar-ahora" data-clave="${esc(claveAhora(id, E.t))}">${ahoraHtml(id, E.t)}</div>
     ${tira}
-    ${paradas.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Pablo estuvo aquí')} <b class="cuenta">${paradas.length}</b></h3>
-      <div class="be-list">${paradas.map((s) => BE.botonSel(`parada:${s.key}`, s.viaje.nombre, `${esc(s.p.referencia)} · ${esc(cuandoParada(s))}`)).join('')}</div></div></section>` : ''}
+    ${pablo(BE.t('Pablo estuvo aquí'), paradas.filter((s) => !s.p.pass_by))}
+    ${pablo(BE.t('place.passed', 'Pablo pasó junto a este lugar'), paradas.filter((s) => s.p.pass_by))}
     ${otras.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Otros viajes que pasan por aquí <b class="cuenta">${otras.length}</b></h3>
       <div class="be-list">${otras.map((h) => BE.botonSel(h.sel, h.titulo, esc([tipoTexto(h), pasajeDe(h), fechaTexto(h)].filter(Boolean).join(' · ')))).join('')}</div></div></section>` : ''}
     ${cartasDe.length || cartasA.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Cartas</h3>

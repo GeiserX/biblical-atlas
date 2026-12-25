@@ -944,4 +944,56 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.waitForFunction(() => window.BE?.E.sel);
     assert.equal(await page.evaluate(() => window.BE.portada.abierta), false, 'the way back to the map led to the start page');
   }));
+  /** `cases`: [address, year asked for in the search, does the card stay?]. A closed card comes back with Back. */
+  const askYears = async (cases) => {
+    for (const [hash, asked, stays] of cases) await on(DESKTOP, hash, async (page) => {
+      const before = await view(page);
+      assert.ok(before.sel, `${hash}: nothing is open, this proves nothing`);
+      const after = await go(page, asked);
+      assert.equal(Math.floor(after.t), (/a\.e\.c/.test(asked) ? 1 - parseInt(asked, 10) : parseInt(asked, 10)), hash);
+      assert.equal(after.sel, stays ? before.sel : null, `${hash} -> ${asked}`);
+      if (stays) return;
+      await page.waitForFunction(() => !location.hash.includes('sel='));
+      await page.goBack();
+      await page.waitForFunction((s) => window.BE.E.sel && window.BE.selTexto(window.BE.E.sel) === s, before.sel);
+    });
+  };
+  test('a bare year from the search closes a card of another time, and keeps the ones of that year and the ones without dates', () => askYears([
+      ['sel=parada:primeros-anos-de-pablo/3&t=35.5', '607 a.e.c.', false], ['sel=persona:pablo&t=50.3', '607 a.e.c.', false], ['sel=recorrido:pedro&paso=2', '607 a.e.c.', true],
+      ['sel=persona:pablo&t=40.3', '50 e.c.', true], ['sel=periodo:potencia-asiria&t=-700', '900 a.e.c.', true], ['sel=lugar:corinto&t=50.3', '607 a.e.c.', true],
+  ]));
+  test('a bare year closes a stop of another time on any journey, not only on those of Pablo', () => askYears([
+    ['sel=parada:viaje-de-jonas/1&t=-843.5', '50 e.c.', false], ['sel=parada:viaje-de-jonas/1&t=-843.5', '844 a.e.c.', true],
+  ]));
+  test('a card with an approximate date stays with a year up to ten away, and closes with a far one', () => askYears([
+    ['sel=evento:jonas-predica-en-ninive&t=-843.5', '843 a.e.c.', true], ['sel=evento:jonas-predica-en-ninive&t=-843.5', '854 a.e.c.', true], ['sel=evento:jonas-predica-en-ninive&t=-843.5', '855 a.e.c.', false],
+    ['sel=parada:viaje-a-roma/4&t=58.7', '59 e.c.', true], ['sel=parada:viaje-a-roma/4&t=58.7', '80 e.c.', false],
+  ]));
+  test('«Ayuda» links «Pendiente de verificar» to the same page as «Acerca de»', () => on(DESKTOP, START, async (page) => {
+    const about = /href="([^"]+)"[^>]*>Pendiente de verificar</.exec(fs.readFileSync(path.join(SITE_DIR, 'acerca.html'), 'utf8'))[1];
+    await page.evaluate(() => window.BE.openHelp());
+    const link = page.locator('#fechas-ayuda a', { hasText: 'Pendiente de verificar' });
+    await link.waitFor();
+    assert.equal(await link.getAttribute('href'), about);
+    assert.equal(await link.getAttribute('rel'), 'noopener');
+  }));
+  test('«?» opens «Ayuda» and is in its list of keys; in a box it is a letter, and Escape gives the focus back', () => on(DESKTOP, 'sel=lugar:listra&t=48.5', async (page) => {
+    const help = page.locator('#fechas-ayuda');
+    await page.locator('#q').focus();
+    await page.keyboard.press('?');
+    assert.equal(await page.locator('#q').inputValue(), '?');
+    assert.equal(await help.isVisible(), false, 'it opened from the search box');
+    await page.keyboard.press('Escape');
+    await page.locator('#panel [data-compartir-ficha]').focus();
+    await page.keyboard.press('?');
+    await help.waitFor();
+    assert.ok((await help.locator('dt').allTextContents()).includes('?'), 'the key is not in the list');
+    await page.keyboard.press('Escape');
+    assert.equal(await help.isVisible(), false);
+    assert.equal(await page.evaluate(() => document.activeElement.matches('#panel [data-compartir-ficha]')), true, 'the focus is lost');
+    await page.keyboard.press('Enter');
+    await page.locator('#be-share-menu').waitFor();
+    await page.keyboard.press('?');
+    assert.equal(await help.isVisible(), false, 'it opened behind an open menu');
+  }));
 });

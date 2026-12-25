@@ -51,10 +51,17 @@ function pasajesTramo(x) {
 const FOCUS_KEY = 'biblical-atlas:pref:lectura-foco';
 const keptFocus = () => { try { return localStorage.getItem(FOCUS_KEY) === '1'; } catch { return false; } };
 let foco = keptFocus();
-function setFocus(on) { foco = on; try { localStorage.setItem(FOCUS_KEY, on ? '1' : '0'); } catch { /* sin almacenamiento */ } }
+function setFocus(on) { if (on && BE.presenting()) BE.recorridos.presentar(false); foco = on; try { localStorage.setItem(FOCUS_KEY, on ? '1' : '0'); } catch { /* sin almacenamiento */ } }
 function aplicarFoco() {
   document.documentElement.classList.toggle('be-lectura-foco', abierta() && foco);
   requestAnimationFrame(() => BE.mapa?.gl?.resize());
+}
+
+/** A presentation begins: «Solo lectura y mapa» ends, and the choice kept for the next reading does not change. */
+function leaveOnlyReading() {
+  if (!foco) return;
+  foco = false;
+  if (abierta()) pintar(); else aplicarFoco();
 }
 
 /** Versículo en que empieza una cita dentro del capítulo (0 si viene del capítulo anterior). */
@@ -83,7 +90,7 @@ function pasajes(lib, cap) {
     if (!aqui) continue;
     if (versoInicial(s.p.referencia, lib, cap) === 0 && BE.citas(s.p.referencia).some((c) => c.cap < cap && c.capFin >= cap + 1)) continue;   // un tramo que cruza el capítulo entero no es un pasaje de este
     if (s.lugar.area) { out.push(pasajeArea(s, aqui, lib, cap)); continue; }
-    out.push({ sel: `parada:${s.key}`, ref: aqui, verso: versoInicial(s.p.referencia, lib, cap), titulo: `${BE.nombreDueno(s.viaje, true)} en ${s.lugar.nombre}`, resumen: s.p.resumen || s.p.nota || '', lugares: [s.lugar.id], personas: [BE.duenoViaje(s.viaje), ...BE.acompanantes(s.viaje, s.p.orden)].filter((x) => x && BE.PERS[x]), fecha: s.p.fecha, narrativa: s.narrativa, orden: s.g + 0.5 });
+    out.push({ sel: `parada:${s.key}`, ref: aqui, verso: versoInicial(s.p.referencia, lib, cap), titulo: s.p.pass_by ? BE.t('stop.personPasses', '{person} pasa junto a {place}', { person: BE.nombreDueno(s.viaje, true), place: s.lugar.nombre }) : `${BE.nombreDueno(s.viaje, true)} en ${s.lugar.nombre}`, resumen: s.p.resumen || s.p.nota || '', lugares: [s.lugar.id], personas: [BE.duenoViaje(s.viaje), ...BE.acompanantes(s.viaje, s.p.orden)].filter((x) => x && BE.PERS[x]), fecha: s.p.fecha, narrativa: s.narrativa, orden: s.g + 0.5 });
   }
   // Las demás paradas las cuentan sus sucesos; un área desconocida no tiene suceso, así que va como pasaje propio.
   for (const v of BE.D.viajes) {
@@ -322,10 +329,13 @@ function selectOwn(sel, encuadrar, mover = true) { L.own = BE.selTexto(sel); BE.
 /** La salida de «Solo lectura y mapa», arriba y siempre a la vista: la casilla queda al final de la lectura. */
 function leaveFocus() { setFocus(false); pintar(); BE.guardarHash(); BE.escribirHash(); focusTitle(); }
 function focusTitle() { $('#vista-lectura .lectura-titulo')?.focus({ preventScroll: true }); }
-/** `id`: un capítulo («eze-7») o varios seguidos («eze-7-8»). Con `mover: false` el cursor se queda en su fecha. */
-function abrir(id, { pas = -1, desdeHash = false, sel = null, mover = true } = {}) {
+/** `id`: un capítulo («eze-7») o varios seguidos («eze-7-8»). Con `mover: false` el cursor se queda en su fecha. `back`: se
+    vuelve a esta lectura, no empieza. */
+function abrir(id, { pas = -1, desdeHash = false, sel = null, mover = true, back = false } = {}) {
   const p = tramoDeId(id);
   if (!p) return;
+  // On a phone a reading starts with the time line folded; from chapter to chapter of the same book it goes on as it is.
+  if (!desdeHash && !back && !(abierta() && BE.pasajeDeId(L.id).libro.num === p.libro.num)) BE.foldLine();
   // Un capítulo elegido bajo el grafo o una conexión no es una ficha a la que volver: «Cerrar» lo abriría otra vez.
   if (!abierta()) L.before = !desdeHash && !sel && E.sel && E.sel.tipo !== 'pasaje' ? { sel: E.sel, t: E.t } : null;
   BE.estudio.abrirSolo('lectura');
@@ -423,7 +433,7 @@ function followed(id = idTramo()) {
   return { kind: 'reading', id, sel: selTramo(x), name: nombreTramo(x), at: mine ? L.pas : -1, total: ps.length, people: ps.flatMap((p) => p.personas),
     items: ps.map((p, k) => ({ n: k + 1, name: p.titulo, meta: p.ref, t: BE.momentoDe(BE.parseSel(p.sel)) })),
     go(k) {
-      if (id !== idTramo()) { abrir(id); abrirPasaje(k); } else BE.historia.seguir(() => abrirPasaje(k));
+      if (id !== idTramo()) { abrir(id, { back: true }); abrirPasaje(k); } else BE.historia.seguir(() => abrirPasaje(k));
     } };
 }
 
@@ -484,12 +494,12 @@ BE.parametros.push(
   { nombre: 'leer', historia: true, escribir: idTramo,
     leer(v) { if (tramoDeId(v)) { if (v !== idTramo()) abrir(v, { desdeHash: true }); } else if (abierta() || L.ask) cerrar(true); } },
   { nombre: 'foco', escribir: () => (abierta() && foco ? '1' : null),
-    leer(v) { foco = v == null ? keptFocus() : v === '1'; if (abierta()) pintar(); else aplicarFoco(); } },
+    leer(v) { foco = !BE.presenting() && (v == null ? keptFocus() : v === '1'); if (abierta()) pintar(); else aplicarFoco(); } },
   { nombre: 'pas', escribir: () => (abierta() && L.pas >= 0 ? String(L.pas + 1) : null),
     leer(v) { if (abierta()) { const n = (+v || 0) - 1; if (n !== L.pas && L.ps.length) { showPassage(Math.max(-1, Math.min(n, L.ps.length - 1))); } } } },
 );
 
-BE.lectura = { get choosing() { return L.choosing; }, closeChooser(inside) { choose(false); if (inside) $('#vista-lectura [data-lectura-elegir]').focus(); }, focusTitle, passageDate, abrir, ask, abrirTramo, tramoDeId, nombreTramo, cerrar, followed, pasajes, leerSel,
+BE.lectura = { get choosing() { return L.choosing; }, closeChooser(inside) { choose(false); if (inside) $('#vista-lectura [data-lectura-elegir]').focus(); }, focusTitle, leaveOnlyReading, passageDate, abrir, ask, abrirTramo, tramoDeId, nombreTramo, cerrar, followed, pasajes, leerSel,
   /** Personas que aparecen en los pasajes del capítulo abierto y, si es una carta, su escritor. */
   personas: () => {
     const s = new Set((L.ps || []).flatMap((x) => x.personas || []));

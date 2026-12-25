@@ -253,7 +253,7 @@ BE.parametros.push({
     chapter or the card of its book. */
 BE.selDePasaje = () => (opens().length ? BE.parseSel(opens()[0]) : null);
 
-const label = (sel) => GROUPS.find(([k]) => k === kind(sel))?.[1] || '';
+const label = (sel) => (kind(sel) === 'parada' && BE.buscaParada(sel.slice(7))?.p.pass_by ? BE.t('stop.passByType', 'De paso') : GROUPS.find(([k]) => k === kind(sel))?.[1] || '');
 function dateOf(sel) {
   const s = BE.parseSel(sel);
   const t = BE.fechaSel?.(s);

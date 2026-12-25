@@ -515,6 +515,8 @@
   .be-linea-plegada .linea-fecha--ancha { width: 130px; }
   .be-linea-plegada.be-letra-grande .linea-fecha { width: 120px; font-size: 20px; }
   .be-linea-plegada.be-letra-grande .linea-fecha--ancha { width: 148px; }
+  :root:not(.be-presentando) #linea-fecha-fija, .be-presentando #linea-fecha { display: none; }
+  .be-linea-plegada #linea-fecha-fija { justify-content: flex-end; padding-inline: 10px; cursor: default; }
   .linea-fecha:focus-visible { outline-offset: -3px; }
   .linea-fecha > span { flex: 1; min-width: 0; }
   .linea-fecha > .be-i { width: 20px; height: 20px; color: var(--ink-2); }

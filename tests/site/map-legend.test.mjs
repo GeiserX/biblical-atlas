@@ -19,6 +19,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = process.env.BE_ROOT ? path.resolve(process.env.BE_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -380,6 +381,32 @@ test('F-171a/F-172a/F-173c: arrows switch map mode without moving date, #app has
   await ctx.close();
 });
 
+test('the scale after a zoom stands in the bottom corner of the map, clear of what lies on it, and the next notice is in its own place', async () => {
+  for (const [width, height] of [[390, 844], [768, 1024], [1440, 900], [1920, 1080]]) {
+    const ctx = await browser.newContext({ deviceScaleFactor: 1, viewport: { width, height }, ...(width === 390 ? { isMobile: true, hasTouch: true } : {}) });
+    const page = await open(ctx, 't=30.3000&sel=lugar:nazaret');
+    const place = () => page.evaluate(() => {
+      const a = document.querySelector('#aviso').getBoundingClientRect(), map = document.querySelector('#mapa').getBoundingClientRect(), sheet = document.querySelector('#panel').getBoundingClientRect();
+      const under = ['.maplibregl-ctrl-scale', '.maplibregl-ctrl-attrib', '.maplibregl-ctrl-top-right > *', '#leyenda', '.modos', '#panel', '#linea'].filter((q) => [...document.querySelectorAll(q)].some((e) => {
+        const r = e.getBoundingClientRect();
+        return e.checkVisibility() && r.width && r.left < a.right && r.right > a.left && r.top < a.bottom && r.bottom > a.top;
+      }));
+      return { middle: a.left + a.width / 2, top: a.top, right: map.right - a.right, foot: (innerWidth <= 760 ? sheet.top : map.bottom) - a.bottom, under };
+    });
+    const say = () => page.evaluate(() => BE.avisar('Marcador guardado'));
+    await say();
+    const before = await place();
+    await page.click('.maplibregl-ctrl-zoom-in');
+    await page.waitForFunction(() => /^\d+\s*k?m$/.test(document.querySelector('#aviso').textContent) && !document.querySelector('#aviso').hidden, null, { timeout: 10000 });
+    const scale = await place();
+    assert.deepEqual(scale.under, [], `${width}: the scale covers`);
+    assert.ok(scale.right >= 0 && scale.right <= 16 && scale.foot > 0 && scale.foot <= 90, `${width}: not in the corner: ${JSON.stringify(scale)}`);
+    await say();
+    assert.deepEqual(await place(), before, `${width}: the next notice`);
+    await ctx.close();
+  }
+});
+
 test('phone: «Créditos» button matches dark map buttons (44 px, centered, not inverted)', async () => {
   const pCtx = await browser.newContext({ deviceScaleFactor: 1, ...PHONE });
   const p = await pCtx.newPage();
@@ -556,4 +583,116 @@ test('another tab of the legend asks for the names of the map again, because it 
     return window.BE.sucio.etiquetas;
   })), [true, true, true]);
   await ctx.close();
+});
+
+// On a phone the sheet of the chapter covers the edge of the legend that moves: the wide page is the one that flickered.
+test('1440: the legend and the numbered disc that only its last row covers do not take turns when the map is still', async () => {
+  const context = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await context.newPage();
+  await page.route((u) => !u.href.startsWith(base), (r) => r.abort());
+  await page.goto(`${base}index.html#leer=hch-16`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__be?.map && document.querySelector('.marca-num') && document.querySelector('#leyenda .leyenda-cabecera'), null, { timeout: 60000 });
+  const seen = await page.evaluate(async () => {
+    const frames = async (n) => { while (n--) await new Promise((ok) => requestAnimationFrame(ok)); };
+    const map = window.BE.mapa.gl, legend = document.querySelector('#leyenda');
+    const disc = () => [...document.querySelectorAll('.marca-num')].find((x) => x.title.includes('Samotracia'));   // the chapter may draw its discs again
+    if (legend.querySelector('.leyenda-cabecera').getAttribute('aria-expanded') !== 'true') legend.querySelector('.leyenda-cabecera').click();
+    /** Until the map stands still, with the names and the legend of the place where it stopped. */
+    const still = async () => { for (let quiet = 0, n = 0; quiet < 12 && n < 400; n++) { await frames(1); quiet = map.isMoving() ? 0 : quiet + 1; } };
+    await still();   // the chapter frames its places when it opens
+    map.jumpTo({ zoom: 11 });
+    await still();
+    /** The disc with its lower edge at `y`, over the right half of the legend, whose upper edge moves with the rows. */
+    const put = async (y) => {
+      const d = disc().getBoundingClientRect(), l = legend.getBoundingClientRect();
+      map.panBy([d.left + d.width / 2 - l.left - l.width * 0.6, d.bottom - y], { duration: 0 });
+      await still();
+    };
+    for (let i = 0; i < 3; i++) await put(legend.getBoundingClientRect().top - 12);
+    const start = legend.getBoundingClientRect().top, look = () => `${disc().classList.contains('sin-etiqueta') ? 'hidden' : 'drawn'}, ${legend.querySelector('.leyenda-pasaje') ? 'row' : 'no row'}`;
+    const at = () => [disc(), legend].map((x) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round).join(); }).join(' | ');
+    const out = [['beside', look()]], where = [at()];
+    for (const inside of [6, 14, 22]) {
+      await put(start + inside);
+      const views = [];
+      for (let i = 0; i < 8; i++) { await frames(1); views.push(look()); }
+      out.push([inside, [...new Set(views)].join(' / ')]);
+      where.push(at());
+    }
+    return { out, where };
+  });
+  assert.deepEqual(seen.out, [['beside', 'drawn, row'], [6, 'hidden, row'], [14, 'hidden, row'], [22, 'hidden, row']], `disc | legend: ${seen.where.join(' ; ')}`);
+  await context.close();
+});
+
+test('a chapter explains its numbered discs in the legend while they are on the map, and nothing else does', async () => {
+  const context = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await open(context, 'leer=eze-7-8');
+  const row = () => page.evaluate(() => { const r = document.querySelector('#leyenda .leyenda-pasaje')?.closest('.be-legend__row'); return r ? r.textContent.trim() : null; });
+  const discs = () => page.evaluate(() => document.querySelectorAll('.marca-num').length);
+  await page.waitForFunction(() => document.querySelector('#leyenda .leyenda-pasaje'));
+  assert.ok(await discs() > 0);
+  assert.match(await row(), /^1\s*Pasaje, con su número en la lista$/);
+  await page.evaluate(() => window.BE.mapa.gl.jumpTo({ center: [-60, 10], zoom: 6 }));
+  await page.waitForFunction(() => !document.querySelector('#leyenda .leyenda-pasaje'));
+  await page.evaluate(() => { location.hash = 'sel=recorrido:pedro&paso=2'; });
+  await page.waitForFunction(() => !document.querySelector('#follow').hidden && document.querySelector('.marca-num'));
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  assert.equal(await row(), null, 'the numbers of a guided story are not passages');
+  assert.deepEqual(page.pageErrors, []);
+  await context.close();
+});
+
+test('the small line over the event says with an ellipsis that it is cut', async () => {
+  const context = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await open(context, 'sel=lugar:ofir&t=-1036.5');
+  await page.waitForFunction(() => document.querySelector('#mientras')?.checkVisibility());
+  const cut = await page.evaluate(() => {
+    const el = document.querySelector('#mientras .be-card__eyebrow'), s = getComputedStyle(el);
+    el.textContent = 'Mientras tanto · Antioquía de Siria y sus alrededores del norte';
+    return { cut: el.scrollWidth > el.clientWidth, display: s.display, ellipsis: s.textOverflow, wrap: s.whiteSpace };
+  });
+  // «text-overflow» does nothing in a flex box: the text of one was cut in mid-word.
+  assert.deepEqual(cut, { cut: true, display: 'block', ellipsis: 'ellipsis', wrap: 'nowrap' });
+  await context.close();
+});
+
+/** The pictures of a PDF as wide as the canvas of the map: how many different bytes each has. An empty one has one or two. */
+function printed(pdf, { width, height }) {
+  const out = [], s = pdf.toString('latin1');
+  for (const m of s.matchAll(/<<((?:(?!>>\s*stream)[\s\S])*?)>>\s*stream\r?\n/g)) {
+    if (!m[1].includes(`/Width ${width}`) || !m[1].includes(`/Height ${height}`) || !m[1].includes('ICCBased') && !m[1].includes('DeviceRGB') && !/ColorSpace \d+ 0 R/.test(m[1])) continue;
+    const from = m.index + m[0].length;
+    out.push(new Set(zlib.inflateSync(pdf.subarray(from, from + +/\/Length (\d+)/.exec(m[1])[1]))).size);
+  }
+  return out;
+}
+test('the print of the browser has the relief of the map, also a second time in another view, and leaves nothing behind (NEW-08)', async () => {
+  const context = await browser.newContext({ deviceScaleFactor: 1, ...DESKTOP });
+  const page = await open(context, 'sel=persona:nehemias&mapa=antiguo');
+  await page.waitForFunction(() => window.BE.mapa.gl?.loaded());
+  await page.evaluate(() => {
+    window.copies = [];
+    addEventListener('beforeprint', () => {
+      const c = document.querySelector('.maplibregl-canvas + canvas'), px = c && c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let sum = 0; const colours = new Set();
+      for (let i = 0; px && i < px.length; i += 4) { sum = (sum * 31 + px[i]) % 1000003; colours.add(px[i] << 16 | px[i + 1] << 8 | px[i + 2]); }
+      window.copies.push({ colours: colours.size, sum });
+    });
+  });
+  const print = async () => {
+    const size = await page.evaluate(() => { const c = window.BE.mapa.gl.getCanvas(); return { width: c.width, height: c.height }; });
+    const pictures = printed(await page.pdf({ format: 'A4', printBackground: true }), size);
+    assert.ok(Math.max(0, ...pictures) > 50, `the map on the paper: ${pictures}`);
+    assert.equal(await page.evaluate(() => document.querySelectorAll('.maplibregl-canvas').length), 1, 'the copy stays on the screen');
+  };
+  await print();
+  await page.evaluate(() => window.BE.mapa.gl.jumpTo({ center: [12.5, 41.9], zoom: 6 }));
+  await page.waitForFunction(() => window.BE.mapa.gl.loaded());
+  await print();
+  const [a, b] = await page.evaluate(() => window.copies);
+  assert.ok(a.colours > 500 && b.colours > 500, JSON.stringify([a, b]));   // with a graphics card the canvas itself prints empty, so the copy has to hold it
+  assert.notEqual(a.sum, b.sum, 'the second print has the first view');
+  assert.deepEqual(page.pageErrors, []);
+  await context.close();
 });
