@@ -10,10 +10,17 @@ on:
 permissions:
   contents: read
 
+# Un push nuevo a un PR cancela la ejecución anterior de ese PR. Las demás van cada una en su grupo: ni se
+# cancelan ni esperan en cola, donde GitHub descartaría la que ya estuviera esperando.
+concurrency:
+  group: docs-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   build:
     name: build (strict)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
