@@ -672,8 +672,45 @@ class CapaIngles(unittest.TestCase):
     def setUpClass(cls):
         datos, _ = build.cargar(HERE.parent / "data")
         cls.datos = datos
-        cls.salida, _, cls.errores = build.componer(datos, "2026-10-03")
+        cls.salida, cls.legado, cls.errores = build.componer(datos, "2026-10-03")
         cls.capa = build.capas_idioma(datos)["en"]
+
+    def con_marca(self, salida):
+        """Lo que el sitio marca: `estado` distinto de «verificado» en el objeto de la ficha."""
+        out = {f"{sel}:{o['id']}" for tipo, sel in build.ABRE.items() if tipo != "recorridos"
+               for o in (salida[tipo].values() if isinstance(salida[tipo], dict) else salida[tipo]) if o["estado"] != "verificado"}
+        return out | {f"parada:{v['id']}/{p['orden']}" for v in salida["viajes"] for p in v.get("paradas") or [] if p["estado"] != "verificado"}
+
+    def test_el_registro_separa_lo_que_lleva_la_marca_de_lo_que_no(self):
+        import copy
+        import re
+        salida = copy.deepcopy(self.salida)
+        ultima = "## Relaciones y candidatos sin la marca\n"
+        enlaces = lambda t: re.findall(r"^\| .*?\[\*\*.+?\*\*\]\(https://biblical-atlas\.geiser\.cloud/#sel=([^)]+)\)", t, re.M)
+
+        def comprobar():
+            textos = build.registros(salida, self.legado, self.datos)
+            marcadas, sin_marca = textos["pendientes"].split(ultima)
+            self.assertEqual(sorted(enlaces(marcadas)), sorted(self.con_marca(salida)))
+            # Entre las dos partes está cada fila pendiente de los demás registros, y solo una vez.
+            filas = lambda t: [re.sub(r"\[(\*\*.+?\*\*)\]\(https://biblical-atlas[^)]+\)", r"\1", f, count=1)
+                               for f in t.splitlines() if f.endswith("| pendiente |")]
+            demas = [f for n, t in textos.items() if n != "pendientes" for f in filas(t)]
+            self.assertEqual(sorted(filas(textos["pendientes"])), sorted(demas))
+            self.assertEqual(len(enlaces(sin_marca)), len(filas(sin_marca)))
+            self.assertIn(f"[Pendiente de verificar](pendientes.md) | {len(filas(marcadas))} con la marca y {len(filas(sin_marca))} sin ella |", textos["index"])
+            return enlaces(marcadas), enlaces(sin_marca)
+
+        antes, sin_marca = comprobar()
+        self.assertTrue(antes and sin_marca)
+        # Un cambio de estado en los datos cambia la lista: un lugar y una parada entran, y una relación solo al final.
+        salida["lugares"]["filipos"]["estado"] = "pendiente"
+        viaje = next(v for v in salida["viajes"] if v["id"] == "primer-viaje")
+        viaje["paradas"][0]["estado"] = "pendiente"
+        next(r for r in salida["personas"]["pablo"]["relaciones"] if r["estado"] == "verificado")["estado"] = "pendiente"
+        despues, al_final = comprobar()
+        self.assertEqual(set(despues) - set(antes), {"lugar:filipos", f"parada:primer-viaje/{viaje['paradas'][0]['orden']}"})
+        self.assertEqual(sorted(al_final), sorted([*sin_marca, "persona:pablo"]))
 
     def test_data_json_sigue_en_espanol(self):
         self.assertEqual(self.errores, [])

@@ -22,7 +22,7 @@ Lee [`data/`](../data/) (las fuentes de `data/sources/*.yaml`, `data/books.yaml`
 - `site/data.js`: el mismo objeto envuelto en `window.BIBLICAL_ATLAS_DATA = …;`, para abrir la web desde `file://`.
 - `site/data.en.json`, `site/data.en.js` y `dist/data.en.json`: la capa inglesa, los textos del bloque `en` de cada ficha que lo lleva, con las claves de `data.json` ([`docs/ideas/ingles.md`](../docs/ideas/ingles.md)). `data.json` no lleva ningún bloque de idioma. Qué es un texto y qué se escribe solo (fechas simples, capítulos de la Biblia) lo dice `scripts/languages.py`, que comparten `validate.py` y `translation_size.py`; `python3 scripts/translation_size.py` cuenta cuántos campos y palabras quedan por pasar.
 - `dist/biblical-atlas.sqlite`: las mismas tablas en SQLite, más `hechos_fuentes(tipo, id, fuente_id)` para saber qué fuente sostiene cada hecho.
-- [`docs/investigacion/registro/`](../docs/investigacion/registro/index.md): el registro de investigación, un fichero por tipo de entidad. Borra los `.md` que ya no genera.
+- [`docs/investigacion/registro/`](../docs/investigacion/registro/index.md): el registro de investigación, un fichero por tipo de entidad, y `pendientes.md`, con lo que sigue sin verificar en todos ellos. Borra los `.md` que ya no genera.
 
 Con `--out DIR` escribe `data.json`, `data.js`, los dos trozos, `stats.json`, `biblical-atlas.sqlite` y `registro/` dentro de `DIR`. Sirve para probar datos sin pisar lo que compila otro: el sitio carga ese `data.json` con `index.html?datos=_local/<nombre>/data.json` si `DIR` es `site/_local/<nombre>/`. `--data DIR` compila otra copia de los datos.
 

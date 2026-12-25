@@ -48,6 +48,7 @@ nav = [
       { "Libros y calendario" = "investigacion/registro/libros.md" },
       { "Cobertura de la Biblia" = "investigacion/registro/cobertura.md" },
       { Fuentes = "investigacion/registro/fuentes.md" },
+      { "Pendiente de verificar" = "investigacion/registro/pendientes.md" },
     ] },
   { Proyecto = [
       { Decisiones = "decisiones.md" },

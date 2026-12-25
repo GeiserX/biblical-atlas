@@ -242,7 +242,7 @@ El carril «Viajes de Pablo» enseña solo los viajes de Pablo: un tramo por via
 | `js/fresh.js`, `js/early.js`, `js/fonts.js` | Tres scripts cortos de la cabecera, que corren antes que la aplicación; al publicar van escritos dentro de `index.html`. `fresh.js` vuelve a cargar la página, una sola vez, si un despliegue la dejó a medias (`atlasRefresh`), sin perder lo escrito (`atlasTyped`), y pone «Volver a intentarlo» (`atlasFail`). `early.js` contesta en la portada a lo que se toca hasta que llegan los datos: cambia la dirección como un enlace (`atlasEarly`). `fonts.js` pide las letras después de los datos (`atlasFonts`) |
 | `js/maplibre-load.js`, `js/maplibre-init.js` | La carga de MapLibre desde `vendor/maplibre-gl/` cuando el mapa va a verse (`loadMapLibre`): el módulo por http y https, y su copia como script clásico desde `file://` ([`scripts/bundle-maplibre.mjs`](../scripts/bundle-maplibre.mjs)) |
 | `js/data-preload.js` | Pide el núcleo de los datos desde la cabecera, con prioridad baja, mientras baja la aplicación |
-| `js/pref-init.js` | Antes del primer pintado: modo reunión, letra grande y si se abre en la portada |
+| `js/pref-init.js` | Antes del primer pintado: modo reunión, letra grande, si se abre en la portada y si el navegador no lleva español entre sus idiomas (la línea en inglés de la portada) |
 | `js/shell.js` | El aviso de «Sin conexión» y «Compartir esta vista» en el menú Estudio |
 | `js/umami.js` | El contador de visitas, solo en el dominio publicado, con título fijo y sin la consulta ni el `#` |
 | `js/offline.js` | Registra `sw.js` (solo por https) y pone el aviso «Hay una versión nueva del atlas» con «Recargar», que es lo único que la activa. Lo cargan las tres páginas, con `css/offline.css` |

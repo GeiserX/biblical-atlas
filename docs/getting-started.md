@@ -22,7 +22,7 @@ Prueba esto en el primer minuto:
 
 1. Escribe «Hch 16» en la búsqueda (o pulsa `/`). El cursor va al año 50, el mapa encuadra los lugares del capítulo y se abre su lectura, con el enlace a jw.org.
 2. Arrastra el cursor de la línea de tiempo. Pablo se mueve por su ruta y la ficha de la fecha dice qué pasa.
-3. Pulsa «Actual» y luego «Cortina», en la barra de arriba (en el móvil, el segundo y el tercer icono sobre el mapa). Los mismos lugares sobre el mapa de hoy.
+3. Pulsa «Actual» y luego «Cortina», en la barra de arriba. En una pantalla estrecha solo se ven sus iconos, el segundo y el tercero de tres, arriba o sobre el mapa. Los mismos lugares sobre el mapa de hoy.
 
 Todo lo demás está en [Uso](usage.md).
 

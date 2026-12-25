@@ -602,16 +602,51 @@ test('the page itself: free and without an account above the fold, one main area
     const box = await line.boundingBox();
     assert.ok(box.y + box.height <= page.viewportSize().height, `${width}: the line ends at ${box.y + box.height}`);
     assert.equal(await page.getByRole('main').count(), 1, `${width}: main areas`);
-    hints.add(await page.locator('#portada-q').getAttribute('placeholder'));
+    const hint = await page.locator('#portada-q').getAttribute('placeholder');   // closed, that box has no width and no hint
+    hints.add(hint);
     await page.evaluate(() => { location.hash = 't=50.3'; });
     await page.waitForFunction(() => !BE.portada.abierta);
     await page.locator('#q').click();   // on a phone the box of the map grows when it is used
-    await page.waitForTimeout(100);
+    await page.waitForFunction((h) => document.querySelector('#q').placeholder === h, hint);
     hints.add(await page.locator('#q').getAttribute('placeholder'));
     assert.equal(await page.getByRole('main').count(), 1, `${width}: main areas in the map`);
     await page.context().close();
   }
   assert.deepEqual([...hints], ['Nombre, lugar, suceso o año']);
+});
+
+test('a reader with no Spanish in the browser gets one line in English, decided before the first paint; nobody else does', async () => {
+  for (const [languages, drawn] of [[['en-GB', 'en'], true], [['fr-FR', 'est'], true], [['es-ES', 'es'], false], [['en-US', 'es-MX'], false], [['ca-ES', 'ES'], false], [[], false]]) {
+    for (const screen of [DESKTOP, ...[360, 390].map((width) => ({ ...PHONE, viewport: { width, height: 844 } }))]) {
+      const context = await browser.newContext({ deviceScaleFactor: 1, ...screen });
+      await context.addInitScript((l) => {
+        Object.defineProperty(navigator, 'languages', { get: () => l });
+        // The class is there before the page has a body, so nothing moves after it is painted.
+        new MutationObserver((_, o) => { if (document.body) { window.__early = document.documentElement.classList.contains('be-no-spanish'); o.disconnect(); } }).observe(document, { childList: true, subtree: true });
+      }, languages);
+      const page = await context.newPage();
+      await page.route((url) => !url.href.startsWith(base), (r) => r.abort());
+      await page.goto(`${base}index.html`);
+      await page.waitForFunction(() => window.BE?.D, null, { timeout: 30000 });
+      const line = page.locator('.portada-english'), who = `${languages.join()} ${screen.viewport.width}`;
+      assert.equal(await line.isVisible(), drawn, who);
+      assert.equal(await page.evaluate(() => window.__early), drawn, `${who}: decided late`);
+      if (drawn) {
+        assert.equal(await line.getAttribute('lang'), 'en');
+        assert.equal(await line.locator('a, button').count(), 0, 'the English version is not launched: no way into it');
+        const box = await line.evaluate((e) => ({ h: e.offsetHeight, line: parseFloat(getComputedStyle(e).lineHeight), bottom: e.getBoundingClientRect().bottom }));
+        assert.ok(box.h < box.line * 1.5, `${who}: more than one line`);
+        assert.ok(box.bottom <= screen.viewport.height, `${who}: below the fold`);
+        const link = await page.locator('.portada-gratis a').evaluate((a) => {
+          const r = a.getBoundingClientRect(), ys = [];
+          for (let y = Math.ceil(r.top); y < r.bottom; y++) if (document.elementFromPoint(r.left + r.width / 2, y) !== a) ys.push(y - r.top);
+          return ys;
+        });
+        assert.deepEqual(link, [], `${who}: the line covers the link`);
+      }
+      await context.close();
+    }
+  }
 });
 
 test('without JavaScript the notice is at the top of the window', async () => {

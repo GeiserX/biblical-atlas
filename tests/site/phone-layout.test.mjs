@@ -1194,3 +1194,29 @@ test('390: the dot of a stop with a stay is on the date that going to the stop g
   });
   assert.ok(off <= 7.5, `the nearest dot is ${off.toFixed(1)} px from the date`);
 });
+
+test('390x844 with the timeline open: the low card says whose it is, cut with an ellipsis, and a screen reader hears it once', async () => {
+  const page = await openApp({ width: 390, height: 844 }, 'sel=persona:pablo&t=50.3000', { touch: true, line: true });
+  const read = () => page.evaluate(() => {
+    const el = document.querySelector('.low-name'), r = el?.getBoundingClientRect(), close = document.querySelector('#panel .cerrar-ficha')?.getBoundingClientRect(), body = document.querySelector('#panel-cuerpo').getBoundingClientRect();
+    return el && { text: el.textContent, title: document.querySelector('#panel-cuerpo .be-card__title').textContent.trim(), cut: el.scrollWidth > el.clientWidth, ellipsis: getComputedStyle(el).textOverflow, oneLine: el.offsetHeight < 32, inside: r.width > 40 && r.top >= body.top - 1 && r.bottom <= body.bottom + 1, clear: !close || r.right <= close.left };
+  });
+  const short = await read();
+  assert.deepEqual(short, { text: 'Pablo', title: 'Pablo', cut: false, ellipsis: 'ellipsis', oneLine: true, inside: true, clear: true });
+  const id = await page.evaluate(() => [...BE.D.eventos].sort((a, b) => b.titulo.length - a.titulo.length)[0].id);
+  await page.evaluate((x) => BE.seleccionar({ tipo: 'evento', id: x }), id);
+  await page.waitForFunction(() => document.querySelector('.low-name')?.textContent.length > 50 && !document.querySelector('#panel-cuerpo[aria-busy]'));
+  const long = await read();
+  assert.equal(long.text, long.title);
+  assert.deepEqual({ ...long, text: '', title: '' }, { text: '', title: '', cut: true, ellipsis: 'ellipsis', oneLine: true, inside: true, clear: true });
+  // The accessibility tree holds the whole name once: in the heading of the card.
+  const heard = (await page.locator('#panel-cuerpo').ariaSnapshot()).split('\n').filter((l) => l.includes(long.title) && !/^\s*- button/.test(l));   // the pencil says what its note is about
+  assert.equal(heard.length, 1, heard.join('\n'));
+  assert.match(heard[0], /heading/);
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await page.locator('.low-name').isVisible(), false, 'on paper the title is there once');
+  await page.emulateMedia({ media: 'screen' });
+  // With the timeline folded the card is high and shows its own title: the row is the one of always.
+  await page.evaluate(() => document.documentElement.classList.add('be-linea-plegada'));
+  assert.equal(await page.locator('.low-name').isVisible(), false);
+});

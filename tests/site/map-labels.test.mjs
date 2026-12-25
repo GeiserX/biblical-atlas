@@ -629,3 +629,129 @@ test('actual map: dragging the date and the map calls neither setFilter nor setL
   assert.deepEqual(calls, [], `unexpected style mutations while moving map/date in Actual: ${calls.join(', ')}`);
   await page.context().close();
 });
+
+/** The labels of the letters drawn on their arcs: what covers each one, and where it is against its own arc. */
+const letterLabels = (page) => page.evaluate(() => {
+  const m = window.__be.map, mc = m.getContainer(), c = mc.getBoundingClientRect(), corinto = m.project([window.BE.L.corinto.lon, window.BE.L.corinto.lat]);
+  const touch = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+  const seen = (q) => [...mc.querySelectorAll(q)].filter((e) => e.checkVisibility({ visibilityProperty: true })).map((e) => [e.closest('.maplibregl-marker')?.getAttribute('aria-label') || e.textContent, e.getBoundingClientRect()]).filter(([, r]) => r.width);
+  const over = [...seen('.hallazgo-dibujo'), ...seen('.marca-lugar:not(.agrupado) > .punto'), ...seen('.marca-lugar:not(.sin-etiqueta) > .etiqueta'), ...seen('.viajero-punto'), ...seen('.pablo-punto')];
+  return [...mc.querySelectorAll('.pildora-carta:not(.sin-etiqueta)')].filter((e) => !/destino no indicado/.test(e.textContent)).map((e) => {
+    const r = e.getBoundingClientRect();
+    return { text: e.textContent, over: over.filter(([, o]) => touch(r, o)).map(([n]) => n), at: [Math.round((r.left + r.right) / 2 - c.left - corinto.x), Math.round((r.top + r.bottom) / 2 - c.top - corinto.y)] };
+  });
+});
+
+test('the label of a letter stands clear of the finds, the dots and the names on its arc', async () => {
+  for (const screen of [DESKTOP, { ...PHONE, viewport: { width: 390, height: 844 } }]) {
+    const page = await open(screen);
+    const labels = await letterLabels(page);
+    assert.ok(labels.length, `${screen.name}: no letter drawn in 50 e.c.`);
+    assert.deepEqual(labels.filter((l) => l.over.length), [], screen.name);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
+test('the label of a letter keeps its place while the map moves and while the date plays, and changes it once, when they stop', async () => {
+  const page = await open(DESKTOP);
+  // A find of the test's own, over the label, as a traveller that walks under it.
+  const cover = () => page.evaluate(() => {
+    const m = window.__be.map.getContainer(), c = m.getBoundingClientRect(), r = m.querySelector('.pildora-carta:not(.sin-etiqueta)').getBoundingClientRect();
+    m.querySelector('#test-find')?.remove();
+    m.insertAdjacentHTML('beforeend', `<span id="test-find" class="hallazgo-dibujo" style="position:absolute;width:12px;height:12px;left:${(r.left + r.right) / 2 - c.left - 6}px;top:${(r.top + r.bottom) / 2 - c.top - 6}px"></span>`);
+  });
+  const uncover = () => page.evaluate(() => document.querySelector('#test-find').remove());
+  const paint = () => page.evaluate(() => window.BE.pintarEtiquetas());
+  const at = async () => (await letterLabels(page))[0].at;
+  const near = (a, b, why) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) <= 2, `${why}: ${a} and ${b}`);
+  const far = (a, b, why) => assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 6, `${why}: ${a} and ${b}`);
+
+  await page.evaluate(() => window.__be.map.jumpTo({ zoom: window.__be.map.getZoom() + 1.2 }));   // a longer arc: there is room to move
+  await still(page);
+  const first = await at();
+  await paint();
+  assert.deepEqual(await at(), first, 'painted again with nothing changed');
+
+  await page.evaluate(() => { window.BE.E.play = true; });
+  await cover(); await paint();
+  near(await at(), first, 'while the date plays');
+  await page.evaluate(() => { window.BE.reproducir(false); });
+  await page.waitForFunction(() => !window.BE.sucio.etiquetas);
+  const second = await at();
+  far(second, first, 'at the pause it leaves the find');
+  await uncover(); await paint();
+  assert.deepEqual(await at(), second, 'its place is still free: it stays, also when the first one is free again');
+
+  await page.evaluate(() => window.__be.map.panBy([120, 0], { duration: 4000 }));
+  await page.waitForFunction(() => window.__be.map.isMoving());
+  await cover(); await paint();
+  assert.equal(await page.evaluate(() => window.__be.map.isMoving()), true, 'the map is still moving');
+  near(await at(), second, 'while the map moves');
+  await uncover();
+  await still(page);
+  near(await at(), second, 'the map stopped and the place is free');
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+/** The label of the letters to Tesalónica against its own arc (arcoPts of mapa.js): the point of the arc it stands on, how
+    far it is from it, and the middle of the arc on the screen. */
+const onArc = (page) => page.evaluate(() => {
+  const { L } = window.BE, rad = Math.PI / 180, y = (d) => Math.log(Math.tan(Math.PI / 4 + d * rad / 2)) / rad, lat = (v) => (Math.atan(Math.exp(v * rad)) * 2) / rad - 90;
+  const a = [L.corinto.lon, y(L.corinto.lat)], b = [L.tesalonica.lon, y(L.tesalonica.lat)], dx = b[0] - a[0], dy = b[1] - a[1], c = [(a[0] + b[0]) / 2 - dy * 0.18, (a[1] + b[1]) / 2 + dx * 0.18];
+  window.__arc = Array.from({ length: 33 }, (_, i) => { const t = i / 32, u = 1 - t; return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], lat(u * u * a[1] + 2 * u * t * c[1] + t * t * b[1])]; });
+  window.__label = () => [...document.querySelectorAll('.pildora-carta')].find((e) => /^1Te/.test(e.textContent));
+  window.__off = (i) => { const m = window.__be.map, box = m.getContainer().getBoundingClientRect(), r = window.__label().getBoundingClientRect(), p = m.project(window.__arc[i]); return Math.hypot((r.left + r.right) / 2 - box.left - p.x, (r.top + r.bottom) / 2 - box.top - p.y); };
+  const all = window.__arc.map((_, i) => window.__off(i)), point = all.indexOf(Math.min(...all)), m = window.__be.map, box = m.getContainer().getBoundingClientRect(), mid = m.project(window.__arc[16]), r = window.__label().getBoundingClientRect();
+  const card = document.querySelector('#leyenda').getBoundingClientRect(), under = !(r.right < card.left || r.left > card.right || r.bottom < card.top || r.top > card.bottom);
+  return { point, off: all[point], shown: !window.__label().classList.contains('sin-etiqueta'), under, middle: [box.left + mid.x, box.top + mid.y], card: [card.left, card.top, card.right, card.bottom], height: r.height };
+});
+/** Closer, where the label has left the middle of its arc for a free point of it. */
+async function movedLabel() {
+  const page = await open(DESKTOP);
+  await page.evaluate(() => window.__be.map.jumpTo({ zoom: window.__be.map.getZoom() + 1.2 }));
+  await still(page);
+  const s = await onArc(page);
+  assert.ok(s.shown && s.off < 1.5 && s.point !== 16, `the label stands on another point of its arc: ${JSON.stringify(s)}`);
+  return { page, s };
+}
+
+test('a letter keeps its label when a card covers the middle of its arc or the place it had, while the arc has a free point', async () => {
+  const { page, s } = await movedLabel();
+  // The middle of the arc goes 3 px into the legend, by its top edge; the label, further up the arc, is clear of it.
+  const pan = (dx, dy) => page.evaluate(([x, y]) => window.__be.map.panBy([x, y], { duration: 0 }), [dx, dy]);
+  await pan(s.middle[0] - (s.card[0] + s.card[2]) / 2, s.middle[1] - (s.card[1] + 3));
+  await still(page);
+  const middle = await onArc(page);
+  assert.ok(middle.middle[1] > middle.card[1] && middle.middle[0] > middle.card[0] && middle.middle[0] < middle.card[2], 'the legend covers the middle of the arc');
+  assert.deepEqual([middle.shown, middle.under, middle.point], [true, false, s.point], 'the place it had is free: the label stays there');
+  // 40 px more: now the legend covers the place too.
+  await pan(0, -40);
+  await still(page);
+  const place = await onArc(page);
+  assert.deepEqual([place.shown, place.under], [true, false], 'the label goes to another point of the arc');
+  assert.notEqual(place.point, s.point);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});
+
+test('the label of a letter stays on its point of the arc in every frame of a zoom', async () => {
+  const { page, s } = await movedLabel();
+  for (const by of [1.3, -1.3]) {
+    const frames = await page.evaluate(([i, d]) => new Promise((ok) => {
+      const m = window.__be.map, out = [], see = () => out.push({ zoom: m.getZoom(), off: window.__off(i), shown: !window.__label().classList.contains('sin-etiqueta') });
+      m.on('move', see);
+      m.once('moveend', () => { m.off('move', see); ok(out); });
+      m.easeTo({ zoom: m.getZoom() + d, around: window.__arc[i], duration: 1500 });
+    }), [s.point, by]);
+    const between = frames.filter((f) => Math.abs(f.zoom - frames[0].zoom) > 0.2 && Math.abs(f.zoom - frames.at(-1).zoom) > 0.2);
+    assert.ok(between.length >= 3, `${by}: only ${between.length} frames in the middle of the zoom`);
+    assert.ok(frames.every((f) => f.shown), `${by}: the label went out during the zoom`);
+    const far = Math.max(...frames.map((f) => f.off));
+    assert.ok(far <= 1.5, `${by}: ${far.toFixed(1)} px from its point of the arc, in ${frames.length} frames`);
+    await still(page);
+  }
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
+});

@@ -507,7 +507,7 @@ test('the path stands on stops only, where it opens the journey, and «Cerrar fi
     await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
     const pc = document.getElementById('panel-cuerpo'), row = pc.querySelector('.be-crumbs');
     const tools = (pc.querySelector('.card-tools') || pc.querySelector('.cerrar-ficha')).getBoundingClientRect(), card = pc.querySelector('.be-card').getBoundingClientRect();
-    return { row: !!row, text: row?.textContent.trim() ?? null, nav: row?.tagName === 'NAV', links: [...(row?.querySelectorAll('[data-sel]') || [])].map((b) => b.dataset.sel), covers: tools.bottom > card.top + 0.5 };
+    return { row: !!row, text: row?.innerText.replaceAll('\n', '').trim() ?? null, nav: row?.tagName === 'NAV', links: [...(row?.querySelectorAll('[data-sel]') || [])].map((b) => b.dataset.sel), covers: tools.bottom > card.top + 0.5 };
   }, sel);
   for (const sel of ['persona:pedro', 'lugar:corinto', 'evento:caida-de-babilonia', 'periodo:potencia-babilonica', 'viaje:viaje-a-roma', 'carta:romanos', 'libro:hechos', 'hallazgo:inscripcion-de-poncio-pilato']) {
     assert.deepEqual(await read(sel), { row: true, text: '', nav: false, links: [], covers: false }, sel);

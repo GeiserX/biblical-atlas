@@ -337,6 +337,7 @@ function reproducir(on, rest = false) {
   $('#reproducir').classList.toggle('en-marcha', enMarcha);
   $('#reproducir').setAttribute('aria-label', enMarcha ? 'Pausar (barra espaciadora)' : 'Reproducir (barra espaciadora)');
   if (on) { ultimoFrame = performance.now(); requestAnimationFrame(paso); }
+  if (!enMarcha) sucio.etiquetas = true;   // el rótulo de una carta espera a la pausa para cambiar de sitio (mapa.js)
   sucio.panel = true; programar();
 }
 function paso(ahora) {
@@ -532,6 +533,10 @@ function pintarPanel(forzar, preview = false) {
     : datos.length ? antes.localName + datos.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('') : '';
   const altura = cuerpo.scrollTop;
   cuerpo.innerHTML = html;
+  // El nombre de lo elegido, en la fila de «Cerrar ficha»: solo se ve con la línea del teléfono abierta (css/linea.css) y ahí
+  // se corta si no cabe. Quien usa un lector de pantalla ya lo tiene entero en el título de la ficha: aquí lo oiría dos veces.
+  const lowName = E.sel && cuerpo.querySelector('.be-card__title')?.textContent.trim();
+  if (lowName) cuerpo.querySelector(':scope > .be-crumbs')?.insertAdjacentHTML('beforeend', `<span class="low-name" aria-hidden="true">${esc(lowName)}</span>`);
   if (conFoco && !cuerpo.contains(document.activeElement)) ((mismo && cuerpo.querySelector(mismo)) || cuerpo).focus({ preventScroll: true });
   // La misma ficha pintada otra vez (una capa, los nombres) se queda donde se leía; otra ficha, u otra parada de un recorrido, empieza arriba.
   const de = E.sel ? `${selTexto(E.sel)}|${E.sel.tipo === 'recorrido' ? BE.recorridos?.pasoDe(E.sel.id) : ''}` : '';

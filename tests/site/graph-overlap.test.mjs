@@ -228,3 +228,18 @@ test('the graph never overlaps nodes or labels', async (t) => {
   }
   assert.deepEqual(failures, []);
 });
+
+test('the verb and the reference of a strong edge have a ground of their own: its line does not run through the words', async () => {
+  for (const screen of SCREENS) {
+    const page = await openGraph(screen, 't=50.3000&v=40&sel=persona:pablo&grafo=pablo');
+    if (screen.touch) { await page.locator('#vista-grafo button', { hasText: /^\s*Grafo\s*$/ }).click(); await page.waitForSelector('.grafo-lienzo .gnodo-ref'); }
+    const words = await page.evaluate(() => [...document.querySelectorAll('.grafo-lienzo .be-gnode__meta:has(.gnodo-ref)')].filter((e) => e.checkVisibility()).map((e) => {
+      const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      c.fillStyle = getComputedStyle(e).backgroundColor; c.fillRect(0, 0, 1, 1);
+      return { text: e.textContent.trim(), ground: c.getImageData(0, 0, 1, 1).data[3] / 255 };
+    }));
+    assert.ok(words.length, `${screen.name}: no strong edge with its reference`);
+    assert.deepEqual(words.filter((w) => w.ground < 0.8), [], screen.name);
+    await page.context().close();
+  }
+});
