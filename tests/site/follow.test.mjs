@@ -350,6 +350,22 @@ test('where the data say that the ship only goes by, the card, the bar and what 
   assert.deepEqual(page.errors, []);
 });
 
+test('the card of the journey says «De paso» in the rows of the two places it only passes', async () => {
+  const page = await openPage({ ...DESKTOP, map: false }, 'sel=viaje:viaje-a-roma');
+  const rows = await page.evaluate(() => {
+    const box = document.createElement('div');
+    box.innerHTML = window.BE.tipo('viaje').ficha('viaje-a-roma');
+    return [...box.querySelectorAll('.paradas > li')].map((li) => li.textContent.replace(/\s+/g, ' ').trim());
+  });
+  assert.equal(rows.length, 14);
+  assert.deepEqual(rows.filter((r) => r.includes('De paso · ')).map((r) => /\d+\. (Salmone|Cauda)/.exec(r)?.[0]), ['5. Salmone', '7. Cauda'], rows.join('\n'));
+});
+test('what is read aloud of the journey names Pablo as his card does', async () => {
+  const page = await openPage({ ...DESKTOP, map: false }, 'sel=viaje:viaje-a-roma');
+  await page.evaluate(() => { const BE = window.BE, s = BE.P.find((x) => x.key === 'viaje-a-roma/5'); BE.PERS.pablo.nombre = 'Paulo'; BE.seleccionar(null); BE.setT((s.a + s.b) / 2); });
+  await page.waitForFunction(() => /junto a Salmone/.test(document.querySelector('#anuncio-estudio')?.textContent));
+  assert.match(await page.locator('#anuncio-estudio').textContent(), /Paulo pasa junto a Salmone\./);
+});
 for (const [place, n, passage] of [['Salmone', 5, 'Hch27:7'], ['Cauda', 7, 'Hch27:16']]) {
   test(`nothing says that somebody was in ${place}, which the ship only passes`, async () => {
     const id = place.toLowerCase(), page = await openPage({ ...DESKTOP, map: false }, `sel=parada:viaje-a-roma/${n}`);

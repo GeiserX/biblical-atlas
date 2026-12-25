@@ -2069,8 +2069,9 @@ function foldLine() {
   abierta = false;
   if (prestada != null) prestada = false; else if (L.grande) ponerGrande(false);
 }
-/** The same for an address just arrived at, when it leads to a story or to a chapter. */
-const foldLineFor = (href) => { if (/[#&](?:sel=recorrido:|leer=)/.test(href)) foldLine(); };
+/** The same for an address just arrived at, when it leads to a story or to a chapter. Messengers write the colon «%3A»;
+    nothing is decoded, so a broken «%» cannot throw. */
+const foldLineFor = (href) => { if (/[#&](?:sel=recorrido(?::|%3a)|leer=)/i.test(href)) foldLine(); };
 /** La tecla T, el botón de alto y el menú cambian lo que se ve: alta si se ve normal, normal si se ve alta. */
 const alternarGrande = () => ponerGrande(!grandeVista(), true);
 function fijar(id) {

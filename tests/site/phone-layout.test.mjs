@@ -1332,6 +1332,15 @@ test('390: left open last time, a shared link to a stop of a story or to a chapt
     await ctx.close();
   }
 });
+test('390: an address folds the timeline also with the colon written «%3A», and a broken «%» in it does no harm', async () => {
+  const page = await openApp(PHONE_390, 'sel=persona:pablo&t=50.3000', { touch: true });
+  const left = await page.evaluate(() => Object.fromEntries(['#sel=recorrido:pedro&paso=1', '#sel=recorrido%3Apedro&paso=1', '#t=30&sel=recorrido%3apedro', '#leer=hch-16', '#q=100%&sel=recorrido%3Apedro', '#sel=persona%3Apablo', '#q=100%'].map((href) => {
+    BE.ponerGrande(true, true);
+    BE.foldLineFor(href);
+    return [href, BE.lineaAbierta()];
+  })));
+  assert.deepEqual(left, { '#sel=recorrido:pedro&paso=1': false, '#sel=recorrido%3Apedro&paso=1': false, '#t=30&sel=recorrido%3apedro': false, '#leer=hch-16': false, '#q=100%&sel=recorrido%3Apedro': false, '#sel=persona%3Apablo': true, '#q=100%': true });
+});
 test('390: choosing a person or a place with the timeline open leaves it open', async () => {
   const page = await withLineOpen('sel=persona:pablo&t=50.3000');
   for (const sel of ['persona:pedro', 'lugar:corinto']) {

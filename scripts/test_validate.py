@@ -1245,6 +1245,13 @@ class Passes(unittest.TestCase):
         self.assertEqual(len(self.errors(roles={"pablo": "spoke"})), 1, "a role with no place takes the first one of the event")
         self.assertEqual(self.errors(roles={"pablo": {"role": "spoke", "place": "malta"}}), [])
 
+    def test_no_role_names_the_place_that_is_only_passed(self):
+        there = {"pablo": {"role": "spoke", "place": "cauda"}}
+        self.assertEqual(len(self.errors(roles=there)), 1)
+        self.assertEqual(len(self.errors(roles=there, places=("creta", "cauda"))), 1, "also when it is not the first place of the event")
+        self.assertEqual(self.errors(roles=there, passages=("Hch 28:1-6",)), [], "an event that tells something else")
+        self.assertEqual(self.errors(roles=there, pass_by=False), [])
+
     def test_another_event_or_a_real_stop_may(self):
         for other in ({"passages": ("Hch 28:1-6",)}, {"passages": ("Hch 27:1-15; 28:1",)}, {"passages": ("Tit 27:16",)},
                       {"places": ("creta", "cauda")}, {"pass_by": False}):

@@ -1436,7 +1436,7 @@ function anunciar() {
     else if (E.sel) partes.push(`${BE.nombreSel(E.sel)}.`);
     if (parada) partes.unshift(`${parada}.`);
     const w = BE.PERS.pablo && BE.lugarActual?.('pablo', E.t);
-    if (w) partes.push(`${w.passBy ? BE.t('stop.personPasses', '{person} pasa junto a {place}', { person: 'Pablo', place: BE.L[w.id].nombre }) : `Pablo ${w.parada ? 'en' : 'de camino desde'} ${BE.L[w.id].nombre}`}.`);
+    if (w) partes.push(`${w.passBy ? BE.t('stop.personPasses', '{person} pasa junto a {place}', { person: BE.PERS.pablo.nombre, place: BE.L[w.id].nombre }) : `${BE.PERS.pablo.nombre} ${w.parada ? 'en' : 'de camino desde'} ${BE.L[w.id].nombre}`}.`);
     const txt = partes.join(' ');
     if (txt === ultimoAnuncio) return;
     ultimoAnuncio = txt;
