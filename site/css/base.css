@@ -196,3 +196,7 @@ a { color: var(--link); }
 @media (max-height: 500px) and (max-width: 760px) {
   .be-app { --hoja-max: max(96px, min(var(--hoja-h, 46dvh), calc(100dvh - var(--topbar-h) - var(--timeline-h) - 16px))); }
 }
+
+/* The scale after a zoom: in the bottom corner of the map, over what lies there (--foot, avisar in js/base.js). */
+.aviso--corner { inset: auto 12px calc(var(--foot) + 13px) auto; transform: none; padding: 5px 10px; font-size: var(--fs-xs); }
+@media (max-width: 760px) { .aviso--corner { inset: auto 10px calc(var(--foot) + 10px) auto; } }

@@ -604,8 +604,14 @@ function pintarEtiquetasDiferido() {
 }
 
 let avisoTimer = 0;
-function avisar(texto, ms = 3500) {
+/** `corner`: in the bottom corner of the map, over what lies at its foot: the card or the reading on a phone, else the scale. */
+function avisar(texto, ms = 3500, corner = false) {
   const a = $('#aviso');
+  a.classList.toggle('aviso--corner', corner);
+  if (corner) {
+    const foot = a.parentElement.getBoundingClientRect().bottom, over = document.querySelectorAll(estrechaMarco() ? '#panel, #vista-lectura' : '.maplibregl-ctrl-bottom-right');
+    a.style.setProperty('--foot', `${Math.max(0, ...[...over].filter((e) => e.offsetHeight).map((e) => foot - e.getBoundingClientRect().top))}px`);
+  }
   a.textContent = texto; a.hidden = false;
   clearTimeout(avisoTimer);
   avisoTimer = setTimeout(() => { a.hidden = true; }, ms);
