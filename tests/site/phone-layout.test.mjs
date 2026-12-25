@@ -1306,12 +1306,13 @@ test('390: left open last time, a shared link to a stop of a story or to a chapt
     const page = await ctx.newPage();
     page.setDefaultTimeout(30000);
     await page.route((url) => !url.href.startsWith(base.slice(0, base.lastIndexOf('/'))), (r) => r.abort());
-    const at = (hash) => page.waitForFunction((h) => window.__be && location.hash.includes(h) && (h.startsWith('leer') ? !document.querySelector('#vista-lectura').hidden : BE.recorridos.pasoDe('pedro') === +h.at(-1) - 1 && !document.querySelector('#follow').hidden), hash);
+    const at = (hash) => page.waitForFunction((h) => window.__be && h.split('&').every((x) => location.hash.includes(x)) && (h.startsWith('leer') ? !document.querySelector('#vista-lectura').hidden : BE.recorridos.pasoDe('pedro') === +h.at(-1) - 1 && !document.querySelector('#follow').hidden), hash);
     const open = () => page.evaluate(() => BE.lineaAbierta());
     await page.goto(`${base}#${first}`, { waitUntil: 'domcontentloaded' });
     await at(first);
     await openIs(page, false);
-    assert.ok(await cardHeight(page) > 300, `${first}: the card has ${await cardHeight(page)} px`);
+    const room = await page.evaluate((q) => document.querySelector(q).offsetHeight, first.startsWith('leer') ? '#vista-lectura' : '#panel-cuerpo');
+    assert.ok(room > 300, `${first}: ${room} px to read in`);
     assert.equal(await savedOpen(page), '1', 'folding for a link is not a choice of the reader');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await at(first);
