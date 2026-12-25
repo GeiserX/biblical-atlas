@@ -1844,8 +1844,8 @@ function keepOffDots(marks, dots, names, free) {
 /** The label of a letter sits in the middle of its arc. Where a dot, a find, a name or a card covers it there, it takes the
     nearest free place: first along the arc, then beside it. The place (`spot`: a point of the arc and a side) is chosen once
     per settled view and kept while it is free, so the label does not jump while the map moves or the date plays. The marker
-    stands on that point of the arc, so MapLibre keeps it there in every frame of a zoom. A label with a free place is
-    drawn; one without is drawn in its last place when no name beat it (`drawn`) and no card covers it. */
+    stands on that point of the arc, so MapLibre keeps it there in every frame of a zoom. A label that lost its turn to a
+    stronger name (not `drawn`) stays hidden; a card hides one only when it covers its place and no other is free. */
 const ARC_MIDDLE = 16, ARC_REACH = 11;     // of the 33 points of the arc; its ends belong to the two places
 const LETTER_SPOTS = [0, -1, 1].flatMap((side) => Array.from({ length: 2 * ARC_REACH + 1 }, (_, i) => [ARC_MIDDLE + (i % 2 ? 1 : -1) * Math.ceil(i / 2), side]));
 function placeLetterLabels(letters, names, frame, free, touch) {
@@ -1854,19 +1854,22 @@ function placeLetterLabels(letters, names, frame, free, touch) {
   const moving = map.isMoving(), playing = E.play || E.rest || E.scrubbing, placed = [];
   let busy = null;
   for (const { m, caja, drawn } of letters) {
+    m.el.classList.toggle('sin-etiqueta', !drawn);
+    if (!drawn) { m.shown = false; continue; }
     const w = caja.x1, h = caja.y1;
-    const at = ([i, side]) => { const p = map.project(m.pts[i]); return [p.x + side * (w + 5), p.y]; };
+    const line = [];   // los puntos del arco en pantalla, según se piden
+    const at = ([i, side]) => { const p = line[i] ??= map.project(m.pts[i]); return [p.x + side * (w + 5), p.y]; };
     const box = ([x, y], air = 0) => ({ left: frame.left + x - w - air, right: frame.left + x + w + air, top: frame.top + y - h - air, bottom: frame.top + y + h + air });
     let show;
     if (m.shown && (moving || (playing && m.view === view))) show = free(box(at(m.spot)));
     else {
       busy ??= [...map.getContainer().querySelectorAll('.hallazgo-dibujo, .marca-lugar:not(.agrupado) > .punto, .viajero-punto, .pablo-punto'), ...names.map((x) => x.medir)]
         .map((e) => e.getBoundingClientRect()).filter((r) => r.width);
-      const ok = (spot) => { const p = at(spot), wide = box(p, 2); return free(box(p)) && ![...busy, ...placed].some((o) => touch(wide, o)); };
+      const ok = (spot) => { const p = at(spot), wide = box(p, 2), hit = (o) => touch(wide, o); return !busy.some(hit) && !placed.some(hit) && free(box(p)); };
       const spot = m.spot && ok(m.spot) ? m.spot : LETTER_SPOTS.find(ok);
       m.spot = spot || m.spot || LETTER_SPOTS[0];
       m.view = view;
-      m.shown = show = !!spot || (drawn && free(box(at(m.spot))));
+      m.shown = show = !!spot || free(box(at(m.spot)));
       m.marker.setLngLat(m.pts[m.spot[0]]).setOffset([m.spot[1] * (w + 5), 0]);
     }
     if (show) placed.push(box(at(m.spot)));
