@@ -279,6 +279,26 @@ function pedirEstiloActual() {
   mapaListo = false;
   map.setStyle(ESTILO_ACTUAL, { diff: false });
 }
+// The browser's own print (Ctrl+P): the canvas of the map keeps nothing once a frame is on screen, so the paper got the
+// flat colour under it. The map is drawn once more and copied at once to a plain canvas over it. No image: one from an
+// address is not decoded yet when the paper is made. preserveDrawingBuffer would do it too, at a cost on every frame.
+let printCopy = null;
+function dropPrintCopy() { printCopy?.remove(); printCopy = null; }
+function copyForPrint() {
+  dropPrintCopy();
+  if (!map || $('.print-ready')) return;   // a sheet of ours prints alone, without the map
+  try {
+    map.redraw();
+    const from = map.getCanvas();
+    printCopy = document.createElement('canvas');
+    printCopy.width = from.width; printCopy.height = from.height;
+    printCopy.className = from.className;
+    printCopy.style.cssText = from.style.cssText;
+    printCopy.setAttribute('aria-hidden', 'true');
+    printCopy.getContext('2d').drawImage(from, 0, 0);
+    from.after(printCopy);
+  } catch (e) { dropPrintCopy(); console.warn('Mapa:', e.message); }   // the paper then has the flat map, as before
+}
 function crearMapa() {
   conEstiloActual = E.mapa !== 'antiguo';
   const opciones = {
@@ -303,6 +323,8 @@ function crearMapa() {
   // biblioteca no hubiera cargado, y el resto de la página arranca.
   try { map = new maplibregl.Map(opciones); } catch (e) { console.warn('Mapa:', e.message); return; }
   map.touchZoomRotate.disableRotation();
+  window.addEventListener('beforeprint', copyForPrint);
+  window.addEventListener('afterprint', dropPrintCopy);
   map.once('load', () => {
     map.getContainer().querySelector('.maplibregl-compact-show')?.classList.remove('maplibregl-compact-show');
     const attrib = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
@@ -2214,9 +2236,15 @@ function pintarEtiquetas() {
   hayParadaVisitada = marcas.some(({ m }) => !m.region && m.clase !== 'agua' && m.el.classList.contains('visitado') && enZonaLibre(m.pos) && !m.el.classList.contains('agrupado'));
   hayLugar = marcas.some(({ m }) => !m.region && m.clase !== 'agua' && m.clase !== 'incierto' && m.clase !== 'monte' && !m.el.classList.contains('visitado') && !m.el.classList.contains('futuro') && !m.el.classList.contains('agrupado') && enZonaLibre(m.pos));
   hayGrupos = marcasGrupo.some((g) => enZonaLibre(g.marker.getLngLat()));
+  hayPasajes = !!BE.lectura?.abierta && [...map.getContainer().querySelectorAll('.marca-num:not(.sin-etiqueta)')].some(inFreeZone);
   if (pintarLeyenda.args) { pintarLeyenda(...pintarLeyenda.args); if (sucio.etiquetas) programar(); }   // la leyenda ocupa otro sitio
 }
-let hayInciertos = false, hayParadaFutura = false, hayParadaVisitada = false, hayLugar = false, hayGrupos = false;
+/** ¿Se ve esta marca, medida en la pantalla, en la parte libre del mapa (zonaLibre)? */
+function inFreeZone(el) {
+  const r = el.getBoundingClientRect(), c = map.getContainer().getBoundingClientRect(), z = zonaLibre(), x = r.left + r.width / 2 - c.left, y = r.top + r.height / 2 - c.top;
+  return r.width > 0 && x >= z.x0 && x <= z.x1 && y >= z.y0 && y <= z.y1;
+}
+let hayPasajes = false, hayInciertos = false, hayParadaFutura = false, hayParadaVisitada = false, hayLugar = false, hayGrupos = false;
 /** Siguiendo una ruta, los lugares de la parada de antes y la de después: en un recorrido guiado, los que da
     recorridos.js; con un viaje de Pablo elegido (o una de sus paradas), el de la parada en la que está en la fecha del
     cursor y los de la de antes y la de después, o los dos extremos del tramo que recorre. Se nombran detrás de la
@@ -2332,7 +2360,7 @@ function pintarLeyenda(V, w, g) {
   const desconocidos = [...marcasCand.values()].filter((m) => enZonaLibre(m.marker.getLngLat())), otros = desconocidos.some((m) => !m.preferido);
   const flechas = hechoVis || faltaVis || rastroVis;
   const persona = (marcaPablo?.puesta && enZonaLibre(marcaPablo.getLngLat())) || viajeros;
-  const clave = `${desconocidos.length > 0}|${otros}|${hayInciertos}|${hayParadaFutura}|${hayParadaVisitada}|${hayLugar}|${hayGrupos}|${hechoVis}|${faltaVis}|${rastroVis}|${flechas}|${persona}|${repiten.map((v) => v.id)}|${apagado}|${deducidos}|${abanico}|${V?.id}|${estimada}|${E.sel?.tipo}|${E.sel?.id}|${pendiente}|${escritores}|${formas}|${hallazgos}|${F.capas.viajes}|${F.nivel1}|${rastro.map((v) => v.id)}|${dePablo}|${viajeros}|${hayViajerosEnFecha}|${recElegidaVis}`;
+  const clave = `${desconocidos.length > 0}|${otros}|${hayInciertos}|${hayParadaFutura}|${hayParadaVisitada}|${hayLugar}|${hayGrupos}|${hayPasajes}|${hechoVis}|${faltaVis}|${rastroVis}|${flechas}|${persona}|${repiten.map((v) => v.id)}|${apagado}|${deducidos}|${abanico}|${V?.id}|${estimada}|${E.sel?.tipo}|${E.sel?.id}|${pendiente}|${escritores}|${formas}|${hallazgos}|${F.capas.viajes}|${F.nivel1}|${rastro.map((v) => v.id)}|${dePablo}|${viajeros}|${hayViajerosEnFecha}|${recElegidaVis}`;
   if (clave === pintarLeyenda.clave) return;
   pintarLeyenda.clave = clave;
   const filas = [];
@@ -2370,6 +2398,7 @@ function pintarLeyenda(V, w, g) {
   if (flechas && S) filas.push(`<div class="be-legend__row"><span class="leyenda-recta" aria-hidden="true"></span>${BE.t('map.legend.straightLine', 'Línea recta: une dos paradas, no es el camino')}</div>`);
   if (hayParadaVisitada) filas.push(`<div class="be-legend__row"><span class="leyenda-visitado" aria-hidden="true"></span>${BE.t('map.legend.visitedStop', 'Parada visitada')}</div>`);
   if (hayParadaFutura) filas.push(`<div class="be-legend__row"><span class="leyenda-parada" aria-hidden="true"></span>${BE.t('map.legend.upcomingStop', 'Parada futura')}</div>`);
+  if (hayPasajes) filas.push(`<div class="be-legend__row"><span class="leyenda-pasaje" aria-hidden="true">1</span>${BE.t('map.legend.passage', 'Pasaje, con su número en la lista')}</div>`);
   if (hayLugar) filas.push(`<div class="be-legend__row"><span class="leyenda-lugar" aria-hidden="true"></span>${BE.t('map.legend.placeDot', 'Lugar')}</div>`);
   if (persona) filas.push(`<div class="be-legend__row"><span class="leyenda-persona" aria-hidden="true"></span>${BE.t('map.legend.personDot', 'Persona')}</div>`);
   if (hayGrupos) filas.push(`<div class="be-legend__row"><span class="leyenda-grupo" aria-hidden="true">3</span>${BE.t('map.legend.cluster', 'Varios lugares')}</div>`);
