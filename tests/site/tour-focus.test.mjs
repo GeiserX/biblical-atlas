@@ -646,6 +646,8 @@ test('in a presentation the keys, the buttons, play and the list of stops go fro
     await bar('1').click(); assert.equal(await stop(), 6, `${width}: next`);
     await bar('-1').click(); assert.equal(await stop(), 5, `${width}: previous`);
     await bar('play').click(); assert.equal(await page.evaluate(() => BE.follow.playing), true, `${width}: play`);
+    const [time, story] = await page.evaluate(() => ['.follow__time', '#follow'].map((q) => document.querySelector(q).offsetWidth));
+    assert.ok(time > 0 && time <= story, `${width}: the line that fills is ${time} px wide, and the bar of the story ${story}`);
     await bar('play').click(); assert.equal(await page.evaluate(() => BE.follow.playing), false, `${width}: pause`);
     await bar('list').click();
     const list = await page.locator('#follow-list').boundingBox();
@@ -676,6 +678,115 @@ test('a presentation goes on in the card of a place of its story, and ends when 
     assert.deepEqual(page.pageErrors, []);
     await page.context().close();
   }
+});
+
+/** «Presentar» as a reader finds it: in «Estudio» or, on a story, in «Compartir o imprimir»; with a click, a tap or the keyboard. */
+async function choosePresent(page, { story = false, keys = false } = {}) {
+  await page.evaluate(() => { document.documentElement.requestFullscreen = async () => {}; });
+  for (const button of [page.locator(story ? '#panel-cuerpo [data-share-view]' : '#estudio-boton'), page.getByRole(story ? 'button' : 'menuitemcheckbox', { name: 'Presentar', exact: true }).or(page.getByRole('menuitem', { name: 'Presentar', exact: true }))]) {
+    if (keys) { await button.focus(); await page.keyboard.press('Enter'); } else await button.click();
+  }
+  await still(page);
+}
+const presenting = (page) => page.evaluate(() => document.documentElement.classList.contains('be-presentando'));
+const kept = (page) => page.evaluate(() => localStorage.getItem('biblical-atlas:pref:linea-abierta'));
+
+test('a presentation without a story ends with «Inicio» and has no empty column in the time line', async () => {
+  for (const screen of [DESKTOP, SMALL]) {
+    const page = await open(screen, 't=30.3000&sel=lugar:nazaret'), width = screen.viewport.width;
+    await choosePresent(page);
+    assert.equal(await presenting(page), true, `${width}`);
+    if (screen === DESKTOP) assert.equal(await page.evaluate(() => document.querySelector('#linea-cuerpo').getBoundingClientRect().left - document.querySelector('#linea').getBoundingClientRect().left), 0, 'the empty column');
+    await page.locator('#inicio').click();
+    await page.waitForFunction(() => !document.documentElement.classList.contains('be-presentando'), null, { timeout: 10000 });
+    assert.equal(await page.evaluate(() => BE.portada.abierta), true);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
+test('the keyboard goes into a presentation at the next step or, without a story, at «Salir», and a click or a tap shows no ring', async () => {
+  for (const screen of [DESKTOP, SMALL]) {
+    const page = await open(screen, 'sel=recorrido:pedro&paso=5');
+    for (const story of [true, false]) {
+      if (!story) { await choose(page, 'lugar:nazaret'); await page.waitForFunction(() => !BE.follow.now); await still(page); }
+      for (const keys of [true, false]) {
+        await choosePresent(page, { story, keys });
+        assert.deepEqual(await page.evaluate(() => { const a = document.activeElement; return [a.matches('#follow [data-follow="1"]') ? 'next' : a.matches('.presentar-salir') ? 'Salir' : a.id || a.tagName, a.matches(':focus-visible')]; }), [story ? 'next' : 'Salir', keys],
+          `${screen.viewport.width}, ${story ? 'a story' : 'a place'}, ${keys ? 'keys' : 'click'}`);
+        await page.evaluate(() => BE.recorridos.presentar(false));
+        await still(page);
+      }
+    }
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
+test('a presentation and «Solo lectura y mapa» never leave the page without a way out, whichever comes first', async () => {
+  const out = (page) => page.evaluate(() => ({ presenting: document.documentElement.classList.contains('be-presentando'), only: document.documentElement.classList.contains('be-lectura-foco'),
+    out: ['.presentar-salir', '[data-lectura-volver]'].filter((q) => document.querySelector(q)?.checkVisibility()), kept: localStorage.getItem('biblical-atlas:pref:lectura-foco') }));
+  for (const screen of [SMALL, DESKTOP]) {
+    const width = screen.viewport.width, page = await open(screen, 'leer=hch-16');
+    // A presentation first, and then only the reading: the presentation ends.
+    await choosePresent(page);
+    await page.locator('[data-lectura-foco]').evaluate((e) => e.click());
+    await still(page);
+    assert.deepEqual(await out(page), { presenting: false, only: true, out: ['[data-lectura-volver]'], kept: '1' }, `${width}: only the reading`);
+    // The choice is remembered on loading: a presentation that begins, or a chapter that opens in it, keeps «Salir».
+    await present(page);
+    assert.deepEqual(await out(page), { presenting: true, only: false, out: ['.presentar-salir'], kept: '1' }, `${width}: a presentation`);
+    await page.goto('about:blank');
+    await page.goto(`${base}index.html#sel=recorrido:de-babilonia-a-jerusalen&paso=2`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.BE?.D && window.__be, null, { timeout: 60000 });
+    await still(page);
+    await present(page);
+    await page.evaluate(() => { location.hash = 'leer=hch-16'; });
+    await page.waitForFunction(() => BE.lectura.abierta);
+    await still(page);
+    assert.deepEqual(await out(page), { presenting: true, only: false, out: ['.presentar-salir'], kept: '1' }, `${width}: a chapter in a presentation`);
+    await page.goBack();
+    await page.waitForFunction(() => !BE.lectura.abierta);
+    await page.goForward();
+    await page.waitForFunction(() => BE.lectura.abierta);
+    await still(page);
+    assert.deepEqual(await out(page), { presenting: true, only: false, out: ['.presentar-salir'], kept: '1' }, `${width}: Back and Forward`);
+    assert.deepEqual(page.pageErrors, []);
+    await page.context().close();
+  }
+});
+
+test('on a phone nothing opens the time line in a presentation, nor changes the choice kept, and its end gives back what the address said', async () => {
+  const page = await open(SMALL, 't=30.3000&sel=lugar:nazaret');
+  const folded = async (name) => { await still(page); assert.deepEqual([await page.evaluate(() => document.querySelector('#carriles').checkVisibility()), await kept(page), await presenting(page)], [false, null, true], name); };
+  const opened = () => page.evaluate(() => document.querySelector('#carriles').checkVisibility());
+  await choosePresent(page);
+  assert.equal(await page.locator('#linea-fecha').isVisible(), false, 'the button that opens the line');
+  const date = page.locator('#linea-fecha-fija');
+  assert.equal(await date.textContent(), await page.locator('#linea-fecha').textContent());
+  await date.tap(); await folded('a tap on the date');
+  const b = await date.boundingBox(), touch = await page.context().newCDPSession(page), at = (y) => [{ x: b.x + 20, y }];
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(b.y + 20) });
+  for (const d of [15, 40, 90, 160]) await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(b.y + 20 - d) });
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await folded('a finger that goes up');
+  await page.keyboard.press('t'); await folded('the T key');
+  // An address with the line open, and Back to it.
+  await page.evaluate(() => { location.hash = 't=30.3000&sel=lugar:nazaret&linea=grande'; }); await folded('an address with the line open');
+  await page.evaluate(() => { location.hash = 't=30.3000&sel=lugar:jerusalen'; }); await folded('another address');
+  await page.goBack(); await folded('Back');
+  // On its side the phone has the wide page: standing again, the line is folded.
+  await page.setViewportSize({ width: 844, height: 390 }); await still(page);
+  await page.setViewportSize(SMALL.viewport); await folded('the phone turned and turned back');
+  await page.evaluate(() => { location.hash = 't=30.3000&sel=lugar:nazaret&linea=grande'; }); await folded('an address with the line open, after turning');
+  await page.evaluate(() => { location.hash = 't=30.3000&sel=lugar:nazaret&linea=grande&ahora=1'; }); await folded('«Ahora mismo»');
+  await page.locator('.presentar-salir').click(); await still(page);
+  assert.equal(await opened(), false, '«Ahora mismo» still has it folded');
+  await page.evaluate(() => BE.cerrarAhora()); await still(page);
+  assert.deepEqual([await opened(), await kept(page)], [true, null], 'the end gives back the line');
+  assert.equal(await page.locator('#linea-fecha-fija').isVisible(), false);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
 });
 
 test('a presentation shows every stop of every story whole at 1440 × 900', { timeout: 240000 }, async () => {

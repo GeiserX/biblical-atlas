@@ -51,10 +51,17 @@ function pasajesTramo(x) {
 const FOCUS_KEY = 'biblical-atlas:pref:lectura-foco';
 const keptFocus = () => { try { return localStorage.getItem(FOCUS_KEY) === '1'; } catch { return false; } };
 let foco = keptFocus();
-function setFocus(on) { foco = on; try { localStorage.setItem(FOCUS_KEY, on ? '1' : '0'); } catch { /* sin almacenamiento */ } }
+function setFocus(on) { if (on && BE.presenting()) BE.recorridos.presentar(false); foco = on; try { localStorage.setItem(FOCUS_KEY, on ? '1' : '0'); } catch { /* sin almacenamiento */ } }
 function aplicarFoco() {
   document.documentElement.classList.toggle('be-lectura-foco', abierta() && foco);
   requestAnimationFrame(() => BE.mapa?.gl?.resize());
+}
+
+/** A presentation begins: «Solo lectura y mapa» ends, and the choice kept for the next reading does not change. */
+function leaveOnlyReading() {
+  if (!foco) return;
+  foco = false;
+  if (abierta()) pintar(); else aplicarFoco();
 }
 
 /** Versículo en que empieza una cita dentro del capítulo (0 si viene del capítulo anterior). */
@@ -487,12 +494,12 @@ BE.parametros.push(
   { nombre: 'leer', historia: true, escribir: idTramo,
     leer(v) { if (tramoDeId(v)) { if (v !== idTramo()) abrir(v, { desdeHash: true }); } else if (abierta() || L.ask) cerrar(true); } },
   { nombre: 'foco', escribir: () => (abierta() && foco ? '1' : null),
-    leer(v) { foco = v == null ? keptFocus() : v === '1'; if (abierta()) pintar(); else aplicarFoco(); } },
+    leer(v) { foco = !BE.presenting() && (v == null ? keptFocus() : v === '1'); if (abierta()) pintar(); else aplicarFoco(); } },
   { nombre: 'pas', escribir: () => (abierta() && L.pas >= 0 ? String(L.pas + 1) : null),
     leer(v) { if (abierta()) { const n = (+v || 0) - 1; if (n !== L.pas && L.ps.length) { showPassage(Math.max(-1, Math.min(n, L.ps.length - 1))); } } } },
 );
 
-BE.lectura = { get choosing() { return L.choosing; }, closeChooser(inside) { choose(false); if (inside) $('#vista-lectura [data-lectura-elegir]').focus(); }, focusTitle, passageDate, abrir, ask, abrirTramo, tramoDeId, nombreTramo, cerrar, followed, pasajes, leerSel,
+BE.lectura = { get choosing() { return L.choosing; }, closeChooser(inside) { choose(false); if (inside) $('#vista-lectura [data-lectura-elegir]').focus(); }, focusTitle, leaveOnlyReading, passageDate, abrir, ask, abrirTramo, tramoDeId, nombreTramo, cerrar, followed, pasajes, leerSel,
   /** Personas que aparecen en los pasajes del capítulo abierto y, si es una carta, su escritor. */
   personas: () => {
     const s = new Set((L.ps || []).flatMap((x) => x.personas || []));

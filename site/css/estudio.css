@@ -1008,9 +1008,10 @@ details.grafo-leyenda[open] { padding-bottom: 8px; }
 /* The time line, folded to its thin line; on a phone, BE.prestarLinea folds it. */
 @media (min-width: 761px) {
   .be-presentando .app { --timeline-h: 74px !important; }
-  .be-presentando .linea { grid-template: 74px / calc(clamp(280px, 27vw, 380px) + 22px) minmax(0, 1fr); }
-  .be-presentando .linea > .follow { grid-area: 1 / 1; position: static; width: auto; }
-  .be-presentando .linea-cuerpo { grid-area: 1 / 2; overflow: hidden; }
+  .be-presentando .linea { grid-template: 74px / minmax(0, 1fr); }
+  .be-presentando .following .linea { grid-template-columns: calc(clamp(280px, 27vw, 380px) + 22px) minmax(0, 1fr); }
+  .be-presentando .linea > .follow { grid-area: 1 / 1; position: relative; inset: 0; width: auto; }
+  .be-presentando .linea-cuerpo { grid-area: 1 / -2; overflow: hidden; }
   .be-presentando .linea-cabeza { grid-template-columns: minmax(0, 1fr); }
   .be-presentando :is(.linea-barra, .linea-cuerpo > :not(.linea-cabeza), #carriles, .linea-ir-sel) { display: none; }
 }

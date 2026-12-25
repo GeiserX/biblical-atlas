@@ -317,13 +317,14 @@ function avanzar(d) {
   if (!BE.follow.step(d)) BE.saltar(d);
 }
 let showed = false;   // the presentation has had something to follow
-/** Without its story there is nothing to present, and the page had no tools: it ends there. */
+/** Without its story there is nothing to present, and the page had no tools: it ends there. Behind the landing page, always. */
 function endWithStory() {
   if (!raiz.classList.contains('be-presentando')) return;
-  if (BE.follow.now) showed = true; else if (showed) presentar(false);
+  if (BE.follow.now) showed = true; else if (showed || BE.portada?.abierta) presentar(false);
 }
 function presentar(on) {
   raiz.classList.toggle('be-presentando', on);
+  if (on) BE.lectura.leaveOnlyReading();   // it hides the bar that has «Salir»
   showed = on && !!BE.follow.now;
   if (on || !BE.nowOpen()) BE.prestarLinea(on);
   // Con `display` y no con `hidden`: `.be-btn` pone el suyo, y el botón se quedaba a la vista empujando el buscador.
@@ -332,6 +333,10 @@ function presentar(on) {
   const lost = !on && [salida, document.body].includes(document.activeElement);
   if (salida) salida.style.display = on ? '' : 'none';
   if (lost) document.getElementById('estudio-boton').focus();
+  // What opened it is hidden now: the keyboard goes on from the step that comes next or, without a story, from «Salir».
+  if (on && (document.activeElement === document.body || !document.activeElement.checkVisibility())) {
+    ['#follow [data-follow="1"]', '#follow [data-follow="-1"]', '.presentar-salir'].map((q) => document.querySelector(q)).find((b) => b && !b.disabled && b.checkVisibility())?.focus({ preventScroll: true });
+  }
   if (on) {
     $('#panel-cuerpo').scrollTop = 0;   // la sala ve el número, la fecha y el título
     raiz.requestFullscreen?.().catch(() => {});

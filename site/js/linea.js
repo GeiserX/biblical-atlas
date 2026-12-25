@@ -533,7 +533,7 @@ function pintarLineaFija() {
   const svg = $('#linea-svg');
   const pista = $('#pista'), cuerpo = $('#linea-cuerpo'), plegado = plegada();
   // El ancho del botón de la fecha sale de los años a la vista, no de la fecha: al arrastrar, los puntos no se mueven.
-  if (plegado) $('#linea-fecha').classList.toggle('linea-fecha--ancha', span() < 4 || E.vista[0] < 1);
+  if (plegado) for (const b of document.querySelectorAll('.linea-fecha')) b.classList.toggle('linea-fecha--ancha', span() < 4 || E.vista[0] < 1);
   anchoLinea = pista.clientWidth || 800;
   cabAlto = pista.offsetHeight || EJE;
   // Todo lo que el pintado necesita medir del panel se lee aquí, antes de escribir nada: leerlo después de poner los
@@ -1898,7 +1898,7 @@ function pintarPuntos(g, x, rotulo) {
   g.innerHTML = `${html}<line x1="${x}" x2="${x}" y1="${y - 7}" y2="${cabAlto}" class="cursor-linea"/><circle cx="${x}" cy="${y}" r="6.5" class="punto--aqui"/>`;
   const b = $('#linea-fecha');
   if (b.firstElementChild.textContent === rotulo) return;
-  b.firstElementChild.textContent = rotulo;
+  b.firstElementChild.textContent = $('#linea-fecha-fija').textContent = rotulo;
   b.setAttribute('aria-label', BE.t('line.openDate', '{date}: abrir la línea de tiempo', { date: rotulo }));
 }
 function pintarCursor() {
@@ -2003,7 +2003,8 @@ let abierta = false;
 try { abierta = localStorage.getItem(CLAVE_ABIERTA) === '1'; } catch { /* sin almacenamiento */ }
 const plegada = () => telefono.matches && document.documentElement.classList.contains('be-linea-plegada');
 const lineaAbierta = () => telefono.matches && L.grande;
-/** Lo que «Ahora mismo» devolverá al cerrarse mientras tiene la línea plegada (prestarLinea): si estaba abierta. Si no, null. */
+/** Lo que «Ahora mismo» o la presentación devolverán al cerrarse mientras tienen la línea plegada (prestarLinea): si estaba
+    abierta. Si no, null. */
 let prestada = null;
 /** Quién había en un lugar (la sincronía) ocupa la línea: mientras se ve, no está plegada, y lo que tapa no toma el foco.
     «Ahora mismo» la pliega con ella. Plegada, las filas se olvidan: al abrirla se reparten y enseñan la de lo elegido, como si
@@ -2058,7 +2059,8 @@ const presenting = () => document.documentElement.classList.contains('be-present
     la devuelve como estaba, salvo que entretanto otra cosa la haya abierto o plegado: quien lee, o el teléfono al girar (ponerGrande lo
     olvida). */
 function prestarLinea(on) {
-  if (on) { if (telefono.matches && !plegada()) ponerGrande(false, false, L.grande); }
+  // A presentation borrows it folded too: whatever would open it meanwhile is only noted.
+  if (on) { if (telefono.matches && (presenting() || !plegada())) ponerGrande(false, false, prestada ?? L.grande); }
   else if (prestada != null && !presenting()) ponerGrande(prestada);
 }
 /** On a phone, a guided story, a chapter and the landing page start with the time line folded: open, it leaves the card 49 px,
@@ -2074,7 +2076,7 @@ function foldLine() {
     nothing is decoded, so a broken «%» cannot throw. */
 const foldLineFor = (href) => { if (/[#&](?:sel=recorrido(?::|%3a)|leer=)/i.test(href)) foldLine(); };
 /** La tecla T, el botón de alto y el menú cambian lo que se ve: alta si se ve normal, normal si se ve alta. */
-const alternarGrande = () => ponerGrande(!grandeVista(), true);
+const alternarGrande = () => { if (!presenting()) ponerGrande(!grandeVista(), true); };
 function fijar(id) {
   const i = L.fijados.indexOf(id);
   if (i >= 0) L.fijados.splice(i, 1); else L.fijados.push(id);
@@ -2975,7 +2977,7 @@ function iniciarLinea() {
   $('#linea').addEventListener('pointerdown', (e) => {
     if (tiron && tiron.id !== e.pointerId) return;
     const deRaya = plegada();
-    tiron = !estrecha() || e.button > 0 || e.target.closest('#follow, #vista-sincronia') || !(deRaya || e.target.closest('.linea-barra')) ? null
+    tiron = !estrecha() || presenting() || e.button > 0 || e.target.closest('#follow, #vista-sincronia') || !(deRaya || e.target.closest('.linea-barra')) ? null
       : { id: e.pointerId, x: e.clientX, y: e.clientY, deRaya, t: e.target.closest('#pista') ? E.t : null };
   }, true);
   window.addEventListener('pointermove', (e) => {
@@ -2996,7 +2998,7 @@ function iniciarLinea() {
   for (const tipo of ['pointerup', 'pointercancel']) window.addEventListener(tipo, (e) => { if (tiron?.id === e.pointerId) tiron = null; }, true);
   nombrarAlto();
   // Al girar el teléfono o cambiar el ancho de la ventana, cada forma de la página abre como siempre.
-  telefono.addEventListener('change', () => { tiron = null; nombrarAlto(); ponerGrande(altaDeInicio()); if (presenting()) prestarLinea(true); });
+  telefono.addEventListener('change', () => { tiron = null; nombrarAlto(); if (telefono.matches && presenting()) ponerGrande(false, false, abierta); else ponerGrande(altaDeInicio()); });
   $('#reproducir').addEventListener('click', () => BE.alternarReproduccion());
   $('#anterior').addEventListener('click', () => saltar(-1));
   $('#siguiente').addEventListener('click', () => saltar(1));
@@ -3059,8 +3061,8 @@ BE.parametros.push(
   { nombre: 'bucle', escribir: () => rango(L.bucle), leer: (v) => { L.bucle = leerRango(v); } },
   // La línea alta es como abre en la pantalla ancha y alta: la dirección solo lo dice cuando no es lo de siempre
   // («linea=normal» en esa pantalla, «linea=grande» en el móvil o en una pantalla baja). El móvil no escribe «normal»: su
-  // línea plegada no dice nada de cómo ha de verla en una pantalla ancha quien abra el enlace. Mientras «Ahora mismo» la
-  // tiene plegada, la dirección dice y pone lo que devolverá al cerrarse.
+  // línea plegada no dice nada de cómo ha de verla en una pantalla ancha quien abra el enlace. Mientras «Ahora mismo» o la
+  // presentación la tienen plegada, la dirección dice y pone lo que devolverá al cerrarse.
   { nombre: 'linea', escribir: () => { const on = prestada ?? L.grande; return on === altaDeInicio() || (estrecha() && !on) ? null : on ? 'grande' : 'normal'; },
     leer: (v) => { const on = v === 'grande' ? true : v === 'normal' && !estrecha() ? false : altaDeInicio(); if (prestada != null) { prestada = on; return; } if (on !== $('#app').classList.contains('linea-grande')) ponerGrande(on); else { L.grande = on; plegarLinea(); } } },
   // Sin «meses» en la dirección vale lo de siempre: ambos, también en el móvil.
@@ -3079,7 +3081,7 @@ function ponerMarcaPulsada(id, persona = null) {
 }
 
 Object.assign(BE, {
-  pintarLineaFija, pintarCursor, fechaVisible, iniciarLinea, irA, encuadrarTiempo, duracion, ponerGrande, prestarLinea, foldLine, foldLineFor, alternarGrande, lineaAbierta, plegarLinea, colorPotencia, fmtMes,
+  pintarLineaFija, pintarCursor, fechaVisible, iniciarLinea, irA, encuadrarTiempo, duracion, ponerGrande, prestarLinea, presenting, foldLine, foldLineFor, alternarGrande, lineaAbierta, plegarLinea, colorPotencia, fmtMes,
   marcaPulsada, carrilPulsado, ponerMarcaPulsada, lineaEstado: L, SPAN_MIN,
 });
 })();
