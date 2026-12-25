@@ -2053,12 +2053,13 @@ function ponerGrande(on, pedida = false, presta = null) {
   if (b) b.setAttribute('aria-pressed', String(grandeVista()));
   BE.guardarHash();
 }
-/** «Ahora mismo» pliega la línea del teléfono, también con la sincronía encima, y al cerrarse la devuelve
-    como estaba, salvo que entretanto otra cosa la haya abierto o plegado: quien lee, o el teléfono al girar (ponerGrande lo
+const presenting = () => document.documentElement.classList.contains('be-presentando');
+/** «Ahora mismo» y la presentación pliegan la línea del teléfono, también con la sincronía encima, y al cerrarse la última
+    la devuelve como estaba, salvo que entretanto otra cosa la haya abierto o plegado: quien lee, o el teléfono al girar (ponerGrande lo
     olvida). */
 function prestarLinea(on) {
   if (on) { if (telefono.matches && !plegada()) ponerGrande(false, false, L.grande); }
-  else if (prestada != null) ponerGrande(prestada);
+  else if (prestada != null && !presenting()) ponerGrande(prestada);
 }
 /** On a phone, a guided story, a chapter and the landing page start with the time line folded: open, it leaves the card 49 px,
     and neither the text nor the quiz of a story can be read. It stays folded for the rest of the visit until somebody opens it.
@@ -2994,7 +2995,7 @@ function iniciarLinea() {
   for (const tipo of ['pointerup', 'pointercancel']) window.addEventListener(tipo, (e) => { if (tiron?.id === e.pointerId) tiron = null; }, true);
   nombrarAlto();
   // Al girar el teléfono o cambiar el ancho de la ventana, cada forma de la página abre como siempre.
-  telefono.addEventListener('change', () => { tiron = null; nombrarAlto(); ponerGrande(altaDeInicio()); });
+  telefono.addEventListener('change', () => { tiron = null; nombrarAlto(); ponerGrande(altaDeInicio()); if (presenting()) prestarLinea(true); });
   $('#reproducir').addEventListener('click', () => BE.alternarReproduccion());
   $('#anterior').addEventListener('click', () => saltar(-1));
   $('#siguiente').addEventListener('click', () => saltar(1));

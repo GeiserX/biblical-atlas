@@ -316,8 +316,16 @@ function ponerClase(nombre, on) { BE.ponerPreferencia(nombre, on); pintarMenu();
 function avanzar(d) {
   if (!BE.follow.step(d)) BE.saltar(d);
 }
+let showed = false;   // the presentation has had something to follow
+/** Without its story there is nothing to present, and the page had no tools: it ends there. */
+function endWithStory() {
+  if (!raiz.classList.contains('be-presentando')) return;
+  if (BE.follow.now) showed = true; else if (showed) presentar(false);
+}
 function presentar(on) {
   raiz.classList.toggle('be-presentando', on);
+  showed = on && !!BE.follow.now;
+  if (on || !BE.nowOpen()) BE.prestarLinea(on);
   // Con `display` y no con `hidden`: `.be-btn` pone el suyo, y el botón se quedaba a la vista empujando el buscador.
   const salida = document.querySelector('.presentar-salir');
   // The button that ends it leaves the page, and the keyboard began again from the top: it goes on from «Estudio».
@@ -509,7 +517,7 @@ function salir() {
   (card.checkVisibility() ? card : $('#hoja-asa')).focus({ preventScroll: true });
 }
 BE.inicios.push(() => ajustarFechas(), iniciar);
-BE.pintores.push(seguirSeleccion);
+BE.pintores.push(seguirSeleccion, endWithStory);
 // La parada solo va en la dirección mientras el recorrido está elegido: al quitarlo (Atrás a la portada, otra
 // selección) no se queda colgada hasta el fotograma que lo cierra. Recién elegido, antes de que seguirSeleccion lo
 // abra, ya dice la parada en la que va a abrir (la de la dirección, la guardada o la primera): si no, el historial veía
