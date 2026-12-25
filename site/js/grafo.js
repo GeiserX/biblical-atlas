@@ -157,7 +157,8 @@ function placeLine(a, fromPerson, personId) {
   if (a.origen !== 'evento') return null;
   const e = eventOfEdge(a);
   if (!e) return null;
-  const word = BE.passedIn(e) && !roleVerb(e, personId) ? BE.t('graph.passByHere', 'pasa sin detenerse') : fromPerson ? 'estuvo aquí' : roleVerb(e, personId) || (placedBy(e, personId) ? 'presente' : IN_EVENT);
+  const role = e.roles?.[personId], away = !!role?.place && role.place !== e.lugares?.[0];   // what they do is at another place
+  const word = BE.passedIn(e) && (away || !roleVerb(e, personId)) ? BE.t('graph.passByHere', 'pasa sin detenerse') : fromPerson ? 'estuvo aquí' : roleVerb(e, personId) || (placedBy(e, personId) ? 'presente' : IN_EVENT);
   return { word, eventWindow: BE.ventanaEvento?.(e) || null };
 }
 /** The events of each series of the account (orden_relato), in their order. */

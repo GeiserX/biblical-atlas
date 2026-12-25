@@ -366,6 +366,17 @@ test('what is read aloud of the journey names Pablo as his card does', async () 
   await page.waitForFunction(() => /junto a Salmone/.test(document.querySelector('#anuncio-estudio')?.textContent));
   assert.match(await page.locator('#anuncio-estudio').textContent(), /Paulo pasa junto a Salmone\./);
 });
+test('what somebody does at another place of an event is not said of the place that the ship only passes', async () => {
+  const page = await openPage({ ...DESKTOP, map: false }, 'sel=viaje:viaje-a-roma');
+  const words = await page.evaluate(() => {
+    const BE = window.BE, e = BE.D.eventos.find((x) => x.id === 'tormenta-y-naufragio'), t = BE.momentoEvento(e);
+    const said = (from, to) => [...new Set(BE.grafo.nodos(from, t).filter((x) => x.sel === to).flatMap((x) => x.aristas.map((a) => a.word || a.verbo)))];
+    const both = () => [said('persona:pablo', 'lugar:cauda'), said('lugar:cauda', 'persona:pablo')];
+    e.roles = { pablo: { role: 'spoke', verb: 'habla a la tripulación', place: 'creta' } };
+    return both();
+  });
+  for (const list of words) { assert.ok(list.length); assert.deepEqual(list.filter((w) => !/^pasa (ahora, )?sin detenerse$/.test(w)), []); }
+});
 for (const [place, n, passage] of [['Salmone', 5, 'Hch27:7'], ['Cauda', 7, 'Hch27:16']]) {
   test(`nothing says that somebody was in ${place}, which the ship only passes`, async () => {
     const id = place.toLowerCase(), page = await openPage({ ...DESKTOP, map: false }, `sel=parada:viaje-a-roma/${n}`);
