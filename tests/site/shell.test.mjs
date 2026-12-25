@@ -757,9 +757,25 @@ test('independence notice, referral/ShinyProxy removal, robots.txt, sitemap.xml,
 
 test('«Acerca de» says what a record without a mark means (I-16)', () => {
   const about = fs.readFileSync(path.join(SITE, 'acerca.html'), 'utf8');
-  assert.match(about, /Un dato sin marca está comprobado con sus fuentes; el que aún no hemos comprobado lleva la marca «<a href="https:\/\/biblical-atlas\.geiser\.cloud\/docs\/investigacion\/registro\/pendientes\/" target="_blank" rel="noopener">Pendiente de verificar<\/a>»\./);
+  assert.match(about, /Un dato sin marca está comprobado con sus fuentes, salvo unas pocas relaciones; el que aún no hemos comprobado lleva la marca «<a href="https:\/\/biblical-atlas\.geiser\.cloud\/docs\/investigacion\/registro\/pendientes\/" target="_blank" rel="noopener">Pendiente de verificar<\/a>»\./);
   // The page the mark opens is in the registry build.py writes.
   assert.ok(fs.existsSync(path.join(ROOT, 'docs/investigacion/registro/pendientes.md')));
+});
+
+test('every name in the list of what is still to be verified opens the card with the mark, and the last section says which cards have none', async () => {
+  const [marked, bare] = fs.readFileSync(path.join(ROOT, 'docs/investigacion/registro/pendientes.md'), 'utf8').split('## Relaciones y candidatos sin la marca')
+    .map((t) => [...t.matchAll(/^\| .*?\[\*\*.+?\*\*\]\(https:\/\/biblical-atlas\.geiser\.cloud\/#sel=([^)]+)\)/gm)].map((m) => m[1]));
+  assert.ok(marked.length > 0 && bare.length > 0);
+  const ctx = await newContext(), page = await newPage(ctx);
+  await page.goto(`${base}index.html#t=50.3000`);
+  await started(page);
+  const wrong = await page.evaluate(([marked, bare]) => {
+    const card = (sel) => { const k = sel.indexOf(':'), type = BE.tipos.get(sel.slice(0, k)), id = sel.slice(k + 1); return type.existe(id) ? type.ficha(id) : null; };
+    const hasMark = (sel) => /estado--pendiente/.test(card(sel) || '');
+    return { noMark: marked.filter((sel) => !hasMark(sel)), noCard: bare.filter((sel) => !card(sel)), marked: bare.filter((sel) => sel.startsWith('persona:') && hasMark(sel) && !marked.includes(sel)) };
+  }, [marked, bare]);
+  assert.deepEqual(wrong, { noMark: [], noCard: [], marked: [] });
+  await ctx.close();
 });
 
 test('404.html works at any depth: every address in it is absolute', () => {

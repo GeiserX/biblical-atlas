@@ -1883,25 +1883,55 @@ def _anio_era(y):
     return f"{1 - y} a.e.c." if isinstance(y, int) and y <= 0 else f"{y} e.c."
 
 
-def _pendientes(docs, fich, libros):
-    """La lista de lo pendiente: las filas de los demás registros cuyo estado es «pendiente», cada una con su nombre
-    enlazado a su ficha en el atlas. Sale de esos registros, así que no puede decir otra cosa. Devuelve (líneas, cuántas)."""
-    ficha = {f"]({GITHUB}{f})": f"{ATLAS}#sel={ABRE[t]}:{i}" for (t, i), f in fich.items()}
-    ficha.update({f"| **{l['nombre']}**: ": f"{ATLAS}#sel=libro:{l['slug']}" for l in libros})   # todos en data/books.yaml
-    out, n = _cabeza("Pendiente de verificar"), 0
+def _con_marca(salida):
+    """Lo que lleva «Pendiente de verificar» en su ficha si su `estado`, el campo que lee el sitio, no es «verificado»:
+    {(registro, sección): [(sel, estado)]}, en el orden de las filas de esa sección."""
+    objetos = {t: list(salida[t].values()) if isinstance(salida[t], dict) else salida[t] for t in ABRE}
+    # La ficha de un recorrido no pone la marca.
+    out = {(t, titulo): [(f"{ABRE[t]}:{o['id']}", o["estado"]) for o in objetos[t]]
+           for t, titulo in [("lugares", "Lugares"), ("personas", "Personas"), ("viajes", "Viajes"), ("cartas", "Cartas"),
+                             ("eventos", "Eventos"), ("periodos", "Periodos"), ("hallazgos", "Hallazgos")]}
+    out["viajes", "Paradas"] = [(f"parada:{v['id']}/{p['orden']}", p["estado"])
+                                for v in salida["viajes"] for p in v.get("paradas") or []]
+    out["libros", "Libros"] = [(f"libro:{l['slug']}", l["estado"]) for l in salida["libros"] if _tiene_hechos(l)]
+    return out
+
+
+def _tiene_hechos(libro):
+    return any(k in libro for k in ("escritor", "lugar", "fecha", "abarca"))
+
+
+def _pendientes(docs, fich, salida):
+    """La lista de lo pendiente, con las filas de los demás registros y el nombre de cada una enlazado a su ficha en el
+    atlas: por tipo, lo que lleva la marca en su ficha, y al final lo que está pendiente en los datos y no la lleva (una
+    relación, un candidato). Devuelve (líneas, cuántas con marca, cuántas sin ella)."""
+    marca = _con_marca(salida)
+    ficha = {f"]({GITHUB}{f})": f"{ABRE[t]}:{i}" for (t, i), f in fich.items()}
+    enlazar = lambda fila, sel: re.sub(r"\*\*(.+?)\*\*", lambda m: f"[**{m[1]}**]({ATLAS}#sel={sel})", fila, count=1) if sel else fila
+    out, n, resto = _cabeza("Pendiente de verificar"), 0, []
     out.extend(["Lo que lleva la marca «Pendiente de verificar» en el atlas: un dato que nadie ha comprobado todavía en su "
-                "fuente, o una fecha que calculamos nosotros y que ninguna publicación da. El nombre abre la ficha; en una "
-                "parada, la de su viaje.", ""])
+                "fuente, o una fecha que calculamos nosotros y que ninguna publicación da. El nombre abre la ficha que "
+                "lleva la marca, también en cada parada de un viaje.", ""])
     for nombre, titulo in REGISTROS:
-        filas = []
-        for fila in docs.get(nombre, []):
-            if fila.endswith("| pendiente |"):
-                url = next((u for f, u in ficha.items() if f in fila), None)
-                filas.append(re.sub(r"\*\*(.+?)\*\*", lambda m: f"[**{m[1]}**]({url})", fila, count=1) if url else fila)
+        filas, seccion, vistas = [], None, {}
+        for linea in docs.get(nombre, []):
+            if linea.startswith("## "):
+                seccion = linea[3:]
+            elif linea.startswith("| ") and linea != CABECERA:
+                vistas.setdefault(seccion, []).append(linea)
+        for seccion, suyas in vistas.items():
+            if (nombre, seccion) in marca:
+                filas += [enlazar(f, sel) for f, (sel, estado) in zip(suyas, marca[nombre, seccion], strict=True) if estado != "verificado"]
+            else:
+                resto += [enlazar(f, next((s for u, s in ficha.items() if u in f), None)) for f in suyas if f.endswith("| pendiente |")]
         if filas:
             _seccion(out, titulo, filas)
         n += len(filas)
-    return out, n
+    if resto:
+        _seccion(out, "Relaciones y candidatos sin la marca", resto)
+        k = out.index("## Relaciones y candidatos sin la marca") + 2
+        out[k:k] = ["También están pendientes en los datos, pero la ficha que abre el nombre no pone la marca en ellos.", ""]
+    return out, n, len(resto)
 
 
 def registros(salida, legado, datos):
@@ -2045,7 +2075,7 @@ def registros(salida, legado, datos):
                 "Aquí solo salen los hechos que llevan fuente.", ""])
     filas = []
     for l in salida["libros"]:
-        if not any(k in l for k in ("escritor", "lugar", "fecha", "abarca")):
+        if not _tiene_hechos(l):
             continue
         partes = [f"escrito por {l['escritor']}" if l.get("escritor") else "",
                   f"en {l['lugar']}" if l.get("lugar") else "",
@@ -2096,7 +2126,7 @@ def registros(salida, legado, datos):
                                                           f.get("publicado") or "sin dato", consultado)) + " |")
     out.append("")
     docs["fuentes"] = out
-    docs["pendientes"], n_pendientes = _pendientes(docs, fich, salida["libros"])
+    docs["pendientes"], con_marca, sin_marca = _pendientes(docs, fich, salida)
 
     n_paradas = sum(len(v.get("paradas") or []) for v in salida["viajes"])
     cuentas = {"lugares": len(L), "personas": len(P), "viajes": f"{len(salida['viajes'])} ({n_paradas} paradas)",
@@ -2104,7 +2134,7 @@ def registros(salida, legado, datos):
                "hallazgos": len(salida["hallazgos"]), "recorridos": len(salida["recorridos"]),
                "libros": f"{len(salida['libros'])} libros, {len(salida['calendario'].get('meses') or [])} meses",
                "cobertura": f"{tot_cob['completos']} de {tot_cob['capitulos']} capítulos completos",
-               "fuentes": _cuenta_fuentes(salida), "pendientes": n_pendientes}
+               "fuentes": _cuenta_fuentes(salida), "pendientes": f"{con_marca} con la marca y {sin_marca} sin ella"}
     indice = ["<!-- Generado por scripts/build.py a partir de data/. No editar a mano. -->", "",
               "# Registro de investigación", "",
               "> Lo genera `scripts/build.py` a partir de `data/`, un fichero por tipo. No se edita a mano.",

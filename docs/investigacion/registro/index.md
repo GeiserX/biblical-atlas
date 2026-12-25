@@ -20,4 +20,4 @@ Cada fila es una afirmación con su fichero, su fuente, el día en que se leyó,
 | [Libros y calendario](libros.md) | 66 libros, 13 meses |
 | [Cobertura de la Biblia](cobertura.md) | 1189 de 1189 capítulos completos |
 | [Fuentes](fuentes.md) | 4464: 3421 enlazadas por algún dato, 1011 capítulos de la Biblia y 32 sin citar |
-| [Pendiente de verificar](pendientes.md) | 220 |
+| [Pendiente de verificar](pendientes.md) | 184 con la marca y 36 sin ella |
