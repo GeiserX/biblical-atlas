@@ -206,6 +206,8 @@ function seguirSeleccion() {
   R.id = id;
   if (id) {
     BE.estudio?.abrirSolo?.('recorrido');   // el recorrido lleva su propio mapa: se cierran grafo, conexión y lectura
+    // Without a stop it is a story that starts; with one, the way back to it (Back, a reload, its bar over one of its cards).
+    if (R.pasoHash == null) BE.foldLine();
     const rc = busca(id);
     R.paso = Math.min(rc.paradas.length - 1, R.pasoHash ?? guardado(id));
     R.pasoHash = null;

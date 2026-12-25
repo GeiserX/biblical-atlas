@@ -1220,3 +1220,90 @@ test('390x844 with the timeline open: the low card says whose it is, cut with an
   await page.evaluate(() => document.documentElement.classList.add('be-linea-plegada'));
   assert.equal(await page.locator('.low-name').isVisible(), false);
 });
+
+// ---------------------------------------------------------------------------
+// Open, the timeline leaves the card 49 px: the text and the quiz of a story could not be read
+// ---------------------------------------------------------------------------
+const savedOpen = (page) => page.evaluate(() => localStorage.getItem('biblical-atlas:pref:linea-abierta'));
+const openIs = (page, on) => page.waitForFunction((x) => BE.lineaAbierta() === x && (x || document.querySelector('#linea').offsetHeight < 100), on, { timeout: 15000 });
+const cardHeight = (page) => page.evaluate(() => document.querySelector('#panel-cuerpo').offsetHeight);
+/** The map with the timeline opened by hand. */
+async function withLineOpen(hash) {
+  const page = await openApp(PHONE_390, hash, { touch: true });
+  page.setDefaultTimeout(30000);
+  await page.locator('#linea-fecha').tap();
+  await openIs(page, true);
+  return page;
+}
+test('390: a guided story chosen with the timeline open starts folded, and opened again it stays open from stop to stop and on a reload', async () => {
+  const page = await withLineOpen('sel=persona:pablo&t=50.3000');
+  await page.evaluate(() => BE.seleccionar({ tipo: 'recorrido', id: 'de-babilonia-a-jerusalen' }));
+  await page.waitForFunction(() => !document.querySelector('#follow').hidden);
+  await openIs(page, false);
+  assert.ok(await cardHeight(page) > 300, `the card has ${await cardHeight(page)} px`);
+  assert.equal(await savedOpen(page), '1', 'folding for a story is not a choice of the reader');
+  await page.locator('#linea-fecha').tap();
+  await openIs(page, true);
+  await page.locator('#follow [data-follow="1"]').tap();
+  await page.waitForFunction(() => /paso=2/.test(location.hash));
+  // One of its cards, and the way back to the story with the bar.
+  await page.evaluate(() => BE.seleccionar({ tipo: 'lugar', id: 'babilonia' }));
+  await page.waitForFunction(() => /sel=lugar/.test(location.hash));
+  assert.equal(await page.evaluate(() => BE.lineaAbierta()), true, 'choosing a place folded it');
+  await page.locator('#follow [data-follow="1"]').tap();
+  await page.waitForFunction(() => /sel=recorrido/.test(location.hash));
+  assert.equal(await page.evaluate(() => BE.lineaAbierta()), true, 'the next stop folded it');
+  await page.reload();
+  await page.waitForFunction(() => window.__be && document.querySelector('#follow') && !document.querySelector('#follow').hidden);
+  await openIs(page, true);
+});
+test('390: a chapter and the reading of a week start with the timeline folded, and the next chapter leaves it as it is', async () => {
+  const page = await withLineOpen('sel=persona:pablo&t=50.3000');
+  for (const start of [() => BE.lectura.abrir('hch-16'), () => BE.lectura.abrirTramo('eze', 7, 8)]) {
+    await page.evaluate(start);
+    await openIs(page, false);
+    await page.locator('#linea-fecha').tap();
+    await openIs(page, true);
+  }
+  await page.evaluate(() => BE.lectura.abrir('eze-9'));
+  await page.waitForFunction(() => /leer=eze-9/.test(location.hash));
+  assert.equal(await page.evaluate(() => BE.lineaAbierta()), true);
+});
+test('390: «Inicio» folds the timeline, and a story opened from there starts folded', async () => {
+  const page = await withLineOpen('sel=persona:pablo&t=50.3000');
+  await page.locator('#inicio').tap();
+  await page.waitForFunction(() => BE.portada.abierta);
+  await openIs(page, false);
+  await page.locator('#vista-portada a[href^="#sel=recorrido:"]').first().tap();
+  await page.waitForFunction(() => !document.querySelector('#follow').hidden);
+  await openIs(page, false);
+  assert.ok(await cardHeight(page) > 300, `the card has ${await cardHeight(page)} px`);
+});
+test('390: left open last time, a story or the week opened from the start page starts folded, also when tapped before the data', async () => {
+  for (const [early, link] of [[false, 'a[href^="#sel=recorrido:"]'], [false, '[data-p="semana"]'], [true, '[data-p="semana"]']]) {
+    const ctx = await browser.newContext({ viewport: PHONE_390, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    await ctx.addInitScript(() => localStorage.setItem('biblical-atlas:pref:linea-abierta', '1'));
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(30000);
+    let give;
+    const later = new Promise((ok) => { give = ok; });
+    await page.route((url) => !url.href.startsWith(base.slice(0, base.lastIndexOf('/'))), (r) => r.abort());
+    if (early) await page.route(/\/data\.[^/]*js(on)?(\?|$)/, async (r) => { await later; await r.continue(); });
+    await page.goto(base, { waitUntil: 'domcontentloaded' });
+    if (!early) await page.waitForFunction(() => window.__be);
+    await page.waitForSelector(`#vista-portada ${link}`, { state: 'attached' });
+    await page.evaluate((q) => document.querySelector(`#vista-portada ${q}`).click(), link);
+    if (early) { assert.equal(await page.evaluate(() => !!window.__be), false, 'the data were there already'); give(); }
+    await page.waitForFunction(() => window.__be && !document.querySelector('#follow').hidden, null, { timeout: 30000 });
+    await openIs(page, false);
+    await ctx.close();
+  }
+});
+test('390: choosing a person or a place with the timeline open leaves it open', async () => {
+  const page = await withLineOpen('sel=persona:pablo&t=50.3000');
+  for (const sel of ['persona:pedro', 'lugar:corinto']) {
+    await page.evaluate((s) => BE.seleccionar(BE.parseSel(s)), sel);
+    await page.waitForFunction((s) => location.hash.includes(s), sel);
+    assert.equal(await page.evaluate(() => BE.lineaAbierta()), true, sel);
+  }
+});

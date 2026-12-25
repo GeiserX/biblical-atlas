@@ -2060,6 +2060,17 @@ function prestarLinea(on) {
   if (on) { if (telefono.matches && !plegada()) ponerGrande(false, false, L.grande); }
   else if (prestada != null) ponerGrande(prestada);
 }
+/** On a phone, a guided story, a chapter and the landing page start with the time line folded: open, it leaves the card 49 px,
+    and neither the text nor the quiz of a story can be read. It stays folded for the rest of the visit until somebody opens it.
+    The choice the phone keeps (CLAVE_ABIERTA) is not touched, so a reload opens as before. «Ahora mismo» gives back what is
+    left here. */
+function foldLine() {
+  if (!telefono.matches) return;
+  abierta = false;
+  if (prestada != null) prestada = false; else if (L.grande) ponerGrande(false);
+}
+/** The same for an address of the landing page, when it leads to a story or to a chapter. */
+const foldLineFor = (href) => { if (/[#&](?:sel=recorrido:|leer=)/.test(href)) foldLine(); };
 /** La tecla T, el botón de alto y el menú cambian lo que se ve: alta si se ve normal, normal si se ve alta. */
 const alternarGrande = () => ponerGrande(!grandeVista(), true);
 function fijar(id) {
@@ -2953,6 +2964,8 @@ function iniciarLinea() {
     if (tiron?.id !== e.pointerId) return;
     const dx = Math.abs(e.clientX - tiron.x), dy = (e.clientY - tiron.y) * (tiron.deRaya ? -1 : 1);
     if (dx > 10 && dx > Math.abs(dy)) { tiron = null; return; }   // de lado: es la fecha lo que se mueve
+  // Left before the data were there: the landing page is still up, and base.js is about to open the address it leads to.
+  if (document.documentElement.classList.contains('be-con-portada')) foldLineFor(location.hash);
     if (dy < 24) return;
     const { deRaya, t } = tiron;
     tiron = null;
@@ -3050,7 +3063,7 @@ function ponerMarcaPulsada(id, persona = null) {
 }
 
 Object.assign(BE, {
-  pintarLineaFija, pintarCursor, fechaVisible, iniciarLinea, irA, encuadrarTiempo, duracion, ponerGrande, prestarLinea, alternarGrande, lineaAbierta, plegarLinea, colorPotencia, fmtMes,
+  pintarLineaFija, pintarCursor, fechaVisible, iniciarLinea, irA, encuadrarTiempo, duracion, ponerGrande, prestarLinea, foldLine, foldLineFor, alternarGrande, lineaAbierta, plegarLinea, colorPotencia, fmtMes,
   marcaPulsada, carrilPulsado, ponerMarcaPulsada, lineaEstado: L, SPAN_MIN,
 });
 })();

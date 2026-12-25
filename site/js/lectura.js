@@ -322,10 +322,13 @@ function selectOwn(sel, encuadrar, mover = true) { L.own = BE.selTexto(sel); BE.
 /** La salida de «Solo lectura y mapa», arriba y siempre a la vista: la casilla queda al final de la lectura. */
 function leaveFocus() { setFocus(false); pintar(); BE.guardarHash(); BE.escribirHash(); focusTitle(); }
 function focusTitle() { $('#vista-lectura .lectura-titulo')?.focus({ preventScroll: true }); }
-/** `id`: un capítulo («eze-7») o varios seguidos («eze-7-8»). Con `mover: false` el cursor se queda en su fecha. */
-function abrir(id, { pas = -1, desdeHash = false, sel = null, mover = true } = {}) {
+/** `id`: un capítulo («eze-7») o varios seguidos («eze-7-8»). Con `mover: false` el cursor se queda en su fecha. `back`: se
+    vuelve a esta lectura, no empieza. */
+function abrir(id, { pas = -1, desdeHash = false, sel = null, mover = true, back = false } = {}) {
   const p = tramoDeId(id);
   if (!p) return;
+  // On a phone a reading starts with the time line folded; from chapter to chapter of the same book it goes on as it is.
+  if (!desdeHash && !back && !(abierta() && BE.pasajeDeId(L.id).libro.num === p.libro.num)) BE.foldLine();
   // Un capítulo elegido bajo el grafo o una conexión no es una ficha a la que volver: «Cerrar» lo abriría otra vez.
   if (!abierta()) L.before = !desdeHash && !sel && E.sel && E.sel.tipo !== 'pasaje' ? { sel: E.sel, t: E.t } : null;
   BE.estudio.abrirSolo('lectura');
@@ -423,7 +426,7 @@ function followed(id = idTramo()) {
   return { kind: 'reading', id, sel: selTramo(x), name: nombreTramo(x), at: mine ? L.pas : -1, total: ps.length, people: ps.flatMap((p) => p.personas),
     items: ps.map((p, k) => ({ n: k + 1, name: p.titulo, meta: p.ref, t: BE.momentoDe(BE.parseSel(p.sel)) })),
     go(k) {
-      if (id !== idTramo()) { abrir(id); abrirPasaje(k); } else BE.historia.seguir(() => abrirPasaje(k));
+      if (id !== idTramo()) { abrir(id, { back: true }); abrirPasaje(k); } else BE.historia.seguir(() => abrirPasaje(k));
     } };
 }
 
