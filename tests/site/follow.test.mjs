@@ -275,8 +275,8 @@ test('a date the reader goes to with the search or with Back stops the playback 
   });
   const state = () => page.evaluate(() => [BE.selTexto(BE.E.sel), Math.floor(BE.E.t), BE.follow.playing]);
   const stop = 'parada:viaje-a-roma/8', [, year] = await state();
-  assert.notEqual(year, 45);
-  for (const [name, move, date] of [['the search', async () => { await page.locator('#q').fill('45 e.c.'); await page.locator('#q').press('Enter'); }, 45], ['Back', () => page.goBack(), year]]) {
+  assert.equal(year, 59);   // the stop began in 58: a year outside its dates closes its card
+  for (const [name, move, date] of [['the search', async () => { await page.locator('#q').fill('58 e.c.'); await page.locator('#q').press('Enter'); }, 58], ['Back', () => page.goBack(), year]]) {
     await part(page, 'play').click();
     await frames(page);
     assert.equal((await state())[2], true, `${name}: nothing plays, so this is no test`);

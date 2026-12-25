@@ -7,7 +7,7 @@
 'use strict';
 (() => {
 const BE = window.BE;
-const { E, sucio, programar, esc, $, clamp, tramo, fechaCorta, fmtAnio, citas, span, setT, reproducir, saltar, MESES, norm } = BE;
+const { E, sucio, programar, esc, $, clamp, tramo, fechaCorta, fmtAnio, citas, span, setT, EXTERNO, reproducir, saltar, MESES, norm } = BE;
 const tr = (s, v) => (BE.t ? BE.t(s, v) : s);
 const fsAxis = () => parseFloat(getComputedStyle($('#pista') || document.documentElement).getPropertyValue('--fs-axis')) || 10.5;
 
@@ -2227,7 +2227,7 @@ function clicMenu(e) {
   cerrarMenu();
   if (que === 'grande') alternarGrande();
   else if (que === 'sincronia') BE.sincronia.alternar();
-  else if (que === 'regla') { if (L.regla) salirDeRegla(); else { L.modoRegla = true; $('#pista').classList.add('modo-regla'); vigilarVistas(); $('#pista').focus({ preventScroll: true }); BE.avisar('Arrastra sobre la línea entre las dos fechas. Con el teclado: ve a cada fecha con las flechas y pulsa Intro. Esc, salir.', 9000); } }
+  else if (que === 'regla') { if (L.regla) salirDeRegla(); else { L.modoRegla = true; $('#pista').classList.add('modo-regla'); vigilarVistas(); $('#pista').focus({ preventScroll: true }); BE.avisar(RULER_HINT, 9000); } }
   else if (que === 'bucle') ponerBucle();
   else if (que === 'marcar') nuevoMarcador();
 }
@@ -2241,13 +2241,17 @@ function ponerSecular(on) {
 // ---------------------------------------------------------------------------
 let ayudaFechas = null, origenAyuda = null;
 const muestra = (cuerpo) => `<svg class="fa-muestra" viewBox="0 0 34 14" width="34" height="14" aria-hidden="true">${cuerpo}</svg>`;
-const palabras = (filas) => filas.map(([a, b]) => `<div><dt>${esc(tr(a))}</dt><dd>${esc(tr(b))}</dd></div>`).join('');
+/** The list of what is still to be verified, on the published pages: the same link as in «Acerca de». */
+const PENDING_PAGE = 'https://biblical-atlas.geiser.cloud/docs/investigacion/registro/pendientes/';
+const palabras = (filas) => filas.map(([a, b, url]) => `<div><dt>${url ? `<a href="${url}" ${EXTERNO}>${esc(tr(a))}</a>` : esc(tr(a))}</dt><dd>${esc(tr(b))}</dd></div>`).join('');
 /** La abre el panel de la fecha (datepicker.js) y sale debajo de la fecha de arriba. `help`: la misma tarjeta desde el menú
-    «Estudio», con el nombre de su fila («Ayuda: signos, fechas y teclas») y dónde están los signos del mapa. */
-function abrirAyudaFechas(origen = $('#fecha'), help = false) {
+    «Estudio», con el nombre de su fila («Ayuda: signos, fechas y teclas») y dónde están los signos del mapa. `back`: lo que
+    tenía el foco al pulsar «?», que lo recupera al cerrarla. */
+function abrirAyudaFechas(origen = $('#fecha'), help = false, back = null) {
   if (!ayudaFechas) {
     ayudaFechas = document.createElement('div');
     ayudaFechas.id = 'fechas-ayuda';
+    ayudaFechas.hidden = true;   // until it is filled: whoever watches for a window sees it open
     ayudaFechas.className = 'fechas-ayuda be-card';
     ayudaFechas.setAttribute('role', 'dialog');
     ayudaFechas.setAttribute('aria-labelledby', 'fechas-ayuda-titulo');
@@ -2268,7 +2272,7 @@ function abrirAyudaFechas(origen = $('#fecha'), help = false) {
     ['a.e.c.', 'Antes de la era común. Los años se cuentan hacia atrás: 607 a.e.c. es antes que 537 a.e.c.'],
     ['e.c.', 'Era común: del año 1 en adelante. No hubo año cero.'],
     ['Fecha exacta', 'La fuente da ese año, ese mes o ese día, sin decir «hacia».'],
-    ['Pendiente de verificar', 'Todavía nadie lo ha comprobado en la fuente.'],
+    ['Pendiente de verificar', 'Todavía nadie lo ha comprobado en la fuente.', PENDING_PAGE],
   ])}</dl>
     <ul class="fa-lista">
       <li><span class="fa-c">c.</span><span>${esc(tr('Junto a la fecha de arriba: fecha aproximada. La fuente da el año más o menos, la sacamos del orden del relato, o es un mes o un día de un calendario que solo podemos aproximar.'))}</span></li>
@@ -2287,6 +2291,7 @@ function abrirAyudaFechas(origen = $('#fecha'), help = false) {
     ['Mayús + ← →', 'Suceso anterior o siguiente.'],
     ['T', 'Ampliar la línea o volver.'],
     ['/', 'Buscar.'],
+    ['?', BE.t('help.openKey', 'Abrir esta ayuda.')],
     ['Esc', 'Quitar lo elegido o cerrar lo que esté abierto.'],
     ['Alt + arrastrar', 'Medir entre dos fechas en la línea.'],
     ['Rueda', 'Sobre las filas, recorrerlas.'],
@@ -2297,12 +2302,12 @@ function abrirAyudaFechas(origen = $('#fecha'), help = false) {
   ayudaFechas.hidden = false;
   const r = origen.getBoundingClientRect(), w = Math.min(360, innerWidth - 16), top = r.bottom + 8;
   Object.assign(ayudaFechas.style, { width: `${w}px`, left: `${clamp(r.left + r.width / 2 - w / 2, 8, innerWidth - w - 8)}px`, top: `${top}px`, bottom: 'auto', maxHeight: `${Math.max(160, innerHeight - top - 8)}px` });
-  origenAyuda = help ? $('#estudio-boton') : origen;   // la ayuda se pidió en el menú, que ya está cerrado
+  origenAyuda = back || (help ? $('#estudio-boton') : origen);   // la ayuda se pidió en el menú, que ya está cerrado
   ayudaFechas.scrollTop = 0;
   ayudaFechas.querySelector('[data-fa="cerrar"]').focus();
 }
 BE.sobreLasFechas = () => abrirAyudaFechas();
-BE.openHelp = () => abrirAyudaFechas(undefined, true);
+BE.openHelp = (back) => abrirAyudaFechas(undefined, true, back);
 BE.closeHelp = cerrarAyudaFechas;
 function cerrarAyudaFechas() {
   if (!ayudaFechas || ayudaFechas.hidden) return;
@@ -2569,7 +2574,8 @@ function montarBarra() {
   // Esc cierra la regla y no suelta además lo elegido (base.js, que cierra también el menú). Un diálogo o un campo tienen
   // su propio Esc.
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || BE.portada?.abierta || menuAbierto() || !L.modoRegla) return;
+    if (e.key !== 'Escape' || BE.portada?.abierta || menuAbierto()) return;
+    if (!escapeForRuler()) return;
     if (e.target.closest?.('input, textarea, select, dialog, [role="dialog"]')) return;
     e.preventDefault(); e.stopPropagation();
     salirDeRegla(); vivo('Regla cerrada.');
@@ -2644,18 +2650,25 @@ function acabarDescanso() {
 }
 /** La medida en curso: el arrastre ({ a, el }) o, con el teclado, el primer extremo, puesto con Intro. */
 let regla = null, reglaTecla = null;
+const RULER_HINT = 'Arrastra sobre la línea entre las dos fechas. Con el teclado: ve a cada fecha con las flechas y pulsa Intro. Esc, salir.';
+/** Is Escape for the ruler? While measuring, and after the second Enter too: the measure stays and so does the focus. */
+const escapeForRuler = () => L.modoRegla || !!L.regla && document.activeElement === $('#pista');
+BE.escapeForRuler = escapeForRuler;   // base.js
 /** Sale de la regla y no deja nada de ella: sin esto, la medida siguiente empezaba en la fecha de la anterior. */
 function salirDeRegla(medida = null) {
   regla = reglaTecla = null;
   L.regla = medida; L.modoRegla = false; $('#pista').classList.remove('modo-regla');
   alAbrirVista.disconnect();
+  BE.dismissNotice(RULER_HINT);   // it stayed over whatever was opened next
   sucio.linea = true; programar(); BE.guardarHash();
 }
-/** Mientras se mide, abrir un recorrido, la lectura, el menú «Estudio» u otra vista acaba la regla: el Esc siguiente es
-    de lo que se acaba de abrir, no de una regla que ya no se mira. Cada vista se abre quitándose `hidden`. */
-const alAbrirVista = new MutationObserver((cambios) => { if (cambios.some((c) => (c.target.id === 'app' ? c.target.dataset.card === 'recorrido' : !c.target.hidden))) salirDeRegla(); });
+/** Mientras se mide, abrir un recorrido, la lectura, un menú, un diálogo u otra vista acaba la regla: el Esc siguiente es
+    de lo que se acaba de abrir, no de una regla que ya no se mira. Cada vista se abre quitándose `hidden`, y un diálogo, con
+    `open`. El menú de la línea no la acaba: lleva «Quitar la medida». */
+const WINDOWS = '.vista, #estudio-menu, #be-share-menu, #fechas-ayuda, #resultados, #lectura-elegir, #grafo-tarjeta, #follow-list, dialog[open]';
+const alAbrirVista = new MutationObserver((cambios) => { if (cambios.some((c) => (c.target.id === 'app' ? c.target.dataset.card === 'recorrido' : c.target.matches(WINDOWS) && !c.target.hidden))) salirDeRegla(); });
 function vigilarVistas() {
-  for (const v of document.querySelectorAll('.vista, #estudio-menu')) alAbrirVista.observe(v, { attributes: true, attributeFilter: ['hidden'] });
+  alAbrirVista.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });   // some are made when first opened
   alAbrirVista.observe($('#app'), { attributes: true, attributeFilter: ['data-card'] });   // un recorrido es una ficha
 }
 function iniciarLinea() {
@@ -2951,6 +2964,8 @@ function iniciarLinea() {
 
   document.querySelectorAll('[data-zoom]').forEach((b) => b.addEventListener('click', () => ponerEscala(+b.dataset.zoom)));
   $('#linea-fecha').addEventListener('click', () => ponerGrande(true, true));
+  // Left before the data were there: the landing page is still up, and base.js is about to open the address it leads to.
+  if (document.documentElement.classList.contains('be-con-portada')) foldLineFor(location.hash);
   // En el teléfono, tirar hacia arriba de la línea plegada la abre, y tirar hacia abajo de la barra de la abierta la pliega.
   // Cuenta solo el dedo que empezó: otro que se pose o se levante no cambia nada.
   let tiron = null;
@@ -2964,8 +2979,6 @@ function iniciarLinea() {
     if (tiron?.id !== e.pointerId) return;
     const dx = Math.abs(e.clientX - tiron.x), dy = (e.clientY - tiron.y) * (tiron.deRaya ? -1 : 1);
     if (dx > 10 && dx > Math.abs(dy)) { tiron = null; return; }   // de lado: es la fecha lo que se mueve
-  // Left before the data were there: the landing page is still up, and base.js is about to open the address it leads to.
-  if (document.documentElement.classList.contains('be-con-portada')) foldLineFor(location.hash);
     if (dy < 24) return;
     const { deRaya, t } = tiron;
     tiron = null;

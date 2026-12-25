@@ -138,6 +138,7 @@ Si nada lo cita, se abre la lectura del capítulo, y al principio una línea dic
 |---|---|
 | Tabulador, al entrar | «Ir a la ficha», «Ir al mapa» e «Ir a la línea de tiempo», que saltan los puntos del mapa. Se ven al recibir el foco |
 | `/` | Ir a la búsqueda |
+| `?` | Abrir «Ayuda: signos, fechas y teclas» |
 | Espacio | Reproducir o pausar, con el foco en la línea de tiempo o en ningún sitio. Sobre un botón, lo pulsa. En el texto de la ficha, baja la página |
 | ← → | Mover el cursor un paso (depende de la escala de la línea) |
 | Mayúsculas + ← → | Saltar al suceso, la parada o la carta anterior o siguiente |

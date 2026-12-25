@@ -610,6 +610,11 @@ function avisar(texto, ms = 3500) {
   clearTimeout(avisoTimer);
   avisoTimer = setTimeout(() => { a.hidden = true; }, ms);
 }
+/** Takes a notice away before its time, when what it tells to do is over; not another one shown after it. */
+function dismissNotice(text) {
+  const a = $('#aviso');
+  if (a.textContent === text) { clearTimeout(avisoTimer); a.hidden = true; }
+}
 
 // ---------------------------------------------------------------------------
 // Teclado y eventos generales
@@ -647,6 +652,7 @@ const teclasDelMapa = (t) => !document.querySelector('dialog[open]') && !openNow
 function closeTop(e) {
   if (e.key !== 'Escape' || BE.portada?.abierta || document.querySelector('dialog[open]')) return;
   const open = openNow(), showing = document.documentElement.classList.contains('be-presentando');
+  if (BE.escapeForRuler() && !open.some((x) => x.popup)) return;   // measuring: Escape leaves the ruler first (linea.js), not a view that was open before it
   const top = open.find((x) => x.popup) || (showing ? null : open.find(hasFocus) || open[0]);
   if (!top) return;
   e.preventDefault(); e.stopImmediatePropagation();
@@ -696,6 +702,10 @@ function iniciarEventos() {
     if (e.key === 'Escape') { if (!$('#pista.modo-regla')) limpiarSeleccion(); return; }
     if (enCampo) return;
     if (e.key === '/' ) { e.preventDefault(); $('#q').focus(); return; }
+    if (e.key === '?' && !e.altKey && !e.metaKey && !e.ctrlKey) {
+      if (openPopup() || $('dialog[open]')) return;   // the keys are for that menu or that dialog
+      e.preventDefault(); BE.openHelp(t === document.body ? null : t); return;
+    }
     if (t.closest?.('.maplibregl-map') && !t.closest('.maplibregl-marker')) return;   // el mapa usa sus flechas
     // También desde la ficha: el foco está en ella después de elegir algo.
     if ((e.key === '+' || e.key === '-') && !e.altKey && !e.metaKey && !e.ctrlKey && !t.closest?.('.maplibregl-map') && BE.mapa.gl && teclasDelMapa(t)) {
@@ -1083,7 +1093,7 @@ Object.assign(BE, {
   E, tipo, tipos: TIPOS, existe, parseSel, selTexto, implicados, momentoDe, nombreSel, seleccionar, limpiarSeleccion, plegarFicha, fichaPlegada, cederLinea,
   // cursor, reproducción, dirección y pintado
   openPopup, sucio, programar, setT, span, asegurarVisible, reproducir, alternarReproduccion, saltar, guardarHash, escribirHash, copiarEnlace, direccionPublica, textoHash, aplicarHash, parametros,
-  pintarPanel, otraVezVideos, pintores, inicios, avisar, ponerPreferencia,
+  pintarPanel, otraVezVideos, pintores, inicios, avisar, dismissNotice, ponerPreferencia,
 });
 // Con defer, DOMContentLoaded llega cuando ya se han ejecutado todos los scripts de site/js/: todos los tipos están registrados.
 document.addEventListener('DOMContentLoaded', iniciar);

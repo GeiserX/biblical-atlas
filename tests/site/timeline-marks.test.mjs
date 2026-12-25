@@ -1970,6 +1970,37 @@ test('opening the menu «Estudio», a reading or a story ends the ruler, so the 
   await p.context().close();
 });
 
+test('«Medir entre dos fechas»: its instruction goes with it, after the second Enter Escape takes the measure away, and any window ends it (NEW-07)', async () => {
+  const p = await open(DESKTOP, 't=-606.5&v=40&leer=2re-25');
+  const look = () => p.evaluate(() => { const L = window.BE.lineaEstado, n = document.querySelector('#aviso'); return { mode: L.modoRegla, span: !!L.regla, hint: !n.hidden && /pulsa Intro/.test(n.textContent) }; });
+  const start = async () => { await p.click('#linea-menu-boton'); await p.click('#linea-menu [data-linea="regla"]'); assert.deepEqual(await look(), { mode: true, span: false, hint: true }); };
+  const gone = { mode: false, span: false, hint: false };
+  await start();
+  await p.keyboard.press('Enter');
+  await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('Enter');
+  assert.deepEqual(await look(), { mode: false, span: true, hint: false }, 'measured');
+  await p.keyboard.press('Escape');
+  assert.deepEqual(await look(), gone, 'Escape after the second Enter');
+  await start();
+  await p.keyboard.press('Escape');
+  assert.deepEqual(await look(), gone, 'Escape at once');
+  assert.equal(await p.evaluate(() => window.BE.lectura.abierta), true, 'Escape closed the reading that was open before the ruler');
+  for (const [name, go, shut] of [
+    ['«Ayuda»', () => window.BE.openHelp(), () => window.BE.closeHelp()],
+    ['«Compartir o imprimir»', () => document.querySelector('#vista-lectura [data-share-view]').click(), () => window.BE.shareMenu.close()],
+    ['a dialog', () => { const d = document.body.appendChild(document.createElement('dialog')); d.id = 'test-dialog'; d.showModal(); }, () => document.querySelector('#test-dialog').remove()],
+    ['a relation', () => window.BE.conexion.abrir(null, null), () => window.BE.conexion.cerrar?.()],
+  ]) {
+    await start();
+    await p.evaluate(go);
+    await frames(p);
+    assert.deepEqual(await look(), gone, name);
+    await p.evaluate(shut);
+  }
+  await p.context().close();
+});
+
 test('the mouse over a mark measures the page once when it enters a joined mark, never over another, and a joined mark still names the stay under it', async () => {
   const p = await open(DESKTOP, 't=-575.5&v=400&carriles=daniel');
   const s = await p.evaluate(() => {

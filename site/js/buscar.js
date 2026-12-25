@@ -232,6 +232,14 @@ function namesakeInYear(rs, nq, year) {
   const [first] = people.sort((a, b) => alive.get(b) - alive.get(a) || esExacta(b, nq) - esExacta(a, nq) || b.puntos - a.puntos || weight(b) - weight(a) || a.titulo.localeCompare(b.titulo, 'es'));
   return rs[0].sel.tipo === 'persona' || (alive.get(first) && esExacta(first, nq)) ? first : null;
 }
+/** Is the open card of another time than this year? Its dates are the ones it shows; a card without dates (a place, a
+    guided story, most people) is of every time, and an open end («hasta 632 a.e.c.») has no limit. The graph and «¿Cómo se relacionan dos?» are
+    drawn from what is chosen: while one of them is open, it stays. */
+function isOfAnotherTime(sel, year) {
+  if (!sel || BE.estudio?.vistas.grafo?.abierta() || BE.estudio?.vistas.conexion?.abierta()) return false;
+  const f = dateOf(sel);
+  return !!f && (f.desde ?? f.hasta) != null && (year < (f.desde ?? -Infinity) || year > (f.hasta ?? Infinity));
+}
 /** Año central de lo que vivió o duró una entidad («en tiempos de Jesús»). */
 function tramoEntidad(sel) {
   const o = objetoSel(sel);
@@ -249,6 +257,7 @@ function tramoEntidad(sel) {
 function saltarA(t, sel) {
   BE.historia.marcar();
   if (sel) seleccionar(sel, { mover: false });
+  else if (isOfAnotherTime(E.sel, Math.floor(t))) seleccionar(null, { mover: false, encuadrar: false });
   BE.setT(t);
   BE.asegurarVisible(BE.E.t, true);
 }
@@ -431,9 +440,9 @@ function objetoSel(sel) {
     default: return null;
   }
 }
+const dateOf = (sel) => { const o = objetoSel(sel); return sel.tipo === 'libro' ? BE.fechaLibro?.(o) : o?.fecha || o?.fecha_objeto; };
 function fechaSel(sel) {
-  const o = objetoSel(sel);
-  const f = sel.tipo === 'libro' ? BE.fechaLibro?.(o) : o?.fecha || o?.fecha_objeto;
+  const o = objetoSel(sel), f = dateOf(sel);
   // Con un solo extremo, sus palabras: «hasta 632 a.e.c.», no «632 a.e.c.», que diría que duró un año.
   if (f && (f.desde != null) !== (f.hasta != null)) return f.texto || BE.t(f.hasta != null ? 'hasta {fecha}' : 'desde {fecha}', { fecha: fechaCorta(f) });
   if (f && f.desde != null) return fechaCorta(f);
@@ -590,10 +599,13 @@ function buscar(q) {
   const orden = (r) => (r.primero ? -1 : (r.alFinal ? ORDEN_GRUPOS.length + 1 : ordenGrupo(r.grupo)) + (mejorDe[r.grupo] >= 29 ? 0 : 100 * (30 - mejorDe[r.grupo])));
   // Lo que se llama exactamente como lo escrito va primero: «Jerusalén» es la ciudad, no «Ananías de Jerusalén»,
   // aunque las personas vayan antes que los lugares; con el grafo abierto, Intro lo pone en el centro (be-u66.1).
-  // Entre los que se llaman así, primero el que más hechos tiene: «Juan» es el apóstol, no el gobernante de Hch 4:6.
-  const nq = norm(q).trim(), exacta = (r) => (r.exacta || esExacta(r, nq) ? 0 : 1), peso = pesador();
-  out.sort((a, b) => exacta(a) - exacta(b) || orden(a) - orden(b) || b.puntos - a.puntos
-    || (exacta(a) ? 0 : peso(b) - peso(a)) || porFecha(a, b) || a.titulo.localeCompare(b.titulo, 'es'));
+  // Entre los que se llaman así, primero el que más hechos tiene: «Juan» es el apóstol, no el gobernante de Hch 4:6. Las
+  // personas y los lugares se comparan juntos: «Edén» es el jardín, no el levita que se nombra una vez. Un periodo no entra,
+  // porque cuenta todo lo que pasó en él, y tampoco una parte de un lugar, que cuenta lo del lugar entero.
+  const nq = norm(q).trim(), grado = new Map(out.map((r) => [r, r.exacta || esExacta(r, nq) ? 0 : 1])), exacta = (r) => grado.get(r), peso = pesador();
+  const juntos = (r) => (!exacta(r) && !r.primero && !r.parte && ['persona', 'lugar'].includes(r.sel?.tipo) ? ordenGrupo('Personas') : orden(r));
+  out.sort((a, b) => exacta(a) - exacta(b) || juntos(a) - juntos(b) || b.puntos - a.puntos
+    || (exacta(a) ? 0 : peso(b) - peso(a)) || orden(a) - orden(b) || porFecha(a, b) || a.titulo.localeCompare(b.titulo, 'es'));
   // Cada grupo sale una vez, donde está su primera fila: con «jonas» los que se llaman así iban delante, y «Personas»
   // volvía a salir más abajo con quien solo lo lleva en otro nombre.
   const puesto = new Map();

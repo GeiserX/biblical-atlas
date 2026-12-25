@@ -99,3 +99,7 @@ test('a shared name with a year opens the person alive then, and the better know
   assert.match(asked('Judá 600 a.e.c.'), /^lugar:/);
   assert.equal(asked('Jerusalén 33'), 'lugar:jerusalen');
 });
+test('of a person and a place with the same name, the one the atlas knows more about goes first; a reign never goes before its king', () => {
+  const first = { Edén: 'lugar:eden', Hebrón: 'lugar:hebron', Moab: 'lugar:moab', Siquem: 'lugar:siquem', Dan: 'persona:dan-hijo-de-jacob', Juan: 'persona:juan-apostol', Ciro: 'persona:ciro', Caifás: 'persona:caifas', Boaz: 'persona:boaz', Filemón: 'persona:filemon' };
+  assert.deepEqual(Object.fromEntries(Object.keys(first).map((q) => [q, rows(q)[0]])), first);
+});
