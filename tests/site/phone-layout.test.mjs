@@ -1213,6 +1213,9 @@ test('390x844 with the timeline open: the low card says whose it is, cut with an
   const heard = (await page.locator('#panel-cuerpo').ariaSnapshot()).split('\n').filter((l) => l.includes(long.title) && !/^\s*- button/.test(l));   // the pencil says what its note is about
   assert.equal(heard.length, 1, heard.join('\n'));
   assert.match(heard[0], /heading/);
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await page.locator('.low-name').isVisible(), false, 'on paper the title is there once');
+  await page.emulateMedia({ media: 'screen' });
   // With the timeline folded the card is high and shows its own title: the row is the one of always.
   await page.evaluate(() => document.documentElement.classList.add('be-linea-plegada'));
   assert.equal(await page.locator('.low-name').isVisible(), false);
