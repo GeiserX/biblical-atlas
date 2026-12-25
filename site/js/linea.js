@@ -2968,7 +2968,7 @@ function iniciarLinea() {
   $('#linea-fecha').addEventListener('click', () => ponerGrande(true, true));
   // base.js is about to open the address: a shared link starts folded, at whatever stop it says. A reload, and Back or
   // Forward from another page, leave it as the reader had it, unless they left the landing page before the data were there.
-  if (document.documentElement.classList.contains('be-con-portada') || performance.getEntriesByType?.('navigation')[0]?.type === 'navigate') foldLineFor(location.hash);
+  if (document.documentElement.classList.contains('be-con-portada') || performance.getEntriesByType?.('navigation')[0]?.type === 'navigate') { L.arrival = location.hash; foldLineFor(L.arrival); }
   // En el teléfono, tirar hacia arriba de la línea plegada la abre, y tirar hacia abajo de la barra de la abierta la pliega.
   // Cuenta solo el dedo que empezó: otro que se pose o se levante no cambia nada.
   let tiron = null;

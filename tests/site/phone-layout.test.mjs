@@ -1332,6 +1332,30 @@ test('390: left open last time, a shared link to a stop of a story or to a chapt
     await ctx.close();
   }
 });
+test('390: a link shared with the timeline open starts folded too, when it opens the page and in a tab that was open; a reload and Back keep it open', async () => {
+  const [story, chapter] = ['sel=recorrido:pedro&paso=2&linea=grande', 'leer=hch-16&linea=grande'];
+  for (const [first, second] of [[story, chapter], [chapter, story]]) {
+    const page = await openApp(PHONE_390, first, { touch: true });
+    const shown = (h) => page.waitForFunction((x) => (x ? !document.querySelector('#vista-lectura').hidden : !document.querySelector('#follow').hidden && document.querySelector('#vista-lectura').hidden), h === chapter);
+    await shown(first);
+    await openIs(page, false);
+    await page.locator('#linea-fecha').tap();
+    await openIs(page, true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__be);
+    await shown(first);
+    await openIs(page, true);
+    await page.evaluate((h) => { location.hash = h; }, second);
+    await shown(second);
+    await openIs(page, false);
+    await page.locator('#linea-fecha').tap();
+    await openIs(page, true);
+    await page.goBack();
+    await shown(first);
+    await openIs(page, true);
+    await page.context().close();
+  }
+});
 test('390: an address folds the timeline also with the colon written «%3A», and a broken «%» in it does no harm', async () => {
   const page = await openApp(PHONE_390, 'sel=persona:pablo&t=50.3000', { touch: true });
   const left = await page.evaluate(() => Object.fromEntries(['#sel=recorrido:pedro&paso=1', '#sel=recorrido%3Apedro&paso=1', '#t=30&sel=recorrido%3apedro', '#leer=hch-16', '#q=100%&sel=recorrido%3Apedro', '#sel=persona%3Apablo', '#q=100%'].map((href) => {
