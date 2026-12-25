@@ -944,11 +944,9 @@ describe('navigation', { concurrency: 4 }, () => {
     await page.waitForFunction(() => window.BE?.E.sel);
     assert.equal(await page.evaluate(() => window.BE.portada.abierta), false, 'the way back to the map led to the start page');
   }));
-  test('a bare year from the search closes a card of another time, and keeps the ones of that year and the ones without dates', async () => {
-    for (const [hash, asked, stays] of [
-      ['sel=parada:primeros-anos-de-pablo/3&t=35.5', '607 a.e.c.', false], ['sel=persona:pablo&t=50.3', '607 a.e.c.', false], ['sel=recorrido:pedro&paso=2', '607 a.e.c.', true],
-      ['sel=persona:pablo&t=40.3', '50 e.c.', true], ['sel=periodo:potencia-asiria&t=-700', '900 a.e.c.', true], ['sel=lugar:corinto&t=50.3', '607 a.e.c.', true],
-    ]) await on(DESKTOP, hash, async (page) => {
+  /** `cases`: [address, year asked for in the search, does the card stay?]. A closed card comes back with Back. */
+  const askYears = async (cases) => {
+    for (const [hash, asked, stays] of cases) await on(DESKTOP, hash, async (page) => {
       const before = await view(page);
       assert.ok(before.sel, `${hash}: nothing is open, this proves nothing`);
       const after = await go(page, asked);
@@ -959,7 +957,18 @@ describe('navigation', { concurrency: 4 }, () => {
       await page.goBack();
       await page.waitForFunction((s) => window.BE.E.sel && window.BE.selTexto(window.BE.E.sel) === s, before.sel);
     });
-  });
+  };
+  test('a bare year from the search closes a card of another time, and keeps the ones of that year and the ones without dates', () => askYears([
+      ['sel=parada:primeros-anos-de-pablo/3&t=35.5', '607 a.e.c.', false], ['sel=persona:pablo&t=50.3', '607 a.e.c.', false], ['sel=recorrido:pedro&paso=2', '607 a.e.c.', true],
+      ['sel=persona:pablo&t=40.3', '50 e.c.', true], ['sel=periodo:potencia-asiria&t=-700', '900 a.e.c.', true], ['sel=lugar:corinto&t=50.3', '607 a.e.c.', true],
+  ]));
+  test('a bare year closes a stop of another time on any journey, not only on those of Pablo', () => askYears([
+    ['sel=parada:viaje-de-jonas/1&t=-843.5', '50 e.c.', false], ['sel=parada:viaje-de-jonas/1&t=-843.5', '844 a.e.c.', true],
+  ]));
+  test('a card with an approximate date stays with a year up to ten away, and closes with a far one', () => askYears([
+    ['sel=evento:jonas-predica-en-ninive&t=-843.5', '843 a.e.c.', true], ['sel=evento:jonas-predica-en-ninive&t=-843.5', '854 a.e.c.', true], ['sel=evento:jonas-predica-en-ninive&t=-843.5', '855 a.e.c.', false],
+    ['sel=parada:viaje-a-roma/4&t=58.7', '59 e.c.', true], ['sel=parada:viaje-a-roma/4&t=58.7', '80 e.c.', false],
+  ]));
   test('«Ayuda» links «Pendiente de verificar» to the same page as «Acerca de»', () => on(DESKTOP, START, async (page) => {
     const about = /href="([^"]+)"[^>]*>Pendiente de verificar</.exec(fs.readFileSync(path.join(SITE_DIR, 'acerca.html'), 'utf8'))[1];
     await page.evaluate(() => window.BE.openHelp());

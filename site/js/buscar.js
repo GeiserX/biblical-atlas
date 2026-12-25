@@ -233,12 +233,13 @@ function namesakeInYear(rs, nq, year) {
   return rs[0].sel.tipo === 'persona' || (alive.get(first) && esExacta(first, nq)) ? first : null;
 }
 /** Is the open card of another time than this year? Its dates are the ones it shows; a card without dates (a place, a
-    guided story, most people) is of every time, and an open end («hasta 632 a.e.c.») has no limit. The graph and «¿Cómo se relacionan dos?» are
-    drawn from what is chosen: while one of them is open, it stays. */
+    guided story, most people) is of every time, and an open end («hasta 632 a.e.c.») has no limit. An approximate date
+    reaches ten years more on each side: a card of c. 844 a.e.c. is also of 843. The graph and «¿Cómo se relacionan dos?»
+    are drawn from what is chosen: while one of them is open, it stays. */
 function isOfAnotherTime(sel, year) {
   if (!sel || BE.estudio?.vistas.grafo?.abierta() || BE.estudio?.vistas.conexion?.abierta()) return false;
-  const f = dateOf(sel);
-  return !!f && (f.desde ?? f.hasta) != null && (year < (f.desde ?? -Infinity) || year > (f.hasta ?? Infinity));
+  const f = dateOf(sel), about = f?.aprox ? 10 : 0;
+  return !!f && (f.desde ?? f.hasta) != null && (year < (f.desde ?? -Infinity) - about || year > (f.hasta ?? Infinity) + about);
 }
 /** Año central de lo que vivió o duró una entidad («en tiempos de Jesús»). */
 function tramoEntidad(sel) {
@@ -436,7 +437,7 @@ function objetoSel(sel) {
     case 'hallazgo': return (D.hallazgos || []).find((x) => x.id === id);
     case 'recorrido': return (D.recorridos || []).find((x) => x.id === id);
     case 'libro': return BE.libroPorSlug?.(id);
-    case 'parada': return BE.P.find((s) => s.key === id)?.p;
+    case 'parada': return BE.buscaParada(id)?.p;   // BE.P has Paul's only
     default: return null;
   }
 }
@@ -608,9 +609,13 @@ function buscar(q) {
     || (exacta(a) ? 0 : peso(b) - peso(a)) || orden(a) - orden(b) || porFecha(a, b) || a.titulo.localeCompare(b.titulo, 'es'));
   // Cada grupo sale una vez, donde está su primera fila: con «jonas» los que se llaman así iban delante, y «Personas»
   // volvía a salir más abajo con quien solo lo lleva en otro nombre.
+  // Only a name shared by a person and a place needs one of the two groups twice: with «Judá», the region, then the son of
+  // Jacob, and below them «Desierto de Judá», which is not called that and must not stand above him.
+  const shared = [...new Set(out.filter((r) => !exacta(r) && ['persona', 'lugar'].includes(r.sel?.tipo)).map((r) => r.grupo))];
+  const block = (r) => (shared.length > 1 && exacta(r) && r.grupo === shared[0] ? `${r.grupo}+` : r.grupo);
   const puesto = new Map();
-  for (const r of out) if (!puesto.has(r.grupo)) puesto.set(r.grupo, puesto.size);
-  out.sort((a, b) => puesto.get(a.grupo) - puesto.get(b.grupo));
+  for (const r of out) if (!puesto.has(block(r))) puesto.set(block(r), puesto.size);
+  out.sort((a, b) => puesto.get(block(a)) - puesto.get(block(b)));
   // Máximo 6 por grupo. Detrás van también las fichas a las que lleva esa palabra popular: con «reyes», los astrólogos eran
   // la séptima, y la lista no tiene cómo ver el resto.
   const cuenta = {};

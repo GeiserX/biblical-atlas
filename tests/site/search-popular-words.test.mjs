@@ -103,3 +103,21 @@ test('of a person and a place with the same name, the one the atlas knows more a
   const first = { Edén: 'lugar:eden', Hebrón: 'lugar:hebron', Moab: 'lugar:moab', Siquem: 'lugar:siquem', Dan: 'persona:dan-hijo-de-jacob', Juan: 'persona:juan-apostol', Ciro: 'persona:ciro', Caifás: 'persona:caifas', Boaz: 'persona:boaz', Filemón: 'persona:filemon' };
   assert.deepEqual(Object.fromEntries(Object.keys(first).map((q) => [q, rows(q)[0]])), first);
 });
+test('a person or a place that is called exactly that goes before a weaker match of the other kind, in a list of groups that can be read', () => {
+  const exact = (r, q) => [r.titulo, r.titulo.split(',')[0].trim()].some((x) => BE.norm(x) === BE.norm(q));
+  for (const q of ['Efraín', 'Judá', 'Elam']) {
+    const found = BE.buscar(q), last = Math.max(...['persona', 'lugar'].map((t) => found.findIndex((r) => r.sel?.tipo === t && exact(r, q))));
+    assert.ok(last > 0, `${q}: a person and a place with this name are not both there`);
+    assert.equal(found.slice(0, last).filter((r) => !exact(r, q)).map((r) => r.titulo).join(' · '), '', q);
+  }
+  // Every name of a person or a place that the other kind has too.
+  const names = (o) => new Set(Object.values(o).map((x) => x.nombre.split(',')[0].trim())), places = names(D.lugares), both = [...names(D.personas)].filter((n) => places.has(n));
+  assert.ok(both.length > 30, `${both.length} shared names, this proves little`);
+  for (const q of both) {
+    const found = BE.buscar(q), last = found.findLastIndex((r) => ['persona', 'lugar'].includes(r.sel?.tipo) && exact(r, q));
+    for (const [i, r] of found.entries()) if (i < last && ['persona', 'lugar'].includes(r.sel?.tipo) && !exact(r, q)) assert.ok(!found.slice(i, last + 1).some((x) => x.sel?.tipo !== r.sel.tipo && ['persona', 'lugar'].includes(x.sel?.tipo) && exact(x, q)), `${q}: «${r.titulo}» is above an exact name`);
+    // At most one heading more than the groups there are, and never the same one twice in a row.
+    const heads = found.map((r) => r.grupo).filter((g, i, a) => g !== a[i - 1]);
+    assert.ok(heads.length <= new Set(heads).size + 1, `${q}: ${heads}`);
+  }
+});
