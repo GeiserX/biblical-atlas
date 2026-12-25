@@ -1883,10 +1883,11 @@ def _anio_era(y):
     return f"{1 - y} a.e.c." if isinstance(y, int) and y <= 0 else f"{y} e.c."
 
 
-def _pendientes(docs, fich):
+def _pendientes(docs, fich, libros):
     """La lista de lo pendiente: las filas de los demás registros cuyo estado es «pendiente», cada una con su nombre
     enlazado a su ficha en el atlas. Sale de esos registros, así que no puede decir otra cosa. Devuelve (líneas, cuántas)."""
     ficha = {f"]({GITHUB}{f})": f"{ATLAS}#sel={ABRE[t]}:{i}" for (t, i), f in fich.items()}
+    ficha.update({f"| **{l['nombre']}**: ": f"{ATLAS}#sel=libro:{l['slug']}" for l in libros})   # todos en data/books.yaml
     out, n = _cabeza("Pendiente de verificar"), 0
     out.extend(["Lo que lleva la marca «Pendiente de verificar» en el atlas: un dato que nadie ha comprobado todavía en su "
                 "fuente, o una fecha que calculamos nosotros y que ninguna publicación da. El nombre abre la ficha; en una "
@@ -2095,7 +2096,7 @@ def registros(salida, legado, datos):
                                                           f.get("publicado") or "sin dato", consultado)) + " |")
     out.append("")
     docs["fuentes"] = out
-    docs["pendientes"], n_pendientes = _pendientes(docs, fich)
+    docs["pendientes"], n_pendientes = _pendientes(docs, fich, salida["libros"])
 
     n_paradas = sum(len(v.get("paradas") or []) for v in salida["viajes"])
     cuentas = {"lugares": len(L), "personas": len(P), "viajes": f"{len(salida['viajes'])} ({n_paradas} paradas)",

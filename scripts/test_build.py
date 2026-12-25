@@ -690,6 +690,11 @@ class CapaIngles(unittest.TestCase):
             for i in re.findall(rf"#sel={sel}:([^)]+)\)", textos["pendientes"]):
                 self.assertIn(i, fichas)
         self.assertIn(f"[Pendiente de verificar](pendientes.md) | {len(demas)} |", textos["index"])
+        # Los libros comparten fichero: hoy no hay ninguno pendiente, y el que lo esté abre también su ficha.
+        fila = next(f for f in textos["libros"].splitlines() if f.startswith("| **Hechos**: ")).replace("| verificado |", "| pendiente |")
+        lineas, n = build._pendientes({"libros": [fila]}, {}, salida["libros"])
+        self.assertEqual(n, 1)
+        self.assertTrue(any(f.startswith("| [**Hechos**](https://biblical-atlas.geiser.cloud/#sel=libro:hechos): ") for f in lineas))
 
     def test_data_json_sigue_en_espanol(self):
         self.assertEqual(self.errores, [])
