@@ -637,6 +637,12 @@ test('a reader with no Spanish in the browser gets one line in English, decided 
         const box = await line.evaluate((e) => ({ h: e.offsetHeight, line: parseFloat(getComputedStyle(e).lineHeight), bottom: e.getBoundingClientRect().bottom }));
         assert.ok(box.h < box.line * 1.5, `${who}: more than one line`);
         assert.ok(box.bottom <= screen.viewport.height, `${who}: below the fold`);
+        const link = await page.locator('.portada-gratis a').evaluate((a) => {
+          const r = a.getBoundingClientRect(), ys = [];
+          for (let y = Math.ceil(r.top); y < r.bottom; y++) if (document.elementFromPoint(r.left + r.width / 2, y) !== a) ys.push(y - r.top);
+          return ys;
+        });
+        assert.deepEqual(link, [], `${who}: the line covers the link`);
       }
       await context.close();
     }
