@@ -1388,7 +1388,7 @@ function selDeTexto(texto) {
 }
 const textoDeSel = (sel) => opcionesConexion().find((x) => x.sel === sel)?.texto || (sel ? nombreDe(sel) : '');
 
-// Cuántos caminos hay, para quien no los ve. Está fuera de la vista, que se escribe entera cada vez: una región viva
+// La respuesta en una frase, para quien no la ve. Está fuera de la vista, que se escribe entera cada vez: una región viva
 // recién puesta no se lee.
 const conexionEstado = document.createElement('p');
 conexionEstado.id = 'conexion-estado';
@@ -1396,6 +1396,12 @@ conexionEstado.className = 'sr-only';
 conexionEstado.setAttribute('aria-live', 'polite');
 $('#vista-conexion').after(conexionEstado);
 const decirCaminos = (texto) => { if (texto !== conexionEstado.textContent) conexionEstado.textContent = texto; };
+/** Who with whom, and in how many steps: not the list of paths. */
+function pathSaid(path) {
+  const v = { a: nombreDe(C.a), b: nombreDe(C.b), n: path?.pasos.length };
+  if (!path) return BE.t('relation.noneSaid', 'No encontramos relación entre {a} y {b}.', v);
+  return v.n === 1 ? BE.t('relation.oneStepSaid', '{a} se relaciona con {b} en 1 paso.', v) : BE.t('relation.stepsSaid', '{a} se relaciona con {b} en {n} pasos.', v);
+}
 /** El control de la conexión que tiene el foco, como selector: repintar los cambia todos por otros iguales. El botón que
     enciende una opción desaparece al usarlo, y sigue en su casilla. Sin foco en la vista, null. */
 function controlConexion(v) {
@@ -1436,7 +1442,7 @@ function pintarConexion() {
     </header>
     ${estrecha() ? `<div class="conexion-cuerpo">${cuerpo}</div>${opciones}` : `${opciones}<div class="conexion-cuerpo">${cuerpo}</div>`}`;
   if (foco) (v.querySelector(foco) || v.querySelector('#conexion-b')).focus({ preventScroll: true });
-  decirCaminos(listos ? cuentaCaminos(hallado) : '');
+  decirCaminos(listos ? pathSaid(cam) : '');
   if (C.sinFoco) setTimeout(enfocarVacia, 0);
 }
 /** La puerta al grafo: con un camino a la vista, entre sus botones; si no, en su propia línea debajo de las opciones. */

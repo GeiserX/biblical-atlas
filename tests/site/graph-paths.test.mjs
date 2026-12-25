@@ -229,8 +229,9 @@ test('from the keyboard: the paths are said aloud and the focus stays where it w
   await page.keyboard.press('Enter');
   await page.waitForFunction(() => document.querySelector('#vista-conexion [data-conexion-camino]'));
   let s = await now();
+  const answer = () => page.evaluate(() => { const n = document.querySelectorAll('#vista-conexion .paso-tarjeta').length; return `en ${n} ${n === 1 ? 'paso' : 'pasos'}.`; });
   assert.match(s.shown, /^\d+ caminos/);
-  assert.equal(s.live, s.shown, 'the number on screen is the one said');
+  assert.equal(s.live, `Loida se relaciona con Pablo ${await answer()}`);
   assert.ok(!s.body && s.id === 'conexion-b', `after choosing the second name the focus is on ${JSON.stringify(s)}`);
   const steps = [['[data-conexion-cambiar]', 'Enter', /data-conexion-cambiar/], ['[data-conexion-opcion="lugares"]', 'Space', /data-conexion-opcion=lugares/], ['[data-conexion-camino="1"]', 'Enter', /data-conexion-camino=1/]];
   for (const [control, key, expected] of steps) {
@@ -238,7 +239,7 @@ test('from the keyboard: the paths are said aloud and the focus stays where it w
     await page.keyboard.press(key);
     s = await now();
     assert.match(s.data, expected, `after ${control} the focus is on ${JSON.stringify(s)}`);
-    assert.equal(s.live, s.shown, control);
+    assert.equal(s.live, `Pablo se relaciona con Loida ${await answer()}`, control);
   }
   await page.locator('#vista-conexion [data-conexion-cerrar]').focus();
   await page.keyboard.press('Enter');
@@ -508,4 +509,26 @@ test('a relation that waits for the detail does not move an address that came la
   await page.waitForTimeout(500);
   assert.equal(Math.floor(await page.evaluate(() => BE.E.t)), -607);
   await context.close();
+});
+
+test('the answer to a relation is said once, in a region that was there before it, and so is that there is none (F-056)', async () => {
+  const page = await openSite(DESKTOP, '#t=50.5');
+  await page.evaluate(() => {
+    window.said = [];
+    const live = document.querySelector('#conexion-estado');   // before anything is asked
+    new MutationObserver(() => { if (live.textContent) window.said.push(live.textContent); }).observe(live, { childList: true, characterData: true, subtree: true });
+    window.liveRegion = [live.getAttribute('aria-live'), live.checkVisibility(), !!live.closest('[hidden], [inert], [aria-hidden="true"]')];
+  });
+  assert.deepEqual(await page.evaluate(() => window.liveRegion), ['polite', true, false]);
+  const ask = async (a, b) => {
+    await page.evaluate(([x, y]) => BE.conexion.abrir(x, y), [a, b]);
+    await page.evaluate(() => { BE.sucio.panel = true; BE.programar(); return new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))); });
+    return page.evaluate(() => window.said.splice(0));
+  };
+  const [one, ...more] = await ask('persona:timoteo', 'persona:lidia');
+  assert.match(one ?? '', /^Timoteo se relaciona con Lidia en (1 paso|\d+ pasos)\.$/);
+  assert.deepEqual(more, [], 'said more than once');
+  assert.deepEqual(await ask('persona:demetrio-de-3-juan', 'persona:lidia'), ['No encontramos relación entre Demetrio, recomendado en 3 Juan y Lidia.']);
+  assert.deepEqual(page.pageErrors, []);
+  await page.context().close();
 });
