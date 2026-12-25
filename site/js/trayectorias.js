@@ -851,9 +851,37 @@ function camino(a, b, f) {
     `passBy`, and whoever writes the place says that they pass by it. */
 const passesBy = (s) => !!(s?.p?.pass_by || s?.passBy);
 let passesCache = null;
+/** The verses of a reference in every form validate.py allows for a passage («Hch 27:13-38», «Hechos 27», «Flm 10-12»), as
+    versiculos() gives them, a whole chapter up to its 999. versiculos() reads fewer forms and stays so: it also places
+    people in time, and more matches would move their stays. */
+function coveredVerses(texto) {
+  const plain = (x) => norm(x).replace(/[\s.]/g, ''), out = [];
+  let book = null;
+  for (const piece of String(texto || '').split(';')) {
+    const m = piece.trim().match(/^((?:[123]\s?)?\p{L}[^\d]*?)?\.?\s*(\d.*)$/u);
+    if (!m) continue;
+    if (m[1]) { const form = plain(m[1]); book = (BE.D.libros || []).find((l) => [l.abr, l.nombre, ...(l.formas || [])].some((x) => plain(x) === form)) || null; }
+    if (!book) continue;
+    let chapter = book.capitulos === 1 ? 1 : null;   // with no chapter yet, a bare number is a whole one
+    for (const part of m[2].split(',')) {
+      const r = part.trim().match(/^(\d+)(?::(\d+))?(?:\s*[-–]\s*(\d+)(?::(\d+))?)?$/);
+      if (!r) continue;
+      const [a, v, c, b] = r.slice(1).map((x) => (x ? +x : null));
+      if (v != null) chapter = a;
+      const first = chapter == null ? a * 1000 : chapter * 1000 + (v ?? a);
+      out.push([book.slug, first, b != null ? c * 1000 + b : chapter == null ? (c ?? a) * 1000 + 999 : c != null ? chapter * 1000 + c : first]);
+      if (b != null) chapter = c;
+    }
+  }
+  return out;
+}
+const eventVerses = new WeakMap();
 function passedIn(e) {
-  if (passesCache?.D !== BE.D) passesCache = { D: BE.D, list: (BE.D.viajes || []).flatMap((v) => (v.paradas || []).filter((p) => p.pass_by).map((p) => ({ place: p.lugar, verses: versiculos(p.referencia) }))) };
-  return passesCache.list.some((x) => x.place === e.lugares?.[0] && seCruzan(versiculosDe(e), x.verses));
+  if (passesCache?.D !== BE.D) passesCache = { D: BE.D, list: (BE.D.viajes || []).flatMap((v) => (v.paradas || []).filter((p) => p.pass_by).map((p) => ({ place: p.lugar, verses: coveredVerses(p.referencia) }))) };
+  const at = passesCache.list.filter((x) => x.place === e.lugares?.[0]);
+  if (!at.length) return false;
+  if (!eventVerses.has(e)) eventVerses.set(e, coveredVerses((e.pasajes || []).join('; ')));
+  return at.some((x) => seCruzan(eventVerses.get(e), x.verses));
 }
 /** Dónde está alguien en t según una lista de paradas ordenadas (el modelo de Pablo). null si ninguna lo cubre. */
 function dondeEnParadas(P, t) {
