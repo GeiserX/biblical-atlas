@@ -9,11 +9,12 @@ lon: 26.1375
 precision: point
 coord_source: openbible:a4c2c75
 coord_url: https://www.openbible.info/geo/ancient/a4c2c75/chios
-summary: Isla grande del Egeo frente a Asia Menor; el barco pasó frente a ella en la primavera de 56.
+summary: Isla grande del Egeo frente a Asia Menor; el barco hizo escala frente a ella en la primavera de 56.
 reason: 'Perspicacia («Quíos») describe el lugar; aparece en Hch 20:15. La coordenada es de OpenBible: solo tomamos
   el punto.'
 sources:
 - it-quios
+- it-samos
 - hch-20
 - openbible-geo
 links:
@@ -23,5 +24,5 @@ links:
 - title: Hechos 20 (TNM)
   url: https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/hechos/20/
   type: bible
-checked_on: '2026-09-27'
+checked_on: '2026-12-25'
 status: verified

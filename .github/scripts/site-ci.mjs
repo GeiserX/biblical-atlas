@@ -6,7 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Seconds of test bodies in run 51035346243, rounded up (before removing
-// tracing); `follow` is from run 51501709307, and `phone-layout` from run 51602180118
+// tracing); `follow` is from run 51501709307 (97)
+// with about 18 more for the four tests of a place that is only passed, and `phone-layout` from run 51602180118
 // (213) with about 49 more for the thirteen tests added after it. Keep all axe scans and their
 // aggregate allowlist check together.
 // Each split has one automatic complement so even a new test runs exactly once.
@@ -30,7 +31,7 @@ export const seconds = {
   'failure-traces': 2,
   'ficha-persona': 28,
   'first-load': 240,
-  'follow': 97,
+  'follow': 115,
   'fondos': 60,
   'fundir-claves': 1,
   'graph-cards': 214,

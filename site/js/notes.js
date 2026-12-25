@@ -82,7 +82,8 @@ function target(key) {
   }
   let sel = null;
   try { sel = BE.parseSel(key); } catch { sel = null; }
-  return { kind: kindLabel(k.kind), title: sel ? BE.nombreSel(sel) : null, open: sel ? () => BE.seleccionar(sel) : null, reading: false };
+  const passBy = sel?.tipo === 'parada' && BE.buscaParada?.(sel.id)?.p.pass_by;   // a place the journey only passes is no stop
+  return { kind: passBy ? BE.t('stop.passByType', 'De paso') : kindLabel(k.kind), card: passBy ? 'ficha' : '', title: sel ? BE.nombreSel(sel) : null, open: sel ? () => BE.seleccionar(sel) : null, reading: false };
 }
 
 // ---------------------------------------------------------------------------
@@ -694,7 +695,7 @@ function itemHtml(key, n) {
     <p class="notes-item-text">${esc(n.text)}</p>
     ${tg.open ? '' : '<p class="be-muted notes-gone">Ya no está en los datos del sitio; la nota se conserva.</p>'}
     <div class="notes-item-actions">
-      ${tg.open ? `<button type="button" class="be-btn be-btn--sm" data-notes-open="${esc(key)}" aria-label="${esc(`Abrir ${tg.kind.toLowerCase()}: ${title}`)}">Abrir ${esc(tg.kind.toLowerCase())}</button>` : ''}
+      ${tg.open ? `<button type="button" class="be-btn be-btn--sm" data-notes-open="${esc(key)}" aria-label="${esc(`Abrir ${tg.card || tg.kind.toLowerCase()}: ${title}`)}">Abrir ${esc(tg.card || tg.kind.toLowerCase())}</button>` : ''}
       <button type="button" class="be-btn be-btn--sm be-btn--ghost" data-notes-edit="${esc(key)}" data-notes-label="${esc(title)}" aria-label="${esc(`Editar la nota sobre ${title}`)}">Editar</button>
       ${blocked ? '' : `<button type="button" class="be-btn be-btn--sm be-btn--ghost note-delete" data-notes-delete="${esc(key)}" aria-label="${esc(`Borrar la nota sobre ${title}`)}">${esc(t('notes.deleteShort', 'Borrar'))}</button>`}
     </div></li>`;
@@ -1029,5 +1030,5 @@ function start() {
 BE.inicios.push(start);
 BE.pintores?.push(paintCardNote);
 
-BE.notes = { chapterKey, spanKey, keyForSel, parseKey, pencilForSel, pencilForChapter, pencilHtml, openEditor, openList, get, all };
+BE.notes = { chapterKey, spanKey, keyForSel, parseKey, target, pencilForSel, pencilForChapter, pencilHtml, openEditor, openList, get, all };
 })();

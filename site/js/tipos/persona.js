@@ -35,7 +35,7 @@ function lugarActual(id, t) {
   const ev = !rel && String(e.sel || '').startsWith('evento:') ? (BE.D.eventos || []).find((s) => s.id === e.sel.slice(7)) : null;
   const ref = rel ? rel.reference || '' : ev ? (ev.pasajes || []).join('; ') : e.p?.referencia || '';
   const fuentes = (rel || ev || e.p || {}).fuentes || [];
-  return { id: x, parada: w.parada !== false, estimada: !!w.estimada, ref, fuentes };
+  return { id: x, parada: w.parada !== false, passBy: !!w.passBy, estimada: !!w.estimada, ref, fuentes };
 }
 
 /** Verbo de una relación visto desde el centro, tal como lo compila build.py desde data/vocabulary.yaml: `verb` si la
@@ -88,7 +88,7 @@ function calcularAristas(id) {
   // Los lugares de sus paradas, cada uno en el tramo en que estuvo allí (hoy solo Pablo tiene paradas).
   for (const s of BE.P || []) {
     if (s.viaje?.persona !== id) continue;
-    poner({ sel: `lugar:${s.lugar.id}`, grupo: 'Lugares', verbo: s.b - s.a > 0.4 ? 'se queda aquí' : 'pasa por aquí', tr: [s.a, s.b], textoFecha: s.p.fecha?.texto || fechaCorta(s.p.fecha), ref: s.p.referencia, fuentes: s.p.fuentes || s.viaje.fuentes, razon: s.p.razon, estado: s.p.estado, origen: 'parada', incierto: !!s.narrativa, fuerte: s.b - s.a > 0.4 });
+    poner({ sel: `lugar:${s.lugar.id}`, grupo: 'Lugares', verbo: s.p.pass_by ? BE.t('graph.passByHere', 'pasa sin detenerse') : s.b - s.a > 0.4 ? 'se queda aquí' : 'pasa por aquí', tr: [s.a, s.b], textoFecha: s.p.fecha?.texto || fechaCorta(s.p.fecha), ref: s.p.referencia, fuentes: s.p.fuentes || s.viaje.fuentes, razon: s.p.razon, estado: s.p.estado, origen: 'parada', incierto: !!s.narrativa, fuerte: !s.p.pass_by && s.b - s.a > 0.4 });
   }
   for (const e of BE.eventsForPerson(id)) {
     const ref = (e.pasajes || []).join('; ');

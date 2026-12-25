@@ -236,7 +236,7 @@ test('the bar goes through every stop in the order of the list, the parallel one
     await p.evaluate(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok))));
     return p.evaluate(() => ['-1', '1'].map((d) => document.querySelector(`#follow [data-follow="${d}"]`).getAttribute('aria-label')));
   };
-  assert.deepEqual(await lee('viaje-a-roma/6'), ['Parada anterior, 5: Salmone', 'Parada siguiente, 7: Cauda']);
+  assert.deepEqual(await lee('viaje-a-roma/6'), ['Anterior, de paso, 5: Salmone', 'Siguiente, de paso, 7: Cauda']);
   assert.deepEqual(await lee('viaje-a-roma/1'), ['Es la primera parada', 'Parada siguiente, 2: Sidón']);
   assert.equal((await lee('viaje-a-roma/14'))[1], 'Es la última parada');
   assert.deepEqual(await lee(`${ISRAEL}/3`), ['Parada anterior, 2: Halá', 'Parada siguiente, 4: Media']);

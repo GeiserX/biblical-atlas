@@ -2021,7 +2021,8 @@ def registros(salida, legado, datos):
             # Un área desconocida no tiene lugar: va con las palabras de la fuente.
             area = p.get("unknown_area")
             lug = f"«{area['words']}» (área desconocida)" if area else L.get(p["lugar"], {}).get("nombre", p["lugar"])
-            filas.append(_fila(f"{v['nombre']}, parada {p['orden']}: **{lug}** ({p['referencia']}), {_texto_fecha(p.get('fecha'))}",
+            como = "de paso" if p.get("pass_by") else "parada"
+            filas.append(_fila(f"{v['nombre']}, {como} {p['orden']}: **{lug}** ({p['referencia']}), {_texto_fecha(p.get('fecha'))}",
                                fich[("viajes", v["id"])], p["fuentes"], F, p.get("checked_on") or v.get("consultado"),
                                p["razon"], p["estado"]))
     _seccion(out, "Paradas", filas)

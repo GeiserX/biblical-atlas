@@ -315,7 +315,7 @@ function carrilPersona(id) {
   const enViaje = est.filter((s) => s.origen === 'viaje');
   const marcas = () => {
     const color = BE.colorPersona(id), resto = est.filter((s) => s.origen !== 'viaje');
-    return [...marcasViajes(enViaje, () => color), ...resto.map((s) => marcaEstancia(s, color, enViaje.length ? 2 : 0, 'Estancia'))];
+    return [...marcasViajes(enViaje, () => color), ...resto.map((s) => marcaEstancia(s, color, enViaje.length ? 2 : 0, BE.passesBy(s) ? BE.t('timeline.passBy', 'De paso en un viaje') : 'Estancia'))];
   };
   const c = !est.length && !act ? null : { id, nombre: p.nombre, icono: 'persona', tipo: 'persona', persona: id, orden: 19, est, act, marcas };
   cachePersona.set(id, { D: BE.D, c });
@@ -1386,7 +1386,7 @@ function pintarJuntos() {
       const t0 = Math.max(a.a, b.a), t1 = Math.min(a.b, b.b);
       if (t1 <= t0 || t1 < E.vista[0] || t0 > E.vista[1]) continue;
       const x0 = xDe(t0), x1 = Math.max(xDe(t1), x0 + 3);
-      out.push(`<rect x="${x0}" y="${A.top}" width="${x1 - x0}" height="${A.alto + B.alto}" class="banda-juntos"><title>Juntos en ${esc(a.lugar.nombre)}</title></rect>`);
+      out.push(`<rect x="${x0}" y="${A.top}" width="${x1 - x0}" height="${A.alto + B.alto}" class="banda-juntos"><title>${esc(BE.passesBy(a) || BE.passesBy(b) ? BE.t('timeline.togetherPassing', 'Juntos, de paso junto a {place}', { place: a.lugar.nombre }) : `Juntos en ${a.lugar.nombre}`)}</title></rect>`);
     }
   }
   return out.join('');
@@ -1936,7 +1936,7 @@ function pintarCursor() {
   // Un lector de pantalla sí oye quién está dónde: ahí no tapa nada. «Juan, el apóstol en Patmos» se lee mal: la aclaración
   // va entre paréntesis. Con algo sin fecha elegido (E.sinFecha) el lugar sería de otro suceso.
   const nombre = (BE.PERS[quien]?.nombre || 'Pablo').replace(/^([^,]+), (.+)$/, '$1 ($2)');
-  const lugar = w && !E.sinFecha ? ` · ${nombre} ${w.parada ? 'en' : 'hacia'} ${(w.parada ? w.en : w.sig).lugar.nombre}` : '';
+  const lugar = w && !E.sinFecha ? ` · ${w.passBy ? BE.t('stop.personPasses', '{person} pasa junto a {place}', { person: nombre, place: w.en.lugar.nombre }) : `${nombre} ${w.parada ? 'en' : 'hacia'} ${(w.parada ? w.en : w.sig).lugar.nombre}`}` : '';
   pista.setAttribute('aria-valuetext', entera + lugar);
   const pw = BE.dondeEsta(E.t);
   const valor = `${fc.c}${fc.anacronico ? `<i>${esc(fc.primera)}</i>` : esc(fc.primera)}`;

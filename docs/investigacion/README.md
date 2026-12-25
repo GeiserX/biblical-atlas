@@ -127,7 +127,7 @@ companions:
   branches_from: 1        # sale de Samaria, a la vez que Halá y Media
 ```
 
-`pass_by: true` es opcional en una parada y dice que solo se pasa junto al lugar, sin detenerse: el barco que lleva a Pablo a Roma pasa frente a Salmone (Hch 27:7) y al abrigo de Cauda (Hch 27:16). El sitio la llama entonces «De paso» en vez de «Parada», con el mismo número. Solo se pone cuando el texto o Perspicacia lo dicen: a Cnido el barco llega (Hch 27:7), y frente a Quíos hace escala (Hch 20:15), así que son paradas.
+`pass_by: true` es opcional en una parada y dice que solo se pasa junto al lugar, sin detenerse: el barco que lleva a Pablo a Roma pasa frente a Salmone (Hch 27:7) y al abrigo de Cauda (Hch 27:16). El sitio la llama entonces «De paso» en vez de «Parada», con el mismo número, y nunca dice que alguien estuvo allí: ni en la ficha del lugar, ni en «Ahora mismo», ni en el grafo. Lo mismo vale para un suceso que cuenta esos versículos y lleva ese lugar el primero (la tormenta, junto a Cauda), y `validate.py` da error si uno así pone a alguien allí con `present` o con un papel sin `place`. Solo se pone cuando el texto o Perspicacia lo dicen: a Cnido el barco llega (Hch 27:7), y frente a Quíos hace escala (Hch 20:15), así que son paradas.
 
 `repeats` es opcional y su único valor es `yearly`: el texto cuenta el viaje como una costumbre de cada año (1Sa 1:3, 1Sa 7:16, Lu 2:41). El viaje se escribe una vez, con la fecha que da la fuente, y su `reason` dice qué versículo habla de la repetición. El sitio lo marca «↻ cada año» en la línea de tiempo, sobre la ruta y en la leyenda del mapa. `validate.py` rechaza otro valor.
 

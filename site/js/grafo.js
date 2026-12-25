@@ -157,7 +157,7 @@ function placeLine(a, fromPerson, personId) {
   if (a.origen !== 'evento') return null;
   const e = eventOfEdge(a);
   if (!e) return null;
-  const word = fromPerson ? 'estuvo aquí' : roleVerb(e, personId) || (placedBy(e, personId) ? 'presente' : IN_EVENT);
+  const word = BE.passedIn(e) && !roleVerb(e, personId) ? BE.t('graph.passByHere', 'pasa sin detenerse') : fromPerson ? 'estuvo aquí' : roleVerb(e, personId) || (placedBy(e, personId) ? 'presente' : IN_EVENT);
   return { word, eventWindow: BE.ventanaEvento?.(e) || null };
 }
 /** The events of each series of the account (orden_relato), in their order. */
@@ -297,7 +297,7 @@ function aristasSel(sel) {
     for (const h of BE.hechosDe?.(s.id) || []) {
       if (h.tipo === 'persona') continue;   // las personas ya llegan por sus propias aristas
       const parada = h.tipo === 'parada' && h.sel.startsWith('parada:') ? stopByKey(h.sel.slice(7)) : null;
-      const verbo = h.tipo === 'carta' ? h.titulo.split(', ').pop() : parada?.p?.pass_by ? BE.t('graph.passByHere', 'pasa sin detenerse') : parada?.viaje ? stopWord(parada.viaje) : VERBO[h.tipo] || 'pasa aquí';
+      const verbo = h.tipo === 'carta' ? h.titulo.split(', ').pop() : h.passBy ? BE.t('graph.passByHere', 'pasa sin detenerse') : parada?.viaje ? stopWord(parada.viaje) : VERBO[h.tipo] || 'pasa aquí';
       poner({ sel: h.sel, verbo, tr: h.tr || null, fecha: h.fecha, ref: (h.pasajes || []).filter(Boolean).join('; '), fuentes: h.fuentes, estado: h.estado, deducido: !!h.deducido, origen: h.tipo });
     }
   } else if (s.tipo === 'evento') {
@@ -320,13 +320,13 @@ function aristasSel(sel) {
   } else if (s.tipo === 'periodo') {
     (o.lugares || []).forEach((l) => { if (BE.L[l]) poner({ ...base, sel: `lugar:${l}`, verbo: 'su territorio' }); });
   } else if (s.tipo === 'viaje') {
-    for (const x of BE.P || []) if (x.viaje === o) poner({ sel: `lugar:${x.lugar.id}`, verbo: x.b - x.a > 0.4 ? 'se queda aquí' : 'pasa por aquí', tr: [x.a, x.b], fecha: x.p.fecha, ref: x.p.referencia, fuentes: x.p.fuentes || o.fuentes, estado: x.p.estado, incierto: !!x.narrativa, origen: 'parada' });
-    if (BE.duenoViaje(o) !== 'pablo') for (const p of o.paradas || []) if (BE.L[p.lugar]) poner({ ...base, sel: `lugar:${p.lugar}`, verbo: 'parada del viaje', fecha: p.fecha || o.fecha, ref: p.referencia || base.ref, fuentes: p.fuentes || o.fuentes });
+    for (const x of BE.P || []) if (x.viaje === o) poner({ sel: `lugar:${x.lugar.id}`, verbo: x.p.pass_by ? BE.t('graph.passByHere', 'pasa sin detenerse') : x.b - x.a > 0.4 ? 'se queda aquí' : 'pasa por aquí', tr: [x.a, x.b], fecha: x.p.fecha, ref: x.p.referencia, fuentes: x.p.fuentes || o.fuentes, estado: x.p.estado, incierto: !!x.narrativa, origen: 'parada' });
+    if (BE.duenoViaje(o) !== 'pablo') for (const p of o.paradas || []) if (BE.L[p.lugar]) poner({ ...base, sel: `lugar:${p.lugar}`, verbo: p.pass_by ? BE.t('graph.passByHere', 'pasa sin detenerse') : 'parada del viaje', fecha: p.fecha || o.fecha, ref: p.referencia || base.ref, fuentes: p.fuentes || o.fuentes });
   } else if (s.tipo === 'parada') {
     const x = (BE.P || []).find((y) => y.key === s.id);
     if (x) {
       const b = { tr: [x.a, x.b], fecha: x.p.fecha, ref: x.p.referencia, fuentes: x.p.fuentes || x.viaje.fuentes, estado: x.p.estado, incierto: !!x.narrativa, origen: 'parada' };
-      poner({ ...b, sel: `lugar:${x.lugar.id}`, verbo: 'aquí' });
+      poner({ ...b, sel: `lugar:${x.lugar.id}`, verbo: x.p.pass_by ? BE.t('graph.passByHere', 'pasa sin detenerse') : 'aquí' });
       if (BE.PERS[BE.duenoViaje(x.viaje)]) poner({ ...b, sel: `persona:${BE.duenoViaje(x.viaje)}`, verbo: 'de viaje' });
       poner({ ...b, sel: `viaje:${x.viaje.id}`, verbo: 'parte de este viaje' });
     }
@@ -366,7 +366,7 @@ function aquiAhora(id, t) {
     : null;
   const ref = pasaje(s.p?.referencia) || pasaje(s.referencia) || pasaje(o?.referencia) || pasaje((o?.pasajes || []).filter(Boolean).join('; ')) || rel?.ref || '';
   if (!ref) return null;
-  return { sel: `lugar:${lugar}`, grupo: 'Lugares', verbo: w.parada !== false ? 'está aquí ahora' : 'de camino desde aquí', parada: w.parada !== false,
+  return { sel: `lugar:${lugar}`, grupo: 'Lugares', verbo: w.passBy ? BE.t('graph.passesNow', 'pasa ahora, sin detenerse') : w.parada !== false ? 'está aquí ahora' : 'de camino desde aquí', parada: w.parada !== false, passBy: !!w.passBy,
     tr: [t - 0.01, t + 0.01], estadoT: 'ahora', fuerte: true, incierto: !!w.estimada, origen: 'donde',
     fecha: s.p?.fecha || s.fecha || o?.fecha || rel?.fecha, ref, fuentes: s.p?.fuentes || s.viaje?.fuentes || o?.fuentes || rel?.fuentes || [], razon: s.p?.razon || rel?.razon, estado: s.p?.estado || o?.estado || rel?.estado };
 }
@@ -759,7 +759,7 @@ function lienzoHtml(id, visibles, todos) {
   const vacio = !visibles.length ? vacioHtml(id, todos) : '';
   return `<div class="be-graph grafo-lienzo" style="height:${alto}px;--ancho-suceso:${anchoSuceso}px">
     <svg aria-hidden="true"></svg>${rotulos}
-    <div class="be-gnode be-gnode--center gnodo-centro${isEvent(id) ? ' gnodo-centro--suceso' : ''}"><span class="be-node be-node--${claseNodo(id)} be-node--lg" aria-hidden="true">${esc(inicial(id))}</span><span class="be-gnode__label">${esc(nombreDe(id))}</span><span class="be-gnode__meta">${aqui ? `${aqui.parada ? 'en' : 'saliendo de'} ${esc(nombreDe(aqui.sel))}` : esc(fmtCursor(E.t))}</span></div>
+    <div class="be-gnode be-gnode--center gnodo-centro${isEvent(id) ? ' gnodo-centro--suceso' : ''}"><span class="be-node be-node--${claseNodo(id)} be-node--lg" aria-hidden="true">${esc(inicial(id))}</span><span class="be-gnode__label">${esc(nombreDe(id))}</span><span class="be-gnode__meta">${aqui ? aqui.passBy ? esc(BE.t('graph.nextTo', 'junto a {place}', { place: nombreDe(aqui.sel) })) : `${aqui.parada ? 'en' : 'saliendo de'} ${esc(nombreDe(aqui.sel))}` : esc(fmtCursor(E.t))}</span></div>
     ${nodosHtml}${burbujas}${vacio}</div>`;
 }
 /** Coloca el radial sin solapes (propuesta 11). Una pasada mide la caja de cada nodo (círculo, nombre y meta) y los

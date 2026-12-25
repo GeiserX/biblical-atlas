@@ -313,7 +313,7 @@ function congregacionHtml(id) {
   const l = BE.L[id];
   const recibidas = BE.D.cartas.filter((c) => BE.destinosCarta(c).includes(id));
   if (!recibidas.length) return '';
-  const visitas = BE.P.filter((s) => s.lugar.id === id);
+  const visitas = BE.P.filter((s) => s.lugar.id === id && !s.p.pass_by);
   const personas = new Map();
   for (const c of recibidas) for (const p of c.destinatarios?.personas || []) personas.set(p, `destinatario de ${c.libro}`);
   for (const p of Object.values(BE.PERS)) for (const r of p.relaciones || []) if (r.lugar === id && VERBO[r.tipo]) personas.set(p.id, VERBO[r.tipo]);
@@ -397,6 +397,8 @@ function placeDetails(id) {
   if (cands && incierta) noSabemos.unshift(`No sabemos con seguridad dónde estaba ${l.nombre}.`);
   else if (l.precision === 'incierto') noSabemos.unshift(BE.t('No se conoce el sitio exacto de {lugar}: el punto del mapa es aproximado.', { lugar: l.nombre }));
   const tira = historiaHtml(id);
+  const pablo = (title, list) => (list.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${esc(title)} <b class="cuenta">${list.length}</b></h3>
+      <div class="be-list">${list.map((s) => BE.botonSel(`parada:${s.key}`, s.viaje.nombre, `${esc(s.p.referencia)} · ${esc(cuandoParada(s))}`)).join('')}</div></div></section>` : '');
   return `
     ${vieneDePersona(id) ? BE.lazoHtml(desdePersona.persona, id) : ''}
     ${partesHtml(l)}
@@ -404,8 +406,8 @@ function placeDetails(id) {
     ${candidatosHtml(l)}
     <div id="lugar-ahora" data-clave="${esc(claveAhora(id, E.t))}">${ahoraHtml(id, E.t)}</div>
     ${tira}
-    ${paradas.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${BE.t('Pablo estuvo aquí')} <b class="cuenta">${paradas.length}</b></h3>
-      <div class="be-list">${paradas.map((s) => BE.botonSel(`parada:${s.key}`, s.viaje.nombre, `${esc(s.p.referencia)} · ${esc(cuandoParada(s))}`)).join('')}</div></div></section>` : ''}
+    ${pablo(BE.t('Pablo estuvo aquí'), paradas.filter((s) => !s.p.pass_by))}
+    ${pablo(BE.t('place.passed', 'Pablo pasó junto a este lugar'), paradas.filter((s) => s.p.pass_by))}
     ${otras.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Otros viajes que pasan por aquí <b class="cuenta">${otras.length}</b></h3>
       <div class="be-list">${otras.map((h) => BE.botonSel(h.sel, h.titulo, esc([tipoTexto(h), pasajeDe(h), fechaTexto(h)].filter(Boolean).join(' · ')))).join('')}</div></div></section>` : ''}
     ${cartasDe.length || cartasA.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Cartas</h3>

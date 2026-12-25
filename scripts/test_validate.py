@@ -1230,6 +1230,28 @@ class Presence(unittest.TestCase):
         self.assertEqual(self.errors((-1036, -997), date={"from": -1036, "to": -997, "type": "narrative"}, **fleet), [])
 
 
+class Passes(unittest.TestCase):
+    """pass_by: no event puts anybody at a place that the journey only passes."""
+    def errors(self, passages=("Hch 27:13-38",), places=("cauda", "creta"), pass_by=True, **fields):
+        stop = {"order": 7, "place": "cauda", "reference": "Hch 27:16", **({"pass_by": True} if pass_by else {})}
+        event = {"id": "e", "_fichero": "e", "places": list(places), "people": ["pablo"], "passages": list(passages), **fields}
+        out = []
+        validate.check_passes({"journeys": [{"id": "v", "stops": [stop]}], "events": [event]}, out.append)
+        return out
+
+    def test_an_event_that_tells_the_pass_places_nobody_there(self):
+        self.assertEqual(self.errors(), [], "the site knows that it is only a pass")
+        self.assertIn("solo pasa junto a ese lugar", self.errors(present=["pablo"])[0])
+        self.assertEqual(len(self.errors(roles={"pablo": "spoke"})), 1, "a role with no place takes the first one of the event")
+        self.assertEqual(self.errors(roles={"pablo": {"role": "spoke", "place": "malta"}}), [])
+
+    def test_another_event_or_a_real_stop_may(self):
+        for other in ({"passages": ("Hch 28:1-6",)}, {"passages": ("Hch 27:1-15; 28:1",)}, {"passages": ("Tit 27:16",)},
+                      {"places": ("creta", "cauda")}, {"pass_by": False}):
+            self.assertEqual(self.errors(present=["pablo"], **other), [], other)
+        self.assertEqual(len(self.errors(passages=("Hch 26:30–27:20",), present=["pablo"])), 1, "a range over two chapters")
+
+
 class Transcurrido(unittest.TestCase):
     """narrative_order.elapsed: lo que validate.py deja escribir es lo que el sitio sabe dibujar (be-64b.15)."""
     def suceso(self, sid, orden, elapsed=None, desde=-1449, hasta=-1399, detalle=None):

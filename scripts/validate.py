@@ -2262,6 +2262,7 @@ def validar(datos):
     validar_tras(datos, err)
     validar_transcurrido(datos, err)
     check_presence(datos, err)
+    check_passes(datos, err)
     validar_consta_desde(datos, err)
     puntos_compartidos(datos, warn)
     validar_claves_perspicacia(datos, err)
@@ -2298,6 +2299,40 @@ def _tramo(o):
     f = o.get("date") or {}
     a, b = f.get("from", f.get("to")), f.get("to", f.get("from"))
     return None if a is None or b is None else (a, b + 1)
+
+
+def _verses(texto):
+    """The verses of a reference («Hch 27:13-38»): [(book, first, last)], a verse as chapter * 1000 + verse, as in
+    versiculos() of trayectorias.js."""
+    out, book = [], None
+    for trozo in str(texto or "").split(";"):
+        m = re.match(r"\s*((?:[123]\s?)?[^\W\d_]+\.?)?\s*(\d+):(.+)$", trozo)
+        if not m:
+            continue
+        book = re.sub(r"[\s.]", "", m.group(1)).lower() if m.group(1) else book
+        for parte in m.group(3).split(","):
+            r = re.match(r"\s*(\d+)(?:\s*[-–]\s*(?:(\d+):)?(\d+))?", parte)
+            if book and r:
+                first = int(m.group(2)) * 1000 + int(r.group(1))
+                last = int(r.group(2) or m.group(2)) * 1000 + int(r.group(3)) if r.group(3) else first
+                out.append((book, first, last))
+    return out
+
+
+def check_passes(datos, err):
+    """Nobody is at a place that their journey only passes (`pass_by`). An event that tells the same verses and has that
+    place as its first one may not say otherwise: neither `present` with names nor a role that takes the place from there."""
+    passes = [(p.get("place"), _verses(p.get("reference")), v.get("id"), p.get("order")) for v in datos.get("journeys") or []
+              for p in v.get("stops") or [] if isinstance(p, dict) and p.get("pass_by")]
+    for o in datos.get("events") or []:
+        first, told = (o.get("places") or [None])[0], _verses("; ".join(str(x) for x in o.get("passages") or []))
+        for place, verses, journey, order in passes:
+            if place != first or not any(b == c and x <= z and w <= y for b, x, y in told for c, w, z in verses):
+                continue
+            roles = o.get("roles") if isinstance(o.get("roles"), dict) else {}
+            if o.get("present") or any(not (isinstance(r, dict) and r.get("place")) for r in roles.values()):
+                err(f"{o.get('_fichero')}: sitúa a alguien en {place}, pero {journey} solo pasa junto a ese lugar (parada {order}, "
+                    "pass_by); quita present, y di en cada papel su place")
 
 
 LONG_ACT = 20   # an act of more years than these, first and last counted; trayectorias.js, SUELTO

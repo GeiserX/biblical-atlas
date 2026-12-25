@@ -310,13 +310,14 @@ stops:
     text: primavera de 56
     detail:
       month: iyar
-  note: Pasan frente a la isla.
-  reason: 'Hch 20:15. Perspicacia «Quíos» fecha el paso frente a la isla en la primavera de 56. Cae en iyar: deja Troas una
-    semana después de llegar a finales de nisán (Hch 20:6).'
+  note: El barco hace escala delante de la isla y sigue al otro día.
+  reason: 'Hch 20:15. Perspicacia «Samos» habla de una escala frente a la isla, y «Quíos» la fecha en la primavera de 56. Cae
+    en iyar: deja Troas una semana después de llegar a finales de nisán (Hch 20:6).'
   sources:
   - hch-20
   - it-quios
-  checked_on: '2026-12-23'
+  - it-samos
+  checked_on: '2026-12-25'
   status: verified
 - order: 13
   place: samos
@@ -332,7 +333,7 @@ stops:
     detail:
       month: iyar
   note: null
-  reason: 'Hch 20:15. Un día después de pasar frente a Quíos, que Perspicacia fecha en la primavera de 56. Cae en iyar: deja
+  reason: 'Hch 20:15. Un día después de la escala frente a Quíos, que Perspicacia fecha en la primavera de 56. Cae en iyar: deja
     Troas una semana después de llegar a finales de nisán (Hch 20:6).'
   sources:
   - hch-20

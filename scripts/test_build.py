@@ -566,6 +566,18 @@ class JourneysForTheSite(unittest.TestCase):
             con.close()
         self.assertEqual(filas, [("viaje-a-roma", 5, 1), ("viaje-a-roma", 7, 1)])
 
+    def test_a_pass_by_stop_never_yields_presence(self):
+        s = self.salida()
+        pasa = {p["lugar"]: (v, p) for v in s["viajes"] for p in v["paradas"] if p.get("pass_by")}
+        self.assertEqual(sorted(pasa), ["cauda", "salmone"])
+        papeles = [(e["id"], quien) for e in s["eventos"] for quien, r in (e.get("roles") or {}).items() if r.get("place") in pasa]
+        lazos = [(p["id"], r["tipo"]) for p in s["personas"].values() for r in p.get("relaciones") or [] if r.get("lugar") in pasa]
+        self.assertEqual((papeles, lazos), ([], []), "nobody is born, lives, speaks or dies there")
+        viajes = (HERE.parent / "docs/investigacion/registro/viajes.md").read_text(encoding="utf-8")
+        for n, lugar in ((5, "Salmone"), (7, "Cauda")):
+            self.assertIn(f"| Viaje a Roma, de paso {n}: **{lugar}**", viajes)
+            self.assertNotIn(f"parada {n}: **{lugar}**", viajes)
+
     _salida = None
 
     @classmethod
