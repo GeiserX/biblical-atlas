@@ -679,13 +679,15 @@ class CapaIngles(unittest.TestCase):
         """Lo que el sitio marca: `estado` distinto de «verificado» en el objeto de la ficha."""
         out = {f"{sel}:{o['id']}" for tipo, sel in build.ABRE.items() if tipo != "recorridos"
                for o in (salida[tipo].values() if isinstance(salida[tipo], dict) else salida[tipo]) if o["estado"] != "verificado"}
+        out |= {f"libro:{l['slug']}" for l in salida["libros"] if l.get("estado") != "verificado"
+                and any(l.get(k) is not None for k in ("escritor", "lugar", "fecha", "abarca"))}
         return out | {f"parada:{v['id']}/{p['orden']}" for v in salida["viajes"] for p in v.get("paradas") or [] if p["estado"] != "verificado"}
 
     def test_el_registro_separa_lo_que_lleva_la_marca_de_lo_que_no(self):
         import copy
         import re
         salida = copy.deepcopy(self.salida)
-        ultima = "## Relaciones y candidatos sin la marca\n"
+        ultima = "## Lo que no lleva la marca\n"
         enlaces = lambda t: re.findall(r"^\| .*?\[\*\*.+?\*\*\]\(https://biblical-atlas\.geiser\.cloud/#sel=([^)]+)\)", t, re.M)
 
         def comprobar():
@@ -697,7 +699,10 @@ class CapaIngles(unittest.TestCase):
                                for f in t.splitlines() if f.endswith("| pendiente |")]
             demas = [f for n, t in textos.items() if n != "pendientes" for f in filas(t)]
             self.assertEqual(sorted(filas(textos["pendientes"])), sorted(demas))
-            self.assertEqual(len(enlaces(sin_marca)), len(filas(sin_marca)))
+            # Solo quedan sin enlace las filas de lo que no tiene ficha, y entonces la página lo dice.
+            sin_ficha = [f for f in filas(sin_marca) if re.search(r"/data/(calendar|weekly-reading)\.yaml\)", f)]
+            self.assertEqual(len(enlaces(sin_marca)), len(filas(sin_marca)) - len(sin_ficha))
+            self.assertEqual("Un nombre sin enlace no tiene ficha" in sin_marca, bool(sin_ficha))
             self.assertIn(f"[Pendiente de verificar](pendientes.md) | {len(filas(marcadas))} con la marca y {len(filas(sin_marca))} sin ella |", textos["index"])
             return enlaces(marcadas), enlaces(sin_marca)
 
@@ -708,8 +713,14 @@ class CapaIngles(unittest.TestCase):
         viaje = next(v for v in salida["viajes"] if v["id"] == "primer-viaje")
         viaje["paradas"][0]["estado"] = "pendiente"
         next(r for r in salida["personas"]["pablo"]["relaciones"] if r["estado"] == "verificado")["estado"] = "pendiente"
+        # Un libro pendiente entra; otro sin ningún hecho no tiene marca en su ficha; un mes no tiene ficha.
+        libros = {l["slug"]: l for l in salida["libros"]}
+        libros["genesis"]["estado"] = libros["exodo"]["estado"] = "pendiente"
+        libros["exodo"].update(dict.fromkeys(("escritor", "lugar", "fecha", "abarca")))
+        next(m for m in salida["calendario"]["meses"] if m["id"] == "nisan")["estado"] = "pendiente"
         despues, al_final = comprobar()
-        self.assertEqual(set(despues) - set(antes), {"lugar:filipos", f"parada:primer-viaje/{viaje['paradas'][0]['orden']}"})
+        self.assertLessEqual({"lugar:filipos", "libro:genesis", f"parada:primer-viaje/{viaje['paradas'][0]['orden']}"}, set(despues))
+        self.assertNotIn("libro:exodo", despues)
         self.assertEqual(sorted(al_final), sorted([*sin_marca, "persona:pablo"]))
 
     def test_data_json_sigue_en_espanol(self):

@@ -1898,13 +1898,14 @@ def _con_marca(salida):
 
 
 def _tiene_hechos(libro):
-    return any(k in libro for k in ("escritor", "lugar", "fecha", "abarca"))
+    """La misma regla que la ficha de un libro (site/js/tipos/libro.js): un hecho nulo no cuenta."""
+    return any(libro.get(k) is not None for k in ("escritor", "lugar", "fecha", "abarca"))
 
 
 def _pendientes(docs, fich, salida):
     """La lista de lo pendiente, con las filas de los demás registros y el nombre de cada una enlazado a su ficha en el
     atlas: por tipo, lo que lleva la marca en su ficha, y al final lo que está pendiente en los datos y no la lleva (una
-    relación, un candidato). Devuelve (líneas, cuántas con marca, cuántas sin ella)."""
+    relación, un candidato, un mes). Devuelve (líneas, cuántas con marca, cuántas sin ella)."""
     marca = _con_marca(salida)
     ficha = {f"]({GITHUB}{f})": f"{ABRE[t]}:{i}" for (t, i), f in fich.items()}
     enlazar = lambda fila, sel: re.sub(r"\*\*(.+?)\*\*", lambda m: f"[**{m[1]}**]({ATLAS}#sel={sel})", fila, count=1) if sel else fila
@@ -1928,9 +1929,11 @@ def _pendientes(docs, fich, salida):
             _seccion(out, titulo, filas)
         n += len(filas)
     if resto:
-        _seccion(out, "Relaciones y candidatos sin la marca", resto)
-        k = out.index("## Relaciones y candidatos sin la marca") + 2
-        out[k:k] = ["También están pendientes en los datos, pero la ficha que abre el nombre no pone la marca en ellos.", ""]
+        _seccion(out, "Lo que no lleva la marca", resto)
+        k = out.index("## Lo que no lleva la marca") + 2
+        sin_ficha = "" if all(f"]({ATLAS}#sel=" in f for f in resto) else \
+            " Un nombre sin enlace no tiene ficha: es un dato del calendario o de la lectura de la semana."
+        out[k:k] = [f"También están pendientes en los datos, pero la ficha que abre el nombre no pone la marca en ellos.{sin_ficha}", ""]
     return out, n, len(resto)
 
 

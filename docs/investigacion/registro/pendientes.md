@@ -223,7 +223,7 @@ Lo que lleva la marca «Pendiente de verificar» en el atlas: un dato que nadie 
 |---|---|---|---|---|---|---|
 | [**Inscripción de Poncio Pilato**](https://biblical-atlas.geiser.cloud/#sel=hallazgo:inscripcion-de-poncio-pilato) (hallado en Cesarea, Entre 26 y c. 36 e.c.): Piedra con una inscripción en latín que nombra a Poncio Pilato, prefecto de Judea, y un edificio que dedicó a Tiberio. Se halló en 1961 en el teatro romano de Cesarea. | [finds/inscripcion-de-poncio-pilato.yaml](https://github.com/GeiserX/biblical-atlas/blob/main/data/finds/inscripcion-de-poncio-pilato.yaml) | [it-pilato](https://www.jw.org/es/biblioteca/libros/Perspicacia-para-comprender-las-Escrituras/Pilato/), [mateo-27](https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/mateo/27/), [marcos-15](https://www.jw.org/es/biblioteca/biblia/biblia-estudio/libros/marcos/15/) | sin dato | 2026-09-29 | Pendiente por la fecha, que calculamos. El hallazgo lo citan Perspicacia «Pilato» (párr. 2-3) y la nota de estudio de Mt 27:2. | pendiente |
 
-## Relaciones y candidatos sin la marca
+## Lo que no lleva la marca
 
 También están pendientes en los datos, pero la ficha que abre el nombre no pone la marca en ellos.
 

@@ -763,7 +763,7 @@ test('«Acerca de» says what a record without a mark means (I-16)', () => {
 });
 
 test('every name in the list of what is still to be verified opens the card with the mark, and the last section says which cards have none', async () => {
-  const [marked, bare] = fs.readFileSync(path.join(ROOT, 'docs/investigacion/registro/pendientes.md'), 'utf8').split('## Relaciones y candidatos sin la marca')
+  const [marked, bare] = fs.readFileSync(path.join(ROOT, 'docs/investigacion/registro/pendientes.md'), 'utf8').split('## Lo que no lleva la marca')
     .map((t) => [...t.matchAll(/^\| .*?\[\*\*.+?\*\*\]\(https:\/\/biblical-atlas\.geiser\.cloud\/#sel=([^)]+)\)/gm)].map((m) => m[1]));
   assert.ok(marked.length > 0 && bare.length > 0);
   const ctx = await newContext(), page = await newPage(ctx);
