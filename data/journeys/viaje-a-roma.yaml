@@ -48,8 +48,8 @@ stops:
     chronology: tnm
     text: c. 58
   note: Embarcan en un barco de Adramitio.
-  reason: Hechos 27:1, 2 no nombra el puerto de salida, pero Pablo estaba preso en Cesarea (Hch 25:1-12) y el estudio 3 (párr.
-    27) sitúa allí la partida hacia Roma en 58.
+  reason: Hechos 27:1, 2 no nombra el puerto de salida, pero Pablo estaba preso en Cesarea (Hch 25:1-12) y el estudio 3
+    (párr. 27) sitúa allí la partida hacia Roma en 58.
   sources:
   - hch-27
   - si-3
@@ -112,6 +112,7 @@ stops:
   status: verified
 - order: 5
   place: salmone
+  pass_by: true
   reference: Hch 27:7
   date:
     from: 58
@@ -122,11 +123,13 @@ stops:
     chronology: tnm
     text: c. 58 e.c.
   note: Cabo de Creta. El barco solo pasa frente a él; no desembarcan.
-  reason: 'Hch 27:7: pasan frente al cabo camino de Italia. Zarpan de Cesarea en 58 y pasan el invierno en Malta (estudio 3, párr. 27).'
+  reason: 'Hch 27:7 y Perspicacia «Salmone»: el barco pasa junto al cabo, camino de Italia, sin tocar tierra. Zarpan de
+    Cesarea en 58 y pasan el invierno en Malta (estudio 3, párr. 27).'
   sources:
   - hch-27
+  - it-salmone
   - si-3
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-25'
   status: verified
 - order: 6
   place: bellos-puertos
@@ -140,8 +143,8 @@ stops:
     chronology: tnm
     text: otoño de 58
   note: Cerca de Lasea.
-  reason: 'Hch 27:8-12: pasado el ayuno de Expiación, a fines de septiembre o en octubre (nota de Hch 27:9). Zarpan de Cesarea
-    en 58 y pasan el invierno en Malta (estudio 3, párr. 27).'
+  reason: 'Hch 27:8-12: pasado el ayuno de Expiación, a fines de septiembre o en octubre (nota de Hch 27:9). Zarpan de
+    Cesarea en 58 y pasan el invierno en Malta (estudio 3, párr. 27).'
   sources:
   - hch-27
   - nota-hechos-27
@@ -150,6 +153,7 @@ stops:
   status: verified
 - order: 7
   place: cauda
+  pass_by: true
   reference: Hch 27:16
   date:
     from: 58
@@ -160,13 +164,14 @@ stops:
     chronology: tnm
     text: otoño de 58
   note: Pasan al abrigo de la isla durante la tormenta.
-  reason: 'Hch 27:16: pasado el ayuno de Expiación, a fines de septiembre o en octubre (nota de Hch 27:9). Zarpan de Cesarea
-    en 58 y pasan el invierno en Malta (estudio 3, párr. 27).'
+  reason: 'Hch 27:16 y Perspicacia «Cauda»: pasan junto a la isla sin tocar tierra, tras el ayuno de Expiación, en
+    septiembre u octubre (nota de Hch 27:9). Zarpan de Cesarea en 58 e invernan en Malta (estudio 3, párr. 27).'
   sources:
   - hch-27
+  - it-cauda
   - nota-hechos-27
   - si-3
-  checked_on: '2026-09-29'
+  checked_on: '2026-12-25'
   status: verified
 - order: 8
   place: malta
@@ -236,8 +241,8 @@ stops:
     chronology: tnm
     text: primavera de 59
   note: null
-  reason: 'Hch 28:13, 14: tras el invierno en Malta. Perspicacia «Italia» pone la llegada a Regio probablemente en la primavera
-    de 59.'
+  reason: 'Hch 28:13, 14: tras el invierno en Malta. Perspicacia «Italia» pone la llegada a Regio probablemente en la
+    primavera de 59.'
   sources:
   - hch-28
   - it-italia

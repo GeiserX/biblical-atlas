@@ -32,13 +32,13 @@ function indexarHechos() {
     for (const id of new Set(e.lugares)) add(id, o);
   }
   for (const p of D.periodos || []) for (const id of new Set(p.lugares || [])) add(id, { sel: `periodo:${p.id}`, titulo: p.nombre, tr: tramo(p.fecha), fecha: p.fecha, fuentes: p.fuentes, estado: p.estado, tipo: 'periodo', pasajes: p.pasajes });
-  for (const s of BE.P) add(s.lugar.id, { sel: `parada:${s.key}`, titulo: `Pablo · ${s.viaje.nombre}`, tr: [s.a, Math.max(s.b, s.a + 0.05)], fecha: s.p.fecha, fuentes: s.p.fuentes, estado: s.p.estado, tipo: 'parada', orden: s.p.orden, pasajes: [s.p.referencia] });
+  for (const s of BE.P) add(s.lugar.id, { sel: `parada:${s.key}`, titulo: `Pablo · ${s.viaje.nombre}`, tr: [s.a, Math.max(s.b, s.a + 0.05)], fecha: s.p.fecha, fuentes: s.p.fuentes, estado: s.p.estado, tipo: 'parada', orden: s.p.orden, passBy: s.p.pass_by, pasajes: [s.p.referencia] });
   for (const v of D.viajes) {
     if (BE.duenoViaje(v) === 'pablo') continue;
     const conParada = new Set(BE.paradasDe(v).map((s) => s.key));
     for (const p of v.paradas || []) {
       const key = `${v.id}/${p.orden}`;
-      add(p.lugar, { sel: conParada.has(key) ? `parada:${key}` : `viaje:${v.id}`, titulo: `${v.persona ? persona(v.persona) : BE.nombreDueno(v, true)} · ${v.nombre}`, tr: tramo(p.fecha) || tramo(v.fecha), fecha: p.fecha || v.fecha, fuentes: p.fuentes || v.fuentes, estado: p.estado || v.estado, tipo: 'parada', orden: p.orden, pasajes: [p.referencia] });
+      add(p.lugar, { sel: conParada.has(key) ? `parada:${key}` : `viaje:${v.id}`, titulo: `${v.persona ? persona(v.persona) : BE.nombreDueno(v, true)} · ${v.nombre}`, tr: tramo(p.fecha) || tramo(v.fecha), fecha: p.fecha || v.fecha, fuentes: p.fuentes || v.fuentes, estado: p.estado || v.estado, tipo: 'parada', orden: p.orden, passBy: p.pass_by, pasajes: [p.referencia] });
     }
   }
   for (const c of D.cartas) {
@@ -62,7 +62,7 @@ const hechosVisibles = (id) => visibles(hechosDe(id));
 const pasajeDe = (h) => (h.pasajes || []).find(Boolean) || '';
 const TIPO_HECHO = { evento: 'suceso', periodo: 'periodo', parada: 'parada de un viaje', carta: 'carta', hallazgo: 'hallazgo', persona: 'persona', nombre: 'nombre del lugar' };
 /** Qué es, en palabras. Un viaje que sale de aquí y vuelve tiene dos paradas iguales: las distingue su número. */
-const tipoTexto = (h) => (h.tipo === 'parada' && h.orden != null ? BE.t('viaje, parada {n}', { n: h.orden }) : BE.t(TIPO_HECHO[h.tipo] || 'hecho'));
+const tipoTexto = (h) => (h.passBy ? BE.t('place.passBy', 'viaje, de paso, {n}', { n: h.orden }) : h.tipo === 'parada' && h.orden != null ? BE.t('viaje, parada {n}', { n: h.orden }) : BE.t(TIPO_HECHO[h.tipo] || 'hecho'));
 const fechaTexto = (h) => (h.fecha?.texto || fechaCorta(h.fecha) || 'sin fecha');
 /** «3 años antes», «12 años después»; a partir de un siglo, en siglos redondos («unos 41 siglos después»). */
 function distancia(n, antes) {

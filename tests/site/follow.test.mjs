@@ -162,7 +162,7 @@ test('each step by hand of a journey is one step back; playing adds none, and a 
   const length = () => page.evaluate(() => history.length), start = await length();
   await part(page, 'play').click();
   // The clock of the page goes on by itself too: on a loaded machine a step may come sooner, never a second in the history.
-  const at = async () => Number((await bar(page)).text.at(-1).split(' ')[0]);
+  const at = async () => Number(/(\d+) de 14$/.exec((await bar(page)).text.at(-1))[1]);   // «De paso · 5 de 14» where the ship only goes by
   await frames(page);
   for (let i = 0, before = 0; i < 3; i++) {
     const now = await at();
@@ -178,7 +178,7 @@ test('each step by hand of a journey is one step back; playing adds none, and a 
   const next = await at();
   assert.deepEqual([(await bar(page)).playing, await length()], [false, played + 1]);
   await page.goBack();
-  await page.waitForFunction((n) => document.querySelector('.follow__at').textContent === `${n} de 14`, next - 1);
+  await page.waitForFunction((n) => new RegExp(`(^| )${n} de 14$`).test(document.querySelector('.follow__at').textContent), next - 1);
   assert.deepEqual(page.errors, []);
 });
 
@@ -328,4 +328,29 @@ test('«Volver al viaje» goes back to the journey also after another step of th
   await part(page, 'list').click();
   await page.waitForFunction(() => BE.selTexto(BE.E.sel) === 'parada:viaje-a-roma/8', null, { timeout: 5000 });
   assert.deepEqual(page.errors, []);
+});
+
+test('where the data say that the ship only goes by, the card, the bar and what is read aloud say «De paso», not «Parada» (F-149)', async () => {
+  const page = await openPage({ ...DESKTOP, map: false }, 'sel=parada:viaje-a-roma/4');
+  const look = () => page.evaluate(() => ({ card: document.querySelector('#panel .be-card__eyebrow').textContent.trim(), bar: document.querySelector('.follow__at').textContent, said: document.querySelector('#follow-said').textContent,
+    name: document.querySelector('[data-follow="list"]').getAttribute('aria-label'), before: document.querySelector('[data-follow="-1"]').getAttribute('aria-label'), after: document.querySelector('[data-follow="1"]').getAttribute('aria-label') }));
+  const next = async () => { await part(page, 1).click(); await frames(page); return look(); };
+  assert.equal((await look()).after, 'Siguiente, de paso, 5: Salmone');
+  let s = await next();
+  assert.match(s.card, /^De paso · 5 de 14/);
+  assert.equal(s.bar, 'De paso · 5 de 14');
+  assert.equal(s.said, 'De paso · 5 de 14. Salmone');
+  assert.equal(s.name, 'Viaje a Roma, De paso · 5 de 14. Ver la lista de paradas');
+  assert.equal(s.after, 'Parada siguiente, 6: Bellos Puertos');
+  s = await next();
+  assert.match(s.card, /^Parada 6 de 14/);
+  assert.equal(s.bar, '6 de 14');
+  assert.equal(s.before, 'Anterior, de paso, 5: Salmone');
+  assert.match((await next()).card, /^De paso · 7 de 14/);
+  assert.deepEqual(page.errors, []);
+});
+
+test('the card of the journey of Jonah says that its line only joins two places (F-086)', async () => {
+  const page = await openPage({ ...DESKTOP, map: false }, 'sel=viaje:viaje-de-jonas');
+  assert.match(await page.locator('#panel').innerText(), /huye en barco desde Jope[\s\S]*La línea solo une los dos lugares: el relato no dice dónde tocó tierra\./);
 });

@@ -468,7 +468,7 @@ function lazosLugar(id) {
     if (BE.duenoViaje(v) !== id && !BE.acompanantes(v).includes(id)) continue;
     // De un viaje ajeno, solo las paradas de su tramo: Lucas no estuvo en Atenas aunque vaya en el segundo viaje.
     for (const p of v.paradas || []) {
-      if (BE.duenoViaje(v) === id || BE.acompanantes(v, p.orden).includes(id)) poner(p.lugar, { texto: BE.t('parada de un viaje: {viaje}', { viaje: v.nombre }), fecha: p.fecha || v.fecha, ref: p.referencia, fuentes: p.fuentes || v.fuentes, sel: `viaje:${v.id}` });
+      if (BE.duenoViaje(v) === id || BE.acompanantes(v, p.orden).includes(id)) poner(p.lugar, { texto: p.pass_by ? BE.t('person.passBy', 'de paso en un viaje: {viaje}', { viaje: v.nombre }) : BE.t('parada de un viaje: {viaje}', { viaje: v.nombre }), fecha: p.fecha || v.fecha, ref: p.referencia, fuentes: p.fuentes || v.fuentes, sel: `viaje:${v.id}` });
     }
   }
   for (const e of BE.eventsForPerson(id)) {

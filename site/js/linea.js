@@ -187,7 +187,7 @@ function marcasViajes(P, colorDe) {
     const color = colorDe(v);
     out.push(tramoMarca({ id: `viaje:${v.id}`, sel: `viaje:${v.id}`, name: v.nombre, cert: FIL.certainty(v.fecha), tipo: 'Viaje',
       fecha: textoFechaDe(v.fecha), color, repite: v.repeats === 'yearly' }, [Math.min(...ps.map((s) => s.a)), Math.max(...ps.map((s) => s.b))]));
-    for (const s of ps) out.push(marcaEstancia(s, color, 1, 'Parada de un viaje'));
+    for (const s of ps) out.push(marcaEstancia(s, color, 1, s.p?.pass_by ? BE.t('timeline.passBy', 'De paso en un viaje') : 'Parada de un viaje'));
   }
   return out;
 }

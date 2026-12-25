@@ -12,9 +12,10 @@ date:
   chronology: tnm
   text: c. 844 a.e.c.
 companions: []
-summary: Mandado a Nínive, Jonás embarca en Jope rumbo a Tarsis. Una tormenta hace que lo arrojen al mar, un pez lo deja en
-  tierra y, a la segunda orden, predica en Nínive, que se arrepiente.
-reason: Jonás 1 a 4 da Jope y Nínive. Sus sucesos van fechados en c. 844 a.e.c. (estudio 3; tabla de los libros).
+summary: 'Enviado a Nínive, Jonás huye en barco desde Jope. Un pez lo devuelve a tierra y al fin predica en Nínive, que se
+  arrepiente. La línea solo une los dos lugares: el relato no dice dónde tocó tierra.'
+reason: Jonás 1 a 4 da Jope y Nínive. Jon 2:10 dice que el pez lo dejó en tierra firme, sin nombrar el lugar. Sus
+  sucesos van fechados en c. 844 a.e.c. (estudio 3; tabla de los libros).
 sources:
 - jonas-1
 - jonas-2
@@ -26,7 +27,7 @@ sources:
 - it-ninive
 - si-jonas
 - si-3
-checked_on: '2026-09-30'
+checked_on: '2026-12-25'
 status: verified
 stops:
 - order: 1

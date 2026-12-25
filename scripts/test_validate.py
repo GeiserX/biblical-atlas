@@ -778,6 +778,15 @@ class DestinosEnParalelo(unittest.TestCase):
         self.assertTrue(any("destierro-de-israel-en-740" in e and "stop 3: campos desconocidos ['branches_form']" in e
                             for e in errores), errores)
 
+    def test_pass_by_solo_puede_ser_true_y_en_un_lugar(self):
+        area = {"unknown_area": {"words": "Oriente"}}
+        for parada, malo in (({}, False), ({"pass_by": True}, False), ({"pass_by": False}, True), ({"pass_by": "yes"}, True),
+                             ({"pass_by": True, **area}, True)):
+            with self.subTest(parada=parada):
+                out = []
+                validate.validar_paso(parada, "viaje stop 5", out.append)
+                self.assertEqual(any("pass_by solo puede ser true" in x for x in out), malo, out)
+
     def test_un_area_desconocida_no_es_salida_ni_destino_en_paralelo(self):
         for ramas, area in (({2: 1, 3: 1}, 1), ({2: 1, 3: 1}, 3)):
             with self.subTest(area=area):

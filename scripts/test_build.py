@@ -554,6 +554,18 @@ class JourneysForTheSite(unittest.TestCase):
         self.assertEqual(filas, [(1, None), (2, 1), (3, 1), (4, 1), (5, 1)])
         self.assertEqual(nulas, (0,))
 
+    def test_pass_by_reaches_data_json_and_sqlite_only_where_the_ship_goes_by(self):
+        import sqlite3
+        con = [(v["id"], p["orden"], p["pass_by"]) for v in self.salida()["viajes"] for p in v["paradas"] if "pass_by" in p]
+        self.assertEqual(con, [("viaje-a-roma", 5, True), ("viaje-a-roma", 7, True)])
+        with tempfile.TemporaryDirectory() as d:
+            ruta = Path(d) / "atlas.sqlite"
+            build.escribir_sqlite(self.salida(), ruta)
+            con = sqlite3.connect(ruta)
+            filas = con.execute("SELECT viaje_id, orden, pass_by FROM paradas WHERE pass_by IS NOT NULL ORDER BY orden").fetchall()
+            con.close()
+        self.assertEqual(filas, [("viaje-a-roma", 5, 1), ("viaje-a-roma", 7, 1)])
+
     _salida = None
 
     @classmethod
@@ -683,6 +695,17 @@ class CapaIngles(unittest.TestCase):
                 and any(l.get(k) is not None for k in ("escritor", "lugar", "fecha", "abarca"))}
         return out | {f"parada:{v['id']}/{p['orden']}" for v in salida["viajes"] for p in v.get("paradas") or [] if p["estado"] != "verificado"}
 
+    def test_la_pagina_de_lo_pendiente_empieza_por_lo_que_es_y_acaba_en_la_nota_para_quien_edita(self):
+        textos = build.registros(self.salida, self.legado, self.datos)
+        nota = "> Este fichero lo genera `scripts/build.py`"
+        pagina = textos["pendientes"]
+        self.assertTrue(pagina.split("# Pendiente de verificar\n\n")[1].startswith("Lo que lleva la marca"))
+        self.assertEqual(pagina.count(nota), 1)
+        self.assertGreater(pagina.index(nota), pagina.rindex("\n| "))
+        # Las demás páginas del registro siguen con la nota arriba.
+        for nombre in set(textos) - {"pendientes", "index"}:
+            self.assertLess(textos[nombre].index(nota), textos[nombre].index("\n| "), nombre)
+
     def test_el_registro_separa_lo_que_lleva_la_marca_de_lo_que_no(self):
         import copy
         import re
@@ -695,17 +718,6 @@ class CapaIngles(unittest.TestCase):
             marcadas, sin_marca = textos["pendientes"].split(ultima)
             self.assertEqual(sorted(enlaces(marcadas)), sorted(self.con_marca(salida)))
             # Entre las dos partes está cada fila pendiente de los demás registros, y solo una vez.
-    def test_la_pagina_de_lo_pendiente_empieza_por_lo_que_es_y_acaba_en_la_nota_para_quien_edita(self):
-        textos = build.registros(self.salida, self.legado, self.datos)
-        nota = "> Este fichero lo genera `scripts/build.py`"
-        pagina = textos["pendientes"]
-        self.assertTrue(pagina.split("# Pendiente de verificar\n\n")[1].startswith("Lo que lleva la marca"))
-        self.assertEqual(pagina.count(nota), 1)
-        self.assertGreater(pagina.index(nota), pagina.rindex("\n| "))
-        # Las demás páginas del registro siguen con la nota arriba.
-        for nombre in set(textos) - {"pendientes", "index"}:
-            self.assertLess(textos[nombre].index(nota), textos[nombre].index("\n| "), nombre)
-
             filas = lambda t: [re.sub(r"\[(\*\*.+?\*\*)\]\(https://biblical-atlas[^)]+\)", r"\1", f, count=1)
                                for f in t.splitlines() if f.endswith("| pendiente |")]
             demas = [f for n, t in textos.items() if n != "pendientes" for f in filas(t)]

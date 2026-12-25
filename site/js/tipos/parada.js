@@ -73,7 +73,8 @@ function fichaParada(s, w) {
   const v = s.viaje;
   // Un destino en paralelo no es la parada que sigue a la anterior: la ficha lo dice en vez de su número de orden.
   const paralelo = s.p.branches_from != null ? BE.frasesParalelos(v).find((f) => f.desde?.orden === s.p.branches_from) : null;
-  const ordinal = paralelo ? `Destino en paralelo desde ${BE.L[paralelo.desde.lugar]?.nombre || paralelo.desde.lugar}` : `Parada ${s.p.orden} de ${paradasConLugar(v)}`;
+  const ordinal = paralelo ? `Destino en paralelo desde ${BE.L[paralelo.desde.lugar]?.nombre || paralelo.desde.lugar}`
+    : s.p.pass_by ? BE.t('stop.passBy', 'De paso · {n} de {total}', { n: s.p.orden, total: paradasConLugar(v) }) : `Parada ${s.p.orden} de ${paradasConLugar(v)}`;
   const enCamino = w && !w.parada && w.sig;
   const eyebrow = w ? (enCamino ? `${ordinal} · De camino a ${w.sig.lugar.nombre}` : `${ordinal} · Dónde está ${BE.nombreDueno(v)}`) : ordinal;
   const f = s.p.fecha || {}, duda = dudaSitio(s.lugar);
@@ -91,7 +92,7 @@ function fichaParada(s, w) {
       ${s.lugar.resumen ? `<p class="be-card__body be-muted">${esc(s.lugar.resumen)}</p>` : ''}
       ${BE.nombresHtml(s.lugar)}
     </div>${BE.pieHtml(BE.estadoHtml(s.p.estado), citas(s.p.referencia)[0] ? `<a class="be-wol" href="${BE.urlCita(citas(s.p.referencia)[0])}" ${EXTERNO}>Leer en jw.org</a>` : '')}</section>
-    ${comp.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">Con ${esc(BE.nombreDueno(v))} en esta parada</h3>
+    ${comp.length ? `<section class="be-card ficha-sec"><div class="be-card__pad"><h3 class="be-card__eyebrow">${esc(s.p.pass_by ? BE.t('stop.passByWith', 'Con {who}, de paso', { who: BE.nombreDueno(v) }) : `Con ${BE.nombreDueno(v)} en esta parada`)}</h3>
       <div class="companeros">${comp.map((p) => `<button type="button" class="companero" data-sel="persona:${esc(p.id)}"><span class="be-node be-node--persona be-node--sm">${esc(p.nombre[0])}</span><span><b>${esc(p.nombre)}</b><span class="be-row__meta">${esc(p.resumen)}</span></span></button>`).join('')}</div></div></section>` : ''}
     ${BE.porQueHtml(s.p, '', correccionParada(s))}
     ${BE.videosHtml(s.lugar.id)}

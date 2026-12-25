@@ -81,6 +81,7 @@ function stopName(key) {
   if (!x?.viaje) return '';
   const who = traveller(x.viaje), f = journeyPhrase(x.viaje), ref = x.p?.referencia ? ` · ${x.p.referencia}` : '';
   const place = x.lugar?.id && centro() !== `lugar:${x.lugar.id}` ? BE.L[x.lugar.id]?.nombre || x.lugar.nombre || '' : '';
+  if (x.p?.pass_by) return (place ? BE.t('graph.passByPlace', 'De paso por {place} ({journey})', { place, journey: x.viaje.nombre }) : BE.t('graph.passBy', 'De paso ({journey})', { journey: x.viaje.nombre })) + ref;
   const at = place ? ` en ${place}` : '';
   if (f) return `Parada${at} ${f}${who ? ` ${deWho(who)}` : ''}${ref}`;
   const named = who && x.viaje.nombre.includes(who);
@@ -296,7 +297,7 @@ function aristasSel(sel) {
     for (const h of BE.hechosDe?.(s.id) || []) {
       if (h.tipo === 'persona') continue;   // las personas ya llegan por sus propias aristas
       const parada = h.tipo === 'parada' && h.sel.startsWith('parada:') ? stopByKey(h.sel.slice(7)) : null;
-      const verbo = h.tipo === 'carta' ? h.titulo.split(', ').pop() : parada?.viaje ? stopWord(parada.viaje) : VERBO[h.tipo] || 'pasa aquí';
+      const verbo = h.tipo === 'carta' ? h.titulo.split(', ').pop() : parada?.p?.pass_by ? BE.t('graph.passByHere', 'pasa sin detenerse') : parada?.viaje ? stopWord(parada.viaje) : VERBO[h.tipo] || 'pasa aquí';
       poner({ sel: h.sel, verbo, tr: h.tr || null, fecha: h.fecha, ref: (h.pasajes || []).filter(Boolean).join('; '), fuentes: h.fuentes, estado: h.estado, deducido: !!h.deducido, origen: h.tipo });
     }
   } else if (s.tipo === 'evento') {
@@ -1395,13 +1396,13 @@ conexionEstado.id = 'conexion-estado';
 conexionEstado.className = 'sr-only';
 conexionEstado.setAttribute('aria-live', 'polite');
 $('#vista-conexion').after(conexionEstado);
-const decirCaminos = (texto) => { if (texto !== conexionEstado.textContent) conexionEstado.textContent = texto; };
 /** Who with whom, and in how many steps: not the list of paths. */
 function pathSaid(path) {
   const v = { a: nombreDe(C.a), b: nombreDe(C.b), n: path?.pasos.length };
   if (!path) return BE.t('relation.noneSaid', 'No encontramos relación entre {a} y {b}.', v);
   return v.n === 1 ? BE.t('relation.oneStepSaid', '{a} se relaciona con {b} en 1 paso.', v) : BE.t('relation.stepsSaid', '{a} se relaciona con {b} en {n} pasos.', v);
 }
+const decirCaminos = (texto) => { if (texto !== conexionEstado.textContent) conexionEstado.textContent = texto; };
 /** El control de la conexión que tiene el foco, como selector: repintar los cambia todos por otros iguales. El botón que
     enciende una opción desaparece al usarlo, y sigue en su casilla. Sin foco en la vista, null. */
 function controlConexion(v) {
